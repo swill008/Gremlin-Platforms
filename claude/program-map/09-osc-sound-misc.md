@@ -576,7 +576,7 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 - **S84** At 200 % on a small screen, window contents should not be cut off. [tracker: AU-56 (open, on hold)]
 
 ### Help and glossary
-- **S85** F1 (or Help → User Guide) opens the User Guide; F1 in the Device Mapping Editor opens the Device Mapping Editor Guide with only its topics. [test-plan: BMAP3-5-HANDS-ON] [test: test_help_guide.py::test_button_map_help_is_its_own_guide]
+- **S85** Help (F1) in the main window opens the whole book; F1 in the Device Mapping Editor opens only its chapter of the one Help (01 S128). [changed 2026-11-25, user: one Help; was "F1 (or Help → User Guide) opens the User Guide; F1 in the Device Mapping Editor opens the Device Mapping Editor Guide with only its topics"] [test-plan: BMAP3-5-HANDS-ON] [test: test_one_help_window.py::test_main_f1_opens_the_whole_book, ::test_device_mapping_editor_f1_shows_its_chapter]
 - **S86** Every action should have a help topic; every menu path the help names should exist; removed things should not be in the help. [test: test_help_guide.py::test_every_action_plugin_has_a_topic, ::test_menu_paths_in_the_guide_exist, ::test_removed_or_wrong_things_are_not_in_the_help]
 - **S87** On-screen text and Options descriptions should use the glossary words (Run/Stop, Running/Stopped, Gremlin-Platforms, US spelling, Title Case for buttons and titles). [glossary] [test: test_glossary_words.py::test_on_screen_text_uses_the_glossary_words, ::test_options_descriptions_use_the_glossary_words]
 - **S88** A new idea should be added to the glossary before it appears on screen. [glossary: Core terms]

@@ -255,7 +255,7 @@ This part finds the controllers Windows reports (sticks, throttles, pedals, vJoy
 ### B. Identical devices (twins)
 
 - **S11** It should name the second of two identical devices "<name> (2)", a third "(3)", so each has its own module file, card, device map and calibration. [tracker: DEV8] [test-plan: TWIN-DEVICES] [test: test_twin_devices.py::test_the_second_identical_device_gets_its_own_name]
-- **S12** It should give the plain name to the device the existing "<name>" module file is bound to. [test: test_twin_devices.py::test_the_device_the_file_is_bound_to_keeps_the_plain_name]
+- **S12** It should give the plain name to the device the existing "<name>" module file is bound to. [test: test_device_folders_devices.py::test_the_device_whose_id_the_folder_holds_keeps_the_plain_name]
 - **S13** It should keep each twin's name by device id, the same every session and port. [test-plan: TWIN-DEVICES]
 - **S14** It should not rename a device that has no twin. [test: test_twin_devices.py::test_a_single_device_is_not_renamed]
 - **S15** It should keep a stored twin name even when that device is later the only one plugged in (the "(2)" stick alone is still "(2)"). [user confirmed 2026-10-06; was code only]
@@ -369,7 +369,7 @@ This part finds the controllers Windows reports (sticks, throttles, pedals, vJoy
 
 ### L. Safety, start and exit
 
-- **S91** Tests and off-screen runs should never install a keyboard or mouse hook on the PC. [tracker: H4] [tracker: AU-114] [test: test_bounded_waits.py::test_with_hooks_turned_off_none_is_installed]
+- **S91** Tests and off-screen runs should never install a keyboard or mouse hook on the PC. [tracker: H4] [tracker: AU-114] [test: test_audit3_startup.py::test_the_app_built_off_screen_installs_no_hook_hidhide_or_tray]
 - **S92** A hook stopped right after starting should not hang. [test: test_threads.py::test_a_hook_stopped_right_after_starting_does_not_hang]
 - **S93** On exit it should stop the hooks, the hot-plug timer, the DLL callbacks and the process monitor, within bounded waits. [user confirmed 2026-10-06; was code only]
 - **S138** The program and the Input Tester should load the DirectInput reader (`dill.dll`) only from the program's own folder: the built program's folder (PyInstaller `_MEIPASS`), or next to `dill/__init__.py` when run from source; never from the folder the program was started from, the working folder or PATH (the program imports the reader before it changes to its install folder, `joystick_gremlin.py` 82 vs 101). It is loaded once per process, by its full path, and Windows may look for what the reader itself needs only in the reader's folder, System32 and the program's folder (`LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS`). A reader missing from the program folder raises `DILLError` naming the path; a `dill.dll` elsewhere is never used. [user 2026-10-10: to-do 80, D-02-DILL-FOLDER]
@@ -572,7 +572,7 @@ An Xbox pad can change layout under the same Device ID: when its Xbox connection
 - B2 upstream sync (2026-11-23, S10, UP-B2-INPUT-NAMES): input names in editors and their refresh on an Options > Input names change: `test_input_names_shared.py` (4).
 - B1 upstream sync (2026-11-23): F13-F24 scan codes `test_f13_f24_scan_codes.py` (13); write-only Qt properties `test_qt_property_getters.py` (`test_selector_with_valid_types_button_lists_only_buttons`, guard `test_no_qt_property_has_a_setter_without_a_getter`); the vJoy Viewer's short press `test_input_viewer_short_press.py`; the Device Bindings jump limit `test_input_redraw_limit.py`.
 - B2 input names (2026-11-23, S10, D-05-UPSTREAM-B2): `test_input_names_shared.py` (4: an editor's axis label reads "<device> - X Axis"; the device database name shows as Options > Input names asks; `references.input_label` is the one helper `InputIdentifier.label`, `action_model.input_name` and the device input list use; an Input names change sends the device names notice (`device_aliases._settings_changed`) and an open editor's label is read again).
-- Hooks off in tests and off-screen; hook stop does not hang: `test_bounded_waits.py`, `test_threads.py`, `test_audit3_startup.py`.
+- Hooks off in tests and off-screen; hook stop does not hang: `test_threads.py`, `test_audit3_startup.py`.
 - Process path read: `test_audit_runtime.py::test_the_program_path_is_read_in_full`. Auto-load: `test_audit_saving.py`, `test_audit2_saving.py`, `test_autoload_and_mode_prompts.py`. Default profile (S89, S90, S90a; 2026-11-23): `test_autoload_default_profile.py` (11), `test_options_default_profile.py` (4).
 - Modes known/renamed: `test_audit2_modes.py`, `test_modes.py`, `test_audit3_modes.py`.
 - Catch-up batch 2 fixes (hook keeps passing keys on, hook put back, own keys marked and ignored, lost release, Numpad Enter, missing `device_db.json`, Esc-hold Listen on the main thread, mouse hook count, Listen ignores vJoy/own pads, stick back with more buttons, unknown input logged, shown name in the cache): `test_batch2_b2a_input_events.py` (21), `test_batch2_b2b.py`, `test_batch2_b4.py`, `test_stage1_app_profile.py`.

@@ -1634,3 +1634,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-11-25 | Release 1.1.2 NOTES | agent docs | 3-8 min | 1 min | 04:10-04:11 |
 | 2026-11-25 | Release 1.1.2 MAPCHECK (full map check) | study | 5-10 min | 4 min | 04:10-04:14 |
 | 2026-11-25 | Release 1.1.2 notes edit, version, install line, checks | lead | not quoted | ~4 min | 04:11-04:15, lead |
+| 2026-11-25 | CI run 45593166019 (c220fd2e) | CI | ~25 min | ~26 min | 04:15-04:42; passed |
+| 2026-11-25 | Release 1.1.2 workflow 45597527409 (build + publish) | release | ~4 min | see clock | 04:42-04:46 |
+| 2026-11-25 | Check stale spec test tags + 07 Esc-drag (73 tests) | review | not quoted | ~5 min | 12:24-12:27, lead; tests 1 min 52 s |
+| 2026-11-25 | Spec tags, 3 statements, 2 tests, tag guard | fix + docs | 12-32 min (4 x 3-8) | ~5 min | 12:29-12:31, lead; quick tests + lint included |

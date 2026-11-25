@@ -16,7 +16,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from gremlin import clock, code_runner, device_helpers, event_handler, macro
+from gremlin import (
+    audio_player,
+    clock,
+    code_runner,
+    device_helpers,
+    device_initialization,
+    error,
+    event_handler,
+    macro,
+)
 from gremlin.types import Event, InputType
 
 
@@ -213,3 +222,48 @@ def test_axis_change_tracker_uses_the_program_clock(
     assert tracker.is_significant_change(0.5) is False
     now[0] += 2.0
     assert tracker.is_significant_change(0.5) is True
+
+
+def test_a_busy_device_scan_is_reported_not_waited_for(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 02 S5.
+    assert device_initialization.SCAN_WAIT_S <= 10
+    monkeypatch.setattr(device_initialization, "SCAN_WAIT_S", 0.1)
+    caught: list[Exception] = []
+
+    def scan() -> None:
+        try:
+            device_initialization.joystick_devices_initialization()
+        except error.GremlinError as e:
+            caught.append(e)
+
+    with device_initialization._joystick_init_lock:  # a scan is still busy
+        # Its own thread: a wait with no limit fails here, not hangs.
+        thread = threading.Thread(target=scan, daemon=True)
+        thread.start()
+        thread.join(5)
+        ended = not thread.is_alive()
+    thread.join(5)
+    assert ended
+    assert len(caught) == 1 and "still busy" in str(caught[0])
+
+
+def test_a_sound_is_not_waited_for_once_the_player_stops() -> None:
+    # 09 S49: the sound never ends by itself; Stop does.
+    sample = object.__new__(audio_player.AudioSample)
+    sample._stream_done = threading.Event()  # never set
+    playing = threading.Event()
+    playing.set()
+    thread = threading.Thread(
+        target=sample.block, args=(playing.is_set,), daemon=True
+    )
+    thread.start()
+    thread.join(0.7)
+    waited = thread.is_alive()  # still waited for while the player runs
+    playing.clear()
+    thread.join(5)
+    ended = not thread.is_alive()
+    sample._stream_done.set()
+    assert waited
+    assert ended

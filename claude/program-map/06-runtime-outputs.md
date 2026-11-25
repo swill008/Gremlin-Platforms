@@ -300,7 +300,7 @@ Keyboard and mouse output (`keyboard.py`, `sendinput.py`) go straight to Windows
 
 ### At Stop
 - S20. It should end every macro at its next step, and a Pause step at once. [tracker: AU-87] [test: test_audit2_macros.py::test_a_one_shot_macro_stops_with_stop] [test: test_audit3_run_stop.py::test_stop_during_a_step_in_progress_ends_the_macro]
-- S21. It should release every key a macro or Map to Keyboard still holds, last pressed first. [tracker: AU-111] [test: test_audit3_run_stop.py::test_a_key_a_macro_holds_is_released_at_stop] [test: test_audit3_run_stop.py::test_map_to_keyboard_keys_are_released_when_stop_drops_the_release]
+- S21. It should release every key a macro or Map to Keyboard still holds, last pressed first. [tracker: AU-111] [test: test_audit3_run_stop.py::test_a_key_a_macro_holds_is_released_at_stop] [test: test_audit3_run_stop.py::test_map_to_keyboard_keys_held_at_stop_are_released]
 - S22. It should release every mouse button still held, and one failing release must not stop the others. [test: test_audit3_run_stop.py::test_mouse_buttons_held_at_stop_are_released] [test: test_audit3_run_stop.py::test_a_failing_mouse_release_doesnt_cut_stop_short]
 - S23. It should stop mouse motion, and the next Run should not move the pointer at the old speed. [test: test_audit3_run_stop.py::test_mouse_motion_of_the_last_run_stops_with_it]
 - S24. It should send pending short-pulse releases before the drivers are released. [tracker: AU-99] [test: test_audit2_macros.py::test_a_pulse_release_waiting_at_stop_is_sent_first]
@@ -311,7 +311,7 @@ Keyboard and mouse output (`keyboard.py`, `sendinput.py`) go straight to Windows
 - S29. It should release every vJoy device and unplug every Xbox pad. [help: Xbox output module] [user confirmed 2026-10-06; was code only for vJoy]
 - S30. It should never fire a Tempo, Double Tap or Smart Toggle timer after Stop. [tracker: AU-116] [changed 2026-10-07: open-gap note removed, fixed in batch 1]
 - S31. It should release keys a script pressed during a Run. [tracker: AU-117] [user decision: R4 (Q4)] [changed 2026-10-07: open-gap note removed, fixed in batch 1]
-- S32. It should finish within a bounded time even if a macro step or a driver call is stuck. [tracker: H5] [test: test_audit3_run_stop.py::test_a_step_stuck_in_a_driver_ends_the_other_macros] [test: test_bounded_waits.py::test_a_macro_stops_waiting_for_an_exclusive_one_when_stopped]
+- S32. It should finish within a bounded time even if a macro step or a driver call is stuck. [tracker: H5] [test: test_audit3_run_stop.py::test_a_step_stuck_in_a_driver_ends_the_other_macros] [test: test_bounded_waits.py::test_a_preempted_macro_waits_with_a_timeout]
 
 ### Events while running
 - S33. It should run only actions of inputs the input module claims; the Logical Device and OSC pass without a claim. [help: Input modules] [test: test_logical_events_pass_gate.py::test_logical_device_events_reach_the_wire] [test: test_logical_events_pass_gate.py::test_unclaimed_hardware_is_still_dropped]
