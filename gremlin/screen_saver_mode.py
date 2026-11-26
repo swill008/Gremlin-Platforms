@@ -37,6 +37,7 @@ from gremlin import clock, threads, trace, windows_event_hook
 
 HOLD_LOCKED = "locked"
 HOLD_FULLSCREEN = "fullscreen"
+HOLD_CONTROLLER = "controller"  # S7b
 HOLD_DISPLAY_REQUEST = "display_request"
 # S31: Wake PC has nothing ticked; both timers wait.
 HOLD_NO_WAKE_DEVICE = "no_wake_device"
@@ -159,6 +160,10 @@ class Settings:
     power_off_on: bool = True
     power_off_wait_s: int = 0  # 0 = use the power plan's display-off time
     hold_fullscreen: bool = True
+    # S7b: a game controller in use holds both timers.
+    hold_controller: bool = True
+    controller_movement_pct: int = 5  # Movement needed, % of the axis range
+    controller_hold_s: int = 300  # Hold for
     # S21: the most the power-off waits for the devices to switch off.
     devices_wait_s: int = DEVICES_WAIT_DEFAULT_S
 
@@ -192,9 +197,11 @@ class Status:
     # "devices_back", "start", "end"} (wall times; the device counts as of
     # this read); None until one ends.
     last_away: dict | None = None
-    # "" | "locked" | "no_wake_device" | "fullscreen" | "display_request"
+    # "" | "locked" | "no_wake_device" | "fullscreen" | "controller"
+    # | "display_request"
     hold: str = ""
     hold_program: str = ""  # the full-screen program's file name, "" when unknown
+    hold_device: str = ""  # S7b: the game controller's name, "" when unknown
     problem: str = ""  # "" | "not_listening" (both timers)
     last_reset_by: str = ""  # the device's name, "" for program input or none
     last_reset_kind: str = ""  # "keyboard" | "mouse" | "program" | ""
@@ -1859,9 +1866,18 @@ class ScreenSaverMode:
     POWER_OFF_GAP_S = POWER_OFF_GAP_S
 
     def __init__(
-        self, api: WindowsApi | None = None, clock_: InputClock | None = None
+        self,
+        api: WindowsApi | None = None,
+        clock_: InputClock | None = None,
+        activity: Any = None,  # noqa: ANN401
     ) -> None:
         self._api = api if api is not None else WindowsApi()
+        # S7b: the game controller tracker (controller_activity.tracker()
+        # unless given), fetched when first needed.
+        self._activity: Any = activity
+        self._controller_ignored: frozenset[str] = frozenset()
+        self._hold_device = ""
+        self._controller_device = ""  # the name _hold() last saw in use
         self._clock = clock_ if clock_ is not None else InputClock()
         self._clock.display_state_handler = self.on_display_state
         self._clock.timer_handler = self.on_retry_timer
@@ -1945,6 +1961,62 @@ class ScreenSaverMode:
         Both on the main thread; never while the mode is off."""
         self._before_power_off = before_power_off
         self._after_input = after_input
+
+    # ----- Game controller hold (S7b)
+
+    def _tracker(self) -> Any:  # noqa: ANN401
+        """The game controller tracker; None when it can't be loaded."""
+        if self._activity is None:
+            try:
+                from gremlin import controller_activity
+
+                self._activity = controller_activity.tracker()
+            except Exception:
+                _log().exception("Screen Saver Mode: no game controller tracker")
+                return None
+        return self._activity
+
+    def set_controller_ignored(self, instance_ids: Iterable[str]) -> None:
+        """The saved Devices list's instance ids (S27): those controllers
+        never hold (S7b, matched by vendor and product id). Main thread;
+        may come before apply()."""
+        self._controller_ignored = frozenset(str(i) for i in instance_ids if i)
+        tracker = self._tracker()
+        if tracker is not None:
+            try:
+                tracker.set_ignored(self._controller_ignored)
+            except Exception:
+                _log().exception("Screen Saver Mode: controller ignore list failed")
+
+    def _apply_controller(self, settings: Settings) -> None:
+        """Configures, attaches or detaches the tracker (S7b)."""
+        tracker = self._tracker()
+        if tracker is None:
+            return
+        try:
+            tracker.configure(
+                movement_pct=int(settings.controller_movement_pct),
+                hold_s=int(settings.controller_hold_s),
+            )
+            tracker.set_ignored(self._controller_ignored)
+            if settings.enabled and settings.hold_controller:
+                tracker.attach()
+            else:
+                tracker.detach()
+                tracker.clear()
+        except Exception:
+            _log().exception("Screen Saver Mode: game controller tracker failed")
+            _trace("game controller tracker failed (see the log)")
+
+    def _detach_controller(self) -> None:
+        tracker = self._activity
+        if tracker is None:
+            return
+        try:
+            tracker.detach()
+            tracker.clear()
+        except Exception:
+            _log().exception("Screen Saver Mode: game controller tracker failed")
 
     # ----- Wake PC (S28-S31)
 
@@ -2060,8 +2132,12 @@ class ScreenSaverMode:
         _trace(
             f"settings applied: {'on' if settings.enabled else 'off'}, "
             f"screen saver {saver}, power off displays {off}, "
-            f"hold full screen {'on' if settings.hold_fullscreen else 'off'}"
+            f"hold full screen {'on' if settings.hold_fullscreen else 'off'}, "
+            f"hold game controller {'on' if settings.hold_controller else 'off'}, "
+            f"movement {int(settings.controller_movement_pct)}%, "
+            f"hold {_minutes_text(settings.controller_hold_s)}"
         )
+        self._apply_controller(settings)
         if settings.enabled and not self._running:
             self._running = True
             self._last_hold = ""
@@ -2128,6 +2204,9 @@ class ScreenSaverMode:
         self._last_hold = ""
         self._last_problems = ("", "", "")
         self._hold_program = ""
+        self._hold_device = ""
+        self._controller_device = ""
+        self._detach_controller()
         self._last_reset_traced = None
         _trace("listener stopped")
         if held:
@@ -2243,6 +2322,14 @@ class ScreenSaverMode:
             # the screen saver this mode started (found on the user's PC
             # 2026-11-15).
             return HOLD_FULLSCREEN
+        self._controller_device = ""
+        if self._settings.hold_controller:
+            tracker = self._tracker()
+            if tracker is not None:
+                used, name = tracker.in_use()
+                if used:
+                    self._controller_device = str(name or "")
+                    return HOLD_CONTROLLER
         if self._api.display_required():
             return HOLD_DISPLAY_REQUEST
         return ""
@@ -2290,17 +2377,26 @@ class ScreenSaverMode:
             _log().exception("Screen Saver Mode: hold check failed")
             _trace("hold check failed (see the log)")
         program = self._foreground() if hold == HOLD_FULLSCREEN else ""
-        hold_changed = hold != self._last_hold or program != self._hold_program
+        device = self._controller_device if hold == HOLD_CONTROLLER else ""
+        hold_changed = (
+            hold != self._last_hold
+            or program != self._hold_program
+            or device != self._hold_device
+        )
         if hold != self._last_hold:
             if self._last_hold:
-                _trace(f"hold ended: {self._last_hold}")
+                was = self._hold_device if self._last_hold == HOLD_CONTROLLER else ""
+                _trace(f"hold ended: {self._last_hold}" + (f" ({was})" if was else ""))
             if hold:
-                who = f" ({program})" if program else ""
-                _trace(f"hold began: {hold}{who}")
+                who = program or device
+                _trace(f"hold began: {hold}" + (f" ({who})" if who else ""))
             self._last_hold = hold
         elif hold == HOLD_FULLSCREEN and program and program != self._hold_program:
             _trace(f"hold program: {program}")
+        elif hold == HOLD_CONTROLLER and device and device != self._hold_device:
+            _trace(f"hold device: {device}")
         self._hold_program = program
+        self._hold_device = device
         if hold_changed:
             _snapshot_changed()
         self._trace_reset()
@@ -2927,6 +3023,7 @@ class ScreenSaverMode:
             wake_count=wakes,
             hold=hold,
             hold_program=self._hold_program if hold == HOLD_FULLSCREEN else "",
+            hold_device=self._hold_device if hold == HOLD_CONTROLLER else "",
             problem=both,
             last_reset_by=reset_by,
             last_reset_kind=reset_kind,
@@ -2938,10 +3035,12 @@ class ScreenSaverMode:
         self._status_live = True
 
     def hold_now(self) -> tuple[str, str]:
-        """The hold as of the last tick and its full-screen program;
-        ("", "") while off."""
+        """The hold as of the last tick and who it is for: the full-screen
+        program, or the game controller's name (S7b); ("", "") while off."""
         if not self._running:
             return "", ""
+        if self._last_hold == HOLD_CONTROLLER:
+            return self._last_hold, self._hold_device
         return self._last_hold, self._hold_program
 
     def status(self) -> Status:
@@ -3024,6 +3123,12 @@ def _age_text(seconds: float) -> str:
 def _wait_text(seconds: int | float) -> str:
     seconds = int(seconds or 0)
     return f"{seconds} s" if seconds > 0 else "none"
+
+
+def _minutes_text(seconds: int | float) -> str:
+    """S7b's Hold for in the trace: "5 min", or seconds when not whole."""
+    seconds = int(seconds or 0)
+    return f"{seconds // 60} min" if seconds % 60 == 0 else f"{seconds} s"
 
 
 def _timer_text(on: bool, typed: int) -> str:

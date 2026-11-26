@@ -283,6 +283,40 @@ out["holdOff"] = {
     "applied": manager.settings().hold_fullscreen,
 }
 
+
+# Hold off while a game controller is in use (S7b): on at first with its two
+# boxes; typed values saved (clamped) and applied; greyed while it is off.
+def controller() -> dict:
+    return {
+        "on": bool(prop("ssmHoldController", "checked")),
+        "text": str(prop("ssmHoldController", "text")),
+        "movement": str(prop("ssmControllerMovement", "text")),
+        "hold": str(prop("ssmControllerHold", "text")),
+        "movementEnabled": bool(prop("ssmControllerMovement", "enabled")),
+        "holdEnabled": bool(prop("ssmControllerHold", "enabled")),
+        "cfgOn": cfg("hold-controller"),
+        "cfgMovement": cfg("controller-movement-pct"),
+        "cfgHold": cfg("controller-hold-min"),
+        "applied": [
+            manager.settings().hold_controller,
+            manager.settings().controller_movement_pct,
+            manager.settings().controller_hold_s,
+        ],
+    }
+
+
+out["controllerStart"] = controller()
+type_in("ssmControllerMovement", "12")
+type_in("ssmControllerHold", "99")
+out["controllerTyped"] = controller()
+toggle("ssmHoldController", False)
+settle()
+out["controllerOff"] = controller()
+type_in("ssmControllerMovement", "5")
+type_in("ssmControllerHold", "5")
+toggle("ssmHoldController", True)
+settle()
+
 # A typed time per row (S5) replaces Windows' time for that row only; text
 # that isn't a time goes back; the order warning follows.
 type_in("ssmOffWaitBox", "15")

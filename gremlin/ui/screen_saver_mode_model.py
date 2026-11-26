@@ -68,6 +68,17 @@ DEVICES_WAIT = "devices-wait-s"
 DEVICES_WAIT_DEFAULT = 10
 DEVICES_WAIT_MIN = 1
 DEVICES_WAIT_MAX = 60
+# S7b: hold off while a game controller is in use; Movement needed (% of the
+# axis range within 1 s) and Hold for (minutes after the last use).
+HOLD_CONTROLLER = "hold-controller"
+CONTROLLER_MOVEMENT = "controller-movement-pct"
+CONTROLLER_MOVEMENT_DEFAULT = 5
+CONTROLLER_MOVEMENT_MIN = 1
+CONTROLLER_MOVEMENT_MAX = 50
+CONTROLLER_HOLD = "controller-hold-min"
+CONTROLLER_HOLD_DEFAULT = 5
+CONTROLLER_HOLD_MIN = 1
+CONTROLLER_HOLD_MAX = 60
 # S27: the remembered Devices list, kept across restarts.
 DEVICES = "devices"
 # S35: a row's choice.
@@ -82,6 +93,9 @@ NAMES = (
     OFF_ON,
     OFF_WAIT,
     HOLD_FULLSCREEN,
+    HOLD_CONTROLLER,
+    CONTROLLER_MOVEMENT,
+    CONTROLLER_HOLD,
     DEVICES_WAIT,
     DEVICES,
     WAKE_PC,
@@ -137,7 +151,7 @@ def _trace(text: str) -> None:
 
 
 def register_options() -> None:
-    """The nine settings (01 S6: registered before the purge): the seven
+    """The twelve settings (01 S6: registered before the purge): the ten
     the window sets, the saved Devices list (S27) and the Wake PC list
     (S28). Exposed for History; Options leaves them out (the window has the
     controls)."""
@@ -188,6 +202,29 @@ def register_options() -> None:
             True,
             "Screen Saver Mode: hold off during full-screen programs.",
             {},
+        ),
+        (
+            HOLD_CONTROLLER,
+            PropertyType.Bool,
+            True,
+            "Screen Saver Mode: hold off while a game controller is in use.",
+            {},
+        ),
+        (
+            CONTROLLER_MOVEMENT,
+            PropertyType.Int,
+            CONTROLLER_MOVEMENT_DEFAULT,
+            "Screen Saver Mode: how far an axis must move within 1 second, "
+            "in percent of its range, to count as game controller use.",
+            {"min": CONTROLLER_MOVEMENT_MIN, "max": CONTROLLER_MOVEMENT_MAX},
+        ),
+        (
+            CONTROLLER_HOLD,
+            PropertyType.Int,
+            CONTROLLER_HOLD_DEFAULT,
+            "Screen Saver Mode: how many minutes the hold lasts after the "
+            "last game controller button press or movement.",
+            {"min": CONTROLLER_HOLD_MIN, "max": CONTROLLER_HOLD_MAX},
         ),
         (
             DEVICES_WAIT,
@@ -257,6 +294,35 @@ def saved_devices_wait_s() -> int:
     return min(DEVICES_WAIT_MAX, max(DEVICES_WAIT_MIN, value))
 
 
+def _saved_int(name: str, default: int, low: int, high: int) -> int:
+    """A saved whole number, clamped; an unreadable one is the default."""
+    try:
+        value = int(_value(name) or default)
+    except (TypeError, ValueError):
+        return default
+    return min(high, max(low, value))
+
+
+def saved_controller_movement_pct() -> int:
+    """S7b: Movement needed, 1-50 % (default 5)."""
+    return _saved_int(
+        CONTROLLER_MOVEMENT,
+        CONTROLLER_MOVEMENT_DEFAULT,
+        CONTROLLER_MOVEMENT_MIN,
+        CONTROLLER_MOVEMENT_MAX,
+    )
+
+
+def saved_controller_hold_min() -> int:
+    """S7b: Hold for, 1-60 minutes (default 5)."""
+    return _saved_int(
+        CONTROLLER_HOLD,
+        CONTROLLER_HOLD_DEFAULT,
+        CONTROLLER_HOLD_MIN,
+        CONTROLLER_HOLD_MAX,
+    )
+
+
 def saved_settings() -> object:
     """The saved settings as screen_saver_mode.Settings."""
     core = _core()
@@ -269,8 +335,16 @@ def saved_settings() -> object:
         hold_fullscreen=bool(_value(HOLD_FULLSCREEN)),
     )
     # A core (or a stand-in) without the devices wait ignores it.
-    if "devices_wait_s" in getattr(core.Settings, "__dataclass_fields__", {}):
+    known = getattr(core.Settings, "__dataclass_fields__", {})
+    if "devices_wait_s" in known:
         fields["devices_wait_s"] = saved_devices_wait_s()
+    # S7b: likewise the game controller hold.
+    if "hold_controller" in known:
+        fields["hold_controller"] = bool(_value(HOLD_CONTROLLER))
+    if "controller_movement_pct" in known:
+        fields["controller_movement_pct"] = saved_controller_movement_pct()
+    if "controller_hold_s" in known:
+        fields["controller_hold_s"] = saved_controller_hold_min() * 60
     return core.Settings(**fields)
 
 
@@ -290,6 +364,7 @@ def apply_saved() -> None:
         # S3, S28, S31: only the ticked devices' input counts.
         ticked = ticked_wake_ids()
         manager.set_wake_devices(ticked)
+        _send_controller_ignored(manager)
         if manager.settings() != wanted:
             manager.apply(wanted)
         on = bool(wanted.enabled) and bool(wanted.power_off_on)  # type: ignore[attr-defined]
@@ -380,6 +455,12 @@ def snapshot_lines() -> list[str]:
         hold = _on_off(bool(_value(HOLD_FULLSCREEN)))
         lines.append(f"Hold during full-screen programs: {hold}")
         lines.append(_hold_now_line())
+        lines.append(
+            "Hold while a game controller is in use: "
+            f"{_on_off(bool(_value(HOLD_CONTROLLER)))}, movement "
+            f"{saved_controller_movement_pct()}%, hold "
+            f"{saved_controller_hold_min()} min"
+        )
         lines.append(f"Wait for devices to switch off: {saved_devices_wait_s()} s")
         for row in saved_devices():
             virtual = " (virtual)" if row["virtual"] else ""
@@ -487,6 +568,18 @@ def save_devices(rows: list[dict]) -> None:
     stored = [r for r in (_device_row(r) for r in rows) if r is not None]
     if stored != _value(DEVICES):
         _set(DEVICES, stored)
+        try:
+            _send_controller_ignored(_core().manager())
+        except Exception:
+            _log.exception("Screen Saver Mode: the controller ignore list failed")
+
+
+def _send_controller_ignored(manager: object) -> None:
+    """S7b: controllers on the Devices tab (S27) never hold; a core without
+    the controller hold ignores it."""
+    send = getattr(manager, "set_controller_ignored", None)
+    if send is not None:
+        send([i for r in saved_devices() for i in r["instance_ids"]])
 
 
 def merge_devices(
@@ -958,6 +1051,9 @@ def _hold_text(status: object) -> str:
             + (f" ({who})" if who else "")
             + ". The countdown starts again when it ends."
         )
+    if hold == "controller":
+        who = str(getattr(status, "hold_device", "") or "")
+        return "On hold: a game controller is in use" + (f" ({who})" if who else "")
     if hold == "locked":
         return (
             "On hold: the PC is locked. Windows looks after the screens "
@@ -1281,6 +1377,69 @@ class ScreenSaverModeModel(QtCore.QObject):
         if bool(on) != self.holdFullscreen:
             _set(HOLD_FULLSCREEN, bool(on))
             self._changed()
+
+    @QtCore.Property(bool, notify=settingsChanged)
+    def holdController(self) -> bool:
+        """S7b: hold off while a game controller is in use."""
+        return bool(_value(HOLD_CONTROLLER))
+
+    @QtCore.Slot(bool)
+    def setHoldController(self, on: bool) -> None:
+        if bool(on) != self.holdController:
+            _trace(f"Hold off while a game controller is in use: {_on_off(bool(on))}")
+            _set(HOLD_CONTROLLER, bool(on))
+            self._changed()
+
+    @QtCore.Property(int, notify=settingsChanged)
+    def controllerMovementPct(self) -> int:
+        """S7b: Movement needed, % of the axis range within 1 s (1-50)."""
+        return saved_controller_movement_pct()
+
+    @QtCore.Slot(int)
+    def setControllerMovementPct(self, pct: int) -> None:
+        self._set_clamped(
+            CONTROLLER_MOVEMENT,
+            pct,
+            CONTROLLER_MOVEMENT_MIN,
+            CONTROLLER_MOVEMENT_MAX,
+            saved_controller_movement_pct(),
+            "Movement needed: {} %",
+        )
+
+    @QtCore.Property(int, notify=settingsChanged)
+    def controllerHoldMin(self) -> int:
+        """S7b: Hold for, minutes after the last use (1-60)."""
+        return saved_controller_hold_min()
+
+    @QtCore.Slot(int)
+    def setControllerHoldMin(self, minutes: int) -> None:
+        self._set_clamped(
+            CONTROLLER_HOLD,
+            minutes,
+            CONTROLLER_HOLD_MIN,
+            CONTROLLER_HOLD_MAX,
+            saved_controller_hold_min(),
+            "Hold for: {} min",
+        )
+
+    def _set_clamped(
+        self, name: str, typed: object, low: int, high: int, saved: int, trace: str
+    ) -> None:
+        """Saves a typed whole number clamped to low-high; an invalid one
+        keeps the saved value."""
+        try:
+            value = int(typed)  # type: ignore[call-overload]
+        except (TypeError, ValueError):
+            self.settingsChanged.emit()
+            return
+        value = min(high, max(low, value))
+        if value != saved:
+            _trace(trace.format(value))
+            _set(name, value)
+            self._changed()
+        else:
+            # A typed value outside the range shows the clamped one again.
+            self.settingsChanged.emit()
 
     @QtCore.Property(int, notify=settingsChanged)
     def devicesWaitS(self) -> int:

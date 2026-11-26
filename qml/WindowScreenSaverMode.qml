@@ -540,6 +540,95 @@ ApplicationWindow {
                             }
                         }
 
+                        // S7b: hold off while a game controller is in use.
+                        Switch {
+                            id: _holdController
+                            objectName: "ssmHoldController"
+                            text: "Hold off while a game controller is in use"
+                            property bool shown: _ssm.holdController
+                            onShownChanged: if (!pressed) checked = shown
+                            Component.onCompleted: checked = shown
+                            onToggled: _ssm.setHoldController(checked)
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: Style.dp(32)
+                            spacing: Style.dp(8)
+                            enabled: _holdController.checked
+                            Label {
+                                Layout.preferredWidth: Style.dp(130)
+                                text: "Movement needed"
+                                color: Style.fg
+                                elide: Text.ElideRight
+                            }
+                            TextField {
+                                objectName: "ssmControllerMovement"
+                                Layout.preferredWidth: Style.dp(70)
+                                validator: IntValidator { bottom: 0; top: 99 }
+                                readonly property int saved: _ssm.controllerMovementPct || 5
+                                function show() { text = String(saved) }
+                                onSavedChanged: if (!activeFocus) show()
+                                Component.onCompleted: show()
+                                onEditingFinished: {
+                                    var n = parseInt(text)
+                                    if (isNaN(n)) { show(); return }
+                                    n = Math.max(1, Math.min(50, n))
+                                    _ssm.setControllerMovementPct(n)
+                                    text = String(n)
+                                }
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                color: Style.fgMuted
+                                font.pixelSize: Style.dp(12)
+                                text: "% of the axis range, within 1 s"
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: Style.dp(32)
+                            spacing: Style.dp(8)
+                            enabled: _holdController.checked
+                            Label {
+                                Layout.preferredWidth: Style.dp(130)
+                                text: "Hold for"
+                                color: Style.fg
+                                elide: Text.ElideRight
+                            }
+                            TextField {
+                                objectName: "ssmControllerHold"
+                                Layout.preferredWidth: Style.dp(70)
+                                validator: IntValidator { bottom: 0; top: 99 }
+                                readonly property int saved: _ssm.controllerHoldMin || 5
+                                function show() { text = String(saved) }
+                                onSavedChanged: if (!activeFocus) show()
+                                Component.onCompleted: show()
+                                onEditingFinished: {
+                                    var n = parseInt(text)
+                                    if (isNaN(n)) { show(); return }
+                                    n = Math.max(1, Math.min(60, n))
+                                    _ssm.setControllerHoldMin(n)
+                                    text = String(n)
+                                }
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                color: Style.fgMuted
+                                font.pixelSize: Style.dp(12)
+                                text: "min after the last button press or movement"
+                            }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: Style.dp(32)
+                            wrapMode: Text.Wrap
+                            color: Style.fgMuted
+                            font.pixelSize: Style.dp(12)
+                            text: "Buttons and hats always count. A throttle resting anywhere doesn't. Devices on the Devices tab and the program's own vJoy and Xbox outputs never count."
+                        }
+
                         // S9, S15: the status table (label | value · detail).
                         SectionHeading { Layout.fillWidth: true; text: "Status" }
                         GridLayout {

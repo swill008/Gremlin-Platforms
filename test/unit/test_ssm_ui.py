@@ -95,6 +95,9 @@ def fakes(qapp: object, monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201
     cfg.set(m.SECTION, m.GROUP, m.OFF_ON, True)
     cfg.set(m.SECTION, m.GROUP, m.OFF_WAIT, 0)
     cfg.set(m.SECTION, m.GROUP, m.HOLD_FULLSCREEN, True)
+    cfg.set(m.SECTION, m.GROUP, m.HOLD_CONTROLLER, True)
+    cfg.set(m.SECTION, m.GROUP, m.CONTROLLER_MOVEMENT, 5)
+    cfg.set(m.SECTION, m.GROUP, m.CONTROLLER_HOLD, 5)
     cfg.set(m.SECTION, m.GROUP, m.DEVICES, [])
     cfg.set(m.SECTION, m.GROUP, m.WAKE_PC, [])
     # The helper's state (S25, S26) starts fresh for each test.
@@ -150,6 +153,10 @@ def test_settings_are_registered_with_the_contract_defaults(fakes) -> None:  # n
         "power-off-on": (PropertyType.Bool, True),
         "power-off-wait-s": (PropertyType.Int, 0),
         "hold-fullscreen": (PropertyType.Bool, True),
+        # S7b: the game controller hold.
+        "hold-controller": (PropertyType.Bool, True),
+        "controller-movement-pct": (PropertyType.Int, 5),
+        "controller-hold-min": (PropertyType.Int, 5),
         # S21: at most how long the displays wait for the devices.
         "devices-wait-s": (PropertyType.Int, 10),
         # S27: the saved Devices list.
@@ -181,13 +188,17 @@ def test_history_names_them_as_the_window_does_and_options_leaves_them_out(
             "power-off-on",
             "power-off-wait-s",
             "hold-fullscreen",
+            "hold-controller",
+            "controller-movement-pct",
+            "controller-hold-min",
         )
     ]
     title = settings_history_title(keys)
     assert title == (
         "Changed Screen Saver Mode, Screen saver, Screen saver wait, "
         "Power off displays, Power off wait, "
-        "Hold off during full-screen programs"
+        "Hold off during full-screen programs, "
+        "Hold off while a game controller is in use, Movement needed, Hold for"
     ), title
     shown = {k for _s, groups in option.main_layout() for _g, ks in groups for k in ks}
     assert not any(k[1] == "screen-saver-mode" for k in shown)
@@ -262,6 +273,27 @@ def test_s27_refresh_devices_is_saved_and_fills_the_list_after_a_restart(
     ]
     assert again.property("devicesSummary") == "2 automatic"
     assert again.property("devicesMessage") == ""
+
+
+def test_s7b_saved_devices_reach_the_controller_ignore_list(
+    fakes: tuple,
+    qapp: object,  # noqa: ANN001
+) -> None:
+    """S7b: controllers on the Devices tab never hold: apply_saved and a
+    Refresh Devices that changes the list hand their ids to the core."""
+    manager, _calls, model, m = fakes
+    _fill_saved(m)
+    manager.controller_ignored.clear()
+    m.apply_saved()
+    assert manager.controller_ignored[-1] == [i for _n, i in _SAVED_PAIRS]
+    from gremlin.config import Configuration
+
+    Configuration().set(m.SECTION, m.GROUP, m.DEVICES, [])
+    m.apply_saved()
+    assert manager.controller_ignored[-1] == []
+    manager.controller_ignored.clear()
+    _refresh(model(), qapp)
+    assert manager.controller_ignored[-1] == [i for _n, i in _SAVED_PAIRS]
 
 
 def test_s27_a_failed_refresh_keeps_the_saved_list(fakes, qapp: object) -> None:  # noqa: ANN001
@@ -610,6 +642,17 @@ def test_history_restore_is_followed_by_the_manager(fakes) -> None:  # noqa: ANN
             "holdText",
             "On hold: a full-screen program is in front (StarCitizen.exe). "
             "The countdown starts again when it ends.",
+        ),
+        # S7b: the game controller hold names the device when known.
+        (
+            {"hold": "controller", "hold_device": "VKB Gladiator EVO R"},
+            "holdText",
+            "On hold: a game controller is in use (VKB Gladiator EVO R)",
+        ),
+        (
+            {"hold": "controller"},
+            "holdText",
+            "On hold: a game controller is in use",
         ),
         # S18: what last reset the idle time; nothing before the first input.
         ({}, "lastResetText", ""),
@@ -1502,6 +1545,61 @@ def test_window_controls_write_the_settings(window: dict) -> None:
     assert oo["applied"] == [True, False]
     assert not oo["ssmOrderWarningVisible"]
     assert window["holdOff"] == {"cfgHold": False, "applied": False}
+
+
+def test_window_controller_hold_rows(window: dict) -> None:
+    """S7b: the switch and its two boxes under S7, saved, clamped, applied
+    (hold minutes as seconds) and greyed while the switch is off."""
+    start = window["controllerStart"]
+    assert start["on"] is True and start["cfgOn"] is True
+    assert start["text"] == "Hold off while a game controller is in use"
+    assert (start["movement"], start["hold"]) == ("5", "5")
+    assert start["movementEnabled"] and start["holdEnabled"]
+    typed = window["controllerTyped"]
+    assert (typed["movement"], typed["hold"]) == ("12", "60")
+    assert (typed["cfgMovement"], typed["cfgHold"]) == (12, 60)
+    assert typed["applied"] == [True, 12, 3600]
+    off = window["controllerOff"]
+    assert off["on"] is False and off["cfgOn"] is False
+    assert off["applied"][0] is False
+    assert not off["movementEnabled"] and not off["holdEnabled"]
+
+
+def test_controller_hold_settings_are_clamped_and_applied(fakes: tuple) -> None:
+    """S7b: Movement needed 1-50 %, Hold for 1-60 min; a value that isn't a
+    number keeps the saved one; the core gets the minutes as seconds."""
+    from gremlin.config import Configuration
+
+    manager, _calls, model, m = fakes
+    cfg = Configuration()
+    ssm = model()
+    assert ssm.property("holdController") is True
+    assert ssm.property("controllerMovementPct") == 5
+    assert ssm.property("controllerHoldMin") == 5
+    ssm.setEnabled(True)
+    assert manager.settings().hold_controller is True
+    assert manager.settings().controller_movement_pct == 5
+    assert manager.settings().controller_hold_s == 300
+    ssm.setControllerMovementPct(0)
+    assert cfg.value(m.SECTION, m.GROUP, m.CONTROLLER_MOVEMENT) == 1
+    ssm.setControllerMovementPct(80)
+    assert ssm.property("controllerMovementPct") == 50
+    assert manager.settings().controller_movement_pct == 50
+    ssm.setControllerHoldMin(0)
+    assert ssm.property("controllerHoldMin") == 1
+    ssm.setControllerHoldMin(500)
+    assert ssm.property("controllerHoldMin") == 60
+    assert manager.settings().controller_hold_s == 3600
+    ssm.setControllerHoldMin("x")  # type: ignore[arg-type]
+    assert ssm.property("controllerHoldMin") == 60
+    ssm.setHoldController(False)
+    assert cfg.value(m.SECTION, m.GROUP, m.HOLD_CONTROLLER) is False
+    assert manager.settings().hold_controller is False
+    lines = m.snapshot_lines()
+    assert (
+        "Hold while a game controller is in use: off, movement 50%, hold 60 min"
+        in lines
+    )
 
 
 def test_window_wait_boxes_type_and_clear_per_row(window: dict) -> None:

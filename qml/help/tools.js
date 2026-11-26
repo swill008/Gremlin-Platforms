@@ -829,12 +829,20 @@ function topics() {
                 + "<li>For example, set the screen saver after 5 minutes and the displays off after 15.</li>"
                 + "</ul></li>"
                 + "<li><b>Hold off during full-screen programs</b> (on at first): nothing happens while a full-screen game or a presentation is in front.</li>"
+                + "<li><b>Hold off while a game controller is in use</b> (on at first): nothing happens while you play with a joystick, throttle or gamepad, also in a window.<ul>"
+                + "<li>A button press, a hat pushed off centre, or an axis moving by at least <b>Movement needed</b> within 1 second counts. <b>Movement needed</b> is a share of the axis range, 5% at first.</li>"
+                + "<li>Where an axis rests never counts, only movement. A throttle left halfway, or a stick that drifts a little, doesn't hold anything.</li>"
+                + "<li>The hold lasts <b>Hold for</b> minutes after the last press or movement, 5 at first.</li>"
+                + "<li>Devices on the <b>Devices</b> tab, and this program's own vJoy and Xbox outputs, never count. A device of the same make and model as one on the <b>Devices</b> tab is left out too.</li>"
+                + "<li>The two values are grayed while the switch is off.</li>"
+                + "<li>The <b>Hold</b> row then says <b>On hold: a game controller is in use</b>, with the device's name.</li>"
+                + "</ul></li>"
                 + "<li>The status line, which shows your idle time beside Windows' idle time. See <a href=\"topic:tools-screen-saver-awake\">Find what keeps the PC awake</a>.</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>What counts as you: the keyboards and mice ticked on <b>Wake PC</b>, and keys and mouse movements other programs send.</li>"
-                + "<li>What never counts: joysticks, gamepads, microphones, and the keys this program's own bindings send.</li>"
+                + "<li>What never counts: joysticks, gamepads, microphones, and the keys this program's own bindings send. Using a game controller can hold the timers (see above), but it never wakes the displays or starts your idle time again.</li>"
                 + "<li>Any key or mouse movement that counts ends the screen saver or wakes the displays, and starts your idle time again.</li>"
                 + "<li>If the power-off wait isn't longer than the screen saver's, the window warns that the screen saver won't show.</li>"
                 + "<li>Nothing happens while a program asks Windows to keep the display on, as a playing video does. The status line says so.</li>"
@@ -1330,7 +1338,9 @@ function topics() {
             section: "Common questions",
             title: "Why does my screen never turn off or start the screen saver?",
             body: "<p>A device that never goes quiet, such as a throttle or a microphone, keeps Windows thinking someone is using the PC. A program asking Windows to keep the display on does the same.</p>"
-                + "<p>Turn on <b>Screen Saver Mode</b> in <b>Tools › Screen Saver Mode…</b> <a href=\"open:tools.screenSaverMode\">Open ›</a>. To see what keeps the PC awake, see <a href=\"topic:tools-screen-saver-awake\">Find what keeps the PC awake</a>.</p>",
+                + "<p>Turn on <b>Screen Saver Mode</b> in <b>Tools › Screen Saver Mode…</b> <a href=\"open:tools.screenSaverMode\">Open ›</a>. To see what keeps the PC awake, see <a href=\"topic:tools-screen-saver-awake\">Find what keeps the PC awake</a>.</p>"
+                + "<p>With Screen Saver Mode on, look at its <b>Hold</b> row. If it says <b>On hold: a game controller is in use</b>, the named device was moved or pressed in the last few minutes.</p>"
+                + "<p>To change this, set <b>Movement needed</b> or <b>Hold for</b>, or turn off <b>Hold off while a game controller is in use</b>. See <a href=\"topic:tools-screen-saver-mode\">Let the screen rest with Screen Saver Mode</a>.</p>",
             related: ["tools-screen-saver-mode", "tools-screen-saver-awake"]
         }
     ]

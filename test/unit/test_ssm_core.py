@@ -11,7 +11,7 @@ registers raw input or power notifications, or blanks a screen."""
 from __future__ import annotations
 
 import ctypes
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 import pytest
@@ -125,6 +125,36 @@ class FakeClock(ssm.InputClock):
         return self.ok and self.started > self.stopped
 
 
+class FakeTracker:
+    """Stands in for controller_activity.tracker() (S7b)."""
+
+    def __init__(self) -> None:
+        self.used = False
+        self.name = ""
+        self.configured: list[tuple[int, int]] = []
+        self.ignored: frozenset[str] | None = None
+        self.attached = False
+        self.cleared = 0
+
+    def configure(self, *, movement_pct: int, hold_s: int) -> None:
+        self.configured.append((movement_pct, hold_s))
+
+    def set_ignored(self, ids: Iterable[str]) -> None:
+        self.ignored = frozenset(ids)
+
+    def in_use(self) -> tuple[bool, str]:
+        return self.used, self.name
+
+    def attach(self) -> None:
+        self.attached = True
+
+    def detach(self) -> None:
+        self.attached = False
+
+    def clear(self) -> None:
+        self.cleared += 1
+
+
 @pytest.fixture
 def env(monkeypatch: pytest.MonkeyPatch) -> Env:
     now = [1000.0]
@@ -144,7 +174,7 @@ def env(monkeypatch: pytest.MonkeyPatch) -> Env:
     monkeypatch.setattr(threads, "main_timer", fake_timer)
     api = FakeApi()
     clk = FakeClock()
-    mode = ssm.ScreenSaverMode(api=api, clock_=clk)
+    mode = ssm.ScreenSaverMode(api=api, clock_=clk, activity=FakeTracker())
 
     def run(seconds: int) -> None:
         for _ in range(seconds):
@@ -2779,3 +2809,113 @@ def test_s40_quiet_time_ends_with_the_next_wake(env: Env) -> None:
     clk.note_input(source=0x1001, kind="mouse")
     mode.tick()
     assert not mode.status().keeping_off
+
+
+# ----- S7b: hold off while a game controller is in use
+
+
+def _tracker(mode: ssm.ScreenSaverMode) -> FakeTracker:
+    return mode._activity  # noqa: SLF001
+
+
+def test_controller_hold_holds_both_timers(env: Env, traced: list[str]) -> None:
+    mode, api, clk, _now, run, _t = env
+    mode.apply(_on())
+    tr = _tracker(mode)
+    run(50)
+    tr.used, tr.name = True, "Thrustmaster T.16000M"
+    run(300)
+    assert api.actions == 0
+    st = mode.status()
+    assert st.hold == ssm.HOLD_CONTROLLER
+    assert st.hold_device == "Thrustmaster T.16000M"
+    assert st.hold_program == ""
+    assert st.off_remaining_s == 0 and st.saver_remaining_s == 0
+    assert mode.hold_now() == ("controller", "Thrustmaster T.16000M")
+    assert _has(traced, "hold began: controller (Thrustmaster T.16000M)")
+    tr.used = False
+    run(59)
+    assert api.actions == 0
+    run(1)
+    assert len(api.started) == 1
+    assert _has(traced, "hold ended: controller (Thrustmaster T.16000M)")
+    assert mode.status().hold_device == ""
+
+
+def test_controller_hold_traces_a_new_device(env: Env, traced: list[str]) -> None:
+    mode, api, clk, _now, run, _t = env
+    mode.apply(_on())
+    tr = _tracker(mode)
+    tr.used, tr.name = True, "Pad A"
+    run(2)
+    tr.name = "Pad B"
+    run(1)
+    assert _has(traced, "hold device: Pad B")
+    assert sum("hold began" in t for t in traced) == 1
+
+
+def test_controller_hold_off_when_switched_off(env: Env) -> None:
+    mode, api, clk, _now, run, _t = env
+    settings = _on()
+    settings.hold_controller = False
+    mode.apply(settings)
+    tr = _tracker(mode)
+    tr.used, tr.name = True, "Pad"
+    run(120)
+    assert api.powered_off == 1
+    assert mode.status().hold == ""
+    assert not tr.attached
+
+
+def test_hold_order_fullscreen_then_controller_then_flag(env: Env) -> None:
+    mode, api, clk, _now, run, _t = env
+    mode.apply(_on())
+    tr = _tracker(mode)
+    tr.used, tr.name = True, "Pad"
+    api.busy = True
+    api.display_flag = True
+    run(1)
+    assert mode.status().hold == ssm.HOLD_FULLSCREEN
+    assert mode.status().hold_device == ""
+    api.busy = False
+    run(1)
+    assert mode.status().hold == ssm.HOLD_CONTROLLER
+    tr.used = False
+    run(1)
+    assert mode.status().hold == ssm.HOLD_DISPLAY_REQUEST
+
+
+def test_settings_apply_configures_and_attaches_tracker(
+    env: Env, traced: list[str]
+) -> None:
+    mode, api, clk, _now, run, _t = env
+    tr = _tracker(mode)
+    mode.set_controller_ignored(["HID\\VID_28DE&PID_1142&MI_02\\7&1", ""])
+    assert tr.ignored == frozenset({"HID\\VID_28DE&PID_1142&MI_02\\7&1"})
+    settings = _on()
+    settings.controller_movement_pct = 10
+    settings.controller_hold_s = 600
+    mode.apply(settings)
+    assert tr.configured[-1] == (10, 600)
+    assert tr.ignored == frozenset({"HID\\VID_28DE&PID_1142&MI_02\\7&1"})
+    assert tr.attached
+    assert _has(traced, "hold game controller on, movement 10%, hold 10 min")
+    settings = _on()
+    settings.hold_controller = False
+    mode.apply(settings)
+    assert not tr.attached
+    assert _has(traced, "hold game controller off, movement 5%, hold 5 min")
+    mode.apply(_on())
+    assert tr.attached
+    mode.apply(ssm.Settings(enabled=False))
+    assert not tr.attached
+    assert tr.cleared >= 2
+
+
+def test_shutdown_detaches_tracker(env: Env) -> None:
+    mode, api, clk, _now, run, _t = env
+    mode.apply(_on())
+    tr = _tracker(mode)
+    assert tr.attached
+    mode.shutdown()
+    assert not tr.attached

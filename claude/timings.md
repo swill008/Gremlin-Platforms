@@ -1638,3 +1638,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-11-25 | Release 1.1.2 workflow 45597527409 (build + publish) | release | ~4 min | see clock | 04:42-04:46 |
 | 2026-11-25 | Check stale spec test tags + 07 Esc-drag (73 tests) | review | not quoted | ~5 min | 12:24-12:27, lead; tests 1 min 52 s |
 | 2026-11-25 | Spec tags, 3 statements, 2 tests, tag guard | fix + docs | 12-32 min (4 x 3-8) | ~5 min | 12:29-12:31, lead; quick tests + lint included |
+| 2026-11-26 | Controller hold research (3 web searches + 1 fetch agent) + spec draft | research | not quoted | ~6 min | lead |
+| 2026-11-26 | Controller hold S7b: 5 parallel agents (CA, CORE, UI, E2E, DOCS) incl. 2 follow-ups | feature | ~10 min (batch) | 8 min | 04:20-04:28 |
+| 2026-11-26 | Quick tests `--changed` (3920 tests) + targeted re-runs + pyright + ruff | test | not quoted | 7 min | 04:25-04:32; 1 glossary failure fixed |
+| 2026-11-26 | Build (PyInstaller + installer) + silent install + start + live window read | build/test | 1-7 min | 3 min | 04:32-04:35, lead |

@@ -30,6 +30,11 @@ class Settings:
     power_off_on: bool = True
     power_off_wait_s: int = 0
     hold_fullscreen: bool = True
+    devices_wait_s: int = 10
+    # S7b: the game controller hold.
+    hold_controller: bool = True
+    controller_movement_pct: int = 5
+    controller_hold_s: int = 300
 
 
 @dataclass
@@ -52,6 +57,7 @@ class Status:
     wakes: int = 0
     hold: str = ""
     hold_program: str = ""
+    hold_device: str = ""  # S7b: the game controller holding
     problem: str = ""  # "" | "not_listening"
     saver_problem: str = ""  # "" | "no_screen_saver" | "windows_never"
     off_problem: str = ""  # "" | "windows_never"
@@ -158,6 +164,11 @@ class FakeManager:
         self.detecting = False
         # In use now (contract-7, S33): the activity listener.
         self.activity_listener: Callable[[str], None] | None = None
+        # S7b: every set_controller_ignored call (the Devices tab's ids).
+        self.controller_ignored: list[list[str]] = []
+
+    def set_controller_ignored(self, instance_ids: Any) -> None:  # noqa: ANN401
+        self.controller_ignored.append(list(instance_ids))
 
     def set_wake_devices(self, physical_ids: Any) -> None:  # noqa: ANN401
         self.wake_sets.append(list(physical_ids))

@@ -276,6 +276,10 @@ _HIDDEN = {
     ("global", "screen-saver-mode", "power-off-on"),
     ("global", "screen-saver-mode", "power-off-wait-s"),
     ("global", "screen-saver-mode", "hold-fullscreen"),
+    # Hold off while a game controller is in use (12 S7b).
+    ("global", "screen-saver-mode", "hold-controller"),
+    ("global", "screen-saver-mode", "controller-movement-pct"),
+    ("global", "screen-saver-mode", "controller-hold-min"),
     # Wait for devices to switch off (12 S36): set in its own window.
     ("global", "screen-saver-mode", "devices-wait-s"),
     # The last Refresh Devices result (12 S27).
@@ -345,6 +349,11 @@ _KEY_TITLES = {
     "global/screen-saver-mode/power-off-on": "Power off displays",
     "global/screen-saver-mode/power-off-wait-s": "Power off wait",
     "global/screen-saver-mode/hold-fullscreen": "Hold off during full-screen programs",
+    "global/screen-saver-mode/hold-controller": (
+        "Hold off while a game controller is in use"
+    ),
+    "global/screen-saver-mode/controller-movement-pct": "Movement needed",
+    "global/screen-saver-mode/controller-hold-min": "Hold for",
     "global/screen-saver-mode/devices": "Saved Devices list",
     "global/screen-saver-mode/wake-pc": "Wake PC list",
     "global/vjoy/keep-alive": "Keep vJoy devices awake",
