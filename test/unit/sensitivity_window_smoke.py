@@ -8,7 +8,16 @@ controls by objectName, drives them and prints what happened as
 "RESULT <json>", for test_sensitivity_window_ui.py. Arg: the window size as
 "WxH" (default 1100x860); a second arg "scale" runs at UI scale 200 %.
 Round 4 (A28 / A20 / A27): no tabs; the Normal/Precision row picks the
-curve the settings change."""
+curve the settings change. Round 5 (A29 / A30): Undo / Redo keys, the
+right-click menu and the Undo steps the window ends (commitStep). Round 6:
+bars right of the chart, the Stick at table and key under it, Save's reason
+as its tooltip, the Output bar's tooltip, Apply on two lines; "fit-open"
+opens the window the page's way (Helpers.createComponent, the real
+ToolWindowMemory) on a large screen and checks it opens at its content's
+size every time. "scale150" runs at UI scale 150 %. Round 7: nothing shows
+or hides on a toggle (unused parts grey), Gentle at None / Center / Start /
+End (the model's gentle / setGentle), no running note line, and the window's
+fitted size and the chart's parts stay put whatever is toggled."""
 
 from __future__ import annotations
 
@@ -42,7 +51,39 @@ import gremlin.ui.window_placement  # noqa: E402, F401  (Gremlin.UI)
 from gremlin.ui import type_aliases as ta  # noqa: E402
 
 SIZE = sys.argv[1] if len(sys.argv) > 1 else "1100x860"
-SCALE = 200 if len(sys.argv) > 2 and sys.argv[2] == "scale" else 100
+SCALE = {"scale": 200, "scale150": 150}.get(
+    sys.argv[2] if len(sys.argv) > 2 else "", 100
+)
+FIT_OPEN = "fit-open" in sys.argv
+if FIT_OPEN or SIZE == "fit":
+    # A 2560x1440 screen, so the window's size isn't held to the offscreen
+    # platform's 800x600 (the file is read from the working folder: a drive
+    # letter's colon would end the platform's options).
+    _screen_dir = (
+        Path(os.environ.get("TEMP", ".")) / f"sensitivity_screen_{os.getpid()}"
+    )
+    _screen_dir.mkdir(parents=True, exist_ok=True)
+    (_screen_dir / "screen.json").write_text(
+        json.dumps(
+            {
+                "screens": [
+                    {
+                        "name": "big",
+                        "x": 0,
+                        "y": 0,
+                        "width": 2560,
+                        "height": 1440,
+                        "logicalDpi": 96,
+                        "logicalBaseDpi": 96,
+                        "dpr": 1,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    os.chdir(_screen_dir)
+    os.environ["QT_QPA_PLATFORM"] = "offscreen:configfile=screen.json"
 
 calls: list[list] = []
 warnings: list[str] = []
@@ -57,6 +98,10 @@ def _handler(mode, context, message) -> None:
 
 
 QtCore.qInstallMessageHandler(_handler)
+
+# As joystick_gremlin.py does: Qt then reports a Binding whose property is
+# written from elsewhere (qt.qml.binding.removal) as a message, caught above.
+QtCore.QLoggingCategory.setFilterRules("qt.qml.binding.removal.info=true")
 
 
 def _curve(k: float, s: float) -> list[float]:
@@ -89,6 +134,8 @@ class FakeSensitivityModel(QtCore.QObject):
             "running": False,
             "shape": "center",
             "gentleEnd": "start",
+            # Round 7: none | center | start | end (setGentle).
+            "gentle": "center",
             "normalCurvature": 0,
             "normalOutput": 100,
             "precisionOn": False,
@@ -100,10 +147,17 @@ class FakeSensitivityModel(QtCore.QObject):
             "alsoAxes": [],
             "precisionTip": "",
             "leftOut": [],
+            "outputTip": "",
             "graphNormal": _curve(0, 1),
             "graphPrecision": _curve(0, 1),
+            # Round 7: the Precision row is always there.
             "stickTable": [
-                {"name": "Normal", "curve": "normal", "values": [25, 50, 75, 100]}
+                {"name": "Normal", "curve": "normal", "values": [25, 50, 75, 100]},
+                {
+                    "name": "Precision",
+                    "curve": "precision",
+                    "values": [25, 50, 75, 100],
+                },
             ],
             "normalPick": "Linear",
             "precisionPick": "Linear",
@@ -111,6 +165,8 @@ class FakeSensitivityModel(QtCore.QObject):
             "precisionKind": "basic",
             "normalCurveEditor": None,
             "precisionCurveEditor": None,
+            # Round 8: the grey editor shown for a Basic curve.
+            "placeholderEditor": None,
             "liveValue": math.nan,
             "outputNow": math.nan,
             "precisionLive": "",
@@ -121,9 +177,9 @@ class FakeSensitivityModel(QtCore.QObject):
             "layout": None,
             "dirty": False,
             "capturing": False,
+            "canUndo": False,
+            "canRedo": False,
         }
-        # What advancedEdited answers, per curve.
-        self.edited = {"normal": False, "precision": False}
 
     def put(self, **kw: object) -> None:
         self.v.update(kw)
@@ -133,6 +189,7 @@ class FakeSensitivityModel(QtCore.QObject):
     running = _p("running", bool, changed)
     shape = _p("shape", str, changed, True)
     gentleEnd = _p("gentleEnd", str, changed, True)
+    gentle = _p("gentle", str, changed)
     normalCurvature = _p("normalCurvature", int, changed, True)
     normalOutput = _p("normalOutput", int, changed, True)
     precisionOn = _p("precisionOn", bool, changed, True)
@@ -144,6 +201,7 @@ class FakeSensitivityModel(QtCore.QObject):
     alsoAxes = _p("alsoAxes", list, changed)
     precisionTip = _p("precisionTip", str, changed)
     leftOut = _p("leftOut", list, changed)
+    outputTip = _p("outputTip", str, changed)
     graphNormal = _p("graphNormal", list, changed)
     graphPrecision = _p("graphPrecision", list, changed)
     stickTable = _p("stickTable", list, changed)
@@ -153,6 +211,7 @@ class FakeSensitivityModel(QtCore.QObject):
     precisionKind = _p("precisionKind", str, changed)
     normalCurveEditor = _p("normalCurveEditor", QtCore.QObject, changed)
     precisionCurveEditor = _p("precisionCurveEditor", QtCore.QObject, changed)
+    placeholderEditor = _p("placeholderEditor", QtCore.QObject, changed)
     liveValue = _p("liveValue", float, changed)
     outputNow = _p("outputNow", float, changed)
     precisionLive = _p("precisionLive", str, changed)
@@ -163,6 +222,43 @@ class FakeSensitivityModel(QtCore.QObject):
     layout = _p("layout", QtCore.QObject, changed, True)
     dirty = _p("dirty", bool, changed)
     capturing = _p("capturing", bool, changed)
+    canUndo = _p("canUndo", bool, changed)
+    canRedo = _p("canRedo", bool, changed)
+
+    # Round 7: Gentle at (one Undo step; the window ends it).
+    @QtCore.Slot(str)
+    def setGentle(self, value):
+        calls.append(["setGentle", value])
+        self.put(gentle=value)
+
+    # Round 5: Undo steps and the menu's actions.
+    @QtCore.Slot()
+    def commitStep(self):
+        calls.append(["commitStep"])
+
+    @QtCore.Slot()
+    def undo(self):
+        calls.append(["undo"])
+
+    @QtCore.Slot()
+    def redo(self):
+        calls.append(["redo"])
+
+    @QtCore.Slot(str, str)
+    def copyCurve(self, from_, to):
+        calls.append(["copyCurve", from_, to])
+
+    @QtCore.Slot(str)
+    def resetToLinear(self, curve):
+        calls.append(["resetToLinear", curve])
+
+    @QtCore.Slot(str)
+    def resetBasicToDefault(self, curve):
+        calls.append(["resetBasicToDefault", curve])
+
+    @QtCore.Slot()
+    def revertToSaved(self):
+        calls.append(["revertToSaved"])
 
     @QtCore.Slot(str)
     def open(self, key):
@@ -179,10 +275,13 @@ class FakeSensitivityModel(QtCore.QObject):
         self.put(**{curve + "Kind": kind})
         return True
 
-    @QtCore.Slot(str, result=bool)
-    def advancedEdited(self, curve):
-        calls.append(["advancedEdited", curve])
-        return self.edited.get(curve, False)
+    @QtCore.Slot()
+    def traceCancel(self):
+        pass
+
+    @QtCore.Slot(str)
+    def traceTab(self, curve):
+        pass
 
     @QtCore.Slot(list)
     def setButtonFromCapture(self, inputs):
@@ -224,7 +323,9 @@ class FakeSensitivityModel(QtCore.QObject):
 _STUB = Path(os.environ.get("TEMP", ".")) / f"sensitivity_stub_{os.getpid()}.qml"
 _STUB.write_text(
     "import QtQuick\nItem { objectName: 'stubCurveEditor'; property var action: null;"
-    " property int fixedSize: 0; implicitHeight: 40 }\n",
+    " property int fixedSize: 0; implicitHeight: 40;"
+    " property bool pointBoxesLeft: false; property bool showGrid: true;"
+    " property var extraActions: []; signal editFinished() }\n",
     encoding="utf-8",
 )
 
@@ -269,6 +370,132 @@ def settle(ms: int = 150) -> None:
         app.processEvents(QtCore.QEventLoop.ProcessEventsFlag.AllEvents, 20)
 
 
+def _page_function(name: str) -> str:
+    """A function's whole text from DeviceBindingsPage.qml (brace matched)."""
+    text = (ROOT / "qml" / "DeviceBindingsPage.qml").read_text(encoding="utf-8")
+    start = text.index("    function " + name + "(")
+    depth = 0
+    for i in range(text.index("{", start), len(text)):
+        depth += {"{": 1, "}": -1}.get(text[i], 0)
+        if depth == 0:
+            return text[start : i + 1]
+    raise ValueError(name)
+
+
+def _fit_open() -> None:
+    """Round 6, item 8: the window opens at its content's size every time.
+    The page's own openSensitivity (its text, run as is) opens it through
+    Helpers.createComponent with the real ToolWindowMemory / WindowPlacement
+    (saving to the temp profile): open, resize larger (the size is saved),
+    close, open again; then larger again and Sensitivity… for another axis
+    while it is open (the re-used window)."""
+    from gremlin.ui import window_placement  # noqa: E402
+
+    probe = QtQml.QQmlComponent(engine)
+    probe.setData(
+        (
+            "import QtQuick\n"
+            'import "helpers.js" as Helpers\n'
+            "QtObject {\n"
+            '    property string guid: "{guid}"\n'
+            '    property string deviceName: "Test Stick"\n'
+            '    property string mode: "Default"\n'
+            "    property var _layout: null\n"
+            + _page_function("openSensitivity")
+            + "\n}\n"
+        ).encode("utf-8"),
+        QtCore.QUrl.fromLocalFile(str(ROOT / "qml" / "SensitivityFitProbe.qml")),
+    )
+    page = probe.create()
+    result: dict = {"errors": [e.toString() for e in probe.errors()], "scale": SCALE}
+    if page is None:
+        print("RESULT " + json.dumps(result), flush=True)
+        smoke_exit(1)
+
+    def open_axis(key: str, title: str):
+        got = QtQml.QQmlExpression(
+            QtQml.QQmlEngine.contextForObject(page),
+            page,
+            "openSensitivity(%s, %s)" % (json.dumps(key), json.dumps(title)),
+        ).evaluate()
+        got = got[0] if isinstance(got, tuple) else got
+        settle(500)
+        return got
+
+    def state(window) -> dict:
+        ctx = QtQml.QQmlEngine.contextForObject(window)
+
+        def wev(code: str):
+            value = QtQml.QQmlExpression(ctx, window, code).evaluate()
+            return value[0] if isinstance(value, tuple) else value
+
+        def rect(name: str) -> list[float]:
+            item = window.findChild(QtQuick.QQuickItem, name)
+            pos = item.mapToScene(QtCore.QPointF(0, 0))
+            return [pos.x(), pos.y(), item.width(), item.height()]
+
+        scroll = window.findChild(QtQuick.QQuickItem, "sensitivityScroll")
+        chart = rect("sensitivityChartBlock")
+        bars = rect("sensitivityOutputBar")
+        page_rect = rect("sensitivityPage")
+        return {
+            "size": [window.width(), window.height()],
+            "fit": [
+                round(wev("Math.max(minimumWidth, Style.fitWidth(_fitWidth, Screen))")),
+                round(
+                    wev("Math.max(minimumHeight, Style.fitHeight(_fitHeight, Screen))")
+                ),
+            ],
+            "rawFit": [math.ceil(wev("_fitWidth")), math.ceil(wev("_fitHeight"))],
+            "screen": [
+                wev("Screen.desktopAvailableWidth"),
+                wev("Screen.desktopAvailableHeight"),
+            ],
+            "scrollHeight": scroll.property("availableHeight"),
+            "contentHeight": scroll.property("contentItem").property("contentHeight"),
+            # The chart block's room left and right in the page.
+            "blockLeft": chart[0] - page_rect[0],
+            "blockRight": page_rect[0] + page_rect[2] - (bars[0] + bars[2]),
+            "precisionOn": bool(wev("_model.precisionOn")),
+            "parts": {
+                "precisionRow": wev("_precisionRowWidth"),
+                "basicBlock": wev("_chart.basicBlockWidth"),
+                "advancedBlock": wev("_chart.advancedBlockWidth"),
+                "readouts": wev("_chart.readoutsWidth"),
+                "chart": wev("_chart.size"),
+            },
+        }
+
+    first = open_axis("parent:axis:1", "X Axis")
+    result["first"] = state(first)
+    first.resize(first.width() + 700, first.height() + 300)
+    settle(800)
+    result["resized"] = [first.width(), first.height()]
+    first.close()
+    settle(500)
+    result["saved"] = window_placement._tool_map(window_placement._ensure()).get(
+        "sensitivity"
+    )
+    again = open_axis("parent:axis:1", "X Axis")
+    result["newWindow"] = again is not first
+    result["again"] = state(again)
+    again.resize(again.width() + 500, again.height() + 200)
+    settle(800)
+    other = open_axis("parent:axis:2", "Y Axis")
+    result["reused"] = other is again
+    result["reopened"] = state(other)
+    result["reopenedKey"] = other.property("inputKey")
+    shots = [a[len("shots=") :] for a in sys.argv if a.startswith("shots=")]
+    if shots:
+        other.grabWindow().save(os.path.join(shots[0], f"r7-fit-{SCALE}.png"))
+    result["warnings"] = warnings
+    print("RESULT " + json.dumps(result), flush=True)
+    smoke_exit(0)
+
+
+if FIT_OPEN:
+    _fit_open()
+
 component = QtQml.QQmlComponent(
     engine, QtCore.QUrl.fromLocalFile(str(ROOT / "qml" / "SensitivityWindow.qml"))
 )
@@ -287,10 +514,10 @@ if win is None:
         flush=True,
     )
     smoke_exit(1)
-w, h = (int(n) for n in SIZE.split("x"))
+# "fit": the size load() gives it (the content's own size).
+w, h = (0, 0) if SIZE == "fit" else (int(n) for n in SIZE.split("x"))
 win.setProperty("minimumWidth", 1)
 win.setProperty("minimumHeight", 1)
-win.resize(w, h)
 win.show()
 settle(300)
 context = QtQml.QQmlEngine.contextForObject(win)
@@ -324,8 +551,16 @@ def shown(name: str) -> bool:
 
 model = ev("_model")
 out: dict = {"errors": [], "size": SIZE, "scale": SCALE}
+# Round 8: the placeholder curve the grey editor shows for a Basic curve.
+_placeholder = FakeCurveEditor()
+model.put(placeholderEditor=_placeholder)
 ev("load()")
-settle()
+settle(600)
+# load() fits the window to its content (round 6, item 8; it refits while
+# the rows settle, 300 ms); then the size this run is about.
+if w and h:
+    win.resize(w, h)
+settle(300)
 out["title"] = win.property("title")
 out["opened"] = [c for c in calls if c[0] == "open"]
 
@@ -363,8 +598,24 @@ def _chart_place() -> dict:
     scroll = find("sensitivityScroll")
     content = scroll.property("contentItem")
     fine = find("sensitivity_normalFineTune")
+    which = win.property("editing")
+    loader = find("sensitivity_" + which + "CurveEditor")
+    item = loader.property("item") if loader is not None else None
+    chosen = (
+        _named(item, lambda i: i.objectName() == "responseCurveChosenPoint")
+        if item is not None
+        else []
+    )
     return {
         "chart": _rect(find("sensitivityGraph")),
+        "editor": _rect(item) if item is not None else None,
+        "chosenPoint": _rect(chosen[0]) if chosen else None,
+        "startFrom": _rect(find("sensitivity_" + which + "StartFrom")),
+        "fineTune": _rect(find("sensitivity_" + which + "FineTune")),
+        "editorEnabled": bool(loader.property("enabled")) if loader else None,
+        "basicEnabled": bool(
+            find("sensitivity_" + which + "Basic").property("enabled")
+        ),
         "stickBar": _rect(find("sensitivityStickBar")),
         "outputBar": _rect(find("sensitivityOutputBar")),
         "readouts": _rect(find("sensitivityReadouts"))[:2],
@@ -392,7 +643,22 @@ if "real-editor" in sys.argv:
     QtQml.qmlRegisterType(
         ResponseCurveModel, "Gremlin.ActionPlugins", 1, 0, "ResponseCurveModel"
     )
+    # Round 8: the model's placeholder (a straight line, never saved) in
+    # the real editor, grey, for a Basic curve.
+    _placeholder = ResponseCurveModel.detached(
+        ResponseCurveData(InputType.JoystickAxis), model
+    )
+    model.put(placeholderEditor=_placeholder)
+    settle(400)
     shots = _shot_dir()
+    if shots:
+        # Round 7: the grey parts (Precision mode off, One end, Gentle at
+        # None, no other axes, nothing saved).
+        model.put(shape="one-end", gentle="none", liveValue=0.06, outputNow=0.06)
+        settle(300)
+        win.grabWindow().save(os.path.join(shots, "r7-grey.png"))
+        model.put(shape="center", gentle="center")
+        settle(200)
     # A live stick, both curves and the readouts, as in the mock-ups.
     model.put(
         precisionOn=True,
@@ -423,7 +689,7 @@ if "real-editor" in sys.argv:
         settle(300)
         places["basic_" + which] = _chart_place()
         if shots and which == "normal":
-            win.grabWindow().save(os.path.join(shots, "r4-basic.png"))
+            win.grabWindow().save(os.path.join(shots, "r8-basic.png"))
 
     editors = {}
     for which in ("normal", "precision"):
@@ -448,7 +714,7 @@ if "real-editor" in sys.argv:
             fixedSize=editor.property("fixedSize") if editor is not None else None,
         )
         if shots and which == "normal":
-            win.grabWindow().save(os.path.join(shots, "r4-advanced.png"))
+            win.grabWindow().save(os.path.join(shots, "r8-advanced.png"))
     out["places"] = places
 
     # The Normal curve's editor in detail.
@@ -491,7 +757,52 @@ if "real-editor" in sys.argv:
             "spins": [_rect(s) for s in spins],
             "sliders": [_rect(s) for s in sliders],
             "readouts": _rect(find("sensitivityReadouts")),
+            "stickBar": _rect(find("sensitivityStickBar")),
+            "window": [win.property("width"), win.property("height")],
+            "chartSize": ev("_chart.size"),
         }
+
+    # Round 5 (A30): a right-click on the editor's grid opens the editor's
+    # own menu (Add Point Here, Delete Point) with the window's rows after it,
+    # and not the window's menu as well.
+    if editor is not None:
+        from PySide6 import QtTest  # noqa: E402
+
+        model.put(hasSensitivity=True, dirty=True, canUndo=True, canRedo=False)
+        settle()
+        area = _named(editor, lambda i: i.objectName() == "responseCurveGridArea")
+        if area:
+            centre = (
+                area[0]
+                .mapToScene(
+                    QtCore.QPointF(area[0].width() * 0.3, area[0].height() * 0.7)
+                )
+                .toPoint()
+            )
+            QtTest.QTest.mouseClick(
+                win,
+                QtCore.Qt.MouseButton.RightButton,
+                QtCore.Qt.KeyboardModifier.NoModifier,
+                centre,
+            )
+            settle(300)
+        rc_menu = editor.findChild(QtCore.QObject, "responseCurveMenu")
+        rows = None
+        if rc_menu is not None and rc_menu.property("opened"):
+            got = QtQml.QQmlExpression(
+                QtQml.QQmlEngine.contextForObject(rc_menu), rc_menu, "describe()"
+            ).evaluate()
+            got = got[0] if isinstance(got, tuple) else got
+            rows = got.toVariant() if hasattr(got, "toVariant") else list(got)
+        out["editorMenu"] = {
+            "rows": rows,
+            "windowMenuOpen": bool(
+                win.findChild(QtCore.QObject, "sensitivityMenu").property("opened")
+            ),
+        }
+        if rc_menu is not None:
+            QtCore.QMetaObject.invokeMethod(rc_menu, "close")
+        settle(200)
 
     # The default size: the content's own size with Precision mode on
     # (round 4, item 12): no scrolling, no empty space right or below.
@@ -505,8 +816,9 @@ if "real-editor" in sys.argv:
     scroll = find("sensitivityScroll")
     rights = [
         sum(_rect(find(n))[0::2])
-        for n in ("sensitivityStickTable", "sensitivityPrecisionSection")
+        for n in ("sensitivityOutputBar", "sensitivityPrecisionSection")
     ]
+    _page = _rect(find("sensitivityPage"))
     out["fit"] = {
         "size": [fit_w, fit_h],
         "window": [win.property("width"), win.property("height")],
@@ -515,11 +827,21 @@ if "real-editor" in sys.argv:
         "chart": find("sensitivityGraph").property("width"),
         "wantChart": round(ev("Style.dp(420)")),
         "rightSpace": win.property("width") - max(rights),
+        # The chart block's room left and right of it in the page (round
+        # 8: Chosen Point, the square, the bars right next to it).
+        "blockSpace": [
+            _rect(find("sensitivityChartBlock"))[0] - _page[0],
+            _page[0] + _page[2] - sum(_rect(find("sensitivityOutputBar"))[0::2]),
+        ],
+        "blockRightIsBars": abs(
+            sum(_rect(find("sensitivityChartBlock"))[0::2])
+            - sum(_rect(find("sensitivityOutputBar"))[0::2])
+        ),
         "bottomSpace": _rect(find("sensitivitySave"))[1]
         - sum(_rect(find("sensitivityAlsoUseFor"))[1::2]),
     }
     if shots:
-        win.grabWindow().save(os.path.join(shots, "r4-fit.png"))
+        win.grabWindow().save(os.path.join(shots, "r7-fit.png"))
     out["warnings"] = warnings
     _STUB.unlink(missing_ok=True)
     print("RESULT " + json.dumps(out), flush=True)
@@ -529,8 +851,12 @@ NAMES = [
     "sensitivityControlStyle",
     "sensitivityShapeCenter",
     "sensitivityShapeOneEnd",
+    "sensitivityGentleAt",
+    "sensitivityGentleNone",
+    "sensitivityGentleCenter",
     "sensitivityGentleStart",
     "sensitivityGentleEnd",
+    "sensitivity_normalCurvatureLabel",
     "sensitivity_normalCurvatureSlider",
     "sensitivity_normalCurvatureBox",
     "sensitivity_normalOutputSlider",
@@ -552,11 +878,6 @@ NAMES = [
     "sensitivityBars",
     "sensitivityStickBar",
     "sensitivityOutputBar",
-    "sensitivityNowLine",
-    "sensitivityOutputNow",
-    "sensitivityOutputNowValue",
-    "sensitivityOutputNowAfter",
-    "sensitivityPrecisionNow",
     "sensitivityStickTable",
     "sensitivityTop",
     "sensitivityRule",
@@ -584,12 +905,123 @@ NAMES = [
     "sensitivityRemove",
     "sensitivityCancel",
     "sensitivitySave",
-    "sensitivitySaveProblem",
-    "sensitivityPrecisionLive",
-    "sensitivityRunningNote",
+    "sensitivitySaveFrame",
+    "sensitivityApplyLabel",
+    "sensitivityAlsoAxes",
+    "sensitivityNoOtherAxes",
+    "sensitivityKeyPrecision",
+    "sensitivityStickRow_precision",
     "sensitivityPressPopup",
+    "sensitivityChartBlock",
+    "sensitivity_precisionCurveEditor",
 ]
 out["missing"] = [n for n in NAMES if find(n) is None]
+# Round 7: no "Profile running" line.
+out["runningNoteGone"] = find("sensitivityRunningNote") is None
+
+
+def usable(name: str) -> bool:
+    item = find(name)
+    return bool(item is not None and item.property("enabled"))
+
+
+def look(*names: str) -> dict:
+    """Each part: [shown, usable]."""
+    return {n: [shown(n), usable(n)] for n in names}
+
+
+# Round 7: at open (Center, Precision mode off, no other axes, no saved
+# sensitivity) every part shows; the unused ones are grey.
+out["greyAtOpen"] = look(
+    "sensitivityGentleAt",
+    "sensitivityGentleNone",
+    "sensitivityGentleCenter",
+    "sensitivityGentleStart",
+    "sensitivityGentleEnd",
+    "sensitivityPrecisionSwitch",
+    "sensitivityPrecisionSection",
+    "sensitivityPressButton",
+    "sensitivityWorksHeld",
+    "sensitivityWorksSwitched",
+    "sensitivityCurveChoice",
+    "sensitivityEditNormal",
+    "sensitivityEditPrecision",
+    "sensitivityStickRow_precision",
+    "sensitivityStick_precision_3",
+    "sensitivityKeyPrecision",
+    "sensitivityAlsoUseFor",
+    "sensitivityNoOtherAxes",
+    "sensitivityRemove",
+    "sensitivity_normalCurvatureLabel",
+    "sensitivity_normalCurvatureSlider",
+    "sensitivity_normalCurvatureBox",
+    # Round 8: the editor shows for a Basic curve, grey, on the placeholder.
+    "sensitivity_normalCurveEditor",
+    "sensitivity_normalStartFrom",
+    "sensitivity_normalFineTune",
+)
+_ph = find("sensitivity_normalCurveEditor").property("item")
+out["placeholderAtOpen"] = {
+    "loaded": _ph is not None,
+    "action": _ph is not None and _ph.property("action") is _placeholder,
+    "pointBoxesLeft": _ph.property("pointBoxesLeft") if _ph is not None else None,
+    "showGrid": _ph.property("showGrid") if _ph is not None else None,
+    "enabled": _ph.property("enabled") if _ph is not None else None,
+}
+out["normalCheckedOff"] = bool(find("sensitivityEditNormal").property("checked"))
+out["noOtherAxesText"] = find("sensitivityNoOtherAxes").property("text")
+
+
+def _layout_now() -> dict:
+    """The fitted size and where the chart's parts are."""
+    return {
+        "fit": [round(ev("_fitWidth")), round(ev("_fitHeight"))],
+        "window": [win.property("width"), win.property("height")],
+        "top": round(ev("_top.implicitHeight")),
+        "chart": _rect(find("sensitivityGraph")),
+        "stickBar": _rect(find("sensitivityStickBar")),
+        "outputBar": _rect(find("sensitivityOutputBar")),
+        "table": _rect(find("sensitivityStickTable")),
+        "key": _rect(find("sensitivityGraphKey")),
+        "apply": _rect(find("sensitivityAlsoUseFor")),
+        "save": _rect(find("sensitivitySave")),
+        # Round 8: Start from, the editor (Chosen Point, its curve-type row,
+        # Deadzone), Fine-tune, the readouts and every button.
+        "startFrom": _rect(find("sensitivity_normalStartFrom")),
+        "editor": _rect(find("sensitivity_normalCurveEditor")),
+        "fineTune": _rect(find("sensitivity_normalFineTune")),
+        "readouts": _rect(find("sensitivityReadouts")),
+        "block": _rect(find("sensitivityChartBlock")),
+        "cancel": _rect(find("sensitivityCancel")),
+        "remove": _rect(find("sensitivityRemove")),
+    }
+
+
+# Round 7: toggles never move anything (Precision mode, Control style,
+# Gentle at, Basic / Advanced, the curve edited).
+_still = {"start": _layout_now()}
+# Advanced loads the curve's own editor (a stand-in like the placeholder's).
+_advanced_stub = FakeCurveEditor()
+for label, change in (
+    ("precisionOn", {"precisionOn": True}),
+    ("oneEnd", {"shape": "one-end", "gentle": "start"}),
+    ("gentleNone", {"gentle": "none"}),
+    ("gentleEnd", {"gentle": "end"}),
+    ("advanced", {"normalKind": "advanced", "normalCurveEditor": _advanced_stub}),
+    ("basic", {"normalKind": "basic", "normalCurveEditor": None}),
+    ("center", {"shape": "center", "gentle": "center"}),
+    ("precisionOff", {"precisionOn": False}),
+):
+    model.put(**change)
+    settle(200)
+    _still[label] = _layout_now()
+    if label == "precisionOn":
+        win.setProperty("editing", "precision")
+        settle(200)
+        _still["editPrecision"] = _layout_now()
+        win.setProperty("editing", "normal")
+        settle(200)
+out["stillLayout"] = _still
 
 
 def tip(name: str) -> str:
@@ -597,15 +1029,19 @@ def tip(name: str) -> str:
     return item.property("tip") if item is not None else None
 
 
-# Precision mode off: no Normal/Precision row, Normal is edited.
-out["precisionShownOff"] = shown("sensitivityPrecisionSection")
-out["choiceShownOff"] = shown("sensitivityCurveChoice")
+# Precision mode off: the Precision parts and the Normal/Precision row show,
+# grey (round 7); Normal is edited. On: they can be used.
+out["precisionOff"] = look("sensitivityPrecisionSection", "sensitivityCurveChoice")
 switch = find("sensitivityPrecisionSwitch")
 switch.toggle()
 QtCore.QMetaObject.invokeMethod(switch, "toggled")
 settle()
-out["precisionShownOn"] = shown("sensitivityPrecisionSection")
-out["choiceShownOn"] = shown("sensitivityCurveChoice")
+out["precisionOn"] = look(
+    "sensitivityPrecisionSection",
+    "sensitivityCurveChoice",
+    "sensitivityStickRow_precision",
+    "sensitivityKeyPrecision",
+)
 out["precisionSet"] = ["set", "precisionOn", True] in calls
 
 # The Normal/Precision row picks the curve the settings below change.
@@ -670,8 +1106,8 @@ out["tips"] = {
     "key": tip("sensitivityGraphKey"),
     "dot": tip("sensitivityLiveDot"),
     "hollow": tip("sensitivityLiveDotOther"),
-    "bars": tip("sensitivityBars"),
-    "outputNow": tip("sensitivityOutputNow"),
+    "stickBar": tip("sensitivityStickBar"),
+    "outputBar": tip("sensitivityOutputBar"),
 }
 out["worksTexts"] = [
     find("sensitivityWorksHeld").property("text"),
@@ -698,11 +1134,74 @@ out["curvatureRange"] = [
     for n in ("sensitivity_normalCurvatureSlider", "sensitivity_normalCurvatureBox")
 ]
 
-# Gentle at only for One end.
-out["gentleShownCenter"] = shown("sensitivityGentleAt")
-model.put(shape="one-end")
+# Gentle at: always shown; Center only for Center style, Start / End only for
+# One end, None for both (round 7). A click calls setGentle and ends a step;
+# None leaves Curvature lit (round 6, 2026-12-06).
+_GENTLE = ("None", "Center", "Start", "End")
+
+
+def gentle_row() -> dict:
+    return {
+        "shown": shown("sensitivityGentleAt"),
+        "usable": [n for n in _GENTLE if usable("sensitivityGentle" + n)],
+        "checked": [
+            n for n in _GENTLE if find("sensitivityGentle" + n).property("checked")
+        ],
+    }
+
+
+out["gentleCenter"] = gentle_row()
+model.put(shape="one-end", gentle="start")
 settle()
-out["gentleShownOneEnd"] = shown("sensitivityGentleAt")
+out["gentleOneEnd"] = gentle_row()
+# Evenly spaced from the first choice column.
+_gl = [_rect(find("sensitivityGentle" + n)) for n in _GENTLE]
+# (Each choice's width holds the gap after it: measure from its own text.)
+_gw = [find("sensitivityGentle" + n).property("implicitWidth") for n in _GENTLE]
+out["gentleGaps"] = [round(_gl[i + 1][0] - (_gl[i][0] + _gw[i]), 1) for i in range(3)]
+out["gentleFirstColumn"] = _gl[0][0] - left("sensitivityShapeCenter")
+_mark = len(calls)
+QtCore.QMetaObject.invokeMethod(find("sensitivityGentleNone"), "clicked")
+settle()
+out["gentleNoneCalls"] = [c for c in calls[_mark:] if c[0] != "set"]
+out["curvatureNone"] = [
+    usable(n)
+    for n in (
+        "sensitivity_normalCurvatureLabel",
+        "sensitivity_normalCurvatureSlider",
+        "sensitivity_normalCurvatureBox",
+        "sensitivity_normalOutputSlider",
+    )
+]
+# Round 6 (2026-12-06): Gentle at None leaves Curvature lit (Basic).
+model.put(shape="center", gentle="none")
+settle()
+out["curvatureNoneCenter"] = [
+    usable(n)
+    for n in (
+        "sensitivity_normalCurvatureLabel",
+        "sensitivity_normalCurvatureSlider",
+        "sensitivity_normalCurvatureBox",
+    )
+]
+# Typing Curvature 30 with Gentle at None: the box sets it (the model turns
+# Gentle at on).
+_mark = len(calls)
+_box = find("sensitivity_normalCurvatureBox")
+_box.setProperty("value", 30)
+QtCore.QMetaObject.invokeMethod(_box, "valueModified")
+settle()
+out["curvatureTyped"] = [c for c in calls[_mark:] if c[0] in ("set", "commitStep")]
+model.put(shape="one-end", gentle="start")
+settle()
+out["curvatureStart"] = [
+    usable(n)
+    for n in (
+        "sensitivity_normalCurvatureLabel",
+        "sensitivity_normalCurvatureSlider",
+        "sensitivity_normalCurvatureBox",
+    )
+]
 
 # Quick picks call the model with the curve and the name.
 QtCore.QMetaObject.invokeMethod(find("sensitivity_precisionPick_Half_speed"), "clicked")
@@ -739,6 +1238,17 @@ out["helpBoxes"] = [
     tip("sensitivity_normalOutputBox"),
 ]
 
+
+def _texts_now() -> list[str]:
+    return [
+        i.property("text")
+        for i in _named(
+            win.contentItem(),
+            lambda i: isinstance(i.property("text"), str) and i.property("visible"),
+        )
+    ]
+
+
 # Save off with its reason (S156: Precision on needs a button).
 model.put(
     buttonText="", canSave=False, saveProblem="Press… to set the precision button."
@@ -746,22 +1256,16 @@ model.put(
 settle()
 out["noNotReadMessage"] = find("sensitivityNotReadMessage") is None
 out["saveEnabledNoButton"] = find("sensitivitySave").property("enabled")
-out["saveProblemShown"] = shown("sensitivitySaveProblem")
-out["saveProblemColor"] = find("sensitivitySaveProblem").property("color").name()
-out["warnColor"] = ev("Style.warn").name()
+# Round 6, item 2: no amber text; the reason is the greyed Save's tooltip.
+out["noAmberProblem"] = find("sensitivitySaveProblem") is None
+out["saveTipNoButton"] = tip("sensitivitySaveFrame")
+_frame = _rect(find("sensitivitySaveFrame"))
+out["saveFrameOnSave"] = _rect(find("sensitivitySave")) == _frame
 out["pressLitNoButton"] = bool(find("sensitivityPressButton").property("highlighted"))
-_save_item = find("sensitivitySave")
-_problem_item = find("sensitivitySaveProblem")
-_pp = _problem_item.mapToItem(win.contentItem(), QtCore.QPointF(0, 0))
-_sp = _save_item.mapToItem(win.contentItem(), QtCore.QPointF(0, 0))
-# Right beside Save: on its line, just left of it (or wrapped at narrow sizes).
-out["problemBeside"] = {
-    "sameLine": abs(_pp.y() - _sp.y()) < 1,
-    "gap": _sp.x() - (_pp.x() + _problem_item.property("width")),
-}
 model.put(buttonText="Test Stick · Button 5", canSave=True, saveProblem="")
 settle()
 out["saveEnabledButton"] = find("sensitivitySave").property("enabled")
+out["saveTipButton"] = tip("sensitivitySaveFrame")
 out["pressLitButton"] = bool(find("sensitivityPressButton").property("highlighted"))
 
 # Lists: Apply to other axes on this device; the readouts.
@@ -775,9 +1279,16 @@ model.put(
     liveValue=0.5,
     outputNow=0.3,
     leftOut=["Response Curve"],
+    outputTip="Output 30 %  ·  before Response Curve",
 )
 settle()
 out["alsoShown"] = shown("sensitivityAlsoUseFor")
+# Round 6, item 7: the words on one line, the axes on the next.
+out["applyText"] = find("sensitivityApplyLabel").property("text")
+_apply = _rect(find("sensitivityApplyLabel"))
+_axes = _rect(find("sensitivityAlsoAxes"))
+out["applyTwoLines"] = _axes[1] >= _apply[1] + _apply[3]
+out["applyLeft"] = [_apply[0], _axes[0], _rect(find("sensitivity_normalFineTune"))[0]]
 tick = find("sensitivityAlso_parent:axis:2")
 out["alsoTick"] = tick is not None
 if tick is not None:
@@ -785,40 +1296,38 @@ if tick is not None:
     QtCore.QMetaObject.invokeMethod(tick, "toggled")
     settle()
 out["alsoCalls"] = [c for c in calls if c[0] == "also"]
-out["mutedColor"] = ev("Style.fgMuted").name()
-out["outputNow"] = {
-    "value": find("sensitivityOutputNowValue").property("text"),
-    "valueBold": find("sensitivityOutputNowValue").property("font").bold(),
-    "after": find("sensitivityOutputNowAfter").property("text"),
-    "headings": [
-        i.property("text")
-        for i in _named(
-            find("sensitivityNowLine"),
-            lambda i: i.property("text") in ("Output now", "Precision"),
-        )
-    ],
-    "headingColors": sorted(
-        {
-            i.property("color").name()
-            for i in _named(
-                find("sensitivityNowLine"),
-                lambda i: i.property("text") in ("Output now", "Precision"),
-            )
-        }
-    ),
-}
+# Round 6, item 3: no Output now line; the Output bar's tooltip says it.
+out["outputBarTip"] = tip("sensitivityOutputBar")
+out["noOutputNowLine"] = [
+    t for t in ("Output now",) if any(t in x for x in _texts_now())
+] == []
 out["barsShown"] = shown("sensitivityBars")
 out["barTexts"] = [
     find("sensitivityStickBarText").property("text"),
     find("sensitivityOutputBarText").property("text"),
 ]
-out["previewTipOff"] = tip("sensitivityOutputNow")
-out["previewBarsTipOff"] = tip("sensitivityBars")
+out["previewTipOff"] = tip("sensitivityStickBar")
 # The key sits below the Stick at table (round 4, item 11).
 _table = _rect(find("sensitivityStickTable"))
-out["keyBelowTable"] = _rect(find("sensitivityGraphKey"))[1] >= _table[1] + _table[3]
-_now = _rect(find("sensitivityNowLine"))
-out["nowAboveTable"] = _now[1] + _now[3] <= _table[1]
+_key = _rect(find("sensitivityGraphKey"))
+out["keyBelowTable"] = _key[1] >= _table[1] + _table[3]
+# Round 6: bars right of the chart, as tall; table and key under the chart
+# block, centred on it; Fine-tune under them.
+_sq = _rect(find("sensitivityGraph"))
+_sb = _rect(find("sensitivityStickBar"))
+_ob = _rect(find("sensitivityOutputBar"))
+_sbt = _rect(find("sensitivityStickBarTrack"))
+# Round 8: centred on the square (not the block or the window).
+_block_mid = _sq[0] + _sq[2] / 2
+out["round6Layout"] = {
+    "barsRight": _sb[0] >= _sq[0] + _sq[2] and _ob[0] >= _sb[0] + _sb[2],
+    "barsTop": [_sb[1] - _sq[1], _ob[1] - _sq[1]],
+    "trackHeight": _sbt[3] - _sq[3],
+    "tableBelowChart": _table[1] >= max(_sq[1] + _sq[3], _sb[1] + _sb[3]),
+    "tableCentre": (_table[0] + _table[2] / 2) - _block_mid,
+    "keyCentre": (_key[0] + _key[2] / 2) - _block_mid,
+    "fineTuneBelow": _rect(find("sensitivity_normalFineTune"))[1] >= _key[1] + _key[3],
+}
 out["stickCells"] = [
     find(n).property("text") if find(n) is not None else None
     for n in (
@@ -865,35 +1374,54 @@ out["oldWords"] = [t for t in all_texts() if any(w in t for w in _OLD)]
 out["dotShown"] = shown("sensitivityLiveDot")
 out["removeShown"] = shown("sensitivityRemove")
 
-# Running: looked at, not saved; Precision live.
-model.put(running=True, precisionLive="on")
+# Running: looked at, not saved; Precision live. The controls are grey and
+# Save's tooltip says why (round 7: no note line).
+model.put(
+    running=True,
+    precisionLive="on",
+    canSave=False,
+    saveProblem="Profile running: stop it to edit",
+)
 settle()
-out["runningNote"] = shown("sensitivityRunningNote")
+out["runningGrey"] = {
+    n: usable(n)
+    for n in (
+        "sensitivityShapeCenter",
+        "sensitivityGentleNone",
+        "sensitivityPrecisionSwitch",
+        "sensitivityPressButton",
+        "sensitivityKindBasic",
+        "sensitivity_normalPick_Linear",
+        "sensitivity_normalCurvatureSlider",
+        "sensitivity_normalOutputBox",
+        "sensitivityAlso_parent:axis:2",
+        "sensitivityEditPrecision",
+    )
+}
+out["saveTipRunning"] = tip("sensitivitySaveFrame")
 out["saveEnabledRunning"] = find("sensitivitySave").property("enabled")
 out["removeEnabledRunning"] = find("sensitivityRemove").property("enabled")
-out["liveText"] = find("sensitivityPrecisionLive").property("text")
-out["liveShown"] = shown("sensitivityPrecisionLive")
-out["liveColor"] = find("sensitivityPrecisionLive").property("color").name()
+out["outputBarColorRunning"] = QtGui.QColor(
+    find("sensitivityOutputBarFill").property("color")
+).name()
 out["precisionColor"] = QtGui.QColor(ev("Style.series[3]")).name()
-out["previewTipRunning"] = tip("sensitivityOutputNow")
-model.put(running=False, precisionLive="")
+out["previewTipRunning"] = tip("sensitivityStickBar")
+model.put(running=False, precisionLive="", canSave=True, saveProblem="")
 settle()
 
-# Run off: the preview names Precision on/off; the button is the tooltip.
+# Run off: the preview; the Output bar's tooltip is the model's outputTip,
+# the preview note when there is none.
 model.put(
     precisionLive="on",
     previewing=True,
-    precisionTip="Precision button: Test Stick · Button 5 (hold)",
+    outputTip="Output 30 %  ·  Precision on  ·  before Response Curve",
 )
 settle()
-out["previewLiveText"] = find("sensitivityPrecisionLive").property("text")
-out["previewTipPreviewing"] = tip("sensitivityOutputNow")
-out["precisionNowTip"] = tip("sensitivityPrecisionNow")
-model.put(precisionLive="off", previewing=True)
+out["previewTipPreviewing"] = tip("sensitivityStickBar")
+out["outputTipPrecision"] = tip("sensitivityOutputBar")
+model.put(precisionLive="", previewing=False, outputTip="")
 settle()
-out["previewLiveOff"] = find("sensitivityPrecisionLive").property("text")
-model.put(precisionLive="", previewing=False)
-settle()
+out["outputTipNone"] = tip("sensitivityOutputBar")
 
 
 def lerp(values: list, x: float) -> float:
@@ -1023,10 +1551,36 @@ out["kindCalls"] = [c for c in calls if c[0] == "setKind"]
 editor = FakeCurveEditor()
 model.put(normalCurveEditor=editor)
 settle()
-loaded = find("stubCurveEditor")
+loaded = find("sensitivity_normalCurveEditor").property("item")
+# The editor gets the window's menu rows (A30); its finished edit ends a step.
+if loaded is not None:
+    extra = loaded.property("extraActions")
+    extra = extra.toVariant() if hasattr(extra, "toVariant") else extra
+    out["editorExtra"] = [
+        a if isinstance(a, str) else [a.get("text"), a.get("hint"), a.get("enabled")]
+        for a in (extra or [])
+    ]
+    before = len([c for c in calls if c[0] == "commitStep"])
+    QtCore.QMetaObject.invokeMethod(loaded, "editFinished")
+    settle()
+    out["editorCommits"] = len([c for c in calls if c[0] == "commitStep"]) - before
 out["advanced"] = {
+    # Round 8: both show; Start from / Fine-tune grey, the editor usable.
     "basicShown": shown("sensitivity_normalBasic"),
+    "basicUsable": usable("sensitivity_normalBasic"),
     "advancedShown": shown("sensitivity_normalAdvanced"),
+    "editorUsable": usable("sensitivity_normalCurveEditor"),
+    # Round 6 (2026-12-06): Curvature is greyed only in Advanced.
+    "curvatureUsable": [
+        usable(n)
+        for n in (
+            "sensitivity_normalCurvatureLabel",
+            "sensitivity_normalCurvatureSlider",
+            "sensitivity_normalCurvatureBox",
+        )
+    ],
+    "pointBoxesLeft": loaded.property("pointBoxesLeft") if loaded is not None else None,
+    "showGrid": loaded.property("showGrid") if loaded is not None else None,
     "loaded": loaded is not None,
     "actionIsEditor": loaded is not None and loaded.property("action") is editor,
     # The window gives the editor its chart's size.
@@ -1045,42 +1599,24 @@ def confirm():
     return shown[-1] if shown else None
 
 
-# Advanced → Basic: not changed, no question (round 4, item 2).
-model.edited["normal"] = False
-QtCore.QMetaObject.invokeMethod(find("sensitivityKindBasic"), "clicked")
-settle()
-out["toBasicUnchanged"] = {
-    "asked": confirm() is not None,
-    "calls": [c for c in calls if c[0] in ("setKind", "advancedEdited")],
+# Advanced → Basic → Advanced → Basic: never a question, each click one
+# setKind (round 5, item 2: both sides are kept, Save writes the selected).
+asked = []
+for kind in ("basic", "advanced", "basic"):
+    name = "sensitivityKindBasic" if kind == "basic" else "sensitivityKindAdvanced"
+    QtCore.QMetaObject.invokeMethod(find(name), "clicked")
+    settle()
+    asked.append(confirm() is not None)
+out["toBasic"] = {
+    "asked": asked,
+    "calls": [c for c in calls if c[0] == "setKind"],
+    "kind": model.v["normalKind"],
 }
-# Changed: it asks first; Cancel keeps the custom curve.
-model.put(normalKind="advanced")
-settle()
-calls[:] = [c for c in calls if c[0] not in ("setKind", "advancedEdited")]
-model.edited["normal"] = True
-QtCore.QMetaObject.invokeMethod(find("sensitivityKindBasic"), "clicked")
-settle()
-dialog = confirm()
-out["toBasic"] = {"asked": dialog is not None}
-if dialog is not None:
-    out["toBasic"].update(
-        title=dialog.property("titleText"),
-        text=dialog.property("bodyText"),
-        action=dialog.property("actionText"),
-    )
-    QtCore.QMetaObject.invokeMethod(dialog, "cancel")
-    settle()
-out["toBasic"]["afterCancel"] = [c for c in calls if c[0] == "setKind"]
-QtCore.QMetaObject.invokeMethod(find("sensitivityKindBasic"), "clicked")
-settle()
-dialog = confirm()
-if dialog is not None:
-    QtCore.QMetaObject.invokeMethod(dialog, "accept")
-    settle()
-out["toBasic"]["afterReplace"] = [c for c in calls if c[0] == "setKind"]
 model.put(normalCurveEditor=None)
 settle()
-out["editorGone"] = find("sensitivity_normalCurveEditor").property("item") is None
+# Basic again: the placeholder is back in the editor, grey.
+_back = find("sensitivity_normalCurveEditor").property("item")
+out["editorGone"] = _back is not None and _back.property("action") is _placeholder
 
 # No live value (the axis never seen): empty bar frames, no Output now.
 model.put(liveValue=math.nan, outputNow=math.nan)
@@ -1092,7 +1628,6 @@ out["barTracksShownNoLive"] = shown("sensitivityStickBarTrack") and shown(
 out["barFillsShownNoLive"] = shown("sensitivityStickBarFill") or shown(
     "sensitivityOutputBarFill"
 )
-out["outputNowShownNoLive"] = shown("sensitivityOutputNow")
 
 # Remove (S159, A27): red, asks a short question; Cancel keeps it.
 model.put(hasSensitivity=True)
@@ -1194,7 +1729,7 @@ out["tooWide"] = []
 for name in (
     "sensitivityStickTable",
     "sensitivityStickList",
-    "sensitivityNowLine",
+    "sensitivityApplyLabel",
     "sensitivityPrecisionRow",
     "sensitivityPrecisionSection",
     "sensitivityControlStyle",
@@ -1217,8 +1752,7 @@ for name in (
 # Answer 6a: a refused Save names why (an action editor with changes).
 model.put(canSave=True, saveProblem="Close the action editor on this axis first.")
 settle()
-out["paneProblemShown"] = shown("sensitivitySaveProblem")
-out["paneProblemText"] = find("sensitivitySaveProblem").property("text")
+out["paneProblemTip"] = tip("sensitivitySaveFrame")
 model.put(saveProblem="")
 settle()
 
@@ -1261,6 +1795,253 @@ if dialog is not None:
     settle()
 out["reopenDirty"]["keyAfterDiscard"] = win.property("inputKey")
 out["reopenDirty"]["openedAfterDiscard"] = [c for c in calls if c[0] == "open"][-1]
+
+# +-------------------------------------------------------------------------
+# | Round 5: Undo / Redo and the right-click menu (A29)
+
+from PySide6 import QtTest  # noqa: E402
+
+model.put(
+    precisionOn=True,
+    normalKind="basic",
+    precisionKind="basic",
+    running=False,
+    dirty=False,
+    hasSensitivity=True,
+    canUndo=True,
+    canRedo=False,
+)
+win.setProperty("editing", "normal")
+win.requestActivate()
+win.contentItem().forceActiveFocus()
+settle()
+
+
+def since(mark: int) -> list:
+    return [c for c in calls[mark:] if c[0] != "set"]
+
+
+def key(code, mods=QtCore.Qt.KeyboardModifier.ControlModifier) -> None:
+    QtTest.QTest.keyClick(win, code, mods)
+    settle(100)
+
+
+undo_keys: dict = {}
+mark = len(calls)
+key(QtCore.Qt.Key.Key_Z)
+undo_keys["ctrlZ"] = since(mark)
+mark = len(calls)
+key(QtCore.Qt.Key.Key_Y)
+undo_keys["ctrlYOff"] = since(mark)
+model.put(canRedo=True)
+settle()
+mark = len(calls)
+key(QtCore.Qt.Key.Key_Y)
+undo_keys["ctrlY"] = since(mark)
+mark = len(calls)
+key(
+    QtCore.Qt.Key.Key_Z,
+    QtCore.Qt.KeyboardModifier.ControlModifier
+    | QtCore.Qt.KeyboardModifier.ShiftModifier,
+)
+undo_keys["ctrlShiftZ"] = since(mark)
+model.put(running=True)
+settle()
+mark = len(calls)
+key(QtCore.Qt.Key.Key_Z)
+undo_keys["running"] = since(mark)
+model.put(running=False, canRedo=False)
+settle()
+out["undoKeys"] = undo_keys
+
+menu = win.findChild(QtCore.QObject, "sensitivityMenu")
+
+
+def right_click(item_name: str, fx: float = 0.5, fy: float = 0.5) -> list:
+    """Right-click item_name at a fraction of its size; the menu's rows."""
+    item = find(item_name)
+    pos = item.mapToScene(
+        QtCore.QPointF(item.property("width") * fx, item.property("height") * fy)
+    ).toPoint()
+    QtTest.QTest.mouseClick(
+        win,
+        QtCore.Qt.MouseButton.RightButton,
+        QtCore.Qt.KeyboardModifier.NoModifier,
+        pos,
+    )
+    settle(200)
+    if not menu.property("opened"):
+        return []
+    rows = QtQml.QQmlExpression(context, win, "_menu.describe()").evaluate()
+    rows = rows[0] if isinstance(rows, tuple) else rows
+    return rows.toVariant() if hasattr(rows, "toVariant") else list(rows)
+
+
+def row_enabled(name: str) -> bool:
+    return bool(win.findChild(QtCore.QObject, name).property("enabled"))
+
+
+def close_menu() -> None:
+    QtQml.QQmlExpression(context, win, "_menu.close()").evaluate()
+    settle(150)
+
+
+# Tall enough to show every row without scrolling (Sensitivity… again
+# fitted it to the small off-screen screen), so each click lands on its part.
+win.resize(1100, 1300)
+settle(300)
+menu_out: dict = {}
+menu_out["onChart"] = right_click("sensitivityGraph", 0.6, 0.4)
+menu_out["enabledOnChart"] = {
+    n: row_enabled("sensitivityMenu" + n)
+    for n in ("Undo", "Redo", "Copy", "Reset", "Revert")
+}
+close_menu()
+menu_out["onLabel"] = right_click("sensitivityRule")
+close_menu()
+menu_out["onReadouts"] = right_click("sensitivityStickTable")
+close_menu()
+# A text box keeps its own menu (Cut, Copy, Paste …), not the window's.
+# (Text selected, so its menu has rows to show: Copy.)
+_box_text = find("sensitivity_normalCurvatureBox").property("contentItem")
+QtCore.QMetaObject.invokeMethod(_box_text, "selectAll")
+settle()
+menu_out["onTextBox"] = right_click("sensitivity_normalCurvatureBox", 0.5)
+# The open popups: the text box's own menu only.
+menu_out["textBoxPopups"] = len(
+    [c for c in ev("Overlay.overlay").childItems() if c.property("visible")]
+)
+QtTest.QTest.keyClick(win, QtCore.Qt.Key.Key_Escape)
+settle(150)
+for m in win.findChildren(QtCore.QObject):
+    if "TextEditMenu" in m.metaObject().className() and m.property("opened"):
+        QtCore.QMetaObject.invokeMethod(m, "close")
+settle(150)
+win.contentItem().forceActiveFocus()
+# Editing Precision: the copy goes the other way.
+win.setProperty("editing", "precision")
+settle()
+menu_out["editingPrecision"] = right_click("sensitivityGraph", 0.6, 0.4)
+close_menu()
+# Precision mode off: no copy row.
+model.put(precisionOn=False)
+settle()
+menu_out["precisionOff"] = right_click("sensitivityGraph", 0.6, 0.4)
+close_menu()
+# No changes: Revert to Saved is grey.
+model.put(dirty=False)
+settle()
+right_click("sensitivityGraph", 0.6, 0.4)
+menu_out["revertCleanEnabled"] = row_enabled("sensitivityMenuRevert")
+close_menu()
+out["menu"] = menu_out
+
+# Each row calls the model, for the curve being edited.
+model.put(precisionOn=True, dirty=True, canUndo=True, canRedo=True)
+win.setProperty("editing", "precision")
+settle()
+mark = len(calls)
+for name in ("Undo", "Redo", "Copy", "Reset", "ResetDefault", "Revert"):
+    right_click("sensitivityGraph", 0.6, 0.4)
+    QtCore.QMetaObject.invokeMethod(
+        win.findChild(QtCore.QObject, "sensitivityMenu" + name), "triggered"
+    )
+    settle(150)
+    close_menu()
+out["menuCalls"] = since(mark)
+# Running: every row is grey.
+model.put(running=True)
+settle()
+right_click("sensitivityGraph", 0.6, 0.4)
+out["menuRunningEnabled"] = [
+    n
+    for n in ("Undo", "Redo", "Copy", "Reset", "ResetDefault", "Revert")
+    if row_enabled("sensitivityMenu" + n)
+]
+close_menu()
+model.put(running=False, dirty=False, canUndo=False, canRedo=False)
+win.setProperty("editing", "normal")
+settle()
+
+
+# Each change ends one Undo step: a slider drag is one, however many moves.
+def commits() -> int:
+    return len([c for c in calls if c[0] == "commitStep"])
+
+
+steps: dict = {}
+# Round 7: every row always shows, so the content is taller than this run's
+# window: the window's own fitted height puts the slider in view.
+win.resize(
+    win.property("width"), max(win.property("height"), math.ceil(ev("_fitHeight")))
+)
+settle(300)
+slider = find("sensitivity_normalCurvatureSlider")
+handle = slider.property("handle")
+steps["sliderInView"] = sum(_rect(slider)[1::2]) <= sum(
+    _rect(find("sensitivityScroll"))[1::2]
+)
+start = handle.mapToScene(
+    QtCore.QPointF(handle.property("width") / 2, handle.property("height") / 2)
+).toPoint()
+before = commits()
+sets_before = len([c for c in calls if c[:2] == ["set", "normalCurvature"]])
+QtTest.QTest.mousePress(
+    win, QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.KeyboardModifier.NoModifier, start
+)
+settle(50)
+for dx in range(10, 90, 10):
+    QtTest.QTest.mouseMove(win, start + QtCore.QPoint(dx, 0))
+    settle(30)
+steps["dragMidway"] = commits() - before
+QtTest.QTest.mouseRelease(
+    win,
+    QtCore.Qt.MouseButton.LeftButton,
+    QtCore.Qt.KeyboardModifier.NoModifier,
+    start + QtCore.QPoint(80, 0),
+)
+settle(100)
+steps["drag"] = commits() - before
+steps["dragSets"] = (
+    len([c for c in calls if c[:2] == ["set", "normalCurvature"]]) - sets_before
+)
+
+
+def one_step(name: str, signal: str = "clicked") -> int:
+    before = commits()
+    item = find(name)
+    if signal == "toggled":
+        item.toggle()
+    QtCore.QMetaObject.invokeMethod(item, signal)
+    settle()
+    return commits() - before
+
+
+steps["shape"] = one_step("sensitivityShapeOneEnd")
+steps["quickPick"] = one_step("sensitivity_normalPick_Gentle")
+steps["works"] = one_step("sensitivityWorksSwitched")
+steps["precisionSwitch"] = one_step("sensitivityPrecisionSwitch", "toggled")
+steps["alsoAxis"] = one_step("sensitivityAlso_parent:axis:2", "toggled")
+box = find("sensitivity_normalOutputBox")
+before = commits()
+box.setProperty("value", 80)
+QtCore.QMetaObject.invokeMethod(box, "valueModified")
+settle()
+steps["box"] = commits() - before
+before = commits()
+model.finish_capture(True)
+settle()
+steps["captureDone"] = commits() - before
+before = commits()
+model.finish_capture(False)
+settle()
+steps["captureCancelled"] = commits() - before
+# Only the window's curve choice: no model change, no step.
+steps["editingChoice"] = one_step("sensitivityEditPrecision")
+model.put(shape="center")
+win.setProperty("editing", "normal")
+settle()
+out["steps"] = steps
 
 # Save goes through closeActionPanes (no main window here: it runs at once).
 QtCore.QMetaObject.invokeMethod(find("sensitivitySave"), "clicked")

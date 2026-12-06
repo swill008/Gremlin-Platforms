@@ -1,12 +1,14 @@
 // -*- coding: utf-8; -*-
 // SPDX-License-Identifier: GPL-3.0-only
 
-// The Sensitivity window's chart row (05 S155): on the left the Stick and
-// Output bars (S162), then the chart square. Basic: the edited curve bold,
+// The Sensitivity window's chart row (05 S155): the chart square, then the
+// Stick and Output bars (S162) on its right, as tall as the square (round 6,
+// item 1). Basic: the edited curve bold,
 // the other one faint, the dashed unchanged line, a filled dot on the curve
 // in use and a hollow one on the other. Advanced: the square stays empty (the
 // window lays the Response Curve editor's own grid over it), so the chart
-// never moves between Basic and Advanced. The values come from Python (one
+// never moves between Basic and Advanced; the bars sit right next to the
+// square in both (round 8). The values come from Python (one
 // place for the maths, axis_shaping); this only scales them. The bars' frames
 // always show; they fill once there is a live value. A click on the faint
 // curve (Basic, two curves) asks for it to be edited (round 4, item 3).
@@ -40,11 +42,13 @@ Item {
     property string shape: "center"
     property int size: Style.dp(240)
     // Narrow: the bars go under the chart (at stackedBarsY, below what the
-    // window puts under the chart), not left of it.
+    // window puts under the chart), not right of it.
     property bool stacked: false
     property real stackedBarsY: size + Style.dp(12)
-    // Tooltips (S136): on the bars, and on the dots.
+    // Tooltips (S136): on the Stick bar, the Output bar (what the output
+    // now is, round 6 item 3) and the dots.
     property string barsTip: ""
+    property string outputTip: ""
     property string dotTip: ""
 
     // A click on a curve: "normal" or "precision".
@@ -52,13 +56,25 @@ Item {
 
     readonly property color normalColor: Style.accent
     readonly property color precisionColor: Style.series[3]
-    // Each bar's column; where the square starts: the bars' room on its left
-    // (kept with the bars hidden, so the chart doesn't move).
+    // Each bar's column; the gap between the square and the bars; where the
+    // bars start and their width together.
     readonly property real barWidth: Style.dp(60)
-    readonly property real chartX: stacked ? 0 : 2 * barWidth + Style.dp(16)
+    readonly property real barsGap: Style.dp(16)
+    readonly property real barsX: stacked ? 0 : size + barsGap
+    readonly property real barsWidth: 2 * barWidth
+    // The square sits at the left (the bars no longer push it right).
+    readonly property real chartX: 0
     readonly property real _trackHeight: stacked ? Style.dp(80) : size
+    // The two lines under each bar (its name and percent), from the font
+    // alone, so the window can keep room for them without a binding loop.
+    readonly property real labelsHeight: 2 * Math.ceil(_metrics.height) + 2 * Style.dp(2)
 
-    implicitWidth: chartX + size
+    FontMetrics {
+        id: _metrics
+        font.pixelSize: Style.fontSize
+    }
+
+    implicitWidth: stacked ? Math.max(size, barsWidth) : barsX + barsWidth
     implicitHeight: stacked ? _bars.y + _bars.implicitHeight : Math.max(size, _bars.implicitHeight)
 
     // Output for an input of x, read off the curve between its points.
@@ -124,8 +140,12 @@ Item {
         property real value: NaN
         property color tint: Style.live
         property string label: ""
+        property string tip: ""
         Layout.preferredWidth: _root.barWidth
         spacing: Style.dp(2)
+        HoverHandler { id: _barHover }
+        ToolTip.visible: _barHover.hovered && tip.length > 0
+        ToolTip.text: tip
 
         Rectangle {
             objectName: _bar.objectName + "Track"
@@ -173,30 +193,29 @@ Item {
         }
     }
 
-    // S162: the stick and the output now, left of the chart. Their frames
-    // always show; with no live value they stay empty.
+    // S162: the stick and the output now, right of the chart. Their frames
+    // always show; with no live value they stay empty. Each bar has its own
+    // tooltip: the Output bar's says what the Output now line said.
     RowLayout {
         id: _bars
         objectName: "sensitivityBars"
-        property string tip: _root.barsTip
-        x: 0
+        x: _root.barsX
         y: _root.stacked ? _root.stackedBarsY : 0
         spacing: 0
-        HoverHandler { id: _barsHover }
-        ToolTip.visible: _barsHover.hovered && tip.length > 0
-        ToolTip.text: tip
 
         Bar {
             objectName: "sensitivityStickBar"
             label: "Stick"
             tint: Style.live
             value: _root.liveValue
+            tip: _root.barsTip
         }
         Bar {
             objectName: "sensitivityOutputBar"
             label: "Output"
             tint: _root._onPrecision ? _root.precisionColor : _root.normalColor
             value: _root.outputValue
+            tip: _root.outputTip.length ? _root.outputTip : _root.barsTip
         }
     }
 

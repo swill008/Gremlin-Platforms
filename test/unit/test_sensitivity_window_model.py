@@ -550,9 +550,12 @@ def test_stick_at_table_center(page: Page) -> None:
     with Precision mode on (replaces the half-way readout)."""
     layout, _profile = page
     window = _window(layout)
+    # Round 7: the Precision row is always there (QML greys it when off).
     assert window.stickTable == [
-        {"name": "Normal", "curve": "normal", "values": [25, 50, 75, 100]}
+        {"name": "Normal", "curve": "normal", "values": [25, 50, 75, 100]},
+        {"name": "Precision", "curve": "precision", "values": [25, 50, 75, 100]},
     ]
+    assert not window.precisionOn
     window.setNormalCurvature(40)  # 0.6*0.5 + 0.4*0.125 = 0.35
     window.setPrecisionOn(True)
     window.setPrecisionOutput(50)
@@ -764,6 +767,40 @@ def test_live_dot_follows_this_axis_only(page: Page) -> None:
     window._on_event(Event(InputType.JoystickAxis, 1, STICK, "Default", value=0.25))
     window._flush_live()
     assert window.liveValue == pytest.approx(0.25)
+
+
+def test_output_tip_text_follows_the_live_value(page: Page) -> None:
+    layout, profile = page
+    _other(profile, 1, "Description")
+    window = _window(layout)
+    ticks: list[int] = []
+    window.liveChanged.connect(lambda: ticks.append(1))
+    assert window.outputTip == ""  # no live value
+    window._on_event(Event(InputType.JoystickAxis, 1, STICK, "Default", value=0.25))
+    window._flush_live()
+    assert ticks
+    pct = round(window.outputNow * 100)
+    # No Precision button set: no Precision part; nothing left out.
+    assert window.outputTip == f"Output {pct} %"
+    window.setPrecisionOn(True)
+    window.setWorks("switched")
+    _capture(window, _press(5))
+    window._flush_live()
+    assert window.precisionLive == "off"
+    pct = round(window.outputNow * 100)
+    assert window.outputTip == f"Output {pct} %  ·  Precision off"
+
+
+def test_output_tip_names_what_is_left_out(page: Page) -> None:
+    layout, profile = page
+    _other(profile, 1, "Description")
+    _hand_added(profile, 1, "Response Curve")
+    window = _window(layout)
+    assert window.leftOut == ["Response Curve"]
+    window._on_event(Event(InputType.JoystickAxis, 1, STICK, "Default", value=0.25))
+    window._flush_live()
+    pct = round(window.outputNow * 100)
+    assert window.outputTip == f"Output {pct} %  ·  before Response Curve"
 
 
 def test_precision_live_reads_the_button_while_running(
@@ -1057,38 +1094,10 @@ def test_left_out_names_other_actions_that_change_the_value(page: Page) -> None:
 
 @pytest.fixture
 def shape(monkeypatch: pytest.MonkeyPatch) -> None:
-    """SHAPE's basic_to_points and Response Curve slots in recognise(),
-    stubbed here only while they have not landed."""
-    from gremlin import axis_shaping, sensitivity_shape
+    """The Response Curve slot in recognise(), stubbed here only while it has
+    not landed."""
+    from gremlin import sensitivity_shape
 
-    if not hasattr(axis_shaping, "basic_to_points"):
-
-        def basic_to_points(
-            *,
-            shape: str,
-            gentle_end: str,
-            curvature: int,
-            output_range: int,
-            count: int = 9,
-        ) -> list[tuple[float, float]]:
-            xs = [-1.0 + 2.0 * i / (count - 1) for i in range(count)]
-            return [
-                (
-                    x,
-                    sensitivity(
-                        x,
-                        curvature=curvature,
-                        output_range=output_range,
-                        shape=shape,
-                        gentle_end=gentle_end,
-                    ),
-                )
-                for x in xs
-            ]
-
-        monkeypatch.setattr(
-            axis_shaping, "basic_to_points", basic_to_points, raising=False
-        )
     probe = SimpleNamespace(
         children=[SimpleNamespace(tag="response-curve")], tag="root"
     )
@@ -1126,24 +1135,27 @@ def test_kind_switch_converts_through_points(page: Page, shape: None) -> None:
     assert window.dirty
     editor = window.normalCurveEditor
     assert editor is not None
-    assert editor.curveType == "Piecewise Linear"
+    assert editor.curveType == "Cubic Bezier Spline"
     data = window._advanced["normal"]
-    assert [round(p.x, 6) for p in data.curve.control_points()] == [
-        round(-1 + i / 4, 6) for i in range(9)
+    assert [round(p.center.x, 6) for p in data.curve.control_points()] == [
+        -1.0,
+        0.0,
+        1.0,
     ]
     assert data.deadzone == [-1.0, 0.0, 0.0, 1.0]
     # Through the points: the graph follows the Basic curve closely.
     for i in (0, 20, 50, 80, 100):
         x = -1 + i / 50
         assert window.graphNormal[i] == pytest.approx(
-            sensitivity(x, curvature=40, output_range=80), abs=0.03
+            sensitivity(x, curvature=40, output_range=80), abs=0.005
         )
         assert window.graphNormal[i] == pytest.approx(response_value(data, x))
     assert window.normalPick == ""
     assert not window.setKind("normal", "sideways")
-    # Back to Basic: the copy goes, the Basic values stay.
+    # Back to Basic: the copy is kept (hidden), the Basic values are shown.
     assert window.setKind("normal", "basic")
     assert window.normalCurveEditor is None
+    assert window._advanced["normal"] is data
     assert (window.normalCurvature, window.normalOutput) == (40, 80)
     assert window.normalPick == ""
     assert window.graphNormal[75] == pytest.approx(
@@ -1165,16 +1177,21 @@ def test_editing_the_advanced_curve_refreshes_the_window(
     seen: list[str] = []
     window.changed.connect(lambda: seen.append("changed"))
     window.liveChanged.connect(lambda: seen.append("live"))
-    # The point at x = 0.5 (index 6 of 9) moved to 0.2.
-    editor.setControlPoint(0.5, 0.2, 6, False)
+    # The middle point (x = 0) moved to 0.2; the curve at 0.5 follows it.
+    editor.setControlPoint(0.0, 0.2, 1, False)
     assert window.dirty
     assert "changed" in seen and "live" in seen
-    assert window.outputNow == pytest.approx(0.2)
-    assert window.graphNormal[75] == pytest.approx(0.2)
-    assert window.stickTable[0]["values"][1] == 20
+    from action_plugins.response_curve import response_value
+
+    now = response_value(window._advanced["normal"], 0.5)
+    assert now != pytest.approx(0.5, abs=0.01)
+    assert window.outputNow == pytest.approx(now)
+    assert window.graphNormal[75] == pytest.approx(now)
+    assert window.stickTable[0]["values"][1] == round(now * 100)
     editor.deadzone.centerHigh = 0.6
-    # 0.5 is inside the center deadzone now: the curve at 0.
-    assert window.outputNow == pytest.approx(0.0, abs=1e-6)
+    # 0.5 is inside the center deadzone now: the curve at 0 (the moved
+    # middle point).
+    assert window.outputNow == pytest.approx(0.2, abs=1e-6)
     # Only the private copy changed: the profile is as it was (Cancel).
     assert _profile_xml(profile) == before
     seen.clear()
@@ -1192,7 +1209,7 @@ def test_save_writes_a_response_curve_and_reopen_reads_it_back(
     out = _vjoy(profile, 1, 1)
     window = _window(layout)
     window.setKind("normal", "advanced")
-    window.normalCurveEditor.setControlPoint(0.5, 0.2, 6, False)
+    window.normalCurveEditor.setControlPoint(0.0, 0.2, 1, False)
     private = window._advanced["normal"]
     steps = len(layout._undo)
     assert window.save()
@@ -1203,12 +1220,12 @@ def test_save_writes_a_response_curve_and_reopen_reads_it_back(
     written = root.children[0]
     assert written is not private
     assert written.action_label == "Normal"
-    assert response_value(written, 0.5) == pytest.approx(0.2)
+    assert response_value(written, 0.0) == pytest.approx(0.2)
     # Read back: Advanced, on a copy, not the profile's action.
     assert window.normalKind == "advanced"
     assert window._advanced["normal"] is not written
-    window.normalCurveEditor.setControlPoint(0.5, 0.7, 6, False)
-    assert response_value(written, 0.5) == pytest.approx(0.2)
+    window.normalCurveEditor.setControlPoint(0.0, 0.7, 1, False)
+    assert response_value(written, 0.0) == pytest.approx(0.2)
     assert "Response Curve" not in window.leftOut
     layout.undo()
     assert [a.tag for a in _root(profile, 1).children] == ["map-to-vjoy"]
@@ -1334,42 +1351,6 @@ def test_extra_curve_is_the_other_curves_graph(page: Page, shape: None) -> None:
     assert editor.extraCurves == []
 
 
-# --- Gripe 2: Advanced -> Basic asks only when the curve was edited -----------
-
-
-def test_advanced_edited_only_after_a_real_edit(page: Page, shape: None) -> None:
-    layout, _profile = page
-    window = _window(layout)
-    assert not window.advancedEdited("normal")
-    window.setKind("normal", "advanced")
-    assert not window.advancedEdited("normal")
-    # Signals that change nothing are not edits.
-    window.normalCurveEditor.deadzone  # noqa: B018
-    assert not window.advancedEdited("normal")
-    window.normalCurveEditor.setControlPoint(0.5, 0.2, 6, False)
-    assert window.advancedEdited("normal")
-    assert not window.advancedEdited("precision")
-    assert not window.advancedEdited("sideways")
-    # Back to Basic and to Advanced again: a fresh start.
-    window.setKind("normal", "basic")
-    assert not window.advancedEdited("normal")
-    window.setKind("normal", "advanced")
-    assert not window.advancedEdited("normal")
-
-
-def test_advanced_edited_counts_from_open(page: Page, shape: None) -> None:
-    layout, _profile = page
-    window = _window(layout)
-    window.setKind("normal", "advanced")
-    window.normalCurveEditor.setControlPoint(0.5, 0.2, 6, False)
-    assert window.save()
-    # Reopened (Save reads back): the saved curve is the start.
-    assert window.normalKind == "advanced"
-    assert not window.advancedEdited("normal")
-    window.normalCurveEditor.setControlPoint(0.5, 0.6, 6, False)
-    assert window.advancedEdited("normal")
-
-
 # --- Gripe 1: the live value is there at open (input cache) -------------------
 
 
@@ -1452,3 +1433,834 @@ def test_live_value_is_seeded_again_when_run_starts_or_stops(
     monkeypatch.setattr(sensitivity_window, "editing_locked", lambda: True)
     window.refresh()
     assert window.liveValue == pytest.approx(-0.6)
+
+
+# --- Round 5 V: window Undo/Redo of unsaved edits and the menu actions ---------
+
+
+def _points(window: Any, curve: str = "normal") -> list[tuple[float, float]]:  # noqa: ANN401
+    data = window._advanced[curve]
+    return [
+        (round(p.center.x, 6), round(p.center.y, 6))
+        for p in data.curve.control_points()
+    ]
+
+
+def test_no_steps_at_open_and_a_commit_without_a_change_is_none(page: Page) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    assert not window.canUndo and not window.canRedo
+    window.commitStep()
+    assert not window.canUndo
+    window.undo()
+    window.redo()
+    assert window.normalCurvature == 0
+
+
+def test_a_drag_is_one_step_and_undo_redo_follow(page: Page) -> None:
+    layout, profile = page
+    window = _window(layout)
+    before = _profile_xml(profile)
+    heard: list[bool] = []
+    window.historyChanged.connect(lambda: heard.append(True))
+    for value in range(1, 41):
+        window.setNormalCurvature(value)
+    assert not window.canUndo
+    window.commitStep()
+    assert window.canUndo and not window.canRedo
+    assert heard
+    window.setNormalOutput(70)
+    window.commitStep()
+    window.undo()
+    assert (window.normalCurvature, window.normalOutput) == (40, 100)
+    assert window.dirty
+    window.undo()
+    assert (window.normalCurvature, window.normalOutput) == (0, 100)
+    assert not window.dirty
+    assert not window.canUndo and window.canRedo
+    assert window.graphNormal[75] == pytest.approx(0.5)
+    window.redo()
+    window.redo()
+    assert (window.normalCurvature, window.normalOutput) == (40, 70)
+    assert window.dirty and not window.canRedo
+    # Nothing reaches the profile before Save.
+    assert _profile_xml(profile) == before
+
+
+def test_undo_takes_an_uncommitted_change_first(page: Page) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setNormalCurvature(30)
+    window.undo()
+    assert window.normalCurvature == 0
+    window.redo()
+    assert window.normalCurvature == 30
+
+
+def test_a_new_step_clears_redo(page: Page) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setNormalCurvature(30)
+    window.commitStep()
+    window.undo()
+    assert window.canRedo
+    window.setNormalOutput(60)
+    window.commitStep()
+    assert not window.canRedo
+
+
+def test_at_most_50_steps(page: Page) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    for value in range(1, 61):
+        window.setNormalCurvature(value)
+        window.commitStep()
+    for _ in range(60):
+        window.undo()
+    assert window.normalCurvature == 10
+
+
+def test_discrete_setters_are_each_their_own_step(page: Page) -> None:
+    layout, _profile = page
+    _vjoy(layout._profile(), 1, 1)
+    window = _window(layout)
+    # An uncommitted slider change stays its own step before a choice.
+    window.setNormalCurvature(20)
+    window.setShape("one-end")
+    assert window.canUndo
+    window.setGentleEnd("end")
+    window.setPrecisionOn(True)
+    window.setWorks("switched")
+    assert _capture(window, _press(5))
+    window.setAlsoAxis(Y, True)
+    window.quickPick("precision", "Half speed")
+    window.setKind("normal", "advanced")
+    window.undo()
+    assert window.normalKind == "basic"
+    window.undo()
+    assert (window.precisionCurvature, window.precisionOutput) == (0, 100)
+    window.undo()
+    assert not window.alsoAxes[0]["ticked"]
+    window.undo()
+    assert window.buttonText == ""
+    window.undo()
+    assert window.works == "held"
+    window.undo()
+    assert not window.precisionOn
+    window.undo()
+    assert window.gentleEnd == "start"
+    window.undo()
+    assert window.shape == "center"
+    assert window.normalCurvature == 20
+    window.undo()
+    assert window.normalCurvature == 0
+    assert not window.canUndo
+    for _ in range(9):
+        window.redo()
+    assert window.normalKind == "advanced"
+    assert window.buttonText != "" and window.works == "switched"
+    assert window.alsoAxes[0]["ticked"]
+
+
+def test_undo_of_an_advanced_point_edit_restores_the_copy(
+    page: Page, shape: None
+) -> None:
+    layout, profile = page
+    window = _window(layout)
+    before = _profile_xml(profile)
+    window.setKind("normal", "advanced")
+    start = _points(window)
+    editor = window.normalCurveEditor
+    for y in (0.3, 0.25, 0.2):
+        editor.setControlPoint(0.0, y, 1, False)
+    window.commitStep()
+    window.undo()
+    assert _points(window) == start
+    assert window.graphNormal[50] == pytest.approx(start[1][1])
+    # The editor shows the restored copy, and edits it.
+    shown = window.normalCurveEditor
+    assert shown._data is window._advanced["normal"]
+    assert [round(p.center.y, 6) for p in shown._data.curve.control_points()][
+        1
+    ] == start[1][1]
+    window.redo()
+    assert _points(window)[1] == (0.0, 0.2)
+    window.normalCurveEditor.setControlPoint(0.0, 0.6, 1, False)
+    assert window.graphNormal[50] == pytest.approx(0.6)
+    # Undo to Basic hides the editor; redo brings the curve back.
+    window.undo()
+    window.undo()
+    window.undo()
+    assert window.normalKind == "basic" and window.normalCurveEditor is None
+    window.redo()
+    assert window.normalKind == "advanced"
+    assert _points(window) == start
+    assert _profile_xml(profile) == before
+
+
+def test_undo_of_advanced_to_basic_brings_the_edited_curve_back(
+    page: Page, shape: None
+) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setKind("normal", "advanced")
+    window.normalCurveEditor.setControlPoint(0.0, 0.2, 1, False)
+    window.commitStep()
+    edited = _points(window)
+    window.setKind("normal", "basic")
+    window.undo()
+    assert window.normalKind == "advanced"
+    assert _points(window) == edited
+    assert window.normalCurveEditor is not None
+
+
+def test_an_unchanged_advanced_editor_is_kept_on_undo(page: Page, shape: None) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setKind("normal", "advanced")
+    editor = window.normalCurveEditor
+    window.setShape("one-end")
+    window.undo()
+    assert window.normalCurveEditor is editor
+
+
+def test_copy_normal_to_precision_and_back(page: Page, shape: None) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setPrecisionOn(True)
+    window.setNormalCurvature(40)
+    window.setNormalOutput(80)
+    window.commitStep()
+    window.copyCurve("normal", "precision")
+    assert (window.precisionCurvature, window.precisionOutput) == (40, 80)
+    assert window.precisionKind == "basic"
+    window.undo()
+    assert (window.precisionCurvature, window.precisionOutput) == (0, 100)
+    # Advanced: the copy is its own, with its own editor.
+    window.setKind("normal", "advanced")
+    window.normalCurveEditor.setControlPoint(0.0, 0.2, 1, False)
+    window.commitStep()
+    window.copyCurve("normal", "precision")
+    assert window.precisionKind == "advanced"
+    assert window._advanced["precision"] is not window._advanced["normal"]
+    assert _points(window, "precision") == _points(window, "normal")
+    assert window.precisionCurveEditor is not None
+    assert window.precisionCurveEditor is not window.normalCurveEditor
+    window.precisionCurveEditor.setControlPoint(0.0, 0.9, 1, False)
+    assert _points(window, "normal")[1] == (0.0, 0.2)
+    window.commitStep()
+    # Precision to Normal: a Basic Precision makes Normal Basic.
+    window.undo()
+    window.undo()
+    assert window.precisionKind == "basic"
+    window.setPrecisionOutput(50)
+    window.commitStep()
+    window.copyCurve("precision", "normal")
+    assert window.normalKind == "basic"
+    assert (window.normalCurvature, window.normalOutput) == (0, 50)
+    steps = len(window._undo)
+    window.copyCurve("normal", "normal")
+    window.copyCurve("normal", "sideways")
+    assert len(window._undo) == steps
+
+
+def test_reset_to_linear(page: Page, shape: None) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setPrecisionCurvature(60)
+    window.setPrecisionOutput(40)
+    window.commitStep()
+    window.resetToLinear("precision")
+    assert (window.precisionCurvature, window.precisionOutput) == (0, 100)
+    window.undo()
+    assert (window.precisionCurvature, window.precisionOutput) == (60, 40)
+    # Advanced: the straight line and the default deadzone, still Advanced.
+    window.setKind("normal", "advanced")
+    window.normalCurveEditor.setControlPoint(0.0, 0.2, 1, False)
+    window.normalCurveEditor.deadzone.centerHigh = 0.3
+    window.commitStep()
+    window.resetToLinear("normal")
+    assert window.normalKind == "advanced"
+    assert _points(window) == [(-1.0, -1.0), (1.0, 1.0)]
+    assert window._advanced["normal"].deadzone == [-1.0, 0.0, 0.0, 1.0]
+    assert window.graphNormal[75] == pytest.approx(0.5)
+    assert window.normalCurveEditor._data is window._advanced["normal"]
+    window.undo()
+    assert _points(window)[1] == (0.0, 0.2)
+    assert window._advanced["normal"].deadzone[2] == pytest.approx(0.3)
+
+
+def test_revert_to_saved_is_one_undoable_step(page: Page) -> None:
+    layout, profile = page
+    _vjoy(profile, 1, 1)
+    window = _window(layout)
+    window.setNormalCurvature(40)
+    assert window.save()
+    saved = _profile_xml(profile)
+    window.setNormalCurvature(70)
+    window.setShape("one-end")
+    window.setAlsoAxis(Y, True)
+    window.revertToSaved()
+    assert (window.normalCurvature, window.shape) == (40, "center")
+    assert not window.alsoAxes[0]["ticked"]
+    assert not window.dirty
+    window.undo()
+    assert (window.normalCurvature, window.shape) == (70, "one-end")
+    assert window.alsoAxes[0]["ticked"]
+    assert window.dirty
+    window.redo()
+    assert window.normalCurvature == 40
+    assert _profile_xml(profile) == saved
+
+
+def test_open_save_and_remove_clear_the_steps(page: Page) -> None:
+    layout, profile = page
+    _vjoy(profile, 1, 1)
+    window = _window(layout)
+    window.setNormalCurvature(40)
+    window.commitStep()
+    window.open(X)
+    assert not window.canUndo and not window.canRedo
+    window.setNormalCurvature(40)
+    window.commitStep()
+    window.undo()
+    window.redo()
+    assert window.save()
+    assert not window.canUndo and not window.canRedo
+    window.setNormalCurvature(50)
+    window.commitStep()
+    assert window.remove()
+    assert not window.canUndo and not window.canRedo
+
+
+# --- Gentle at (round 7, AD) -------------------------------------------------
+
+
+def test_gentle_defaults_to_none_and_none_zeroes_both_curves(page: Page) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    assert window.gentle == "none"
+    window.setGentle("center")
+    window.setNormalCurvature(40)
+    window.setPrecisionOn(True)
+    window.setPrecisionCurvature(60)
+    assert window.gentle == "center"
+    window.commitStep()
+    window.setGentle("none")
+    assert window.gentle == "none"
+    assert (window.normalCurvature, window.precisionCurvature) == (0, 0)
+    assert (window.normalOutput, window.precisionOutput) == (100, 100)
+    window.undo()  # one step
+    assert window.gentle == "center"
+    assert (window.normalCurvature, window.precisionCurvature) == (40, 60)
+    window.redo()
+    assert window.gentle == "none"
+    assert window.precisionCurvature == 0
+
+
+def test_gentle_choices_follow_the_control_style(page: Page) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setGentle("center")
+    window.setGentle("start")  # not a Center-style choice
+    assert window.gentle == "center"
+    window.setShape("one-end")  # Center -> Start
+    assert window.gentle == "start"
+    window.setGentle("end")
+    assert (window.gentle, window.gentleEnd) == ("end", "end")
+    window.setGentle("center")  # not a One end choice
+    assert window.gentle == "end"
+    window.setShape("center")  # start/end -> Center
+    assert window.gentle == "center"
+    window.setShape("one-end")
+    window.setGentle("none")
+    window.setShape("center")  # none stays none
+    assert window.gentle == "none"
+    window.setShape("one-end")
+    assert window.gentle == "none"
+
+
+def test_curvature_set_with_gentle_none_turns_gentle_on_by_control_style(
+    page: Page,
+) -> None:
+    """Round 6 (2026-12-06): Curvature is always lit; moving it off 0 while
+    Gentle at is None turns Gentle at on: Center for sticks, Start for
+    throttles. One Undo step."""
+    layout, _profile = page
+    window = _window(layout)
+    assert window.gentle == "none"
+    window.setNormalCurvature(30)
+    window.commitStep()
+    assert (window.gentle, window.normalCurvature) == ("center", 30)
+    window.undo()
+    assert (window.gentle, window.normalCurvature) == ("none", 0)
+    window.setShape("one-end")
+    assert window.gentle == "none"
+    window.setNormalCurvature(30)
+    window.commitStep()
+    assert (window.gentle, window.normalCurvature) == ("start", 30)
+    window.setGentle("none")  # still sets both Basic Curvatures to 0
+    assert window.normalCurvature == 0
+
+
+def test_gentle_set_is_one_undo_step(page: Page) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setShape("one-end")
+    window.setGentle("center")  # ignored for One end
+    window.setGentle("end")
+    window.undo()
+    assert window.gentle == "none"
+    assert window.shape == "one-end"
+    window.undo()
+    assert window.shape == "center"
+
+
+def test_gentle_reads_back_none_only_when_both_basic_curves_are_flat(
+    page: Page,
+) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setGentle("center")
+    window.setNormalCurvature(40)
+    window.setPrecisionOn(True)
+    window.setPrecisionCurvature(0)
+    _capture(window, _press(5))
+    assert window.save()
+    assert _window(layout).gentle == "center"
+    window.setNormalCurvature(0)
+    assert window.save()
+    assert _window(layout).gentle == "none"
+    window.setGentle("center")  # kept values, still saved flat
+    assert window.save()
+    again = _window(layout)
+    assert again.gentle == "none"
+    assert (again.normalCurvature, again.precisionCurvature) == (0, 0)
+
+
+def test_gentle_one_end_saved_end_reads_back(page: Page) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setShape("one-end")
+    window.setGentle("end")
+    window.setNormalCurvature(30)
+    assert window.save()
+    again = _window(layout)
+    assert (again.shape, again.gentle) == ("one-end", "end")
+
+
+def test_quick_pick_with_curvature_ends_none_but_flat_picks_keep_it(
+    page: Page,
+) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.quickPick("normal", "Half speed")
+    assert window.gentle == "none"
+    window.quickPick("normal", "Gentle")
+    assert window.gentle == "center"
+    window.quickPick("normal", "Linear")
+    assert window.gentle == "center"  # left as it is until read back
+
+
+def test_precision_curvature_ignored_while_precision_mode_is_off(
+    page: Page,
+) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setPrecisionCurvature(50)
+    assert window.gentle == "none"
+    window.setPrecisionOn(True)
+    assert window.gentle == "center"
+
+
+def test_placeholder_editor_is_a_constant_straight_line_outside_undo_and_dirty(
+    page: Page,
+) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    editor = window.placeholderEditor
+    assert editor is not None
+    prop = window.metaObject().property(
+        window.metaObject().indexOfProperty("placeholderEditor")
+    )
+    assert prop.isConstant()
+    data = editor._data
+    assert data.deadzone == [-1.0, 0.0, 0.0, 1.0]
+    assert [(p.x, p.y) for p in data.curve.control_points()] == [
+        (-1.0, -1.0),
+        (1.0, 1.0),
+    ]
+    # Same object after a Basic <-> Advanced switch and a reopen.
+    assert window.setKind("normal", "advanced")
+    assert window.placeholderEditor is editor
+    assert window.setKind("normal", "basic")
+    window.open(Y)
+    assert window.placeholderEditor is editor
+    # Not dirty, no undo step of its own, never one of the window's curves.
+    window.open(X)
+    assert not window.dirty
+    assert not window.canUndo
+    assert editor is not window.normalCurveEditor
+    assert editor is not window.precisionCurveEditor
+    # Not fed (no other curve drawn on it) when Precision mode is on.
+    window.setPrecisionOn(True)
+    assert editor._extra_curves == []
+
+
+@pytest.mark.parametrize(
+    "k,s,count,tol",
+    [(0, 100, 3, 1e-6), (40, 100, 3, 0.005), (-60, 100, 5, 0.012), (0, 50, 3, 1e-6)],
+)
+def test_basic_to_advanced_is_a_smooth_bezier_of_the_basic_curve(
+    page: Page, shape: None, k: int, s: int, count: int, tol: float
+) -> None:
+    from action_plugins.response_curve import response_value
+    from gremlin import spline
+
+    layout, _profile = page
+    window = _window(layout)
+    window.setNormalCurvature(k)
+    window.setNormalOutput(s)
+    assert window.setKind("normal", "advanced")
+    data = window._advanced["normal"]
+    assert isinstance(data.curve, spline.CubicBezierSpline)
+    assert len(data.curve.control_points()) == count
+    for i in range(101):
+        x = -1 + i / 50
+        assert response_value(data, x) == pytest.approx(
+            sensitivity(x, curvature=k, output_range=s), abs=tol
+        )
+
+
+def test_reset_to_linear_on_a_bezier_is_a_straight_smooth_bezier(
+    page: Page, shape: None
+) -> None:
+    from action_plugins.response_curve import response_value
+    from gremlin import spline
+
+    layout, _profile = page
+    window = _window(layout)
+    window.setNormalCurvature(60)
+    window.setKind("normal", "advanced")
+    window.resetToLinear("normal")
+    data = window._advanced["normal"]
+    assert isinstance(data.curve, spline.CubicBezierSpline)
+    for i in range(101):
+        x = -1 + i / 50
+        assert response_value(data, x) == pytest.approx(x, abs=1e-6)
+
+
+def test_reset_basic_to_default(page: Page, shape: None) -> None:
+    from gremlin import trace
+
+    trace._reset_for_tests()
+    trace.set_window(True)
+    trace.set_enabled(True)
+    try:
+        layout, _profile = page
+        window = _window(layout)
+        window.setShape("one-end")
+        window.setPrecisionOn(True)
+        window.setNormalCurvature(60)
+        window.setNormalOutput(40)
+        window.setPrecisionCurvature(30)
+        window.setPrecisionOutput(70)
+        window.commitStep()
+        steps = len(window._undo)
+        window.resetBasicToDefault("normal")
+        assert (window.normalCurvature, window.normalOutput) == (0, 100)
+        # The other curve is untouched; Control style stays.
+        assert (window.precisionCurvature, window.precisionOutput) == (30, 70)
+        assert window.shape == "one-end"
+        assert len(window._undo) == steps + 1
+        # Gentle at is one setting: the other curve's 30 keeps it off None.
+        assert window.gentle != "none"
+        window.resetBasicToDefault("precision")
+        # Both Basic curves are 0 now: Gentle at reads None.
+        assert (window.precisionCurvature, window.precisionOutput) == (0, 100)
+        assert window.gentle == "none"
+        assert window.shape == "one-end"
+        window.undo()
+        assert (window.precisionCurvature, window.precisionOutput) == (30, 70)
+        assert window.gentle != "none"
+        assert len(window._undo) == steps + 1
+        text = " | ".join(ln[3] for ln in trace.lines() if ln[2] == "WINDOW")
+        assert "normal Basic reset to default" in text, text
+        assert "precision Basic reset to default" in text, text
+    finally:
+        trace.set_window(False)
+        trace._reset_for_tests()
+
+
+def test_reset_basic_to_default_ignores_advanced_and_bad_names(
+    page: Page, shape: None
+) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setKind("normal", "advanced")
+    window.commitStep()
+    steps = len(window._undo)
+    window.resetBasicToDefault("normal")
+    window.resetBasicToDefault("sideways")
+    assert window.normalKind == "advanced"
+    assert len(window._undo) == steps
+
+
+def test_the_window_traces_its_choices_when_window_tracing_is_on(
+    page: Page, shape: None
+) -> None:
+    from gremlin import trace
+
+    trace._reset_for_tests()
+    trace.set_window(True)
+    trace.set_enabled(True)
+    try:
+        layout, _profile = page
+        window = _window(layout)
+        window.setShape("one-end")
+        window.setKind("normal", "advanced")
+        window.setPrecisionOn(True)
+        window.undo()
+        window.redo()
+        window.resetToLinear("normal")
+        window.traceCancel()
+        text = [ln[3] for ln in trace.lines() if ln[2] == "WINDOW"]
+        joined = " | ".join(text)
+        for want in (
+            "opened",
+            "Control style: one-end",
+            "normal curve: Advanced",
+            "Precision mode: on",
+            "Undo",
+            "Redo",
+            "Reset to Linear: normal",
+            "Cancel",
+        ):
+            assert want in joined, (want, joined)
+        before = len(trace.lines())
+        window.setNormalCurvature(10)
+        assert len(trace.lines()) == before
+    finally:
+        trace.set_window(False)
+        trace._reset_for_tests()
+
+
+def test_no_trace_lines_while_window_tracing_is_off(page: Page, shape: None) -> None:
+    from gremlin import trace
+
+    trace._reset_for_tests()
+    trace.set_enabled(True)
+    try:
+        layout, _profile = page
+        window = _window(layout)
+        window.setShape("one-end")
+        assert not [ln for ln in trace.lines() if ln[2] == "WINDOW"]
+    finally:
+        trace._reset_for_tests()
+
+
+# --- Round 5 item 2: Basic <-> Advanced keeps both sides per curve ------------
+# [test: test_sensitivity_window_model.py::test_round5_*]
+
+
+def test_round5_basic_and_back_keeps_the_advanced_edit(page: Page, shape: None) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setNormalOutput(80)
+    window.setKind("normal", "advanced")
+    editor = window.normalCurveEditor
+    editor.setControlPoint(0.0, 0.2, 1, False)
+    edited = _points(window)
+    assert window.setKind("normal", "basic")
+    # Basic is shown and used: kind, editor, pick, graph, table, Output now.
+    assert window.normalKind == "basic"
+    assert window.normalCurveEditor is None
+    assert window.graphNormal[50] == pytest.approx(0.0)
+    assert window.graphNormal[100] == pytest.approx(0.8)
+    assert window.stickTable[0]["values"][-1] == 80
+    _live(window, 1.0)
+    assert window.outputNow == pytest.approx(0.8)
+    # The Advanced side is kept alive, hidden.
+    assert window._editors["normal"] is editor
+    assert shiboken6.isValid(editor)
+    assert window.setKind("normal", "advanced")
+    assert window.normalCurveEditor is editor
+    assert _points(window) == edited
+    assert window.graphNormal[50] == pytest.approx(0.2)
+    assert window.outputNow == pytest.approx(response_value_of(window, 1.0))
+
+
+def response_value_of(window: Any, x: float) -> float:  # noqa: ANN401
+    from action_plugins.response_curve import response_value
+
+    return response_value(window._advanced["normal"], x)
+
+
+def test_round5_save_while_basic_writes_axis_sensitivity_only(
+    page: Page, shape: None
+) -> None:
+    layout, profile = page
+    _vjoy(profile, 1, 1)
+    window = _window(layout)
+    window.setKind("normal", "advanced")
+    window.normalCurveEditor.setControlPoint(0.0, 0.2, 1, False)
+    window.setKind("normal", "basic")
+    window.setNormalOutput(60)
+    assert window._advanced["normal"] is not None  # kept until Save
+    assert window.save()
+    tags = [a.tag for a in _root(profile, 1).children]
+    assert tags == ["axis-sensitivity", "map-to-vjoy"]
+    assert _root(profile, 1).children[0].output_range == 60
+    # Save reads back: the never-saved Advanced side is gone.
+    assert window.normalKind == "basic"
+    assert window._advanced["normal"] is None
+    assert window._editors["normal"] is None
+
+
+def test_round5_save_while_advanced_writes_the_kept_curve(
+    page: Page, shape: None
+) -> None:
+    from action_plugins.response_curve import response_value
+
+    layout, profile = page
+    _vjoy(profile, 1, 1)
+    window = _window(layout)
+    window.setKind("normal", "advanced")
+    window.normalCurveEditor.setControlPoint(0.0, 0.2, 1, False)
+    window.setKind("normal", "basic")
+    window.setNormalOutput(60)
+    window.setKind("normal", "advanced")
+    assert window.save()
+    root = _root(profile, 1)
+    assert [a.tag for a in root.children] == ["response-curve", "map-to-vjoy"]
+    assert response_value(root.children[0], 0.0) == pytest.approx(0.2)
+
+
+def test_round5_cancel_and_revert_drop_the_kept_side(page: Page, shape: None) -> None:
+    layout, profile = page
+    _vjoy(profile, 1, 1)
+    window = _window(layout)
+    window.setKind("normal", "advanced")
+    window.normalCurveEditor.setControlPoint(0.0, 0.2, 1, False)
+    window.setKind("normal", "basic")
+    # Revert to Saved: read again, kept edits gone.
+    window.revertToSaved()
+    assert window._advanced["normal"] is None
+    window.setKind("normal", "advanced")
+    assert _points(window)[1] != (0.0, 0.2)
+    window.normalCurveEditor.setControlPoint(0.0, 0.2, 1, False)
+    window.setKind("normal", "basic")
+    # Cancel / close then open again: nothing kept, profile untouched.
+    window.open(X)
+    assert window.normalKind == "basic"
+    assert window._advanced["normal"] is None
+    assert window._editors["normal"] is None
+    assert not _item(profile, 1).action_sequences or [
+        a.tag for a in _root(profile, 1).children
+    ] == ["map-to-vjoy"]
+
+
+def test_round5_undo_across_basic_and_advanced(page: Page, shape: None) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setKind("normal", "advanced")
+    window.normalCurveEditor.setControlPoint(0.0, 0.2, 1, False)
+    window.commitStep()
+    edited = _points(window)
+    window.setKind("normal", "basic")
+    window.setKind("normal", "advanced")
+    window.setKind("normal", "basic")
+    window.undo()
+    assert window.normalKind == "advanced"
+    assert _points(window) == edited
+    window.undo()
+    assert window.normalKind == "basic"
+    assert window._advanced["normal"] is not None
+    window.undo()
+    assert window.normalKind == "advanced" and _points(window) == edited
+    window.redo()
+    window.redo()
+    window.redo()
+    assert window.normalKind == "basic"
+    window.setKind("normal", "advanced")
+    assert _points(window) == edited
+
+
+def test_round5_undo_restores_the_editors_kept_curve_types(
+    page: Page, shape: None
+) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setKind("normal", "advanced")
+    window.normalCurveEditor.setControlPoint(0.0, 0.2, 1, False)
+    window.commitStep()
+    shaped = _shape_of(window)
+    window.normalCurveEditor.curveType = "Cubic Spline"
+    window.commitStep()
+    assert _shape_of(window) != shaped
+    window.undo()
+    assert window.normalCurveEditor.curveType == "Cubic Bezier Spline"
+    assert _shape_of(window) == shaped
+    window.redo()
+    assert window.normalCurveEditor.curveType == "Cubic Spline"
+    # The redone editor still keeps the shaped Bezier for its type.
+    kept = window.normalCurveEditor.keptCurves()
+    assert "Cubic Bezier Spline" in kept
+    window.normalCurveEditor.curveType = "Cubic Bezier Spline"
+    assert _shape_of(window) == shaped
+
+
+def _shape_of(window: Any) -> bytes:  # noqa: ANN401 - any Curve type
+    return window._fingerprint(window._advanced["normal"])
+
+
+def test_round5_each_curve_keeps_its_own_sides(page: Page, shape: None) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setPrecisionOn(True)
+    window.setKind("normal", "advanced")
+    window.setKind("precision", "advanced")
+    window.normalCurveEditor.setControlPoint(0.0, 0.2, 1, False)
+    window.precisionCurveEditor.setControlPoint(0.0, -0.3, 1, False)
+    normal, precision = _points(window), _points(window, "precision")
+    window.setKind("normal", "basic")
+    assert window.precisionKind == "advanced"
+    assert window.precisionCurveEditor is not None
+    assert _points(window, "precision") == precision
+    assert window.graphPrecision[50] == pytest.approx(-0.3)
+    assert window.graphNormal[50] == pytest.approx(0.0)
+    window.setKind("precision", "basic")
+    window.setKind("normal", "advanced")
+    assert window.precisionKind == "basic"
+    assert _points(window) == normal
+    window.setKind("precision", "advanced")
+    assert _points(window, "precision") == precision
+
+
+def test_round5_basic_reset_and_copy_keep_the_advanced_side(
+    page: Page, shape: None
+) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setPrecisionOn(True)
+    window.setKind("normal", "advanced")
+    window.normalCurveEditor.setControlPoint(0.0, 0.2, 1, False)
+    edited = _points(window)
+    window.setKind("normal", "basic")
+    window.setNormalCurvature(40)
+    window.setNormalOutput(70)
+    # Reset to Default: only the shown Basic values.
+    window.resetBasicToDefault("normal")
+    assert (window.normalCurvature, window.normalOutput) == (0, 100)
+    assert _points(window) == edited
+    # Copy from a Basic Precision: Normal becomes Basic, its Advanced kept.
+    window.setPrecisionOutput(50)
+    window.copyCurve("precision", "normal")
+    assert window.normalKind == "basic"
+    assert window.normalOutput == 50
+    window.setKind("normal", "advanced")
+    assert _points(window) == edited
+    # Copy from Advanced Normal: Precision gets the selected Advanced curve.
+    window.copyCurve("normal", "precision")
+    assert window.precisionKind == "advanced"
+    assert _points(window, "precision") == edited

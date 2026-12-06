@@ -389,35 +389,39 @@ def test_editor_qml_names_and_words() -> None:
     "k,s",
     [(0, 100), (40, 70), (90, 100), (-50, 10), (-80, 60), (100, 100), (-100, 100)],
 )
-def test_basic_to_points_lie_on_the_basic_curve(
+def test_basic_to_bezier_points_lie_on_the_curve_with_its_slope(
     mode: tuple[str, str], k: int, s: int
 ) -> None:
     shape, gentle = mode
-    points = axis_shaping.basic_to_points(
+    points, slopes = axis_shaping.basic_to_bezier(
         shape=shape, gentle_end=gentle, curvature=k, output_range=s
     )
-    assert len(points) == 9
     xs = [x for x, _y in points]
-    assert xs[0] == -1.0 and xs[-1] == 1.0
-    assert xs == pytest.approx([-1.0 + i * 0.25 for i in range(9)])
-    for x, y in points:
-        assert isinstance(x, float) and isinstance(y, float)
+    assert xs == ([-1.0, -0.5, 0.0, 0.5, 1.0] if k < 0 else [-1.0, 0.0, 1.0])
+    assert len(slopes) == len(points)
+    h = 1e-3
+    for (x, y), slope in zip(points, slopes, strict=True):
         assert y == pytest.approx(
             sensitivity(x, curvature=k, output_range=s, shape=shape, gentle_end=gentle)
         )
-
-
-def test_basic_to_points_count_and_bounds() -> None:
-    points = axis_shaping.basic_to_points(
-        shape="center", gentle_end="start", curvature=50, output_range=100, count=17
-    )
-    assert len(points) == 17
-    assert points[8] == pytest.approx((0.0, 0.0))
-    two = axis_shaping.basic_to_points(
-        shape="center", gentle_end="start", curvature=0, output_range=100, count=2
-    )
-    assert two == [(-1.0, -1.0), (1.0, 1.0)]
-    with pytest.raises(ValueError):
-        axis_shaping.basic_to_points(
-            shape="center", gentle_end="start", curvature=0, output_range=100, count=1
+        lo, hi = max(-1.0, x - h), min(1.0, x + h)
+        ref = (
+            sensitivity(hi, curvature=k, output_range=s, shape=shape, gentle_end=gentle)
+            - sensitivity(
+                lo, curvature=k, output_range=s, shape=shape, gentle_end=gentle
+            )
+        ) / (hi - lo)
+        assert slope == pytest.approx(
+            min(
+                axis_shaping.BEZIER_SLOPE_MAX, max(-axis_shaping.BEZIER_SLOPE_MAX, ref)
+            ),
+            abs=0.01,
         )
+
+
+def test_basic_to_bezier_linear_is_the_diagonal() -> None:
+    points, slopes = axis_shaping.basic_to_bezier(
+        shape="center", gentle_end="start", curvature=0, output_range=100
+    )
+    assert points == [(-1.0, -1.0), (0.0, 0.0), (1.0, 1.0)]
+    assert slopes == pytest.approx([1.0, 1.0, 1.0])

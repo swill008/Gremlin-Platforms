@@ -585,7 +585,7 @@ function topics() {
             title: "Response Curve",
             body: "<p>Changes how an axis responds, for example to make the center gentler. The actions below it get the changed value.</p>"
                 + _how([
-                    "Choose the curve type (see below).",
+                    "Choose the curve type (see below). Picking a curve type shows the curve you made for that type, or its default S shape if you have not edited it yet. Your edits to each type stay until you Save or <b>Reset to Default</b>.",
                     "Drag the points, or type <b>X</b> and <b>Y</b>.",
                     "Set the <b>Deadzone</b>, the part of the travel that is ignored: <b>Lower half</b> and <b>Upper half</b>, each from its outer end to the center."
                 ])
@@ -594,8 +594,10 @@ function topics() {
                     "<b>Cubic Spline</b>: a smooth curve through the points.",
                     "<b>Cubic Bezier Spline</b>: a smooth curve through the points, bent by each point's handles.",
                     "<b>Invert Curve</b> flips the curve.",
-                    "<b>Symmetric</b> mirrors your edits around the center.",
-                    "A dot on the curve shows where the axis is now and what the curve gives for it, with the profile running or not. Only axes ticked in <b>Module Setup…</b> show a dot."
+                    "<b>Symmetric</b> mirrors your edits around the center: drag a point on either side and its mirror moves too.",
+                    "Hold <b>Shift</b> while you drag a point or handle to scale the whole curve toward the center line, so you can bring the output down to 10 % or 1 %. Undo brings it back.",
+                    "A dot on the curve shows where the axis is now and what the curve gives for it, with the profile running or not. Only axes ticked in <b>Module Setup…</b> show a dot.",
+                    "Right-click the grid for <b>Add Point Here</b> (a point at the spot you clicked, as a double-click does) and <b>Delete Point</b> (the chosen point, as the Delete key). <b>Reset to Default</b> loads the default curve of the current Curve type. Symmetric and the deadzone stay, and Undo brings your curve back. In the Sensitivity window the window's own items follow."
                 ])
                 + "<p>The " + _link("sensitivity-window", "Sensitivity window") + " can use a Response Curve as a Normal or Precision curve: choose <b>Advanced (Response Curve)</b> there.</p>",
             related: ["device-bindings-actions-axis-sensitivity", "device-bindings-actions-sensitivity-window", "device-bindings-actions-dual-axis-deadzone",
@@ -638,8 +640,8 @@ function topics() {
             body: "<p>Sets up an axis's sensitivity in one place, with an optional slower <b>Precision mode</b> on a button. It writes the actions for you.</p>"
                 + _how([
                     "Right-click an axis on the Device Bindings page and choose <b>Sensitivity…</b>.",
-                    "Choose <b>Control style</b>: <b>Center (sticks)</b> or <b>One end (throttles)</b>. For One end, choose <b>Gentle at</b>.",
-                    "Click a <b>Start from</b> choice, then adjust <b>Curvature</b> and <b>Output range</b> under <b>Fine-tune</b>.",
+                    "Choose <b>Control style</b>: <b>Center (sticks)</b> or <b>One end (throttles)</b>. Then choose <b>Gentle at</b>: <b>None</b> for no gentle part, <b>Center</b> for a stick, or <b>Start</b> or <b>End</b> for a throttle.",
+                    "Click a <b>Start from</b> choice, then adjust <b>Curvature</b> and <b>Output range</b> under <b>Fine-tune</b>. <b>Curvature</b> is always available in Basic, even with <b>Gentle at</b> on <b>None</b>: moving it starts the curve (and turns <b>Gentle at</b> on). For an Advanced curve these are greyed.",
                     "For a slower setting on a button, switch on <b>Precision mode</b>. Then <b>Normal/Precision</b> chooses which curve you are changing; you can also click a curve on the chart.",
                     "Click <b>Press…</b> and press the stick button or key to use as the <b>Precision button</b>. Hold Esc to cancel.",
                     "Choose <b>Hold</b> or <b>Toggle</b>. Then set the Precision curve the same way.",
@@ -647,24 +649,41 @@ function topics() {
                 ])
                 + _see([
                     "<b>Start from</b>: <b>Linear</b> (0, 100 %), <b>Gentle</b> (40, 100 %), <b>Very gentle</b> (80, 100 %) and <b>Half speed</b> (0, 50 %). The one that matches the curve is lit.",
-                    "One chart, in the same place for both curves and for both kinds of curve. It shows the curve you are editing in bold, the other curve faint when Precision is on, and a dashed line for the unchanged axis.",
+                    "One chart, in the same place for both curves and for both kinds of curve; switching Basic or Advanced never moves anything in the window. It shows the curve you are editing in bold, the other curve faint when Precision is on, and a dashed line for the unchanged axis.",
                     "A dot shows where the stick is now. The filled dot is on the curve in use; a hollow dot is on the other curve.",
-                    "The <b>Stick</b> and <b>Output</b> bars left of the chart show where the stick is and what the curve gives.",
-                    "Right of the chart: <b>Output now</b>, the <b>Stick at</b> table and, below it, the key (<b>Normal</b>, <b>Precision</b>, <b>Unchanged</b>).",
-                    "<b>Output now</b> gives the output as a percentage and shows whether Precision is on. Hold the pointer over it to see the Precision button. If later actions on the axis change the value again, it names them.",
+                    "The <b>Stick</b> and <b>Output</b> bars right next to the chart show where the stick is and what the curve gives.",
+                    "Left of the chart, <b>Chosen Point</b> shows the <b>X</b> and <b>Y</b> of the chosen point (-1 to +1). It works for an Advanced curve and is greyed for a Basic one.",
+                    "Hold the pointer over the <b>Output</b> bar to read the output as a percentage and whether Precision is on. If later actions on the axis change the value again, it names them.",
+                    "Under the chart: the <b>Deadzone</b> rows (greyed for a Basic curve), then, centred on the chart, the <b>Stick at</b> table and, below it, the key (<b>Normal</b>, <b>Precision</b>, <b>Unchanged</b>).",
                     "The <b>Stick at</b> table gives the output at a quarter, half, three quarters and full stick, for each curve.",
+                    "A part that does not apply is greyed, not hidden, so the window never moves when you switch something. For example, with Precision mode off the Precision button, <b>Normal/Precision</b> and the Precision row of the <b>Stick at</b> table are greyed; in Advanced, <b>Curvature</b> and <b>Output range</b> are greyed.",
                     "Hold the pointer over a control to read its note. The window has no grey help lines.",
-                    "If Save can't be used yet, the reason shows in amber beside it."
+                    "If Save is greyed, hold the pointer over it to read why. While the profile runs the window can be looked at but not saved."
                 ])
                 + "<h4>Basic or Advanced curve</h4>"
                 + "<p>Each curve (Normal and Precision) has a <b>Curve</b> choice. <b>Basic</b> uses Start from and Fine-tune, and Save puts an " + _link("axis-sensitivity", "Axis Sensitivity") + ".</p>"
-                + "<p><b>Advanced (Response Curve)</b> shows the " + _link("response-curve", "Response Curve") + " editor in the chart: your own points, with the curve type above and the <b>Deadzone</b> rows below. Its curve is drawn in the curve's color (blue for Normal, orange for Precision). Save puts a Response Curve in its place.</p>"
-                + "<p>Switching to Advanced starts from the Basic curve, turned into points. Switching back to Basic asks first, but only if you changed the Advanced curve, because your custom curve will be replaced.</p>"
-                + "<p>Your changes to an Advanced curve stay in the window until you click Save. Cancel drops them.</p>"
+                + "<p><b>Advanced (Response Curve)</b> shows the " + _link("response-curve", "Response Curve") + " editor in the chart: your own points. Its curve is drawn in the curve's color (blue for Normal, orange for Precision). Save puts a Response Curve in its place.</p>"
+                + "<p>The curve type is above the chart (greyed for a Basic curve), <b>Chosen Point</b> is on the left and the <b>Deadzone</b> rows are below.</p>"
+                + "<p>Switching to Advanced starts from the Basic curve as a smooth curve in the same shape (a Cubic Bezier Spline). Switching between Basic and Advanced keeps both: nothing is lost and nothing asks.</p>"
+                + "<p>Your changes stay in the window, for each curve type and for Basic and Advanced, until you click Save or <b>Reset to Default</b>. Save writes the kind and curve type you have selected. Cancel drops all unsaved changes.</p>"
+                + "<p>Hold the pointer over a point, handle or the chart for a hint.</p>"
+                + "<h4>Undo, Redo and the right-click menu</h4>"
+                + "<p>The window keeps its own steps, so you can try things and go back. <b>Ctrl+Z</b> is <b>Undo</b>; <b>Ctrl+Y</b> and <b>Ctrl+Shift+Z</b> are <b>Redo</b>.</p>"
+                + "<p>A drag of a slider or point is one step, and so is each choice. It holds the last 50 steps.</p>"
+                + "<p>Opening the window or clicking Save starts a fresh list. Nothing reaches the profile before Save.</p>"
+                + "<p>Right-click the window (not a text box) or the Basic chart for a menu:</p>"
+                + "<ul><li>" + [
+                    "<b>Undo</b> and <b>Redo</b>.",
+                    "<b>Copy Normal to Precision</b> (<b>Copy Precision to Normal</b> while you are editing Precision): gives one curve the other's kind and settings. Only with Precision mode on.",
+                    "<b>Reset to Linear</b>: puts the curve you are editing back to a straight line.",
+                    "<b>Reset to Default</b> (Basic chart): sets the curve you are editing to Curvature 0, Output range 100 %, Gentle at None; the Control style stays. On the Advanced chart it loads the default curve of the current Curve type.",
+                    "<b>Revert to Saved</b>: drops your unsaved changes and reads the axis again. You can undo it.",
+                    "On the Advanced chart the menu starts with <b>Add Point Here</b> and <b>Delete Point</b>, then these items."
+                ].join("</li><li>") + "</li></ul>"
                 + "<h4>Preview</h4>"
-                + "<p>The window always previews while it is open. The bars, the dot and Output now show the axis's last known value at once. With the profile not running, pressing your Precision button switches the dot, the bars and Output now to the Precision curve at once.</p>"
+                + "<p>The window always previews while it is open. The bars, the dot and the Output bar's tooltip show the axis's last known value at once. With the profile not running, pressing your Precision button switches the dot and the bars to the Precision curve at once.</p>"
                 + "<p>With <b>Hold</b>, Precision is on while you hold the button. With <b>Toggle</b>, one press turns it on and the next press turns it off, and it starts off each time the window opens.</p>"
-                + "<p>Nothing is sent to vJoy or any other output until Run. The <b>Preview only</b> note on Output now says so.</p>"
+                + "<p>Nothing is sent to vJoy or any other output until Run. The <b>Preview only</b> note on the bars says so.</p>"
                 + _good([
                     "With Precision on, Save puts a " + _link("condition", "Condition") + " on your button with one curve for each setting.",
                     "<b>Hold</b> uses the Condition test <b>Pressed</b>. <b>Toggle</b> uses <b>Toggled on</b>.",
@@ -673,8 +692,8 @@ function topics() {
                     "At Run, a change of Precision applies from the next movement of the axis. Pressing the button alone changes nothing until the stick moves.",
                     "<b>Press…</b> only hears buttons and keys ticked in <b>Module Setup…</b>. If a press isn't picked up, tick that button or key there first.",
                     "Open the window again on the same axis to change its settings. It reads back what it wrote.",
-                    "<b>Apply to other axes on this device</b> gives those axes the same settings. They share the same actions, so a later change reaches all of them.",
-                    "<b>Remove</b> takes the window's actions off the axis and keeps the others. It asks first.",
+                    "<b>Apply to other axes on</b> the device's name gives those axes the same settings (greyed, with <b>no other axes</b>, when the device has no others). They share the same actions, so a later change reaches all of them.",
+                    "<b>Remove</b> takes the window's actions off the axis and keeps the others. It asks first. It is greyed when the axis has nothing saved.",
                     "Save and Remove are one <b>Undo</b> step for each axis written."
                 ]),
             related: ["device-bindings-actions-axis-sensitivity", "device-bindings-actions-response-curve", "device-bindings-actions-condition",

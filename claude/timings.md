@@ -1678,3 +1678,42 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-06 | Build + installer + silent install + start (before quick tests, user asked) | build | ~3 min | 2 min | 08:36-08:38 |
 | 2026-12-06 | Right-click menu + Undo/Redo mock-ups (PIL, user asked) | mock-up | not quoted | ~5 min | lead |
 | 2026-12-06 | Quick tests `--changed` round 4 (3,658 tests; only the 5 old rig-editor golden failures) | test | ~9 min | ~7 min (parts 4:02-6:49) | 08:38-08:45 |
+| 2026-12-06 | Round 5 Undo/Redo + right-click menu: 5 agents (MODEL/RCEDIT/WINQML Opus, E2E/DOCS Sonnet) + DOCS tag follow-up | feature | ~20 min (rough guess) | 10 min (08:47-08:57) | MODEL 3, E2E 5, RCEDIT 6, DOCS 6+1, WINQML 9 |
+| 2026-12-06 | Build + installer + silent install + start (final quick tests held by the user) | build | ~3 min | 2 min | 08:57-08:59 |
+| 2026-12-06 | Gripe list 2 mock-up (bars right, Save tooltip) from user screenshot (PIL) | mock-up | not quoted | ~3 min | lead |
+| 2026-12-06 | Output-now-below-chart mock-up (PIL) | mock-up | not quoted | ~2 min | lead |
+| 2026-12-06 | Readouts-below-chart mock-up (PIL) | mock-up | not quoted | ~3 min | lead |
+| 2026-12-06 | Chart-centred mock-up (PIL) | mock-up | not quoted | ~2 min | lead |
+| 2026-12-06 | Table-centred mock-up (PIL) | mock-up | not quoted | ~2 min | lead |
+| 2026-12-06 | Apply-row two-lines mock-up (PIL) | mock-up | not quoted | ~2 min | lead |
+| 2026-12-06 | Round 6 gripe list 2 + fit-on-open bug: WINQML Opus 18 min (traced saved-size cause), MODEL Sonnet <1, DOCS Sonnet 5+1 | feature | ~20 min (rough guess) | 18 min (09:19-09:37) | lead |
+| 2026-12-06 | Build + installer + silent install + start (final quick tests held) | build | ~3 min | 2 min | 09:37-09:39 |
+| 2026-12-06 | Gripe list 3 mock-up (greyed not hidden) from user screenshot (PIL) | mock-up | ~5 min (quoted) | ~3 min | lead |
+| 2026-12-06 | Gentle at None/Center/Start/End mock-ups (PIL) | mock-up | ~5 min (quoted) | ~4 min | lead |
+| 2026-12-06 | Full window mock-up for gripe list 3 (PIL) | mock-up | not quoted | ~2 min | lead |
+| 2026-12-06 | Round 7 gripe list 3: WINQML Opus 12 min, MODEL Sonnet 2 min, DOCS Sonnet ~12+1 min, lead pyright fix | feature | ~20 min (rough guess) | 12 min (09:57-10:09) | lead |
+| 2026-12-06 | Build + installer + silent install + start (final quick tests held) | build | ~3 min | 2 min | 10:10-10:12 |
+| 2026-12-06 | Reserved-room Basic/Advanced mock-ups (PIL) | mock-up | ~5 min (quoted) | ~5 min | lead |
+| 2026-12-06 | X/Y-left mock-ups (PIL) | mock-up | ~5 min (quoted) | ~4 min | lead |
+| 2026-12-06 | Chosen point + greyed Advanced parts mock-ups (PIL) | mock-up | ~5 min (quoted) | ~6 min | lead |
+| 2026-12-06 | Point-box history + Chosen Point full-window mock-ups (PIL) | mock-up | not quoted | ~6 min | lead |
+| 2026-12-06 | Round 8 nothing-moves Basic/Advanced: RCEDIT Opus 3+1, MODEL Sonnet 4, WINQML Opus 10, DOCS Sonnet 12 min | feature | ~20-25 min (rough guess) | 12 min (10:46-10:58) | lead |
+| 2026-12-06 | Build + installer + silent install + start (final quick tests held) | build | ~3 min | 2 min | 10:57-10:59 |
+| 2026-12-06 | Gripe 4: Bezier wiggle cause + all curve-type changes measured, unresponsive-window log check | research | not quoted | ~8 min (12:57-13:05) | lead |
+| 2026-12-06 | Freeze hunt: REPRO-WIN Opus ~6 min (13:07-13:13), REPRO-EDIT Sonnet 1 min (13:07-13:08), AUDIT-QML Opus 4 min (13:07-13:11), read-only | research | 5-10 min (review/read-only) | 6 min first pass | lead |
+| 2026-12-06 | REPRO-WIN fuzz (Advanced actions x Basic, 86 runs) found Bezier end-point X-box crash | research | ~10 min | 11 min total (13:07-13:18) | Opus |
+| 2026-12-06 | Curve fixes + tracing: RCEDIT Opus 7, MODEL Sonnet 4, ERRLOG Opus 5, E2E Sonnet 6, DOCS Sonnet 3 min | feature | ~10 min (batch) | 7 min (13:17-13:24) | lead |
+| 2026-12-06 | Lead: placeholders, map fixes, guard tests | lead | — | 3 min (13:24-13:27) | lead |
+| 2026-12-06 | Build + installer + silent install + start | build | ~2 min | 2 min | 13:26-13:28 |
+| 2026-12-06 | Remove press-watching layer: RCQML Opus 5, E2E Sonnet 5 min; lead fixed fake model + _root delegate warning | fix | 3-8 min | 5 min (13:42-13:47) + lead 3 min | lead |
+| 2026-12-06 | Build + installer + silent install + start | build | ~2 min | 2 min | 13:48-13:50 |
+| 2026-12-06 | Round 3 fixes: DRAG2 Opus 14 min (13:53-14:07, over 3-8 est: repro attempts), TRACECHK Opus 3 min (no code fault), QTLOG Opus 3 min (frozen ucrtbase copy) | fix | 3-8 min each | 3-14 min | lead |
+| 2026-12-06 | Default shape per type: DEFSHAPE Sonnet 1 min, DOCS Sonnet 3 min (14:08-14:11); lead e2e test updates + tags 3 min | feature | ~10 min | 6 min | lead |
+| 2026-12-06 | Build + installer + silent install + start | build | ~2 min | 2 min | 14:12-14:14 |
+| 2026-12-06 | Round 3 grab + reset: RCGRAB Opus 6, WINRESET Sonnet 6, E2E Sonnet 4, DOCS Sonnet 4 min (14:20-14:26); targeted run of 5 files | feature | ~10 min | 6 min + run | lead |
+| 2026-12-06 | Round 4: RCEND Opus 12 min (14:29-14:41, over 5-10: cause hunt, not reproduced), E2E Sonnet 9, DOCS Sonnet 2 min | feature | 5-10 min | 12 min | lead |
+| 2026-12-06 | Build (14:42-14:43) + silent install + start (14:46) | build | ~2 min | 2 min | lead |
+| 2026-12-06 | Round 5 hints + kept edits: RCHINT Sonnet 6, KEEPRC Opus 5, KEEPWIN Opus 8, E2E Sonnet 11, DOCS Sonnet 5 min (14:58-15:09) | feature | ~10 min | 11 min | lead |
+| 2026-12-06 | Targeted run (9 files, 6 parts) + build + install | test+build | ~5 min | 5 min (15:09-15:14) | 1 setup timeout under load, passes alone |
+| 2026-12-06 | Round 6 Curvature lit: CURVLIT Sonnet 3, DOCS Sonnet 2 min (15:22-15:25); lead stale tag fixes | fix | 3-8 min | 3 min + lead 2 | lead |
+| 2026-12-06 | Build + install + start (one copy) | build | ~2 min | 2 min | 15:25-15:27 |

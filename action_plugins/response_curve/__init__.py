@@ -13,6 +13,7 @@ from typing import (
     TYPE_CHECKING,
     Any,
     List,
+    NamedTuple,
     Optional,
     cast,
     override,
@@ -28,6 +29,7 @@ from gremlin import (
     input_thread,
     references,
     spline,
+    trace,
     util,
 )
 from gremlin.axis_shaping import deadzone
@@ -47,6 +49,7 @@ from gremlin.types import (
     ActionProperty,
     Event,
     InputType,
+    Point2D,
     PropertyType,
 )
 from gremlin.ui.action_model import (
@@ -225,7 +228,6 @@ class ControlPoint(QtCore.QObject):
         return self._handle_right is not None
 
 
-
 def _curve_points(curve: spline.AbstractCurve) -> list[tuple[float, float]]:
     """The curve's points, without Bezier handles."""
     points = []
@@ -240,28 +242,108 @@ def converted_curve(
 ) -> spline.AbstractCurve:
     """A curve of curve_type through the same points (Symmetric kept).
 
-    Changing the curve type used to replace the curve with the default one,
-    losing every point. A Bezier curve gets short level handles on each point,
-    as a point added in the editor does.
+    A Bezier curve gets smooth handles along the slope at each point
+    (spline.bezier_through), so the shape keeps its curve and a straight
+    line stays straight.
     """
     points = _curve_points(curve)
     if len(points) < 2:
         new = curve_type()
     elif curve_type is spline.CubicBezierSpline:
-        flat = [points[0], (points[0][0] + 0.05, points[0][1])]
-        for x, y in points[1:-1]:
-            flat += [(x - 0.05, y), (x, y), (x + 0.05, y)]
-        flat += [(points[-1][0] - 0.05, points[-1][1]), points[-1]]
-        new = curve_type(flat)
+        new = spline.bezier_through(points)
     else:
         new = curve_type(points)
     new.is_symmetric = curve.is_symmetric
     return new
 
-# (center, left handle, right handle) of one control point.
-_PointValues = tuple[
-    QtCore.QPointF, Optional[QtCore.QPointF], Optional[QtCore.QPointF]
+
+# The default shape of every Curve type (user 2026-12-06, D-05-DEFAULT-SHAPE):
+# the gentle S y = 0.5 x + 0.5 x^3. The Bezier slopes (2.0, 0.5, 2.0) are the
+# S's own slope at x = -1, 0 and 1, so all three types draw the same curve.
+_DEFAULT_S_POINTS = [
+    (-1.0, -1.0),
+    (-0.5, -0.3125),
+    (0.0, 0.0),
+    (0.5, 0.3125),
+    (1.0, 1.0),
 ]
+_DEFAULT_BEZIER_POINTS = [(-1.0, -1.0), (0.0, 0.0), (1.0, 1.0)]
+_DEFAULT_BEZIER_SLOPES = [2.0, 0.5, 2.0]
+
+
+def default_curve(curve_type: type[spline.AbstractCurve]) -> spline.AbstractCurve:
+    """The default shape of a Curve type: a gentle S, in the type's own style.
+
+    Picking a type in the editor loads this in place of the shaped curve.
+    The caller keeps the Symmetric flag.
+    """
+    if curve_type is spline.CubicBezierSpline:
+        return spline.bezier_through(_DEFAULT_BEZIER_POINTS, _DEFAULT_BEZIER_SLOPES)
+    return curve_type(list(_DEFAULT_S_POINTS))
+
+
+def _middle_index(curve: spline.AbstractCurve) -> int:
+    """The index of the control point nearest the middle (x = 0)."""
+    xs = [x for x, _ in _curve_points(curve)]
+    return min(range(len(xs)), key=lambda i: abs(xs[i]))
+
+
+# (center, left handle, right handle) of one control point.
+_PointValues = tuple[QtCore.QPointF, Optional[QtCore.QPointF], Optional[QtCore.QPointF]]
+
+
+# Closest two points may come along x (a Bezier segment of no width has no
+# slope to read).
+_MIN_GAP = 1e-3
+
+# Shift + drag scaling: the smallest factor (1 %), and the smallest |y| at
+# the press that can be scaled from (about 0: a plain drag instead).
+_SCALE_MIN = 0.01
+_SCALE_MIN_START = 1e-3
+
+
+class _Scale(NamedTuple):
+    """A Shift + drag: the dragged item's y at the press, every y of the
+    curve at the press (in _curve_ys order) and the factor now."""
+
+    start_y: float
+    ys: list[float]
+    factor: float
+
+
+def _curve_ys(curve: spline.AbstractCurve) -> list[Point2D]:
+    """Every point of the curve that has a y to scale: each point's center
+    and a Bezier point's handles, in a fixed order."""
+    found: list[Point2D] = []
+    for cp in curve.control_points():
+        if isinstance(cp, spline.CubicBezierSpline.ControlPoint):
+            for p in (cp.center, cp.handle_left, cp.handle_right):
+                if p is not None:
+                    found.append(p)
+        else:
+            found.append(cp)
+    return found
+
+
+_CURVE_NAMES = {
+    spline.PiecewiseLinear: "Piecewise Linear",
+    spline.CubicSpline: "Cubic Spline",
+    spline.CubicBezierSpline: "Cubic Bezier Spline",
+}
+
+
+def _trace(text: str) -> None:
+    """A WINDOW trace line for the editor; only while the Window row is on."""
+    if trace.window_on():
+        trace.window("Response Curve", text)
+
+
+def _center(point: Point2D | spline.CubicBezierSpline.ControlPoint) -> Point2D:
+    """A point's place: a Bezier point's center, else the point itself."""
+    if isinstance(point, spline.CubicBezierSpline.ControlPoint):
+        assert point.center is not None
+        return point.center
+    return point
 
 
 def _same_device(a: object, b: object) -> bool:
@@ -328,12 +410,14 @@ class ResponseCurveModel(ActionModel):
         # Reused on every read of controlPoints / deadzone (QML reads them
         # often); new objects each time piled up until the model went away.
         self._control_points: List[ControlPoint] = []
-        self._points_shown = 0
-        self._points_stale = True
+        # The curve the cached points were made for: a new curve (type
+        # change, undo, restore) gets new objects, so QML makes new dots.
+        self._points_curve: Any = None
+        # (kind, index) of a drag in progress, traced when it ends.
+        self._dragging: tuple[str, int] | None = None
+        # A Shift + drag in progress: the curve's y values at the press.
+        self._scale: _Scale | None = None
         self._deadzone: Optional[Deadzone] = None
-        # Connected first, so QML re-reading on the same signal gets fresh
-        # values. Between signals (a drag) reads return the same points.
-        self.controlPointChanged.connect(self._mark_points_stale)
         self._detached = isinstance(binding_model, _DetachedBinding)
         self._live = math.nan
         self._live_pending: float | None = None
@@ -342,6 +426,10 @@ class ResponseCurveModel(ActionModel):
         self._extra_curves: list = []
         self._show_unchanged = False
         self._feed: Any = None
+        # Kept edits (contract round 5): each Curve type's last curve while
+        # this editor exists (copies; never saved, the data holds only the
+        # selected curve).
+        self._kept: dict[type, spline.AbstractCurve] = {}
         # Live dot: at most one repaint per 33 ms (as the row's green bar).
         self._live_timer = QtCore.QTimer(self)
         self._live_timer.setInterval(33)
@@ -353,6 +441,10 @@ class ResponseCurveModel(ActionModel):
         # TODO: Find a better way, likely have the data class store symmetry
         #   mode information.
         # self._set_is_symmetric(True)
+
+    @property
+    def _curve(self) -> spline.AbstractCurve:
+        return cast(ResponseCurveData, self._data).curve
 
     def _qml_path_impl(self) -> str:
         return (
@@ -560,13 +652,17 @@ class ResponseCurveModel(ActionModel):
     @QtCore.Slot(float, float)
     def addControlPoint(self, x: float, y: float) -> None:
         self._data.curve.add_control_point(x, y)
+        _trace(f"point added at ({x:.3f}, {y:.3f})")
         self.controlPointChanged.emit()
         self.curveChanged.emit()
         self.selectedPointChanged.emit()
 
     @QtCore.Slot(int)
     def removeControlPoint(self, idx: int) -> None:
+        count = len(self._curve.control_points())
         self._data.curve.remove_control_point(idx)
+        if len(self._curve.control_points()) != count:
+            _trace(f"point {idx} deleted")
         self._set_selected_point(0)
         self.redrawElements()
 
@@ -574,7 +670,16 @@ class ResponseCurveModel(ActionModel):
     def setControlPoint(
         self, x: float, y: float, idx: int, is_drag_event: bool
     ) -> None:
+        if isinstance(self._curve, spline.CubicBezierSpline):
+            # A Bezier point is moved by its center, handles with it.
+            self.setControlHandle(x, y, idx, "center", is_drag_event)
+            return
+        moved = self._allowed_move(x, y, idx)
+        if moved is None:
+            return
+        x, y = moved
         self._data.curve.set_control_point(x, y, idx)
+        self._note_drag("point", idx, is_drag_event)
         self.curveChanged.emit()
         self.selectedPointChanged.emit()
         if not is_drag_event:
@@ -585,8 +690,14 @@ class ResponseCurveModel(ActionModel):
         self, x: float, y: float, idx: int, handle: str, is_drag_event: bool
     ) -> None:
         points = self._data.curve.control_points()
+        if not 0 <= idx < len(points):
+            return
         control = points[idx]
         if handle == "center":
+            moved = self._allowed_move(x, y, idx)
+            if moved is None:
+                return
+            x, y = moved
             dx = x - control.center.x
             dy = y - control.center.y
             self._move_control_center(control, dx, dy)
@@ -612,7 +723,65 @@ class ResponseCurveModel(ActionModel):
                     points[len(points) - idx - 1].handle_left, -dx, -dy
                 )
         self._data.curve.fit()
+        self._note_drag(
+            "point" if handle == "center" else f"{handle} handle", idx, is_drag_event
+        )
         self.curveChanged.emit()
+
+    def _allowed_move(self, x: float, y: float, idx: int) -> tuple[float, float] | None:
+        """(x, y) for point idx as the editor allows it, or None for no move.
+
+        End points stay at x = -1 / +1, a point stays between its neighbours,
+        and the middle point of a symmetric curve with an odd count stays put
+        (as a drag on the grid does)."""
+        points = self._curve.control_points()
+        n = len(points)
+        if not 0 <= idx < n:
+            return None
+        x = util.clamp(float(x), -1.0, 1.0)
+        y = util.clamp(float(y), -1.0, 1.0)
+        if self._curve.is_symmetric and n % 2 and idx == n // 2:
+            return None
+        if idx == 0:
+            x = -1.0
+        elif idx == n - 1:
+            x = 1.0
+        else:
+            low = _center(points[idx - 1]).x + _MIN_GAP
+            high = _center(points[idx + 1]).x - _MIN_GAP
+            if self._curve.is_symmetric and idx != n - 1 - idx:
+                # The mirror point moves to -x: keep it between its own.
+                mirror = n - 1 - idx
+                if 0 < mirror < n - 1:
+                    low = max(low, -(_center(points[mirror + 1]).x - _MIN_GAP))
+                    high = min(high, -(_center(points[mirror - 1]).x + _MIN_GAP))
+            if low > high:
+                x = _center(points[idx]).x
+            else:
+                x = util.clamp(x, low, high)
+        return x, y
+
+    def _note_drag(self, kind: str, idx: int, is_drag_event: bool) -> None:
+        """Remembers a drag for its end trace; a one-off move traces now."""
+        if is_drag_event:
+            self._dragging = (kind, idx)
+        else:
+            self._trace_moved(kind, idx)
+
+    def _trace_moved(self, kind: str, idx: int) -> None:
+        if not trace.window_on():
+            return
+        points = self._curve.control_points()
+        if not 0 <= idx < len(points):
+            return
+        cp = points[idx]
+        at = _center(cp)
+        if isinstance(cp, spline.CubicBezierSpline.ControlPoint):
+            if kind == "left handle":
+                at = cp.handle_left or at
+            elif kind == "right handle":
+                at = cp.handle_right or at
+        _trace(f"{kind} {idx} moved to ({at.x:.3f}, {at.y:.3f})")
 
     @QtCore.Slot(float, float)
     def updateSelectedPoint(self, x: float, y: float) -> None:
@@ -630,12 +799,103 @@ class ResponseCurveModel(ActionModel):
     @QtCore.Slot()
     def invertCurve(self) -> None:
         self._data.curve.invert()
+        _trace("Invert Curve")
         self.curveChanged.emit()
         self.controlPointChanged.emit()
         self.selectedPointChanged.emit()
 
     @QtCore.Slot()
+    def resetToDefault(self) -> None:
+        """The curve type's default shape (the gentle S); Symmetric kept,
+        the deadzone untouched (contract round 3, 2-Advanced)."""
+        data = cast(ResponseCurveData, self._data)
+        curve = default_curve(type(data.curve))
+        curve.is_symmetric = data.curve.is_symmetric
+        data.curve = curve
+        # The kept copy goes too: back on this type later gives the default.
+        self._kept.pop(type(curve), None)
+        _trace("reset to default")
+        self._selected_point = _middle_index(curve)
+        self.selectedPointChanged.emit()
+        self.curveChanged.emit()
+        self.controlPointChanged.emit()
+
+    @QtCore.Slot(float, float)
+    def traceMissedPress(self, x: float, y: float) -> None:
+        """A press on the grid that hit no point or handle: where it was and
+        the nearest point or handle (WINDOW trace only)."""
+        if not trace.window_on():
+            return
+        best: tuple[float, str, int, QtCore.QPointF] | None = None
+        for i, values in enumerate(self._curve_point_values()):
+            for kind, at in zip(("point", "left handle", "right handle"), values):
+                if at is None:
+                    continue
+                d = math.hypot(at.x() - x, at.y() - y)
+                if best is None or d < best[0]:
+                    best = (d, kind, i, at)
+        text = f"press missed at ({x:.3f}, {y:.3f})"
+        if best is not None:
+            d, kind, i, at = best
+            px = d * self.widget_size / 2.0
+            text += f"; nearest {kind} {i} at ({at.x():.3f}, {at.y():.3f}), {px:.0f} px"
+        _trace(text)
+
+    @QtCore.Slot(int, str, result=bool)
+    def beginScale(self, idx: int, kind: str) -> bool:
+        """Shift + drag on point idx ("center") or its "left" / "right"
+        handle: the whole curve will scale toward y = 0 (contract round 4,
+        item 2). False (a plain drag then) when that item's y is about 0."""
+        self._scale = None
+        points = self._curve.control_points()
+        if not 0 <= idx < len(points):
+            return False
+        cp = points[idx]
+        at = _center(cp)
+        if isinstance(cp, spline.CubicBezierSpline.ControlPoint):
+            if kind == "left" and cp.handle_left is not None:
+                at = cp.handle_left
+            elif kind == "right" and cp.handle_right is not None:
+                at = cp.handle_right
+        if abs(at.y) < _SCALE_MIN_START:
+            return False
+        ys = [p.y for p in _curve_ys(self._curve)]
+        self._scale = _Scale(at.y, ys, 1.0)
+        return True
+
+    @QtCore.Slot(float)
+    def scaleTo(self, y: float) -> None:
+        """The dragged item is now at y: every y (points and Bezier handles)
+        becomes its value at the press times y / its y at the press, kept
+        within 1 % and what keeps all inside -1..1."""
+        scale = self._scale
+        if scale is None:
+            return
+        factor = float(y) / scale.start_y
+        largest = max((abs(v) for v in scale.ys), default=0.0)
+        # Up to what keeps every y inside -1..1 (never below 1: a handle
+        # already outside only stops the curve growing).
+        high = max(1.0, 1.0 / largest) if largest > 0.0 else 1.0
+        factor = util.clamp(factor, _SCALE_MIN, high)
+        for p, v in zip(_curve_ys(self._curve), scale.ys):
+            p.y = v * factor
+        self._scale = _Scale(scale.start_y, scale.ys, factor)
+        self._data.curve.fit()
+        # The dots follow their values (no controlPointChanged: that rebuilds
+        # the dots under the held mouse).
+        self._get_control_points()
+        self.curveChanged.emit()
+        self.selectedPointChanged.emit()
+
+    @QtCore.Slot()
     def redrawElements(self) -> None:
+        # Called on a point's or handle's release: a drag has ended.
+        scale, self._scale = self._scale, None
+        if scale is not None and scale.factor != 1.0:
+            _trace(f"scaled to {scale.factor * 100:.0f} %")
+        dragging, self._dragging = self._dragging, None
+        if dragging is not None:
+            self._trace_moved(*dragging)
         self.changed.emit()
         self.curveChanged.emit()
         self.controlPointChanged.emit()
@@ -711,23 +971,26 @@ class ResponseCurveModel(ActionModel):
                 f"Invalid curve type encountered {str(type(self._data.curve))}"
             )
 
-    def _mark_points_stale(self) -> None:
-        self._points_stale = True
-
     def _get_control_points(self) -> List[ControlPoint]:
-        # The same objects, moved to the curve's values when controlPointChanged
-        # said they changed; more are made only when the curve has more points
-        # than ever before. Spare ones stay (owned by this model) rather than
-        # being deleted under a QML delegate that may still show them.
-        if self._points_stale:
-            values = self._curve_point_values()
-            while len(self._control_points) < len(values):
-                self._control_points.append(ControlPoint(parent=self))
-            for point, (center, left, right) in zip(self._control_points, values):
-                point.set_points(center, left, right)
-            self._points_shown = len(values)
-            self._points_stale = False
-        return self._control_points[: self._points_shown]
+        # The same objects, moved to the curve's values on every read (a
+        # point's changed fires only when its values differ); more are made
+        # only when the curve has more points than ever before. Spare ones
+        # stay (owned by this model) rather than being deleted under a QML
+        # delegate that may still show them.
+        # Every read, not only after controlPointChanged: QML reads on that
+        # signal before any Python slot runs, so a "stale" flag set by a slot
+        # left the dots one change behind (a new point had no dot, a drag's
+        # release read the values from its press).
+        if self._points_curve is not self._curve:
+            # A new curve: new objects (old ones stay owned by this model).
+            self._control_points = []
+            self._points_curve = self._curve
+        values = self._curve_point_values()
+        while len(self._control_points) < len(values):
+            self._control_points.append(ControlPoint(parent=self))
+        for point, (center, left, right) in zip(self._control_points, values):
+            point.set_points(center, left, right)
+        return self._control_points[: len(values)]
 
     def _get_is_symmetric(self) -> bool:
         return self._data.curve.is_symmetric
@@ -735,18 +998,14 @@ class ResponseCurveModel(ActionModel):
     def _set_is_symmetric(self, is_symmetric: bool) -> None:
         if self._data.curve.is_symmetric != is_symmetric:
             self._data.curve.is_symmetric = is_symmetric
+            _trace(f"Symmetric {'on' if is_symmetric else 'off'}")
             self.curveChanged.emit()
             self.controlPointChanged.emit()
             self.selectedPointChanged.emit()
             self.changed.emit()
 
     def _get_curve_type(self) -> str:
-        lookup = {
-            spline.PiecewiseLinear: "Piecewise Linear",
-            spline.CubicSpline: "Cubic Spline",
-            spline.CubicBezierSpline: "Cubic Bezier Spline",
-        }
-        return lookup[type(self._data.curve)]
+        return _CURVE_NAMES[type(self._curve)]
 
     def _set_curve_type(self, value: str) -> None:
         lookup = {
@@ -756,10 +1015,38 @@ class ResponseCurveModel(ActionModel):
         }
         curve_type = lookup[value]
         if curve_type is not type(self._data.curve):
-            self._data.curve = converted_curve(self._data.curve, curve_type)
-            self._set_selected_point(0)
+            old = _CURVE_NAMES[type(self._curve)]
+            data = cast(ResponseCurveData, self._data)
+            current = data.curve
+            self._kept[type(current)] = copy.deepcopy(current)
+            kept = self._kept.get(curve_type)
+            if kept is not None:
+                # A kept curve keeps its own Symmetric.
+                data.curve = copy.deepcopy(kept)
+            else:
+                data.curve = default_curve(curve_type)
+                data.curve.is_symmetric = current.is_symmetric
+            _trace(f"curve type {old} -> {value}")
+            self._set_selected_point(_middle_index(self._data.curve))
             self.curveChanged.emit()
             self.controlPointChanged.emit()
+
+    def keptCurves(self) -> dict[str, spline.AbstractCurve]:
+        """Copies of every Curve type's kept curve by type name, the
+        current curve included (for an Undo snapshot)."""
+        kept = {_CURVE_NAMES[t]: copy.deepcopy(c) for t, c in self._kept.items()}
+        kept[_CURVE_NAMES[type(self._curve)]] = copy.deepcopy(self._curve)
+        return kept
+
+    def restoreKept(self, kept: dict[str, spline.AbstractCurve]) -> None:
+        """Replaces the kept curves with copies of kept (from keptCurves).
+
+        The current curve is not touched: the owner restores the data's
+        curve itself. An entry for the current type is stored too but never
+        read, as leaving that type stores the current curve over it.
+        """
+        by_name = {name: t for t, name in _CURVE_NAMES.items()}
+        self._kept = {by_name[n]: copy.deepcopy(c) for n, c in kept.items()}
 
     def _get_selected_point(self) -> int:
         return self._selected_point

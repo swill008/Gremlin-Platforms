@@ -25,6 +25,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
 from PySide6 import QtCore
 
@@ -949,13 +950,13 @@ def test_run_on_shows_the_real_state_switched(rig: Rig) -> None:
 # so the curve is known here without asking the program.
 
 BENT = 0.1
-BENT_INDEX = 6  # x = -1 + 2 * 6 / 8 = 0.5
+BENT_INDEX = 2  # x = 0.5, the point added to the 3-point Piecewise Linear line
 
 
 def bent_points() -> list[tuple[float, float]]:
-    pts = [(-1.0 + 2.0 * i / 8, -1.0 + 2.0 * i / 8) for i in range(9)]
-    pts[BENT_INDEX] = (0.5, BENT)
-    return pts
+    # Advanced now starts as a 3-point smooth Bezier (x = -1, 0, 1); the
+    # tests switch it to Piecewise Linear (same points) and add (0.5, BENT).
+    return [(-1.0, -1.0), (0.0, 0.0), (0.5, BENT), (1.0, 1.0)]
 
 
 def piecewise(points: list[tuple[float, float]], x: float) -> float:
@@ -981,8 +982,15 @@ def make_advanced(win: Any, which: str) -> Any:  # noqa: ANN401
     assert getattr(win, f"{which}Kind") == "advanced"
     editor = getattr(win, f"{which}CurveEditor")
     assert editor is not None, f"no {which} curve editor"
-    assert len(editor.controlPoints) == 9
-    editor.setControlPoint(0.5, BENT, BENT_INDEX, False)
+    assert len(editor.controlPoints) == 3
+    # Picking a type loads its default S (05 S169): (-1,-1), (-0.5,..),
+    # (0,0), (0.5,..), (1,1). Drop (-0.5,..) and bend (0.5,..).
+    editor.curveType = "Piecewise Linear"
+    assert len(editor.controlPoints) == 5
+    editor.removeControlPoint(1)
+    editor.setControlPoint(0.0, 0.0, 1, False)
+    editor.setControlPoint(0.5, BENT, 2, False)
+    assert len(editor.controlPoints) == 4
     QtCore.QCoreApplication.processEvents()
     return editor
 
@@ -1133,7 +1141,7 @@ def test_advanced_reopen_reads_back(rig: Rig) -> None:
     assert win.hasSensitivity
     assert win.normalKind == "advanced"
     assert win.normalCurveEditor is not None
-    assert len(win.normalCurveEditor.controlPoints) == 9
+    assert len(win.normalCurveEditor.controlPoints) == len(bent_points())
     check_graph(win.graphNormal, bent)
     assert not win.dirty
 
@@ -1362,30 +1370,33 @@ def test_live_value_not_seeded_for_an_unclaimed_axis(
     assert win.liveValue != win.liveValue  # NaN
 
 
-def test_advanced_edited_only_after_a_change(rig: Rig) -> None:
-    """Q2: Advanced -> Basic asks only when the Advanced curve was edited."""
+def test_advanced_edit_is_kept_across_basic_and_reopen_reads_saved(rig: Rig) -> None:
+    """Round 5: Advanced -> Basic never asks and keeps the edit; a reopen
+    reads the saved curve."""
     win = rig.open(A_X)
     win.quickPick("normal", "Linear")
     assert win.setKind("normal", "advanced")
     QtCore.QCoreApplication.processEvents()
-    assert not win.advancedEdited("normal"), "unedited Advanced asked"
     win.normalCurveEditor.setControlPoint(0.5, BENT, BENT_INDEX, False)
     QtCore.QCoreApplication.processEvents()
-    assert win.advancedEdited("normal")
-    assert not win.advancedEdited("precision")
+    assert win.setKind("normal", "basic")
+    assert win.setKind("normal", "advanced")
+    QtCore.QCoreApplication.processEvents()
+    assert ed_points(win.normalCurveEditor)[BENT_INDEX][1] == pytest.approx(BENT)
 
     assert win.save()
     QtCore.QCoreApplication.processEvents()
     win = rig.open(A_X)  # read back from the profile: starts as it was
     assert win.normalKind == "advanced"
-    assert not win.advancedEdited("normal")
     win.normalCurveEditor.setControlPoint(0.5, 0.9, BENT_INDEX, False)
     QtCore.QCoreApplication.processEvents()
-    assert win.advancedEdited("normal")
-    # Putting the point back is no edit.
-    win.normalCurveEditor.setControlPoint(0.5, BENT, BENT_INDEX, False)
+    assert win.setKind("normal", "basic")  # no question; the edit is kept
+    assert win.setKind("normal", "advanced")
     QtCore.QCoreApplication.processEvents()
-    assert not win.advancedEdited("normal")
+    assert ed_points(win.normalCurveEditor)[BENT_INDEX][1] == pytest.approx(0.9)
+    rig.open(A_Y)  # Cancel drops it
+    win = rig.open(A_X)
+    assert ed_points(win.normalCurveEditor)[BENT_INDEX][1] == pytest.approx(BENT)
 
 
 def test_remove_is_one_undo_step_and_keeps_the_rest(rig: Rig) -> None:
@@ -1428,3 +1439,1892 @@ def test_negative_curvature_saved_and_run_mirrors_the_positive(
         # The mirror identity: the matching positive curve undoes it.
         assert expected(got, -curvature, 100) == pytest.approx(x, abs=1e-6)
         assert abs(got) >= abs(x) - 1e-9, "a negative curvature is quicker"
+
+
+# 14 -- Round 5: the window's own Undo / Redo and menu (05 S155; contract V, Y) ------
+#
+# Edits are unsaved until Save: undo, redo, copy, reset and revert only move
+# the window's own copy. Each test checks the profile where it matters.
+
+VERY_GENTLE = (80, 100)
+
+
+def ed_points(editor: Any) -> list[tuple[float, float]]:  # noqa: ANN401
+    return [(float(p.center.x()), float(p.center.y())) for p in editor.controlPoints]
+
+
+def step(win: Any) -> None:  # noqa: ANN401
+    """A change ended (the QML calls this on release)."""
+    win.commitStep()
+    QtCore.QCoreApplication.processEvents()
+
+
+def undo_all(win: Any) -> int:  # noqa: ANN401
+    count = 0
+    while win.canUndo:
+        win.undo()
+        QtCore.QCoreApplication.processEvents()
+        count += 1
+        assert count < 60, "undo never ran out of steps"
+    return count
+
+
+def redo_all(win: Any) -> int:  # noqa: ANN401
+    count = 0
+    while win.canRedo:
+        win.redo()
+        QtCore.QCoreApplication.processEvents()
+        count += 1
+        assert count < 60, "redo never ran out of steps"
+    return count
+
+
+def basics(win: Any) -> tuple[Any, ...]:  # noqa: ANN401
+    return (
+        win.normalCurvature,
+        win.normalOutput,
+        win.precisionOn,
+        win.precisionCurvature,
+        win.precisionOutput,
+    )
+
+
+def test_undo_all_then_save_writes_what_was_there(rig: Rig) -> None:
+    """Several edits, undo them all: the window is as opened and Save
+    writes what the axis already had; redo brings them back."""
+    rig.save_axis(A_X)
+    before = list(tags(A_X))
+    page_undo = rig.page.canUndo
+    win = rig.open(A_X)
+    assert not win.canUndo and not win.canRedo
+    start = basics(win)
+    assert start[:2] == NORMAL
+
+    win.quickPick("normal", "Very gentle")
+    step(win)
+    _set(win, "precisionOn", True)
+    step(win)
+    win.quickPick("precision", "Half speed")
+    step(win)
+    edited = basics(win)
+    assert edited[:2] == VERY_GENTLE and edited[2] is True
+    assert win.dirty and win.canUndo and not win.canRedo
+    assert tags(A_X) == before and rig.page.canUndo == page_undo, (
+        "nothing may reach the profile"
+    )
+
+    assert undo_all(win) >= 1
+    assert basics(win) == start
+    assert not win.dirty and not win.canUndo and win.canRedo
+    assert tags(A_X) == before
+
+    assert redo_all(win) >= 1
+    assert basics(win) == edited
+    assert win.dirty and win.canUndo and not win.canRedo
+
+    undo_all(win)
+    assert win.canSave, win.saveProblem
+    assert win.save()
+    QtCore.QCoreApplication.processEvents()
+    assert tags(A_X) == before
+    assert curve(children(A_X)[0]) == NORMAL
+    assert not win.canUndo and not win.canRedo, "Save clears the window's undo"
+
+
+def test_a_drag_is_one_step(rig: Rig) -> None:
+    """Many setter calls and one commitStep are one undo step."""
+    win = rig.open(A_X)
+    assert not win.canUndo
+    for value in range(5, 70, 5):
+        win.setNormalCurvature(value)
+    QtCore.QCoreApplication.processEvents()
+    assert win.normalCurvature == 65
+    step(win)
+    assert win.canUndo
+    win.undo()
+    QtCore.QCoreApplication.processEvents()
+    assert win.normalCurvature == 0, "one undo should undo the whole drag"
+    assert not win.canUndo and win.canRedo
+    win.redo()
+    QtCore.QCoreApplication.processEvents()
+    assert win.normalCurvature == 65
+    assert not win.canRedo
+
+
+def test_a_new_step_clears_redo(rig: Rig) -> None:
+    win = rig.open(A_X)
+    win.quickPick("normal", "Gentle")
+    step(win)
+    win.undo()
+    assert win.canRedo
+    win.quickPick("normal", "Very gentle")
+    step(win)
+    assert not win.canRedo
+    assert (win.normalCurvature, win.normalOutput) == VERY_GENTLE
+
+
+def test_open_clears_undo(rig: Rig) -> None:
+    win = rig.open(A_X)
+    win.quickPick("normal", "Gentle")
+    step(win)
+    assert win.canUndo
+    win = rig.open(A_Y)
+    assert not win.canUndo and not win.canRedo
+
+
+def test_undo_of_an_advanced_point_edit(rig: Rig) -> None:
+    """The Advanced copy comes back with the step, the editor shows it and
+    Save writes it."""
+    rig.save_axis(A_X)
+    win = rig.open(A_X)
+    editor = make_advanced(win, "normal")
+    step(win)
+    bent_pts = ed_points(win.normalCurveEditor)
+    assert bent_pts == pytest.approx(bent_points())
+
+    win.normalCurveEditor.setControlPoint(0.5, 0.9, BENT_INDEX, False)
+    QtCore.QCoreApplication.processEvents()
+    step(win)
+    moved = ed_points(win.normalCurveEditor)
+    assert moved[BENT_INDEX][1] == pytest.approx(0.9)
+
+    win.undo()
+    QtCore.QCoreApplication.processEvents()
+    assert win.normalKind == "advanced"
+    assert ed_points(win.normalCurveEditor) == pytest.approx(bent_pts)
+    check_graph(win.graphNormal, bent)
+    assert win.dirty
+
+    win.redo()
+    QtCore.QCoreApplication.processEvents()
+    assert ed_points(win.normalCurveEditor)[BENT_INDEX][1] == pytest.approx(0.9)
+    assert tags(A_X) == ["axis-sensitivity", "map-to-vjoy"], "nothing saved yet"
+
+    win.undo()
+    QtCore.QCoreApplication.processEvents()
+    assert win.save()
+    QtCore.QCoreApplication.processEvents()
+    assert tags(A_X) == ["response-curve", "map-to-vjoy"]
+    assert rc_points(children(A_X)[0]) == pytest.approx(bent_points())
+
+    # Undo back past the switch to Advanced: Basic again.
+    win = rig.open(A_X)
+    assert win.normalKind == "advanced"
+    del editor
+
+
+def test_undo_past_switch_to_advanced_restores_basic(rig: Rig) -> None:
+    rig.save_axis(A_X)
+    win = rig.open(A_X)
+    assert win.normalKind == "basic"
+    assert win.setKind("normal", "advanced")
+    QtCore.QCoreApplication.processEvents()
+    step(win)
+    assert win.normalKind == "advanced"
+    win.undo()
+    QtCore.QCoreApplication.processEvents()
+    assert win.normalKind == "basic"
+    assert (win.normalCurvature, win.normalOutput) == NORMAL
+    assert not win.dirty
+    assert win.save()
+    QtCore.QCoreApplication.processEvents()
+    assert curve(children(A_X)[0]) == NORMAL
+
+
+def test_revert_to_saved_is_undoable(rig: Rig) -> None:
+    rig.save_axis(A_X, precision="held")
+    win = rig.open(A_X)
+    saved = basics(win)
+    win.quickPick("normal", "Very gentle")
+    step(win)
+    _set(win, "precisionOn", False)
+    step(win)
+    changed = basics(win)
+    assert changed != saved and win.dirty
+
+    win.revertToSaved()
+    QtCore.QCoreApplication.processEvents()
+    assert basics(win) == saved
+    assert win.works == "held" and str(B_PREC) in win.buttonText
+    assert not win.dirty
+    assert win.canUndo, "Revert to Saved is one undoable step"
+
+    win.undo()
+    QtCore.QCoreApplication.processEvents()
+    assert basics(win) == changed
+    assert win.dirty
+    win.redo()
+    QtCore.QCoreApplication.processEvents()
+    assert basics(win) == saved
+    assert not win.dirty
+    assert children(A_X)[0].tag == "condition", "profile untouched by Revert"
+
+
+def test_reset_to_linear_is_one_step(rig: Rig) -> None:
+    rig.save_axis(A_X)
+    win = rig.open(A_X)
+    win.resetToLinear("normal")
+    QtCore.QCoreApplication.processEvents()
+    assert (win.normalCurvature, win.normalOutput) == (0, 100)
+    assert win.dirty and win.canUndo
+    win.undo()
+    QtCore.QCoreApplication.processEvents()
+    assert (win.normalCurvature, win.normalOutput) == NORMAL
+    assert not win.dirty
+
+
+def test_reset_advanced_to_straight_line(rig: Rig) -> None:
+    win = rig.open(A_X)
+    make_advanced(win, "normal")
+    step(win)
+    win.resetToLinear("normal")
+    QtCore.QCoreApplication.processEvents()
+    assert win.normalKind == "advanced"
+    pts = ed_points(win.normalCurveEditor)
+    assert all(abs(x - y) < 1e-6 for x, y in pts), pts
+    win.undo()
+    QtCore.QCoreApplication.processEvents()
+    assert ed_points(win.normalCurveEditor) == pytest.approx(bent_points())
+
+
+def test_copy_normal_to_precision_then_save(rig: Rig) -> None:
+    """Both slots equal in the profile, and at vJoy with the button held
+    or not."""
+    win = rig.open(A_X)
+    win.quickPick("normal", "Gentle")
+    _set(win, "precisionOn", True)
+    win.quickPick("precision", "Half speed")
+    assert capture_button(win, B_PREC)
+    _set(win, "works", "held")
+    step(win)
+    assert (win.precisionCurvature, win.precisionOutput) == PRECISION
+
+    win.copyCurve("normal", "precision")
+    QtCore.QCoreApplication.processEvents()
+    assert (win.precisionCurvature, win.precisionOutput) == NORMAL
+    assert win.precisionKind == win.normalKind
+    assert win.canUndo
+    assert tags(A_X) == ["map-to-vjoy"], "nothing saved yet"
+
+    assert win.save()
+    QtCore.QCoreApplication.processEvents()
+    cond = children(A_X)[0]
+    assert cond.tag == "condition"
+    assert [curve(a) for a in cond.true_actions] == [NORMAL]
+    assert [curve(a) for a in cond.false_actions] == [NORMAL]
+
+    rig.run()
+    idle = rig.move(A_X, RAW, A_X)
+    assert idle == pytest.approx(expected(stick_value(A_X), *NORMAL), abs=1e-6)
+    press(B_PREC, True)
+    _pump(lambda: False, 0.3)
+    held = rig.move(A_X, RAW, A_X)
+    assert held == pytest.approx(idle, abs=1e-6)
+    press(B_PREC, False)
+
+
+def test_copy_advanced_normal_to_precision(rig: Rig) -> None:
+    win = rig.open(A_X)
+    make_advanced(win, "normal")
+    _set(win, "precisionOn", True)
+    assert capture_button(win, B_PREC)
+    _set(win, "works", "held")
+    win.copyCurve("normal", "precision")
+    QtCore.QCoreApplication.processEvents()
+    assert win.precisionKind == "advanced"
+    assert ed_points(win.precisionCurveEditor) == pytest.approx(bent_points())
+    assert win.save()
+    QtCore.QCoreApplication.processEvents()
+    cond = children(A_X)[0]
+    assert [rc_points(a) for a in cond.true_actions] == [pytest.approx(bent_points())]
+    assert [rc_points(a) for a in cond.false_actions] == [pytest.approx(bent_points())]
+
+
+# +-------------------------------------------------------------------------
+# | Curve type changes, end points and live values through the real window
+# | (contract claude/plans/curve-smooth-and-tracing-contract.md, issues 1-4).
+# | One subprocess drives the real SensitivityWindow.qml, the real model and
+# | the real Response Curve editor with real mouse events (QTest) and
+# | sys.excepthook / Qt message recording; the tests read its RESULT.
+
+_CURVE_SCRIPT = r'''# Scratch repro 2: real mouse clicks; where do clicks stop
+# reaching buttons?
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(sys.argv[1])
+os.environ["QT_QUICK_CONTROLS_STYLE"] = "GremlinStyle"
+sys.path.insert(0, str(ROOT))
+
+spec = importlib.util.spec_from_file_location(
+    "fake_hardware", ROOT / "test" / "fake_hardware.py"
+)
+fake_hardware = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fake_hardware)
+fake_hardware.install()
+
+from PySide6 import QtCore, QtGui, QtQml, QtQuick, QtTest  # noqa: E402
+
+import gremlin.ui.model_factory  # noqa: E402, F401
+import gremlin.ui.window_placement  # noqa: E402, F401
+import gremlin.ui.sensitivity_window as sw  # noqa: E402, F401
+import action_plugins.response_curve as rc  # noqa: E402
+
+warnings: list[str] = []
+QtCore.qInstallMessageHandler(lambda m, c, msg: warnings.append(msg))
+
+
+class FakeBackend(QtCore.QObject):
+    changed = QtCore.Signal()
+    uiScale = QtCore.Property(int, fget=lambda self: 100, notify=changed)
+
+
+app = QtGui.QGuiApplication([sys.argv[0]])
+engine = QtQml.QQmlEngine()
+_backend = FakeBackend()
+engine.rootContext().setContextProperty("backend", _backend)
+engine.addImportPath(str(ROOT / "theme"))
+engine.addImportPath(str(ROOT / "qml"))
+QtQml.qmlRegisterSingletonType(
+    QtCore.QUrl.fromLocalFile(str(ROOT / "qml" / "Style.qml")),
+    "Gremlin.Style", 1, 0, "Style",
+)
+QtCore.QDir.addSearchPath("core_plugins", str(ROOT / "action_plugins"))
+QtQml.qmlRegisterType(
+    rc.ResponseCurveModel, "Gremlin.ActionPlugins", 1, 0, "ResponseCurveModel"
+)
+
+
+def settle(ms: int = 200) -> None:
+    end = time.monotonic() + ms / 1000
+    while time.monotonic() < end:
+        app.processEvents(QtCore.QEventLoop.ProcessEventsFlag.AllEvents, 20)
+
+
+component = QtQml.QQmlComponent(
+    engine,
+    QtCore.QUrl.fromLocalFile(str(ROOT / "qml" / "SensitivityWindow.qml")),
+)
+win = component.createWithInitialProperties(
+    {"deviceGuid": "{guid}", "deviceName": "Test Stick", "inputTitle": "X Axis",
+     "mode": "Default", "inputKey": "parent:axis:1"}
+)
+assert win is not None, [e.toString() for e in component.errors()]
+win.setProperty("minimumWidth", 1)
+win.setProperty("minimumHeight", 1)
+win.resize(1400, 1100)
+win.show()
+settle(600)
+ctx = QtQml.QQmlEngine.contextForObject(win)
+
+
+def ev(code):
+    v = QtQml.QQmlExpression(ctx, win, code).evaluate()
+    return v[0] if isinstance(v, tuple) else v
+
+
+model = ev("_model")
+
+
+def walk(item, out):
+    out.append(item)
+    for c in item.childItems():
+        walk(c, out)
+    return out
+
+
+def all_items():
+    return walk(win.contentItem().parentItem() or win.contentItem(), [])
+
+
+def find(name):
+    for it in all_items():
+        if it.objectName() == name:
+            return it
+    return None
+
+
+def cls(o):
+    return o.metaObject().className()
+
+
+def visible_on_screen(it):
+    return bool(it.isVisible()) and it.width() > 0 and it.height() > 0
+
+
+def center(it):
+    p = it.mapToScene(QtCore.QPointF(it.width() / 2, it.height() / 2))
+    return QtCore.QPoint(int(p.x()), int(p.y()))
+
+
+def click_at(pt, button=QtCore.Qt.MouseButton.LeftButton):
+    QtTest.QTest.mouseClick(win, button, QtCore.Qt.KeyboardModifier.NoModifier, pt)
+    settle(150)
+
+
+def click(it, button=QtCore.Qt.MouseButton.LeftButton):
+    click_at(center(it), button)
+
+
+def editor_item():
+    ld = find("sensitivity_normalCurveEditor")
+    return ld.property("item") if ld is not None else None
+
+
+def editor_combo():
+    root = editor_item()
+    for it in walk(root, []):
+        if "ComboBox" in cls(it) and it.property("count") == 3:
+            return it
+    return None
+
+
+
+import traceback
+errs = []
+def _hook(t, v, tb):
+    errs.append("".join(traceback.format_exception(t, v, tb)))
+sys.excepthook = _hook
+L = QtCore.Qt.MouseButton.LeftButton; NM = QtCore.Qt.KeyboardModifier.NoModifier
+R = {}
+
+def controls():
+    root = editor_item()
+    if not root:
+        return []
+    return [it for it in walk(root, [])
+            if cls(it).startswith(("PointControl", "HandleControl"))]
+
+def kinds():
+    return sorted({cls(c).split("_QML")[0] for c in controls()})
+
+def drag(it, dx, dy):
+    c = center(it)
+    QtTest.QTest.mousePress(win, L, NM, c); settle(30)
+    for i in range(1, 9):
+        p = QtCore.QPointF(c.x() + dx * i / 8, c.y() + dy * i / 8)
+        QtGui.QGuiApplication.sendEvent(win, QtGui.QMouseEvent(
+            QtCore.QEvent.Type.MouseMove, p, p, win.mapToGlobal(p),
+            QtCore.Qt.MouseButton.NoButton, L, NM))
+        settle(20)
+    QtTest.QTest.mouseRelease(
+        win, L, NM, QtCore.QPoint(int(c.x() + dx), int(c.y() + dy)))
+    settle(300)
+
+def live(v):
+    model._live_pending = v; model._flush_live(); settle(40)
+
+def safe(fn):
+    try:
+        return fn()
+    except Exception as exc:  # noqa: BLE001
+        return "RAISES " + type(exc).__name__ + ": " + str(exc)
+
+XS = [-1.0, -0.8, -0.45, -0.1, 0.0, 0.25, 0.5, 0.9, 1.0]
+def curve():
+    return model._editors["normal"]._data.curve
+def values():
+    c = curve()
+    return [safe(lambda x=x: float(c(x))) for x in XS]
+
+click(find("sensitivityKindAdvanced")); settle(300)
+ed = model._editors["normal"]
+R["xs"] = XS
+R["basic_to_advanced"] = {"type": type(curve()).__name__, "ys": values(),
+                          "controls": kinds()}
+
+combo = [it for it in walk(editor_item(), [])
+         if "ComboBox" in cls(it) and it.property("count") == 3][0]
+# Each type keeps its own curve now: reset the Basic-derived Bezier to its
+# default S first, so coming back to it checks the default S.
+ed.resetToDefault(); settle(200)
+R["types"] = {}
+for name in ["Cubic Spline", "Piecewise Linear", "Cubic Bezier Spline"]:
+    click(combo)
+    item = [it for it in all_items()
+            if it.property("text") == name and it.isVisible()][0]
+    click(item); settle(300)
+    R["types"][name] = {"type": type(curve()).__name__, "ys": values(),
+                         "controls": kinds()}
+
+# 3: drag the point at the grid centre (0, 0)
+vc = center(find("responseCurveVis"))
+mid = min(controls(), key=lambda it: (center(it).x() - vc.x()) ** 2
+          + (center(it).y() - vc.y()) ** 2)
+before = values()
+drag(mid, 20, -30)
+R["drag"] = {"before": before, "after": values(), "ctl": cls(mid).split("_QML")[0]}
+
+# 4: choose point 0 (an end point), change it as the Chosen Point boxes do
+ed.selectedPoint = 0; settle(100)
+R["end_point"] = {}
+R["end_point"]["call"] = safe(lambda: ed.updateSelectedPoint(0.1, 0.2) or "ok")
+settle(200)
+R["end_point"]["x0"] = safe(lambda: float(curve().control_points()[0].center.x))
+R["end_point"]["ys"] = values()
+live_out = {}
+for v in (-0.45, 0.25):
+    live(v)
+    live_out[str(v)] = {"liveValue": model.liveValue,
+                         "outputNow": safe(lambda: model.outputNow),
+                        "table": safe(lambda: [r["values"] for r in model.stickTable]),
+                        "graph": safe(lambda: len(model.graphNormal))}
+R["end_point"]["live"] = live_out
+
+# 5: Basic (no question, the curve is kept), live values, Precision switch
+click(find("sensitivityKindBasic")); settle(200)
+R["basic"] = {"normalKind": model.normalKind,
+            "asked": find("confirmAction") is not None}
+live(0.2); live(-0.4)
+R["basic"]["liveValue"] = model.liveValue
+sw_ = find("sensitivityPrecisionSwitch")
+R["precision"] = []
+for i in range(2):
+    click(sw_)
+    R["precision"].append({"on": model.precisionOn,
+                           "checked": bool(sw_.property("checked"))})
+R["errors"] = [e.strip().splitlines()[-1] for e in errs]
+R["warnings"] = [w[:200] for w in dict.fromkeys(warnings) if "font" not in w.lower()]
+print("RESULT " + json.dumps(R, default=str), flush=True)
+os._exit(0)
+'''
+
+
+@pytest.fixture(scope="module")
+def curve_run(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
+    import json
+    import os
+    import sys
+
+    root = Path(__file__).resolve().parents[2]
+    home = tmp_path_factory.mktemp("curve_home")
+    (home / "Gremlin Platforms").mkdir()
+    script = home / "curve_drive.py"
+    script.write_text(_CURVE_SCRIPT, encoding="utf-8")
+    env = dict(
+        os.environ,
+        USERPROFILE=str(home),
+        QT_QPA_PLATFORM="offscreen",
+        GREMLIN_OFFLINE="1",
+        PYTHONIOENCODING="utf-8",
+        HTTPS_PROXY="http://127.0.0.1:9",
+        QT_QPA_FONTDIR=os.environ.get(
+            "QT_QPA_FONTDIR",
+            os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts"),
+        ),
+    )
+    done = proc_tree.run(
+        [sys.executable, str(script), str(root)],
+        cwd=str(root),
+        env=env,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=150,
+    )
+    lines = [ln for ln in done.stdout.splitlines() if ln.startswith("RESULT ")]
+    assert lines, (done.stdout[-2000:], done.stderr[-2000:])
+    return json.loads(lines[-1][len("RESULT ") :])
+
+
+def _is_straight(run: dict[str, Any], ys: list[Any]) -> None:
+    for x, y in zip(run["xs"], ys, strict=True):
+        assert isinstance(y, float), y
+        assert y == pytest.approx(x, abs=1e-6)
+
+
+def test_basic_to_advanced_is_a_smooth_bezier_matching_basic(
+    curve_run: dict[str, Any],
+) -> None:
+    step = curve_run["basic_to_advanced"]
+    assert step["type"] == "CubicBezierSpline"
+    _is_straight(curve_run, step["ys"])
+    assert step["controls"] == ["HandleControl"]
+
+
+def _s_curve(x: float) -> float:
+    """The default shape each Curve type loads (05 S169)."""
+    return 0.5 * x + 0.5 * x**3
+
+
+def _s_piecewise(x: float) -> float:
+    """The default S drawn as Piecewise Linear: straight between the five
+    points at x = -1, -0.5, 0, 0.5, 1."""
+    knots = [-1.0, -0.5, 0.0, 0.5, 1.0]
+    for a, b in zip(knots, knots[1:], strict=False):
+        if a <= x <= b:
+            ya, yb = _s_curve(a), _s_curve(b)
+            return ya + (yb - ya) * (x - a) / (b - a)
+    return _s_curve(x)
+
+
+@pytest.mark.parametrize(
+    ("name", "kind", "control"),
+    [
+        ("Cubic Spline", "CubicSpline", "PointControl"),
+        ("Piecewise Linear", "PiecewiseLinear", "PointControl"),
+        ("Cubic Bezier Spline", "CubicBezierSpline", "HandleControl"),
+    ],
+)
+def test_picking_a_curve_type_loads_its_default_s_with_the_right_dots(
+    curve_run: dict[str, Any], name: str, kind: str, control: str
+) -> None:
+    step = curve_run["types"][name]
+    assert step["type"] == kind
+    expect = _s_piecewise if kind == "PiecewiseLinear" else _s_curve
+    for x, y in zip(curve_run["xs"], step["ys"], strict=True):
+        assert isinstance(y, float), y
+        # A Cubic Spline passes through the five points and stays close to,
+        # not on, the S between them (natural spline: within 0.04).
+        on_knot = x in (-1.0, -0.5, 0.0, 0.5, 1.0)
+        tol = 0.05 if kind == "CubicSpline" and not on_knot else 1e-3
+        assert y == pytest.approx(expect(x), abs=tol), (name, x)
+    assert step["controls"] == [control]
+
+
+def test_dragging_a_bezier_point_moves_the_curve(curve_run: dict[str, Any]) -> None:
+    drag = curve_run["drag"]
+    assert drag["ctl"] == "HandleControl"
+    assert all(isinstance(y, float) for y in drag["after"]), drag["after"]
+    assert any(
+        abs(a - b) > 1e-3 for a, b in zip(drag["after"], drag["before"], strict=True)
+    )
+
+
+def test_chosen_point_on_an_end_point_keeps_the_curve_and_live_values_working(
+    curve_run: dict[str, Any],
+) -> None:
+    end = curve_run["end_point"]
+    assert end["call"] == "ok"
+    assert end["x0"] == pytest.approx(-1.0)
+    assert all(isinstance(y, float) for y in end["ys"]), end["ys"]
+    for live_state in end["live"].values():
+        assert isinstance(live_state["outputNow"], float), live_state
+        assert live_state["outputNow"] == live_state["outputNow"]  # not NaN
+        assert isinstance(live_state["table"], list), live_state
+        assert live_state["graph"] > 0, live_state
+    assert end["live"]["0.25"]["liveValue"] == pytest.approx(0.25)
+
+
+def test_back_to_basic_then_precision_switch_follows(
+    curve_run: dict[str, Any],
+) -> None:
+    assert curve_run["basic"]["normalKind"] == "basic"
+    assert curve_run["basic"]["asked"] is False
+    assert curve_run["basic"]["liveValue"] == pytest.approx(-0.4)
+    on_then_off = [(p["on"], p["checked"]) for p in curve_run["precision"]]
+    assert on_then_off == [(True, True), (False, False)]
+
+
+def test_the_whole_drive_raised_no_python_errors_or_qml_warnings(
+    curve_run: dict[str, Any],
+) -> None:
+    assert curve_run["errors"] == []
+    assert curve_run["warnings"] == []
+
+
+# +-------------------------------------------------------------------------
+# | Stuck mouse input after using the Response Curve editor in the window.
+# | A real-mouse drive (press / moves / release / click through the
+# | QQuickWindow, mouse moves between steps so hover is exercised): after a
+# | point drag the Curve type ComboBox must pick an item, the Symmetric and
+# | "Y Axis" tick boxes must toggle, a drag is one Undo step, and no item
+# | keeps the mouse grab once the button is up. Run twice: the drag released
+# | on the chart, and released outside the editor.
+
+_MOUSE_BODY = r'''
+import traceback
+errs = []
+def _hook(t, v, tb):
+    errs.append("".join(traceback.format_exception(t, v, tb)))
+    print("ERROR " + errs[-1], file=sys.stderr, flush=True)
+sys.excepthook = _hook
+L = QtCore.Qt.MouseButton.LeftButton; NM = QtCore.Qt.KeyboardModifier.NoModifier
+NB = QtCore.Qt.MouseButton.NoButton
+MODE = sys.argv[2]
+R = {"mode": MODE}
+
+def editor_item():
+    ld = find("sensitivity_normalCurveEditor")
+    return ld.property("item") if ld is not None else None
+
+def controls():
+    root = editor_item()
+    if not root:
+        return []
+    return [it for it in walk(root, [])
+            if cls(it).startswith(("PointControl", "HandleControl"))]
+
+def ed_():
+    return model._editors["normal"]
+
+def curve():
+    return model._editors["normal"]._data.curve
+
+def pts():
+    return [(round(p.center.x, 6), round(p.center.y, 6))
+            for p in curve().control_points()]
+
+def send_move(p, buttons):
+    q = QtCore.QPointF(p)
+    QtGui.QGuiApplication.sendEvent(win, QtGui.QMouseEvent(
+        QtCore.QEvent.Type.MouseMove, q, q, win.mapToGlobal(q), NB, buttons, NM))
+
+def move_to(p):
+    send_move(p, NB); settle(40)
+
+def grabber():
+    g = win.mouseGrabberItem()
+    return None if g is None else cls(g)
+
+def gesture(it, dx, dy, outside=False):
+    c = center(it)
+    move_to(QtCore.QPoint(c.x() - 6, c.y() - 6)); move_to(c)
+    QtTest.QTest.mousePress(win, L, NM, c); settle(30)
+    end = QtCore.QPoint(c.x() + dx, c.y() + dy)
+    if outside:
+        end = QtCore.QPoint(8, 8)
+    for i in range(1, 9):
+        p = QtCore.QPoint(int(c.x() + (end.x() - c.x()) * i / 8),
+                           int(c.y() + (end.y() - c.y()) * i / 8))
+        send_move(p, L); settle(20)
+    QtTest.QTest.mouseRelease(win, L, NM, end); settle(300)
+    return grabber()
+
+def click_pt(pt):
+    c0 = QtCore.QPoint(pt.x() - 5, pt.y() - 5)
+    move_to(c0); move_to(pt)
+    QtTest.QTest.mouseClick(win, L, NM, pt); settle(200)
+    return grabber()
+
+def mid_control():
+    vc = center(find("responseCurveVis"))
+    return min(controls(), key=lambda it: (center(it).x() - vc.x()) ** 2
+               + (center(it).y() - vc.y()) ** 2)
+
+def sym_box():
+    for it in walk(editor_item(), []):
+        if "CheckBox" in cls(it) and it.property("text") == "Symmetric":
+            return it
+    return None
+
+click_pt(center(find("sensitivityKindAdvanced"))); settle(300)
+outside = MODE == "outside"
+model._also = [{"key": "parent:axis:2", "name": "Y Axis", "ticked": False}]
+model.changed.emit(); settle(300)
+
+# Undo steps: a click without a move gives none; a drag gives exactly one.
+n0 = len(model._undo)
+c = mid_control()
+R["click_grab"] = click_pt(center(c))
+R["click_steps"] = len(model._undo) - n0
+before = pts()
+n1 = len(model._undo)
+R["undo_grab"] = gesture(mid_control(), 20, -30, outside)
+R["drag_steps"] = len(model._undo) - n1
+R["drag_moved"] = pts() != before
+R["can_undo"] = bool(model.canUndo)
+model.undo(); settle(100)
+R["undo_restores"] = pts() == before
+model.redo(); settle(100)
+
+# Step 1: drag, then the Curve type ComboBox.
+R["combo_before"] = ed_().curveType
+R["step1_grab"] = gesture(mid_control(), 15, -20, outside)
+combo = [it for it in walk(editor_item(), [])
+         if "ComboBox" in cls(it) and it.property("count") == 3][0]
+R["combo_grab_open"] = click_pt(center(combo))
+def popup_visible():
+    return bool(QtQml.QQmlProperty(combo, "popup.visible").read())
+R["popup_open"] = popup_visible()
+item = [it for it in all_items()
+        if it.property("text") == "Cubic Spline" and it.isVisible()
+        and "ComboBox" not in cls(it)][0]
+# (offscreen has no hover effects: 'hovered' stays false there, so the
+# move over the item is sent but hover itself is not asserted)
+move_to(QtCore.QPoint(center(item).x(), center(item).y() - 30))
+move_to(center(item))
+settle(100)
+R["combo_pick_grab"] = click_pt(center(item)); settle(200)
+R["curve_type"] = ed_().curveType
+R["popup_closed"] = not popup_visible()
+
+# Step 2: drag, then the Symmetric tick box.
+R["step2_grab"] = gesture(mid_control(), -15, 20, outside)
+sb = sym_box()
+b0, m0 = bool(sb.property("checked")), bool(ed_().isSymmetric)
+R["sym_click_grab"] = click_pt(center(sb))
+R["sym"] = [b0, bool(sb.property("checked")), m0, bool(ed_().isSymmetric)]
+
+# Step 3: drag, then the Y Axis "apply to other axes" tick box.
+R["step3_grab"] = gesture(mid_control(), 10, 10, outside)
+yb = find("sensitivityAlso_parent:axis:2")
+R["also_found"] = yb is not None
+R["also_names"] = [it.objectName() for it in all_items()
+                   if it.objectName().startswith("sensitivityAlso_")]
+if yb is not None:
+    y0 = bool(yb.property("checked"))
+    R["also_enabled"] = bool(yb.isEnabled())
+    R["also_click_grab"] = click_pt(center(yb))
+    yb = find("sensitivityAlso_parent:axis:2")  # the tick list is rebuilt on a change
+    R["also"] = [y0, bool(yb.property("checked")), bool(model._also[0]["ticked"])]
+R["errors"] = [e.strip().splitlines()[-1] for e in errs]
+R["warnings"] = [w[:200] for w in dict.fromkeys(warnings) if "font" not in w.lower()]
+print("RESULT " + json.dumps(R, default=str), flush=True)
+os._exit(0)
+'''
+
+_MOUSE_SCRIPT = (
+    _CURVE_SCRIPT[: _CURVE_SCRIPT.index("\nimport traceback\nerrs = []")] + _MOUSE_BODY
+)
+
+
+@pytest.fixture(scope="module", params=["inside", "outside"])
+def mouse_run(
+    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
+) -> dict[str, Any]:
+    import json
+    import os
+    import sys
+
+    root = Path(__file__).resolve().parents[2]
+    home = tmp_path_factory.mktemp("mouse_home")
+    (home / "Gremlin Platforms").mkdir()
+    script = home / "mouse_drive.py"
+    script.write_text(_MOUSE_SCRIPT, encoding="utf-8")
+    env = dict(
+        os.environ,
+        USERPROFILE=str(home),
+        QT_QPA_PLATFORM="offscreen",
+        GREMLIN_OFFLINE="1",
+        PYTHONIOENCODING="utf-8",
+        HTTPS_PROXY="http://127.0.0.1:9",
+        QT_QPA_FONTDIR=os.environ.get(
+            "QT_QPA_FONTDIR",
+            os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts"),
+        ),
+    )
+    done = proc_tree.run(
+        [sys.executable, str(script), str(root), request.param],
+        cwd=str(root),
+        env=env,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=150,
+    )
+    lines = [ln for ln in done.stdout.splitlines() if ln.startswith("RESULT ")]
+    assert lines, (done.stdout[-2000:], done.stderr[-2000:])
+    return json.loads(lines[-1][len("RESULT ") :])
+
+
+def test_curve_type_picks_with_the_mouse_after_a_point_drag(
+    mouse_run: dict[str, Any],
+) -> None:
+    run = mouse_run
+    assert run["popup_open"], run
+    assert run["curve_type"] == "Cubic Spline", run
+    assert run["popup_closed"], run
+    assert run["step1_grab"] is None, run
+    assert run["combo_grab_open"] is None, run
+    assert run["combo_pick_grab"] is None, run
+
+
+def test_symmetric_box_toggles_after_a_point_drag(mouse_run: dict[str, Any]) -> None:
+    run = mouse_run
+    before_box, after_box, before_model, after_model = run["sym"]
+    assert after_box != before_box, run
+    assert after_model != before_model, run
+    assert after_box == after_model, run
+    assert run["step2_grab"] is None, run
+    assert run["sym_click_grab"] is None, run
+
+
+def test_apply_to_other_axes_box_toggles_after_a_point_drag(
+    mouse_run: dict[str, Any],
+) -> None:
+    run = mouse_run
+    assert run["also_found"], run["also_names"]
+    before, after, in_model = run["also"]
+    assert after != before, run
+    assert in_model == after, run
+    assert run["step3_grab"] is None, run
+    assert run["also_click_grab"] is None, run
+
+
+def test_a_point_drag_is_one_undo_step_and_a_click_is_none(
+    mouse_run: dict[str, Any],
+) -> None:
+    run = mouse_run
+    assert run["click_steps"] == 0, run
+    assert run["drag_steps"] == 1, run
+    assert run["drag_moved"], run
+    assert run["can_undo"], run
+    assert run["undo_restores"], run
+    assert run["click_grab"] is None, run
+    assert run["undo_grab"] is None, run
+
+
+def test_the_mouse_drive_raised_no_python_errors_or_qml_warnings(
+    mouse_run: dict[str, Any],
+) -> None:
+    assert mouse_run["errors"] == []
+    assert mouse_run["warnings"] == []
+
+
+# +-------------------------------------------------------------------------
+# | Round 3 (contract claude/plans/curve-smooth-and-tracing-contract.md):
+# | grab areas around the dots (Style.dp(24) square, the drawn one is
+# | Style.dp(10)) and "Reset to Default" in the right-click menus (the
+# | editor's own, and the Basic chart's). One subprocess drives the real
+# | SensitivityWindow.qml, the real model and the real editor with real
+# | mouse events through the QQuickWindow.
+
+_RESET_BODY = r'''
+import traceback
+errs = []
+def _hook(t, v, tb):
+    errs.append("".join(traceback.format_exception(t, v, tb)))
+    print("ERROR " + errs[-1], file=sys.stderr, flush=True)
+sys.excepthook = _hook
+L = QtCore.Qt.MouseButton.LeftButton; RB = QtCore.Qt.MouseButton.RightButton
+NM = QtCore.Qt.KeyboardModifier.NoModifier; NB = QtCore.Qt.MouseButton.NoButton
+R = {}
+
+def editor_item():
+    ld = find("sensitivity_normalCurveEditor")
+    return ld.property("item") if ld is not None else None
+
+def controls():
+    root = editor_item()
+    if not root:
+        return []
+    return [it for it in walk(root, [])
+            if cls(it).startswith(("PointControl", "HandleControl"))]
+
+def curve():
+    return model._editors["normal"]._data.curve
+
+XS = [-1.0, -0.8, -0.45, -0.1, 0.0, 0.25, 0.5, 0.9, 1.0]
+def safe(fn):
+    try:
+        return fn()
+    except Exception as exc:  # noqa: BLE001
+        return "RAISES " + type(exc).__name__ + ": " + str(exc)
+def values():
+    c = curve()
+    return [safe(lambda x=x: float(c(x))) for x in XS]
+def changed(a, b):
+    return any((not isinstance(p, float)) or (not isinstance(q, float))
+               or abs(p - q) > 1e-3 for p, q in zip(a, b))
+
+def send_move(p, buttons):
+    q = QtCore.QPointF(p)
+    QtGui.QGuiApplication.sendEvent(win, QtGui.QMouseEvent(
+        QtCore.QEvent.Type.MouseMove, q, q, win.mapToGlobal(q), NB, buttons, NM))
+
+def drag_from(pt, dx, dy):
+    send_move(QtCore.QPoint(pt.x() - 4, pt.y()), NB); settle(30)
+    send_move(pt, NB); settle(30)
+    QtTest.QTest.mousePress(win, L, NM, pt); settle(30)
+    end = QtCore.QPoint(pt.x() + dx, pt.y() + dy)
+    for i in range(1, 9):
+        p = QtCore.QPoint(int(pt.x() + dx * i / 8), int(pt.y() + dy * i / 8))
+        send_move(p, L); settle(20)
+    QtTest.QTest.mouseRelease(win, L, NM, end); settle(400)
+
+def targets():
+    """(kind, scene point) of every drawn point and visible handle."""
+    out = []
+    for c in controls():
+        out.append(("point", center(c), c))
+        for h in walk(c, [])[1:]:
+            if (cls(h).startswith("QQuickRectangle") and h.isVisible()
+                    and 0 < h.width() <= 14):
+                out.append(("handle", center(h), c))
+    return out
+
+def dist(a, b):
+    return ((a.x() - b.x()) ** 2 + (a.y() - b.y()) ** 2) ** 0.5
+
+def grid_rect():
+    g = find("responseCurveGridArea")
+    p = g.mapToScene(QtCore.QPointF(0, 0))
+    return p.x(), p.y(), g.width(), g.height()
+
+def inward(pt):
+    gx, gy, gw, gh = grid_rect()
+    cx, cy = gx + gw / 2, gy + gh / 2
+    return (20 if pt.x() <= cx else -20), (20 if pt.y() <= cy else -20)
+
+def far_spot(min_d=40):
+    """The grid spot farthest from every point and handle."""
+    gx, gy, gw, gh = grid_rect()
+    ts = [t[1] for t in targets()]
+    best = (-1, None)
+    for i in range(1, 12):
+        for j in range(1, 12):
+            p = QtCore.QPoint(int(gx + gw * i / 12), int(gy + gh * j / 12))
+            d = min(dist(p, t) for t in ts) if ts else 999
+            if d > best[0]:
+                best = (d, p)
+    return best
+
+def aside(kind_i, off):
+    """A press point `off` px beside target kind_i along the axis that stays
+    farthest from all the other points and handles."""
+    ts = targets()
+    kind, pt, _ = ts[kind_i]
+    others = [t[1] for k, t in enumerate(ts) if k != kind_i]
+    best = (-1, None)
+    for dx, dy in ((off, 0), (-off, 0), (0, off), (0, -off)):
+        p = QtCore.QPoint(pt.x() + dx, pt.y() + dy)
+        d = min(dist(p, o) for o in others) if others else 999
+        if d > best[0]:
+            best = (d, p)
+    return best
+
+def menu_item(text):
+    return [it for it in all_items()
+            if it.property("text") == text and it.isVisible()
+            and "ComboBox" not in cls(it) and it.width() > 0]
+
+def pick_type(name):
+    combo = [it for it in walk(editor_item(), [])
+             if "ComboBox" in cls(it) and it.property("count") == 3][0]
+    click(combo)
+    item = [it for it in all_items()
+            if it.property("text") == name and it.isVisible()
+            and "ComboBox" not in cls(it)][0]
+    click(item); settle(400)
+
+def mid_control():
+    vc = center(find("responseCurveVis"))
+    return min(controls(), key=lambda it: (center(it).x() - vc.x()) ** 2
+               + (center(it).y() - vc.y()) ** 2)
+
+DP10 = 10  # Style.dp(10) at the 100 percent scale the test backend gives
+R["dp10"] = DP10
+
+# ---- Basic: Reset to Default from the Basic chart's right-click menu.
+model.setShape("one-end"); model.setGentle("start")
+model.setNormalCurvature(40); model.commitStep()
+model.setNormalOutput(50); model.commitStep(); settle(200)
+R["basic_before"] = {"curv": model.normalCurvature, "out": model.normalOutput,
+                   "shape": model.shape, "gentle": model.gentle}
+n0 = len(model._undo)
+graph = find("sensitivityGraphPart")
+click(graph, QtCore.Qt.MouseButton.RightButton); settle(300)
+rows = menu_item("Reset to Default")
+R["basic_menu_rows"] = len(rows)
+if rows:
+    click(rows[0]); settle(500)
+R["basic_after"] = {"curv": model.normalCurvature, "out": model.normalOutput,
+                  "shape": model.shape, "gentle": model.gentle}
+R["basic_steps"] = len(model._undo) - n0
+model.undo(); settle(200)
+R["basic_undone"] = {"curv": model.normalCurvature, "out": model.normalOutput,
+                   "shape": model.shape, "gentle": model.gentle}
+
+# ---- Advanced
+click(find("sensitivityKindAdvanced")); settle(400)
+ed = model._editors["normal"]
+R["types_start"] = type(curve()).__name__
+pick_type("Cubic Bezier Spline")
+R["grab"] = {"type": type(curve()).__name__,
+           "kinds": sorted({k for k, _, _ in targets()})}
+before = values()
+
+# 40 px from every point and handle: a press and drag changes nothing.
+d, spot = far_spot()
+R["grab"]["far_dist"] = d
+dx, dy = inward(spot)
+drag_from(spot, dx, dy)
+R["grab"]["far_changed"] = changed(before, values())
+
+# A point: press 6 px outside its drawn square (inside the 24 px grab area).
+ts = targets()
+pi = [i for i, t in enumerate(ts) if t[0] == "point" and t[2] is mid_control()][0]
+half = DP10 // 2
+off = half + 6
+dd, p = aside(pi, off)
+R["grab"]["point_off"] = off
+R["grab"]["point_others_dist"] = dd
+dx, dy = inward(p)
+b = values()
+drag_from(p, dx, dy)
+R["grab"]["point_changed"] = changed(b, values())
+model.undo(); settle(200)
+
+# A handle: the same.
+ts = targets()
+hi = [i for i, t in enumerate(ts) if t[0] == "handle"]
+hi = max(hi, key=lambda i: dist(ts[i][1], center(ts[i][2])))
+dd, p = aside(hi, off)
+R["grab"]["handle_others_dist"] = dd
+dx, dy = inward(p)
+b = values()
+drag_from(p, dx, dy)
+R["grab"]["handle_changed"] = changed(b, values())
+model.undo(); settle(200)
+
+# 40 px beside a point (not inside any grab area): no change either.
+ts = targets()
+mp = center(mid_control())
+others = [t[1] for t in ts if t[1] != mp]
+best = (-1, None)
+for ddx, ddy in ((40, 0), (-40, 0), (0, 40), (0, -40)):
+    q = QtCore.QPoint(mp.x() + ddx, mp.y() + ddy)
+    dm = min([dist(q, o) for o in others + [mp]])
+    if dm > best[0]:
+        best = (dm, q)
+R["grab"]["near40_dist"] = best[0]
+b = values()
+dx, dy = inward(best[1])
+drag_from(best[1], dx, dy)
+R["grab"]["near40_changed"] = changed(b, values())
+
+# ---- Reset to Default in the editor's menu, each curve type.
+R["reset"] = {}
+for name in ["Piecewise Linear", "Cubic Spline", "Cubic Bezier Spline"]:
+    pick_type(name)
+    drag_from(center(mid_control()), 20, -30)
+    shaped = values()
+    d, spot = far_spot()
+    n0 = len(model._undo)
+    QtTest.QTest.mouseClick(win, RB, NM, spot); settle(300)
+    rows = menu_item("Reset to Default")
+    entry = {"type": type(curve()).__name__, "rows": len(rows),
+             "shaped": shaped, "far_dist": d}
+    if rows:
+        click(rows[0]); settle(800)
+    entry["after"] = values()
+    entry["steps"] = len(model._undo) - n0
+    model.undo(); settle(400)
+    entry["undone"] = values()
+    entry["types"] = type(curve()).__name__
+    R["reset"][name] = entry
+R["xs"] = XS
+
+R["errors"] = [e.strip().splitlines()[-1] for e in errs]
+R["warnings"] = [w[:200] for w in dict.fromkeys(warnings) if "font" not in w.lower()]
+print("RESULT " + json.dumps(R, default=str), flush=True)
+os._exit(0)
+'''
+
+_RESET_SCRIPT = (
+    _CURVE_SCRIPT[: _CURVE_SCRIPT.index("\nimport traceback\nerrs = []")] + _RESET_BODY
+)
+
+
+@pytest.fixture(scope="module")
+def reset_run(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
+    import json
+    import os
+    import sys
+
+    root = Path(__file__).resolve().parents[2]
+    home = tmp_path_factory.mktemp("reset_home")
+    (home / "Gremlin Platforms").mkdir()
+    script = home / "reset_drive.py"
+    script.write_text(_RESET_SCRIPT, encoding="utf-8")
+    env = dict(
+        os.environ,
+        USERPROFILE=str(home),
+        QT_QPA_PLATFORM="offscreen",
+        GREMLIN_OFFLINE="1",
+        PYTHONIOENCODING="utf-8",
+        HTTPS_PROXY="http://127.0.0.1:9",
+        QT_QPA_FONTDIR=os.environ.get(
+            "QT_QPA_FONTDIR",
+            os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts"),
+        ),
+    )
+    done = proc_tree.run(
+        [sys.executable, str(script), str(root)],
+        cwd=str(root),
+        env=env,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=170,
+    )
+    lines = [ln for ln in done.stdout.splitlines() if ln.startswith("RESULT ")]
+    assert lines, (done.stdout[-2000:], done.stderr[-2000:])
+    return json.loads(lines[-1][len("RESULT ") :])
+
+
+def test_grab_area_reaches_a_little_outside_the_drawn_point_and_handle(
+    reset_run: dict[str, Any],
+) -> None:
+    grab = reset_run["grab"]
+    assert grab["type"] == "CubicBezierSpline", grab
+    assert grab["point_changed"], grab
+    assert grab["handle_changed"], grab
+
+
+def test_a_press_well_away_from_every_dot_changes_nothing(
+    reset_run: dict[str, Any],
+) -> None:
+    grab = reset_run["grab"]
+    assert grab["far_dist"] >= 40, grab
+    assert not grab["far_changed"], grab
+    assert grab["near40_dist"] >= 24, grab
+    assert not grab["near40_changed"], grab
+
+
+def _default_for(kind: str, x: float) -> float:
+    return _s_piecewise(x) if kind == "PiecewiseLinear" else _s_curve(x)
+
+
+@pytest.mark.parametrize(
+    ("name", "kind"),
+    [
+        ("Piecewise Linear", "PiecewiseLinear"),
+        ("Cubic Spline", "CubicSpline"),
+        ("Cubic Bezier Spline", "CubicBezierSpline"),
+    ],
+)
+def test_editor_menu_reset_to_default_restores_the_s_and_one_undo_brings_back(
+    reset_run: dict[str, Any], name: str, kind: str
+) -> None:
+    entry = reset_run["reset"][name]
+    xs = reset_run["xs"]
+    assert entry["type"] == kind, entry
+    assert entry["rows"] >= 1, entry
+    assert all(isinstance(y, float) for y in entry["after"]), entry
+    assert any(
+        abs(y - _default_for(kind, x)) > 1e-2
+        for x, y in zip(xs, entry["shaped"], strict=True)
+    ), entry
+    for x, y in zip(xs, entry["after"], strict=True):
+        on_knot = x in (-1.0, -0.5, 0.0, 0.5, 1.0)
+        tol = 0.05 if kind == "CubicSpline" and not on_knot else 1e-3
+        assert y == pytest.approx(_default_for(kind, x), abs=tol), (name, x)
+    half = xs.index(0.5)
+    assert entry["after"][half] == pytest.approx(0.3125, abs=1e-3), entry
+    assert entry["steps"] == 1, entry
+    assert entry["undone"] == pytest.approx(entry["shaped"], abs=1e-6), entry
+    assert entry["types"] == kind, entry
+
+
+def test_basic_chart_menu_reset_to_default_is_one_undo_step(
+    reset_run: dict[str, Any],
+) -> None:
+    assert reset_run["basic_before"] == {
+        "curv": 40,
+        "out": 50,
+        "shape": "one-end",
+        "gentle": "start",
+    }
+    assert reset_run["basic_menu_rows"] >= 1, reset_run
+    assert reset_run["basic_after"] == {
+        "curv": 0,
+        "out": 100,
+        "shape": "one-end",
+        "gentle": "none",
+    }, reset_run["basic_after"]
+    assert reset_run["basic_steps"] == 1, reset_run
+    assert reset_run["basic_undone"] == reset_run["basic_before"], reset_run
+
+
+def test_the_reset_and_grab_drive_raised_no_python_errors_or_qml_warnings(
+    reset_run: dict[str, Any],
+) -> None:
+    assert reset_run["errors"] == []
+    assert reset_run["warnings"] == []
+
+
+# +-------------------------------------------------------------------------
+# | Round 4 (contract claude/plans/curve-smooth-and-tracing-contract.md):
+# | end points drag the full -1..1 with Symmetric off and on (the mirror
+# | follows either side), and Shift + drag scales the whole curve toward
+# | y = 0 in one Undo step. Real mouse events through the QQuickWindow on the
+# | real SensitivityWindow.qml and editor, once per Curve type.
+
+_ROUND4_BODY = r'''
+import traceback
+errs = []
+def _hook(t, v, tb):
+    errs.append("".join(traceback.format_exception(t, v, tb)))
+    print("ERROR " + errs[-1], file=sys.stderr, flush=True)
+sys.excepthook = _hook
+L = QtCore.Qt.MouseButton.LeftButton
+NM = QtCore.Qt.KeyboardModifier.NoModifier
+SH = QtCore.Qt.KeyboardModifier.ShiftModifier
+NB = QtCore.Qt.MouseButton.NoButton
+KIND = sys.argv[2]
+R = {"kind": KIND}
+
+def editor_item():
+    ld = find("sensitivity_normalCurveEditor")
+    return ld.property("item") if ld is not None else None
+
+def controls():
+    root = editor_item()
+    its = [it for it in walk(root, [])
+           if cls(it).startswith(("PointControl", "HandleControl"))] if root else []
+    return sorted(its, key=lambda it: center(it).x())
+
+def ed_():
+    return model._editors["normal"]
+
+def curve():
+    return ed_()._data.curve
+
+def snap():
+    """Per point: [x, y, handle-left y or None, handle-right y or None]."""
+    out = []
+    for p in curve().control_points():
+        if hasattr(p, "center"):
+            hl = None if p.handle_left is None else round(p.handle_left.y, 6)
+            hr = None if p.handle_right is None else round(p.handle_right.y, 6)
+            out.append([round(p.center.x, 6), round(p.center.y, 6), hl, hr])
+        else:
+            out.append([round(p.x, 6), round(p.y, 6), None, None])
+    return out
+
+def send_move(p, buttons, mods=NM):
+    q = QtCore.QPointF(p)
+    QtGui.QGuiApplication.sendEvent(win, QtGui.QMouseEvent(
+        QtCore.QEvent.Type.MouseMove, q, q, win.mapToGlobal(q), NB, buttons, mods))
+
+def grid_h():
+    return find("responseCurveGridArea").height()
+
+def drag_to_y(i, target_y, mods=NM):
+    """Press control i (by x order), move to model y target_y, release."""
+    its = controls()
+    it = its[i]
+    y0 = snap()[i][1]
+    c = center(it)
+    send_move(QtCore.QPoint(c.x() - 6, c.y() - 6), NB, mods); settle(30)
+    send_move(c, NB, mods); settle(30)
+    QtTest.QTest.mousePress(win, L, mods, c); settle(30)
+    ty = int(round(c.y() - (target_y - y0) * grid_h() / 2))
+    for k in range(1, 11):
+        p = QtCore.QPoint(c.x(), int(c.y() + (ty - c.y()) * k / 10))
+        send_move(p, L, mods); settle(20)
+    QtTest.QTest.mouseRelease(win, L, mods, QtCore.QPoint(c.x(), ty)); settle(400)
+
+def pick_type(name):
+    combo = [it for it in walk(editor_item(), [])
+             if "ComboBox" in cls(it) and it.property("count") == 3][0]
+    click(combo)
+    item = [it for it in all_items()
+            if it.property("text") == name and it.isVisible()
+            and "ComboBox" not in cls(it)][0]
+    click(item); settle(400)
+
+def fresh():
+    other = "Cubic Spline" if KIND != "Cubic Spline" else "Piecewise Linear"
+    pick_type(other); pick_type(KIND)
+
+def set_symmetric(on):
+    sb = [it for it in walk(editor_item(), [])
+          if "CheckBox" in cls(it) and it.property("text") == "Symmetric"][0]
+    if bool(sb.property("checked")) != on:
+        click(sb); settle(300)
+    return bool(ed_().isSymmetric)
+
+click(find("sensitivityKindAdvanced")); settle(400)
+pick_type(KIND)
+R["type"] = type(curve()).__name__
+
+# 1. Symmetric off: end points follow to +1 / -1.
+R["sym_off"] = set_symmetric(False)
+fresh()
+R["start"] = snap()
+n = len(snap())
+R["n"] = n
+R["ends"] = {}
+for label, idx in (("right", n - 1), ("left", 0)):
+    for ty in (1.0, -1.0):
+        drag_to_y(idx, ty)
+        s = snap()
+        R["ends"][label + str(ty)] = {"x": s[idx][0], "y": s[idx][1], "all": s}
+
+# 2. Symmetric on: right end to 0.4 -> left end -0.4; then a right-half middle point.
+fresh()
+R["sym_on"] = set_symmetric(True)
+drag_to_y(n - 1, 0.4)
+R["sym_end"] = snap()
+mid = n - 2
+before = snap()
+R["sym_mid_idx"] = mid if before[mid][0] > 0.05 else None
+tgt = max(-0.9, min(0.9, before[mid][1] + 0.3))
+if R["sym_mid_idx"] is not None:
+    drag_to_y(mid, tgt)
+R["sym_mid_target"] = tgt
+R["sym_mid_before"] = before
+R["sym_mid"] = snap()
+
+# 3. Shift + drag scales the whole curve toward y = 0.
+R["sym_off2"] = set_symmetric(False)
+fresh()
+s0 = snap()
+big = max(range(n), key=lambda i: abs(s0[i][1]))
+R["shift_idx"] = big
+R["shift0"] = s0
+steps0 = len(model._undo)
+drag_to_y(big, s0[big][1] * 0.1, SH)
+s1 = snap()
+R["shift1"] = s1
+R["shift1_steps"] = len(model._undo) - steps0
+steps1 = len(model._undo)
+drag_to_y(big, s0[big][1] * 0.01, SH)
+s2 = snap()
+R["shift2"] = s2
+R["shift2_steps"] = len(model._undo) - steps1
+model.undo(); settle(300)
+R["shift_undone"] = snap()
+R["errors"] = [e.strip().splitlines()[-1] for e in errs]
+R["warnings"] = [w[:200] for w in dict.fromkeys(warnings) if "font" not in w.lower()]
+print("RESULT " + json.dumps(R, default=str), flush=True)
+os._exit(0)
+'''
+
+_ROUND4_SCRIPT = (
+    _CURVE_SCRIPT[: _CURVE_SCRIPT.index("\nimport traceback\nerrs = []")] + _ROUND4_BODY
+)
+
+
+@pytest.fixture(
+    scope="module", params=["Piecewise Linear", "Cubic Bezier Spline"]
+)
+def round4_run(
+    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
+) -> dict[str, Any]:
+    import json
+    import os
+    import sys
+
+    root = Path(__file__).resolve().parents[2]
+    home = tmp_path_factory.mktemp("round4_home")
+    (home / "Gremlin Platforms").mkdir()
+    script = home / "round4_drive.py"
+    script.write_text(_ROUND4_SCRIPT, encoding="utf-8")
+    env = dict(
+        os.environ,
+        USERPROFILE=str(home),
+        QT_QPA_PLATFORM="offscreen",
+        GREMLIN_OFFLINE="1",
+        PYTHONIOENCODING="utf-8",
+        HTTPS_PROXY="http://127.0.0.1:9",
+        QT_QPA_FONTDIR=os.environ.get(
+            "QT_QPA_FONTDIR",
+            os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts"),
+        ),
+    )
+    done = proc_tree.run(
+        [sys.executable, str(script), str(root), request.param],
+        cwd=str(root),
+        env=env,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=170,
+    )
+    lines = [ln for ln in done.stdout.splitlines() if ln.startswith("RESULT ")]
+    assert lines, (done.stdout[-2000:], done.stderr[-2000:])
+    return json.loads(lines[-1][len("RESULT ") :])
+
+
+def test_round4_end_points_drag_the_full_range_with_symmetric_off(
+    round4_run: dict[str, Any],
+) -> None:
+    run = round4_run
+    assert run["sym_off"] is False, run
+    for label, ty in (("right1.0", 1.0), ("right-1.0", -1.0),
+                      ("left1.0", 1.0), ("left-1.0", -1.0)):
+        got = run["ends"][label]
+        assert got["y"] == pytest.approx(ty, abs=0.02), (label, got)
+        assert abs(got["x"]) == pytest.approx(1.0, abs=1e-6), (label, got)
+
+
+def test_round4_symmetric_on_the_mirror_follows_the_right_side(
+    round4_run: dict[str, Any],
+) -> None:
+    run = round4_run
+    assert run["sym_on"] is True, run
+    s = run["sym_end"]
+    assert s[-1][1] == pytest.approx(0.4, abs=0.02), s
+    assert s[0][1] == pytest.approx(-0.4, abs=0.02), s
+    assert s[-1][0] == pytest.approx(1.0) and s[0][0] == pytest.approx(-1.0), s
+    n = run["n"]
+    mid = n - 2
+    if run["sym_mid_idx"] is None:
+        return  # three-point default: the only right-half point is the end
+    before, after = run["sym_mid_before"], run["sym_mid"]
+    assert after[mid][1] == pytest.approx(run["sym_mid_target"], abs=0.03), after
+    assert abs(after[mid][1] - before[mid][1]) > 0.05, (before, after)
+    assert after[n - 1 - mid][1] == pytest.approx(-after[mid][1], abs=0.02), after
+
+
+def test_round4_shift_drag_scales_the_whole_curve_in_one_undo_step(
+    round4_run: dict[str, Any],
+) -> None:
+    run = round4_run
+    s0, s1, s2 = run["shift0"], run["shift1"], run["shift2"]
+
+    def check(a: list[list[Any]], b: list[list[Any]], factor: float) -> None:
+        assert len(a) == len(b)
+        for pa, pb in zip(a, b, strict=True):
+            for ya, yb in zip(pa[1:], pb[1:], strict=True):
+                if ya is None:
+                    assert yb is None
+                else:
+                    assert yb == pytest.approx(ya * factor, abs=0.01), (pa, pb, factor)
+
+    check(s0, s1, 0.1)
+    assert run["shift1_steps"] == 1, run
+    check(s1, s2, 0.1)
+    assert run["shift2_steps"] == 1, run
+    assert run["shift_undone"] == s1, run
+
+
+def test_round4_drive_raised_no_python_errors_or_qml_warnings(
+    round4_run: dict[str, Any],
+) -> None:
+    assert round4_run["errors"] == []
+    assert round4_run["warnings"] == []
+
+
+# +-------------------------------------------------------------------------
+# | Round 5 (contract "Round 5"): hover hints (RCHINT), each Curve type keeps
+# | its own curve in the editor (KEEPRC), the window keeps Advanced and Basic
+# | per curve with no "Replace your custom curve?" question (KEEPWIN).
+# | Part A: one subprocess drives the real SensitivityWindow.qml with real
+# | mouse events. Part B: the real model (the slots the QML calls) on a real
+# | profile: Save writes what is selected, Cancel drops, Undo covers it.
+
+_KEPT_BODY = r'''
+import traceback
+errs = []
+def _hook(t, v, tb):
+    errs.append("".join(traceback.format_exception(t, v, tb)))
+    print("ERROR " + errs[-1], file=sys.stderr, flush=True)
+sys.excepthook = _hook
+L = QtCore.Qt.MouseButton.LeftButton
+NM = QtCore.Qt.KeyboardModifier.NoModifier
+NB = QtCore.Qt.MouseButton.NoButton
+HINT = ("Drag to move \u00b7 Shift+drag to scale the whole curve"
+        " \u00b7 Delete removes the chosen point")
+ASK = "Replace your custom curve?"
+R = {}
+
+def editor_item():
+    ld = find("sensitivity_normalCurveEditor")
+    return ld.property("item") if ld is not None else None
+
+def controls():
+    root = editor_item()
+    if not root:
+        return []
+    return [it for it in walk(root, [])
+            if cls(it).startswith(("PointControl", "HandleControl"))]
+
+def curve():
+    return model._editors["normal"]._data.curve
+
+def pts():
+    cs = [getattr(p, "center", p) for p in curve().control_points()]
+    return [(round(c.x, 6), round(c.y, 6)) for c in cs]
+
+def send_move(p, buttons):
+    q = QtCore.QPointF(p)
+    QtGui.QGuiApplication.sendEvent(win, QtGui.QMouseEvent(
+        QtCore.QEvent.Type.MouseMove, q, q, win.mapToGlobal(q), NB, buttons, NM))
+
+def move_to(p, wait=40):
+    send_move(p, NB)
+    settle(wait)
+
+def click_pt(pt):
+    move_to(QtCore.QPoint(pt.x() - 5, pt.y() - 5))
+    move_to(pt)
+    QtTest.QTest.mouseClick(win, L, NM, pt)
+    settle(200)
+
+def gesture(it, dx, dy):
+    c = center(it)
+    move_to(QtCore.QPoint(c.x() - 6, c.y() - 6))
+    move_to(c)
+    QtTest.QTest.mousePress(win, L, NM, c)
+    settle(30)
+    for i in range(1, 9):
+        send_move(QtCore.QPoint(int(c.x() + dx * i / 8), int(c.y() + dy * i / 8)), L)
+        settle(20)
+    QtTest.QTest.mouseRelease(win, L, NM, QtCore.QPoint(c.x() + dx, c.y() + dy))
+    settle(300)
+
+def mid_control():
+    vc = center(find("responseCurveVis"))
+    return min(controls(), key=lambda it: (center(it).x() - vc.x()) ** 2
+               + (center(it).y() - vc.y()) ** 2)
+
+def combo():
+    return [it for it in walk(editor_item(), [])
+            if "ComboBox" in cls(it) and it.property("count") == 3][0]
+
+def pick(name):
+    click_pt(center(combo()))
+    item = [it for it in all_items() if it.property("text") == name
+            and it.isVisible() and "ComboBox" not in cls(it)][0]
+    click_pt(center(item))
+    settle(300)
+
+def shown(text):
+    return [it for it in all_items() if it.isVisible()
+            and it.property("text") == text]
+
+def asked():
+    return bool(shown(ASK)) or any(
+        it.property("title") == ASK for it in all_items() if it.isVisible()
+    ) or find("confirmAction") is not None
+
+click_pt(center(find("sensitivityKindAdvanced")))
+settle(300)
+R["start"] = {"kind": model.normalKind, "type": model._editors["normal"].curveType,
+              "n": len(pts())}
+
+# 1: shape the Bezier, pick Cubic Spline (default S), pick Bezier again.
+ctl = mid_control()
+R["ctl"] = cls(ctl).split("_QML")[0]
+base = pts()
+gesture(ctl, 20, -30)
+shaped = pts()
+R["shaped_moved"] = shaped != base
+pick("Cubic Spline")
+R["spline"] = {"type": model._editors["normal"].curveType, "same": pts() == shaped}
+pick("Cubic Bezier Spline")
+R["bezier_back"] = {"type": model._editors["normal"].curveType,
+                    "same": pts() == shaped}
+
+# 2: Advanced -> Basic (no question) -> Advanced: the shaped curve is back.
+click_pt(center(find("sensitivityKindBasic")))
+settle(300)
+R["basic"] = {"kind": model.normalKind, "asked": asked()}
+click_pt(center(find("sensitivityKindAdvanced")))
+settle(300)
+R["advanced_again"] = {"kind": model.normalKind, "asked": asked(),
+                       "type": model._editors["normal"].curveType,
+                       "same": pts() == shaped}
+
+# 6: hover a point: the hint appears after the hover delay; a press hides it.
+pick("Piecewise Linear")  # plain points (a Bezier has anchors and handles)
+vc = center(find("responseCurveVis"))
+ctl = min((it for it in controls() if cls(it).startswith("PointControl")),
+          key=lambda it: (center(it).x() - vc.x()) ** 2
+          + (center(it).y() - vc.y()) ** 2)
+c = center(ctl)
+R["hint_ctl"] = cls(ctl).split("_QML")[0]
+move_to(QtCore.QPoint(c.x() + 90, c.y() + 90), 200)
+R["hint_before"] = len(shown(HINT))
+move_to(QtCore.QPoint(c.x() - 3, c.y() - 3), 100)
+move_to(c, 100)
+settle(1800)
+R["hint_hover"] = len(shown(HINT))
+QtTest.QTest.mousePress(win, L, NM, c)
+settle(300)
+R["hint_pressed"] = len(shown(HINT))
+QtTest.QTest.mouseRelease(win, L, NM, c)
+settle(200)
+move_to(QtCore.QPoint(c.x() + 90, c.y() + 90), 400)
+R["hint_left"] = len(shown(HINT))
+
+R["errors"] = [e.strip().splitlines()[-1] for e in errs]
+R["warnings"] = [w[:200] for w in dict.fromkeys(warnings) if "font" not in w.lower()]
+print("RESULT " + json.dumps(R, default=str), flush=True)
+os._exit(0)
+'''
+
+_KEPT_SCRIPT = (
+    _CURVE_SCRIPT[: _CURVE_SCRIPT.index("\nimport traceback\nerrs = []")] + _KEPT_BODY
+)
+
+
+@pytest.fixture(scope="module")
+def kept_run(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
+    import json
+    import os
+    import sys
+
+    root = Path(__file__).resolve().parents[2]
+    home = tmp_path_factory.mktemp("kept_home")
+    (home / "Gremlin Platforms").mkdir()
+    script = home / "kept_drive.py"
+    script.write_text(_KEPT_SCRIPT, encoding="utf-8")
+    env = dict(
+        os.environ,
+        USERPROFILE=str(home),
+        QT_QPA_PLATFORM="offscreen",
+        GREMLIN_OFFLINE="1",
+        PYTHONIOENCODING="utf-8",
+        HTTPS_PROXY="http://127.0.0.1:9",
+        QT_QPA_FONTDIR=os.environ.get(
+            "QT_QPA_FONTDIR",
+            os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts"),
+        ),
+    )
+    done = proc_tree.run(
+        [sys.executable, str(script), str(root)],
+        cwd=str(root),
+        env=env,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=170,
+    )
+    lines = [ln for ln in done.stdout.splitlines() if ln.startswith("RESULT ")]
+    assert lines, (done.stdout[-2000:], done.stderr[-2000:])
+    return json.loads(lines[-1][len("RESULT ") :])
+
+
+def test_round5_each_curve_type_keeps_its_own_shaped_curve(
+    kept_run: dict[str, Any],
+) -> None:
+    run = kept_run
+    assert run["start"]["kind"] == "advanced", run
+    assert run["start"]["type"] == "Cubic Bezier Spline", run
+    assert run["shaped_moved"], run
+    assert run["spline"]["type"] == "Cubic Spline", run
+    assert not run["spline"]["same"], "Cubic Spline opens with its own default S"
+    assert run["bezier_back"]["type"] == "Cubic Bezier Spline", run
+    assert run["bezier_back"]["same"], "the shaped Bezier did not come back"
+
+
+def test_round5_basic_and_back_keeps_the_shaped_advanced_curve(
+    kept_run: dict[str, Any],
+) -> None:
+    run = kept_run
+    assert run["basic"] == {"kind": "basic", "asked": False}, run
+    assert run["advanced_again"]["asked"] is False, run
+    assert run["advanced_again"]["kind"] == "advanced", run
+    assert run["advanced_again"]["type"] == "Cubic Bezier Spline", run
+    assert run["advanced_again"]["same"], "the shaped curve was dropped"
+
+
+def test_round5_hover_hint_shows_on_a_point_and_a_press_hides_it(
+    kept_run: dict[str, Any],
+) -> None:
+    run = kept_run
+    assert run["hint_ctl"].startswith("PointControl"), run
+    assert run["hint_before"] == 0, run
+    assert run["hint_hover"] >= 1, run
+    assert run["hint_pressed"] == 0, run
+    assert run["hint_left"] == 0, run
+
+
+def test_round5_kept_drive_raised_no_python_errors_or_qml_warnings(
+    kept_run: dict[str, Any],
+) -> None:
+    assert kept_run["errors"] == []
+    assert kept_run["warnings"] == []
+
+
+# Part B: the real model on a real profile.
+
+
+def test_round5_save_while_basic_writes_basic_and_while_advanced_the_curve(
+    rig: Rig,
+) -> None:
+    """Both sides are kept in the open window; Save writes only the selected
+    kind: Basic -> Axis Sensitivity, Advanced -> Response Curve."""
+    win = rig.open(A_X)
+    make_advanced(win, "normal")
+    assert win.setKind("normal", "basic")
+    QtCore.QCoreApplication.processEvents()
+    win.quickPick("normal", "Gentle")
+    assert win.normalKind == "basic"
+    assert win.save()
+    QtCore.QCoreApplication.processEvents()
+    assert tags(A_X) == ["axis-sensitivity", "map-to-vjoy"]
+    assert curve(children(A_X)[0]) == NORMAL
+
+    rig.open(A_Y)
+    win = rig.open(A_X)
+    assert win.normalKind == "basic"
+    make_advanced(win, "normal")
+    assert win.setKind("normal", "basic")
+    QtCore.QCoreApplication.processEvents()
+    assert win.setKind("normal", "advanced")
+    QtCore.QCoreApplication.processEvents()
+    assert win.normalKind == "advanced"
+    assert ed_points(win.normalCurveEditor) == pytest.approx(bent_points())
+    assert win.save()
+    QtCore.QCoreApplication.processEvents()
+    assert tags(A_X) == ["response-curve", "map-to-vjoy"]
+    assert rc_points(children(A_X)[0]) == pytest.approx(bent_points())
+
+
+def test_round5_cancel_after_edits_reopens_the_saved_state(rig: Rig) -> None:
+    rig.save_axis(A_X)
+    win = rig.open(A_X)
+    make_advanced(win, "normal")
+    win.quickPick("normal", "Very gentle")
+    assert win.dirty
+    rig.open(A_Y)  # the window moves on: Cancel drops every unsaved edit
+    assert tags(A_X) == ["axis-sensitivity", "map-to-vjoy"]
+    assert curve(children(A_X)[0]) == NORMAL
+
+    win = rig.open(A_X)
+    assert win.normalKind == "basic"
+    assert (win.normalCurvature, win.normalOutput) == NORMAL
+    assert not win.dirty
+    assert win.setKind("normal", "advanced")
+    QtCore.QCoreApplication.processEvents()
+    pts5 = ed_points(win.normalCurveEditor)
+    assert len(pts5) == 3, f"the dropped Advanced edits came back: {pts5}"
+
+
+def test_round5_undo_steps_back_through_switch_and_type_change(rig: Rig) -> None:
+    win = rig.open(A_X)
+    win.quickPick("normal", "Linear")
+    step(win)
+    assert win.setKind("normal", "advanced")  # a
+    step(win)
+    editor = win.normalCurveEditor
+    editor.setControlPoint(0.0, 0.2, 1, False)  # b: shape
+    step(win)
+    shaped = ed_points(win.normalCurveEditor)
+    assert editor.curveType == "Cubic Bezier Spline"
+    assert win.setKind("normal", "basic")  # c
+    step(win)
+    assert win.setKind("normal", "advanced")  # d
+    step(win)
+    assert ed_points(win.normalCurveEditor) == pytest.approx(shaped)
+    win.normalCurveEditor.curveType = "Cubic Spline"  # e
+    step(win)
+    assert win.normalCurveEditor.curveType == "Cubic Spline"
+
+    win.undo()  # e
+    QtCore.QCoreApplication.processEvents()
+    assert win.normalKind == "advanced"
+    assert win.normalCurveEditor.curveType == "Cubic Bezier Spline"
+    assert ed_points(win.normalCurveEditor) == pytest.approx(shaped)
+    win.undo()  # d
+    QtCore.QCoreApplication.processEvents()
+    assert win.normalKind == "basic"
+    win.undo()  # c
+    QtCore.QCoreApplication.processEvents()
+    assert win.normalKind == "advanced"
+    assert ed_points(win.normalCurveEditor) == pytest.approx(shaped)
+    win.undo()  # b
+    QtCore.QCoreApplication.processEvents()
+    assert ed_points(win.normalCurveEditor) != pytest.approx(shaped)
+    win.undo()  # a
+    QtCore.QCoreApplication.processEvents()
+    assert win.normalKind == "basic"
+    win.redo()
+    win.redo()
+    QtCore.QCoreApplication.processEvents()
+    assert ed_points(win.normalCurveEditor) == pytest.approx(shaped)
+    assert redo_all(win) == 3
+    assert win.normalCurveEditor.curveType == "Cubic Spline"

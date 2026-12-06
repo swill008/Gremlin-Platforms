@@ -14,6 +14,7 @@ import QtCharts
 
 import Gremlin.ActionPlugins
 import Gremlin.Base
+import Gremlin.Menus
 import Gremlin.Profile
 import Gremlin.Style
 import "../../qml"
@@ -31,6 +32,24 @@ Item {
     // When > 0 the grid square is this size, whatever the editor's width
     // (the Sensitivity window keeps its chart the same size in every mode).
     property int fixedSize: 0
+
+    // Host layout options (the Sensitivity window); the defaults are the
+    // action editor on Device Bindings.
+    // The X / Y boxes sit left of the grid under a "Chosen Point" heading;
+    // the rest of the editor moves right by pointBoxesWidth.
+    property bool pointBoxesLeft: false
+    // False keeps the grid square's room but draws nothing there (no grid,
+    // curve, points or live dot, no mouse): the host draws its own chart.
+    property bool showGrid: true
+    // Room left of the editor's rows for the X / Y boxes (0 unless
+    // pointBoxesLeft).
+    readonly property int pointBoxesWidth: pointBoxesLeft
+        ? _leftBoxes.implicitWidth + Style.dp(15) : 0
+    // The grid square in the editor's own coordinates.
+    readonly property rect gridRect: Qt.rect(
+        _content.x + _visRow.x + _vis.x + _vis.border,
+        _content.y + _visRow.y + _vis.y + _vis.border,
+        _vis.size, _vis.size)
 
     // Options the owner may set on the model (read defensively: an older
     // model without them draws the editor as before).
@@ -60,9 +79,182 @@ Item {
 
     implicitHeight: _content.height
 
-    focus: true
-    Keys.onDeletePressed: () => {
+    // Rows a host (the Sensitivity window) adds to the grid's right-click
+    // menu, after a separator: {text, hint, enabled, run} each ("enabled"
+    // and "shown" may be bools or functions; shown false leaves the row
+    // out), or "-" for a separator. Empty in the action editor.
+    property var extraActions: []
+
+    // A change by the user has ended: a point drag released, a point added
+    // or deleted, the curve type, Invert, Symmetric, the X / Y boxes, a
+    // deadzone slider released or its box typed in. (Not sent for changes
+    // the owner makes to the model.)
+    signal editFinished()
+
+    // An edit waits here while a deadzone slider is held (one step per
+    // drag), or briefly after typing.
+    property bool _editPending: false
+    // Where the menu was opened, as a [-1, 1] point on the grid.
+    property point _menuAt: Qt.point(0, 0)
+    property var _extraMenuRows: []
+
+    function _noteEdit() {
+        _editPending = true
+        if (_deadzoneHeld)
+            return
+        _editTimer.restart()
+    }
+
+    // A point or handle drag has been released (PointControl /
+    // HandleControl call this only when the drag moved something).
+    function endDrag() {
+        _editPending = true
+        _flushEdit()
+    }
+
+    // The deadzone sliders' RangeSliders, found once: a slider drag is one
+    // step, sent when its handle is let go.
+    property var _deadzoneSliders: []
+    readonly property bool _deadzoneHeld: _deadzoneSliders.some(
+        (s) => s.first.pressed || s.second.pressed)
+    on_DeadzoneHeldChanged: {
+        if (!_deadzoneHeld && _editPending)
+            _flushEdit()
+    }
+
+    function _rangeSliderIn(item) {
+        const kids = item ? item.children : []
+        for (let i = 0; i < kids.length; i++) {
+            const k = kids[i]
+            if (k && k.first && k.second && k.first.pressed !== undefined)
+                return k
+        }
+        return null
+    }
+
+    Component.onCompleted: {
+        _deadzoneSliders = [_rangeSliderIn(_lowerDeadzone),
+                            _rangeSliderIn(_upperDeadzone)].filter((s) => s !== null)
+    }
+
+    function _flushEdit() {
+        _editTimer.stop()
+        if (!_editPending)
+            return
+        _editPending = false
+        editFinished()
+    }
+
+    // Whether the chosen point can go: never the end points, nor the
+    // middle one of a symmetric curve (the model ignores those).
+    function canDeletePoint() {
+        if (!action)
+            return false
+        const n = action.controlPoints ? action.controlPoints.length : 0
+        const i = action.selectedPoint
+        if (!(i > 0 && i < n - 1))
+            return false
+        return !(action.isSymmetric && n % 2 !== 0 && i === Math.floor(n / 2))
+    }
+
+    function deletePoint() {
+        if (!canDeletePoint())
+            return
         action.removeControlPoint(action.selectedPoint)
+        editFinished()
+    }
+
+    function addPointAt(x, y) {
+        action.addControlPoint(RH.clamp(x, -1.0, 1.0), RH.clamp(y, -1.0, 1.0))
+        editFinished()
+    }
+
+    // The curve type's default shape, Symmetric kept (one edit).
+    function resetToDefault() {
+        action.resetToDefault()
+        editFinished()
+    }
+
+    function _value(v) {
+        return typeof v === "function" ? v() : v
+    }
+
+    // Opens the grid's menu at (x, y) in the curve's pixels.
+    function openMenu(x, y) {
+        _menuAt = Qt.point(2 * (x / _curve.width) - 1, -2 * (y / _curve.height) + 1)
+        for (let i = 0; i < _extraMenuRows.length; i++) {
+            _menu.removeItem(_extraMenuRows[i])
+            _extraMenuRows[i].destroy()
+        }
+        let rows = []
+        const extra = Array.isArray(extraActions) ? extraActions : []
+        if (extra.length > 0)
+            rows.push(_sepComp.createObject(_menu.contentItem))
+        for (let j = 0; j < extra.length; j++) {
+            const e = extra[j]
+            if (e === "-") {
+                rows.push(_sepComp.createObject(_menu.contentItem))
+                continue
+            }
+            if (!e || (e.shown !== undefined && _value(e.shown) === false))
+                continue
+            const row = _rowComp.createObject(_menu.contentItem, {
+                text: String(e.text || ""),
+                hint: String(e.hint || ""),
+                enabled: e.enabled === undefined ? true : _value(e.enabled) !== false
+            })
+            const run = e.run
+            row.triggered.connect(() => { if (typeof run === "function") run() })
+            rows.push(row)
+        }
+        for (let k = 0; k < rows.length; k++)
+            _menu.addItem(rows[k])
+        _extraMenuRows = rows
+        _menu.popup(_curve, x, y)
+    }
+
+    focus: true
+    Keys.onDeletePressed: () => { deletePoint() }
+
+    Timer {
+        id: _editTimer
+        interval: 400
+        onTriggered: _root._flushEdit()
+    }
+
+    Component {
+        id: _rowComp
+        ThemedMenuItem {}
+    }
+    Component {
+        id: _sepComp
+        ThemedMenuSeparator {}
+    }
+
+    // Right-click on the grid. Delete Point shows greyed when the chosen
+    // point cannot go.
+    ThemedMenu {
+        id: _menu
+        objectName: "responseCurveMenu"
+        compact: false
+
+        ThemedMenuItem {
+            objectName: "responseCurveAddPoint"
+            text: "Add Point Here"
+            onTriggered: _root.addPointAt(_root._menuAt.x, _root._menuAt.y)
+        }
+        ThemedMenuItem {
+            objectName: "responseCurveDeletePoint"
+            text: "Delete Point"
+            hint: "Delete"
+            enabled: _root.canDeletePoint()
+            onTriggered: _root.deletePoint()
+        }
+        ThemedMenuItem {
+            objectName: "responseCurveResetDefault"
+            text: "Reset to Default"
+            onTriggered: _root.resetToDefault()
+        }
     }
 
     function map2u(x) {
@@ -86,6 +278,23 @@ Item {
             handleOffset,
             _vis.size
         )
+    }
+
+    // A drag sets the dots' x / y by hand (this one and, when Symmetric,
+    // its mirror); when it ends every dot goes back to following the model.
+    function rebindControls() {
+        for (let i = 0; i < _repeater.count; i++) {
+            const loader = _repeater.itemAt(i)
+            if (loader && loader.item && typeof loader.item.rebind === "function")
+                loader.item.rebind()
+        }
+    }
+
+    // Shift + drag (held at the press): the whole curve scales toward
+    // y = 0 by the dragged item's y now / at the press. itemV is the dot's
+    // or handle's top in the grid, evt the drag event as for a plain drag.
+    function scaleDrag(itemV, evt) {
+        action.scaleTo(RH.clamp(map2y(itemV, evt.y), -1.0, 1.0))
     }
 
     function updateControlPoint(cp_handle, evt, index) {
@@ -142,10 +351,121 @@ Item {
         return [new_x, new_y]
     }
 
+    // The X / Y boxes for the chosen point.
+    Component {
+        id: _pointBoxesComp
+
+        GridLayout {
+            columns: 2
+
+            // The heading, centred over the boxes (host layout only).
+            Item {
+                visible: _root.pointBoxesLeft
+                implicitWidth: 1
+            }
+            Label {
+                objectName: "responseCurveChosenPoint"
+                visible: _root.pointBoxesLeft
+                Layout.alignment: Qt.AlignHCenter
+                text: "Chosen Point"
+                color: _root.enabled ? Style.fgMuted : Style.fgDisabled
+            }
+
+            Label {
+                Layout.preferredWidth: Style.dp(30)
+
+                text: "X"
+            }
+
+            Item {
+                implicitWidth: _coordX.implicitWidth
+                implicitHeight: _coordX.implicitHeight
+
+                FloatSpinBox {
+                    id: _coordX
+                    objectName: "responseCurveXBox"
+                    anchors.fill: parent
+                    // Hidden while the editor is disabled ("—" shows instead).
+                    visible: _root.enabled
+
+                    minValue: -1.0
+                    maxValue: 1.0
+                    stepSize: 0.05
+                    decimals: Style.decimalsPrecise
+                    value: {
+                        const _selected = _root.action.selectedPoint
+                        return _root.action.selectedPointCoord.x
+                    }
+
+                    onValueModified: (newValue) => {
+                        _root.action.updateSelectedPoint(newValue, _coordY.value)
+                        _root._noteEdit()
+                    }
+                }
+
+                SpinBox {
+                    objectName: "responseCurveXDash"
+                    anchors.fill: parent
+                    visible: !_root.enabled
+                    textFromValue: function() { return "—" }
+                }
+            }
+
+            Label {
+                text: "Y"
+            }
+
+            Item {
+                implicitWidth: _coordY.implicitWidth
+                implicitHeight: _coordY.implicitHeight
+
+                FloatSpinBox {
+                    id: _coordY
+                    objectName: "responseCurveYBox"
+                    anchors.fill: parent
+                    // Hidden while the editor is disabled ("—" shows instead).
+                    visible: _root.enabled
+
+                    minValue: -1.0
+                    maxValue: 1.0
+                    stepSize: 0.05
+                    decimals: Style.decimalsPrecise
+                    value: {
+                        const _selected = _root.action.selectedPoint
+                        return _root.action.selectedPointCoord.y
+                    }
+
+                    onValueModified: (newValue) => {
+                        _root.action.updateSelectedPoint(_coordX.value, newValue)
+                        _root._noteEdit()
+                    }
+                }
+
+                SpinBox {
+                    objectName: "responseCurveYDash"
+                    anchors.fill: parent
+                    visible: !_root.enabled
+                    textFromValue: function() { return "—" }
+                }
+            }
+        }
+    }
+
+    Loader {
+        id: _leftBoxes
+        objectName: "responseCurvePointBoxesLeft"
+        active: _root.pointBoxesLeft
+        visible: active
+        x: 0
+        y: _root.gridRect.y
+        sourceComponent: _pointBoxesComp
+    }
+
     ColumnLayout {
         id: _content
 
         anchors.left: parent.left
+        anchors.leftMargin: _root.pointBoxesWidth
         anchors.right: parent.right
 
         // Various controls to configure curve editing
@@ -160,13 +480,19 @@ Item {
                 Component.onCompleted: () => {
                     currentIndex = find(_root.action.curveType)
                 }
-                onActivated: () => { _root.action.curveType = currentText }
+                onActivated: () => {
+                    _root.action.curveType = currentText
+                    _root.editFinished()
+                }
             }
 
             Button {
                 text: "Invert Curve"
 
-                onClicked: () => { _root.action.invertCurve() }
+                onClicked: () => {
+                    _root.action.invertCurve()
+                    _root.editFinished()
+                }
             }
 
             CheckBox {
@@ -174,12 +500,16 @@ Item {
                 property bool shown: _root.action.isSymmetric
                 onShownChanged: if (!pressed) checked = shown
                 Component.onCompleted: checked = shown
-                onClicked: _root.action.isSymmetric = checked
+                onClicked: {
+                    _root.action.isSymmetric = checked
+                    _root.editFinished()
+                }
             }
         }
 
         // Response curve widget
         RowLayout {
+            id: _visRow
             Layout.preferredWidth: _vis.size + Style.dp(25)
 
             Item {
@@ -191,7 +521,8 @@ Item {
                 property int size: _root.fixedSize > 0 ? _root.fixedSize
                     : Math.max(Style.dp(200), Math.min(
                         Style.dp(450),
-                        (_root.width > 0 ? _root.width : Style.dp(475)) - Style.dp(25)))
+                        (_root.width > 0 ? _root.width : Style.dp(475))
+                            - _root.pointBoxesWidth - Style.dp(25)))
                 property int border: Style.dp(2)
 
                 Component.onCompleted: () => { action.setWidgetSize(size) }
@@ -209,6 +540,7 @@ Item {
                 // Display the background image.
                 Image {
                     objectName: "responseCurveGrid"
+                    visible: _root.showGrid
                     width: _vis.size
                     height: _vis.size
                     x: _vis.border
@@ -226,7 +558,7 @@ Item {
                 // The dashed Unchanged line (output = stick), when asked for.
                 Shape {
                     objectName: "responseCurveUnchanged"
-                    visible: _root._showUnchanged
+                    visible: _root.showGrid && _root._showUnchanged
                     width: _vis.size
                     height: _vis.size
                     anchors.centerIn: parent
@@ -251,6 +583,7 @@ Item {
 
                     delegate: Shape {
                         objectName: "responseCurveExtraCurve"
+                        visible: _root.showGrid
                         width: _vis.size
                         height: _vis.size
                         anchors.centerIn: parent
@@ -272,6 +605,8 @@ Item {
                 Shape {
                     id: _curve
                     objectName: "responseCurveLine"
+                    // Hidden with the grid: its mouse area goes with it.
+                    visible: _root.showGrid
 
                     width: _vis.size
                     height: _vis.size
@@ -293,10 +628,35 @@ Item {
                     }
 
                     MouseArea {
+                        objectName: "responseCurveGridArea"
                         anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        // Hover hint (contract Round 5): hidden while
+                        // pressed. The grab areas sit above, so over a
+                        // point or handle their own hint shows instead.
+                        hoverEnabled: true
+                        readonly property string hint:
+                            "Double-click to add a point · Right-click for more"
+                        readonly property bool hintShown: containsMouse && !pressed
+                        ToolTip.visible: hintShown
+                        ToolTip.text: hint
 
+                        // A left press here hit no point or handle (their
+                        // grab areas sit above): traced, with the nearest.
+                        onPressed: (evt) => {
+                            if (evt.button === Qt.LeftButton)
+                                _root.action.traceMissedPress(
+                                    2 * (evt.x / width) - 1,
+                                    -2 * (evt.y / height) + 1)
+                        }
+                        onClicked: (evt) => {
+                            if (evt.button === Qt.RightButton)
+                                _root.openMenu(evt.x, evt.y)
+                        }
                         onDoubleClicked: (evt) => {
-                            action.addControlPoint(
+                            if (evt.button !== Qt.LeftButton)
+                                return
+                            _root.addPointAt(
                                 2 * (evt.x / width) - 1,
                                 -2 * (evt.y / height) + 1
                             )
@@ -308,8 +668,18 @@ Item {
                 // is in use, a hollow grey ring when it is not.
                 Rectangle {
                     objectName: "responseCurveLiveDot"
-                    visible: !isNaN(_root._liveValue) && !isNaN(_root._liveOutput)
+                    visible: _root.showGrid && !isNaN(_root._liveValue)
+                        && !isNaN(_root._liveOutput)
                     z: 1
+                    // Hover hint (contract Round 5).
+                    readonly property string hint: "Where the stick is now"
+                    readonly property bool hintShown: _liveHover.hovered
+                    ToolTip.visible: hintShown
+                    ToolTip.text: hint
+                    HoverHandler {
+                        id: _liveHover
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    }
                     width: Style.dp(14)
                     height: width
                     radius: width / 2
@@ -332,67 +702,34 @@ Item {
                         // Pick the correct control visualization to load and pass
                         // the repeater reference in.
                         Loader {
-                            Component.onCompleted: () => {
-                                let url = modelData.hasHandles ? "HandleControl.qml" : "PointControl.qml"
+                            visible: _root.showGrid
+                            // Follows the point: a curve type change turns
+                            // the dot into the right kind.
+                            readonly property string kind: modelData.hasHandles
+                                ? "HandleControl.qml" : "PointControl.qml"
+                            function _load() {
                                 setSource(
-                                    url,
+                                    kind,
                                     {
                                         "repeater": _repeater,
-                                        "focusTarget": _root
+                                        "focusTarget": _root,
+                                        "grabLayer": _vis
                                     }
                                 )
                             }
+                            onKindChanged: _load()
+                            Component.onCompleted: _load()
                         }
                     }
                 }
             }
 
-            GridLayout {
-                columns: 2
-
-                Label {
-                    Layout.preferredWidth: Style.dp(30)
-
-                    text: "X"
-                }
-
-                FloatSpinBox {
-                    id: _coordX
-
-                    minValue: -1.0
-                    maxValue: 1.0
-                    stepSize: 0.05
-                    decimals: Style.decimalsPrecise
-                    value: {
-                        const _selected = _root.action.selectedPoint
-                        return _root.action.selectedPointCoord.x
-                    }
-
-                    onValueModified: (newValue) => {
-                        _root.action.updateSelectedPoint(newValue, _coordY.value)
-                    }
-                }
-
-                Label {
-                    text: "Y"
-                }
-
-                FloatSpinBox {
-                    id: _coordY
-
-                    minValue: -1.0
-                    maxValue: 1.0
-                    stepSize: 0.05
-                    decimals: Style.decimalsPrecise
-                    value: {
-                        const _selected = _root.action.selectedPoint
-                        return _root.action.selectedPointCoord.y
-                    }
-
-                    onValueModified: (newValue) => {
-                        _root.action.updateSelectedPoint(_coordX.value, newValue)
-                    }
-                }
+            // The X / Y boxes beside the grid (the action editor), unless
+            // the host puts them left of it.
+            Loader {
+                active: !_root.pointBoxesLeft
+                visible: active
+                sourceComponent: _pointBoxesComp
             }
         }
 
@@ -409,7 +746,7 @@ Item {
             Label {
                 objectName: "responseCurveLowerHalfLabel"
                 text: "Lower half"
-                color: Style.fgMuted
+                color: _root.enabled ? Style.fgMuted : Style.fgDisabled
             }
             NumericalRangeSlider {
                 id: _lowerDeadzone
@@ -422,14 +759,14 @@ Item {
                 stepSize: 0.05
                 decimals: 3
 
-                onFirstEdited: (value) => { deadzone.low = value }
-                onSecondEdited: (value) => { deadzone.centerLow = value }
+                onFirstEdited: (value) => { deadzone.low = value; _root._noteEdit() }
+                onSecondEdited: (value) => { deadzone.centerLow = value; _root._noteEdit() }
             }
 
             Label {
                 objectName: "responseCurveUpperHalfLabel"
                 text: "Upper half"
-                color: Style.fgMuted
+                color: _root.enabled ? Style.fgMuted : Style.fgDisabled
             }
             NumericalRangeSlider {
                 id: _upperDeadzone
@@ -442,8 +779,8 @@ Item {
                 stepSize: 0.05
                 decimals: 3
 
-                onFirstEdited: (value) => { deadzone.centerHigh = value }
-                onSecondEdited: (value) => { deadzone.high = value }
+                onFirstEdited: (value) => { deadzone.centerHigh = value; _root._noteEdit() }
+                onSecondEdited: (value) => { deadzone.high = value; _root._noteEdit() }
             }
         }
     }

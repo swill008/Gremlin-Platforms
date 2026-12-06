@@ -7,7 +7,13 @@ Opened on one axis row of the Device Bindings page. It reads the axis back
 Normal curve and an optional Precision curve on a button or key, and Save
 writes Axis Sensitivity (and, with Precision, a Condition) in front of the
 axis's other actions through the page's model: one Undo step per axis
-written (S127), refused while the profile runs."""
+written (S127), refused while the profile runs.
+
+Unsaved edits have the window's own Undo/Redo (S155): commitStep() ends a
+step (the QML calls it when a slider, box or point drag is let go); the
+discrete choices (shape, gentle end, Precision mode, works, kind, quick
+picks, Apply-to ticks, Press…) and the menu actions (copyCurve,
+resetToLinear, revertToSaved) are each a step of their own."""
 
 from __future__ import annotations
 
@@ -23,7 +29,7 @@ from PySide6 import QtCore
 
 import dill
 import gremlin.ui.type_aliases as ta
-from gremlin import input_thread
+from gremlin import input_thread, trace
 from gremlin.axis_shaping import (
     GENTLE_ENDS,
     SHAPES,
@@ -71,6 +77,10 @@ RUNNING = "Profile running: stop it to edit"
 NO_BUTTON = "Press… to set the precision button."
 PANE_OPEN = "Close the action editor on this axis first."
 NO_AXIS = "This axis is not found."
+
+# Window Undo steps kept (as the page's Undo).
+UNDO_LIMIT = 50
+DEFAULT_DEADZONE = (-1.0, 0.0, 0.0, 1.0)
 
 
 def _samples(value: Callable[[float], float]) -> list[float]:
@@ -166,6 +176,12 @@ class _Button:
         cond.updateFromUserInput([self.event(mode)])
         return cond
 
+    def ident(self) -> tuple:
+        """What tells two buttons apart."""
+        key = self.key
+        code = (key.scan_code, key.is_extended) if key is not None else None
+        return (self.kind, self.device_uuid, self.input_id, code)
+
     def name(self) -> str:
         try:
             states = self.condition("Default")._states
@@ -212,6 +228,8 @@ class SensitivityWindowModel(QtCore.QObject):
     captureDone = QtCore.Signal(bool)
     # After a Save or Remove (True) or a refused one (False).
     saved = QtCore.Signal(bool)
+    # canUndo / canRedo.
+    historyChanged = QtCore.Signal()
 
     def __init__(self, parent: ta.OQO = None) -> None:
         super().__init__(parent)
@@ -219,6 +237,16 @@ class SensitivityWindowModel(QtCore.QObject):
         self._key = ""
         self._title = "Sensitivity"
         self._reset_values()
+        # Basic shows this disabled in the Response Curve editor's place:
+        # a straight line, never saved, edited, fed or in undo / dirty.
+        from action_plugins.response_curve import (
+            ResponseCurveData,
+            ResponseCurveModel,
+        )
+
+        self._placeholder = ResponseCurveModel.detached(
+            ResponseCurveData(InputType.JoystickAxis), self
+        )
         self._has = False
         self._left_out: list[str] = []
         self._also: list[dict] = []
@@ -261,24 +289,31 @@ class SensitivityWindowModel(QtCore.QObject):
         control = code_runner.run_control()
         control.runStarted.connect(self._on_run_started, queued)
         control.runStopped.connect(self.refresh, queued)
+        # Window Undo/Redo: snapshots of the editable settings; _base is the
+        # state at the last step's end.
+        self._undo: list[dict] = []
+        self._redo: list[dict] = []
+        self._base = self._snapshot()
 
     def _reset_values(self) -> None:
         self._shape = "center"
         self._gentle_end = "start"
+        # Gentle at "None": both Basic curves' Curvature is 0 and greyed.
+        self._gentle_none = True
         self._normal = (0, 100)
         self._precision_on = False
         self._precision = (0, 100)
         self._button: _Button | None = None
         self._works = "held"
         # Advanced curves: the window's private Response Curve data (in no
-        # profile until Save) and its editor; Basic has neither.
+        # profile until Save) and its editor. Each curve's kind is chosen
+        # apart from them: a curve set back to Basic keeps its Advanced data
+        # and editor (hidden) until Save, Revert or close (round 5, item 2).
         self._drop_editors()
+        self._kind: dict[str, str] = {curve: "basic" for curve in CURVES}
         self._advanced: dict[str, Any] = {curve: None for curve in CURVES}
         self._editors: dict[str, Any] = {curve: None for curve in CURVES}
         self._seen: dict[str, bytes] = {}
-        # Each Advanced curve as it started (Basic -> Advanced or open()):
-        # Advanced -> Basic asks only when it differs (gripe 2).
-        self._started: dict[str, bytes] = {}
         # Press on, press off with Run off: the window's own on/off (S160),
         # never saved, never the input cache's.
         self._preview_switched = False
@@ -342,10 +377,38 @@ class SensitivityWindowModel(QtCore.QObject):
                 return binding, found
         return (sequences[0] if sequences else None), None
 
+    @staticmethod
+    def _trace(text: str) -> None:
+        """One trace line under the Window row (only while it is ticked)."""
+        if trace.window_on():
+            trace.window("Sensitivity", text)
+
+    @QtCore.Slot()
+    def traceCancel(self) -> None:  # noqa: N802
+        """The QML's Cancel button calls this before it closes the window."""
+        self._trace("Cancel")
+
+    @QtCore.Slot(str)
+    def traceTab(self, curve: str) -> None:  # noqa: N802
+        """The QML calls this when the Normal / Precision tab being edited
+        changes."""
+        if curve in CURVES:
+            self._trace(f"Editing: {curve}")
+
     # Open: read the axis back (S157).
 
     @QtCore.Slot(str)
     def open(self, inputKey: str) -> None:  # noqa: N803 - QML name
+        """Reads the axis; the window's Undo/Redo starts empty."""
+        self._read(inputKey)
+        self._clear_history()
+        if trace.window_on():
+            self._trace(
+                f"opened: {getattr(self._layout, 'deviceName', '')} "
+                f"{self._title.rsplit(' · ', 1)[-1]}"
+            )
+
+    def _read(self, inputKey: str) -> None:  # noqa: N803
         parsed = parse_parent(inputKey)
         self._end_capture(False)
         self._key = str(inputKey or "")
@@ -377,6 +440,7 @@ class SensitivityWindowModel(QtCore.QObject):
                 self._read_curve("precision", precision)
                 self._button = _Button.from_input(found["condition_input"])
                 self._works = "switched" if found["test"] == "switched" else "held"
+        self._gentle_none = self._basic_flat()
         self._left_out = self._left_out_names(real, binding, found)
         self._also = self._also_axes(found)
         self._connect_feed()
@@ -392,6 +456,7 @@ class SensitivityWindowModel(QtCore.QObject):
             from action_plugins.response_curve import curve_copy
 
             self._set_advanced(curve, curve_copy(action))
+            self._kind[curve] = "advanced"
             return
         self._shape = action.shape
         self._gentle_end = action.gentle_end
@@ -447,7 +512,25 @@ class SensitivityWindowModel(QtCore.QObject):
         self.runningChanged.emit()
         self.liveChanged.emit()
 
+    def _basic_curvatures(self) -> list[int]:
+        """Curvature of each Basic curve that exists (Precision only with
+        Precision mode on); Advanced curves don't use it."""
+        out = []
+        if self._active("normal") is None:
+            out.append(self._normal[0])
+        if self._precision_on and self._active("precision") is None:
+            out.append(self._precision[0])
+        return out
+
+    def _basic_flat(self) -> bool:
+        """Gentle at reads back "none": every existing Basic curve is 0."""
+        values = self._basic_curvatures()
+        return bool(values) and not any(values)
+
     def _edit(self) -> None:
+        # A Curvature set while Gentle at is None means Gentle at is not None.
+        if self._gentle_none and any(self._basic_curvatures()):
+            self._gentle_none = False
         self._dirty = True
         self.changed.emit()
         # Output now follows the unsaved values at once.
@@ -472,11 +555,51 @@ class SensitivityWindowModel(QtCore.QObject):
 
     @QtCore.Slot(str)
     def setShape(self, value: str) -> None:  # noqa: N802
+        """Control style. Gentle at moves to what fits: Center -> One end
+        gives Start, One end -> Center gives Center, None stays None."""
         if value in SHAPES and value != self._shape:
+            self.commitStep()
+            if value == "one-end" and not self._gentle_none:
+                self._gentle_end = "start"
             self._shape = value
+            self._trace(f"Control style: {value}")
             self._edit()
+            self.commitStep()
 
     shape = QtCore.Property(str, fget=_get_shape, fset=setShape, notify=changed)
+
+    def _get_gentle(self) -> str:
+        if self._gentle_none:
+            return "none"
+        return "center" if self._shape == "center" else self._gentle_end
+
+    @QtCore.Slot(str)
+    def setGentle(self, value: str) -> None:  # noqa: N802
+        """Gentle at: "none" | "center" | "start" | "end", one Undo step.
+        Center style allows none/center, One end none/start/end (others
+        are ignored). "none" sets Curvature 0 on both Basic curves; the
+        saved data stays shape + gentle end + curvature."""
+        allowed = (
+            ("none", "center") if self._shape == "center" else ("none", *GENTLE_ENDS)
+        )
+        if value not in allowed or value == self._get_gentle():
+            return
+        self.commitStep()
+        if value == "none":
+            self._gentle_none = True
+            if self._active("normal") is None:
+                self._normal = (0, self._normal[1])
+            if self._active("precision") is None:
+                self._precision = (0, self._precision[1])
+        else:
+            self._gentle_none = False
+            if value != "center":
+                self._gentle_end = value
+        self._trace(f"Gentle at: {value}")
+        self._edit()
+        self.commitStep()
+
+    gentle = QtCore.Property(str, fget=_get_gentle, fset=setGentle, notify=changed)
 
     def _get_gentle_end(self) -> str:
         return self._gentle_end
@@ -484,8 +607,11 @@ class SensitivityWindowModel(QtCore.QObject):
     @QtCore.Slot(str)
     def setGentleEnd(self, value: str) -> None:  # noqa: N802
         if value in GENTLE_ENDS and value != self._gentle_end:
+            self.commitStep()
             self._gentle_end = value
+            self._trace(f"Gentle at: {value}")
             self._edit()
+            self.commitStep()
 
     gentleEnd = QtCore.Property(  # noqa: N815
         str, fget=_get_gentle_end, fset=setGentleEnd, notify=changed
@@ -522,9 +648,12 @@ class SensitivityWindowModel(QtCore.QObject):
     @QtCore.Slot(bool)
     def setPrecisionOn(self, value: bool) -> None:  # noqa: N802
         if bool(value) != self._precision_on:
+            self.commitStep()
             self._precision_on = bool(value)
+            self._trace(f"Precision mode: {'on' if self._precision_on else 'off'}")
             self._edit()
             self._sync_poll()
+            self.commitStep()
 
     precisionOn = QtCore.Property(  # noqa: N815
         bool, fget=_get_precision_on, fset=setPrecisionOn, notify=changed
@@ -560,10 +689,13 @@ class SensitivityWindowModel(QtCore.QObject):
     @QtCore.Slot(str)
     def setWorks(self, value: str) -> None:  # noqa: N802
         if value in WORKS and value != self._works:
+            self.commitStep()
             self._works = value
+            self._trace(f"Precision works: {value}")
             self._preview_switched = False
             self._edit()
             self._sync_poll()
+            self.commitStep()
 
     works = QtCore.Property(str, fget=_get_works, fset=setWorks, notify=changed)
 
@@ -602,31 +734,29 @@ class SensitivityWindowModel(QtCore.QObject):
 
     @QtCore.Property(list, notify=changed)
     def stickTable(self) -> list[dict]:  # noqa: N802
-        """Output % at 25/50/75/100 % of the stick, per curve (S155)."""
-        rows = [
+        """Output % at 25/50/75/100 % of the stick, per curve (S155). The
+        Precision row is always there (the QML greys it when precisionOn
+        is false)."""
+        return [
             {
                 "name": NORMAL_LABEL,
                 "curve": "normal",
                 "values": _stick_at(self._curve_value("normal"), self._shape),
-            }
+            },
+            {
+                "name": PRECISION_LABEL,
+                "curve": "precision",
+                "values": _stick_at(self._curve_value("precision"), self._shape),
+            },
         ]
-        if self._precision_on:
-            rows.append(
-                {
-                    "name": PRECISION_LABEL,
-                    "curve": "precision",
-                    "values": _stick_at(self._curve_value("precision"), self._shape),
-                }
-            )
-        return rows
 
     @QtCore.Property(str, notify=changed)
     def normalPick(self) -> str:  # noqa: N802
-        return "" if self._advanced["normal"] is not None else _pick_name(self._normal)
+        return "" if self._active("normal") is not None else _pick_name(self._normal)
 
     @QtCore.Property(str, notify=changed)
     def precisionPick(self) -> str:  # noqa: N802
-        if self._advanced["precision"] is not None:
+        if self._active("precision") is not None:
             return ""
         return _pick_name(self._precision)
 
@@ -658,10 +788,28 @@ class SensitivityWindowModel(QtCore.QObject):
         curve = "precision" if self._precision_live == "on" else "normal"
         return self._curve_value(curve)(self._live)
 
+    @QtCore.Property(str, notify=liveChanged)
+    def outputTip(self) -> str:  # noqa: N802
+        """The Output bar's tooltip: the output now, the Precision state
+        (when a button is set) and what the axis's other actions change
+        after the window's pieces; "" without a live value."""
+        if math.isnan(self._live):
+            return ""
+        curve = "precision" if self._precision_live == "on" else "normal"
+        now = float(self._curve_value(curve)(self._live))
+        if math.isnan(now):
+            return ""
+        tip = f"Output {round(now * 100)} %"
+        if self._precision_live:
+            tip += f"  ·  Precision {self._precision_live}"
+        if self._left_out:
+            tip += "  ·  before " + ", ".join(self._left_out)
+        return tip
+
     def _curve_value(self, curve: str) -> Callable[[float], float]:
         """The curve's value function, as Run gives it: Axis Sensitivity
         (Basic) or the Response Curve's (Advanced)."""
-        data = self._advanced[curve]
+        data = self._active(curve)
         if data is not None:
             from action_plugins.response_curve import response_value
 
@@ -678,52 +826,68 @@ class SensitivityWindowModel(QtCore.QObject):
 
     # Basic / Advanced (S155).
 
+    def _active(self, curve: str) -> Any:  # noqa: ANN401 - ResponseCurveData | None
+        """The curve's Advanced data when Advanced is selected, else None
+        (kept Advanced data of a Basic curve is not in use)."""
+        if self._kind.get(curve) != "advanced":
+            return None
+        return self._advanced[curve]
+
     @QtCore.Property(str, notify=changed)
     def normalKind(self) -> str:  # noqa: N802
-        return "advanced" if self._advanced["normal"] is not None else "basic"
+        return self._kind["normal"]
 
     @QtCore.Property(str, notify=changed)
     def precisionKind(self) -> str:  # noqa: N802
-        return "advanced" if self._advanced["precision"] is not None else "basic"
+        return self._kind["precision"]
+
+    @QtCore.Property(QtCore.QObject, constant=True)
+    def placeholderEditor(self) -> QtCore.QObject:  # noqa: N802
+        return self._placeholder
 
     @QtCore.Property(QtCore.QObject, notify=changed)
     def normalCurveEditor(self) -> QtCore.QObject | None:  # noqa: N802
-        return self._editors["normal"]
+        """The Advanced editor while Advanced is selected; a Basic curve's
+        kept editor stays alive but is not shown."""
+        return self._editors["normal"] if self._kind["normal"] == "advanced" else None
 
     @QtCore.Property(QtCore.QObject, notify=changed)
     def precisionCurveEditor(self) -> QtCore.QObject | None:  # noqa: N802
+        if self._kind["precision"] != "advanced":
+            return None
         return self._editors["precision"]
 
     @QtCore.Slot(str, str, result=bool)
     def setKind(self, curve: str, kind: str) -> bool:  # noqa: N802
-        """Basic -> Advanced: a private Response Curve through points of
-        the Basic curve, deadzone default. Advanced -> Basic: drops it (the
-        QML asks first) and keeps the tab's Basic values."""
+        """Basic -> Advanced the first time: a private Response Curve
+        through points of the Basic curve, deadzone default; after that the
+        kept Advanced curve and editor as they were. Advanced -> Basic keeps
+        the Advanced side (no question) and shows the tab's Basic values.
+        Save writes only the selected kind (round 5, item 2)."""
         if curve not in CURVES or kind not in KINDS:
             return False
-        advanced = self._advanced[curve] is not None
-        if (kind == "advanced") == advanced:
+        if kind == self._kind[curve]:
             return True
-        if kind == "advanced":
+        self.commitStep()
+        self._kind[curve] = kind
+        if kind == "advanced" and self._advanced[curve] is None:
             from action_plugins.response_curve import ResponseCurveData
             from gremlin import spline
-            from gremlin.axis_shaping import basic_to_points
+            from gremlin.axis_shaping import basic_to_bezier
 
             curvature, output = self._normal if curve == "normal" else self._precision
             data = ResponseCurveData(InputType.JoystickAxis)
-            data.curve = spline.PiecewiseLinear(
-                basic_to_points(
-                    shape=self._shape,
-                    gentle_end=self._gentle_end,
-                    curvature=curvature,
-                    output_range=output,
-                )
+            points, slopes = basic_to_bezier(
+                shape=self._shape,
+                gentle_end=self._gentle_end,
+                curvature=curvature,
+                output_range=output,
             )
+            data.curve = spline.bezier_through(points, slopes)
             self._set_advanced(curve, data)
-        else:
-            self._drop_editor(curve)
-            self._advanced[curve] = None
+        self._trace(f"{curve} curve: {'Advanced' if kind == 'advanced' else 'Basic'}")
         self._edit()
+        self.commitStep()
         return True
 
     def _set_advanced(self, curve: str, data: Any) -> None:  # noqa: ANN401
@@ -736,20 +900,16 @@ class SensitivityWindowModel(QtCore.QObject):
         editor = ResponseCurveModel.detached(data, self)
         self._editors[curve] = editor
         self._seen[curve] = self._fingerprint(data)
-        self._started[curve] = self._seen[curve]
         editor.edited.connect(lambda: self._on_curve_edited(curve))
         editor.deadzone  # noqa: B018 - made now, so its edits are heard
         editor.setCurveColor(CURVE_COLORS[curve])
         editor.setShowUnchanged(True)
 
-    @QtCore.Slot(str, result=bool)
-    def advancedEdited(self, curve: str) -> bool:  # noqa: N802
-        """True when the curve's private Response Curve differs from what
-        it started as; Advanced -> Basic asks only then (gripe 2)."""
-        data = self._advanced.get(curve) if curve in CURVES else None
-        if data is None:
-            return False
-        return self._fingerprint(data) != self._started.get(curve)
+    def _kept_of(self, curve: str) -> dict | None:
+        """The curve's editor's kept curve per Curve type (copies), None
+        without an editor."""
+        editor = self._editors.get(curve)
+        return editor.keptCurves() if editor is not None else None
 
     def _feed_editors(self) -> None:
         """Each Advanced editor shows the other curve faint when Precision
@@ -837,15 +997,16 @@ class SensitivityWindowModel(QtCore.QObject):
     def quickPick(self, curve: str, name: str) -> None:  # noqa: N802
         """Fills in the values of the curve it sits by (S155)."""
         values = QUICK_PICKS.get(str(name or "").strip().lower())
-        if values is None:
+        if values is None or curve not in CURVES:
             return
+        self.commitStep()
         if curve == "precision":
             self._precision = values
-        elif curve == "normal":
-            self._normal = values
         else:
-            return
+            self._normal = values
+        self._trace(f"{curve} quick pick: {name}")
         self._edit()
+        self.commitStep()
 
     # Press…: the next claimed stick button or key (S155, S158).
 
@@ -915,18 +1076,23 @@ class SensitivityWindowModel(QtCore.QObject):
             button = _Button("key", None, None, key_from_code(scan, extended))
         else:
             button = _Button("button", event.device_guid, int(event.identifier), None)  # type: ignore[arg-type]
+        self.commitStep()
         self._button = button
         self._preview_switched = False
         self._edit()
         self._sync_poll()
+        self.commitStep()
         self._end_capture(True)
 
     @QtCore.Slot(str, bool)
     def setAlsoAxis(self, key: str, ticked: bool) -> None:  # noqa: N802
         for row in self._also:
             if row["key"] == key and row["ticked"] != bool(ticked):
+                self.commitStep()
                 row["ticked"] = bool(ticked)
+                self._trace(f"Apply to {key}: {'ticked' if ticked else 'cleared'}")
                 self._edit()
+                self.commitStep()
 
     @QtCore.Slot(bool, str)
     def _on_run_started(self, _ok: bool, _error: str) -> None:
@@ -946,6 +1112,231 @@ class SensitivityWindowModel(QtCore.QObject):
             self.changed.emit()
             self.liveChanged.emit()
         self._sync_poll()
+
+    # Window Undo/Redo and the menu actions (S155).
+
+    def _snapshot(self) -> dict:
+        """Every editable setting; Advanced curves as copies of their own."""
+        advanced = {
+            curve: self._clone(data) if data is not None else None
+            for curve, data in self._advanced.items()
+        }
+        kept = {curve: self._kept_of(curve) for curve in CURVES}
+        button = self._button
+        return {
+            "shape": self._shape,
+            "gentle_end": self._gentle_end,
+            "gentle_none": self._gentle_none,
+            "normal": self._normal,
+            "precision": self._precision,
+            "precision_on": self._precision_on,
+            "button": button,
+            "works": self._works,
+            "also": {row["key"]: row["ticked"] for row in self._also},
+            "kind": dict(self._kind),
+            "advanced": advanced,
+            "kept": kept,
+            "dirty": self._dirty,
+            # What tells two snapshots apart (not dirty).
+            "same": (
+                self._shape,
+                self._gentle_end,
+                self._gentle_none,
+                self._normal,
+                self._precision,
+                self._precision_on,
+                button.ident() if button is not None else None,
+                self._works,
+                tuple(sorted((row["key"], row["ticked"]) for row in self._also)),
+                tuple(self._kind[curve] for curve in CURVES),
+                tuple(
+                    self._fingerprint(data) if data is not None else None
+                    for data in advanced.values()
+                ),
+            ),
+        }
+
+    @staticmethod
+    def _clone(data: Any) -> Any:  # noqa: ANN401 - ResponseCurveData
+        """A copy sharing nothing, with the same id (so the same curve has
+        the same fingerprint)."""
+        from action_plugins.response_curve import curve_copy
+
+        new = curve_copy(data)
+        new._id = data._id
+        return new
+
+    def _restore(self, snap: dict) -> None:
+        self._shape = snap["shape"]
+        self._gentle_end = snap["gentle_end"]
+        self._gentle_none = snap["gentle_none"]
+        self._normal = snap["normal"]
+        self._precision = snap["precision"]
+        self._precision_on = snap["precision_on"]
+        if snap["button"] is not self._button or snap["works"] != self._works:
+            self._preview_switched = False
+        self._button = snap["button"]
+        self._works = snap["works"]
+        for row in self._also:
+            row["ticked"] = snap["also"].get(row["key"], row["ticked"])
+        self._kind = dict(snap["kind"])
+        for curve in CURVES:
+            want = snap["advanced"][curve]
+            have = self._advanced[curve]
+            if want is None:
+                if have is not None:
+                    self._drop_editor(curve)
+                    self._advanced[curve] = None
+            elif have is None or self._fingerprint(have) != self._fingerprint(want):
+                # A new editor on a fresh copy; an unchanged one is kept.
+                self._set_advanced(curve, self._clone(want))
+            editor = self._editors[curve]
+            if editor is not None and snap["kept"][curve] is not None:
+                editor.restoreKept(snap["kept"][curve])
+        self._dirty = snap["dirty"]
+        self.changed.emit()
+        self.liveChanged.emit()
+        self._sync_poll()
+
+    def _clear_history(self) -> None:
+        self._undo.clear()
+        self._redo.clear()
+        self._base = self._snapshot()
+        self.historyChanged.emit()
+
+    @QtCore.Property(bool, notify=historyChanged)
+    def canUndo(self) -> bool:  # noqa: N802
+        return bool(self._undo)
+
+    @QtCore.Property(bool, notify=historyChanged)
+    def canRedo(self) -> bool:  # noqa: N802
+        return bool(self._redo)
+
+    @QtCore.Slot()
+    def commitStep(self) -> None:  # noqa: N802
+        """Ends a step: everything changed since the last one (a whole
+        drag) is one Undo step. Nothing changed, no step."""
+        now = self._snapshot()
+        if now["same"] == self._base["same"]:
+            return
+        self._undo.append(self._base)
+        del self._undo[:-UNDO_LIMIT]
+        self._redo.clear()
+        self._base = now
+        self.historyChanged.emit()
+
+    @QtCore.Slot()
+    def undo(self) -> None:
+        self.commitStep()
+        if not self._undo:
+            return
+        self._trace("Undo")
+        self._redo.append(self._base)
+        self._base = self._undo.pop()
+        self._restore(self._base)
+        self.historyChanged.emit()
+
+    @QtCore.Slot()
+    def redo(self) -> None:
+        self.commitStep()
+        if not self._redo:
+            return
+        self._trace("Redo")
+        self._undo.append(self._base)
+        self._base = self._redo.pop()
+        self._restore(self._base)
+        self.historyChanged.emit()
+
+    @QtCore.Slot(str, str)
+    def copyCurve(self, from_: str, to: str) -> None:  # noqa: N802
+        """Copy Normal to Precision (or back): the selected kind and the
+        Basic values; from an Advanced curve also its copy (its own editor,
+        with the kept curve per Curve type). From a Basic curve the target's
+        kept Advanced side stays kept (round 5, item 2)."""
+        if from_ not in CURVES or to not in CURVES or from_ == to:
+            return
+        self.commitStep()
+        self._trace(f"Copy {from_} to {to}")
+        values = self._normal if from_ == "normal" else self._precision
+        if to == "normal":
+            self._normal = values
+        else:
+            self._precision = values
+        self._kind[to] = self._kind[from_]
+        data = self._active(from_)
+        if data is not None:
+            from action_plugins.response_curve import curve_copy
+
+            kept = self._kept_of(from_)
+            self._set_advanced(to, curve_copy(data))
+            if kept is not None:
+                self._editors[to].restoreKept(kept)
+        self._edit()
+        self.commitStep()
+
+    @QtCore.Slot(str)
+    def resetToLinear(self, curve: str) -> None:  # noqa: N802
+        """Basic: curvature 0, output 100. Advanced: the straight line of
+        its curve type and the default deadzone (stays Advanced)."""
+        if curve not in CURVES:
+            return
+        self.commitStep()
+        self._trace(f"Reset to Linear: {curve}")
+        data = self._active(curve)
+        if data is None:
+            if curve == "normal":
+                self._normal = QUICK_PICKS["linear"]
+            else:
+                self._precision = QUICK_PICKS["linear"]
+        else:
+            new = self._clone(data)
+            new.curve = self._linear_curve(data.curve)
+            new.deadzone = list(DEFAULT_DEADZONE)
+            kept = self._kept_of(curve)
+            self._set_advanced(curve, new)
+            if kept is not None:
+                # The other Curve types' kept curves stay.
+                self._editors[curve].restoreKept(kept)
+        self._edit()
+        self.commitStep()
+
+    @QtCore.Slot(str)
+    def resetBasicToDefault(self, curve: str) -> None:  # noqa: N802
+        """Basic only: this curve's Curvature 0 and Output range 100, and
+        Gentle at None (it is the window's one setting, so it reads None
+        while the other Basic curve is 0 too, else the other curve's
+        Curvature keeps it off None). Control style stays. One Undo step."""
+        if curve not in CURVES or self._active(curve) is not None:
+            return
+        self.commitStep()
+        self._trace(f"{curve} Basic reset to default")
+        if curve == "precision":
+            self._precision = (0, 100)
+        else:
+            self._normal = (0, 100)
+        self._gentle_none = True
+        self._edit()
+        self.commitStep()
+
+    @staticmethod
+    def _linear_curve(old: Any) -> Any:  # noqa: ANN401
+        """The straight line in the curve's type; a Cubic Bezier Spline gets
+        the smooth Linear Bezier (handles along the line)."""
+        from gremlin import spline
+
+        if isinstance(old, spline.CubicBezierSpline):
+            return spline.bezier_through([(-1.0, -1.0), (1.0, 1.0)], [1.0, 1.0])
+        return type(old)()
+
+    @QtCore.Slot()
+    def revertToSaved(self) -> None:  # noqa: N802
+        """Reads the axis again as open() does; one Undo step."""
+        if not self._key:
+            return
+        self.commitStep()
+        self._trace("Revert to Saved")
+        self._read(self._key)
+        self.commitStep()
 
     # Save and Remove (S156, S159).
 
@@ -1036,8 +1427,9 @@ class SensitivityWindowModel(QtCore.QObject):
 
     def _new_piece(self, real: Any, curve: str, label: str) -> Any:  # noqa: ANN401
         """The slot's action: a Response Curve copied from the private data
-        (Advanced) or Axis Sensitivity (Basic) (S156)."""
-        data = self._advanced[curve]
+        (Advanced) or Axis Sensitivity (Basic) (S156): the selected kind
+        only; a kept other side is never written."""
+        data = self._active(curve)
         if data is None:
             values = self._normal if curve == "normal" else self._precision
             return self._new_sensitivity(real, values, label)
@@ -1110,6 +1502,7 @@ class SensitivityWindowModel(QtCore.QObject):
             done = (
                 self._write(key, change, f"Sensitivity of {item.choice_label}") and done
             )
+        self._trace(f"Save: {'written' if done else 'failed'} ({len(keys)} axes)")
         self._after(done)
         return done
 
@@ -1136,6 +1529,7 @@ class SensitivityWindowModel(QtCore.QObject):
         done = self._write(
             self._key, change, f"Remove sensitivity of {item.choice_label}"
         )
+        self._trace(f"Remove: {'done' if done else 'failed'}")
         self._after(done)
         return done
 

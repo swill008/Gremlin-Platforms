@@ -136,28 +136,42 @@ def sensitivity(
     return min(1.0, max(-1.0, result))
 
 
-def basic_to_points(
+# Curvature -100 is a cube root: its slope at the middle is unbounded, so
+# the slope given to a Bezier handle is capped (the curve stays within 1 %
+# of the Basic curve for every Curvature down to -90).
+BEZIER_SLOPE_MAX = 10.0
+
+
+def basic_to_bezier(
     *,
     shape: str,
     gentle_end: str,
     curvature: int,
     output_range: int,
-    count: int = 9,
-) -> list[tuple[float, float]]:
-    """Points on the Basic curve (sensitivity()) at count evenly spaced
-    x from -1 to 1, both ends included, for a Piecewise Linear Response
-    Curve when a curve turns Advanced (05 S155)."""
-    if count < 2:
-        raise ValueError(f"count must be at least 2, got {count}")
-    points = []
-    for i in range(count):
-        x = -1.0 if i == 0 else 1.0 if i == count - 1 else -1.0 + 2.0 * i / (count - 1)
-        y = sensitivity(
+) -> tuple[list[tuple[float, float]], list[float]]:
+    """Points on the Basic curve (sensitivity()) and the curve's exact slope
+    at each, for a smooth Cubic Bezier Spline Response Curve when a curve
+    turns Advanced (05 S155). Points at x = -1, 0, 1; also -0.5 and 0.5
+    when Curvature is negative (that curve is steep at the middle and
+    flat at the ends, so it needs the extra two)."""
+    xs = [-1.0, -0.5, 0.0, 0.5, 1.0] if curvature < 0 else [-1.0, 0.0, 1.0]
+
+    def y_at(x: float) -> float:
+        return sensitivity(
             x,
             curvature=curvature,
             output_range=output_range,
             shape=shape,
             gentle_end=gentle_end,
         )
-        points.append((float(x), float(y)))
-    return points
+
+    step = 1e-4
+    points = []
+    slopes = []
+    for x in xs:
+        lo = max(-1.0, x - step)
+        hi = min(1.0, x + step)
+        slope = (y_at(hi) - y_at(lo)) / (hi - lo)
+        slopes.append(min(BEZIER_SLOPE_MAX, max(-BEZIER_SLOPE_MAX, slope)))
+        points.append((float(x), float(y_at(x))))
+    return points, slopes

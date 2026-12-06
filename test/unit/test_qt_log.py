@@ -52,6 +52,8 @@ def test_qt_messages_go_to_the_file_and_the_console(tmp_path: pathlib.Path) -> N
     stamp = r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d "
     assert re.search(stamp + r".*a Qt warning from the test$", text, re.M), text
     assert re.search(stamp + r"a line on the error stream$", text, re.M), text
+    # Each start proves the channel: one line written through Qt.
+    assert re.search(stamp + r"qt\.log: capturing Qt messages$", text, re.M), text
     # Still on the console (here: the captured error stream).
     assert "a Qt warning from the test" in done.stderr
     assert "a line on the error stream" in done.stderr

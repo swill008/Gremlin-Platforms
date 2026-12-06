@@ -25,6 +25,11 @@ Item {
     height: Math.max(_slider.height, _firstValue.height, _secondValue.height)
     width: _slider.width + _firstValue.width + _secondValue.width
 
+    // The value boxes' frame; fainter while disabled (the slider greys
+    // itself).
+    readonly property color _frameColor: enabled ? Style.lowColor
+        : Qt.rgba(Style.lowColor.r, Style.lowColor.g, Style.lowColor.b, 0.5)
+
     property var validator: DoubleValidator {
         bottom: Math.min(_root.from, _root.to)
         top:  Math.max(_root.from, _root.to)
@@ -72,13 +77,15 @@ Item {
 
         anchors.verticalCenter: _slider.verticalCenter
 
-        border.color: Style.lowColor
+        border.color: _root._frameColor
         border.width: Style.dp(2)
         width: _firstValueInput.width
         height: _firstValueInput.height
 
         JGTextField {
             id: _firstValueInput
+            color: enabled ? Style.foreground : Style.fgDisabled
+            outlineOverride: enabled ? null : _root._frameColor
             width: _root.valueBoxWidth > 0 ? _root.valueBoxWidth : implicitWidth
 
             padding: Style.dp(10)
@@ -121,13 +128,15 @@ Item {
         anchors.left: _slider.right
         anchors.verticalCenter: _slider.verticalCenter
 
-        border.color: Style.lowColor
+        border.color: _root._frameColor
         border.width: Style.dp(2)
         width: _secondValueInput.width
         height: _secondValueInput.height
 
         JGTextField {
             id: _secondValueInput
+            color: enabled ? Style.foreground : Style.fgDisabled
+            outlineOverride: enabled ? null : _root._frameColor
             width: _root.valueBoxWidth > 0 ? _root.valueBoxWidth : implicitWidth
 
             padding: Style.dp(10)

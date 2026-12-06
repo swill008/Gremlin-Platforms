@@ -379,3 +379,175 @@ Per A28/A20/A27:
 ## Apply to other axes on this device, Remove + its question, Output now style, tooltips; old words to "Instead of"),
 ## Help (window topic, Condition topic incl. "not the Smart Toggle action", Axis Sensitivity topic range), map.
 Decision D-05-SENSITIVITY-GRIPES with the user's words ("approved. build it" and the item answers in the notes file).
+
+---
+
+# Round 5: Undo/Redo and right-click menu — user 2026-12-06 "approved. build it." (questions 1-4 a)
+
+Mock-ups: `redesign/A29-right-click-basic.png`, `A30-right-click-advanced.png`. The final quick-test run is held
+(user); agents run their own tests as usual. Round 4 is committed (`6b6753ff`).
+
+## V. MODEL (Opus) — `gremlin/ui/sensitivity_window.py`, `test/unit/test_sensitivity_window_model.py`
+- Window-level undo of unsaved edits. A snapshot of every editable setting (control style, gentle end, both
+  Basic curves, kinds, both private Response Curve copies (their saved XML), precision on, button, works,
+  Apply-to ticks, `editing` is QML-only so not included).
+- Steps: `commitStep()` slot — the QML calls it when a change ends (slider/box release, point drag release,
+  after a discrete choice). The model pushes the snapshot taken before the first change since the last
+  commit; repeated setter calls during a drag become one step. Discrete setters may commit themselves if
+  simpler — document which.
+- `undo()`, `redo()` slots; `canUndo`, `canRedo` (bool, notify). Redo stack clears on a new step. Limit 50
+  steps (as the page Undo). Cleared on `open()` and after Save; Remove (which saves) clears too.
+- Menu actions: `copyCurve(from_: str, to: str)` ("normal"/"precision"; copies kind, Basic values and the
+  Advanced copy), `resetToLinear(curve)` (Basic curvature 0, output 100; an Advanced curve becomes Basic
+  Linear? — no: resets the Advanced points to the straight line and deadzone default), `revertToSaved()`
+  (re-reads the axis as `open()` does, as one undoable step). Each is one step.
+- After undo/redo the window, graph, bars, editors (`normalCurveEditor`/`precisionCurveEditor` show the
+  restored copy) and `dirty` all follow; `advancedEdited` stays correct.
+
+## W. RCEDIT (Opus) — `action_plugins/response_curve/ResponseCurveAction.qml`, `action_plugins/response_curve/__init__.py`, `test/unit/test_response_curve_editor_ui.py`, `test/unit/response_curve_editor_smoke.py`
+- Right-click on the grid opens a menu (theme `Gremlin.Menus` ThemedMenu / ThemedMenuItem / ThemedMenuSeparator,
+  as the Device Mapping Editor): **Add Point Here** (adds at the clicked spot, as double-click does) and
+  **Delete Point** (hint "Delete"; enabled when a point is chosen; same as the Delete key). In the action
+  editor that is the whole menu.
+- `property list<QtObject> extraMenuItems` (or `property Component extraMenu`) so a host (the Sensitivity window)
+  appends its own items after a separator. Agree the exact form with WINQML through the lead: use
+  `property var extraActions: []` — a JS array of objects {text, hint, enabled, run} the editor turns into menu
+  items; "-" means a separator.
+- Signal `editFinished()` on the editor root (QML) after a point drag release, a point add/delete, a type change,
+  Invert, Symmetric, X/Y box edit or a deadzone slider release — the window calls the model's `commitStep()` on it.
+
+## X. WINQML (Opus) — `qml/SensitivityWindow.qml`, `qml/SensitivityWindowGraph.qml`, `test/unit/test_sensitivity_window_ui.py`, `test/unit/sensitivity_window_smoke.py`
+- Shortcuts in the window: Ctrl+Z → undo; Ctrl+Y and Ctrl+Shift+Z → redo (`StandardKey.Undo/Redo` as DeviceBindingsPage).
+- Right-click anywhere in the window (outside text boxes, which keep their own menu) and on the Basic chart:
+  ThemedMenu — **Undo** (Ctrl+Z), **Redo** (Ctrl+Y), —, **Copy Normal to Precision** (reads **Copy Precision to
+  Normal** while editing Precision; shown only when Precision mode is on), **Reset to Linear** (the curve being
+  edited), —, **Revert to Saved** (enabled when the axis has saved sensitivity and the window has changes).
+- On the Advanced chart the editor's own menu shows Add Point Here / Delete Point, then the same window items via
+  `extraActions`.
+- Call `commitStep()` at the end of each change (slider/spin release, choice clicks, Press… capture done,
+  Apply-to ticks, editor `editFinished`).
+
+## Y. E2E (Sonnet) — `test/unit/test_sensitivity_window_e2e.py`
+Undo/redo through the real model + profile: several edits then undo all → Save writes what was there; redo; a drag
+(many setter calls + one commit) is one step; undo of an Advanced point edit restores the copy; Revert to Saved
+undoable; Copy Normal to Precision then Save → both slots equal at vJoy; nothing reaches the profile before Save.
+
+## Z. DOCS (Sonnet) — spec 05 (S155 menu/undo; Response Curve statements for its menu), glossary (Undo, Redo, Copy Normal
+to Precision, Reset to Linear, Revert to Saved, Add Point Here, Delete Point), Help (window and Response Curve topics),
+map; decision D-05-SENSITIVITY-UNDO-MENU with the user's words.
+
+---
+
+# Round 6: gripe list 2 — user 2026-12-06 "approved, build it."
+
+Decisions: `axis-sensitivity-window-redesign.md` "Gripe list 2" items 1-7 + answers. Mock-ups: `redesign/B1`
+(Save tooltip), `B5-table-centred-no-output-now.png`, `B6-apply-two-lines.png` (final layout; bars right of
+the chart; "this" removed from the Apply line). Final quick-test run still held (user exception).
+
+## AA. MODEL (Sonnet) — `gremlin/ui/sensitivity_window.py`, `test/unit/test_sensitivity_window_model.py`
+- `outputTip: str` (notify with live changes): "Output 31 %  ·  Precision off" (or "on"; Precision part only when
+  Precision mode is on and a button is set) plus "  ·  before <leftOut names joined ', '>" when leftOut is not
+  empty; "" when there is no live value.
+- `saveProblem` stays (used as the greyed Save's tooltip).
+- `deviceName` for the Apply line if the QML has no name yet (the QML already has `deviceName`; add nothing if it suffices).
+
+## AB. WINQML (Opus) — `qml/SensitivityWindow.qml`, `qml/SensitivityWindowGraph.qml`, `test/unit/test_sensitivity_window_ui.py`, `test/unit/sensitivity_window_smoke.py`
+1. Bars move to the RIGHT of the chart (Stick then Output), same height as the chart, labels under them.
+2. Save's reason: no amber text; the greyed Save shows `saveProblem` as its tooltip; Press… stays lit when the
+   reason is the missing button.
+3. Output now line removed; its info moves to the Output bar's tooltip (`outputTip`). The precision button tooltip
+   on that line goes (the Precision button box shows it).
+4. The Stick at table and the colour key go below the chart, centred under the chart block.
+5. The chart block (Start from row, chart, bars) is centred left-right in the window.
+6. Fine-tune and the Apply rows stay left-aligned, full width (as now).
+7. Apply row on two lines: "Apply to other axes on <device name>:" (no "this"; the name as the window title shows
+   it; wraps if long), then the axis ticks on the line below.
+8. FIT ON OPEN: the user reports the window opened much wider than its content (screenshot ~2000 px wide at their
+   scale). Find why (re-used window keeping an older size? a saved window state? the default computed before the
+   content settled? scale?) and make the window open at its content's implicit size every time it opens or is
+   re-opened (Precision-on layout, so switching Precision on doesn't grow it), still resizable. Prove it with a
+   test that opens, resizes larger, closes, re-opens → fitted size again, and one at 150 %/200 % UI scale.
+Keep spec-tagged test names or list renames. Screenshots: scratchpad r6-basic.png, r6-advanced.png.
+
+## AC. DOCS (Sonnet) — spec 05 S155 (+ S159/S160 if touched), glossary (Apply line wording, Output bar tooltip, Save
+tooltip), Help; decision D-05-SENSITIVITY-GRIPES-2 with the user's words; tags at the end for tests that exist.
+
+---
+
+# Round 7: gripe list 3 — user 2026-12-06 "ok, build that approved."
+
+Decisions: `axis-sensitivity-window-redesign.md` "Gripe list 3". Mock-ups: `redesign/C6-full-window-gripes-3.png`
+(full window), `C2`-`C5` (Gentle at states, Curvature greyed for None). Final quick-test run still held.
+
+## AD. MODEL (Sonnet) — `gremlin/ui/sensitivity_window.py`, `test/unit/test_sensitivity_window_model.py`
+- New `gentle: str` property ("none" | "center" | "start" | "end") + `setGentle(value)` slot (one undo step).
+  Rules: Center style allows none/center; One end allows none/start/end. Switching Control style moves the choice
+  to one that fits (center <-> start; start/end -> center; none stays none). The saved data is unchanged
+  (shape + gentle-end + curvature): "none" ⇔ curvature 0 for the curve being edited... NO — Gentle at is ONE row
+  for both curves, so: "none" means BOTH Basic curves' curvature is 0 and Curvature is greyed (QML reads
+  `gentle === "none"`). Choosing "none" sets curvature 0 on both Basic curves (one step). Start from picks that
+  have curvature 0 (Linear, Half speed) leave Gentle at as it is unless both curves end up at curvature 0, in which
+  case reading back (open / undo) shows "none". Choosing center/start/end keeps the values. On open/read-back:
+  "none" when both Basic curves (that exist) have curvature 0, else center (Center style) or the saved gentle end.
+  Advanced curves don't use curvature: ignore them for this rule.
+- `stickTable` always has the Precision row (values from the Precision curve even when Precision mode is off), so
+  the QML can grey it; keep `precisionOn` for the greying.
+- Keep `setShape`/`setGentleEnd` working (internal), or route them through `setGentle`; document which.
+
+## AE. WINQML (Opus) — `qml/SensitivityWindow.qml`, `qml/SensitivityWindowGraph.qml`, `test/unit/test_sensitivity_window_ui.py`, `test/unit/sensitivity_window_smoke.py`
+- Nothing shows/hides on toggles any more; unused parts are greyed (enabled false + the program's disabled look):
+  Gentle at row always shown: ○ None ○ Center ○ Start ○ End (evenly spaced from the first choice column; Center
+  greyed for One end, Start/End greyed for Center); Precision button/Press…/Hold/Toggle always shown, greyed when
+  Precision mode is off; Normal/Precision row always shown, greyed and on Normal when off; the Stick at table's
+  Precision row and the key's Precision entry always shown, greyed when off; the Apply block always shown, greyed
+  with "no other axes" when the device has none; Remove always shown, greyed when the axis has no saved sensitivity;
+  Curvature (slider + box + name) greyed when `gentle === "none"`.
+- Remove the "Profile running" note line (`sensitivityRunningNote`); while Run is on, controls grey and Save's
+  tooltip (`saveProblem`) says why.
+- Keep the X / Y room (chart never moves; fitted width as round 6). The window's fitted size must not change when
+  toggles change (test: toggle Precision mode, Control style, Basic/Advanced, Gentle at → window size and the
+  chart/bar/table positions unchanged).
+- Screenshots: scratchpad r7-basic.png, r7-advanced.png.
+
+## AF. DOCS (Sonnet) — spec 05 S151/S152/S155 (Gentle at None/Center/Start/End; grey-not-hide; no running line),
+glossary (Gentle at choices; "no other axes"), Help; decision D-05-SENSITIVITY-GRIPES-3 with the user's words; tags.
+
+---
+
+# Round 8: nothing moves between Basic and Advanced — user 2026-12-06 "approved. build that."
+
+Mock-ups: `redesign/C16-full-window-chosen-point.png` (Advanced), `C17-full-window-basic.png` (Basic), with BOTH rows above
+the chart (Start from, then the editor's curve-type row; the unused one greyed). Final quick-test run still held.
+
+## AG. RCEDIT (Opus) — `action_plugins/response_curve/ResponseCurveAction.qml`, `action_plugins/response_curve/__init__.py` (only if
+## needed), `test/unit/test_response_curve_editor_ui.py`, `test/unit/response_curve_editor_smoke.py`
+Optional host settings, defaults = today's action editor exactly:
+- `pointBoxesLeft: bool` (false): the X / Y boxes sit LEFT of the grid, under a heading "Chosen Point" centred over the
+  input boxes (labels stay "X" and "Y", values -1..+1 as today).
+- `showGrid: bool` (true): false keeps the grid square's space and size but draws nothing in it (no grid, curve, points,
+  live dot; no mouse) so the host can draw its own chart there.
+- Disabled look: when the editor's `enabled` is false every control greys (type box, Invert, Symmetric, X / Y, Deadzone
+  rows) and the X / Y boxes show "—".
+- Report the editor's layout anchors the host needs (grid square rect, the left room width for the boxes).
+
+## AH. MODEL (Sonnet) — `gremlin/ui/sensitivity_window.py`, `test/unit/test_sensitivity_window_model.py`
+- `placeholderEditor`: a detached ResponseCurveModel of a straight line with default deadzone, never saved, never
+  edited (the QML loads it disabled for a Basic curve so the editor's rows show greyed in the same places).
+  Not part of undo, not in `dirty`.
+
+## AI. WINQML (Opus) — `qml/SensitivityWindow.qml`, `qml/SensitivityWindowGraph.qml`, `test/unit/test_sensitivity_window_ui.py`, `test/unit/sensitivity_window_smoke.py`
+- Always load the Response Curve editor for the curve being edited, with `pointBoxesLeft: true`: Advanced → the curve's
+  editor, enabled; Basic → `placeholderEditor`, `enabled: false`, `showGrid: false` (the window's Basic chart draws in the
+  grid square). The chart square is the same in both.
+- Both rows above the chart always shown: **Start from** (greyed in Advanced) then the editor's curve-type row (greyed in
+  Basic, via the disabled editor).
+- Bars right next to the chart in both modes (no reserved gap on the right); Chosen Point on the left; Deadzone rows under
+  the chart in both (greyed in Basic); Stick at table and key centred on the chart (not the window); Fine-tune always
+  shown, greyed in Advanced.
+- Test: switching Basic ↔ Advanced (and every other toggle) leaves the window size and the positions of the rows,
+  chart, bars, Chosen Point, Deadzone, table, Fine-tune, Apply and buttons unchanged. Fit-on-open keeps working.
+- Screenshots: scratchpad r8-basic.png, r8-advanced.png.
+
+## AJ. DOCS (Sonnet) — spec 05 S155 (layout; nothing moves between Basic and Advanced), the Response Curve statements
+(host options; the action editor unchanged), glossary ("Chosen Point"), Help; decision D-05-SENSITIVITY-GRIPES-3B with the
+user's words; tags for tests that exist at the end.

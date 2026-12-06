@@ -6,8 +6,10 @@ from __future__ import annotations
 
 import abc
 import math
+from typing import cast
 
 from gremlin import util
+from gremlin.error import GremlinError
 from gremlin.types import Point2D
 
 # Typing alias
@@ -406,10 +408,12 @@ class CubicBezierSpline(AbstractCurve):
         self.fit()
 
     def fit(self) -> None:
-        self._control_points = [
-            cp for cp in sorted(self._control_points, key=lambda cp: cp.center.x)
-        ]
-        self._generate_lookup()
+        # All or nothing: a failed build leaves the order and lookup as they
+        # were, never half-built (a half lookup raised on later reads).
+        ordered = sorted(self._control_points, key=lambda cp: cp.center.x)
+        lookup = self._lookup_for(ordered)
+        self._control_points = ordered
+        self._lookup = lookup
 
     def _enforce_symmetry(self) -> None:
         count = len(self._control_points)
@@ -465,18 +469,30 @@ class CubicBezierSpline(AbstractCurve):
 
     def _generate_lookup(self) -> None:
         """Generates the lookup table mapping x to t values."""
-        # Iterate over all spline segments that form the curve
-        self._lookup = []
-        for cp1, cp2 in zip(self._control_points[:-1], self._control_points[1:]):
+        self._lookup = self._lookup_for(self._control_points)
+
+    def _lookup_for(self, controls: list[ControlPoint]) -> list:
+        """The t -> coordinate lookup of each segment of controls (sorted).
+
+        Raises GremlinError when a segment lacks a handle (an end point that
+        ended up inside the curve)."""
+        lookup = []
+        for cp1, cp2 in zip(controls[:-1], controls[1:]):
             # Grab the knots and their in between control points
             points = [cp1.center, cp1.handle_right, cp2.handle_left, cp2.center]
+            if any(p is None for p in points):
+                raise GremlinError(
+                    "Cubic Bezier Spline: an end point is inside the curve"
+                )
 
             # Compute the t -> coordinate mappings
             step_size = 0.01
-            self._lookup.append([])
+            segment = cast(list[Point2D], points)
+            lookup.append([])
             for i in range(0, 101):
                 t = i * step_size
-                self._lookup[-1].append((t, self._value_at_t(points, t)))
+                lookup[-1].append((t, self._value_at_t(segment, t)))
+        return lookup
 
     def _value_at_t(self, points: list[Point2D], t: float) -> Point2D:
         """Returns the Point2D for the spline at time t.
@@ -560,3 +576,70 @@ class CubicBezierSpline(AbstractCurve):
         return util.clamp(
             low.y + (x - low.x) * ((high.y - low.y) / (high.x - low.x)), -1.0, 1.0
         )
+
+
+def bezier_through(
+    points: CoordinateList, slopes: list[float] | None = None
+) -> CubicBezierSpline:
+    """A smooth Cubic Bezier Spline through points (sorted by x, at least 2).
+
+    Each handle lies along the point's slope, a third of the gap to the
+    neighbour on its side away; the end points have one handle. slopes None:
+    estimated from the neighbours (one-sided at the ends, central difference
+    inside), limited so a rising or falling run of points gives no waves.
+    A straight line through any points stays exactly straight.
+    """
+    pts = [(float(x), float(y)) for x, y in sorted(points, key=lambda p: p[0])]
+    if len(pts) < 2:
+        raise ValueError("bezier_through needs at least 2 points")
+    if slopes is None:
+        slopes = _estimated_slopes(pts)
+    elif len(slopes) != len(pts):
+        raise ValueError("bezier_through needs one slope per point")
+
+    flat: CoordinateList = []
+    last = len(pts) - 1
+    for i, (x, y) in enumerate(pts):
+        m = float(slopes[i])
+        if i > 0:
+            gap = (x - pts[i - 1][0]) / 3.0
+            flat.append((x - gap, y - m * gap))
+        flat.append((x, y))
+        if i < last:
+            gap = (pts[i + 1][0] - x) / 3.0
+            flat.append((x + gap, y + m * gap))
+    return CubicBezierSpline(flat)
+
+
+def _estimated_slopes(pts: CoordinateList) -> list[float]:
+    """Slopes at pts from their neighbours, with the Fritsch-Carlson limit
+    (no overshoot between two points)."""
+    n = len(pts)
+    secants = []
+    for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
+        dx = x1 - x0
+        secants.append((y1 - y0) / dx if dx > 0 else 0.0)
+
+    slopes = [0.0] * n
+    slopes[0] = secants[0]
+    slopes[-1] = secants[-1]
+    for i in range(1, n - 1):
+        dx = pts[i + 1][0] - pts[i - 1][0]
+        slopes[i] = (pts[i + 1][1] - pts[i - 1][1]) / dx if dx > 0 else 0.0
+        # A peak or dip between the neighbours: level there.
+        if secants[i - 1] * secants[i] <= 0:
+            slopes[i] = 0.0
+
+    for i, d in enumerate(secants):
+        if d == 0:
+            slopes[i] = 0.0
+            slopes[i + 1] = 0.0
+            continue
+        a = slopes[i] / d
+        b = slopes[i + 1] / d
+        s = a * a + b * b
+        if s > 9.0:
+            t = 3.0 / math.sqrt(s)
+            slopes[i] = t * a * d
+            slopes[i + 1] = t * b * d
+    return slopes

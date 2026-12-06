@@ -133,3 +133,55 @@ cleared on Save and open); right-click menu: Undo, Redo, Copy Normal to Precisio
 Reset to Linear, Revert to Saved; on the Advanced chart also Add Point Here / Delete Point (in the
 Response Curve editor, so the action editor gets them). Mock-ups A29-right-click-basic.png,
 A30-right-click-advanced.png. Open questions 1-4.
+Approved (user "approved. build it. and lets hold on tests for now as we are just wasting time. lets get the features in first."):
+questions 1-4 a. Quick-test runs held until the user says the features are in; agents still test their own new code.
+User correction: "we can do all others tests, just not the final tests." -> agents and e2e tests as usual; only the final quick-test run (run_tests.py --changed) is held until the features are in.
+User: "that is an exception, not the rule." -> holding the final quick-test run applies to this stretch only; the standing rule (quick tests before a batch commit) is unchanged. Not saved as a memory rule.
+
+## Gripe list 2 (user 2026-12-06, collecting; don't start until told)
+1. Move the Stick and Output bars to the right of the chart.
+2. The amber "Press… to set the precision button." beside Save: what is it? (It is the save problem
+   from round 1, item 9: Save is off because Precision mode is on with no button; Press… is lit.) Options in chat.
+   Mock-up B1-bars-right-save-tooltip.png (from the user screenshot).
+   Approved (user "ok to that"): 1 Save's reason as a tooltip on the greyed Save (no amber text), Press… lit;
+   2 bars between the chart and the readouts.
+3. User: move "Output now" to below the chart and move the rest (Fine-tune, Apply, buttons) down. Mock-up B2-output-now-below-chart.png.
+4. User: the Stick at table and the colour key go below the chart too (under Output now); the window becomes narrower (width = Precision mode row) and taller. Mock-up B3-readouts-below-chart.png.
+5. User: centre the chart block (Start from row, chart, bars) in the window. Mock-up B4-chart-centred.png.
+6. User: centre the Stick at table and colour key under the chart, and remove the Output now line. Mock-up B5-table-centred-no-output-now.png.
+7. User: "Apply to other axes on this device" on two lines: top line names the actual device ("Apply to other axes on this <device>:"), the axis ticks on the line below. Mock-up B6-apply-two-lines.png.
+   User: remove the word "this": top line reads "Apply to other axes on <device>:".
+   Approved (user "approved, build it"): open questions 1a (Precision on/off and "before …" into the Output
+   bar's tooltip), 2a (Fine-tune and Apply rows stay left, full width), 3a (taller, narrower window OK).
+   4b: "I would like the window to start to fit the contents. I did not widen it when I opened it." -> the
+   window must open at its content's size every time (gripe 2 item 7).
+
+## Gripe list 3 (user 2026-12-06, collecting; don't start until told)
+1. "lets put all ui elements on the screen, grey them out or use a method to show they are not toggeled etc.
+   I dont want the screen to move when toggels are turned or switched." Today's show/hide (qml/SensitivityWindow.qml):
+   Gentle at (One end only, l.759), Precision button/Press…/Hold/Toggle (Precision on, l.815), Normal/Precision row
+   (l.893), table Precision row + key (l.1165), Apply block (other axes exist, l.1195), Remove (axis has sensitivity,
+   l.1275), the running note line (Run on, l.706). Proposal in chat.
+   Mock-up C1-all-on-screen-greyed.png (from the user screenshot: Center + Precision mode off, all parts greyed not hidden).
+2. Gentle at gets a third choice "None" (user answer "b"); for Center it is selected and greyed. Open: is None selectable for One end, and what it means then.
+   User clarification: "None" is a real choice for any control style ("maybe someone doesnt want a gental applied to a throttle"), so the row shows whether gentleness applies, not a leftover choice. Proposal in chat: Gentle at None / Center / Start / End.
+   Mock-ups C2-gentle-at-center.png, C3-gentle-at-start.png, C4-gentle-at-none.png, C5-none-curvature-greyed.png.
+   Full window mock-up C6-full-window-gripes-3.png.
+   Approved (user "ok, build that approved."): 1a Gentle at None / Center / Start / End (Curvature greyed at 0 for
+   None), 2a grey out instead of hide everywhere, 3a drop the "Profile running" line (Save's tooltip says it),
+   4a keep the X / Y room (chart never moves; window 964 px).
+   Round 7 built and installed 10:12. Open (WINQML): bars move right ~190 px and the Stick at table moves down ~68 px between Basic and Advanced (room for the editor X / Y boxes and Deadzone rows); ask the user.
+   Mock-ups C7-reserved-room-basic.png / C8-reserved-room-advanced.png: option a (Advanced room reserved in both; Fine-tune greyed in Advanced instead of hidden).
+3. User idea: put the editor X / Y boxes on the LEFT of the chart so the bars never move. Mock-ups C9-xy-left-basic.png, C10-xy-left-advanced.png (Deadzone room reserved under the chart, Fine-tune greyed in Advanced). Open.
+4. Proposal: relabel the point boxes "Chosen point" with Stick / Output in % (both editors); grey-not-hide applies to Advanced parts in Basic (Chosen point and Deadzone greyed) and Fine-tune greyed in Advanced. Mock-ups C11-chosen-point-basic.png, C12-chosen-point-advanced.png. Open.
+5. User: centre the Stick at table and key on the chart itself, not the window. Mock-ups C13-table-on-chart-basic.png, C14-table-on-chart-advanced.png.
+   User (showing C10): "this is what we started as" was a question about how the boxes changed, NOT a decision
+   (user: "I never made a decision. Im asking you qeustions."). Point-box labels: still open.
+   User 2026-12-06: "do 3, with Chosen Point" -> point boxes on the left of the chart, labels X and Y, values -1..+1 (0.5000), heading "Chosen Point". Full window mock-up C16-full-window-chosen-point.png.
+   Basic full-window mock-up C17-full-window-basic.png (Chosen Point and Deadzone greyed).
+   User: centre the "Chosen Point" heading above the X / Y input boxes (C16, C17 updated).
+   Approved (user "approved. build that."): 1a both rows above the chart always shown (Start from and the curve-type
+   row), the unused one greyed; 2a the action editor keeps X / Y on the right, unlabelled. With: X / Y left of the chart
+   under a centred "Chosen Point" heading (labels X, Y; -1..+1), the Deadzone room always kept under the chart, Advanced
+   parts (Chosen Point, Deadzone, curve-type row) greyed in Basic, Fine-tune greyed in Advanced, the Stick at table and
+   key centred on the chart, bars right next to the chart in both modes. Mock-ups C16 (Advanced), C17 (Basic).
