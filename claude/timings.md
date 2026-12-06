@@ -1721,3 +1721,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-06 | CI on push adc005ce | ci | ~25 min | 33 min (15:46-16:19) | failure: 6 tests (factory guard, matrix x3, clamp, ssm timing) |
 | 2026-12-06 | CI fixes: FACT Sonnet 1, MATRIX Haiku <1, CLAMP Haiku <1, SSMFLAKE Sonnet <1 min (16:20-16:21); targeted run 5 files | fix | 3-8 min | 1 min + run 1 min | lead |
 | 2026-12-06 | CI on push 7f7e193c | ci | ~33 min | 26 min (16:22-16:48) | failure: 1 test (trace Window row left ticked by an earlier test) |
+| 2026-12-06 | CI on push 71e41607 | ci | ~30 min | 22 min (16:48-17:10) | failure: 5 test_search_window (smoke script stopped partway: KeyError nothing/columns/guid/logical; no Search code changed since 1.1.2) -> rerun failed job |
+| 2026-12-06 | CI re-run of failed job (71e41607) | ci | ~25 min | 30 min (17:11-17:41) | success; Search tests passed |
+| 2026-12-06 | Release workflow 1.1.3 (build + publish) | release | ~5 min | 5 min (17:41-17:46) | published |
