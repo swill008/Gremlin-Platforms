@@ -1717,3 +1717,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-06 | Targeted run (9 files, 6 parts) + build + install | test+build | ~5 min | 5 min (15:09-15:14) | 1 setup timeout under load, passes alone |
 | 2026-12-06 | Round 6 Curvature lit: CURVLIT Sonnet 3, DOCS Sonnet 2 min (15:22-15:25); lead stale tag fixes | fix | 3-8 min | 3 min + lead 2 | lead |
 | 2026-12-06 | Build + install + start (one copy) | build | ~2 min | 2 min | 15:25-15:27 |
+| 2026-12-06 | Release prep: NOTES Sonnet <1, MAPCHK Sonnet 5 min; quick tests --changed 7 min (6 fails: 5 known golden + proc_tree fixed); commit + push | release | ~15 min | 12 min (15:34-15:46) | lead |
+| 2026-12-06 | CI on push adc005ce | ci | ~25 min | 33 min (15:46-16:19) | failure: 6 tests (factory guard, matrix x3, clamp, ssm timing) |
+| 2026-12-06 | CI fixes: FACT Sonnet 1, MATRIX Haiku <1, CLAMP Haiku <1, SSMFLAKE Sonnet <1 min (16:20-16:21); targeted run 5 files | fix | 3-8 min | 1 min + run 1 min | lead |

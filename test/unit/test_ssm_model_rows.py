@@ -153,6 +153,10 @@ def test_last_time_away_row_and_the_freeze_from_the_trace_ring(fakes: tuple) -> 
         "end": now - 10,
     }
     manager.extra = {"last_away": away}
+    # The ring is process-wide: stall lines left by earlier tests (watchdog
+    # tests write "stall ended after N s" stamped now) fall inside this
+    # away's window and can win "longest". Start from an empty ring.
+    trace._recent.clear()
     trace.recent("Main window", "stall began: no main-loop tick for 6 s", t=now - 60)
     trace.recent("Main window", "stall ended after 9 s", t=now - 50)
     row = _rows(ssm)["Last time away"]

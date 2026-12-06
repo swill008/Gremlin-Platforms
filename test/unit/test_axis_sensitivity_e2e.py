@@ -40,6 +40,12 @@ from gremlin import (
     run_scope,
     shared_state,
 )
+from gremlin.axis_shaping import (
+    CURVATURE_MAX,
+    CURVATURE_MIN,
+    OUTPUT_MAX,
+    OUTPUT_MIN,
+)
 from gremlin.macro import MacroManager
 from gremlin.modules import output, runtime
 from gremlin.types import InputType
@@ -401,21 +407,23 @@ def test_saves_and_loads_the_same_values(rig: Rig) -> None:
 
 def test_out_of_range_values_clamp_on_load(rig: Rig) -> None:
     """05 S151: a value outside its range is set to its nearest end."""
-    opened = rig.load(profile_xml(case1=(200, 5)))
+    opened = rig.load(profile_xml(case1=(CURVATURE_MAX + 100, OUTPUT_MIN - 5)))
     item = opened.get_input_item(_STICK, InputType.JoystickAxis, A_CENTER, "Default")
     assert item is not None
     data = item.action_sequences[0].root_action.get_actions()[0][0]
-    assert (data.curvature, data.output_range) == (90, 10)
+    assert (data.curvature, data.output_range) == (CURVATURE_MAX, OUTPUT_MIN)
     path = rig.tmp_path / "clamped.xml"
     opened.to_xml(path)
-    saved = [p for p in _sensitivity_props(path) if p["curvature"] == "90"]
-    assert saved and saved[0]["output-range"] == "10"
+    saved = [
+        p for p in _sensitivity_props(path) if p["curvature"] == str(CURVATURE_MAX)
+    ]
+    assert saved and saved[0]["output-range"] == str(OUTPUT_MIN)
 
-    low = rig.load(profile_xml(case1=(-80, 150)))
+    low = rig.load(profile_xml(case1=(CURVATURE_MIN - 50, OUTPUT_MAX + 50)))
     item = low.get_input_item(_STICK, InputType.JoystickAxis, A_CENTER, "Default")
     assert item is not None
     data = item.action_sequences[0].root_action.get_actions()[0][0]
-    assert (data.curvature, data.output_range) == (-50, 100)
+    assert (data.curvature, data.output_range) == (CURVATURE_MIN, OUTPUT_MAX)
 
 
 # 2 -- the Run path -----------------------------------------------------------

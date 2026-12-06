@@ -63,7 +63,16 @@ SHOTS = pathlib.Path(
 # Every writable field each editor model has (a new one fails the fields
 # test until it is covered here).
 FIELDS: dict[str, set[str]] = {
-    "response-curve": {"isSymmetric", "curveType", "selectedPoint"},
+    "response-curve": {
+        "isSymmetric",
+        "curveType",
+        "selectedPoint",
+        "curveColor",
+        "extraCurves",
+        "liveInUse",
+        "liveValue",
+        "showUnchanged",
+    },
     "split-axis": {"splitValue"},
     "merge-axis": {"label", "mergeAction", "firstAxis", "secondAxis", "operation"},
     "dual-axis-deadzone": {

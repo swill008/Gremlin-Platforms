@@ -126,6 +126,7 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "ResetDevicesModel",
         "ScreenSaverModeModel",
         "SearchModel",
+        "SensitivityWindowModel",
         "StartupModeModel",
         "TTSVoiceSelectionModel",
         "UiScaleModel",
