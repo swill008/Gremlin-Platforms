@@ -1,10 +1,15 @@
 // -*- coding: utf-8; -*-
 // SPDX-License-Identifier: GPL-3.0-only
 
-// The Sensitivity window's graph (05 S155): Normal (and Precision when on)
-// against the dashed unchanged line, with a live dot where the stick is now,
-// and beside it the Stick and Output bars (S160). The values come from
-// Python (one place for the maths, axis_shaping); this only scales them.
+// The Sensitivity window's chart row (05 S155): on the left the Stick and
+// Output bars (S162), then the chart square. Basic: the edited curve bold,
+// the other one faint, the dashed unchanged line, a filled dot on the curve
+// in use and a hollow one on the other. Advanced: the square stays empty (the
+// window lays the Response Curve editor's own grid over it), so the chart
+// never moves between Basic and Advanced. The values come from Python (one
+// place for the maths, axis_shaping); this only scales them. The bars' frames
+// always show; they fill once there is a live value. A click on the faint
+// curve (Basic, two curves) asks for it to be edited (round 4, item 3).
 
 import QtQuick
 import QtQuick.Controls
@@ -13,32 +18,48 @@ import QtQuick.Shapes
 
 import Gremlin.Style
 
-ColumnLayout {
+Item {
     id: _root
 
     // Output at x = -1..1, evenly spaced (101 values each).
     property var normalValues: []
     property var precisionValues: []
     property bool showPrecision: false
+    // The curve being edited ("normal" or "precision"): drawn bold.
+    property string editing: "normal"
+    // False in Advanced: the editor draws the chart; the square keeps its place.
+    property bool chartShown: true
     // The stick now (-1..1), NaN when unknown: no dot, no bars.
     property real liveValue: NaN
     // The output now through the curve in use (-1..1), NaN when unknown.
     property real outputValue: NaN
-    // The dot (and the Output bar's colour) follow the Precision curve
-    // while precision is on (Run, or the window's preview).
+    // The filled dot (and the Output bar's colour) follow the Precision
+    // curve while precision is on (Run, or the window's preview).
     property bool dotOnPrecision: false
     // "center": bars fill from the middle; "one-end": from the bottom.
     property string shape: "center"
     property int size: Style.dp(240)
-    // Narrow: the bars go under the graph, not beside it.
+    // Narrow: the bars go under the chart (at stackedBarsY, below what the
+    // window puts under the chart), not left of it.
     property bool stacked: false
+    property real stackedBarsY: size + Style.dp(12)
+    // Tooltips (S136): on the bars, and on the dots.
+    property string barsTip: ""
+    property string dotTip: ""
+
+    // A click on a curve: "normal" or "precision".
+    signal curveClicked(string which)
 
     readonly property color normalColor: Style.accent
     readonly property color precisionColor: Style.series[3]
-    // Room the bars take beside the graph (none when stacked).
-    readonly property real barsWidth: stacked ? 0 : _bars.implicitWidth + Style.dp(12)
+    // Each bar's column; where the square starts: the bars' room on its left
+    // (kept with the bars hidden, so the chart doesn't move).
+    readonly property real barWidth: Style.dp(60)
+    readonly property real chartX: stacked ? 0 : 2 * barWidth + Style.dp(16)
+    readonly property real _trackHeight: stacked ? Style.dp(80) : size
 
-    spacing: Style.dp(6)
+    implicitWidth: chartX + size
+    implicitHeight: stacked ? _bars.y + _bars.implicitHeight : Math.max(size, _bars.implicitHeight)
 
     // Output for an input of x, read off the curve between its points.
     function valueAt(values, x) {
@@ -62,6 +83,24 @@ ColumnLayout {
         return pts
     }
 
+    // The curve a click at (px, py) in the square lands on, or "": the
+    // nearer curve, within a few pixels. Only with two curves.
+    function curveAt(px, py) {
+        if (!showPrecision || !chartShown || size <= 0)
+            return ""
+        const x = px / size * 2 - 1
+        const y = 1 - py / size * 2
+        const dn = Math.abs(valueAt(normalValues, x) - y)
+        const dp = Math.abs(valueAt(precisionValues, x) - y)
+        // Within 8 px of a curve (values run 2 over the square's size).
+        const near = 2 * Style.dp(8) / size
+        if (isNaN(dn) && isNaN(dp))
+            return ""
+        if (isNaN(dp) || dn <= dp)
+            return dn <= near ? "normal" : ""
+        return dp <= near ? "precision" : ""
+    }
+
     // A bar's percent: signed from the middle (Center), 0..100 from the
     // rest end (One end).
     function percent(v) {
@@ -75,6 +114,9 @@ ColumnLayout {
     readonly property bool _onPrecision: dotOnPrecision && showPrecision
     readonly property real _dotY: valueAt(
         _onPrecision ? precisionValues : normalValues, liveValue)
+    readonly property real _otherDotY: valueAt(
+        _onPrecision ? normalValues : precisionValues, liveValue)
+    readonly property real _dotX: (Math.max(-1, Math.min(1, isNaN(liveValue) ? 0 : liveValue)) + 1) / 2 * size
 
     // One vertical bar: from the middle (Center) or the bottom (One end).
     component Bar: ColumnLayout {
@@ -82,13 +124,14 @@ ColumnLayout {
         property real value: NaN
         property color tint: Style.live
         property string label: ""
+        Layout.preferredWidth: _root.barWidth
         spacing: Style.dp(2)
 
         Rectangle {
             objectName: _bar.objectName + "Track"
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: Style.dp(26)
-            Layout.preferredHeight: _root.size
+            Layout.preferredHeight: _root._trackHeight
             color: Style.bgWell
             border.color: Style.lineStrong
             border.width: Style.dp(1)
@@ -101,6 +144,7 @@ ColumnLayout {
 
             Rectangle {
                 objectName: _bar.objectName + "Fill"
+                visible: !isNaN(_bar.value)
                 x: Style.dp(2)
                 width: parent.width - Style.dp(4)
                 y: parent._a * parent.height
@@ -129,24 +173,60 @@ ColumnLayout {
         }
     }
 
-    GridLayout {
-        Layout.alignment: Qt.AlignLeft
-        columns: _root.stacked ? 1 : 2
-        columnSpacing: Style.dp(12)
-        rowSpacing: Style.dp(8)
+    // S162: the stick and the output now, left of the chart. Their frames
+    // always show; with no live value they stay empty.
+    RowLayout {
+        id: _bars
+        objectName: "sensitivityBars"
+        property string tip: _root.barsTip
+        x: 0
+        y: _root.stacked ? _root.stackedBarsY : 0
+        spacing: 0
+        HoverHandler { id: _barsHover }
+        ToolTip.visible: _barsHover.hovered && tip.length > 0
+        ToolTip.text: tip
+
+        Bar {
+            objectName: "sensitivityStickBar"
+            label: "Stick"
+            tint: Style.live
+            value: _root.liveValue
+        }
+        Bar {
+            objectName: "sensitivityOutputBar"
+            label: "Output"
+            tint: _root._onPrecision ? _root.precisionColor : _root.normalColor
+            value: _root.outputValue
+        }
+    }
+
+    Item {
+        id: _square
+        objectName: "sensitivityGraph"
+        x: _root.chartX
+        y: 0
+        width: _root.size
+        height: _root.size
 
         Item {
-            id: _square
-            objectName: "sensitivityGraph"
-            Layout.alignment: Qt.AlignTop
-            Layout.preferredWidth: _root.size
-            Layout.preferredHeight: _root.size
+            objectName: "sensitivityGraphChart"
+            anchors.fill: parent
+            visible: _root.chartShown
 
             Rectangle {
                 anchors.fill: parent
                 color: Style.bgWell
                 border.color: Style.lineStrong
                 border.width: Style.dp(1)
+            }
+
+            TapHandler {
+                objectName: "sensitivityGraphTap"
+                onTapped: function(point) {
+                    const which = _root.curveAt(point.position.x, point.position.y)
+                    if (which.length && which !== _root.editing)
+                        _root.curveClicked(which)
+                }
             }
 
             // Quarter lines.
@@ -171,11 +251,10 @@ ColumnLayout {
                 }
             }
 
+            // The unchanged line.
             Shape {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
-
-                // The unchanged line.
                 ShapePath {
                     strokeColor: Style.fgMuted
                     strokeWidth: Style.dp(1)
@@ -186,10 +265,18 @@ ColumnLayout {
                     startY: _root.size
                     PathLine { x: _root.size; y: 0 }
                 }
+            }
 
+            // Normal: bold while edited, faint while Precision is.
+            Shape {
+                objectName: "sensitivityGraphNormal"
+                anchors.fill: parent
+                z: _root.editing === "normal" ? 2 : 1
+                opacity: _root.editing === "normal" ? 1 : 0.45
+                preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     strokeColor: _root.normalColor
-                    strokeWidth: Style.dp(2)
+                    strokeWidth: _root.editing === "normal" ? Style.dp(3) : Style.dp(2)
                     fillColor: "transparent"
                     PathPolyline { path: _root._points(_root.normalValues) }
                 }
@@ -199,88 +286,54 @@ ColumnLayout {
                 objectName: "sensitivityGraphPrecision"
                 anchors.fill: parent
                 visible: _root.showPrecision
+                z: _root.editing === "precision" ? 2 : 1
+                opacity: _root.editing === "precision" ? 1 : 0.45
                 preferredRendererType: Shape.CurveRenderer
-
                 ShapePath {
                     strokeColor: _root.precisionColor
-                    strokeWidth: Style.dp(2)
+                    strokeWidth: _root.editing === "precision" ? Style.dp(3) : Style.dp(2)
                     fillColor: "transparent"
                     PathPolyline { path: _root._points(_root.precisionValues) }
                 }
             }
 
-            // Where the stick is now, on the curve in use.
+            // Hollow: where the stick is on the other curve.
+            Rectangle {
+                objectName: "sensitivityLiveDotOther"
+                property string tip: _root.dotTip
+                HoverHandler { id: _sensitivityLiveDotOtherHover }
+                ToolTip.visible: _sensitivityLiveDotOtherHover.hovered && tip.length > 0
+                ToolTip.text: tip
+                z: 3
+                visible: _root.showPrecision && !isNaN(_root.liveValue) && !isNaN(_root._otherDotY)
+                width: Style.dp(12)
+                height: width
+                radius: width / 2
+                color: "transparent"
+                border.color: Style.fgMuted
+                border.width: Style.dp(2)
+                x: _root._dotX - width / 2
+                y: (1 - (isNaN(_root._otherDotY) ? 0 : _root._otherDotY)) / 2 * _root.size - height / 2
+            }
+
+            // Filled: where the stick is now, on the curve in use.
             Rectangle {
                 objectName: "sensitivityLiveDot"
+                property string tip: _root.dotTip
+                HoverHandler { id: _sensitivityLiveDotHover }
+                ToolTip.visible: _sensitivityLiveDotHover.hovered && tip.length > 0
+                ToolTip.text: tip
+                z: 4
                 visible: !isNaN(_root.liveValue) && !isNaN(_root._dotY)
-                width: Style.dp(10)
+                width: Style.dp(12)
                 height: width
                 radius: width / 2
                 color: Style.live
                 border.color: Style.onColor
                 border.width: Style.dp(1)
-                x: (Math.max(-1, Math.min(1, _root.liveValue)) + 1) / 2 * _root.size - width / 2
+                x: _root._dotX - width / 2
                 y: (1 - (isNaN(_root._dotY) ? 0 : _root._dotY)) / 2 * _root.size - height / 2
             }
-        }
-
-        // S160: the stick and the output now, beside the graph.
-        RowLayout {
-            id: _bars
-            objectName: "sensitivityBars"
-            Layout.alignment: Qt.AlignTop
-            visible: !isNaN(_root.liveValue)
-            spacing: Style.dp(8)
-
-            Bar {
-                objectName: "sensitivityStickBar"
-                label: "Stick"
-                tint: Style.live
-                value: _root.liveValue
-            }
-            Bar {
-                objectName: "sensitivityOutputBar"
-                label: "Output"
-                tint: _root._onPrecision ? _root.precisionColor : _root.normalColor
-                value: _root.outputValue
-            }
-        }
-    }
-
-    // The key under the graph.
-    Flow {
-        objectName: "sensitivityGraphKey"
-        Layout.fillWidth: true
-        Layout.maximumWidth: Math.max(_root.size, Style.dp(160))
-        spacing: Style.dp(14)
-
-        Row {
-            spacing: Style.dp(6)
-            Rectangle {
-                width: Style.dp(18); height: Style.dp(2)
-                anchors.verticalCenter: parent.verticalCenter
-                color: _root.normalColor
-            }
-            Label { text: "Normal"; color: Style.fgSoft }
-        }
-        Row {
-            visible: _root.showPrecision
-            spacing: Style.dp(6)
-            Rectangle {
-                width: Style.dp(18); height: Style.dp(2)
-                anchors.verticalCenter: parent.verticalCenter
-                color: _root.precisionColor
-            }
-            Label { text: "Precision"; color: Style.fgSoft }
-        }
-        Row {
-            spacing: Style.dp(6)
-            Rectangle {
-                width: Style.dp(18); height: Style.dp(1)
-                anchors.verticalCenter: parent.verticalCenter
-                color: Style.fgMuted
-            }
-            Label { text: "Unchanged"; color: Style.fgSoft }
         }
     }
 }

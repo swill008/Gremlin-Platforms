@@ -33,7 +33,7 @@ from gremlin.axis_shaping import (
 )
 from gremlin.sensitivity_shape import recognise
 from gremlin.types import Event, InputType
-from gremlin.ui.binding_catalog import collect_leaves, editing_locked
+from gremlin.ui.binding_catalog import editing_locked
 from gremlin.ui.control_layout import parent_key, parse_parent
 
 QML_IMPORT_NAME = "Gremlin.Device"
@@ -60,6 +60,12 @@ KINDS = ("basic", "advanced")
 NORMAL_LABEL = "Normal"
 PRECISION_LABEL = "Precision"
 CONDITION_LABEL = "Precision"
+
+# Curve colours, as the QML draws them: Normal Style.accent, Precision
+# Style.series[3] (S155).
+NORMAL_COLOR = "#3e65ff"
+PRECISION_COLOR = "#ff7f0e"
+CURVE_COLORS = {"normal": NORMAL_COLOR, "precision": PRECISION_COLOR}
 
 RUNNING = "Profile running: stop it to edit"
 NO_BUTTON = "Press… to set the precision button."
@@ -118,14 +124,6 @@ def _changers(action: object) -> list[str]:
     return names
 
 
-def _action_name(action: object) -> str:
-    """ "Map to vJoy (vJoy 1 · X Axis)" for each leaf, joined."""
-    names = []
-    for _tag, label, dest in collect_leaves(action):
-        names.append(f"{label} ({dest})" if dest and dest != label else label)
-    return ", ".join(names) or str(getattr(action, "name", "") or "Action")
-
-
 def _kind_of(action: object) -> str:
     """ "advanced" for a Response Curve in a slot, else "basic"."""
     tag = str(getattr(action, "tag", "") or "")
@@ -178,7 +176,7 @@ class _Button:
             return f"Button {self.input_id}"
 
     def test(self, works: str) -> bool:
-        """The button's state at Run (Pressed or Switched on)."""
+        """The button's state at Run (Pressed or Toggled on)."""
         from gremlin.modules import inputs
 
         if self.kind == "key":
@@ -222,7 +220,6 @@ class SensitivityWindowModel(QtCore.QObject):
         self._title = "Sensitivity"
         self._reset_values()
         self._has = False
-        self._others: list[str] = []
         self._left_out: list[str] = []
         self._also: list[dict] = []
         self._dirty = False
@@ -248,6 +245,9 @@ class SensitivityWindowModel(QtCore.QObject):
         owner = getattr(getattr(backend, "Backend", None), "instance", None)
         if owner is not None:
             owner.activityChanged.connect(self.refresh)
+        # Advanced editors: live dot, curve in use, the other curve.
+        self.changed.connect(self._feed_editors)
+        self.liveChanged.connect(self._feed_live)
         # Run start and stop (as DeviceLiveState): running, canSave and the
         # Precision on/off poll follow them live (S155, S160). Emitted on
         # the input thread: queued to this main-thread object.
@@ -276,6 +276,9 @@ class SensitivityWindowModel(QtCore.QObject):
         self._advanced: dict[str, Any] = {curve: None for curve in CURVES}
         self._editors: dict[str, Any] = {curve: None for curve in CURVES}
         self._seen: dict[str, bytes] = {}
+        # Each Advanced curve as it started (Basic -> Advanced or open()):
+        # Advanced -> Basic asks only when it differs (gripe 2).
+        self._started: dict[str, bytes] = {}
         # Press on, press off with Run off: the window's own on/off (S160),
         # never saved, never the input cache's.
         self._preview_switched = False
@@ -349,7 +352,6 @@ class SensitivityWindowModel(QtCore.QObject):
         self._reset_values()
         self._pane_held = []
         self._has = False
-        self._others = []
         self._left_out = []
         self._also = []
         self._dirty = False
@@ -375,11 +377,11 @@ class SensitivityWindowModel(QtCore.QObject):
                 self._read_curve("precision", precision)
                 self._button = _Button.from_input(found["condition_input"])
                 self._works = "switched" if found["test"] == "switched" else "held"
-        self._others = self._other_names(real, binding, found)
         self._left_out = self._left_out_names(real, binding, found)
         self._also = self._also_axes(found)
         self._connect_feed()
-        self._live = math.nan
+        self._live_pending = None
+        self._live = self._cached_live()
         self.refresh()
         self._emit_all()
 
@@ -398,13 +400,6 @@ class SensitivityWindowModel(QtCore.QObject):
             self._normal = values
         else:
             self._precision = values
-
-    def _other_names(self, real: Any, binding: Any, found: dict | None) -> list[str]:  # noqa: ANN401
-        return [
-            name
-            for name in map(_action_name, self._other_actions(real, binding, found))
-            if name
-        ]
 
     @staticmethod
     def _other_actions(real: Any, binding: Any, found: dict | None) -> list:  # noqa: ANN401
@@ -580,10 +575,6 @@ class SensitivityWindowModel(QtCore.QObject):
     def alsoAxes(self) -> list[dict]:  # noqa: N802
         return [dict(row) for row in self._also]
 
-    @QtCore.Property(list, notify=changed)
-    def otherActions(self) -> list[str]:  # noqa: N802
-        return list(self._others)
-
     @QtCore.Property(bool, notify=changed)
     def hasSensitivity(self) -> bool:  # noqa: N802
         return self._has
@@ -593,30 +584,13 @@ class SensitivityWindowModel(QtCore.QObject):
         return self._dirty
 
     @QtCore.Property(str, notify=changed)
-    def writesSentence(self) -> str:  # noqa: N802
-        """What Save writes on the axis, as one sentence (S155, S156)."""
-
-        def piece(curve: str, label: str) -> str:
-            kind = "Response Curve" if self._advanced[curve] else "Axis Sensitivity"
-            return f"{kind} ({label})"
-
-        if not self._precision_on:
-            text = f"Save writes: {piece('normal', NORMAL_LABEL)}"
-        else:
-            button = self.buttonText or "the precision button"
-            test = "switched on" if self._works == "switched" else "held"
-            if self._advanced["normal"] is None and self._advanced["precision"] is None:
-                pieces = f"Axis Sensitivity {PRECISION_LABEL} / {NORMAL_LABEL}"
-            else:
-                pieces = (
-                    f"{piece('precision', PRECISION_LABEL)} / "
-                    f"{piece('normal', NORMAL_LABEL)}"
-                )
-            text = f"Save writes: Condition ({button} {test}) → {pieces}"
-        if not self._others:
-            return text + "."
-        kept = "they are" if self._precision_on or len(self._others) > 1 else "it is"
-        return f"{text}, then your {', '.join(self._others)}, kept as {kept}."
+    def precisionTip(self) -> str:  # noqa: N802
+        """The Output now line's tooltip: the precision button and how it
+        works (gripe 10), "" without Precision mode or a button."""
+        if not self._precision_on or self._button is None:
+            return ""
+        how = "toggle" if self._works == "switched" else "hold"
+        return f"Precision button: {self.buttonText} ({how})"
 
     @QtCore.Property(list, notify=changed)
     def graphNormal(self) -> list[float]:  # noqa: N802
@@ -762,8 +736,48 @@ class SensitivityWindowModel(QtCore.QObject):
         editor = ResponseCurveModel.detached(data, self)
         self._editors[curve] = editor
         self._seen[curve] = self._fingerprint(data)
+        self._started[curve] = self._seen[curve]
         editor.edited.connect(lambda: self._on_curve_edited(curve))
         editor.deadzone  # noqa: B018 - made now, so its edits are heard
+        editor.setCurveColor(CURVE_COLORS[curve])
+        editor.setShowUnchanged(True)
+
+    @QtCore.Slot(str, result=bool)
+    def advancedEdited(self, curve: str) -> bool:  # noqa: N802
+        """True when the curve's private Response Curve differs from what
+        it started as; Advanced -> Basic asks only then (gripe 2)."""
+        data = self._advanced.get(curve) if curve in CURVES else None
+        if data is None:
+            return False
+        return self._fingerprint(data) != self._started.get(curve)
+
+    def _feed_editors(self) -> None:
+        """Each Advanced editor shows the other curve faint when Precision
+        mode is on, and the live dot (S155)."""
+        editors: dict[str, Any] = getattr(self, "_editors", None) or {}
+        last = GRAPH_SAMPLES - 1
+        for curve, editor in editors.items():
+            if editor is None:
+                continue
+            other = "normal" if curve == "precision" else "precision"
+            extra: list[dict] = []
+            if self._precision_on:
+                values = _samples(self._curve_value(other))
+                points = [[-1.0 + 2.0 * i / last, y] for i, y in enumerate(values)]
+                extra.append({"points": points, "color": CURVE_COLORS[other]})
+            editor.setExtraCurves(extra)
+        self._feed_live()
+
+    def _feed_live(self) -> None:
+        """The stick on each Advanced editor: a filled dot on the curve in
+        use, hollow on the other (S155, S160)."""
+        editors: dict[str, Any] = getattr(self, "_editors", None) or {}
+        in_use = "precision" if self._precision_live == "on" else "normal"
+        for curve, editor in editors.items():
+            if editor is None:
+                continue
+            editor.setLiveInUse(curve == in_use)
+            editor.setLive(self._live)
 
     def _drop_editor(self, curve: str) -> None:
         editors: dict[str, Any] = getattr(self, "_editors", None) or {}
@@ -924,6 +938,10 @@ class SensitivityWindowModel(QtCore.QObject):
         running = editing_locked()
         if running != self._running:
             self._running = running
+            if self._live_pending is None and self._item(self._key) is not None:
+                seeded = self._cached_live()
+                if not math.isnan(seeded):
+                    self._live = seeded
             self.runningChanged.emit()
             self.changed.emit()
             self.liveChanged.emit()
@@ -1142,6 +1160,31 @@ class SensitivityWindowModel(QtCore.QObject):
             self._feed_on = True
         except Exception:  # noqa: BLE001 - no input feed (tests)
             logging.getLogger("system").debug("Sensitivity: no live input feed")
+
+    def _cached_live(self) -> float:
+        """The axis's last known value from the input cache, so the bars,
+        dot and Output now show at once (gripe 1). NaN when the program
+        never had a value from it or its input module does not claim it."""
+        from gremlin import input_cache
+        from gremlin.modules import inputs
+
+        device = self._device_uuid
+        if device is None:
+            return math.nan
+        try:
+            from gremlin.modules.runtime import InputModuleRuntime
+
+            if not InputModuleRuntime().allows(
+                device, InputType.JoystickAxis, self._axis_id
+            ):
+                return math.nan
+            cached = input_cache.Joystick.devices.get(device)
+            if cached is None or not getattr(cached.axis(self._axis_id), "seen", False):
+                return math.nan
+            value = float(inputs.axis_value(device, self._axis_id))
+        except Exception:  # noqa: BLE001 - no cache entry: no value
+            return math.nan
+        return max(-1.0, min(1.0, value))
 
     @QtCore.Slot(object)
     def _on_event(self, event: Event) -> None:

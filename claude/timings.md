@@ -1657,3 +1657,24 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-06 | Quick tests `--changed` (only the 5 old rig-editor golden failures) | test | ~9 min | 9 min | 06:39-06:48 |
 | 2026-12-06 | Build (PyInstaller + installer), in parallel with quick tests, + silent install + start | build | ~3 min | 3 min build (06:39-06:41), install 06:46 | lead |
 | 2026-12-06 | CURVEFIX: Response Curve editor drawn offset in the Sensitivity window (real-editor test + Layout size fix) | agent fix | ~15 min (agent fix) | 5 min | 06:48-06:53 |
+| 2026-12-06 | Live dot in the Response Curve editor + Deadzone rows mock-ups on the user screenshot (PIL, user asked) | mock-up | not quoted | ~4 min | lead |
+| 2026-12-06 | One-chart layout mock-ups (Basic + Advanced) from the user screenshot (PIL, user asked) | mock-up | ~5 min (quoted, mock-up rows) | ~6 min | lead |
+| 2026-12-06 | No-tabs layout mock-up (Precision mode row + Edit choice) (PIL, user asked) | mock-up | ~5 min (quoted) | ~4 min | lead |
+| 2026-12-06 | Quick tests `--changed --parts 10` (trial vs 6 parts): 11 failed = 5 old rig-editor golden + 5 search-window load flakes (pass alone) + 1 real (test_leaks counts the new live-feed QTimer) | test | ~9 min | 9:12 (552 s, 6 parts was ~9 min: no gain; parts 5:17-7:38) | 07:27-07:36 |
+| 2026-12-06 | Toggle on/off mock-ups (window, Condition menu, binding row) (PIL, user asked) | mock-up | not quoted | ~4 min | lead |
+| 2026-12-06 | Hold/Toggle + notes-as-tooltips mock-up (PIL, user asked) | mock-up | not quoted | ~4 min | lead |
+| 2026-12-06 | Apply-row + Save tooltip mock-up (PIL, user asked) | mock-up | not quoted | ~3 min | lead |
+| 2026-12-06 | Aligned choice columns mock-up (PIL, user asked) | mock-up | not quoted | ~3 min | lead |
+| 2026-12-06 | Control style + unlabelled Normal/Precision row mock-up (PIL, user asked) | mock-up | not quoted | ~2 min | lead |
+| 2026-12-06 | Normal/Precision label mock-up (PIL, user asked) | mock-up | not quoted | ~2 min | lead |
+| 2026-12-06 | Curvature range diagrams (mirrored -100..+100 vs today) (PIL, user asked) | mock-up | not quoted | ~4 min | lead |
+| 2026-12-06 | Final combined mock-ups, Basic + Advanced (PIL, user asked) | mock-up | not quoted | ~4 min | lead |
+| 2026-12-06 | Output-now tooltip mock-up (PIL, user asked) | mock-up | not quoted | ~2 min | lead |
+| 2026-12-06 | Key-below-table + fitted window mock-up (PIL, user asked) | mock-up | not quoted | ~3 min | lead |
+| 2026-12-06 | Output now heading styles mock-up (PIL) | mock-up | not quoted | ~2 min | lead |
+| 2026-12-06 | Final window (all 14 items) + Delete question mock-ups (PIL, user asked) | mock-up | not quoted | ~3 min | lead |
+| 2026-12-06 | Remove wording mock-ups (question + final window) (PIL, user asked) | mock-up | not quoted | ~3 min | lead |
+| 2026-12-06 | Round 4 gripe list (14 items): 6 agents (MATH/MODEL/WINQML Opus, WORDS/E2E/DOCS Sonnet) + DOCS tag follow-up | feature | 20-25 min (rough guess) | 13 min (08:24-08:37) | WORDS <1, MATH 2, MODEL 3, E2E 2, DOCS 6+1, WINQML 10 |
+| 2026-12-06 | Build + installer + silent install + start (before quick tests, user asked) | build | ~3 min | 2 min | 08:36-08:38 |
+| 2026-12-06 | Right-click menu + Undo/Redo mock-ups (PIL, user asked) | mock-up | not quoted | ~5 min | lead |
+| 2026-12-06 | Quick tests `--changed` round 4 (3,658 tests; only the 5 old rig-editor golden failures) | test | ~9 min | ~7 min (parts 4:02-6:49) | 08:38-08:45 |

@@ -229,3 +229,153 @@ Curve's deadzone; Basic still has none), Output now names Map to Logical Device 
 too, decisions D-05-SENSITIVITY-PREVIEW and D-05-SENSITIVITY-ADVANCED with the user's words,
 glossary (Basic, Advanced (Response Curve)), Help. Map sections for every file the other agents
 touch (ask them / read their reports via the lead).
+
+---
+
+# Round 3: one chart area — user 2026-12-06 "approved, and build it."
+
+Answers (all a): 1 one chart area as mock-ups `redesign/A7-one-chart-basic.png` and
+`A8-one-chart-advanced.png`; 2 the curve not being edited shown faint; 3 a dot on a curve not in
+use is hollow grey; 4 the Response Curve action on Device Bindings gets the same live dot;
+5 Deadzone on two rows (Lower half / Upper half) in the editor everywhere; 6 the editor draws its
+curve in the colour the window gives (Normal blue / Precision orange), grey stays in the action
+editor; 7 row summary "Sensitivity (Advanced) · Precision: Button 5 (held)" approved (drop
+"pending"). Mock-ups A5/A6 show the editor dot and Deadzone rows. Rounds 1-2 are committed
+(`bee54a5e`).
+
+## J. RCPY — `action_plugins/response_curve/__init__.py`, `test/unit/test_response_curve_value.py`
+(+ a new `test/unit/test_response_curve_live.py`)
+`ResponseCurveModel` gains (notify signals as you see fit):
+- `liveValue: float` (stick −1..1, NaN = none) and `liveOutput: float` (= `response_value(data, liveValue)`, NaN when none).
+  Attached (action editor): follows its binding's own axis from the claimed feed
+  (`InputModuleRuntime().event`, the same source as the binding row's live bar / the window's
+  `_on_event`), only while the editor exists; throttle like the window (~30/s). Detached: set by
+  the owner (`setLive(value: float)`), no feed of its own.
+- `liveInUse: bool` (default True; owner sets False for the hollow dot).
+- `curveColor: str` ("" = the editor's own grey), `extraCurves: list` of
+  `{"points": [[x, y], ...], "color": str}` (drawn faint, not editable), `showUnchanged: bool` (default False).
+  Setters as slots for the owner.
+- No change to saved data, the functor, or editing behaviour. Tests first.
+
+## K. RCQML — `action_plugins/response_curve/ResponseCurveAction.qml` (+ its UI test file; find or create
+`test/unit/test_response_curve_editor_ui.py`)
+- `property int fixedSize: 0` — when > 0 the grid square uses it instead of its width-based size.
+- Draw on the grid, below the points: `extraCurves` (2 px, the given colour at ~50 % opacity),
+  the dashed Unchanged line when `showUnchanged`; the curve line in `curveColor` when set.
+- Live dot: when `liveValue` is a number, a dot at (liveValue, liveOutput) in `Style.live` with a
+  white border; hollow grey ring when `liveInUse` is false. objectName `responseCurveLiveDot`.
+- Deadzone: two rows, "Lower half" and "Upper half", each [box] slider [box]; drop the two
+  "outer end · center" hint labels. Keep objectNames used by tests (grep) and the deadzone behaviour.
+- In the action editor it must look as before apart from the live dot and the Deadzone rows.
+
+## L. WINMODEL — `gremlin/ui/sensitivity_window.py`, `test/unit/test_sensitivity_window_model.py`
+- Feed each Advanced editor (`normalCurveEditor` / `precisionCurveEditor`): `setLive(liveValue)` on every
+  live flush; `liveInUse` = this curve is the one in use (Precision when `precisionLive == "on"`);
+  `curveColor` = Normal / Precision colour (pass Style names "normal"/"precision" or hex — agree with
+  RCQML: use hex strings `#3e65ff` (Normal, Style.accent) and the Precision `Style.series[3]` value — read it
+  from `theme/` or Style and use the same); `extraCurves` = the other curve's 101 graph values as points when it is shown
+  (Precision on), `showUnchanged = True`.
+- New `otherCurveValues` not needed if QML draws the Basic chart from `graphNormal`/`graphPrecision`.
+
+## M. WINQML — `qml/SensitivityWindow.qml`, `qml/SensitivityWindowGraph.qml`, `test/unit/test_sensitivity_window_ui.py`,
+`test/unit/sensitivity_window_smoke.py`
+Layout per A7/A8: no left graph. Under the tabs and Curve row, one chart area of a fixed size
+(the window sets `fixedSize` on the editor; Basic uses SensitivityWindowGraph at the same size and
+position). Row above the chart: Basic = Start from; Advanced = the editor's own type/Invert/Symmetric
+row (it is inside the editor — line the Basic Start from row up to the same height so the chart does
+not move). Left of the chart: Stick and Output bars (both modes). Right of the chart: Advanced = the
+editor's X/Y (inside the editor); then key (Normal, Precision, Unchanged), Output now, Preview only,
+"Filled dot: the curve in use. Hollow: the other curve.", Stick at table — same position in both modes
+(place them in the window, to the right of the editor's X/Y column width, so they do not move).
+Below the chart: Basic = Fine-tune; Advanced = the editor's Deadzone rows. Basic chart: the edited curve
+bold, the other faint, dashed Unchanged, filled dot on the curve in use, hollow on the other. Test that
+the chart's position and size are the same in Basic and Advanced, and both tabs.
+
+## N. E2E — `test/unit/test_sensitivity_window_e2e.py` (+ action editor live dot e2e, new file
+`test/unit/test_response_curve_live_e2e.py`)
+- Window Advanced: the editor's live value / output follow the stick and the curve in use (filled vs
+  hollow) with Run off and on.
+- Device Bindings action editor: a Response Curve on a claimed axis shows the live value from the
+  claimed feed; an unclaimed axis shows none; Run off and on.
+
+## O. DOCS — spec 05 (S155 layout, Response Curve statements: live dot, Deadzone rows, colour/extra curves
+options), S160 summary wording approved (remove "pending", close gap SENSITIVITY-ADVANCED-SUMMARY),
+decision D-05-SENSITIVITY-ONE-CHART with the user's words, glossary (Lower half, Upper half, Filled /
+Hollow dot), Help (window topic, Response Curve topic: live dot, Deadzone rows), map sections for all files above.
+
+---
+
+# Round 4: gripe list — user 2026-12-06 "approved. build it"
+
+All decisions and mock-ups: `axis-sensitivity-window-redesign.md` ("Gripe list" items 1-14) and
+`axis-sensitivity-mockups/redesign/A19`-`A28` (final: `A28-final-remove.png`, `A27-remove-question.png`,
+`A20-final-advanced.png` for Advanced). Rounds 1-3 are in the tree (round 3 uncommitted, quick tests passed
+apart from known flakes). Internal names stay ("held"/"switched" test values, saved XML); only on-screen words change.
+Agent models by complexity (memory rule 2026-12-06).
+
+## P. MATH — `gremlin/axis_shaping.py`, `action_plugins/axis_sensitivity/` (plugin + editor QML), `test/unit/test_axis_sensitivity.py`
+- Curvature −100..+100 (`CURVATURE_MIN/MAX`). 0..+100: today's f(t) = (1−k)t + kt³ unchanged.
+  −1..−100: the inverse of the matching positive curve (mirror across the diagonal), solved
+  numerically or in closed form (Cardano), accurate to 1e-9, odd-symmetric for Center, same
+  t-mapping for One end. Always rising; f(±1) = ±s. `basic_to_points` follows.
+- The Axis Sensitivity editor's slider/box run −100..+100; its help text becomes a tooltip
+  ("0 is unchanged. Above 0: gentler near the center (or the gentle end); below 0: quicker. ±100 is the strongest.").
+- Tests: continuity at 0, mirror identity f_{−c}(f_c(x)) = x, monotonic for every integer c, ends.
+
+## Q. MODEL — `gremlin/ui/sensitivity_window.py`, `test/unit/test_sensitivity_window_model.py`
+1. Live value seeded at `open()` (and on Run state change) from the axis's last known value in the input
+   cache (`inputs.axis_value`, claim gate applies; only if the axis was ever seen, `Axis.seen`), so bars,
+   dot and Output now show at once. Never seen: NaN as today.
+2. `advancedEdited(curve: str) -> bool` slot: True only when that curve's private Response Curve differs
+   from what it started as (after Basic→Advanced or `open()`). QML asks before Advanced→Basic only when True.
+3. Remove `writesSentence` (and anything only it used); "Also on this axis" is gone from the window
+   (keep `otherActions` only if still used for `leftOut`, else remove).
+4. `precisionTip: str` = "Precision button: <device short name> · <button> (hold)" / "(toggle)", "" when none.
+5. Remove's Undo/History text: "Remove sensitivity of <axis>" (was "Remove sensitivity of" already? check; the
+   button is now "Remove").
+6. Curvature clamps follow MATH's constants (no own limits).
+
+## R. WINQML — `qml/SensitivityWindow.qml`, `qml/SensitivityWindowGraph.qml`, `test/unit/test_sensitivity_window_ui.py`, `test/unit/sensitivity_window_smoke.py`
+Per A28/A20/A27:
+- No tabs. Rows (one grid, label column then two tight choice columns, second column just past the widest
+  first choice): **Control style** ● Center (sticks) ○ One end (throttles) (+ Gentle at for One end);
+  then the Precision mode row: switch **Precision mode**, **Precision button** [box] [Press…], ○ Hold ○ Toggle
+  (no label; tooltip "Hold: precision while the button is down. Toggle: one press on, the next press off.");
+  rule; **Normal/Precision** ● Normal ○ Precision (coloured; shown when Precision mode is on; tooltip
+  "Which curve the settings below change. Or click a curve on the chart."); **Curve** ● Basic ○ Advanced (Response Curve).
+- Clicking the faint curve on the Basic chart selects it (Normal/Precision).
+- Chart area as round 3; bars always show their frames, filled from the seeded live value.
+- Readouts: "Output now" (grey) **31 %** (bold) "Precision" (grey) **off**/**on** (bold; "on" in the Precision
+  colour), no colons/dot; tooltip on that line = `precisionTip`. Then the Stick at table, then the colour key
+  (Normal, Precision, Unchanged) BELOW the table.
+- Every grey explanatory note becomes a tooltip on its control (program's tooltip delay, S136): Precision mode
+  switch ("Optional. A second curve, used while the precision button is on."), Normal/Precision, Basic/Advanced
+  (their two help lines), Curvature (tooltip incl. ±100 note), Output range ("Full stick gives this much
+  output." / "Full throttle…"), the dots/key ("Filled dot: the curve in use. Hollow: the other curve."),
+  Output now and bars ("Preview only: nothing is sent to vJoy until Run.").
+- No "Save writes", no "Also on this axis" anywhere.
+- Bottom: **Apply to other axes on this device** ☐ … ; buttons: red **Remove** (DangerButton, only when the axis
+  has sensitivity), **Cancel**, **Save**. Remove asks: title "Remove sensitivity settings from the <axis>?",
+  no body text, buttons [Remove] (danger) [Cancel].
+- Advanced→Basic asks only when `advancedEdited(curve)`.
+- Default window size = its content's implicit size for the Precision-on layout (no empty space right or below;
+  can still be enlarged; chart grows as round 3).
+- Curvature slider/box −100..+100.
+
+## S. WORDS — `action_plugins/condition/Comparator.qml` (+ condition plugin files only for on-screen text),
+## `gremlin/sensitivity_shape.py` (summary), `test/unit/test_sensitivity_shape.py`, condition tests
+- Condition's third test reads **Toggled on** (was Switched on); saved value stays "switched".
+- Row summary "(hold)" / "(toggle)" (was "(held)" / "(switched)"); trace lines unchanged unless they show
+  "switched" on screen (report).
+
+## T. E2E — `test/unit/test_sensitivity_window_e2e.py`, `test/unit/test_leaks.py` (only
+## `test_reading_control_points_does_not_make_new_objects`: allow the one live-feed QTimer)
+- Seeded live value at open (claimed axis seen before; unclaimed: none); Advanced→Basic no question when
+  unedited; Remove takes the pieces off, keeps the rest, one Undo step; Curvature −80 saved and run gives the
+  mirror of +80 at vJoy.
+
+## U. DOCS — spec 05 (S151-S165 as touched; D2 curvature range changed; S155 layout; S159 Remove; S160 row words;
+## S161 Condition "Toggled on"), glossary (Control style, Normal/Precision, Hold/Toggle, Toggled on, (hold)/(toggle),
+## Apply to other axes on this device, Remove + its question, Output now style, tooltips; old words to "Instead of"),
+## Help (window topic, Condition topic incl. "not the Smart Toggle action", Axis Sensitivity topic range), map.
+Decision D-05-SENSITIVITY-GRIPES with the user's words ("approved. build it" and the item answers in the notes file).

@@ -15,7 +15,7 @@ import Gremlin.Util
 
 Item {
     property var comparator : null
-    // Stick-button and key tests also offer Switched on (05 S161).
+    // Stick-button and key tests also offer Toggled on (05 S161).
     property bool canSwitch : false
 
     implicitWidth: _content.implicitWidth
@@ -43,7 +43,7 @@ Item {
                 Compact.ComboBox {
                     objectName: "comparatorTestSelector"
                     visible: canSwitch
-                    model: ["Press", "Release", "Switched on"]
+                    model: ["Press", "Release", "Toggled on"]
                     currentIndex: comparator.test === "switched"
                         ? 2 : (comparator.isPressed ? 0 : 1)
                     onActivated: (index) => {

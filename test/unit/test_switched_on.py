@@ -521,7 +521,7 @@ def test_s161_editor_offers_switched_on_for_buttons_and_keys(
     shown = editor["button"]
     assert len(shown) == 1, shown
     assert shown[0]["name"] == "comparatorTestSelector"
-    assert shown[0]["items"] == ["Press", "Release", "Switched on"]
+    assert shown[0]["items"] == ["Press", "Release", "Toggled on"]
     assert shown[0]["index"] == 0
     assert editor["button-after"] == 2
     assert editor["switched"][0]["index"] == 2

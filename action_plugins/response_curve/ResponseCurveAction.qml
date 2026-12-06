@@ -28,6 +28,35 @@ Item {
     property Deadzone deadzone: action.deadzone
     property alias widgetSize : _vis.size
     readonly property int handleOffset: Style.dp(5)
+    // When > 0 the grid square is this size, whatever the editor's width
+    // (the Sensitivity window keeps its chart the same size in every mode).
+    property int fixedSize: 0
+
+    // Options the owner may set on the model (read defensively: an older
+    // model without them draws the editor as before).
+    readonly property real _liveValue: _num(action ? action.liveValue : undefined)
+    readonly property real _liveOutput: _num(action ? action.liveOutput : undefined)
+    readonly property bool _liveInUse: action && action.liveInUse !== undefined
+        ? action.liveInUse : true
+    readonly property string _curveColor: action && action.curveColor
+        ? action.curveColor : ""
+    readonly property var _extraCurves: action && action.extraCurves
+        ? action.extraCurves : []
+    readonly property bool _showUnchanged: action && action.showUnchanged === true
+
+    function _num(v) {
+        return (typeof v === "number") ? v : NaN
+    }
+
+    // [-1, 1] curve points to the grid's pixels.
+    function _gridPoints(points, size) {
+        let out = []
+        for (let i = 0; i < (points ? points.length : 0); i++) {
+            const p = points[i]
+            out.push(Qt.point((p[0] + 1) / 2 * size, (1 - p[1]) / 2 * size))
+        }
+        return out
+    }
 
     implicitHeight: _content.height
 
@@ -159,9 +188,10 @@ Item {
 
                 // Full size when there is room; smaller in a narrow pane
                 // (large UI scales), never below a usable size.
-                property int size: Math.max(Style.dp(200), Math.min(
-                    Style.dp(450),
-                    (_root.width > 0 ? _root.width : Style.dp(475)) - Style.dp(25)))
+                property int size: _root.fixedSize > 0 ? _root.fixedSize
+                    : Math.max(Style.dp(200), Math.min(
+                        Style.dp(450),
+                        (_root.width > 0 ? _root.width : Style.dp(475)) - Style.dp(25)))
                 property int border: Style.dp(2)
 
                 Component.onCompleted: () => { action.setWidgetSize(size) }
@@ -193,6 +223,51 @@ Item {
                     }
                 }
 
+                // The dashed Unchanged line (output = stick), when asked for.
+                Shape {
+                    objectName: "responseCurveUnchanged"
+                    visible: _root._showUnchanged
+                    width: _vis.size
+                    height: _vis.size
+                    anchors.centerIn: parent
+                    preferredRendererType: Shape.CurveRenderer
+
+                    ShapePath {
+                        strokeColor: Style.fgMuted
+                        strokeWidth: Style.dp(1)
+                        strokeStyle: ShapePath.DashLine
+                        dashPattern: [4, 4]
+                        fillColor: "transparent"
+                        startX: 0
+                        startY: _vis.size
+                        PathLine { x: _vis.size; y: 0 }
+                    }
+                }
+
+                // Other curves the owner shows for comparison: faint, not
+                // editable.
+                Repeater {
+                    model: _root._extraCurves
+
+                    delegate: Shape {
+                        objectName: "responseCurveExtraCurve"
+                        width: _vis.size
+                        height: _vis.size
+                        anchors.centerIn: parent
+                        opacity: 0.5
+                        preferredRendererType: Shape.CurveRenderer
+
+                        ShapePath {
+                            strokeColor: modelData.color || Style.fgDisabled
+                            strokeWidth: Style.dp(2)
+                            fillColor: "transparent"
+                            PathPolyline {
+                                path: _root._gridPoints(modelData.points, _vis.size)
+                            }
+                        }
+                    }
+                }
+
                 // Render the response curve itself without interactive elements.
                 Shape {
                     id: _curve
@@ -206,7 +281,8 @@ Item {
                     preferredRendererType: Shape.CurveRenderer
 
                     ShapePath {
-                        strokeColor: Style.fgDisabled
+                        strokeColor: _root._curveColor !== ""
+                            ? _root._curveColor : Style.fgDisabled
 
                         strokeWidth: Style.dp(2)
                         fillColor: "transparent"
@@ -226,6 +302,24 @@ Item {
                             )
                         }
                     }
+                }
+
+                // Where the stick is now on this curve: filled when the curve
+                // is in use, a hollow grey ring when it is not.
+                Rectangle {
+                    objectName: "responseCurveLiveDot"
+                    visible: !isNaN(_root._liveValue) && !isNaN(_root._liveOutput)
+                    z: 1
+                    width: Style.dp(14)
+                    height: width
+                    radius: width / 2
+                    color: _root._liveInUse ? Style.live : "transparent"
+                    border.color: _root._liveInUse ? Style.onColor : Style.fgMuted
+                    border.width: Style.dp(2)
+                    x: _curve.x + (RH.clamp(isNaN(_root._liveValue) ? 0 : _root._liveValue,
+                        -1, 1) + 1) / 2 * _vis.size - width / 2
+                    y: _curve.y + (1 - RH.clamp(isNaN(_root._liveOutput) ? 0
+                        : _root._liveOutput, -1, 1)) / 2 * _vis.size - height / 2
                 }
 
                 // Render the individual control elements.
@@ -307,11 +401,19 @@ Item {
             text: "Deadzone"
         }
 
-        RowLayout {
-            // Lower half axis.
-            ColumnLayout {
+        // One row per half: [box] slider [box].
+        GridLayout {
+            columns: 2
+            columnSpacing: Style.dp(10)
+
+            Label {
+                objectName: "responseCurveLowerHalfLabel"
+                text: "Lower half"
+                color: Style.fgMuted
+            }
             NumericalRangeSlider {
                 id: _lowerDeadzone
+                valueBoxWidth: Style.dp(70)
 
                 from: -1.0
                 to: 0.0
@@ -323,16 +425,15 @@ Item {
                 onFirstEdited: (value) => { deadzone.low = value }
                 onSecondEdited: (value) => { deadzone.centerLow = value }
             }
+
             Label {
-                text: "Lower half: outer end · center"
+                objectName: "responseCurveUpperHalfLabel"
+                text: "Upper half"
                 color: Style.fgMuted
             }
-            }
-
-            // Upper half axis.
-            ColumnLayout {
             NumericalRangeSlider {
                 id: _upperDeadzone
+                valueBoxWidth: Style.dp(70)
 
                 from: 0.0
                 to: 1.0
@@ -343,11 +444,6 @@ Item {
 
                 onFirstEdited: (value) => { deadzone.centerHigh = value }
                 onSecondEdited: (value) => { deadzone.high = value }
-            }
-            Label {
-                text: "Upper half: center · outer end"
-                color: Style.fgMuted
-            }
             }
         }
     }

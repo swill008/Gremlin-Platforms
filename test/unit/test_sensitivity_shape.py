@@ -112,7 +112,7 @@ def test_held_precision_on_a_stick_button() -> None:
     assert found["others"] == [out]
     assert (
         sensitivity_shape.summary(_root(cond, out))
-        == "Sensitivity · Precision: Button 5 (held)"
+        == "Sensitivity · Precision: Button 5 (hold)"
     )
 
 
@@ -126,13 +126,13 @@ def test_switched_precision_on_a_key() -> None:
     assert name
     assert (
         sensitivity_shape.summary(_root(cond))
-        == f"Sensitivity · Precision: {name} (switched)"
+        == f"Sensitivity · Precision: {name} (toggle)"
     )
 
 
 def test_explicit_pressed_test_reads_held() -> None:
     cond = _precision(_button_check(3, test="pressed"))
-    assert sensitivity_shape.summary(_root(cond)).endswith("Button 3 (held)")
+    assert sensitivity_shape.summary(_root(cond)).endswith("Button 3 (hold)")
 
 
 def test_other_shapes_are_not_the_windows() -> None:
@@ -178,7 +178,7 @@ def test_binding_row_shows_the_summary_and_the_outputs() -> None:
     assert rows[2] == (
         2,
         "3 actions",
-        f"Sensitivity · Precision: Button 5 (held) · {out}",
+        f"Sensitivity · Precision: Button 5 (hold) · {out}",
     )
     assert rows[3] == (3, "Axis Sensitivity", "Sensitivity")
 
@@ -221,7 +221,7 @@ def test_response_curve_in_either_branch() -> None:
     assert (found["normal_kind"], found["precision_kind"]) == ("advanced", "basic")
     assert (
         sensitivity_shape.summary(_root(adv_false))
-        == "Sensitivity (Advanced) · Precision: Button 5 (held)"
+        == "Sensitivity (Advanced) · Precision: Button 5 (hold)"
     )
 
     adv_true = _precision(_key_check("switched"), true=[_curve()])
@@ -232,7 +232,7 @@ def test_response_curve_in_either_branch() -> None:
     name = found["condition_input"]["name"]
     assert (
         sensitivity_shape.summary(_root(adv_true))
-        == f"Sensitivity · Precision (Advanced): {name} (switched)"
+        == f"Sensitivity · Precision (Advanced): {name} (toggle)"
     )
 
     both = _precision(_button_check(2), true=[_curve()], false=[_curve()])
@@ -241,7 +241,7 @@ def test_response_curve_in_either_branch() -> None:
     assert (found["normal_kind"], found["precision_kind"]) == ("advanced", "advanced")
     assert (
         sensitivity_shape.summary(_root(both))
-        == "Sensitivity (Advanced) · Precision (Advanced): Button 2 (held)"
+        == "Sensitivity (Advanced) · Precision (Advanced): Button 2 (hold)"
     )
 
 

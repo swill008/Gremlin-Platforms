@@ -118,6 +118,68 @@ def test_rising_for_every_allowed_value() -> None:
                 assert all(b > a for a, b in zip(ys, ys[1:])), (shape, gentle, k, s)
 
 
+def test_curvature_range() -> None:
+    assert (CURVATURE_MIN, CURVATURE_MAX) == (-100, 100)
+    assert axis_shaping.clamp_curvature(-100) == -100
+    assert axis_shaping.clamp_curvature(100) == 100
+
+
+_XS = [-1 + 2 * i / 200 for i in range(201)]
+
+
+@pytest.mark.parametrize("mode", _MODES)
+def test_negative_is_the_mirror_of_positive(mode: tuple[str, str]) -> None:
+    # f_{-c}(f_c(x)) = x and f_c(f_{-c}(x)) = x (mirror across the diagonal).
+    shape, gentle = mode
+    for c in range(1, CURVATURE_MAX + 1):
+        kw = dict(output_range=100, shape=shape, gentle_end=gentle)
+        for x in _XS:
+            y = sensitivity(x, curvature=c, **kw)
+            assert abs(sensitivity(y, curvature=-c, **kw) - x) < 1e-9, (c, x)
+            y = sensitivity(x, curvature=-c, **kw)
+            assert abs(sensitivity(y, curvature=c, **kw) - x) < 1e-9, (c, x)
+
+
+def test_negative_closed_form_values() -> None:
+    # -100 is the inverse of t^3: the cube root.
+    for x in (-1, -0.5, -0.008, 0, 0.001, 0.125, 0.9, 1):
+        want = math.copysign(abs(x) ** (1 / 3), x)
+        assert sensitivity(x, curvature=-100, output_range=100) == pytest.approx(
+            want, abs=1e-12
+        )
+    # -50 at y = 0.3125 is 0.5 (f_50(0.5) = 0.3125), scaled by the range.
+    assert sensitivity(0.3125, curvature=-50, output_range=100) == pytest.approx(
+        0.5, abs=1e-12
+    )
+    # Negative curvature is quicker near the centre.
+    assert sensitivity(0.1, curvature=-40, output_range=100) > 0.1
+
+
+def test_negative_center_is_odd_and_ends_hold() -> None:
+    for c in range(CURVATURE_MIN, 0):
+        for s in (OUTPUT_MIN, 55, OUTPUT_MAX):
+            kw = dict(curvature=c, output_range=s)
+            assert sensitivity(0.0, **kw) == 0.0
+            assert sensitivity(1.0, **kw) == pytest.approx(s / 100, abs=1e-12)
+            assert sensitivity(-1.0, **kw) == pytest.approx(-s / 100, abs=1e-12)
+            for x in (0.03, 0.4, 0.77):
+                assert sensitivity(-x, **kw) == -sensitivity(x, **kw)
+            st = dict(kw, shape="one-end")
+            assert sensitivity(-1.0, **st) == pytest.approx(-1.0, abs=1e-12)
+            assert sensitivity(1.0, **st) == pytest.approx(-1 + 2 * s / 100, abs=1e-12)
+
+
+def test_continuous_through_zero() -> None:
+    # +1 and -1 sit either side of the unchanged line, about equally far.
+    for shape, gentle in _MODES:
+        kw = dict(output_range=100, shape=shape, gentle_end=gentle)
+        for x in _XS:
+            up = sensitivity(x, curvature=1, **kw) - x
+            down = sensitivity(x, curvature=-1, **kw) - x
+            assert abs(up) < 0.01 and abs(down) < 0.01
+            assert up + down == pytest.approx(0.0, abs=1e-3)
+
+
 def test_settings_clamped() -> None:
     assert sensitivity(0.5, curvature=500, output_range=100) == sensitivity(
         0.5, curvature=CURVATURE_MAX, output_range=100
@@ -204,7 +266,7 @@ def test_xml_bad_values_clamped() -> None:
     assert loaded.shape == "center"
     assert loaded.gentle_end == "start"
 
-    _set_property(node, "curvature", "-99")
+    _set_property(node, "curvature", "-250")
     _set_property(node, "output-range", "1000")
     loaded.from_xml(node, Library())
     assert loaded.curvature == CURVATURE_MIN
@@ -299,7 +361,7 @@ def test_editor_qml_names_and_words() -> None:
     folder = _ROOT / "action_plugins" / "axis_sensitivity"
     text = (folder / "AxisSensitivityAction.qml").read_text(encoding="utf-8")
     for word in (
-        '"Shape around"',
+        '"Control style"',
         '"Center"',
         '"One end"',
         '"Gentle at"',
@@ -308,18 +370,25 @@ def test_editor_qml_names_and_words() -> None:
         '"Curvature"',
         '"Output range"',
         "0 is unchanged. Above 0: gentler near the center (or the gentle end);"
-        " below 0: quicker.",
+        " below 0: quicker. ±100 is the strongest.",
         '"Full deflection gives this much output."',
     ):
         assert word in text, word
     assert (folder / "SensitivityGraph.qml").exists()
+    # Curvature runs over the whole range, the help line is a tooltip (P).
+    assert text.count("from: -100") == 2 and text.count("to: 100") == 4
+    assert "from: -50" not in text and "to: 90" not in text
+    assert "ToolTip.text:" in text
 
 
 # --- Basic curve as points, for Advanced (05 S155) ------------------------
 
 
 @pytest.mark.parametrize("mode", _MODES)
-@pytest.mark.parametrize("k,s", [(0, 100), (40, 70), (90, 100), (-50, 10)])
+@pytest.mark.parametrize(
+    "k,s",
+    [(0, 100), (40, 70), (90, 100), (-50, 10), (-80, 60), (100, 100), (-100, 100)],
+)
 def test_basic_to_points_lie_on_the_basic_curve(
     mode: tuple[str, str], k: int, s: int
 ) -> None:

@@ -18,6 +18,8 @@ Item {
 
     implicitHeight: _content.height
 
+    readonly property string curvatureTip: "0 is unchanged. Above 0: gentler near the center (or the gentle end); below 0: quicker. ±100 is the strongest."
+
     // Whole numbers of any size are accepted while typing; the box and the
     // model set them to the nearest end of the range (S151).
     component RangeBox: JGSpinBox {
@@ -36,8 +38,8 @@ Item {
             columns: 3
             columnSpacing: Style.dp(8)
 
-            // Shape around
-            Label { text: "Shape around" }
+            // Control style
+            Label { text: "Control style" }
             RowLayout {
                 Layout.columnSpan: 2
                 RadioButton {
@@ -86,25 +88,22 @@ Item {
                 Layout.fillWidth: true
                 Layout.minimumWidth: Style.dp(60)
                 Layout.preferredWidth: Style.dp(60)
-                from: -50
-                to: 90
+                from: -100
+                to: 100
                 stepSize: 1
                 snapMode: Slider.SnapAlways
                 value: _root.action.curvature
                 onMoved: _root.action.curvature = Math.round(value)
+                ToolTip.visible: hovered
+                ToolTip.text: _root.curvatureTip
             }
             RangeBox {
-                from: -50
-                to: 90
+                from: -100
+                to: 100
                 value: _root.action.curvature
                 onValueModified: _root.action.curvature = value
-            }
-            Label {
-                Layout.columnSpan: 3
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                color: Style.fgMuted
-                text: "0 is unchanged. Above 0: gentler near the center (or the gentle end); below 0: quicker."
+                ToolTip.visible: hovered
+                ToolTip.text: _root.curvatureTip
             }
 
             // Output range

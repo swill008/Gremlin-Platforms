@@ -205,7 +205,7 @@ def test_editors_say_their_units_and_count_from_one() -> None:
     assert "Invert activation" in _qml("map_to_xbox/MapToXboxAction.qml")
     assert '"Speed"' in _qml("map_to_vjoy/MapToVjoyAction.qml")
     assert "Reversed: full at the lower end" in _qml("split_axis/SplitAxisAction.qml")
-    assert "Lower half: outer end" in _qml("response_curve/ResponseCurveAction.qml")
+    assert '"Lower half"' in _qml("response_curve/ResponseCurveAction.qml")
 
 
 # GL-108 (06 Q15): Condition on an empty Logical Device ----------------------

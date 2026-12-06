@@ -179,7 +179,10 @@ def test_reading_control_points_does_not_make_new_objects() -> None:
         _ = model.deadzone
     children = model.findChildren(QtCore.QObject)
     assert len([c for c in children if isinstance(c, ControlPoint)]) == len(points)
-    assert len(children) <= len(points) + 1  # the points and one Deadzone
+    # the points, one Deadzone and the model's one live-feed QTimer
+    timers = [c for c in children if isinstance(c, QtCore.QTimer)]
+    assert len(timers) <= 1
+    assert len(children) <= len(points) + 2
 
 
 def test_control_points_follow_the_curve() -> None:

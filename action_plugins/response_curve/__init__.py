@@ -6,12 +6,15 @@ from __future__ import annotations
 
 import copy
 import enum
+import logging
+import math
 from collections.abc import Iterable
 from typing import (
     TYPE_CHECKING,
     Any,
     List,
     Optional,
+    cast,
     override,
 )
 from xml.etree import ElementTree
@@ -22,6 +25,7 @@ from PySide6 import (
 )
 
 from gremlin import (
+    input_thread,
     references,
     spline,
     util,
@@ -260,6 +264,12 @@ _PointValues = tuple[
 ]
 
 
+def _same_device(a: object, b: object) -> bool:
+    if a == b:
+        return True
+    return str(a).strip("{}").lower() == str(b).strip("{}").lower()
+
+
 class _DetachedBinding(QtCore.QObject):
     """Stands in for the binding of a Response Curve that is in no profile
     (the Sensitivity window's private copy, 05 S155)."""
@@ -276,6 +286,21 @@ class ResponseCurveModel(ActionModel):
     selectedPointChanged = QtCore.Signal()
     # A detached editor's data changed (or may have): its owner reads it.
     edited = QtCore.Signal()
+    # Live dot and drawing options (05 S155): shown only, never an edit.
+    liveChanged = QtCore.Signal()
+    liveInUseChanged = QtCore.Signal()
+    curveColorChanged = QtCore.Signal()
+    extraCurvesChanged = QtCore.Signal()
+    showUnchangedChanged = QtCore.Signal()
+    display_only_signals = frozenset(
+        {
+            "liveChanged",
+            "liveInUseChanged",
+            "curveColorChanged",
+            "extraCurvesChanged",
+            "showUnchangedChanged",
+        }
+    )
 
     @classmethod
     def detached(
@@ -310,6 +335,21 @@ class ResponseCurveModel(ActionModel):
         # values. Between signals (a drag) reads return the same points.
         self.controlPointChanged.connect(self._mark_points_stale)
         self._detached = isinstance(binding_model, _DetachedBinding)
+        self._live = math.nan
+        self._live_pending: float | None = None
+        self._live_in_use = True
+        self._curve_color = ""
+        self._extra_curves: list = []
+        self._show_unchanged = False
+        self._feed: Any = None
+        # Live dot: at most one repaint per 33 ms (as the row's green bar).
+        self._live_timer = QtCore.QTimer(self)
+        self._live_timer.setInterval(33)
+        self._live_timer.setSingleShot(True)
+        self._live_timer.timeout.connect(self._flush_live)
+        # Output follows edits of the curve and the deadzone.
+        self.curveChanged.connect(self.liveChanged)
+        self.controlPointChanged.connect(self.liveChanged)
         # TODO: Find a better way, likely have the data class store symmetry
         #   mode information.
         # self._set_is_symmetric(True)
@@ -336,10 +376,165 @@ class ResponseCurveModel(ActionModel):
         else:
             super()._action_edited()
 
+    def dispose(self) -> None:
+        self._disconnect_feed()
+        super().dispose()
+
+    # Live dot (05 S155). Attached: the binding's own axis from the claimed
+    # input module feed, from the first read (the editor is shown) until
+    # dispose. Detached: the owner calls setLive.
+
+    def _connect_feed(self) -> None:
+        if self._feed is not None or self._detached:
+            return
+        item = getattr(
+            getattr(self._binding_model, "input_item_binding", None),
+            "input_item",
+            None,
+        )
+        if item is None or item.input_type != InputType.JoystickAxis:
+            return
+        try:
+            from gremlin.modules.runtime import InputModuleRuntime
+
+            feed: Any = InputModuleRuntime()
+            # Emitted on the input thread: queued to this main-thread object.
+            feed.event.connect(
+                self._on_event,
+                QtCore.Qt.ConnectionType.AutoConnection
+                if input_thread.is_inline()
+                else QtCore.Qt.ConnectionType.QueuedConnection,
+            )
+            self._feed = feed
+        except Exception:  # noqa: BLE001 - no input feed (tests)
+            logging.getLogger("system").debug("Response Curve: no live input feed")
+
+    def _disconnect_feed(self) -> None:
+        feed, self._feed = self._feed, None
+        if feed is None:
+            return
+        try:
+            feed.event.disconnect(self._on_event)
+        except (RuntimeError, TypeError):
+            pass
+
+    @QtCore.Slot(object)
+    def _on_event(self, event: Event) -> None:
+        if event is None or getattr(event, "synthetic", False):
+            return
+        if event.event_type != InputType.JoystickAxis:
+            return
+        item = self._binding_model.input_item_binding.input_item
+        if event.identifier != item.input_id:
+            return
+        if not _same_device(event.device_guid, item.device_id):
+            return
+        try:
+            value = float(event.value)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            return
+        self._live_pending = value
+        if not self._live_timer.isActive():
+            self._live_timer.start()
+
+    @QtCore.Slot()
+    def _flush_live(self) -> None:
+        if self._live_pending is None:
+            return
+        value, self._live_pending = self._live_pending, None
+        self.setLive(value)
+
+    @QtCore.Slot(float)
+    def setLive(self, value: float) -> None:
+        """The stick value (-1..1); NaN for none."""
+        value = float(value)
+        if not math.isnan(value):
+            value = max(-1.0, min(1.0, value))
+        if value == self._live or (math.isnan(value) and math.isnan(self._live)):
+            return
+        self._live = value
+        self.liveChanged.emit()
+
+    def _get_live_value(self) -> float:
+        self._connect_feed()
+        return self._live
+
+    def _get_live_output(self) -> float:
+        if math.isnan(self._live):
+            return math.nan
+        data = cast(ResponseCurveData, self._data)
+        return response_value(data, self._live)
+
+    @QtCore.Slot(bool)
+    def setLiveInUse(self, value: bool) -> None:
+        """False: the dot is hollow (its curve is not the one in use)."""
+        if bool(value) != self._live_in_use:
+            self._live_in_use = bool(value)
+            self.liveInUseChanged.emit()
+
+    @QtCore.Slot(str)
+    def setCurveColor(self, value: str) -> None:
+        """The curve line's colour; "" for the editor's own grey."""
+        if value != self._curve_color:
+            self._curve_color = value
+            self.curveColorChanged.emit()
+
+    @QtCore.Slot(list)
+    def setExtraCurves(self, value: list) -> None:
+        """Curves drawn faint, not editable:
+        [{"points": [[x, y], ...], "color": str}, ...]."""
+        value = list(value)
+        if value != self._extra_curves:
+            self._extra_curves = value
+            self.extraCurvesChanged.emit()
+
+    @QtCore.Slot(bool)
+    def setShowUnchanged(self, value: bool) -> None:
+        """Draw the dashed Unchanged (output = stick) line."""
+        if bool(value) != self._show_unchanged:
+            self._show_unchanged = bool(value)
+            self.showUnchangedChanged.emit()
+
+    liveValue = QtCore.Property(
+        float, fget=_get_live_value, fset=setLive, notify=liveChanged
+    )
+    liveOutput = QtCore.Property(float, fget=_get_live_output, notify=liveChanged)
+    liveInUse = QtCore.Property(
+        bool,
+        fget=lambda self: self._live_in_use,
+        fset=setLiveInUse,
+        notify=liveInUseChanged,
+    )
+    curveColor = QtCore.Property(
+        str,
+        fget=lambda self: self._curve_color,
+        fset=setCurveColor,
+        notify=curveColorChanged,
+    )
+    extraCurves = QtCore.Property(
+        list,
+        fget=lambda self: self._extra_curves,
+        fset=setExtraCurves,
+        notify=extraCurvesChanged,
+    )
+    showUnchanged = QtCore.Property(
+        bool,
+        fget=lambda self: self._show_unchanged,
+        fset=setShowUnchanged,
+        notify=showUnchangedChanged,
+    )
+
     @QtCore.Property(Deadzone, notify=deadzoneChanged)
     def deadzone(self) -> Deadzone:
         if self._deadzone is None:
             self._deadzone = Deadzone(self._data, self)
+            for notice in (
+                self._deadzone.lowModified,
+                self._deadzone.centerLowModified,
+                self._deadzone.centerHighModified,
+                self._deadzone.highModified,
+            ):
+                notice.connect(self.liveChanged)
             if self._detached:
                 for notice in (
                     self._deadzone.lowModified,

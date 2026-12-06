@@ -148,8 +148,8 @@ def recognise(root_action: object) -> dict | None:
 
 def summary(root_action: object) -> str:
     """The row summary of a binding holding the window's pieces (05 S160):
-    "Sensitivity", "Sensitivity · Precision: <button> (held)" or
-    "... (switched)", each slot followed by " (Advanced)" when it holds a
+    "Sensitivity", "Sensitivity · Precision: <button> (hold)" or
+    "... (toggle)", each slot followed by " (Advanced)" when it holds a
     Response Curve (S155); "" for any other binding."""
     found = recognise(root_action)
     if found is None:
@@ -161,6 +161,6 @@ def summary(root_action: object) -> str:
     normal = f"Sensitivity{mark(found['normal_kind'])}"
     if found["precision"] is None:
         return normal
-    works = "switched" if found["test"] == "switched" else "held"
+    works = "toggle" if found["test"] == "switched" else "hold"
     precision = f"Precision{mark(found['precision_kind'])}"
     return f"{normal} · {precision}: {found['condition_input']['name']} ({works})"

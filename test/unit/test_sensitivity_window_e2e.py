@@ -626,8 +626,7 @@ def test_hand_added_action_is_kept_in_order(rig: Rig) -> None:
     """05 S156, S157: the axis's other actions stay, in their order."""
     rig.save_axis(A_Z, precision="held")
     assert out_ids(A_Z) == [A_Z, Z_EXTRA]
-    win = rig.open(A_Z)
-    assert win.otherActions, "the window does not name the axis's other actions"
+    assert not hasattr(rig.open(A_Z), "otherActions")  # round 4: gone from the window
 
     rig.run()
     a = rig.move(A_Z, RAW, A_Z)
@@ -1028,7 +1027,7 @@ def test_advanced_saved_runs_the_response_curve(rig: Rig) -> None:
     win = rig.open(A_X)
     make_advanced(win, "normal")
     rig.set_precision(win, "held")
-    assert "Response Curve" in win.writesSentence
+    assert not hasattr(win, "writesSentence")  # round 4: "Save writes" is gone
     assert win.canSave, win.saveProblem
     assert win.save()
     QtCore.QCoreApplication.processEvents()
@@ -1162,3 +1161,270 @@ def test_basic_to_advanced_keeps_the_output(rig: Rig) -> None:
         sent = rig.move(A_X, raw, A_X)
         x = stick_value(A_X)
         assert sent == pytest.approx(expected(x, *NORMAL), abs=0.02), f"at {x}"
+
+
+# 13 -- Round 3: the Advanced editors' live dot (05 S155, S160; contract N) --------
+#
+# The window feeds each Advanced editor (normalCurveEditor /
+# precisionCurveEditor): the stick's live value, its value through that
+# editor's curve, filled (in use) or hollow, its colour, the other curve
+# drawn faint and the Unchanged line. Normal is bent (bent()), Precision is
+# Linear (y = x), so the two outputs differ and are known here.
+
+NORMAL_COLOR = "#3e65ff"  # Style.accent
+PRECISION_COLOR = "#ff7f0e"  # Style.series[3]
+
+
+def two_advanced(win: Any, works: str) -> tuple[Any, Any]:  # noqa: ANN401
+    """Normal Advanced and bent, Precision Advanced Linear on B_PREC."""
+    normal = make_advanced(win, "normal")
+    _set(win, "precisionOn", True)
+    win.quickPick("precision", "Linear")
+    assert win.setKind("precision", "advanced")
+    QtCore.QCoreApplication.processEvents()
+    precision = win.precisionCurveEditor
+    assert precision is not None, "no precision curve editor"
+    assert capture_button(win, B_PREC)
+    _set(win, "works", works)
+    return normal, precision
+
+
+def editor_follows(editor: Any, x: float, out: float, in_use: bool) -> bool:  # noqa: ANN401
+    """The editor's dot is at (x, out) and filled when in_use."""
+
+    def ok() -> bool:
+        return (
+            editor.liveValue == pytest.approx(x, abs=1e-9)
+            and editor.liveOutput == pytest.approx(out, abs=1e-6)
+            and bool(editor.liveInUse) == in_use
+        )
+
+    return _pump(ok, 1.0)
+
+
+def _state(editor: Any) -> str:  # noqa: ANN401
+    return (
+        f"liveValue={editor.liveValue} liveOutput={editor.liveOutput} "
+        f"liveInUse={editor.liveInUse}"
+    )
+
+
+def _color(text: str) -> str:
+    return str(text).lower()
+
+
+def _points(curve: Any) -> list[tuple[float, float]]:  # noqa: ANN401
+    points = curve["points"] if isinstance(curve, dict) else curve.points
+    return [(float(p[0]), float(p[1])) for p in points]
+
+
+def test_advanced_editors_live_dot_run_off(rig: Rig) -> None:
+    """Run off, While held: both editors show the stick and their own
+    curve's value; the one in use is filled, the other hollow, and they
+    swap while the precision button is held. Colours, the faint other
+    curve and the Unchanged line are set by the window."""
+    win = rig.open(A_X)
+    normal, precision = two_advanced(win, "held")
+    assert live_is(win, "off")
+
+    assert _color(normal.curveColor) == NORMAL_COLOR
+    assert _color(precision.curveColor) == PRECISION_COLOR
+    assert normal.showUnchanged and precision.showUnchanged
+    # Precision on: each editor draws the other curve faint, in its colour.
+    (other,) = normal.extraCurves
+    assert _color(other["color"]) == PRECISION_COLOR
+    pts = _points(other)
+    assert len(pts) == 101
+    for px, py in pts:
+        assert py == pytest.approx(px, abs=1e-6), "Precision is Linear"
+    (other,) = precision.extraCurves
+    assert _color(other["color"]) == NORMAL_COLOR
+    for px, py in _points(other):
+        assert py == pytest.approx(bent(px), abs=1e-6), "Normal is the bent curve"
+
+    x = feed(win, A_X, int(0.5 * 32767))
+    assert editor_follows(normal, x, bent(x), True), _state(normal)
+    assert editor_follows(precision, x, x, False), _state(precision)
+    assert win.outputNow == pytest.approx(normal.liveOutput, abs=1e-6)
+
+    press(B_PREC, True)
+    assert live_is(win, "on")
+    assert editor_follows(normal, x, bent(x), False), _state(normal)
+    assert editor_follows(precision, x, x, True), _state(precision)
+    x2 = feed(win, A_X, int(-0.3 * 32767))
+    assert editor_follows(precision, x2, x2, True), _state(precision)
+    assert editor_follows(normal, x2, bent(x2), False), _state(normal)
+    assert win.outputNow == pytest.approx(precision.liveOutput, abs=1e-6)
+
+    press(B_PREC, False)
+    assert live_is(win, "off")
+    assert editor_follows(normal, x2, bent(x2), True), _state(normal)
+    assert editor_follows(precision, x2, x2, False), _state(precision)
+    assert rig.writes.items == []
+    assert tags(A_X) == ["map-to-vjoy"], "the live dot changed the profile"
+
+
+def test_advanced_editor_live_dot_without_precision(rig: Rig) -> None:
+    """Precision off: the one editor is in use (filled), follows the stick,
+    and draws no other curve."""
+    win = rig.open(A_X)
+    normal = make_advanced(win, "normal")
+    assert not win.precisionOn
+    assert win.precisionCurveEditor is None
+    x = feed(win, A_X, int(0.5 * 32767))
+    assert editor_follows(normal, x, bent(x), True), _state(normal)
+    assert list(normal.extraCurves) == []
+    assert normal.showUnchanged
+
+
+def test_advanced_editors_live_dot_run_on(rig: Rig) -> None:
+    """Run on, saved: the reopened editors follow the stick; the dot's
+    output on the curve in use is what vJoy gets, and it moves to the
+    other editor while the precision button is held."""
+    win = rig.open(A_X)
+    two_advanced(win, "held")
+    assert win.canSave, win.saveProblem
+    assert win.save()
+    QtCore.QCoreApplication.processEvents()
+    assert tags(A_X) == ["condition", "map-to-vjoy"]
+
+    rig.run()
+    win = rig.open(A_X)
+    assert win.running
+    normal, precision = win.normalCurveEditor, win.precisionCurveEditor
+    assert normal is not None and precision is not None
+    sent = rig.move(A_X, int(0.5 * 32767), A_X)
+    x = stick_value(A_X)
+    assert sent == pytest.approx(bent(x), abs=1e-6)
+    assert editor_follows(normal, x, sent, True), _state(normal)
+    assert editor_follows(precision, x, x, False), _state(precision)
+
+    press(B_PREC, True)
+    assert live_is(win, "on")
+    sent = rig.move(A_X, int(0.5 * 32767) + 1, A_X)
+    x = stick_value(A_X)
+    assert sent == pytest.approx(x, abs=1e-6)
+    assert editor_follows(precision, x, sent, True), _state(precision)
+    assert editor_follows(normal, x, bent(x), False), _state(normal)
+    press(B_PREC, False)
+    assert live_is(win, "off")
+    sent = rig.move(A_X, int(0.5 * 32767) + 2, A_X)
+    assert editor_follows(normal, stick_value(A_X), sent, True), _state(normal)
+
+
+# 14 -- Round 4 (05 S155-S161, contract T) ------------------------------------------
+
+
+def mirror(x: float, curvature: int, output_range: int) -> float:
+    """Curvature -c is the inverse of +c (05 S152, round 4), written out
+    here by bisection: the g with f_c(g) = |x| (odd-symmetric for Center)."""
+    k = abs(curvature) / 100.0
+    s = output_range / 100.0
+    target = min(1.0, abs(x))
+    low, high = 0.0, 1.0
+    for _ in range(80):
+        mid = (low + high) / 2.0
+        if (1 - k) * mid + k * mid**3 < target:
+            low = mid
+        else:
+            high = mid
+    return s * (low if x >= 0 else -low)
+
+
+def test_live_value_is_seeded_at_open_when_the_axis_was_seen(rig: Rig) -> None:
+    """Q1: the last known value of a claimed axis shows at once, with no
+    new stick movement and Run off."""
+    event_handler.EventListener()._joystick_event_handler(_dill(1, A_X, RAW))
+    _pump(lambda: False, 0.1)
+    want = stick_value(A_X)
+    assert want != 0.0
+    win = rig.open(A_X)
+    assert win.liveValue == pytest.approx(want, abs=1e-9)
+    assert not rig.running
+
+
+def test_live_value_not_seeded_for_an_unclaimed_axis(
+    rig: Rig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Q1, 02 S43: the claim gate applies; an axis not ticked in Module
+    Setup shows no value however often it moved."""
+    event_handler.EventListener()._joystick_event_handler(_dill(1, A_Y, RAW))
+    _pump(lambda: False, 0.1)
+    claimed = _CLAIMED - {("axis", A_Y)}
+
+    def gate(guid: object, event_type: object, hid: object, **_: object) -> bool:
+        if event_type == InputType.JoystickAxis:
+            return ("axis", int(hid)) in claimed  # type: ignore[call-overload]
+        return _gate(guid, event_type, hid)
+
+    monkeypatch.setattr(runtime, "should_forward", gate)
+    win = rig.open(A_Y)
+    assert win.liveValue != win.liveValue  # NaN
+
+
+def test_advanced_edited_only_after_a_change(rig: Rig) -> None:
+    """Q2: Advanced -> Basic asks only when the Advanced curve was edited."""
+    win = rig.open(A_X)
+    win.quickPick("normal", "Linear")
+    assert win.setKind("normal", "advanced")
+    QtCore.QCoreApplication.processEvents()
+    assert not win.advancedEdited("normal"), "unedited Advanced asked"
+    win.normalCurveEditor.setControlPoint(0.5, BENT, BENT_INDEX, False)
+    QtCore.QCoreApplication.processEvents()
+    assert win.advancedEdited("normal")
+    assert not win.advancedEdited("precision")
+
+    assert win.save()
+    QtCore.QCoreApplication.processEvents()
+    win = rig.open(A_X)  # read back from the profile: starts as it was
+    assert win.normalKind == "advanced"
+    assert not win.advancedEdited("normal")
+    win.normalCurveEditor.setControlPoint(0.5, 0.9, BENT_INDEX, False)
+    QtCore.QCoreApplication.processEvents()
+    assert win.advancedEdited("normal")
+    # Putting the point back is no edit.
+    win.normalCurveEditor.setControlPoint(0.5, BENT, BENT_INDEX, False)
+    QtCore.QCoreApplication.processEvents()
+    assert not win.advancedEdited("normal")
+
+
+def test_remove_is_one_undo_step_and_keeps_the_rest(rig: Rig) -> None:
+    """S159, S127: Remove takes the Condition and Axis Sensitivity off, keeps
+    the hand-added output, and one Undo puts both back."""
+    rig.save_axis(A_Z, precision="held")
+    win = rig.open(A_Z)
+    assert win.remove()
+    QtCore.QCoreApplication.processEvents()
+    assert tags(A_Z) == ["map-to-vjoy", "map-to-vjoy"]
+    assert out_ids(A_Z) == [A_Z, Z_EXTRA]
+    assert not rig.open(A_Z).hasSensitivity
+    rig.page.undo()  # one step
+    assert tags(A_Z) == ["condition", "map-to-vjoy", "map-to-vjoy"]
+    assert out_ids(A_Z) == [A_Z, Z_EXTRA]
+    rig.page.redo()
+    assert tags(A_Z) == ["map-to-vjoy", "map-to-vjoy"]
+
+
+@pytest.mark.parametrize("curvature", [-80, -25, -100])
+def test_negative_curvature_saved_and_run_mirrors_the_positive(
+    rig: Rig, curvature: int
+) -> None:
+    """D2 (round 4): Curvature below 0 is the inverse of the matching
+    positive curve; saved, read back and run, vJoy gets it."""
+    win = rig.open(A_X)
+    win.setNormalCurvature(curvature)
+    QtCore.QCoreApplication.processEvents()
+    assert win.normalCurvature == curvature
+    assert win.save()
+    QtCore.QCoreApplication.processEvents()
+    assert curve(children(A_X)[0]) == (curvature, 100)
+    assert rig.open(A_X).normalCurvature == curvature
+
+    rig.run()
+    for raw in (RAW, 8000, 30000, 1000):
+        got = rig.move(A_X, raw, A_X)
+        x = stick_value(A_X)
+        assert got == pytest.approx(mirror(x, curvature, 100), abs=1e-6), (raw, x)
+        # The mirror identity: the matching positive curve undoes it.
+        assert expected(got, -curvature, 100) == pytest.approx(x, abs=1e-6)
+        assert abs(got) >= abs(x) - 1e-9, "a negative curvature is quicker"

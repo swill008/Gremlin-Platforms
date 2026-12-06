@@ -15,6 +15,9 @@ Item {
     property real secondValue
     property real stepSize
     property int decimals
+    // When > 0 both value boxes are this wide, so stacked sliders line up;
+    // 0 sizes each box to its text.
+    property int valueBoxWidth: 0
 
     signal firstEdited(real value)
     signal secondEdited(real value)
@@ -76,6 +79,7 @@ Item {
 
         JGTextField {
             id: _firstValueInput
+            width: _root.valueBoxWidth > 0 ? _root.valueBoxWidth : implicitWidth
 
             padding: Style.dp(10)
 
@@ -124,6 +128,7 @@ Item {
 
         JGTextField {
             id: _secondValueInput
+            width: _root.valueBoxWidth > 0 ? _root.valueBoxWidth : implicitWidth
 
             padding: Style.dp(10)
 

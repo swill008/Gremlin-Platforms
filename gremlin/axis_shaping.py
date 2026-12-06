@@ -9,8 +9,9 @@ from __future__ import annotations
 import math
 
 # Axis Sensitivity limits (05 S151, S152): within them the output keeps
-# rising over the whole travel.
-CURVATURE_MIN, CURVATURE_MAX = -50, 90
+# rising over the whole travel. Negative curvature is the mirror of the
+# positive one across the diagonal, so -100..+100 all rise.
+CURVATURE_MIN, CURVATURE_MAX = -100, 100
 OUTPUT_MIN, OUTPUT_MAX = 10, 100
 SHAPES = ("center", "one-end")
 GENTLE_ENDS = ("start", "end")
@@ -70,6 +71,34 @@ def clamp_output_range(value: float) -> int:
     return int(round(min(OUTPUT_MAX, max(OUTPUT_MIN, value))))
 
 
+def _cubic(t: float, k: float) -> float:
+    """f(t) = (1 - k) t + k t^3, 0 <= k <= 1: rising, odd, f(+-1) = +-1."""
+    return (1.0 - k) * t + k * t**3
+
+
+def _cubic_inverse(y: float, k: float) -> float:
+    """The t with _cubic(t, k) = y, 0 <= k <= 1.
+
+    Solves k t^3 + (1 - k) t - y = 0, i.e. t^3 + p t + q = 0 with
+    p = (1 - k) / k >= 0, q = -y / k. With p > 0 there is one real root,
+    t = -2 sqrt(p / 3) sinh(asinh(3 q / (2 p) sqrt(3 / p)) / 3), which does
+    not lose digits to cancellation the way Cardano's sum of cube roots
+    does; k = 1 is the cube root. One Newton step polishes the last bits.
+    """
+    if k <= 0.0 or y == 0.0:
+        return y
+    if k >= 1.0:
+        return math.copysign(abs(y) ** (1.0 / 3.0), y)
+    p = (1.0 - k) / k
+    q = -y / k
+    r = math.sqrt(p / 3.0)
+    t = -2.0 * r * math.sinh(math.asinh(1.5 * q / (p * r)) / 3.0)
+    slope = (1.0 - k) + 3.0 * k * t * t
+    if slope > 0.0:
+        t -= (_cubic(t, k) - y) / slope
+    return min(1.0, max(-1.0, t))
+
+
 def sensitivity(
     value: float,
     *,
@@ -80,19 +109,22 @@ def sensitivity(
 ) -> float:
     """The axis value after Axis Sensitivity (05 S152).
 
-    With k = curvature / 100, s = output_range / 100 and
-    f(t) = (1 - k) t + k t^3: "center" gives s f(x); "one-end" gives
-    -1 + 2 s f((x + 1) / 2) gentle at the start, 1 - 2 s f((1 - x) / 2)
-    gentle at the end. The input is clamped to -1..1 and NaN counts as 0.
+    With k = |curvature| / 100, s = output_range / 100 and
+    f(t) = (1 - k) t + k t^3 for curvature >= 0, or the inverse of that
+    f (its mirror across the diagonal) for curvature < 0: "center" gives
+    s f(x); "one-end" gives -1 + 2 s f((x + 1) / 2) gentle at the start,
+    1 - 2 s f((1 - x) / 2) gentle at the end. The input is clamped to
+    -1..1 and NaN counts as 0.
     """
     if math.isnan(value):
         value = 0.0
     x = min(1.0, max(-1.0, value))
-    k = clamp_curvature(curvature) / 100.0
+    c = clamp_curvature(curvature)
+    k = abs(c) / 100.0
     s = clamp_output_range(output_range) / 100.0
 
     def f(t: float) -> float:
-        return (1.0 - k) * t + k * t**3
+        return _cubic(t, k) if c >= 0 else _cubic_inverse(t, k)
 
     if shape == "one-end":
         if gentle_end == "end":

@@ -587,14 +587,15 @@ function topics() {
                 + _how([
                     "Choose the curve type (see below).",
                     "Drag the points, or type <b>X</b> and <b>Y</b>.",
-                    "Set the <b>Deadzone</b>, the part of the travel that is ignored."
+                    "Set the <b>Deadzone</b>, the part of the travel that is ignored: <b>Lower half</b> and <b>Upper half</b>, each from its outer end to the center."
                 ])
                 + _see([
                     "<b>Piecewise Linear</b>: straight lines between the points.",
                     "<b>Cubic Spline</b>: a smooth curve through the points.",
                     "<b>Cubic Bezier Spline</b>: a smooth curve through the points, bent by each point's handles.",
                     "<b>Invert Curve</b> flips the curve.",
-                    "<b>Symmetric</b> mirrors your edits around the center."
+                    "<b>Symmetric</b> mirrors your edits around the center.",
+                    "A dot on the curve shows where the axis is now and what the curve gives for it, with the profile running or not. Only axes ticked in <b>Module Setup…</b> show a dot."
                 ])
                 + "<p>The " + _link("sensitivity-window", "Sensitivity window") + " can use a Response Curve as a Normal or Precision curve: choose <b>Advanced (Response Curve)</b> there.</p>",
             related: ["device-bindings-actions-axis-sensitivity", "device-bindings-actions-sensitivity-window", "device-bindings-actions-dual-axis-deadzone",
@@ -606,12 +607,12 @@ function topics() {
             title: "Axis Sensitivity",
             body: "<p>Makes an axis gentler or quicker, and can limit how far it goes. The actions below it get the changed value. It is offered on axes only.</p>"
                 + _how([
-                    "Choose <b>Shape around</b>: <b>Center</b> for a stick, <b>One end</b> for a throttle.",
+                    "Choose <b>Control style</b>: <b>Center</b> for a stick, <b>One end</b> for a throttle.",
                     "For <b>One end</b>, choose <b>Gentle at</b>: <b>Start</b> or <b>End</b> of the travel.",
                     "Set <b>Curvature</b> and <b>Output range</b> (see below)."
                 ])
                 + _see([
-                    "<b>Curvature</b> runs from −50 to +90. At 0 the axis is unchanged. Above 0 it is gentler near the center, or near the gentle end; below 0 it is quicker there.",
+                    "<b>Curvature</b> runs from −100 to +100. At 0 the axis is unchanged. Above 0 it is gentler near the center, or near the gentle end; below 0 it is quicker there. At −100 and +100 the effect is strongest, and a negative number is the exact opposite of the same positive number.",
                     "<b>Output range</b> runs from 10 to 100 %. Full deflection gives this much output.",
                     "The small graph shows the result next to a dashed line for the unchanged axis."
                 ])
@@ -637,43 +638,44 @@ function topics() {
             body: "<p>Sets up an axis's sensitivity in one place, with an optional slower <b>Precision mode</b> on a button. It writes the actions for you.</p>"
                 + _how([
                     "Right-click an axis on the Device Bindings page and choose <b>Sensitivity…</b>.",
-                    "Choose <b>Shape around</b>: <b>Center (sticks)</b> or <b>One end (throttles)</b>. For One end, choose <b>Gentle at</b>.",
-                    "On the <b>Normal</b> tab, click a <b>Start from</b> choice, then adjust <b>Curvature</b> and <b>Output range</b> under <b>Fine-tune</b>.",
-                    "For a slower setting on a button, open the <b>Precision mode</b> tab and switch on <b>Use a Precision curve</b>.",
+                    "Choose <b>Control style</b>: <b>Center (sticks)</b> or <b>One end (throttles)</b>. For One end, choose <b>Gentle at</b>.",
+                    "Click a <b>Start from</b> choice, then adjust <b>Curvature</b> and <b>Output range</b> under <b>Fine-tune</b>.",
+                    "For a slower setting on a button, switch on <b>Precision mode</b>. Then <b>Normal/Precision</b> chooses which curve you are changing; you can also click a curve on the chart.",
                     "Click <b>Press…</b> and press the stick button or key to use as the <b>Precision button</b>. Hold Esc to cancel.",
-                    "Choose <b>Works</b>: <b>While held</b> or <b>Press on, press off</b>. Then set the Precision curve the same way.",
+                    "Choose <b>Hold</b> or <b>Toggle</b>. Then set the Precision curve the same way.",
                     "Click <b>Save</b>."
                 ])
                 + _see([
                     "<b>Start from</b>: <b>Linear</b> (0, 100 %), <b>Gentle</b> (40, 100 %), <b>Very gentle</b> (80, 100 %) and <b>Half speed</b> (0, 50 %). The one that matches the curve is lit.",
-                    "The graph shows Normal, and Precision when it is on, next to a dashed line for the unchanged axis. A dot shows where the stick is now, on the curve in use.",
-                    "The <b>Stick</b> and <b>Output</b> bars beside the graph show where the stick is and what the curve gives.",
-                    "<b>Output now</b> gives the output as a percentage. If later actions on the axis change the value again, it names them.",
+                    "One chart, in the same place for both curves and for both kinds of curve. It shows the curve you are editing in bold, the other curve faint when Precision is on, and a dashed line for the unchanged axis.",
+                    "A dot shows where the stick is now. The filled dot is on the curve in use; a hollow dot is on the other curve.",
+                    "The <b>Stick</b> and <b>Output</b> bars left of the chart show where the stick is and what the curve gives.",
+                    "Right of the chart: <b>Output now</b>, the <b>Stick at</b> table and, below it, the key (<b>Normal</b>, <b>Precision</b>, <b>Unchanged</b>).",
+                    "<b>Output now</b> gives the output as a percentage and shows whether Precision is on. Hold the pointer over it to see the Precision button. If later actions on the axis change the value again, it names them.",
                     "The <b>Stick at</b> table gives the output at a quarter, half, three quarters and full stick, for each curve.",
-                    "The grey <b>Save writes</b> sentence says what Save will put on the axis.",
-                    "Other actions on the axis are listed under <b>Also on this axis</b>. Save keeps them, in their order.",
+                    "Hold the pointer over a control to read its note. The window has no grey help lines.",
                     "If Save can't be used yet, the reason shows in amber beside it."
                 ])
                 + "<h4>Basic or Advanced curve</h4>"
-                + "<p>Each tab has a <b>Curve</b> choice. <b>Basic</b> uses Start from and Fine-tune, and Save writes an " + _link("axis-sensitivity", "Axis Sensitivity") + ".</p>"
-                + "<p><b>Advanced (Response Curve)</b> shows the " + _link("response-curve", "Response Curve") + " editor: your own points, curve type and deadzone. Save writes a Response Curve in its place.</p>"
-                + "<p>Switching to Advanced starts from the Basic curve, turned into points. Switching back to Basic asks first, because your custom curve will be replaced.</p>"
+                + "<p>Each curve (Normal and Precision) has a <b>Curve</b> choice. <b>Basic</b> uses Start from and Fine-tune, and Save puts an " + _link("axis-sensitivity", "Axis Sensitivity") + ".</p>"
+                + "<p><b>Advanced (Response Curve)</b> shows the " + _link("response-curve", "Response Curve") + " editor in the chart: your own points, with the curve type above and the <b>Deadzone</b> rows below. Its curve is drawn in the curve's color (blue for Normal, orange for Precision). Save puts a Response Curve in its place.</p>"
+                + "<p>Switching to Advanced starts from the Basic curve, turned into points. Switching back to Basic asks first, but only if you changed the Advanced curve, because your custom curve will be replaced.</p>"
                 + "<p>Your changes to an Advanced curve stay in the window until you click Save. Cancel drops them.</p>"
                 + "<h4>Preview</h4>"
-                + "<p>The window always previews while it is open. With the profile not running, pressing your Precision button switches the dot, the bars and Output now to the Precision curve at once.</p>"
-                + "<p>With <b>While held</b>, Precision is on while you hold the button. With <b>Press on, press off</b>, each press switches it, and it starts off each time the window opens.</p>"
-                + "<p>Nothing is sent to vJoy or any other output until Run. The grey <b>Preview only</b> line says so.</p>"
+                + "<p>The window always previews while it is open. The bars, the dot and Output now show the axis's last known value at once. With the profile not running, pressing your Precision button switches the dot, the bars and Output now to the Precision curve at once.</p>"
+                + "<p>With <b>Hold</b>, Precision is on while you hold the button. With <b>Toggle</b>, one press turns it on and the next press turns it off, and it starts off each time the window opens.</p>"
+                + "<p>Nothing is sent to vJoy or any other output until Run. The <b>Preview only</b> note on Output now says so.</p>"
                 + _good([
-                    "With Precision on, Save writes a " + _link("condition", "Condition") + " on your button with one curve for each setting.",
-                    "<b>While held</b> uses the Condition test <b>Pressed</b>. <b>Press on, press off</b> uses <b>Switched on</b>.",
+                    "With Precision on, Save puts a " + _link("condition", "Condition") + " on your button with one curve for each setting.",
+                    "<b>Hold</b> uses the Condition test <b>Pressed</b>. <b>Toggle</b> uses <b>Toggled on</b>.",
                     "Only the axis is changed. The precision button keeps its own actions.",
-                    "While the profile runs, the window shows the real <b>Precision: on</b> or <b>off</b>. It can be looked at but not saved.",
+                    "While the profile runs, the window shows the real <b>Precision</b> state, <b>on</b> or <b>off</b>. It can be looked at but not saved.",
                     "At Run, a change of Precision applies from the next movement of the axis. Pressing the button alone changes nothing until the stick moves.",
                     "<b>Press…</b> only hears buttons and keys ticked in <b>Module Setup…</b>. If a press isn't picked up, tick that button or key there first.",
                     "Open the window again on the same axis to change its settings. It reads back what it wrote.",
-                    "<b>Also use for</b> gives other axes of the device the same settings. They share the same actions, so a later change reaches all of them.",
-                    "<b>Remove sensitivity</b> takes the window's actions off the axis and keeps the others.",
-                    "Save and Remove sensitivity are one <b>Undo</b> step for each axis written."
+                    "<b>Apply to other axes on this device</b> gives those axes the same settings. They share the same actions, so a later change reaches all of them.",
+                    "<b>Remove</b> takes the window's actions off the axis and keeps the others. It asks first.",
+                    "Save and Remove are one <b>Undo</b> step for each axis written."
                 ]),
             related: ["device-bindings-actions-axis-sensitivity", "device-bindings-actions-response-curve", "device-bindings-actions-condition",
                       "device-bindings-actions-menus", "device-bindings-actions-undo"]
@@ -758,9 +760,9 @@ function topics() {
                     "An unplugged stick keeps the name saved in the profile in the editor.",
                     "Releasing an input sends the release to the same actions its press ran, even if the condition changed while you held it.",
                     "New button and key conditions start on <b>Pressed</b>.",
-                    "A stick button or key condition can test <b>Pressed</b> or <b>Switched on</b>. Switched on turns on with one press and off with the next, while the profile runs.",
-                    "Every button and key starts each Run switched off. Hat conditions don't offer Switched on.",
-                    "Smart Toggle on the same button can disagree with Switched on, because a long hold there acts only while held.",
+                    "A stick button or key condition can test <b>Pressed</b> or <b>Toggled on</b>. Toggled on turns on with one press and off with the next, while the profile runs.",
+                    "Every button and key starts each Run toggled off. Hat conditions don't offer Toggled on.",
+                    "<b>Toggled on</b> is not the " + _link("smart-toggle", "Smart Toggle") + " action. Smart Toggle on the same button can disagree with it, because a long hold there acts only while held.",
                     "A new vJoy condition starts on the first ticked vJoy output. With none ticked, it isn't added and a notice says why."
                 ]),
             related: ["device-bindings-actions-chain", "device-bindings-actions-tempo", "device-bindings-actions-smart-toggle",
