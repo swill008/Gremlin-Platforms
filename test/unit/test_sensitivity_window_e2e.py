@@ -728,3 +728,437 @@ def test_one_undo_step_per_axis(rig: Rig) -> None:
     assert tags(A_Z) == ["condition", "map-to-vjoy", "map-to-vjoy"]
     page.undo()
     assert tags(A_Z) == ["map-to-vjoy", "map-to-vjoy"]
+
+
+# 10 -- The preview: Run off (05 S160) ----------------------------------------------
+#
+# The window's own model on the real feed: dill events -> EventListener ->
+# input cache and the input modules' claimed feed -> the window. Nothing
+# runs, so nothing reaches vJoy.
+
+
+def feed(win: Any, axis: int, raw: int) -> float:  # noqa: ANN401
+    """Moves a stick axis (driver side) and waits for the window's live
+    value; returns the value the input cache holds."""
+    event_handler.EventListener()._joystick_event_handler(_dill(1, axis, raw))
+    _pump(lambda: False, 0.05)
+    want = stick_value(axis)
+    assert _pump(lambda: win.liveValue == pytest.approx(want, abs=1e-9)), (
+        f"live value {win.liveValue} did not follow the stick ({want})"
+    )
+    return want
+
+
+def live_is(win: Any, state: str) -> bool:  # noqa: ANN401
+    return _pump(lambda: win.precisionLive == state, 1.0)
+
+
+def graph_at(x: float) -> int:
+    """Index of the graph sample at x (101 samples over -1..1)."""
+    return round((x + 1.0) / 2.0 * 100)
+
+
+def check_graph(samples: list[float], fn: Callable[[float], float]) -> None:
+    assert len(samples) == 101
+    for i, y in enumerate(samples):
+        x = -1.0 + 2.0 * i / 100
+        assert y == pytest.approx(fn(x), abs=1e-6), f"graph at x={x}"
+
+
+def preview_window(rig: Rig, works: str, axis: int = A_X) -> Any:  # noqa: ANN401
+    """Normal Gentle, Precision Half speed on B_PREC, not saved."""
+    win = rig.open(axis)
+    win.quickPick("normal", "Gentle")
+    rig.set_precision(win, works)
+    return win
+
+
+def test_preview_while_held_run_off(rig: Rig) -> None:
+    """S160: Run off, While held: the claimed button held shows Precision
+    on and Output now follows the Precision curve; released, off and
+    Normal. Nothing is sent to vJoy."""
+    win = preview_window(rig, "held")
+    assert not win.running
+    assert live_is(win, "off"), f"precisionLive {win.precisionLive!r} with Run off"
+    assert win.previewing
+    x = feed(win, A_X, RAW)
+    assert win.outputNow == pytest.approx(expected(x, *NORMAL), abs=1e-6)
+
+    press(B_PREC, True)
+    assert live_is(win, "on"), "holding the precision button did not show on"
+    assert win.outputNow == pytest.approx(expected(x, *PRECISION), abs=1e-6)
+    x2 = feed(win, A_X, RAW // 2)
+    assert win.outputNow == pytest.approx(expected(x2, *PRECISION), abs=1e-6)
+
+    press(B_PREC, False)
+    assert live_is(win, "off"), "releasing the precision button did not show off"
+    assert win.outputNow == pytest.approx(expected(x2, *NORMAL), abs=1e-6)
+
+    # The graph lines are the two curves (unsaved values).
+    check_graph(win.graphNormal, lambda v: expected(v, *NORMAL))
+    check_graph(win.graphPrecision, lambda v: expected(v, *PRECISION))
+    assert win.dirty
+    assert rig.writes.items == [], "the preview wrote to vJoy"
+    assert tags(A_X) == ["map-to-vjoy"], "the preview changed the profile"
+
+
+def test_preview_press_on_press_off_run_off(rig: Rig) -> None:
+    """S160, 02 S41a: Run off, Press on, press off: the window's own on/off,
+    flipped by each press; the input cache's switched-on stays off."""
+    from gremlin.modules import inputs
+
+    win = preview_window(rig, "switched")
+    assert live_is(win, "off")
+    x = feed(win, A_X, RAW)
+
+    press(B_PREC, True)
+    assert live_is(win, "on"), "the press did not switch the preview on"
+    assert win.outputNow == pytest.approx(expected(x, *PRECISION), abs=1e-6)
+    press(B_PREC, False)
+    _pump(lambda: False, 0.3)
+    assert win.precisionLive == "on", "the release switched the preview off"
+    assert not inputs.button_switched_on(_STICK, B_PREC), "input cache touched"
+
+    click(B_PREC)
+    assert live_is(win, "off"), "the second press did not switch it off"
+    assert win.outputNow == pytest.approx(expected(x, *NORMAL), abs=1e-6)
+    assert not inputs.button_switched_on(_STICK, B_PREC)
+
+    # Off again when Works changes, and when the window opens again.
+    click(B_PREC)
+    assert live_is(win, "on")
+    _set(win, "works", "held")
+    _set(win, "works", "switched")
+    assert live_is(win, "off"), "changing Works kept the preview on"
+    click(B_PREC)
+    assert live_is(win, "on")
+    rig.open(A_X)
+    assert win.precisionLive == "", "a fresh open (nothing saved) shows a state"
+    assert rig.writes.items == []
+
+
+def test_preview_from_a_key_run_off(rig: Rig) -> None:
+    """S160: a key as the precision button previews too (the claimed key
+    feed, outside Press…)."""
+    win = rig.open(A_X)
+    win.quickPick("normal", "Gentle")
+    _set(win, "precisionOn", True)
+    win.quickPick("precision", "Half speed")
+    assert capture_key(win)
+    _set(win, "works", "held")
+    assert live_is(win, "off")
+    key(True)
+    assert live_is(win, "on"), "holding the key did not show on"
+    key(False)
+    assert live_is(win, "off")
+
+    _set(win, "works", "switched")
+    key(True)
+    assert live_is(win, "on"), "pressing the key did not switch the preview on"
+    key(False)
+    _pump(lambda: False, 0.3)
+    assert win.precisionLive == "on"
+    key(True)
+    assert live_is(win, "off")
+    key(False)
+
+
+@pytest.mark.parametrize("works", ["held", "switched"])
+def test_unclaimed_button_never_previews(
+    rig: Rig, monkeypatch: pytest.MonkeyPatch, works: str
+) -> None:
+    """S160, 02 S43: a button not ticked in Module Setup is not heard: the
+    preview stays off however it is pressed."""
+    win = preview_window(rig, works)
+    assert live_is(win, "off")
+    claimed = _CLAIMED - {("button", B_PREC)}
+
+    def gate(guid: object, event_type: object, hid: object, **_: object) -> bool:
+        if event_type == InputType.JoystickButton:
+            return ("button", int(hid)) in claimed  # type: ignore[call-overload]
+        return _gate(guid, event_type, hid)
+
+    monkeypatch.setattr(runtime, "should_forward", gate)
+    press(B_PREC, True)
+    _pump(lambda: False, 0.4)
+    assert win.precisionLive == "off", "an unclaimed press showed Precision on"
+    press(B_PREC, False)
+    press(B_PREC, True)
+    _pump(lambda: False, 0.4)
+    assert win.precisionLive == "off"
+    press(B_PREC, False)
+    _pump(lambda: False, 0.2)
+    assert win.precisionLive == "off"
+
+
+# 11 -- The dot with Run on: the real state (05 S160) ------------------------------
+
+
+def test_run_on_shows_the_real_state_held(rig: Rig) -> None:
+    """Run on, While held: the dot and Output now follow the real button;
+    Output now is what vJoy gets."""
+    rig.save_axis(A_X, precision="held")
+    rig.run()
+    win = rig.open(A_X)
+    assert win.running
+    assert live_is(win, "off")
+    assert not win.previewing
+    check_graph(win.graphNormal, lambda v: expected(v, *NORMAL))
+    check_graph(win.graphPrecision, lambda v: expected(v, *PRECISION))
+    sent = rig.move(A_X, RAW, A_X)
+    assert _pump(lambda: win.liveValue == pytest.approx(stick_value(A_X), abs=1e-9))
+    assert win.outputNow == pytest.approx(sent, abs=1e-6)
+
+    press(B_PREC, True)
+    assert live_is(win, "on")
+    sent = rig.move(A_X, RAW, A_X)
+    assert sent == pytest.approx(expected(stick_value(A_X), *PRECISION), abs=1e-6)
+    assert _pump(lambda: win.liveValue == pytest.approx(stick_value(A_X), abs=1e-9))
+    assert win.outputNow == pytest.approx(sent, abs=1e-6)
+    press(B_PREC, False)
+    assert live_is(win, "off")
+    sent = rig.move(A_X, RAW + 1, A_X)
+    assert _pump(lambda: win.liveValue == pytest.approx(stick_value(A_X), abs=1e-9))
+    assert win.outputNow == pytest.approx(sent, abs=1e-6)
+
+
+def test_run_on_shows_the_real_state_switched(rig: Rig) -> None:
+    """Run on, Press on, press off: the dot is the real switched-on state
+    (02 S41a), not the window's preview."""
+    from gremlin.modules import inputs
+
+    rig.save_axis(A_X, precision="switched")
+    rig.run()
+    win = rig.open(A_X)
+    assert live_is(win, "off")
+    click(B_PREC)
+    assert _pump(lambda: inputs.button_switched_on(_STICK, B_PREC), 1.0)
+    assert live_is(win, "on"), "the dot did not follow the real switched-on"
+    sent = rig.move(A_X, RAW, A_X)
+    assert sent == pytest.approx(expected(stick_value(A_X), *PRECISION), abs=1e-6)
+    assert _pump(lambda: win.liveValue == pytest.approx(stick_value(A_X), abs=1e-9))
+    assert win.outputNow == pytest.approx(sent, abs=1e-6)
+    click(B_PREC)
+    assert live_is(win, "off")
+    assert not inputs.button_switched_on(_STICK, B_PREC)
+
+
+# 12 -- Advanced (Response Curve) (05 S155-S157, round 2) ----------------------------
+#
+# Basic -> Advanced starts from the Basic curve as 9 evenly spaced points
+# (Linear: y = x). The test then moves the point at x = 0.5 down to 0.1,
+# so the curve is known here without asking the program.
+
+BENT = 0.1
+BENT_INDEX = 6  # x = -1 + 2 * 6 / 8 = 0.5
+
+
+def bent_points() -> list[tuple[float, float]]:
+    pts = [(-1.0 + 2.0 * i / 8, -1.0 + 2.0 * i / 8) for i in range(9)]
+    pts[BENT_INDEX] = (0.5, BENT)
+    return pts
+
+
+def piecewise(points: list[tuple[float, float]], x: float) -> float:
+    """Piecewise linear through the points, flat beyond the ends."""
+    if x <= points[0][0]:
+        return points[0][1]
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return points[-1][1]
+
+
+def bent(x: float) -> float:
+    return piecewise(bent_points(), x)
+
+
+def make_advanced(win: Any, which: str) -> Any:  # noqa: ANN401
+    """Switches a Linear Basic curve to Advanced and bends it; returns
+    the window's curve editor."""
+    win.quickPick(which, "Linear")
+    assert win.setKind(which, "advanced")
+    QtCore.QCoreApplication.processEvents()
+    assert getattr(win, f"{which}Kind") == "advanced"
+    editor = getattr(win, f"{which}CurveEditor")
+    assert editor is not None, f"no {which} curve editor"
+    assert len(editor.controlPoints) == 9
+    editor.setControlPoint(0.5, BENT, BENT_INDEX, False)
+    QtCore.QCoreApplication.processEvents()
+    return editor
+
+
+def rc_points(data: Any) -> list[tuple[float, float]]:  # noqa: ANN401
+    assert data.tag == "response-curve", data.tag
+    return [(float(p.x), float(p.y)) for p in data.curve.control_points()]
+
+
+def test_advanced_preview_run_off_held(rig: Rig) -> None:
+    """Run off, While held: Output now and the graph follow the Advanced
+    Normal curve, and the Basic Precision curve while the button is held."""
+    win = rig.open(A_X)
+    make_advanced(win, "normal")
+    assert win.normalPick == ""
+    _set(win, "precisionOn", True)
+    win.quickPick("precision", "Half speed")
+    assert capture_button(win, B_PREC)
+    _set(win, "works", "held")
+    check_graph(win.graphNormal, bent)
+    check_graph(win.graphPrecision, lambda v: expected(v, *PRECISION))
+
+    assert live_is(win, "off")
+    x = feed(win, A_X, int(0.5 * 32767))
+    assert win.outputNow == pytest.approx(bent(x), abs=1e-6)
+    assert win.outputNow < x - 0.3  # the bend, not the Basic line
+    press(B_PREC, True)
+    assert live_is(win, "on")
+    assert win.outputNow == pytest.approx(expected(x, *PRECISION), abs=1e-6)
+    press(B_PREC, False)
+    assert live_is(win, "off")
+    assert win.outputNow == pytest.approx(bent(x), abs=1e-6)
+    assert win.stickTable[0]["values"][1] == round(BENT * 100)
+    assert rig.writes.items == []
+    assert tags(A_X) == ["map-to-vjoy"], "editing the Advanced curve wrote"
+
+
+def test_advanced_saved_runs_the_response_curve(rig: Rig) -> None:
+    """S156: Advanced Normal saves a Response Curve in the Condition's FALSE
+    list; Run sends its value to vJoy; with Run on the window's Output now
+    and graph follow the curve in use."""
+    win = rig.open(A_X)
+    make_advanced(win, "normal")
+    rig.set_precision(win, "held")
+    assert "Response Curve" in win.writesSentence
+    assert win.canSave, win.saveProblem
+    assert win.save()
+    QtCore.QCoreApplication.processEvents()
+    kids = children(A_X)
+    assert [a.tag for a in kids] == ["condition", "map-to-vjoy"]
+    cond = kids[0]
+    assert [curve(a) for a in cond.true_actions] == [PRECISION]
+    assert len(cond.false_actions) == 1
+    assert rc_points(cond.false_actions[0]) == pytest.approx(bent_points())
+
+    rig.run()
+    win = rig.open(A_X)
+    assert win.normalKind == "advanced"
+    sent = rig.move(A_X, int(0.5 * 32767), A_X)
+    x = stick_value(A_X)
+    assert sent == pytest.approx(bent(x), abs=1e-6)
+    assert _pump(lambda: win.liveValue == pytest.approx(x, abs=1e-9))
+    assert live_is(win, "off")
+    assert _pump(lambda: win.liveValue == pytest.approx(stick_value(A_X), abs=1e-9))
+    assert win.outputNow == pytest.approx(sent, abs=1e-6)
+    check_graph(win.graphNormal, bent)
+
+    press(B_PREC, True)
+    assert live_is(win, "on")
+    sent = rig.move(A_X, int(0.5 * 32767) + 1, A_X)
+    assert sent == pytest.approx(expected(stick_value(A_X), *PRECISION), abs=1e-6)
+    assert _pump(lambda: win.liveValue == pytest.approx(stick_value(A_X), abs=1e-9))
+    assert win.outputNow == pytest.approx(sent, abs=1e-6)
+    press(B_PREC, False)
+
+
+def test_advanced_precision_run_on(rig: Rig) -> None:
+    """Advanced in the Precision slot: TRUE list holds the Response Curve;
+    with Run on and the button held vJoy and Output now follow it."""
+    win = rig.open(A_X)
+    win.quickPick("normal", "Gentle")
+    _set(win, "precisionOn", True)
+    make_advanced(win, "precision")
+    assert win.precisionPick == ""
+    assert capture_button(win, B_PREC)
+    _set(win, "works", "held")
+    check_graph(win.graphPrecision, bent)
+    assert win.save()
+    QtCore.QCoreApplication.processEvents()
+    cond = children(A_X)[0]
+    assert rc_points(cond.true_actions[0]) == pytest.approx(bent_points())
+    assert [curve(a) for a in cond.false_actions] == [NORMAL]
+
+    rig.run()
+    win = rig.open(A_X)
+    assert win.precisionKind == "advanced"
+    press(B_PREC, True)
+    assert live_is(win, "on")
+    sent = rig.move(A_X, int(0.5 * 32767), A_X)
+    x = stick_value(A_X)
+    assert sent == pytest.approx(bent(x), abs=1e-6)
+    assert _pump(lambda: win.liveValue == pytest.approx(x, abs=1e-9))
+    assert _pump(lambda: win.liveValue == pytest.approx(stick_value(A_X), abs=1e-9))
+    assert win.outputNow == pytest.approx(sent, abs=1e-6)
+    press(B_PREC, False)
+    assert live_is(win, "off")
+    sent = rig.move(A_X, int(0.5 * 32767) + 1, A_X)
+    assert sent == pytest.approx(expected(stick_value(A_X), *NORMAL), abs=1e-6)
+    assert _pump(lambda: win.liveValue == pytest.approx(stick_value(A_X), abs=1e-9))
+    assert win.outputNow == pytest.approx(sent, abs=1e-6)
+
+
+def test_advanced_cancel_leaves_the_profile(rig: Rig) -> None:
+    """S127: editing an Advanced curve and closing without Save changes
+    nothing; a saved one stays as saved."""
+    win = rig.open(A_X)
+    make_advanced(win, "normal")
+    assert win.dirty
+    rig.open(A_Y)  # the window moves on: Cancel
+    assert tags(A_X) == ["map-to-vjoy"]
+    assert not rig.page.canUndo
+
+    win = rig.open(A_X)
+    make_advanced(win, "normal")
+    assert win.save()
+    QtCore.QCoreApplication.processEvents()
+    saved = rc_points(children(A_X)[0])
+    win = rig.open(A_X)
+    win.normalCurveEditor.setControlPoint(0.5, 0.9, BENT_INDEX, False)
+    QtCore.QCoreApplication.processEvents()
+    assert win.dirty
+    rig.open(A_Y)
+    assert rc_points(children(A_X)[0]) == pytest.approx(saved), (
+        "editing the window's copy changed the saved Response Curve"
+    )
+
+
+def test_advanced_reopen_reads_back(rig: Rig) -> None:
+    """S157: a Response Curve in the slot reads back as Advanced, with its
+    points; Save again is one Undo step."""
+    win = rig.open(A_X)
+    make_advanced(win, "normal")
+    assert win.save()
+    QtCore.QCoreApplication.processEvents()
+    assert tags(A_X) == ["response-curve", "map-to-vjoy"]
+    rig.open(A_Y)
+    win = rig.open(A_X)
+    assert win.hasSensitivity
+    assert win.normalKind == "advanced"
+    assert win.normalCurveEditor is not None
+    assert len(win.normalCurveEditor.controlPoints) == 9
+    check_graph(win.graphNormal, bent)
+    assert not win.dirty
+
+    rig.page.undo()
+    assert tags(A_X) == ["map-to-vjoy"]
+    rig.page.redo()
+    assert tags(A_X) == ["response-curve", "map-to-vjoy"]
+
+
+def test_basic_to_advanced_keeps_the_output(rig: Rig) -> None:
+    """Question 4: Basic -> Advanced starts as the Basic curve in points;
+    saved and run, vJoy gets the Basic curve's value within the point
+    spacing (|f''| h^2 / 8 = 2.4 * 0.25^2 / 8 < 0.02 for Gentle)."""
+    win = rig.open(A_X)
+    win.quickPick("normal", "Gentle")
+    assert win.setKind("normal", "advanced")
+    QtCore.QCoreApplication.processEvents()
+    assert win.save()
+    QtCore.QCoreApplication.processEvents()
+    assert tags(A_X) == ["response-curve", "map-to-vjoy"]
+
+    rig.run()
+    for part in (-0.9, -0.4, 0.1, 0.3, 0.5, 0.8, 1.0):
+        raw = int(part * 32767)
+        sent = rig.move(A_X, raw, A_X)
+        x = stick_value(A_X)
+        assert sent == pytest.approx(expected(x, *NORMAL), abs=0.02), f"at {x}"

@@ -129,6 +129,11 @@ class SplitAxisData(AbstractActionData):
     properties = (ActionProperty.ActivateDisabled,)
     input_types = (InputType.JoystickAxis,)
 
+    @override
+    def changes_axis_value(self) -> bool:
+        # Its halves get the value stretched to a full axis.
+        return True
+
     def __init__(self, behavior_type: InputType = InputType.JoystickAxis) -> None:
         super().__init__(behavior_type)
 

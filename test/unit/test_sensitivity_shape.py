@@ -16,6 +16,7 @@ from action_plugins.condition.comparator import PressedComparator, RangeComparat
 from action_plugins.condition.condition import JoystickCondition, KeyboardCondition
 from action_plugins.description import DescriptionData
 from action_plugins.map_to_vjoy import MapToVjoyData
+from action_plugins.response_curve import ResponseCurveData
 from action_plugins.root import RootData
 from gremlin import sensitivity_shape
 from gremlin.modules import ids
@@ -180,3 +181,90 @@ def test_binding_row_shows_the_summary_and_the_outputs() -> None:
         f"Sensitivity · Precision: Button 5 (held) · {out}",
     )
     assert rows[3] == (3, "Axis Sensitivity", "Sensitivity")
+
+
+# --- Advanced slots: a Response Curve in a curve slot (05 S155, S157) -------
+
+
+def _curve() -> ResponseCurveData:
+    return ResponseCurveData(_AXIS)
+
+
+def test_basic_slots_are_named_basic() -> None:
+    found = sensitivity_shape.recognise(_root(_sens(), _vjoy()))
+    assert found is not None
+    assert found["normal_kind"] == "basic"
+    assert found["precision_kind"] is None
+    found = sensitivity_shape.recognise(_root(_precision(_button_check(5))))
+    assert found is not None
+    assert found["normal_kind"] == "basic"
+    assert found["precision_kind"] == "basic"
+
+
+def test_lone_response_curve_is_an_advanced_normal() -> None:
+    curve, out = _curve(), _vjoy()
+    found = sensitivity_shape.recognise(_root(curve, out))
+    assert found is not None
+    assert found["normal"] is curve
+    assert found["normal_kind"] == "advanced"
+    assert found["precision"] is None
+    assert found["precision_kind"] is None
+    assert found["others"] == [out]
+    assert sensitivity_shape.summary(_root(curve, out)) == "Sensitivity (Advanced)"
+
+
+def test_response_curve_in_either_branch() -> None:
+    adv_false = _precision(_button_check(5), false=[_curve()])
+    found = sensitivity_shape.recognise(_root(adv_false))
+    assert found is not None
+    assert found["normal"] is adv_false.false_actions[0]
+    assert (found["normal_kind"], found["precision_kind"]) == ("advanced", "basic")
+    assert (
+        sensitivity_shape.summary(_root(adv_false))
+        == "Sensitivity (Advanced) · Precision: Button 5 (held)"
+    )
+
+    adv_true = _precision(_key_check("switched"), true=[_curve()])
+    found = sensitivity_shape.recognise(_root(adv_true))
+    assert found is not None
+    assert found["precision"] is adv_true.true_actions[0]
+    assert (found["normal_kind"], found["precision_kind"]) == ("basic", "advanced")
+    name = found["condition_input"]["name"]
+    assert (
+        sensitivity_shape.summary(_root(adv_true))
+        == f"Sensitivity · Precision (Advanced): {name} (switched)"
+    )
+
+    both = _precision(_button_check(2), true=[_curve()], false=[_curve()])
+    found = sensitivity_shape.recognise(_root(both))
+    assert found is not None
+    assert (found["normal_kind"], found["precision_kind"]) == ("advanced", "advanced")
+    assert (
+        sensitivity_shape.summary(_root(both))
+        == "Sensitivity (Advanced) · Precision (Advanced): Button 2 (held)"
+    )
+
+
+def test_response_curve_outside_a_slot_stays_other() -> None:
+    curve = _curve()
+    found = sensitivity_shape.recognise(_root(_sens(), curve))
+    assert found is not None
+    assert found["normal_kind"] == "basic"
+    assert found["others"] == [curve]
+    # Not first: not the window's.
+    assert sensitivity_shape.recognise(_root(_vjoy(), _curve())) is None
+    # A slot holds exactly one curve action.
+    assert (
+        sensitivity_shape.recognise(
+            _root(_precision(_button_check(), false=[_curve(), _sens()]))
+        )
+        is None
+    )
+
+
+def test_binding_row_shows_advanced_summary() -> None:
+    adv = SimpleNamespace(root_action=_root(_curve(), _vjoy()))
+    rows = sequences_for_item(SimpleNamespace(action_sequences=[adv]))
+    out = rows[0][2].split(" · ", 1)[1]
+    assert "vJoy 2" in out
+    assert rows[0] == (0, "2 actions", f"Sensitivity (Advanced) · {out}")

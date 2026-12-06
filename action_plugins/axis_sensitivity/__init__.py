@@ -176,6 +176,11 @@ class AxisSensitivityData(AbstractActionData):
     properties = (ActionProperty.ActivateDisabled,)
     input_types = (InputType.JoystickAxis,)
 
+    @override
+    def changes_axis_value(self) -> bool:
+        # Reshapes the value (05 S152).
+        return True
+
     def __init__(self, behavior_type: InputType = InputType.JoystickAxis) -> None:
         super().__init__(behavior_type)
         self.shape = "center"

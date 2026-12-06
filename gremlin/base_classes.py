@@ -317,6 +317,13 @@ class AbstractActionData(EditNoted, ABC):
             )
         return node
 
+    def changes_axis_value(self) -> bool:
+        """True when, on an axis, this action changes the value it passes
+        on or sends (a curve, a deadzone, a relative output): the
+        Sensitivity window names these as coming after its Output now
+        (05 S160). Child actions are walked by the caller, not here."""
+        return False
+
     def is_valid(self) -> bool:
         """Returns whether the instance is in a valid state.
 

@@ -5,9 +5,9 @@
 Bindings page's real model: read-back of its own shapes, Save writes the
 right action tree as one Undo step per axis with the outputs kept in order,
 hand-added actions kept and named, Remove, Also use for shares the same
-actions, Quick picks, Press… hears claimed buttons and keys only, Save refused
+actions, Start from picks, Press… hears claimed buttons and keys only, Save refused
 while running and without a button,
-graph and half-way values.
+graph values and the Stick at table.
 
 Spec: 05 S126, S127, S155-S159.
 """
@@ -373,9 +373,11 @@ def test_outputs_and_hand_added_actions_keep_their_order_and_are_named(
     root = _root(profile, 1)
     assert [a.id for a in root.children[1:]] == [out.id, extra.id]
     assert len(window.otherActions) == 2
-    lines = window.writesLines
-    assert lines[0].startswith("Condition: ")
-    assert lines[-2:] == window.otherActions
+    sentence = window.writesSentence
+    assert sentence.startswith("Save writes: Condition (")
+    assert sentence.endswith(
+        f"then your {', '.join(window.otherActions)}, kept as they are."
+    )
 
 
 def test_a_condition_that_is_not_the_windows_is_kept_as_another_action(
@@ -489,7 +491,7 @@ def test_also_use_for_shares_the_same_actions_one_step_per_axis(page: Page) -> N
     assert ticks == {Y: True, Z: False}
 
 
-# --- Quick picks, graph, half-way ---------------------------------------------
+# --- Start from picks, graph, Stick at table ---------------------------------
 
 
 @pytest.mark.parametrize(
@@ -545,16 +547,95 @@ def test_graph_lines_are_101_samples_of_the_formula(page: Page) -> None:
     assert normal[i] == pytest.approx(sensitivity(1.0, curvature=40, output_range=80))
 
 
-def test_halfway_readout(page: Page) -> None:
+def test_stick_at_table_center(page: Page) -> None:
+    """S155: output % at 25/50/75/100 % of the stick; the Precision row only
+    with Precision mode on (replaces the half-way readout)."""
     layout, _profile = page
     window = _window(layout)
-    assert window.halfwayText == "Half-way gives 50 % output (Normal)"
+    assert window.stickTable == [
+        {"name": "Normal", "curve": "normal", "values": [25, 50, 75, 100]}
+    ]
     window.setNormalCurvature(40)  # 0.6*0.5 + 0.4*0.125 = 0.35
     window.setPrecisionOn(True)
-    window.setPrecisionOutput(50)  # 0.25
-    assert window.halfwayText == (
-        "Half-way gives 35 % output (Normal) · 25 % (Precision)"
+    window.setPrecisionOutput(50)
+    rows = window.stickTable
+    assert [r["name"] for r in rows] == ["Normal", "Precision"]
+    assert rows[0]["values"][1] == 35
+    assert rows[1] == {
+        "name": "Precision",
+        "curve": "precision",
+        "values": [13, 25, 38, 50],
+    }
+    assert not hasattr(window, "halfwayText")
+
+
+def test_stick_at_table_one_end_counts_from_the_rest_end(page: Page) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setShape("one-end")
+    assert window.stickTable[0]["values"] == [25, 50, 75, 100]
+    window.setNormalOutput(50)
+    assert window.stickTable[0]["values"] == [13, 25, 38, 50]
+    window.setNormalOutput(100)
+    window.setNormalCurvature(80)
+    # x = -1 + 2p; output (y + 1) / 2 from the rest end.
+    want = [
+        int(
+            round(
+                (
+                    sensitivity(
+                        -1 + 2 * p, curvature=80, output_range=100, shape="one-end"
+                    )
+                    + 1
+                )
+                / 2
+                * 100
+            )
+        )
+        for p in (0.25, 0.5, 0.75, 1.0)
+    ]
+    assert window.stickTable[0]["values"] == want
+
+
+def test_the_matching_quick_pick_is_named(page: Page) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    assert window.normalPick == "Linear"
+    assert window.precisionPick == "Linear"
+    window.quickPick("normal", "Very gentle")
+    window.quickPick("precision", "Half speed")
+    assert window.normalPick == "Very gentle"
+    assert window.precisionPick == "Half speed"
+    window.setNormalCurvature(81)
+    assert window.normalPick == ""
+    window.quickPick("normal", "Gentle")
+    assert window.normalPick == "Gentle"
+
+
+def test_writes_sentence(page: Page) -> None:
+    layout, profile = page
+    _vjoy(profile, 1, 1)
+    window = _window(layout)
+    (out,) = window.otherActions
+    assert window.writesSentence == (
+        f"Save writes: Axis Sensitivity (Normal), then your {out}, kept as it is."
     )
+    window.setPrecisionOn(True)
+    _capture(window, _press(5))
+    button = window.buttonText
+    assert window.writesSentence == (
+        f"Save writes: Condition ({button} held) → Axis Sensitivity Precision / "
+        f"Normal, then your {out}, kept as they are."
+    )
+    window.setWorks("switched")
+    assert f"({button} switched on)" in window.writesSentence
+    assert not hasattr(window, "writesLines")
+
+
+def test_writes_sentence_without_outputs(page: Page) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    assert window.writesSentence == "Save writes: Axis Sensitivity (Normal)."
 
 
 # --- Refused saves --------------------------------------------------------------
@@ -684,19 +765,26 @@ def test_precision_live_reads_the_button_while_running(
     layout, _profile = page
     window = _window(layout)
     window.setPrecisionOn(True)
+    window.setWorks("switched")
     _capture(window, _press(5))
-    assert window.precisionLive == ""
-    pressed = {"on": True}
-    monkeypatch.setattr(inputs, "button_pressed", lambda guid, n: pressed["on"])
+    # Run off: the window's own preview (off at first).
+    assert window.precisionLive == "off"
+    assert window.previewing
+    real = {"on": True}
+    monkeypatch.setattr(inputs, "button_switched_on", lambda guid, n: real["on"])
     monkeypatch.setattr(run_scope, "running", lambda: True)
     window.refresh()
     assert window.precisionLive == "on"
-    pressed["on"] = False
+    assert not window.previewing
+    real["on"] = False
     window._poll_precision()
     assert window.precisionLive == "off"
     monkeypatch.setattr(run_scope, "running", lambda: False)
+    real["on"] = True
     window.refresh()
-    assert window.precisionLive == ""
+    # Back to the preview: the real state is not read.
+    assert window.precisionLive == "off"
+    assert window.previewing
 
 
 def test_running_follows_run_start_and_stop_live(
@@ -728,8 +816,9 @@ def test_running_follows_run_start_and_stop_live(
     control.runStopped.emit()
     QtCore.QCoreApplication.processEvents()
     assert not window.running and window.canSave
-    assert window.precisionLive == ""
-    assert not window._poll.isActive()
+    # Run off, While held: the preview reads the button on (S160).
+    assert window.precisionLive == "on"
+    assert window.previewing
     assert seen == [True, False]
 
 
@@ -765,3 +854,392 @@ def test_a_pane_with_changes_refuses_and_says_so_until_it_closes(
     assert window.save()
     found = recognise(_root(profile, 1))
     assert found is not None and found["normal"].curvature == 30
+
+
+# --- Preview with Run off (S160) ------------------------------------------------
+
+
+def _release(button: int) -> list[Event]:
+    return [Event(InputType.JoystickButton, button, STICK, "Default", is_pressed=False)]
+
+
+def test_preview_held_reads_the_button_with_run_off(
+    page: Page, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from gremlin.modules import inputs
+
+    layout, _profile = page
+    window = _window(layout)
+    assert window.precisionLive == "" and not window.previewing
+    window.setPrecisionOn(True)
+    assert window.precisionLive == ""  # no button yet
+    pressed = {"on": False}
+    monkeypatch.setattr(inputs, "button_pressed", lambda guid, n: pressed["on"])
+    assert _capture(window, _press(5))
+    assert window.precisionLive == "off"
+    assert window.previewing
+    assert window._poll.isActive()
+    pressed["on"] = True
+    window._poll_precision()
+    assert window.precisionLive == "on"
+    pressed["on"] = False
+    window._poll_precision()
+    assert window.precisionLive == "off"
+    window.setPrecisionOn(False)
+    assert window.precisionLive == "" and not window.previewing
+
+
+def test_preview_held_reads_a_key_with_run_off(
+    page: Page, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from gremlin.modules import inputs
+
+    layout, _profile = page
+    window = _window(layout)
+    window.setPrecisionOn(True)
+    monkeypatch.setattr(inputs, "key_pressed", lambda key: True)
+    assert _capture(window, _key("f"))
+    assert window.precisionLive == "on"
+
+
+def test_preview_press_on_press_off_flips_on_each_press(
+    page: Page, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from gremlin.modules import inputs
+
+    asked: list[object] = []
+    monkeypatch.setattr(
+        inputs, "button_switched_on", lambda *a: asked.append(a) or True
+    )
+    layout, _profile = page
+    window = _window(layout)
+    window.setPrecisionOn(True)
+    window.setWorks("switched")
+    assert _capture(window, _press(5))
+    # The capturing press is never a flip.
+    assert window.precisionLive == "off"
+    _feed(_press(5))
+    assert window.precisionLive == "on"
+    _feed(_release(5))
+    assert window.precisionLive == "on"
+    _feed(_press(2))  # another claimed button: no flip
+    assert window.precisionLive == "on"
+    _feed(_press(5))
+    assert window.precisionLive == "off"
+    _feed(_press(5))
+    assert window.precisionLive == "on"
+    # Works changed: the preview goes off.
+    window.setWorks("held")
+    window.setWorks("switched")
+    assert window.precisionLive == "off"
+    _feed(_press(5))
+    assert window.precisionLive == "on"
+    # Opened again: off; the real switched-on state is never read.
+    window.open(X)
+    window.setPrecisionOn(True)
+    window.setWorks("switched")
+    _capture(window, _press(5))
+    assert window.precisionLive == "off"
+    assert asked == []
+
+
+def test_preview_press_on_press_off_with_a_key(page: Page) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    window.setPrecisionOn(True)
+    window.setWorks("switched")
+    assert _capture(window, _key("f"))
+    assert window.precisionLive == "off"
+    _feed(_key("g"))
+    assert window.precisionLive == "off"
+    _feed(_key("f"))
+    assert window.precisionLive == "on"
+    # A new button: off again.
+    assert _capture(window, _press(5))
+    assert window.precisionLive == "off"
+
+
+def test_no_flip_while_running(page: Page, monkeypatch: pytest.MonkeyPatch) -> None:
+    from gremlin.modules import inputs
+
+    layout, _profile = page
+    window = _window(layout)
+    window.setPrecisionOn(True)
+    window.setWorks("switched")
+    _capture(window, _press(5))
+    monkeypatch.setattr(inputs, "button_switched_on", lambda *a: False)
+    monkeypatch.setattr(run_scope, "running", lambda: True)
+    window.refresh()
+    _feed(_press(5))
+    assert window.precisionLive == "off"
+    monkeypatch.setattr(run_scope, "running", lambda: False)
+    window.refresh()
+    assert window.precisionLive == "off"
+
+
+# --- Output now and the actions left out ----------------------------------------
+
+
+def _live(window: Any, value: float) -> None:  # noqa: ANN401
+    window._on_event(Event(InputType.JoystickAxis, 1, STICK, "Default", value=value))
+    window._flush_live()
+
+
+def test_output_now_follows_the_curve_in_use(page: Page) -> None:
+    layout, _profile = page
+    window = _window(layout)
+    assert math.isnan(window.outputNow)
+    window.setNormalCurvature(40)
+    window.setNormalOutput(80)
+    _live(window, 0.5)
+    assert window.outputNow == pytest.approx(
+        sensitivity(0.5, curvature=40, output_range=80)
+    )
+    window.setPrecisionOn(True)
+    window.setPrecisionOutput(30)
+    window.setWorks("switched")
+    _capture(window, _press(5))
+    seen: list[float] = []
+    window.liveChanged.connect(lambda: seen.append(window.outputNow))
+    _feed(_press(5))
+    assert window.precisionLive == "on"
+    assert window.outputNow == pytest.approx(
+        sensitivity(0.5, curvature=0, output_range=30)
+    )
+    assert seen and seen[-1] == pytest.approx(0.15)
+    # Unsaved edits count at once.
+    window.setPrecisionOutput(60)
+    assert window.outputNow == pytest.approx(0.3)
+
+
+def _other(profile: Profile, axis: int, tag: str) -> Any:  # noqa: ANN401
+    action = plugin_manager.PluginManager().create_instance(tag, InputType.JoystickAxis)
+    profile.library.add_action(action)
+    _item(profile, axis).add_item_binding().root_action.insert_action(
+        action, "children"
+    )
+    return action
+
+
+def test_left_out_names_other_actions_that_change_the_value(page: Page) -> None:
+    from gremlin.types import AxisMode
+
+    layout, profile = page
+    out = _vjoy(profile, 1, 1)
+    _other(profile, 1, "Description")
+    window = _window(layout)
+    assert window.leftOut == []
+    # After the output (a lone first Response Curve would be the window's).
+    _hand_added(profile, 1, "Response Curve")
+    window = _window(layout)
+    assert window.leftOut == ["Response Curve"]
+    out.axis_mode = AxisMode.Relative
+    window = _window(layout)
+    assert window.leftOut == ["Map to vJoy", "Response Curve"]
+    # The window's own pieces are never named.
+    assert window.save()
+    window = _window(layout)
+    assert window.hasSensitivity
+    assert window.leftOut == ["Map to vJoy", "Response Curve"]
+
+
+# --- Basic / Advanced (Response Curve) curves (05 S155-S157, section F) ---------
+
+
+@pytest.fixture
+def shape(monkeypatch: pytest.MonkeyPatch) -> None:
+    """SHAPE's basic_to_points and Response Curve slots in recognise(),
+    stubbed here only while they have not landed."""
+    from gremlin import axis_shaping, sensitivity_shape
+
+    if not hasattr(axis_shaping, "basic_to_points"):
+
+        def basic_to_points(
+            *,
+            shape: str,
+            gentle_end: str,
+            curvature: int,
+            output_range: int,
+            count: int = 9,
+        ) -> list[tuple[float, float]]:
+            xs = [-1.0 + 2.0 * i / (count - 1) for i in range(count)]
+            return [
+                (
+                    x,
+                    sensitivity(
+                        x,
+                        curvature=curvature,
+                        output_range=output_range,
+                        shape=shape,
+                        gentle_end=gentle_end,
+                    ),
+                )
+                for x in xs
+            ]
+
+        monkeypatch.setattr(
+            axis_shaping, "basic_to_points", basic_to_points, raising=False
+        )
+    probe = SimpleNamespace(
+        children=[SimpleNamespace(tag="response-curve")], tag="root"
+    )
+    if sensitivity_shape.recognise(probe) is None:
+        real_tag = sensitivity_shape._tag
+
+        def tag(action: object) -> str:
+            found = real_tag(action)
+            return "axis-sensitivity" if found == "response-curve" else found
+
+        monkeypatch.setattr(sensitivity_shape, "_tag", tag)
+
+
+def _profile_xml(profile: Profile) -> str:
+    from xml.etree import ElementTree
+
+    item = _item(profile, 1)
+    return "".join(
+        ElementTree.tostring(seq.root_action.to_xml(keep_invalid=True), "unicode")
+        for seq in item.action_sequences
+    )
+
+
+def test_kind_switch_converts_through_points(page: Page, shape: None) -> None:
+    from action_plugins.response_curve import response_value
+
+    layout, _profile = page
+    window = _window(layout)
+    assert (window.normalKind, window.precisionKind) == ("basic", "basic")
+    assert window.normalCurveEditor is None
+    window.setNormalCurvature(40)
+    window.setNormalOutput(80)
+    assert window.setKind("normal", "advanced")
+    assert window.normalKind == "advanced"
+    assert window.dirty
+    editor = window.normalCurveEditor
+    assert editor is not None
+    assert editor.curveType == "Piecewise Linear"
+    data = window._advanced["normal"]
+    assert [round(p.x, 6) for p in data.curve.control_points()] == [
+        round(-1 + i / 4, 6) for i in range(9)
+    ]
+    assert data.deadzone == [-1.0, 0.0, 0.0, 1.0]
+    # Through the points: the graph follows the Basic curve closely.
+    for i in (0, 20, 50, 80, 100):
+        x = -1 + i / 50
+        assert window.graphNormal[i] == pytest.approx(
+            sensitivity(x, curvature=40, output_range=80), abs=0.03
+        )
+        assert window.graphNormal[i] == pytest.approx(response_value(data, x))
+    assert window.normalPick == ""
+    assert not window.setKind("normal", "sideways")
+    # Back to Basic: the copy goes, the Basic values stay.
+    assert window.setKind("normal", "basic")
+    assert window.normalCurveEditor is None
+    assert (window.normalCurvature, window.normalOutput) == (40, 80)
+    assert window.normalPick == ""
+    assert window.graphNormal[75] == pytest.approx(
+        sensitivity(0.5, curvature=40, output_range=80)
+    )
+
+
+def test_editing_the_advanced_curve_refreshes_the_window(
+    page: Page, shape: None
+) -> None:
+    layout, profile = page
+    _vjoy(profile, 1, 1)
+    window = _window(layout)
+    before = _profile_xml(profile)
+    window.setKind("normal", "advanced")
+    window._dirty = False
+    editor = window.normalCurveEditor
+    _live(window, 0.5)
+    seen: list[str] = []
+    window.changed.connect(lambda: seen.append("changed"))
+    window.liveChanged.connect(lambda: seen.append("live"))
+    # The point at x = 0.5 (index 6 of 9) moved to 0.2.
+    editor.setControlPoint(0.5, 0.2, 6, False)
+    assert window.dirty
+    assert "changed" in seen and "live" in seen
+    assert window.outputNow == pytest.approx(0.2)
+    assert window.graphNormal[75] == pytest.approx(0.2)
+    assert window.stickTable[0]["values"][1] == 20
+    editor.deadzone.centerHigh = 0.6
+    # 0.5 is inside the center deadzone now: the curve at 0.
+    assert window.outputNow == pytest.approx(0.0, abs=1e-6)
+    # Only the private copy changed: the profile is as it was (Cancel).
+    assert _profile_xml(profile) == before
+    seen.clear()
+    window._dirty = False
+    editor.setWidgetSize(300)
+    assert not window.dirty
+
+
+def test_save_writes_a_response_curve_and_reopen_reads_it_back(
+    page: Page, shape: None
+) -> None:
+    from action_plugins.response_curve import response_value
+
+    layout, profile = page
+    out = _vjoy(profile, 1, 1)
+    window = _window(layout)
+    window.setKind("normal", "advanced")
+    window.normalCurveEditor.setControlPoint(0.5, 0.2, 6, False)
+    private = window._advanced["normal"]
+    steps = len(layout._undo)
+    assert window.writesSentence.startswith("Save writes: Response Curve (Normal), ")
+    assert window.save()
+    assert len(layout._undo) == steps + 1
+    root = _root(profile, 1)
+    assert [a.tag for a in root.children] == ["response-curve", "map-to-vjoy"]
+    assert root.children[1] is out
+    written = root.children[0]
+    assert written is not private
+    assert written.action_label == "Normal"
+    assert response_value(written, 0.5) == pytest.approx(0.2)
+    # Read back: Advanced, on a copy, not the profile's action.
+    assert window.normalKind == "advanced"
+    assert window._advanced["normal"] is not written
+    window.normalCurveEditor.setControlPoint(0.5, 0.7, 6, False)
+    assert response_value(written, 0.5) == pytest.approx(0.2)
+    assert len(window.otherActions) == 1
+    assert "Response Curve" not in window.leftOut
+    layout.undo()
+    assert [a.tag for a in _root(profile, 1).children] == ["map-to-vjoy"]
+
+
+def test_precision_advanced_in_the_condition(page: Page, shape: None) -> None:
+    layout, profile = page
+    _vjoy(profile, 1, 1)
+    window = _window(layout)
+    window.setPrecisionOn(True)
+    _capture(window, _press(5))
+    window.setPrecisionOutput(50)
+    assert window.setKind("precision", "advanced")
+    assert window.precisionCurveEditor is not None
+    assert window.normalCurveEditor is None
+    assert window.precisionPick == ""
+    assert "→ Response Curve (Precision) / Axis Sensitivity (Normal)" in (
+        window.writesSentence
+    )
+    assert window.save()
+    found = recognise(_root(profile, 1))
+    assert found is not None
+    assert found["precision"].tag == "response-curve"
+    assert found["normal"].tag == "axis-sensitivity"
+    assert window.precisionKind == "advanced" and window.normalKind == "basic"
+    # The Precision curve in use gives Output now.
+    window.setWorks("switched")
+    _live(window, 1.0)
+    _feed(_press(5))
+    assert window.precisionLive == "on"
+    assert window.outputNow == pytest.approx(0.5, abs=0.01)
+
+
+def test_open_drops_an_unsaved_advanced_curve(page: Page, shape: None) -> None:
+    layout, profile = page
+    window = _window(layout)
+    window.setKind("normal", "advanced")
+    window.open(X)
+    assert window.normalKind == "basic"
+    assert window.normalCurveEditor is None
+    assert not _item(profile, 1).action_sequences

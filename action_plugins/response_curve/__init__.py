@@ -4,10 +4,12 @@
 
 from __future__ import annotations
 
+import copy
 import enum
 from collections.abc import Iterable
 from typing import (
     TYPE_CHECKING,
+    Any,
     List,
     Optional,
     override,
@@ -80,14 +82,30 @@ class ResponseCurveFunctor(AbstractFunctor):
         value: Value,
         properties: List[ActionProperty] = [],
     ) -> None:
-        dz_value = deadzone(
-            value.current,
-            self.data.deadzone[DeadzoneIndex.LOW.value],
-            self.data.deadzone[DeadzoneIndex.CENTER_LOW.value],
-            self.data.deadzone[DeadzoneIndex.CENTER_HIGH.value],
-            self.data.deadzone[DeadzoneIndex.HIGH.value],
-        )
-        value.current = self.data.curve(dz_value)
+        value.current = response_value(self.data, value.current)  # type: ignore[arg-type]
+
+
+def response_value(data: ResponseCurveData, value: float) -> float:
+    """The axis value after a Response Curve: its deadzone, then its curve.
+    The functor and the Sensitivity window's Advanced curve (05 S155,
+    S160) both use this."""
+    dz_value = deadzone(
+        value,
+        data.deadzone[DeadzoneIndex.LOW.value],
+        data.deadzone[DeadzoneIndex.CENTER_LOW.value],
+        data.deadzone[DeadzoneIndex.CENTER_HIGH.value],
+        data.deadzone[DeadzoneIndex.HIGH.value],
+    )
+    return data.curve(dz_value)
+
+
+def curve_copy(data: ResponseCurveData) -> ResponseCurveData:
+    """A new Response Curve (own id) with the same deadzone and curve, sharing
+    nothing with data."""
+    new = ResponseCurveData(InputType.JoystickAxis)
+    new.deadzone = list(data.deadzone)
+    new.curve = copy.deepcopy(data.curve)
+    return new
 
 
 @QtQml.QmlElement
@@ -242,12 +260,33 @@ _PointValues = tuple[
 ]
 
 
+class _DetachedBinding(QtCore.QObject):
+    """Stands in for the binding of a Response Curve that is in no profile
+    (the Sensitivity window's private copy, 05 S155)."""
+
+    behaviorChanged = QtCore.Signal()
+    behavior_type = InputType.JoystickAxis
+
+
 class ResponseCurveModel(ActionModel):
     changed = QtCore.Signal()
     deadzoneChanged = QtCore.Signal()
     curveChanged = QtCore.Signal()
     controlPointChanged = QtCore.Signal()
     selectedPointChanged = QtCore.Signal()
+    # A detached editor's data changed (or may have): its owner reads it.
+    edited = QtCore.Signal()
+
+    @classmethod
+    def detached(
+        cls, data: ResponseCurveData, parent: QtCore.QObject
+    ) -> ResponseCurveModel:
+        """The same editor on data that is in no profile: no binding, and
+        edits don't tell the program a profile action changed; edited
+        says so to the owner instead."""
+        binding: Any = _DetachedBinding(parent)
+        index = SequenceIndex(None, None, 0)
+        return cls(data, binding, index, index, parent)
 
     def __init__(
         self,
@@ -270,6 +309,7 @@ class ResponseCurveModel(ActionModel):
         # Connected first, so QML re-reading on the same signal gets fresh
         # values. Between signals (a drag) reads return the same points.
         self.controlPointChanged.connect(self._mark_points_stale)
+        self._detached = isinstance(binding_model, _DetachedBinding)
         # TODO: Find a better way, likely have the data class store symmetry
         #   mode information.
         # self._set_is_symmetric(True)
@@ -283,14 +323,31 @@ class ResponseCurveModel(ActionModel):
         )
 
     def _action_behavior(self) -> str:
+        if self._detached:
+            return "axis"
         return self._binding_model.get_action_model_by_sidx(
             self._parent_sequence_index.index
         ).actionBehavior
+
+    @QtCore.Slot()
+    def _action_edited(self) -> None:
+        if self._detached:
+            self.edited.emit()
+        else:
+            super()._action_edited()
 
     @QtCore.Property(Deadzone, notify=deadzoneChanged)
     def deadzone(self) -> Deadzone:
         if self._deadzone is None:
             self._deadzone = Deadzone(self._data, self)
+            if self._detached:
+                for notice in (
+                    self._deadzone.lowModified,
+                    self._deadzone.centerLowModified,
+                    self._deadzone.centerHighModified,
+                    self._deadzone.highModified,
+                ):
+                    notice.connect(self.edited)
         return self._deadzone
 
     @QtCore.Property(QtCore.QPointF, notify=selectedPointChanged)
@@ -552,6 +609,11 @@ class ResponseCurveData(AbstractActionData):
 
     properties = (ActionProperty.ActivateDisabled,)
     input_types = (InputType.JoystickAxis,)
+
+    @override
+    def changes_axis_value(self) -> bool:
+        # Passes on the value through its curve and deadzone.
+        return True
 
     def __init__(self, behavior_type: InputType = InputType.JoystickAxis) -> None:
         super().__init__(behavior_type)

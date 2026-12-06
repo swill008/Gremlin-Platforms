@@ -102,3 +102,30 @@ def sensitivity(
     else:
         result = s * f(x)
     return min(1.0, max(-1.0, result))
+
+
+def basic_to_points(
+    *,
+    shape: str,
+    gentle_end: str,
+    curvature: int,
+    output_range: int,
+    count: int = 9,
+) -> list[tuple[float, float]]:
+    """Points on the Basic curve (sensitivity()) at count evenly spaced
+    x from -1 to 1, both ends included, for a Piecewise Linear Response
+    Curve when a curve turns Advanced (05 S155)."""
+    if count < 2:
+        raise ValueError(f"count must be at least 2, got {count}")
+    points = []
+    for i in range(count):
+        x = -1.0 if i == 0 else 1.0 if i == count - 1 else -1.0 + 2.0 * i / (count - 1)
+        y = sensitivity(
+            x,
+            curvature=curvature,
+            output_range=output_range,
+            shape=shape,
+            gentle_end=gentle_end,
+        )
+        points.append((float(x), float(y)))
+    return points

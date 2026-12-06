@@ -155,6 +155,7 @@ Item {
 
             Item {
                 id: _vis
+                objectName: "responseCurveVis"
 
                 // Full size when there is room; smaller in a narrow pane
                 // (large UI scales), never below a usable size.
@@ -166,11 +167,18 @@ Item {
                 Component.onCompleted: () => { action.setWidgetSize(size) }
                 onSizeChanged: action.setWidgetSize(size)
 
-                width: size + 2 * border
-                height: size + 2 * border
+                // Its size for the RowLayout: a plain width here was read
+                // once while the editor was still narrow (the 200 px floor),
+                // so the grid outgrew its box and the line, points and the
+                // boxes beside / below were drawn over it.
+                implicitWidth: size + 2 * border
+                implicitHeight: size + 2 * border
+                Layout.preferredWidth: implicitWidth
+                Layout.preferredHeight: implicitHeight
 
                 // Display the background image.
                 Image {
+                    objectName: "responseCurveGrid"
                     width: _vis.size
                     height: _vis.size
                     x: _vis.border
@@ -188,6 +196,7 @@ Item {
                 // Render the response curve itself without interactive elements.
                 Shape {
                     id: _curve
+                    objectName: "responseCurveLine"
 
                     width: _vis.size
                     height: _vis.size
@@ -294,6 +303,7 @@ Item {
         }
 
         Label {
+            objectName: "responseCurveDeadzoneLabel"
             text: "Deadzone"
         }
 

@@ -1650,3 +1650,10 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-05 | Sensitivity window stage 2: 6 parallel agents (SWITCH, WINMODEL, WINQML, ROWS, E2E, DOCS) + ~10 follow-ups from user answers | feature | 15-20 min (rough guess) | 22 min to first finish (20:35-20:57), follow-ups to 21:17 | 20:33-21:17 incl. 3 rounds of user questions |
 | 2026-12-05 | Quick tests `--changed` (6,024 tests) twice + targeted re-runs | test | ~9 min | ~9 min each | 20:45-20:54, 21:00-21:09 |
 | 2026-12-05 | Build (PyInstaller + installer) + silent install + start + log check | build | ~3 min | 3 min | 21:17-21:20, lead |
+| 2026-12-06 | Sensitivity window redesign ideas + 3 mock-ups from real program crops (PIL, user asked) | mock-up | not quoted | ~8 min | 05:46-05:54, lead |
+| 2026-12-06 | Sensitivity window preview mock-up with Stick/Output bars (PIL from real crops, user asked) | mock-up | not quoted | ~3 min | lead |
+| 2026-12-06 | Sensitivity window Advanced (Response Curve) mock-up (PIL, user asked) | mock-up | not quoted | ~6 min | lead |
+| 2026-12-06 | Sensitivity redesign + preview + Advanced: 5 parallel agents (MODEL x2 rounds, SHAPE, QML, E2E, DOCS x3) | feature | 15-20 min (rough guess) | 18 min (06:21-06:39) | MODEL r1 06:21-06:25, r2 06:27-06:33; SHAPE 2 min; E2E 4 min; QML 11 min; DOCS 06:28-06:39 |
+| 2026-12-06 | Quick tests `--changed` (only the 5 old rig-editor golden failures) | test | ~9 min | 9 min | 06:39-06:48 |
+| 2026-12-06 | Build (PyInstaller + installer), in parallel with quick tests, + silent install + start | build | ~3 min | 3 min build (06:39-06:41), install 06:46 | lead |
+| 2026-12-06 | CURVEFIX: Response Curve editor drawn offset in the Sensitivity window (real-editor test + Layout size fix) | agent fix | ~15 min (agent fix) | 5 min | 06:48-06:53 |

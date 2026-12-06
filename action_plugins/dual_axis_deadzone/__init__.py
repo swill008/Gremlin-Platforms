@@ -236,6 +236,11 @@ class DualAxisDeadzoneData(AbstractActionData):
     properties = (ActionProperty.ActivateDisabled,)
     input_types = (InputType.JoystickAxis,)
 
+    @override
+    def changes_axis_value(self) -> bool:
+        # Passes on the values after its deadzones.
+        return True
+
     def __init__(self, behavior_type: InputType = InputType.JoystickAxis) -> None:
         super().__init__(behavior_type)
 

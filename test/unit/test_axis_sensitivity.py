@@ -313,3 +313,42 @@ def test_editor_qml_names_and_words() -> None:
     ):
         assert word in text, word
     assert (folder / "SensitivityGraph.qml").exists()
+
+
+# --- Basic curve as points, for Advanced (05 S155) ------------------------
+
+
+@pytest.mark.parametrize("mode", _MODES)
+@pytest.mark.parametrize("k,s", [(0, 100), (40, 70), (90, 100), (-50, 10)])
+def test_basic_to_points_lie_on_the_basic_curve(
+    mode: tuple[str, str], k: int, s: int
+) -> None:
+    shape, gentle = mode
+    points = axis_shaping.basic_to_points(
+        shape=shape, gentle_end=gentle, curvature=k, output_range=s
+    )
+    assert len(points) == 9
+    xs = [x for x, _y in points]
+    assert xs[0] == -1.0 and xs[-1] == 1.0
+    assert xs == pytest.approx([-1.0 + i * 0.25 for i in range(9)])
+    for x, y in points:
+        assert isinstance(x, float) and isinstance(y, float)
+        assert y == pytest.approx(
+            sensitivity(x, curvature=k, output_range=s, shape=shape, gentle_end=gentle)
+        )
+
+
+def test_basic_to_points_count_and_bounds() -> None:
+    points = axis_shaping.basic_to_points(
+        shape="center", gentle_end="start", curvature=50, output_range=100, count=17
+    )
+    assert len(points) == 17
+    assert points[8] == pytest.approx((0.0, 0.0))
+    two = axis_shaping.basic_to_points(
+        shape="center", gentle_end="start", curvature=0, output_range=100, count=2
+    )
+    assert two == [(-1.0, -1.0), (1.0, 1.0)]
+    with pytest.raises(ValueError):
+        axis_shaping.basic_to_points(
+            shape="center", gentle_end="start", curvature=0, output_range=100, count=1
+        )

@@ -14,7 +14,9 @@ import "helpers.js" as Helpers
 import "confirm.js" as Confirm
 
 // The Sensitivity window (05 S155-S160): one axis's Normal curve and an
-// optional Precision curve chosen by a stick button or key. Opened from an
+// optional Precision curve chosen by a stick button or key, on the tabs
+// Normal | Precision mode; each curve Basic or Advanced (Response Curve).
+// The graph previews the stick live, Run on or off (S160). Opened from an
 // axis row's Sensitivity… on Device Bindings (S126); one window, re-used,
 // as History. Save and Remove write through the page's model, one Undo step
 // per axis (S127). No Escape-closes: Press… listens for a held Esc, and
@@ -27,8 +29,8 @@ ApplicationWindow {
     ToolWindowMemory {
         host: _root
         name: "sensitivity"
-        defaultWidth: Style.fitWidth(Style.dp(980), Screen)
-        defaultHeight: Style.fitHeight(Style.dp(780), Screen)
+        defaultWidth: Style.fitWidth(Style.dp(1100), Screen)
+        defaultHeight: Style.fitHeight(Style.dp(860), Screen)
     }
 
     minimumWidth: Style.fitWidth(Style.dp(420), Screen)
@@ -115,103 +117,55 @@ ApplicationWindow {
         })
     }
 
+    // Basic → Advanced at once; Advanced → Basic asks first (round 2, answer 5a).
+    function _setKind(which, kind) {
+        if (kind === _model[which + "Kind"])
+            return
+        if (kind === "advanced") {
+            _model.setKind(which, kind)
+            return
+        }
+        Confirm.ask(_root, {
+            title: "Replace your custom curve?",
+            text: "Your custom curve will be replaced by the Basic curve.",
+            action: "Replace",
+            onAccept: function() { _root._model.setKind(which, kind) }
+        })
+    }
+
+    // The precision button is what keeps Save off (S156): Press… is lit.
+    readonly property bool _needsButton: !_model.running && _model.precisionOn
+        && _model.buttonText.length === 0
+
+    // The Stick-at table's rows as grid cells: the curve's name in its
+    // colour, then its four output percents.
+    readonly property var _stickCells: {
+        var cells = []
+        var rows = _model.stickTable
+        for (var r = 0; r < rows.length; ++r) {
+            var row = rows[r]
+            cells.push({
+                name: "sensitivityStickRow_" + row.curve,
+                tint: row.curve === "precision" ? Style.series[3] : Style.accent,
+                text: row.name
+            })
+            for (var i = 0; i < row.values.length; ++i)
+                cells.push({
+                    name: "sensitivityStick_" + row.curve + "_" + i,
+                    tint: Style.fg,
+                    text: row.values[i] + " %"
+                })
+        }
+        return cells
+    }
+
     // +---------------------------------------------------------------------
     // | Pieces
 
-    // Curvature and Output range of one curve, with its Quick picks.
-    component CurveRows: GridLayout {
-        id: _curve
-
-        // "normal" or "precision"
-        property string which: "normal"
-        property int curvature: 0
-        property int outputRange: 100
-        property color tint: Style.accent
-
-        Layout.fillWidth: true
-        columns: _root._narrow ? 1 : 3
-        columnSpacing: Style.dp(8)
-        rowSpacing: Style.dp(4)
-
-        Label { text: "Curvature" }
-        Slider {
-            objectName: "sensitivity_" + _curve.which + "CurvatureSlider"
-            Layout.fillWidth: true
-            Layout.minimumWidth: Style.dp(60)
-            Layout.preferredWidth: Style.dp(160)
-            from: -50
-            to: 90
-            stepSize: 1
-            snapMode: Slider.SnapAlways
-            value: _curve.curvature
-            onMoved: _root._set(_curve.which + "Curvature", Math.round(value))
-        }
-        SpinBox {
-            objectName: "sensitivity_" + _curve.which + "CurvatureBox"
-            editable: true
-            from: -50
-            to: 90
-            value: _curve.curvature
-            validator: RegularExpressionValidator { regularExpression: /-?\d{0,4}/ }
-            onValueModified: _root._set(_curve.which + "Curvature", value)
-        }
-        Label {
-            Layout.columnSpan: _root._narrow ? 1 : 3
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            color: Style.fgMuted
-            text: "0 is unchanged. Above 0: gentler near the center (or the gentle end); below 0: quicker."
-        }
-
-        Label { text: "Output range" }
-        Slider {
-            objectName: "sensitivity_" + _curve.which + "OutputSlider"
-            Layout.fillWidth: true
-            Layout.minimumWidth: Style.dp(60)
-            Layout.preferredWidth: Style.dp(160)
-            from: 10
-            to: 100
-            stepSize: 1
-            snapMode: Slider.SnapAlways
-            value: _curve.outputRange
-            onMoved: _root._set(_curve.which + "Output", Math.round(value))
-        }
-        RowLayout {
-            SpinBox {
-                objectName: "sensitivity_" + _curve.which + "OutputBox"
-                editable: true
-                from: 10
-                to: 100
-                value: _curve.outputRange
-                validator: RegularExpressionValidator { regularExpression: /-?\d{0,4}/ }
-                onValueModified: _root._set(_curve.which + "Output", value)
-            }
-            Label { text: "%" }
-        }
-        Label {
-            Layout.columnSpan: _root._narrow ? 1 : 3
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            color: Style.fgMuted
-            text: "Full deflection gives this much output."
-        }
-
-        // Quick picks: fill in this curve's two values (S155).
-        Label { text: "Quick picks" }
-        Flow {
-            Layout.columnSpan: _root._narrow ? 1 : 2
-            Layout.fillWidth: true
-            spacing: Style.dp(6)
-            Repeater {
-                model: ["Linear", "Gentle", "Very gentle", "Half speed"]
-                Button {
-                    required property string modelData
-                    objectName: "sensitivity_" + _curve.which + "Pick_" + modelData.replace(" ", "_")
-                    text: modelData
-                    onClicked: _root._model.quickPick(_curve.which, modelData)
-                }
-            }
-        }
+    // A field's name: beside it, or above it and wrapped in a narrow window.
+    component FieldLabel: Label {
+        Layout.fillWidth: _root._narrow
+        wrapMode: Text.WordWrap
     }
 
     // A heading with the curve's colour on its left, as in the graph key.
@@ -228,6 +182,235 @@ ApplicationWindow {
         SectionHeading {
             id: _heading
             Layout.fillWidth: true
+        }
+    }
+
+    // A tab of the bar (as Screen Saver Mode's tabs, S28); the bar gives
+    // its two tabs half its width each.
+    component HalfTab: TabButton {
+        id: _tab
+        contentItem: Text {
+            text: _tab.text
+            font.pixelSize: _tab.checked ? Style.dp(17) : Style.dp(14)
+            font.bold: _tab.checked
+            color: _tab.checked ? Style.fgStrong : Style.fg
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+        background: Rectangle {
+            implicitHeight: Style.dp(42)
+            color: _tab.checked ? Style.bgSelected
+                 : _tab.hovered ? Style.bgHover : Style.backgroundShade
+            border.width: _tab.visualFocus ? 2 : 1
+            border.color: _tab.visualFocus ? Style.accent : Style.line
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: Style.dp(3)
+                visible: _tab.checked
+                color: Style.accent
+            }
+        }
+    }
+
+    // One curve's settings (S155): Curve Basic / Advanced; Basic has Start
+    // from and Fine-tune, Advanced the Response Curve editor itself.
+    component CurveEditor: ColumnLayout {
+        id: _curve
+
+        // "normal" or "precision"
+        property string which: "normal"
+        property string kind: "basic"
+        property int curvature: 0
+        property int outputRange: 100
+        property string pick: ""
+        property var editor: null
+        property color tint: Style.accent
+
+        Layout.fillWidth: true
+        spacing: Style.dp(10)
+
+        GridLayout {
+            Layout.fillWidth: true
+            columns: _root._narrow ? 1 : 2
+            columnSpacing: Style.dp(12)
+            rowSpacing: Style.dp(2)
+
+            FieldLabel { text: "Curve" }
+            Flow {
+                Layout.fillWidth: true
+                spacing: Style.dp(8)
+                RadioButton {
+                    objectName: "sensitivity_" + _curve.which + "KindBasic"
+                    autoExclusive: false
+                    // Elided, not past the window, at narrow sizes.
+                    width: Math.min(implicitWidth, parent ? parent.width : implicitWidth)
+                    checkable: false
+                    text: "Basic"
+                    checked: _curve.kind !== "advanced"
+                    onClicked: _root._setKind(_curve.which, "basic")
+                }
+                RadioButton {
+                    objectName: "sensitivity_" + _curve.which + "KindAdvanced"
+                    autoExclusive: false
+                    // Elided, not past the window, at narrow sizes.
+                    width: Math.min(implicitWidth, parent ? parent.width : implicitWidth)
+                    checkable: false
+                    text: "Advanced (Response Curve)"
+                    checked: _curve.kind === "advanced"
+                    onClicked: _root._setKind(_curve.which, "advanced")
+                }
+            }
+            Item { visible: !_root._narrow; implicitWidth: 1 }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: Style.fgMuted
+                text: "Your own points, curve type and deadzone."
+            }
+        }
+
+        // Basic: Start from, then Fine-tune.
+        ColumnLayout {
+            objectName: "sensitivity_" + _curve.which + "Basic"
+            Layout.fillWidth: true
+            visible: _curve.kind !== "advanced"
+            spacing: Style.dp(10)
+
+            GridLayout {
+                Layout.fillWidth: true
+                columns: _root._narrow ? 1 : 2
+                columnSpacing: Style.dp(12)
+
+                FieldLabel { text: "Start from" }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Style.dp(6)
+                    Repeater {
+                        model: ["Linear", "Gentle", "Very gentle", "Half speed"]
+                        Button {
+                            required property string modelData
+                            objectName: "sensitivity_" + _curve.which + "Pick_" + modelData.replace(" ", "_")
+                            text: modelData
+                            // The pick these values match is lit.
+                            highlighted: _curve.pick === modelData
+                            onClicked: _root._model.quickPick(_curve.which, modelData)
+                        }
+                    }
+                }
+            }
+
+            CurveHeading { text: "Fine-tune"; tint: _curve.tint }
+
+            GridLayout {
+                Layout.fillWidth: true
+                columns: _root._narrow ? 1 : 3
+                columnSpacing: Style.dp(8)
+                rowSpacing: Style.dp(4)
+
+                FieldLabel { text: "Curvature" }
+                Slider {
+                    objectName: "sensitivity_" + _curve.which + "CurvatureSlider"
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: Style.dp(60)
+                    Layout.preferredWidth: Style.dp(160)
+                    from: -50
+                    to: 90
+                    stepSize: 1
+                    snapMode: Slider.SnapAlways
+                    value: _curve.curvature
+                    onMoved: _root._set(_curve.which + "Curvature", Math.round(value))
+                }
+                SpinBox {
+                    objectName: "sensitivity_" + _curve.which + "CurvatureBox"
+                    editable: true
+                    from: -50
+                    to: 90
+                    value: _curve.curvature
+                    validator: RegularExpressionValidator { regularExpression: /-?\d{0,4}/ }
+                    onValueModified: _root._set(_curve.which + "Curvature", value)
+                }
+                Label {
+                    objectName: "sensitivity_" + _curve.which + "CurvatureHelp"
+                    Layout.columnSpan: _root._narrow ? 1 : 3
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: Style.fgMuted
+                    text: _model.shape === "one-end"
+                        ? "0 is unchanged. Higher: gentler near the gentle end, quicker at the other end."
+                        : "0 is unchanged. Higher: gentler near the center, quicker at the edges."
+                }
+
+                FieldLabel { text: "Output range" }
+                Slider {
+                    objectName: "sensitivity_" + _curve.which + "OutputSlider"
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: Style.dp(60)
+                    Layout.preferredWidth: Style.dp(160)
+                    from: 10
+                    to: 100
+                    stepSize: 1
+                    snapMode: Slider.SnapAlways
+                    value: _curve.outputRange
+                    onMoved: _root._set(_curve.which + "Output", Math.round(value))
+                }
+                RowLayout {
+                    SpinBox {
+                        objectName: "sensitivity_" + _curve.which + "OutputBox"
+                        editable: true
+                        from: 10
+                        to: 100
+                        value: _curve.outputRange
+                        validator: RegularExpressionValidator { regularExpression: /-?\d{0,4}/ }
+                        onValueModified: _root._set(_curve.which + "Output", value)
+                    }
+                    Label { text: "%" }
+                }
+                Label {
+                    objectName: "sensitivity_" + _curve.which + "OutputHelp"
+                    Layout.columnSpan: _root._narrow ? 1 : 3
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: Style.fgMuted
+                    text: _model.shape === "one-end"
+                        ? "Full throttle gives this much output."
+                        : "Full stick gives this much output."
+                }
+            }
+        }
+
+        // Advanced: the Response Curve action's own editor on the window's
+        // private copy (one owner for curves: action_plugins/response_curve).
+        ColumnLayout {
+            objectName: "sensitivity_" + _curve.which + "Advanced"
+            Layout.fillWidth: true
+            visible: _curve.kind === "advanced"
+            spacing: Style.dp(10)
+
+            CurveHeading { text: "Response Curve"; tint: _curve.tint }
+
+            Loader {
+                id: _editorLoader
+                objectName: "sensitivity_" + _curve.which + "CurveEditor"
+                Layout.fillWidth: true
+                Layout.preferredHeight: item ? item.implicitHeight : 0
+
+                property var editor: _curve.kind === "advanced" ? _curve.editor : null
+                onEditorChanged: _load()
+                Component.onCompleted: _load()
+
+                // Created with its action set, as ActionNode does: the
+                // editor reads action.deadzone as it is made.
+                function _load() {
+                    if (!editor || !editor.qmlPath) {
+                        setSource("")
+                        return
+                    }
+                    setSource(Qt.resolvedUrl(editor.qmlPath), { action: editor })
+                }
+            }
         }
     }
 
@@ -257,274 +440,422 @@ ApplicationWindow {
             contentWidth: availableWidth
             clip: true
 
-            GridLayout {
+            ColumnLayout {
                 id: _content
                 width: _scroll.availableWidth
-                columns: _root._wide ? 2 : 1
-                columnSpacing: Style.dp(24)
-                rowSpacing: Style.dp(12)
+                spacing: Style.dp(12)
 
-                // Left (or top): the settings.
-                ColumnLayout {
-                    id: _settings
+                // Top: Shape around (and Gentle at for One end).
+                GridLayout {
                     Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignTop
-                    Layout.preferredWidth: Style.dp(420)
-                    spacing: Style.dp(10)
+                    columns: _root._narrow ? 1 : 2
+                    columnSpacing: Style.dp(12)
 
-                    GridLayout {
-                        Layout.fillWidth: true
-                        columns: _root._narrow ? 1 : 2
-                        columnSpacing: Style.dp(12)
-
-                        Label { text: "Shape around" }
-                        Flow {
-                            Layout.fillWidth: true
-                            spacing: Style.dp(8)
-                            RadioButton {
-                                objectName: "sensitivityShapeCenter"
-                                autoExclusive: false
-                                checkable: false
-                                text: "Center"
-                                checked: _model.shape === "center"
-                                onClicked: _root._set("shape", "center")
-                            }
-                            RadioButton {
-                                objectName: "sensitivityShapeOneEnd"
-                                autoExclusive: false
-                                checkable: false
-                                text: "One end"
-                                checked: _model.shape === "one-end"
-                                onClicked: _root._set("shape", "one-end")
-                            }
-                        }
-
-                        Label {
-                            visible: _model.shape === "one-end"
-                            text: "Gentle at"
-                        }
-                        Flow {
-                            objectName: "sensitivityGentleAt"
-                            visible: _model.shape === "one-end"
-                            Layout.fillWidth: true
-                            spacing: Style.dp(8)
-                            RadioButton {
-                                objectName: "sensitivityGentleStart"
-                                autoExclusive: false
-                                checkable: false
-                                text: "Start"
-                                checked: _model.gentleEnd === "start"
-                                onClicked: _root._set("gentleEnd", "start")
-                            }
-                            RadioButton {
-                                objectName: "sensitivityGentleEnd"
-                                autoExclusive: false
-                                checkable: false
-                                text: "End"
-                                checked: _model.gentleEnd === "end"
-                                onClicked: _root._set("gentleEnd", "end")
-                            }
-                        }
-                    }
-
-                    CurveHeading { text: "Normal"; tint: Style.accent }
-                    CurveRows {
-                        objectName: "sensitivityNormal"
-                        which: "normal"
-                        curvature: _model.normalCurvature
-                        outputRange: _model.normalOutput
-                    }
-
-                    RowLayout {
+                    FieldLabel { text: "Shape around" }
+                    Flow {
                         Layout.fillWidth: true
                         spacing: Style.dp(8)
-                        Switch {
-                            id: _precisionSwitch
-                            objectName: "sensitivityPrecisionSwitch"
-                            checked: _model.precisionOn
-                            onToggled: _root._set("precisionOn", checked)
+                        RadioButton {
+                            objectName: "sensitivityShapeCenter"
+                            autoExclusive: false
+                            // Elided, not past the window, at narrow sizes.
+                            width: Math.min(implicitWidth, parent ? parent.width : implicitWidth)
+                            checkable: false
+                            text: "Center (sticks)"
+                            checked: _model.shape === "center"
+                            onClicked: _root._set("shape", "center")
                         }
-                        Label {
-                            Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                            font.bold: true
-                            text: "Precision mode"
-                        }
-                    }
-
-                    // Precision (S155): shown while Precision mode is on.
-                    ColumnLayout {
-                        objectName: "sensitivityPrecisionSection"
-                        Layout.fillWidth: true
-                        visible: _model.precisionOn
-                        spacing: Style.dp(10)
-
-                        CurveHeading { text: "Precision"; tint: Style.series[3] }
-                        CurveRows {
-                            objectName: "sensitivityPrecision"
-                            which: "precision"
-                            curvature: _model.precisionCurvature
-                            outputRange: _model.precisionOutput
-                        }
-
-                        GridLayout {
-                            Layout.fillWidth: true
-                            columns: _root._narrow ? 1 : 2
-                            columnSpacing: Style.dp(12)
-
-                            Label { text: "Precision button" }
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: Style.dp(8)
-                                Label {
-                                    objectName: "sensitivityButtonText"
-                                    Layout.fillWidth: true
-                                    wrapMode: Text.WordWrap
-                                    text: _model.buttonText.length ? _model.buttonText : "None"
-                                    color: _model.buttonText.length ? Style.fg : Style.fgMuted
-                                }
-                                Button {
-                                    objectName: "sensitivityPressButton"
-                                    text: "Press…"
-                                    onClicked: _pressPopup.open()
-                                }
-                            }
-
-                            Label { text: "Works:" }
-                            Flow {
-                                Layout.fillWidth: true
-                                spacing: Style.dp(8)
-                                RadioButton {
-                                    objectName: "sensitivityWorksHeld"
-                                    autoExclusive: false
-                                    checkable: false
-                                    text: "While held"
-                                    checked: _model.works === "held"
-                                    onClicked: _root._set("works", "held")
-                                }
-                                RadioButton {
-                                    objectName: "sensitivityWorksSwitched"
-                                    autoExclusive: false
-                                    checkable: false
-                                    text: "Press on, press off"
-                                    checked: _model.works === "switched"
-                                    onClicked: _root._set("works", "switched")
-                                }
-                            }
+                        RadioButton {
+                            objectName: "sensitivityShapeOneEnd"
+                            autoExclusive: false
+                            // Elided, not past the window, at narrow sizes.
+                            width: Math.min(implicitWidth, parent ? parent.width : implicitWidth)
+                            checkable: false
+                            text: "One end (throttles)"
+                            checked: _model.shape === "one-end"
+                            onClicked: _root._set("shape", "one-end")
                         }
                     }
 
-                    // Also use for (S155, S156): the device's other axes.
-                    ColumnLayout {
-                        objectName: "sensitivityAlsoUseFor"
+                    FieldLabel {
+                        visible: _model.shape === "one-end"
+                        text: "Gentle at"
+                    }
+                    Flow {
+                        objectName: "sensitivityGentleAt"
+                        visible: _model.shape === "one-end"
                         Layout.fillWidth: true
-                        visible: _model.alsoAxes.length > 0
-                        spacing: Style.dp(2)
-                        Label { text: "Also use for" }
+                        spacing: Style.dp(8)
+                        RadioButton {
+                            objectName: "sensitivityGentleStart"
+                            autoExclusive: false
+                            // Elided, not past the window, at narrow sizes.
+                            width: Math.min(implicitWidth, parent ? parent.width : implicitWidth)
+                            checkable: false
+                            text: "Start"
+                            checked: _model.gentleEnd === "start"
+                            onClicked: _root._set("gentleEnd", "start")
+                        }
+                        RadioButton {
+                            objectName: "sensitivityGentleEnd"
+                            autoExclusive: false
+                            // Elided, not past the window, at narrow sizes.
+                            width: Math.min(implicitWidth, parent ? parent.width : implicitWidth)
+                            checkable: false
+                            text: "End"
+                            checked: _model.gentleEnd === "end"
+                            onClicked: _root._set("gentleEnd", "end")
+                        }
+                    }
+                }
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: _root._wide ? 2 : 1
+                    columnSpacing: Style.dp(24)
+                    rowSpacing: Style.dp(12)
+
+                    // Left (or top): the graph and what the stick does now.
+                    ColumnLayout {
+                        id: _left
+                        Layout.alignment: Qt.AlignTop
+                        Layout.fillWidth: !_root._wide
+                        spacing: Style.dp(8)
+
+                        SensitivityWindowGraph {
+                            id: _graph
+                            objectName: "sensitivityGraphPart"
+                            stacked: _root._narrow
+                            size: Math.max(Style.dp(100), Math.min(Style.dp(340),
+                                (_root._wide ? _scroll.availableWidth * 0.36
+                                             : _scroll.availableWidth - Style.dp(4))
+                                - barsWidth))
+                            normalValues: _model.graphNormal
+                            precisionValues: _model.graphPrecision
+                            showPrecision: _model.precisionOn
+                            liveValue: _model.liveValue
+                            outputValue: _model.outputNow
+                            shape: _model.shape
+                            dotOnPrecision: _model.precisionLive === "on"
+                        }
+
+                        // S160: Output now · Precision on/off.
                         Flow {
                             Layout.fillWidth: true
+                            Layout.maximumWidth: Math.max(_graph.size + _graph.barsWidth, Style.dp(200))
                             spacing: Style.dp(8)
+                            Label {
+                                objectName: "sensitivityOutputNow"
+                                width: Math.min(implicitWidth, parent.width)
+                                visible: !isNaN(_model.outputNow)
+                                wrapMode: Text.WordWrap
+                                text: "Output now: " + Math.round(_model.outputNow * 100) + " %"
+                                    + (_model.leftOut.length
+                                        ? " (before " + _model.leftOut.join(", ") + ")" : "")
+                            }
+                            Label {
+                                visible: !isNaN(_model.outputNow) && _model.precisionLive.length > 0
+                                color: Style.fgMuted
+                                text: "·"
+                            }
+                            Label {
+                                objectName: "sensitivityPrecisionLive"
+                                width: Math.min(implicitWidth, parent.width)
+                                visible: _model.precisionLive.length > 0
+                                wrapMode: Text.WordWrap
+                                color: _model.precisionLive === "on" ? Style.okText : Style.fg
+                                text: "Precision: " + _model.precisionLive
+                                    + (_model.precisionLive === "on" && _model.buttonText.length
+                                        ? " (" + _model.buttonText
+                                          + (_model.works === "switched" ? " switched on)" : " held)")
+                                        : "")
+                            }
+                        }
+
+                        Label {
+                            objectName: "sensitivityPreviewOnly"
+                            Layout.fillWidth: true
+                            Layout.maximumWidth: Math.max(_graph.size + _graph.barsWidth, Style.dp(200))
+                            visible: _model.previewing || !_model.running
+                            wrapMode: Text.WordWrap
+                            color: Style.fgMuted
+                            text: "Preview only: nothing is sent to vJoy until Run."
+                        }
+
+                        // S155: output at 25/50/75/100 % of the stick, per curve.
+                        GridLayout {
+                            objectName: "sensitivityStickTable"
+                            Layout.topMargin: Style.dp(4)
+                            visible: !_root._narrow
+                            columns: 5
+                            columnSpacing: Style.dp(24)
+                            rowSpacing: Style.dp(4)
+
+                            Label { text: "Stick at"; color: Style.fgMuted }
                             Repeater {
-                                model: _model.alsoAxes
-                                CheckBox {
+                                model: ["25 %", "50 %", "75 %", "100 %"]
+                                Label {
+                                    required property string modelData
+                                    color: Style.fgMuted
+                                    text: modelData
+                                }
+                            }
+                            Repeater {
+                                model: _root._stickCells
+                                Label {
                                     required property var modelData
-                                    objectName: "sensitivityAlso_" + modelData.key
-                                    text: modelData.name
-                                    checked: !!modelData.ticked
-                                    onToggled: _root._model.setAlsoAxis(modelData.key, checked)
+                                    objectName: modelData.name
+                                    color: modelData.tint
+                                    text: modelData.text
+                                }
+                            }
+                        }
+
+                        // Narrow: the same, one wrapped line per curve.
+                        ColumnLayout {
+                            objectName: "sensitivityStickList"
+                            Layout.fillWidth: true
+                            Layout.topMargin: Style.dp(4)
+                            visible: _root._narrow
+                            spacing: Style.dp(2)
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                color: Style.fgMuted
+                                text: "Stick at 25 % · 50 % · 75 % · 100 %"
+                            }
+                            Repeater {
+                                model: _model.stickTable
+                                Label {
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.WordWrap
+                                    color: modelData.curve === "precision" ? Style.series[3] : Style.accent
+                                    text: modelData.name + ": " + modelData.values.map(
+                                        function(v) { return v + " %" }).join(" · ")
                                 }
                             }
                         }
                     }
 
-                    // S157: what else is on the axis, kept.
-                    Label {
-                        objectName: "sensitivityOtherActions"
-                        Layout.fillWidth: true
-                        visible: _model.otherActions.length > 0
-                        wrapMode: Text.WordWrap
-                        color: Style.fgMuted
-                        text: "Also on this axis: " + _model.otherActions.join(", ")
-                    }
-
-                    // S155: what Save writes.
+                    // Right (or below): Normal | Precision mode.
                     ColumnLayout {
-                        objectName: "sensitivityWrites"
                         Layout.fillWidth: true
-                        spacing: Style.dp(2)
-                        Label {
+                        Layout.alignment: Qt.AlignTop
+                        spacing: Style.dp(10)
+
+                        TabBar {
+                            id: _tabs
+                            objectName: "sensitivityTabs"
                             Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                            text: "Saving writes these actions"
+                            spacing: 0
+                            HalfTab { objectName: "sensitivityTabNormal"; text: "Normal" }
+                            HalfTab { objectName: "sensitivityTabPrecision"; text: "Precision mode" }
                         }
-                        Repeater {
-                            model: _model.writesLines
-                            Label {
-                                required property string modelData
+
+                        StackLayout {
+                            Layout.fillWidth: true
+                            currentIndex: _tabs.currentIndex
+
+                            // Normal.
+                            ColumnLayout {
+                                objectName: "sensitivityNormalTab"
                                 Layout.fillWidth: true
-                                Layout.leftMargin: Style.dp(12)
-                                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                                font.family: Style.monoFont
-                                color: Style.bindingText
-                                text: modelData
+                                spacing: Style.dp(10)
+
+                                Label {
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.WordWrap
+                                    color: Style.fgMuted
+                                    text: "Used when the precision button is not on."
+                                }
+                                CurveEditor {
+                                    objectName: "sensitivityNormal"
+                                    which: "normal"
+                                    kind: _model.normalKind
+                                    curvature: _model.normalCurvature
+                                    outputRange: _model.normalOutput
+                                    pick: _model.normalPick
+                                    editor: _model.normalCurveEditor
+                                    tint: Style.accent
+                                }
+                                Item { Layout.fillHeight: true }
+                            }
+
+                            // Precision mode.
+                            ColumnLayout {
+                                objectName: "sensitivityPrecisionTab"
+                                Layout.fillWidth: true
+                                spacing: Style.dp(10)
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Style.dp(12)
+                                    Switch {
+                                        id: _precisionSwitch
+                                        objectName: "sensitivityPrecisionSwitch"
+                                        Layout.alignment: Qt.AlignTop
+                                        checked: _model.precisionOn
+                                        onToggled: _root._set("precisionOn", checked)
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Style.dp(2)
+                                        Label {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
+                                            font.bold: true
+                                            text: "Use a Precision curve"
+                                        }
+                                        Label {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
+                                            color: Style.fgMuted
+                                            text: "Optional. A second curve, used while the button below is on."
+                                        }
+                                    }
+                                }
+
+                                // S155: shown while Precision mode is on.
+                                ColumnLayout {
+                                    objectName: "sensitivityPrecisionSection"
+                                    Layout.fillWidth: true
+                                    visible: _model.precisionOn
+                                    spacing: Style.dp(10)
+
+                                    GridLayout {
+                                        Layout.fillWidth: true
+                                        columns: _root._narrow ? 1 : 2
+                                        columnSpacing: Style.dp(12)
+
+                                        FieldLabel { text: "Precision button" }
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: Style.dp(8)
+                                            Rectangle {
+                                                Layout.fillWidth: true
+                                                Layout.minimumWidth: Style.dp(60)
+                                                implicitHeight: _buttonText.implicitHeight + Style.dp(14)
+                                                color: "transparent"
+                                                border.color: Style.lineStrong
+                                                border.width: Style.dp(1)
+                                                Label {
+                                                    id: _buttonText
+                                                    objectName: "sensitivityButtonText"
+                                                    anchors.left: parent.left
+                                                    anchors.right: parent.right
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    anchors.margins: Style.dp(8)
+                                                    wrapMode: Text.WordWrap
+                                                    text: _model.buttonText.length ? _model.buttonText : "None"
+                                                    color: _model.buttonText.length ? Style.fg : Style.fgMuted
+                                                }
+                                            }
+                                            Button {
+                                                objectName: "sensitivityPressButton"
+                                                text: "Press…"
+                                                // Lit while the missing button keeps Save off.
+                                                highlighted: _root._needsButton
+                                                onClicked: _pressPopup.open()
+                                            }
+                                        }
+
+                                        FieldLabel { text: "Works" }
+                                        Flow {
+                                            Layout.fillWidth: true
+                                            spacing: Style.dp(8)
+                                            RadioButton {
+                                                objectName: "sensitivityWorksHeld"
+                                                autoExclusive: false
+                                                // Elided, not past the window, at narrow sizes.
+                                                width: Math.min(implicitWidth, parent ? parent.width : implicitWidth)
+                                                checkable: false
+                                                text: "While held"
+                                                checked: _model.works === "held"
+                                                onClicked: _root._set("works", "held")
+                                            }
+                                            RadioButton {
+                                                objectName: "sensitivityWorksSwitched"
+                                                autoExclusive: false
+                                                // Elided, not past the window, at narrow sizes.
+                                                width: Math.min(implicitWidth, parent ? parent.width : implicitWidth)
+                                                checkable: false
+                                                text: "Press on, press off"
+                                                checked: _model.works === "switched"
+                                                onClicked: _root._set("works", "switched")
+                                            }
+                                        }
+                                    }
+
+                                    CurveEditor {
+                                        objectName: "sensitivityPrecision"
+                                        which: "precision"
+                                        kind: _model.precisionKind
+                                        curvature: _model.precisionCurvature
+                                        outputRange: _model.precisionOutput
+                                        pick: _model.precisionPick
+                                        editor: _model.precisionCurveEditor
+                                        tint: Style.series[3]
+                                    }
+                                }
+                                Item { Layout.fillHeight: true }
                             }
                         }
                     }
                 }
 
-                // Right (or below): the graph, half-way readout, live precision.
-                ColumnLayout {
-                    Layout.fillWidth: !_root._wide
-                    Layout.alignment: Qt.AlignTop | Qt.AlignHCenter
-                    spacing: Style.dp(8)
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 1
+                    color: Style.line
+                }
 
-                    SensitivityWindowGraph {
-                        objectName: "sensitivityGraphPart"
-                        Layout.alignment: Qt.AlignHCenter
-                        size: Math.max(Style.dp(140), Math.min(Style.dp(320),
-                            _root._wide ? _scroll.availableWidth * 0.4 : _scroll.availableWidth - Style.dp(8)))
-                        normalValues: _model.graphNormal
-                        precisionValues: _model.graphPrecision
-                        showPrecision: _model.precisionOn
-                        liveValue: _model.liveValue
-                        dotOnPrecision: _model.precisionLive === "on"
-                    }
-
-                    Label {
-                        objectName: "sensitivityHalfway"
+                // Also use for (S155, S156): the device's other axes.
+                RowLayout {
+                    objectName: "sensitivityAlsoUseFor"
+                    Layout.fillWidth: true
+                    visible: _model.alsoAxes.length > 0
+                    spacing: Style.dp(16)
+                    FieldLabel { text: "Also use for"; Layout.alignment: Qt.AlignTop }
+                    Flow {
                         Layout.fillWidth: true
-                        Layout.maximumWidth: Style.dp(320)
-                        Layout.alignment: Qt.AlignHCenter
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                        color: Style.fgSoft
-                        text: _model.halfwayText
+                        spacing: Style.dp(8)
+                        Repeater {
+                            model: _model.alsoAxes
+                            CheckBox {
+                                required property var modelData
+                                objectName: "sensitivityAlso_" + modelData.key
+                                text: modelData.name
+                                checked: !!modelData.ticked
+                                onToggled: _root._model.setAlsoAxis(modelData.key, checked)
+                            }
+                        }
                     }
+                }
 
-                    // S160: live while the profile runs.
-                    Label {
-                        objectName: "sensitivityPrecisionLive"
-                        Layout.alignment: Qt.AlignHCenter
-                        visible: _model.running && _model.precisionLive.length > 0
-                        font.bold: true
-                        color: _model.precisionLive === "on" ? Style.okText : Style.fgSoft
-                        text: "Precision: " + _model.precisionLive
-                    }
+                // S157: what else is on the axis, kept.
+                Label {
+                    objectName: "sensitivityOtherActions"
+                    Layout.fillWidth: true
+                    visible: _model.otherActions.length > 0
+                    wrapMode: Text.WordWrap
+                    color: Style.fgMuted
+                    text: "Also on this axis: " + _model.otherActions.join(", ")
+                }
+
+                // S155: what Save writes, one grey sentence.
+                Label {
+                    objectName: "sensitivityWrites"
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: Style.fgMuted
+                    text: _model.writesSentence
                 }
             }
         }
 
-        // Why Save is off (S156, S158).
-        Label {
-            objectName: "sensitivitySaveProblem"
-            Layout.fillWidth: true
-            visible: !_model.running && _model.saveProblem.length > 0
-            wrapMode: Text.WordWrap
-            color: Style.dangerText
-            text: _model.saveProblem
-        }
-
-        // The buttons wrap at narrow sizes.
+        // The buttons wrap at narrow sizes; why Save is off (S156, S158)
+        // sits right beside it, in amber.
         Flow {
             Layout.fillWidth: true
             spacing: Style.dp(8)
@@ -536,6 +867,16 @@ ApplicationWindow {
                 highlighted: true
                 enabled: _model.canSave && !_model.running
                 onClicked: _root._save()
+            }
+            Label {
+                objectName: "sensitivitySaveProblem"
+                width: Math.min(implicitWidth, parent.width)
+                height: Math.max(implicitHeight, Style.dp(36))
+                visible: !_model.running && _model.saveProblem.length > 0
+                verticalAlignment: Text.AlignVCenter
+                wrapMode: Text.WordWrap
+                color: Style.warn
+                text: _model.saveProblem
             }
             Button {
                 objectName: "sensitivityCancel"

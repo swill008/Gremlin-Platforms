@@ -11,6 +11,7 @@ written (S127), refused while the profile runs."""
 
 from __future__ import annotations
 
+import copy
 import logging
 import math
 import sys
@@ -50,6 +51,9 @@ QUICK_PICKS: dict[str, tuple[int, int]] = {
 }
 
 WORKS = ("held", "switched")
+CURVES = ("normal", "precision")
+# Curve kinds (S155): Basic is Axis Sensitivity, Advanced a Response Curve.
+KINDS = ("basic", "advanced")
 
 # Action labels the window writes; the Condition's names the trace line
 # ("Precision on", S160).
@@ -63,41 +67,55 @@ PANE_OPEN = "Close the action editor on this axis first."
 NO_AXIS = "This axis is not found."
 
 
-def _samples(curvature: int, output: int, shape: str, gentle_end: str) -> list[float]:
+def _samples(value: Callable[[float], float]) -> list[float]:
     last = GRAPH_SAMPLES - 1
-    return [
-        sensitivity(
-            -1.0 + 2.0 * i / last,
-            curvature=curvature,
-            output_range=output,
-            shape=shape,
-            gentle_end=gentle_end,
-        )
-        for i in range(GRAPH_SAMPLES)
-    ]
+    return [value(-1.0 + 2.0 * i / last) for i in range(GRAPH_SAMPLES)]
 
 
-def _halfway_percent(curvature: int, output: int, shape: str, gentle_end: str) -> int:
-    """Output at half the travel, as a percentage of full output: x = 0.5
-    from the center (Center), the middle of the travel (One end)."""
-    if shape == "one-end":
-        y = sensitivity(
-            0.0,
-            curvature=curvature,
-            output_range=output,
-            shape=shape,
-            gentle_end=gentle_end,
-        )
-        # Output from the start end of the travel, as the axis reads it.
-        return int(round((y + 1.0) / 2.0 * 100.0))
-    y = sensitivity(
-        0.5,
-        curvature=curvature,
-        output_range=output,
-        shape=shape,
-        gentle_end=gentle_end,
-    )
-    return int(round(y * 100.0))
+# Stick at (S155): parts of the travel the table shows.
+STICK_AT = (0.25, 0.5, 0.75, 1.0)
+
+
+def _percent(value: float) -> int:
+    """Rounded half away from zero (12.5 -> 13)."""
+    return int(math.copysign(math.floor(abs(value) * 100.0 + 0.5), value))
+
+
+def _stick_at(value: Callable[[float], float], shape: str) -> list[int]:
+    """Output % at 25/50/75/100 % of the travel: from the center, signed
+    (Center); from the rest end, 0..100 (One end)."""
+    values = []
+    for part in STICK_AT:
+        x = -1.0 + 2.0 * part if shape == "one-end" else part
+        y = value(x)
+        values.append(_percent((y + 1.0) / 2.0 if shape == "one-end" else y))
+    return values
+
+
+def _pick_name(values: tuple[int, int]) -> str:
+    """The Quick pick with these values ("Very gentle"), else ""."""
+    for name, pick in QUICK_PICKS.items():
+        if pick == tuple(values):
+            return name.capitalize()
+    return ""
+
+
+def _changers(action: object) -> list[str]:
+    """Names of the actions in this tree that change the axis value, each
+    declared by its plugin (changes_axis_value)."""
+    names: list[str] = []
+    try:
+        if action.changes_axis_value():  # type: ignore[attr-defined]
+            names.append(str(getattr(action, "name", "") or "Action"))
+    except Exception:  # noqa: BLE001 - not an action
+        return names
+    try:
+        kids, _containers = action.get_actions()  # type: ignore[attr-defined]
+    except Exception:  # noqa: BLE001 - no children
+        kids = []
+    for kid in kids or []:
+        names.extend(_changers(kid))
+    return names
 
 
 def _action_name(action: object) -> str:
@@ -106,6 +124,12 @@ def _action_name(action: object) -> str:
     for _tag, label, dest in collect_leaves(action):
         names.append(f"{label} ({dest})" if dest and dest != label else label)
     return ", ".join(names) or str(getattr(action, "name", "") or "Action")
+
+
+def _kind_of(action: object) -> str:
+    """ "advanced" for a Response Curve in a slot, else "basic"."""
+    tag = str(getattr(action, "tag", "") or "")
+    return "advanced" if tag == "response-curve" else "basic"
 
 
 class _Button:
@@ -199,6 +223,7 @@ class SensitivityWindowModel(QtCore.QObject):
         self._reset_values()
         self._has = False
         self._others: list[str] = []
+        self._left_out: list[str] = []
         self._also: list[dict] = []
         self._dirty = False
         self._running = editing_locked()
@@ -215,7 +240,7 @@ class SensitivityWindowModel(QtCore.QObject):
         self._live_timer.setInterval(33)
         self._live_timer.setSingleShot(True)
         self._live_timer.timeout.connect(self._flush_live)
-        # Precision on/off while Run is on (S160).
+        # Precision on/off: the button's state (Run on, or While held).
         self._poll = QtCore.QTimer(self)
         self._poll.setInterval(100)
         self._poll.timeout.connect(self._poll_precision)
@@ -245,6 +270,15 @@ class SensitivityWindowModel(QtCore.QObject):
         self._precision = (0, 100)
         self._button: _Button | None = None
         self._works = "held"
+        # Advanced curves: the window's private Response Curve data (in no
+        # profile until Save) and its editor; Basic has neither.
+        self._drop_editors()
+        self._advanced: dict[str, Any] = {curve: None for curve in CURVES}
+        self._editors: dict[str, Any] = {curve: None for curve in CURVES}
+        self._seen: dict[str, bytes] = {}
+        # Press on, press off with Run off: the window's own on/off (S160),
+        # never saved, never the input cache's.
+        self._preview_switched = False
 
     # The page's model.
 
@@ -316,11 +350,13 @@ class SensitivityWindowModel(QtCore.QObject):
         self._pane_held = []
         self._has = False
         self._others = []
+        self._left_out = []
         self._also = []
         self._dirty = False
         item = self._item(self._key)
         if parsed is None or item is None:
             self._title = "Sensitivity"
+            self._sync_poll()
             self._emit_all()
             return
         self._axis_id = int(parsed[1])
@@ -332,33 +368,66 @@ class SensitivityWindowModel(QtCore.QObject):
         if found is not None:
             self._has = True
             normal = found["normal"]
-            self._shape = normal.shape
-            self._gentle_end = normal.gentle_end
-            self._normal = (normal.curvature, normal.output_range)
+            self._read_curve("normal", normal)
             if found["precision"] is not None:
                 precision = found["precision"]
                 self._precision_on = True
-                self._precision = (precision.curvature, precision.output_range)
+                self._read_curve("precision", precision)
                 self._button = _Button.from_input(found["condition_input"])
                 self._works = "switched" if found["test"] == "switched" else "held"
         self._others = self._other_names(real, binding, found)
+        self._left_out = self._left_out_names(real, binding, found)
         self._also = self._also_axes(found)
         self._connect_feed()
         self._live = math.nan
         self.refresh()
         self._emit_all()
 
+    def _read_curve(self, curve: str, action: Any) -> None:  # noqa: ANN401
+        """One slot read back: Basic values, or a copy of the Response
+        Curve to edit (S157)."""
+        if _kind_of(action) == "advanced":
+            from action_plugins.response_curve import curve_copy
+
+            self._set_advanced(curve, curve_copy(action))
+            return
+        self._shape = action.shape
+        self._gentle_end = action.gentle_end
+        values = (action.curvature, action.output_range)
+        if curve == "normal":
+            self._normal = values
+        else:
+            self._precision = values
+
     def _other_names(self, real: Any, binding: Any, found: dict | None) -> list[str]:  # noqa: ANN401
-        names: list[str] = []
+        return [
+            name
+            for name in map(_action_name, self._other_actions(real, binding, found))
+            if name
+        ]
+
+    @staticmethod
+    def _other_actions(real: Any, binding: Any, found: dict | None) -> list:  # noqa: ANN401
+        """The axis's actions that are not the window's pieces, in order."""
+        actions: list = []
         for seq in list(getattr(real, "action_sequences", None) or []):
             if seq is binding:
                 kids = (
                     found["others"] if found is not None else seq.root_action.children
                 )
-                names.extend(_action_name(kid) for kid in kids)
+                actions.extend(kids)
             else:
-                names.append(_action_name(seq.root_action))
-        return [name for name in names if name]
+                actions.append(seq.root_action)
+        return actions
+
+    @classmethod
+    def _left_out_names(cls, real: Any, binding: Any, found: dict | None) -> list[str]:  # noqa: ANN401
+        names: list[str] = []
+        for action in cls._other_actions(real, binding, found):
+            for name in _changers(action):
+                if name not in names:
+                    names.append(name)
+        return names
 
     def _also_axes(self, found: dict | None) -> list[dict]:
         if self._layout is None:
@@ -386,6 +455,8 @@ class SensitivityWindowModel(QtCore.QObject):
     def _edit(self) -> None:
         self._dirty = True
         self.changed.emit()
+        # Output now follows the unsaved values at once.
+        self.liveChanged.emit()
 
     # Properties.
 
@@ -495,7 +566,9 @@ class SensitivityWindowModel(QtCore.QObject):
     def setWorks(self, value: str) -> None:  # noqa: N802
         if value in WORKS and value != self._works:
             self._works = value
+            self._preview_switched = False
             self._edit()
+            self._sync_poll()
 
     works = QtCore.Property(str, fget=_get_works, fset=setWorks, notify=changed)
 
@@ -519,44 +592,75 @@ class SensitivityWindowModel(QtCore.QObject):
     def dirty(self) -> bool:
         return self._dirty
 
-    @QtCore.Property(list, notify=changed)
-    def writesLines(self) -> list[str]:  # noqa: N802
-        """What Save writes on the axis, in order (S155, S156)."""
-        normal = f"Axis Sensitivity ({NORMAL_LABEL})"
+    @QtCore.Property(str, notify=changed)
+    def writesSentence(self) -> str:  # noqa: N802
+        """What Save writes on the axis, as one sentence (S155, S156)."""
+
+        def piece(curve: str, label: str) -> str:
+            kind = "Response Curve" if self._advanced[curve] else "Axis Sensitivity"
+            return f"{kind} ({label})"
+
         if not self._precision_on:
-            lines = [normal]
+            text = f"Save writes: {piece('normal', NORMAL_LABEL)}"
         else:
             button = self.buttonText or "the precision button"
-            test = "is switched on" if self._works == "switched" else "is pressed"
-            lines = [
-                f"Condition: {button} {test}",
-                f"    TRUE: Axis Sensitivity ({PRECISION_LABEL})",
-                f"    FALSE: {normal}",
-            ]
-        return lines + list(self._others)
+            test = "switched on" if self._works == "switched" else "held"
+            if self._advanced["normal"] is None and self._advanced["precision"] is None:
+                pieces = f"Axis Sensitivity {PRECISION_LABEL} / {NORMAL_LABEL}"
+            else:
+                pieces = (
+                    f"{piece('precision', PRECISION_LABEL)} / "
+                    f"{piece('normal', NORMAL_LABEL)}"
+                )
+            text = f"Save writes: Condition ({button} {test}) → {pieces}"
+        if not self._others:
+            return text + "."
+        kept = "they are" if self._precision_on or len(self._others) > 1 else "it is"
+        return f"{text}, then your {', '.join(self._others)}, kept as {kept}."
 
     @QtCore.Property(list, notify=changed)
     def graphNormal(self) -> list[float]:  # noqa: N802
-        return _samples(*self._normal, self._shape, self._gentle_end)
+        return _samples(self._curve_value("normal"))
 
     @QtCore.Property(list, notify=changed)
     def graphPrecision(self) -> list[float]:  # noqa: N802
-        return _samples(*self._precision, self._shape, self._gentle_end)
+        return _samples(self._curve_value("precision"))
+
+    @QtCore.Property(list, notify=changed)
+    def stickTable(self) -> list[dict]:  # noqa: N802
+        """Output % at 25/50/75/100 % of the stick, per curve (S155)."""
+        rows = [
+            {
+                "name": NORMAL_LABEL,
+                "curve": "normal",
+                "values": _stick_at(self._curve_value("normal"), self._shape),
+            }
+        ]
+        if self._precision_on:
+            rows.append(
+                {
+                    "name": PRECISION_LABEL,
+                    "curve": "precision",
+                    "values": _stick_at(self._curve_value("precision"), self._shape),
+                }
+            )
+        return rows
 
     @QtCore.Property(str, notify=changed)
-    def halfwayText(self) -> str:  # noqa: N802
-        text = (
-            "Half-way gives "
-            f"{_halfway_percent(*self._normal, self._shape, self._gentle_end)} % "
-            "output (Normal)"
-        )
-        if self._precision_on:
-            text += (
-                " · "
-                f"{_halfway_percent(*self._precision, self._shape, self._gentle_end)}"
-                " % (Precision)"
-            )
-        return text
+    def normalPick(self) -> str:  # noqa: N802
+        return "" if self._advanced["normal"] is not None else _pick_name(self._normal)
+
+    @QtCore.Property(str, notify=changed)
+    def precisionPick(self) -> str:  # noqa: N802
+        if self._advanced["precision"] is not None:
+            return ""
+        return _pick_name(self._precision)
+
+    @QtCore.Property(list, notify=changed)
+    def leftOut(self) -> list[str]:  # noqa: N802
+        """The axis's other actions that change the value after the
+        window's pieces (each declares changes_axis_value; S160)."""
+        return list(self._left_out)
 
     @QtCore.Property(float, notify=liveChanged)
     def liveValue(self) -> float:  # noqa: N802
@@ -565,6 +669,133 @@ class SensitivityWindowModel(QtCore.QObject):
     @QtCore.Property(str, notify=liveChanged)
     def precisionLive(self) -> str:  # noqa: N802
         return self._precision_live
+
+    @QtCore.Property(bool, notify=liveChanged)
+    def previewing(self) -> bool:
+        """Run off and Precision on/off shown: the window's preview."""
+        return not self._running and self._precision_live != ""
+
+    @QtCore.Property(float, notify=liveChanged)
+    def outputNow(self) -> float:  # noqa: N802
+        """The live value through the curve in use (unsaved values), NaN
+        without a live value (S160)."""
+        if math.isnan(self._live):
+            return math.nan
+        curve = "precision" if self._precision_live == "on" else "normal"
+        return self._curve_value(curve)(self._live)
+
+    def _curve_value(self, curve: str) -> Callable[[float], float]:
+        """The curve's value function, as Run gives it: Axis Sensitivity
+        (Basic) or the Response Curve's (Advanced)."""
+        data = self._advanced[curve]
+        if data is not None:
+            from action_plugins.response_curve import response_value
+
+            return lambda x: response_value(data, x)
+        curvature, output = self._normal if curve == "normal" else self._precision
+        shape, gentle_end = self._shape, self._gentle_end
+        return lambda x: sensitivity(
+            x,
+            curvature=curvature,
+            output_range=output,
+            shape=shape,
+            gentle_end=gentle_end,
+        )
+
+    # Basic / Advanced (S155).
+
+    @QtCore.Property(str, notify=changed)
+    def normalKind(self) -> str:  # noqa: N802
+        return "advanced" if self._advanced["normal"] is not None else "basic"
+
+    @QtCore.Property(str, notify=changed)
+    def precisionKind(self) -> str:  # noqa: N802
+        return "advanced" if self._advanced["precision"] is not None else "basic"
+
+    @QtCore.Property(QtCore.QObject, notify=changed)
+    def normalCurveEditor(self) -> QtCore.QObject | None:  # noqa: N802
+        return self._editors["normal"]
+
+    @QtCore.Property(QtCore.QObject, notify=changed)
+    def precisionCurveEditor(self) -> QtCore.QObject | None:  # noqa: N802
+        return self._editors["precision"]
+
+    @QtCore.Slot(str, str, result=bool)
+    def setKind(self, curve: str, kind: str) -> bool:  # noqa: N802
+        """Basic -> Advanced: a private Response Curve through points of
+        the Basic curve, deadzone default. Advanced -> Basic: drops it (the
+        QML asks first) and keeps the tab's Basic values."""
+        if curve not in CURVES or kind not in KINDS:
+            return False
+        advanced = self._advanced[curve] is not None
+        if (kind == "advanced") == advanced:
+            return True
+        if kind == "advanced":
+            from action_plugins.response_curve import ResponseCurveData
+            from gremlin import spline
+            from gremlin.axis_shaping import basic_to_points
+
+            curvature, output = self._normal if curve == "normal" else self._precision
+            data = ResponseCurveData(InputType.JoystickAxis)
+            data.curve = spline.PiecewiseLinear(
+                basic_to_points(
+                    shape=self._shape,
+                    gentle_end=self._gentle_end,
+                    curvature=curvature,
+                    output_range=output,
+                )
+            )
+            self._set_advanced(curve, data)
+        else:
+            self._drop_editor(curve)
+            self._advanced[curve] = None
+        self._edit()
+        return True
+
+    def _set_advanced(self, curve: str, data: Any) -> None:  # noqa: ANN401
+        """The private copy and its editor (the one Response Curve editor,
+        detached from any binding)."""
+        from action_plugins.response_curve import ResponseCurveModel
+
+        self._drop_editor(curve)
+        self._advanced[curve] = data
+        editor = ResponseCurveModel.detached(data, self)
+        self._editors[curve] = editor
+        self._seen[curve] = self._fingerprint(data)
+        editor.edited.connect(lambda: self._on_curve_edited(curve))
+        editor.deadzone  # noqa: B018 - made now, so its edits are heard
+
+    def _drop_editor(self, curve: str) -> None:
+        editors: dict[str, Any] = getattr(self, "_editors", None) or {}
+        editor = editors.get(curve)
+        if editor is not None:
+            editors[curve] = None
+            editor.dispose()
+            editor.deleteLater()
+
+    def _drop_editors(self) -> None:
+        for curve in CURVES:
+            self._drop_editor(curve)
+
+    @staticmethod
+    def _fingerprint(data: Any) -> bytes:  # noqa: ANN401
+        from xml.etree import ElementTree
+
+        return ElementTree.tostring(data._to_xml())
+
+    def _on_curve_edited(self, curve: str) -> None:
+        """An edit in an Advanced editor: the window is changed and the
+        graph, bars, Output now and Stick-at table follow. Signals that
+        change nothing (the editor's size, a point selected) are not
+        edits."""
+        data = self._advanced.get(curve)
+        if data is None:
+            return
+        now = self._fingerprint(data)
+        if now == self._seen.get(curve):
+            return
+        self._seen[curve] = now
+        self._edit()
 
     def _problem(self) -> str:
         if self._running:
@@ -623,11 +854,7 @@ class SensitivityWindowModel(QtCore.QObject):
         it (cancelCapture) when Esc is held, through its own focus."""
         if self._capturing:
             return
-        from gremlin.modules.runtime import InputModuleRuntime
-
         self._connect_feed()
-        runtime: Any = InputModuleRuntime()
-        runtime.key_event.connect(self._on_claimed_key, self._queued())
         self._capturing = True
         self.captureChanged.emit()
 
@@ -638,13 +865,6 @@ class SensitivityWindowModel(QtCore.QObject):
     def _end_capture(self, taken: bool) -> None:
         if not self._capturing:
             return
-        from gremlin.modules.runtime import InputModuleRuntime
-
-        runtime: Any = InputModuleRuntime()
-        try:
-            runtime.key_event.disconnect(self._on_claimed_key)
-        except (RuntimeError, TypeError):
-            pass
         self._capturing = False
         self.captureChanged.emit()
         self.captureDone.emit(taken)
@@ -662,10 +882,13 @@ class SensitivityWindowModel(QtCore.QObject):
 
     @QtCore.Slot(object)
     def _on_claimed_key(self, event: Event) -> None:
-        if not self._capturing or event is None or not event.is_pressed:
+        if event is None or getattr(event, "synthetic", False):
+            return
+        if not self._capturing:
+            self._on_button(event)
             return
         # Esc is the window's cancel key, never the button.
-        if getattr(event, "synthetic", False) or self._is_esc(event):
+        if not event.is_pressed or self._is_esc(event):
             return
         self._take(event)
 
@@ -679,6 +902,7 @@ class SensitivityWindowModel(QtCore.QObject):
         else:
             button = _Button("button", event.device_guid, int(event.identifier), None)  # type: ignore[arg-type]
         self._button = button
+        self._preview_switched = False
         self._edit()
         self._sync_poll()
         self._end_capture(True)
@@ -702,6 +926,7 @@ class SensitivityWindowModel(QtCore.QObject):
             self._running = running
             self.runningChanged.emit()
             self.changed.emit()
+            self.liveChanged.emit()
         self._sync_poll()
 
     # Save and Remove (S156, S159).
@@ -791,6 +1016,21 @@ class SensitivityWindowModel(QtCore.QObject):
             }
         ]
 
+    def _new_piece(self, real: Any, curve: str, label: str) -> Any:  # noqa: ANN401
+        """The slot's action: a Response Curve copied from the private data
+        (Advanced) or Axis Sensitivity (Basic) (S156)."""
+        data = self._advanced[curve]
+        if data is None:
+            values = self._normal if curve == "normal" else self._precision
+            return self._new_sensitivity(real, values, label)
+        action = self._profile().library.create(
+            "Response Curve", InputType.JoystickAxis, item=real
+        )
+        action.deadzone = list(data.deadzone)
+        action.curve = copy.deepcopy(data.curve)
+        action.action_label = label
+        return action
+
     def _new_sensitivity(self, real: Any, values: tuple[int, int], label: str) -> Any:  # noqa: ANN401
         action = self._profile().library.create(
             "Axis Sensitivity", InputType.JoystickAxis, item=real
@@ -818,12 +1058,10 @@ class SensitivityWindowModel(QtCore.QObject):
         def pieces(real: Any) -> dict[str, Any]:  # noqa: ANN401
             # Made once: every ticked axis gets the same actions (S156).
             if not shared:
-                shared["normal"] = self._new_sensitivity(
-                    real, self._normal, NORMAL_LABEL
-                )
+                shared["normal"] = self._new_piece(real, "normal", NORMAL_LABEL)
                 if self._precision_on:
-                    shared["precision"] = self._new_sensitivity(
-                        real, self._precision, PRECISION_LABEL
+                    shared["precision"] = self._new_piece(
+                        real, "precision", PRECISION_LABEL
                     )
             return shared
 
@@ -898,12 +1136,9 @@ class SensitivityWindowModel(QtCore.QObject):
             from gremlin.modules.runtime import InputModuleRuntime
 
             runtime: Any = InputModuleRuntime()
-            runtime.event.connect(
-                self._on_event,
-                QtCore.Qt.ConnectionType.AutoConnection
-                if input_thread.is_inline()
-                else QtCore.Qt.ConnectionType.QueuedConnection,
-            )
+            runtime.event.connect(self._on_event, self._queued())
+            # Keys: Press… and the precision button's preview (S160).
+            runtime.key_event.connect(self._on_claimed_key, self._queued())
             self._feed_on = True
         except Exception:  # noqa: BLE001 - no input feed (tests)
             logging.getLogger("system").debug("Sensitivity: no live input feed")
@@ -919,7 +1154,12 @@ class SensitivityWindowModel(QtCore.QObject):
         ):
             self._take(event)
             return
-        if event is None or event.event_type != InputType.JoystickAxis:
+        if event is None or getattr(event, "synthetic", False):
+            return
+        if event.event_type == InputType.JoystickButton:
+            self._on_button(event)
+            return
+        if event.event_type != InputType.JoystickAxis:
             return
         if self._device_uuid is None or event.device_guid != self._device_uuid:
             return
@@ -944,11 +1184,49 @@ class SensitivityWindowModel(QtCore.QObject):
         self._live_pending = None
         self.liveChanged.emit()
 
+    def _is_button(self, event: Event) -> bool:
+        """The event is the precision button's (claimed feed only)."""
+        button = self._button
+        if button is None:
+            return False
+        if button.kind == "key":
+            return event.event_type == InputType.Keyboard and tuple(
+                event.identifier  # type: ignore[arg-type]
+            ) == (button.key.scan_code, button.key.is_extended)
+        return (
+            event.event_type == InputType.JoystickButton
+            and event.device_guid == button.device_uuid
+            and event.identifier == button.input_id
+        )
+
+    def _on_button(self, event: Event) -> None:
+        """The precision button with Run off: a press flips the preview
+        (Press on, press off); While held reads the button at once."""
+        if not self._preview_wanted() or self._running or not self._is_button(event):
+            return
+        if self._works == "switched":
+            if event.is_pressed:
+                self._preview_switched = not self._preview_switched
+                self._poll_precision()
+        else:
+            self._poll_precision()
+
+    def _preview_wanted(self) -> bool:
+        return (
+            self._item(self._key) is not None
+            and self._precision_on
+            and self._button is not None
+        )
+
     def _sync_poll(self) -> None:
-        want = self._running and self._precision_on and self._button is not None
-        if want and not self._poll.isActive():
+        """Precision on/off is shown with an axis open, Precision mode on
+        and a button set: Run on, the real state; Run off, the preview
+        (S160). The poll reads the button while Run is on or While held."""
+        want = self._preview_wanted()
+        poll = want and (self._running or self._works == "held")
+        if poll and not self._poll.isActive():
             self._poll.start()
-        elif not want and self._poll.isActive():
+        elif not poll and self._poll.isActive():
             self._poll.stop()
         if not want:
             self._set_precision_live("")
@@ -965,8 +1243,13 @@ class SensitivityWindowModel(QtCore.QObject):
         if self._button is None:
             self._set_precision_live("")
             return
+        if not self._running and self._works == "switched":
+            self._set_precision_live("on" if self._preview_switched else "off")
+            return
         try:
-            on = self._button.test(self._works)
+            # Run off, While held: the button as it is now (the input
+            # cache and the keyboard hook work without Run).
+            on = self._button.test(self._works if self._running else "held")
         except Exception:  # noqa: BLE001 - an unplugged stick reads off
             on = False
         self._set_precision_live("on" if on else "off")

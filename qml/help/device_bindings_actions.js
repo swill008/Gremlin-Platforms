@@ -595,8 +595,10 @@ function topics() {
                     "<b>Cubic Bezier Spline</b>: a smooth curve through the points, bent by each point's handles.",
                     "<b>Invert Curve</b> flips the curve.",
                     "<b>Symmetric</b> mirrors your edits around the center."
-                ]),
-            related: ["device-bindings-actions-axis-sensitivity", "device-bindings-actions-dual-axis-deadzone", "device-bindings-actions-split-axis"]
+                ])
+                + "<p>The " + _link("sensitivity-window", "Sensitivity window") + " can use a Response Curve as a Normal or Precision curve: choose <b>Advanced (Response Curve)</b> there.</p>",
+            related: ["device-bindings-actions-axis-sensitivity", "device-bindings-actions-sensitivity-window", "device-bindings-actions-dual-axis-deadzone",
+                      "device-bindings-actions-split-axis"]
         },
         {
             id: "device-bindings-actions-axis-sensitivity",
@@ -635,34 +637,46 @@ function topics() {
             body: "<p>Sets up an axis's sensitivity in one place, with an optional slower <b>Precision mode</b> on a button. It writes the actions for you.</p>"
                 + _how([
                     "Right-click an axis on the Device Bindings page and choose <b>Sensitivity…</b>.",
-                    "Choose <b>Shape around</b> and, for <b>One end</b>, <b>Gentle at</b>.",
-                    "Set the <b>Normal</b> <b>Curvature</b> and <b>Output range</b>, or click one of the <b>Quick picks</b>.",
-                    "For a slower setting on a button, switch on <b>Precision mode</b> and set the <b>Precision</b> curve the same way.",
+                    "Choose <b>Shape around</b>: <b>Center (sticks)</b> or <b>One end (throttles)</b>. For One end, choose <b>Gentle at</b>.",
+                    "On the <b>Normal</b> tab, click a <b>Start from</b> choice, then adjust <b>Curvature</b> and <b>Output range</b> under <b>Fine-tune</b>.",
+                    "For a slower setting on a button, open the <b>Precision mode</b> tab and switch on <b>Use a Precision curve</b>.",
                     "Click <b>Press…</b> and press the stick button or key to use as the <b>Precision button</b>. Hold Esc to cancel.",
-                    "Choose <b>Works:</b> <b>While held</b> or <b>Press on, press off</b>.",
+                    "Choose <b>Works</b>: <b>While held</b> or <b>Press on, press off</b>. Then set the Precision curve the same way.",
                     "Click <b>Save</b>."
                 ])
                 + _see([
-                    "<b>Quick picks</b>: <b>Linear</b> (0, 100 %), <b>Gentle</b> (40, 100 %), <b>Very gentle</b> (80, 100 %) and <b>Half speed</b> (0, 50 %).",
-                    "The graph shows Normal, and Precision when it is on, next to a dashed line for the unchanged axis.",
-                    "A dot on the graph shows where the stick is now. Below it, a line says what half-way gives.",
-                    "<b>Saving writes these actions</b> lists what Save will put on the axis.",
+                    "<b>Start from</b>: <b>Linear</b> (0, 100 %), <b>Gentle</b> (40, 100 %), <b>Very gentle</b> (80, 100 %) and <b>Half speed</b> (0, 50 %). The one that matches the curve is lit.",
+                    "The graph shows Normal, and Precision when it is on, next to a dashed line for the unchanged axis. A dot shows where the stick is now, on the curve in use.",
+                    "The <b>Stick</b> and <b>Output</b> bars beside the graph show where the stick is and what the curve gives.",
+                    "<b>Output now</b> gives the output as a percentage. If later actions on the axis change the value again, it names them.",
+                    "The <b>Stick at</b> table gives the output at a quarter, half, three quarters and full stick, for each curve.",
+                    "The grey <b>Save writes</b> sentence says what Save will put on the axis.",
                     "Other actions on the axis are listed under <b>Also on this axis</b>. Save keeps them, in their order.",
-                    "While the profile runs, the window shows <b>Precision: on</b> or <b>off</b>. It can be looked at but not saved."
+                    "If Save can't be used yet, the reason shows in amber beside it."
                 ])
+                + "<h4>Basic or Advanced curve</h4>"
+                + "<p>Each tab has a <b>Curve</b> choice. <b>Basic</b> uses Start from and Fine-tune, and Save writes an " + _link("axis-sensitivity", "Axis Sensitivity") + ".</p>"
+                + "<p><b>Advanced (Response Curve)</b> shows the " + _link("response-curve", "Response Curve") + " editor: your own points, curve type and deadzone. Save writes a Response Curve in its place.</p>"
+                + "<p>Switching to Advanced starts from the Basic curve, turned into points. Switching back to Basic asks first, because your custom curve will be replaced.</p>"
+                + "<p>Your changes to an Advanced curve stay in the window until you click Save. Cancel drops them.</p>"
+                + "<h4>Preview</h4>"
+                + "<p>The window always previews while it is open. With the profile not running, pressing your Precision button switches the dot, the bars and Output now to the Precision curve at once.</p>"
+                + "<p>With <b>While held</b>, Precision is on while you hold the button. With <b>Press on, press off</b>, each press switches it, and it starts off each time the window opens.</p>"
+                + "<p>Nothing is sent to vJoy or any other output until Run. The grey <b>Preview only</b> line says so.</p>"
                 + _good([
-                    "Save writes an " + _link("axis-sensitivity", "Axis Sensitivity") + ". With Precision on, it writes a " + _link("condition", "Condition") + " on your button with one Axis Sensitivity for each curve.",
+                    "With Precision on, Save writes a " + _link("condition", "Condition") + " on your button with one curve for each setting.",
                     "<b>While held</b> uses the Condition test <b>Pressed</b>. <b>Press on, press off</b> uses <b>Switched on</b>.",
                     "Only the axis is changed. The precision button keeps its own actions.",
-                    "The new setting applies from the next movement of the axis. Pressing the button alone changes nothing until the stick moves.",
+                    "While the profile runs, the window shows the real <b>Precision: on</b> or <b>off</b>. It can be looked at but not saved.",
+                    "At Run, a change of Precision applies from the next movement of the axis. Pressing the button alone changes nothing until the stick moves.",
                     "<b>Press…</b> only hears buttons and keys ticked in <b>Module Setup…</b>. If a press isn't picked up, tick that button or key there first.",
                     "Open the window again on the same axis to change its settings. It reads back what it wrote.",
                     "<b>Also use for</b> gives other axes of the device the same settings. They share the same actions, so a later change reaches all of them.",
                     "<b>Remove sensitivity</b> takes the window's actions off the axis and keeps the others.",
                     "Save and Remove sensitivity are one <b>Undo</b> step for each axis written."
                 ]),
-            related: ["device-bindings-actions-axis-sensitivity", "device-bindings-actions-condition", "device-bindings-actions-menus",
-                      "device-bindings-actions-undo"]
+            related: ["device-bindings-actions-axis-sensitivity", "device-bindings-actions-response-curve", "device-bindings-actions-condition",
+                      "device-bindings-actions-menus", "device-bindings-actions-undo"]
         },
         {
             id: "device-bindings-actions-split-axis",

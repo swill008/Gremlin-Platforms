@@ -430,6 +430,11 @@ class MapToLogicalDeviceData(AbstractActionData):
         InputType.Keyboard,
     )
 
+    @override
+    def changes_axis_value(self) -> bool:
+        # Relative mode sends a position built up from the value (S153).
+        return self.axis_mode == AxisMode.Relative
+
     def __init__(self, behavior_type: InputType = InputType.JoystickButton) -> None:
         super().__init__(behavior_type)
 

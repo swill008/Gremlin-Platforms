@@ -310,6 +310,11 @@ class MergeAxisData(AbstractActionData):
     )
     input_types = (InputType.JoystickAxis,)
 
+    @override
+    def changes_axis_value(self) -> bool:
+        # Passes on the merge of two axes.
+        return True
+
     def __init__(self, behavior_type: InputType = InputType.JoystickButton) -> None:
         super().__init__(behavior_type)
 
