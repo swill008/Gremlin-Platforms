@@ -42,6 +42,7 @@ EDITORS = [
     ("smart-toggle", "Smart Toggle", "SmartToggleAction", "button"),
     ("merge-axis", "Merge Axis", "MergeAxisAction", "axis"),
     ("axis-delta", "Axis Delta", "AxisDeltaAction", "axis"),
+    ("axis-sensitivity", "Axis Sensitivity", "AxisSensitivityAction", "axis"),
     ("hat-buttons", "Hat as Buttons", "HatButtonsAction", "hat"),
     ("map-to-xbox", "Map to Xbox", "MapToXboxAction", "button"),
     ("map-to-mouse-axis", "Map to Mouse", "MapToMouseAction", "axis"),
@@ -79,11 +80,12 @@ EDITORS = [
     ),
 ]
 # A choice clicked before measuring (Motion shows the speed boxes; Relative
-# shows Speed and its box).
+# shows Speed and its box; One end shows Gentle at).
 CLICK = {
     "map-to-mouse-button": "Motion",
     "map-to-vjoy-axis": "Relative",
     "map-to-logical-device-axis": "Relative",
+    "axis-sensitivity": "One end",
 }
 SCALES = [100, 150, 200]
 # The window at each scale: 1600 x 950 at 100 %, the same size in UI units

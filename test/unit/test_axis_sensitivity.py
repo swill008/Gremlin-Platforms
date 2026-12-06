@@ -1,0 +1,315 @@
+# -*- coding: utf-8; -*-
+# SPDX-License-Identifier: GPL-3.0-only
+
+"""Axis Sensitivity: the maths (05 S152), saving (S154), the functor and
+the editor's model (S151)."""
+
+from __future__ import annotations
+
+import sys
+
+sys.path.append(".")
+
+import math
+import pathlib
+from collections.abc import Iterator
+from unittest import mock
+from xml.etree import ElementTree
+
+import pytest
+from PySide6 import QtCore
+
+from action_plugins.axis_sensitivity import (
+    GRAPH_SAMPLES,
+    AxisSensitivityData,
+    AxisSensitivityFunctor,
+    AxisSensitivityModel,
+)
+from gremlin import axis_shaping
+from gremlin.axis_shaping import (
+    CURVATURE_MAX,
+    CURVATURE_MIN,
+    OUTPUT_MAX,
+    OUTPUT_MIN,
+    sensitivity,
+)
+from gremlin.base_classes import Value
+from gremlin.profile import Library
+from gremlin.types import InputType
+
+_ROOT = pathlib.Path(__file__).resolve().parents[2]
+_MODES = [("center", "start"), ("one-end", "start"), ("one-end", "end")]
+
+
+@pytest.fixture(scope="module")
+def _app() -> Iterator[QtCore.QCoreApplication]:
+    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    yield app
+
+
+# --- maths (S152) -----------------------------------------------------------
+
+
+@pytest.mark.parametrize("k", [CURVATURE_MIN, -20, 0, 35, CURVATURE_MAX])
+@pytest.mark.parametrize("s", [OUTPUT_MIN, 50, OUTPUT_MAX])
+def test_center_ends_and_centre(k: int, s: int) -> None:
+    f = lambda x: sensitivity(x, curvature=k, output_range=s)  # noqa: E731
+    assert f(0.0) == 0.0
+    assert f(1.0) == pytest.approx(s / 100)
+    assert f(-1.0) == pytest.approx(-s / 100)
+    # Symmetric around the centre.
+    for x in (0.1, 0.37, 0.8):
+        assert f(-x) == pytest.approx(-f(x))
+
+
+@pytest.mark.parametrize("k", [CURVATURE_MIN, 0, CURVATURE_MAX])
+@pytest.mark.parametrize("s", [OUTPUT_MIN, 50, OUTPUT_MAX])
+def test_one_end_ends(k: int, s: int) -> None:
+    start = lambda x: sensitivity(  # noqa: E731
+        x, curvature=k, output_range=s, shape="one-end", gentle_end="start"
+    )
+    end = lambda x: sensitivity(  # noqa: E731
+        x, curvature=k, output_range=s, shape="one-end", gentle_end="end"
+    )
+    # The gentle end stays put; full travel reaches Output range of the way.
+    assert start(-1.0) == pytest.approx(-1.0)
+    assert start(1.0) == pytest.approx(-1.0 + 2 * s / 100)
+    assert end(1.0) == pytest.approx(1.0)
+    assert end(-1.0) == pytest.approx(1.0 - 2 * s / 100)
+
+
+def test_formula_values() -> None:
+    # k = 0.5, s = 1: f(t) = 0.5 t + 0.5 t^3.
+    assert sensitivity(0.5, curvature=50, output_range=100) == pytest.approx(0.3125)
+    # One end, start, k = 0, s = 0.5 (analysis 05 table).
+    vals = [
+        sensitivity(x, curvature=0, output_range=50, shape="one-end")
+        for x in (-1, -0.5, 0, 0.5, 1)
+    ]
+    assert vals == pytest.approx([-1, -0.75, -0.5, -0.25, 0])
+    # One end, end mirrors start.
+    for x in (-0.6, 0.1, 0.7):
+        a = sensitivity(x, curvature=60, output_range=70, shape="one-end")
+        b = sensitivity(
+            -x, curvature=60, output_range=70, shape="one-end", gentle_end="end"
+        )
+        assert b == pytest.approx(-a)
+
+
+def test_unchanged_at_defaults() -> None:
+    for shape, gentle in _MODES:
+        for x in (-1, -0.3, 0, 0.42, 1):
+            assert sensitivity(
+                x, curvature=0, output_range=100, shape=shape, gentle_end=gentle
+            ) == pytest.approx(x)
+
+
+def test_rising_for_every_allowed_value() -> None:
+    xs = [-1 + 2 * i / 400 for i in range(401)]
+    for shape, gentle in _MODES:
+        for k in range(CURVATURE_MIN, CURVATURE_MAX + 1):
+            for s in range(OUTPUT_MIN, OUTPUT_MAX + 1, 5):
+                ys = [
+                    sensitivity(
+                        x, curvature=k, output_range=s, shape=shape, gentle_end=gentle
+                    )
+                    for x in xs
+                ]
+                assert all(b > a for a, b in zip(ys, ys[1:])), (shape, gentle, k, s)
+
+
+def test_settings_clamped() -> None:
+    assert sensitivity(0.5, curvature=500, output_range=100) == sensitivity(
+        0.5, curvature=CURVATURE_MAX, output_range=100
+    )
+    assert sensitivity(0.5, curvature=-500, output_range=100) == sensitivity(
+        0.5, curvature=CURVATURE_MIN, output_range=100
+    )
+    assert sensitivity(1.0, curvature=0, output_range=0) == pytest.approx(0.1)
+    assert sensitivity(1.0, curvature=0, output_range=300) == pytest.approx(1.0)
+    assert axis_shaping.clamp_curvature(float("nan")) == 0
+    assert axis_shaping.clamp_output_range(float("nan")) == OUTPUT_MAX
+    assert axis_shaping.clamp_curvature(12.4) == 12
+
+
+def test_input_clamped_and_nan() -> None:
+    for shape, gentle in _MODES:
+        kw = dict(curvature=40, output_range=80, shape=shape, gentle_end=gentle)
+        assert sensitivity(3.0, **kw) == sensitivity(1.0, **kw)
+        assert sensitivity(-3.0, **kw) == sensitivity(-1.0, **kw)
+        assert sensitivity(float("nan"), **kw) == sensitivity(0.0, **kw)
+        assert not math.isnan(sensitivity(float("nan"), **kw))
+
+
+# --- data, XML (S151, S154) --------------------------------------------------
+
+
+def test_defaults_and_plugin_fields() -> None:
+    d = AxisSensitivityData()
+    assert (d.shape, d.gentle_end, d.curvature, d.output_range) == (
+        "center",
+        "start",
+        0,
+        100,
+    )
+    assert d.name == "Axis Sensitivity"
+    assert d.tag == "axis-sensitivity"
+    assert d.input_types == (InputType.JoystickAxis,)
+    assert list(d.references()) == []
+
+
+def _round_trip(d: AxisSensitivityData) -> AxisSensitivityData:
+    node = d.to_xml()
+    assert node is not None
+    text = ElementTree.tostring(node, encoding="unicode")
+    loaded = AxisSensitivityData()
+    loaded.from_xml(ElementTree.fromstring(text), Library())
+    return loaded
+
+
+def test_xml_round_trip() -> None:
+    d = AxisSensitivityData()
+    d.shape, d.gentle_end, d.curvature, d.output_range = "one-end", "end", -35, 40
+    loaded = _round_trip(d)
+    assert loaded.id == d.id
+    assert (loaded.shape, loaded.gentle_end, loaded.curvature, loaded.output_range) == (
+        "one-end",
+        "end",
+        -35,
+        40,
+    )
+
+
+def _set_property(node: ElementTree.Element, name: str, value: str) -> None:
+    for prop in node.findall("property"):
+        if prop.findtext("name") == name:
+            value_node = prop.find("value")
+            assert value_node is not None
+            value_node.text = value
+            return
+    raise AssertionError(name)
+
+
+def test_xml_bad_values_clamped() -> None:
+    node = AxisSensitivityData().to_xml()
+    assert node is not None
+    _set_property(node, "curvature", "250")
+    _set_property(node, "output-range", "3")
+    _set_property(node, "shape", "sideways")
+    _set_property(node, "gentle-end", "middle")
+    loaded = AxisSensitivityData()
+    loaded.from_xml(node, Library())
+    assert loaded.curvature == CURVATURE_MAX
+    assert loaded.output_range == OUTPUT_MIN
+    assert loaded.shape == "center"
+    assert loaded.gentle_end == "start"
+
+    _set_property(node, "curvature", "-99")
+    _set_property(node, "output-range", "1000")
+    loaded.from_xml(node, Library())
+    assert loaded.curvature == CURVATURE_MIN
+    assert loaded.output_range == OUTPUT_MAX
+
+
+# --- functor (S152) ----------------------------------------------------------
+
+
+def test_functor_changes_value_in_place() -> None:
+    d = AxisSensitivityData()
+    d.curvature, d.output_range = 50, 80
+    functor = AxisSensitivityFunctor(d)
+    value = Value(0.5)
+    functor(mock.MagicMock(), value)
+    assert value.current == pytest.approx(
+        sensitivity(0.5, curvature=50, output_range=80)
+    )
+    # Later actions see the changed value; the raw value stays.
+    assert value.raw == 0.5
+
+
+def test_functor_uses_current_not_raw() -> None:
+    d = AxisSensitivityData()
+    d.output_range = 50
+    value = Value(1.0)
+    value.current = -0.4
+    AxisSensitivityFunctor(d)(mock.MagicMock(), value)
+    assert value.current == pytest.approx(-0.2)
+
+
+# --- editor model (S151) -----------------------------------------------------
+
+
+def _model(data: AxisSensitivityData) -> AxisSensitivityModel:
+    return AxisSensitivityModel(data, mock.MagicMock(), None, None, None)  # type: ignore[arg-type]
+
+
+def test_model_properties(_app: QtCore.QCoreApplication) -> None:
+    d = AxisSensitivityData()
+    m = _model(d)
+    seen: list[int] = []
+    m.changed.connect(lambda: seen.append(1))
+
+    m.setProperty("shape", "one-end")
+    m.setProperty("gentleEnd", "end")
+    m.setProperty("curvature", 30)
+    m.setProperty("outputRange", 60)
+    assert (d.shape, d.gentle_end, d.curvature, d.output_range) == (
+        "one-end",
+        "end",
+        30,
+        60,
+    )
+    assert m.property("shape") == "one-end"
+    assert m.property("gentleEnd") == "end"
+    assert m.property("curvature") == 30
+    assert m.property("outputRange") == 60
+    assert seen
+
+    # Unknown choices are ignored; numbers set to the nearest end.
+    m.setProperty("shape", "sideways")
+    m.setProperty("gentleEnd", "middle")
+    assert (d.shape, d.gentle_end) == ("one-end", "end")
+    m.setProperty("curvature", 200)
+    m.setProperty("outputRange", 0)
+    assert (d.curvature, d.output_range) == (CURVATURE_MAX, OUTPUT_MIN)
+    m.setProperty("curvature", -200)
+    m.setProperty("outputRange", 999)
+    assert (d.curvature, d.output_range) == (CURVATURE_MIN, OUTPUT_MAX)
+
+
+def test_model_graph_values(_app: QtCore.QCoreApplication) -> None:
+    d = AxisSensitivityData()
+    m = _model(d)
+    values = m.property("graphValues")
+    assert len(values) == GRAPH_SAMPLES
+    assert values[0] == pytest.approx(-1.0)
+    assert values[-1] == pytest.approx(1.0)
+    m.setProperty("outputRange", 50)
+    m.setProperty("curvature", 60)
+    values = m.property("graphValues")
+    assert values[-1] == pytest.approx(0.5)
+    mid = GRAPH_SAMPLES // 2
+    assert values[mid] == pytest.approx(0.0)
+    assert values[mid + 10] == pytest.approx(
+        sensitivity(0.2, curvature=60, output_range=50)
+    )
+
+
+def test_editor_qml_names_and_words() -> None:
+    folder = _ROOT / "action_plugins" / "axis_sensitivity"
+    text = (folder / "AxisSensitivityAction.qml").read_text(encoding="utf-8")
+    for word in (
+        '"Shape around"',
+        '"Center"',
+        '"One end"',
+        '"Gentle at"',
+        '"Start"',
+        '"End"',
+        '"Curvature"',
+        '"Output range"',
+        "0 is unchanged. Above 0: gentler near the center (or the gentle end);"
+        " below 0: quicker.",
+        '"Full deflection gives this much output."',
+    ):
+        assert word in text, word
+    assert (folder / "SensitivityGraph.qml").exists()

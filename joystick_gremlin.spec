@@ -34,6 +34,7 @@ hidden_imports = [
     "PySide6.QtPrintSupport",
     "action_plugins",
     "action_plugins.axis_delta",
+    "action_plugins.axis_sensitivity",
     "action_plugins.chain",
     "action_plugins.change_mode",
     "action_plugins.common",

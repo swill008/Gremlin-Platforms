@@ -10,8 +10,9 @@
 var kinds = {
     "Map to vJoy": "map", "Map to Xbox": "map", "Map to Keyboard": "map",
     "Map to Mouse": "map", "Map to Logical Device": "map",
-    "Response Curve": "axis", "Axis Delta": "axis", "Dual Axis Deadzone": "axis",
-    "Merge Axis": "axis", "Split Axis": "axis", "Hat as Buttons": "axis",
+    "Response Curve": "axis", "Axis Sensitivity": "axis", "Axis Delta": "axis",
+    "Dual Axis Deadzone": "axis", "Merge Axis": "axis", "Split Axis": "axis",
+    "Hat as Buttons": "axis",
     "Condition": "logic", "Chain": "logic", "Double Tap": "logic", "Tempo": "logic",
     "Smart Toggle": "logic", "Macro": "logic", "Change Mode": "logic", "Reference": "logic"
 }

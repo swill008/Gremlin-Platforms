@@ -594,7 +594,35 @@ function topics() {
                     "<b>Invert Curve</b> flips the curve.",
                     "<b>Symmetric</b> mirrors your edits around the center."
                 ]),
-            related: ["device-bindings-actions-dual-axis-deadzone", "device-bindings-actions-split-axis"]
+            related: ["device-bindings-actions-axis-sensitivity", "device-bindings-actions-dual-axis-deadzone", "device-bindings-actions-split-axis"]
+        },
+        {
+            id: "device-bindings-actions-axis-sensitivity",
+            section: actions,
+            title: "Axis Sensitivity",
+            body: "<p>Makes an axis gentler or quicker, and can limit how far it goes. The actions below it get the changed value. It is offered on axes only.</p>"
+                + _how([
+                    "Choose <b>Shape around</b>: <b>Center</b> for a stick, <b>One end</b> for a throttle.",
+                    "For <b>One end</b>, choose <b>Gentle at</b>: <b>Start</b> or <b>End</b> of the travel.",
+                    "Set <b>Curvature</b> and <b>Output range</b> (see below)."
+                ])
+                + _see([
+                    "<b>Curvature</b> runs from −50 to +90. At 0 the axis is unchanged. Above 0 it is gentler near the center, or near the gentle end; below 0 it is quicker there.",
+                    "<b>Output range</b> runs from 10 to 100 %. Full deflection gives this much output.",
+                    "The small graph shows the result next to a dashed line for the unchanged axis."
+                ])
+                + "<h4>A slower stick while a button is held</h4>"
+                + "<ol><li>On the stick's axis, add a " + _link("condition", "Condition") + ". Choose <b>Add Condition</b>, pick a Joystick or Keyboard condition on your button and set it to <b>Pressed</b>.</li>"
+                + "<li>For true, add an Axis Sensitivity for the slow setting, for example with a label \"Precision\" and a lower <b>Output range</b>.</li>"
+                + "<li>For false, add an Axis Sensitivity for the normal setting, for example labelled \"Normal\".</li>"
+                + "<li>After the Condition, add one " + _link("map-to-vjoy", "Map to vJoy") + ". It sends whichever value the Condition chose.</li></ol>"
+                + _good([
+                    "The output keeps rising over the whole travel at every setting.",
+                    "A number typed outside a range is set to its nearest end.",
+                    "The new setting applies from the next movement of the axis. Pressing the button alone changes nothing until the stick moves.",
+                    "The button must be ticked in Module Setup, like any input a condition reads."
+                ]),
+            related: ["device-bindings-actions-response-curve", "device-bindings-actions-condition", "device-bindings-actions-map-to-vjoy"]
         },
         {
             id: "device-bindings-actions-split-axis",

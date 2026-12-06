@@ -22,6 +22,7 @@ _PLUGIN_TAGS = [
     "run-command",
     "play-sound",
     "response-curve",
+    "axis-sensitivity",
     "merge-axis",
     "split-axis",
     "axis-delta",

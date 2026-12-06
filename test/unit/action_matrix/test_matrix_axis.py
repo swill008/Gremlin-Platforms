@@ -1,9 +1,10 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Action editor matrix: the axis actions (Response Curve, Split Axis, Merge
-Axis, Dual Axis Deadzone, Axis Delta) and Hat as Buttons, on every surface
-that edits their input kind (the Keyboard pane edits keys only: n.a.).
+"""Action editor matrix: the axis actions (Response Curve, Axis Sensitivity,
+Split Axis, Merge Axis, Dual Axis Deadzone, Axis Delta) and Hat as Buttons,
+on every surface that edits their input kind (the Keyboard pane edits keys
+only: n.a.).
 
 Per case: Add Action, every editor field changed and read back, save and
 reload (values kept), Undo/Redo on the panes, and a fake input through the
@@ -38,6 +39,7 @@ TAGS = (
     "merge-axis",
     "dual-axis-deadzone",
     "axis-delta",
+    "axis-sensitivity",
     "hat-buttons",
 )
 _EDITING = (
@@ -73,6 +75,7 @@ FIELDS: dict[str, set[str]] = {
         "deadzone",
     },
     "axis-delta": {"changeThreshold"},
+    "axis-sensitivity": {"shape", "gentleEnd", "curvature", "outputRange"},
     "hat-buttons": {"buttonCount"},
 }
 
@@ -210,6 +213,11 @@ def apply_fields(case: Case) -> list[tuple[str, bool, Any, Any]]:
         one("outerDeadzone", 0.9)
     elif tag == "axis-delta":
         one("changeThreshold", 0.25)
+    elif tag == "axis-sensitivity":
+        one("shape", "one-end")
+        one("gentleEnd", "end")
+        one("curvature", 40)
+        one("outputRange", 70)
     elif tag == "hat-buttons":
         one("buttonCount", 8)
     return rows
@@ -246,6 +254,11 @@ def _check_reloaded(tag: str, data: Any) -> list[str]:  # noqa: ANN401
         want("axis 2", data.axis2.input_id, 2)
     elif tag == "axis-delta":
         want("threshold", round(data.change_threshold, 6), 0.25)
+    elif tag == "axis-sensitivity":
+        want("shape", data.shape, "one-end")
+        want("gentle end", data.gentle_end, "end")
+        want("curvature", data.curvature, 40)
+        want("output range", data.output_range, 70)
     elif tag == "hat-buttons":
         want("button count", data.button_count, 8)
         want("directions", len(data.direction), 9)
@@ -403,6 +416,27 @@ def _run_axis_delta(case: Case) -> tuple[list[tuple], list[tuple]]:
     ]
 
 
+def _run_axis_sensitivity(case: Case) -> tuple[list[tuple], list[tuple]]:
+    """05 S151-S155: (1 - k) x + k x^3 scaled by the output range, around
+    the center; One end, gentle at Start: t = (x + 1) / 2, -1 + 2 s f(t)."""
+    _put(case, "curvature", 50)
+    _put(case, "outputRange", 80)
+    _add_vjoy(case, "root", 3, "axis")
+    got = _writes(case.run("axis", [0.5, 1.0, -0.5]))
+    _put(case, "shape", "one-end")
+    _put(case, "outputRange", 100)
+    got += _writes(case.run("axis", [0.0]))
+    # center: 0.8 * (0.5 * 0.5 + 0.5 * 0.125) = 0.25; one end at x = 0:
+    # t = 0.5, -1 + 2 * 0.3125 = -0.375.
+    want = [
+        ("axis", 3, 0.25),
+        ("axis", 3, 0.8),
+        ("axis", 3, -0.25),
+        ("axis", 3, -0.375),
+    ]
+    return got, want
+
+
 def _run_hat_buttons(case: Case) -> tuple[list[tuple], list[tuple]]:
     """05 row: each direction button runs its list (8 way)."""
     _put(case, "buttonCount", 8)
@@ -424,6 +458,7 @@ RUNS: dict[str, Runner] = {
     "merge-axis": _run_merge_axis,
     "dual-axis-deadzone": _run_dual_axis_deadzone,
     "axis-delta": _run_axis_delta,
+    "axis-sensitivity": _run_axis_sensitivity,
     "hat-buttons": _run_hat_buttons,
 }
 
@@ -436,7 +471,7 @@ def _cid(cases: list[tuple[str, str, str]]) -> list[str]:
     return [f"{c[0]}-{c[1]}-{c[2]}" for c in cases]
 
 
-def test_the_six_actions_and_their_kinds() -> None:
+def test_the_seven_actions_and_their_kinds() -> None:
     kinds = dict(actions())
     for tag in TAGS[:-1]:
         assert kinds[tag] == ("axis",), (tag, kinds[tag])

@@ -20,3 +20,5 @@
 | `memory-qml-factory.md` | Plan 2026-11-23 (not approved to build): QML-made Python objects made by a `ModelFactory` with the QML item as Qt parent (PYSIDE-WRAPPERS, upstream 02a280e8 way); six biggest holders in stage 1, the other 55 QML files in stage 2, guard test, probe re-run; split tables, 8 questions |
 | `options-profile-and-devices/contract.md` | Contract 2026-11-24 (approved, built): Profile Settings and Scripts as Options pages; the remembered Devices list |
 | `controller-hold-contract.md` | Contract 2026-11-26 (approved, built): Screen Saver Mode hold while a game controller is in use (12 S7b): tracker, core hold, settings and window rows, e2e test, docs |
+| `axis-sensitivity-plan-2.md` (+ `axis-sensitivity-mockups/`) | Plan 2026-12-05 (not approved): a Sensitivity window from an axis right-click that writes Axis Sensitivity actions (Normal, and Precision on a held button via Condition); plan 1 for comparison; 6 open questions; mock-ups from the user screenshots |
+| `axis-sensitivity-stage1-contract.md` | Contract 2026-12-05 (approved, built): stage 1 of plan 2, the Axis Sensitivity action (05 S80a, S151-S154) |

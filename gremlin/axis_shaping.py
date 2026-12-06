@@ -1,10 +1,19 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Axis shaping maths shared by the Response Curve action and OSC's axis
-inputs (S161). Pure, no Qt."""
+"""Axis shaping maths shared by the Response Curve action, the Axis
+Sensitivity action (05 S152) and OSC's axis inputs (S161). Pure, no Qt."""
 
 from __future__ import annotations
+
+import math
+
+# Axis Sensitivity limits (05 S151, S152): within them the output keeps
+# rising over the whole travel.
+CURVATURE_MIN, CURVATURE_MAX = -50, 90
+OUTPUT_MIN, OUTPUT_MAX = 10, 100
+SHAPES = ("center", "one-end")
+GENTLE_ENDS = ("start", "end")
 
 
 def deadzone(
@@ -43,3 +52,53 @@ def shape(value: float, invert: bool, low: float, high: float) -> float:
     if low != 0.0 or high != 0.0:
         value = deadzone(value, -1.0, low, high, 1.0)
     return -value if invert else value
+
+
+def clamp_curvature(value: float) -> int:
+    """Curvature set to the nearest allowed whole number (05 S151); NaN is
+    the default, 0."""
+    if math.isnan(value):
+        return 0
+    return int(round(min(CURVATURE_MAX, max(CURVATURE_MIN, value))))
+
+
+def clamp_output_range(value: float) -> int:
+    """Output range (%) set to the nearest allowed whole number (05 S151);
+    NaN is the default, 100."""
+    if math.isnan(value):
+        return OUTPUT_MAX
+    return int(round(min(OUTPUT_MAX, max(OUTPUT_MIN, value))))
+
+
+def sensitivity(
+    value: float,
+    *,
+    curvature: int,
+    output_range: int,
+    shape: str = "center",
+    gentle_end: str = "start",
+) -> float:
+    """The axis value after Axis Sensitivity (05 S152).
+
+    With k = curvature / 100, s = output_range / 100 and
+    f(t) = (1 - k) t + k t^3: "center" gives s f(x); "one-end" gives
+    -1 + 2 s f((x + 1) / 2) gentle at the start, 1 - 2 s f((1 - x) / 2)
+    gentle at the end. The input is clamped to -1..1 and NaN counts as 0.
+    """
+    if math.isnan(value):
+        value = 0.0
+    x = min(1.0, max(-1.0, value))
+    k = clamp_curvature(curvature) / 100.0
+    s = clamp_output_range(output_range) / 100.0
+
+    def f(t: float) -> float:
+        return (1.0 - k) * t + k * t**3
+
+    if shape == "one-end":
+        if gentle_end == "end":
+            result = 1.0 - 2.0 * s * f((1.0 - x) / 2.0)
+        else:
+            result = -1.0 + 2.0 * s * f((x + 1.0) / 2.0)
+    else:
+        result = s * f(x)
+    return min(1.0, max(-1.0, result))

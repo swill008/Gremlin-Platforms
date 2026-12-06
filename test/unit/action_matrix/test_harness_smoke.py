@@ -35,7 +35,7 @@ SURFACE_CASES = [
 
 def test_every_plugin_is_listed() -> None:
     tags = dict(actions())
-    assert len(tags) == 27, sorted(tags)  # 26 actions and Root
+    assert len(tags) == 28, sorted(tags)  # 27 actions and Root
     assert "root" in tags
     assert tags[TAG] == ("axis", "button", "hat", "key")
     assert any(c[0] == TAG and c[2] == Surface.PANE_KEYBOARD for c in cases())

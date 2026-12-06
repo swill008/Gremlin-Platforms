@@ -1642,3 +1642,8 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-11-26 | Controller hold S7b: 5 parallel agents (CA, CORE, UI, E2E, DOCS) incl. 2 follow-ups | feature | ~10 min (batch) | 8 min | 04:20-04:28 |
 | 2026-11-26 | Quick tests `--changed` (3920 tests) + targeted re-runs + pyright + ruff | test | not quoted | 7 min | 04:25-04:32; 1 glossary failure fixed |
 | 2026-11-26 | Build (PyInstaller + installer) + silent install + start + live window read | build/test | 1-7 min | 3 min | 04:32-04:35, lead |
+| 2026-12-05 | Axis sensitivity research, plan 1/2 mock-ups (inline + 4 script pictures on request) | plan | not quoted | ~20 min over the evening | lead |
+| 2026-12-05 | Axis sensitivity code analysis: 6 read-only agents (FLOW, ACTIONS, BINDUI, BUILD, CURVES, UPSTREAM) | review | 5-10 min | 7 min | 19:26-19:33 |
+| 2026-12-05 | Axis Sensitivity stage 1: 5 parallel agents (PLUGIN, REGISTRY, FLOWTEST, E2E, DOCS) incl. 2 follow-ups | feature | ~10 min (batch) | 8 min | 19:39-19:47 |
+| 2026-12-05 | Quick tests `--changed` (3708 tests; 5 rig-editor golden failures, also on clean HEAD) + clean-copy check | test | ~7 min | 9 min | 19:47-19:56 |
+| 2026-12-05 | Build (PyInstaller + installer) + silent install + start | build | ~3 min | 3 min | 19:56-19:58, lead |
