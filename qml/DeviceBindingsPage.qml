@@ -646,6 +646,39 @@ Item {
         })
     }
 
+    // The row menu's Sensitivity… (S126): one axis row, not while the
+    // profile runs (st.onRow is false then).
+    function sensitivityOffered(st, key) {
+        return !!st && st.onRow && !st.many && String(key).indexOf(":axis:") >= 0
+    }
+
+    // The Sensitivity window (S155): one window, re-used, as History.
+    function openSensitivity(key, title) {
+        if (String(key).indexOf(":axis:") < 0)
+            return null
+        var props = {
+            deviceGuid: guid,
+            deviceName: deviceName,
+            inputTitle: String(title || ""),
+            mode: mode,
+            layoutModel: _layout,
+            inputKey: String(key)
+        }
+        // Already open: it asks before dropping unsaved changes (answer 9a).
+        var open = Helpers.windowOf("SensitivityWindow.qml")
+        if (open && typeof open.reopen === "function") {
+            open.show()
+            open.raise()
+            open.requestActivate()
+            open.reopen(props)
+            return open
+        }
+        var win = Helpers.createComponent("SensitivityWindow.qml", props)
+        if (win && typeof win.load === "function")
+            win.load()
+        return win
+    }
+
     // Delete actions… asks first (01 S140); Undo puts them back.
     function _askDeleteActions(key, title) {
         Confirm.ask(_root, {
@@ -707,7 +740,13 @@ Item {
             layout: _layout, kind: "device-bindings",
             pageTitle: deviceName.length ? deviceName : "Device Bindings", manyNoun: "inputs",
             addAction: function() { addAction(_menuKey, _menuTitle) },
-            quickEnd: function(st) { return [MenuModel.action("Module Setup…", function() { openModuleSetup() })] },
+            quickEnd: function(st) {
+                var q = [MenuModel.action("Module Setup…", function() { openModuleSetup() })]
+                // S126, S155: axis rows only, one row, hidden while the profile runs.
+                if (sensitivityOffered(st, _menuKey))
+                    q.push(MenuModel.action("Sensitivity…", function() { openSensitivity(_menuKey, _menuTitle) }))
+                return q
+            },
             // S31: not for the input open in the pane (OK would bring it back).
             rowItems: function(st) {
                 return [!st.many && _layout.canDelete(_menuKey)

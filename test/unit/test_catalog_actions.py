@@ -82,7 +82,11 @@ def _load_helpers():
     src = _BC.read_text(encoding="utf-8")
     start = src.index("_WRAPPERS = {")
     end = src.index("@ta.QmlElement")
+    from gremlin import sensitivity_shape
+
     ns: dict = {
+        # The Sensitivity window's pieces (05 S160), tested on their own.
+        "sensitivity_shape": sensitivity_shape,
         "InputType": type("InputType", (), {"JoystickButton": 1}),
         "common": type("common", (), {"input_to_ui_string": staticmethod(lambda t, i: f"Button {i}")}),
         # Destination text comes from gremlin.modules.wiring (tested on its own).
@@ -126,6 +130,10 @@ def test_one_row_per_sequence_for_each_dest_action() -> None:
     rows = ns["sequences_for_item"](item)
     assert [index for index, _lab, _dest in rows] == list(range(len(dest_tags)))
     assert [lab for _i, lab, _d in rows] == dest_tags
+    # An Axis Sensitivity alone is the Sensitivity window's shape: its detail
+    # is the summary (05 S160).
+    dests = dict(zip(dest_tags, [d for _i, _l, d in rows]))
+    assert dests["axis-sensitivity"] == "Sensitivity"
 
 
 def test_add_then_remove_every_sequence() -> None:

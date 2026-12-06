@@ -12,7 +12,7 @@ import sys
 from PySide6 import QtCore
 
 import gremlin.ui.type_aliases as ta
-from gremlin import run_scope
+from gremlin import run_scope, sensitivity_shape
 from gremlin.modules import wiring
 
 QML_IMPORT_NAME = "Gremlin.Device"
@@ -154,6 +154,20 @@ def sequences_for_item(item) -> list[tuple[int, str, str]]:
             kids = _action_children(root) if root is not None else []
             label = str(getattr(kids[0], "name", "") or "") if kids else ""
             out.append((index, label or "No actions", "No actions"))
+            continue
+        # The Sensitivity window's pieces: the detail gives their summary,
+        # then where the binding's other actions go (05 S160).
+        shaped = sensitivity_shape.summary(root)
+        if shaped:
+            found = sensitivity_shape.recognise(root) or {}
+            dests = [
+                leaf_dest
+                for other in found.get("others", [])
+                for _tag, _lab, leaf_dest in collect_leaves(other)
+                if leaf_dest
+            ]
+            detail = " · ".join([shaped, ", ".join(dests)]) if dests else shaped
+            out[-1] = (index, out[-1][1], detail)
     return out
 
 

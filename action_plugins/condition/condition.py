@@ -90,6 +90,15 @@ class AbstractState(metaclass=ABCMeta):
         """
         pass
 
+    def get_switched(self) -> bool:
+        """The input's on/off ("Switched on", 02 S41a); off for inputs
+        without one."""
+        return False
+
+    def short_name(self) -> str:
+        """The input's name without its device, for trace lines."""
+        return self.display_name()
+
 
 class AbstractCondition(EditNoted, QtCore.QObject):
     """Base class of all individual condition representations."""
@@ -122,8 +131,33 @@ class AbstractCondition(EditNoted, QtCore.QObject):
             True if the condition is fulfilled, False otherwise.
         """
         if self._comparator is not None:
-            return self._comparator(value, [s.get(value) for s in self._states])
+            if self._reads_switched():
+                states = [s.get_switched() for s in self._states]
+            else:
+                states = [s.get(value) for s in self._states]
+            return self._comparator(value, states)
         return False
+
+    def can_switch(self) -> bool:
+        """Whether this test may read Switched on: stick buttons and keys
+        only (05 S161). Subclasses that can say so."""
+        return False
+
+    def _reads_switched(self) -> bool:
+        return (
+            isinstance(self._comparator, PressedComparator)
+            and self._comparator.test == "switched"
+            and self.can_switch()
+        )
+
+    def tested_names(self) -> list[str]:
+        """The tested inputs' names without devices (trace lines, 05 S160)."""
+        return [s.short_name() for s in self._states]
+
+    @QtCore.Property(bool, notify=statesChanged)
+    def canSwitch(self) -> bool:
+        """The editor offers Switched on (05 S161)."""
+        return self.can_switch()
 
     def from_xml(self, node: ElementTree.Element) -> None:
         """Populates the object with data from an XML node.
@@ -480,6 +514,9 @@ class KeyboardCondition(AbstractCondition):
         def get(self, value: Value) -> bool:
             return inputs.key_pressed(self.key)
 
+        def get_switched(self) -> bool:
+            return inputs.key_switched_on(self.key)
+
         def display_name(self) -> str:
             return self.key.name
 
@@ -488,6 +525,9 @@ class KeyboardCondition(AbstractCondition):
         super().__init__(parent)
 
         self._condition_type = ConditionType.Keyboard
+
+    def can_switch(self) -> bool:
+        return True
 
     def references(self) -> Iterable[refs.Reference]:
         return [
@@ -674,6 +714,21 @@ class JoystickCondition(AbstractCondition):
                         "in JoystickCondition."
                     )
 
+        def get_switched(self) -> bool:
+            if self.input_type != InputType.JoystickButton:
+                return False
+            if self.device_uuid == ids.OSC:
+                return False
+            return inputs.button_switched_on(self.device_uuid, self.input_id)
+
+        def short_name(self) -> str:
+            if self.device_uuid == ids.OSC:
+                return self.display_name()
+            self._find_joystick()
+            if self.device_lookup:
+                return self.device_lookup.input_name((self.input_type, self.input_id))
+            return common.input_to_ui_string(self.input_type, self.input_id)
+
         def display_name(self) -> str:
             self._find_joystick()
             if self.device_uuid == ids.OSC:
@@ -712,6 +767,14 @@ class JoystickCondition(AbstractCondition):
 
     def _follow_names(self) -> None:
         self.statesChanged.emit(self.states)
+
+    def can_switch(self) -> bool:
+        """Stick buttons only: not OSC, axes or hats (05 S161)."""
+        states = cast(list[JoystickCondition.State], self._states)
+        return bool(states) and all(
+            s.input_type == InputType.JoystickButton and s.device_uuid != ids.OSC
+            for s in states
+        )
 
     def __call__(self, value: Value) -> bool:
         # A check on an unplugged stick counts as false, whatever it checks

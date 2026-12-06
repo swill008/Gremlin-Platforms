@@ -55,6 +55,17 @@ def button_pressed(device_guid: Any, button_id: int) -> bool:  # noqa: ANN401
     return bool(input_cache.Joystick()[device_guid].button(button_id).is_pressed)
 
 
+def button_switched_on(device_guid: Any, button_id: int) -> bool:  # noqa: ANN401
+    """The button's on/off ("Switched on", 02 S41a); unclaimed reads off
+    (S43), so does an input with no on/off (OSC, Logical Device)."""
+    if not _allows(device_guid, InputType.JoystickButton, button_id):
+        return False
+    device = input_cache.Joystick()[device_guid]
+    if not isinstance(device, input_cache.JoystickWrapper):
+        return False
+    return bool(device.button(button_id).is_switched_on)
+
+
 def hat_direction(device_guid: Any, hat_id: int) -> HatDirection:  # noqa: ANN401
     if not _allows(device_guid, InputType.JoystickHat, hat_id):
         return HatDirection.Center
@@ -68,6 +79,16 @@ def key_pressed(key: keyboard.Key | str) -> bool:
     if not _allows(dill.UUID_Keyboard, InputType.Keyboard, ident):
         return False
     return bool(input_cache.Keyboard().is_pressed(key))
+
+
+def key_switched_on(key: keyboard.Key | str) -> bool:
+    """The key's on/off ("Switched on", 02 S41a); unclaimed reads off."""
+    if isinstance(key, str):
+        key = keyboard.key_from_name(key)
+    ident = (key.scan_code, key.is_extended)
+    if not _allows(dill.UUID_Keyboard, InputType.Keyboard, ident):
+        return False
+    return bool(input_cache.Keyboard().is_switched_on(key))
 
 
 # --- what user scripts get ---------------------------------------------------

@@ -171,6 +171,7 @@ if _startup_failure is None:
         import gremlin.ui.trace_model  # noqa: F401
         import gremlin.input_tester_link  # noqa: F401  # Tools › Input Tester…
         import gremlin.ui.history_model  # noqa: F401
+        import gremlin.ui.sensitivity_window  # noqa: F401
         import gremlin.ui.binding_catalog  # noqa: F401  # Device-Configuration-Macro Change
         import gremlin.ui.search_model  # noqa: F401  # Search (D-01-SEARCH-INDEX)
         import gremlin.ui.health_model  # noqa: F401  # Health (D-01-HEALTH)

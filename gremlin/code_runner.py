@@ -28,6 +28,7 @@ from gremlin import (
     event_handler,
     event_helpers,
     fsm,
+    input_cache,
     input_thread,
     logical_device,
     logical_loop,
@@ -476,6 +477,8 @@ class CodeRunner:
         finally:
             self._restarting = False
         run_scope.begin()
+        # Every button and key starts the Run switched off (02 S41a).
+        input_cache.reset_switched()
         # This Run's actions report their state afresh (09 S157).
         action_state.clear()
         # Registered before anything starts: a start that fails partway is

@@ -111,6 +111,7 @@ class PressedComparatorModel(AbstractComparatorModel):
     name = "pressed"
 
     isPressedChanged = QtCore.Signal()
+    testChanged = QtCore.Signal()
 
     def __init__(self, data: PressedComparator) -> None:
         """Creates a new comparator instance.
@@ -130,6 +131,18 @@ class PressedComparatorModel(AbstractComparatorModel):
     @QtCore.Property(bool, fset=_set_is_pressed, notify=isPressedChanged)
     def isPressed(self) -> bool:
         return self.data.is_pressed
+
+    def _set_test(self, test: str) -> None:
+        if test not in PRESSED_TESTS:
+            return
+        if self.data.test != test:
+            self.data.test = test
+            self.testChanged.emit()
+
+    @QtCore.Property(str, fset=_set_test, notify=testChanged)
+    def test(self) -> str:
+        """The test: "pressed" (Press / Release) or "switched" (05 S161)."""
+        return self.data.test
 
 
 @QtQml.QmlElement
@@ -217,24 +230,34 @@ class RangeComparator(AbstractComparator):
         return util.create_node_from_data("comparator", entries)
 
 
+# What a button or key test reads (05 S161): "pressed" is Press / Release,
+# "switched" is the program's on/off for it (02 S41a, "Switched on").
+PRESSED_TESTS = ("pressed", "switched")
+
+
 class PressedComparator(AbstractComparator):
     """Compares the state of a button to a specific state."""
 
     model = PressedComparatorModel
 
-    def __init__(self, is_pressed: bool = True) -> None:
+    def __init__(self, is_pressed: bool = True, test: str = "pressed") -> None:
         """Creates a new comparator instance; a new one checks Pressed
         (05 S116), a loaded one reads its own state.
 
         Args:
             is_pressed: state in which the button should be in
+            test: "pressed" or "switched" (Switched on, 05 S161)
         """
         super().__init__()
 
         self.is_pressed = is_pressed
+        self.test = test if test in PRESSED_TESTS else "pressed"
 
     def __call__(self, value: Value, states: List[Any]) -> bool:
         """Returns True if the button states match, False otherwise.
+
+        With Switched on the states are the on/offs and every one must be
+        on; is_pressed is not used then.
 
         Args:
             value: button state to be compared with
@@ -243,15 +266,21 @@ class PressedComparator(AbstractComparator):
         Returns:
             True if all buttons have matching state, False otherwise
         """
+        if self.test == "switched":
+            return all(bool(state) for state in states)
         return all([state == self.is_pressed for state in states])
 
     def from_xml(self, node: ElementTree.Element) -> None:
         self.is_pressed = util.read_property(node, "is-pressed", PropertyType.Bool)
+        # Saved before Switched on (05 S161): no test, so Pressed.
+        test = util.read_property(node, "test", PropertyType.String, "pressed")
+        self.test = test if test in PRESSED_TESTS else "pressed"
 
     def to_xml(self) -> ElementTree.Element:
         entries = [
             ("comparator-type", "pressed", PropertyType.String),
             ("is-pressed", self.is_pressed, PropertyType.Bool),
+            ("test", self.test, PropertyType.String),
         ]
         return util.create_node_from_data("comparator", entries)
 

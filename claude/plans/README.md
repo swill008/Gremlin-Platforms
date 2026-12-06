@@ -22,3 +22,5 @@
 | `controller-hold-contract.md` | Contract 2026-11-26 (approved, built): Screen Saver Mode hold while a game controller is in use (12 S7b): tracker, core hold, settings and window rows, e2e test, docs |
 | `axis-sensitivity-plan-2.md` (+ `axis-sensitivity-mockups/`) | Plan 2026-12-05 (not approved): a Sensitivity window from an axis right-click that writes Axis Sensitivity actions (Normal, and Precision on a held button via Condition); plan 1 for comparison; 6 open questions; mock-ups from the user screenshots |
 | `axis-sensitivity-stage1-contract.md` | Contract 2026-12-05 (approved, built): stage 1 of plan 2, the Axis Sensitivity action (05 S80a, S151-S154) |
+| `axis-sensitivity-stage2-plan.md` | Plan 2026-12-05 (not approved): stage 2, the Sensitivity window — decisions D1-D9, what it adds (Switched on, menu item, window, what Save writes), upstream, effort, 8 open questions |
+| `axis-sensitivity-stage2-contract.md` | Contract 2026-12-05 (approved, building): stage 2, the Sensitivity window and Switched on (05 S155-S161, 02 S41a) |

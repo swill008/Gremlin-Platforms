@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 import uuid
 from collections.abc import Iterable
 from typing import Any, cast
@@ -23,6 +24,7 @@ from gremlin import (
     error,
     keyboard,
     logical_device,
+    run_scope,
     types,
     util,
 )
@@ -226,6 +228,24 @@ def layout_of(info: DeviceSummary) -> Layout:
     return axes, int(info.button_count), int(info.hat_count)
 
 
+# Switched on (02 S41a): every stick button and keyboard key keeps an on/off
+# that flips on each press (not the release) while Run is on and is off at
+# Run start. Flips come from the event listener's thread, the reset from the
+# Run start; the lock keeps a flip and a reset apart.
+_SWITCH_LOCK = threading.Lock()
+
+
+def reset_switched() -> None:
+    """Every stick button and key back to off (Run start, 02 S41a)."""
+    with _SWITCH_LOCK:
+        for device in list(Joystick.devices.values()):
+            if isinstance(device, JoystickWrapper):
+                for button in device._buttons[1:]:
+                    if button is not None:
+                        button._switched_on = False
+        Keyboard()._switched_on.clear()
+
+
 class JoystickWrapper:
     """Wraps joysticks and presents an API similar to vjoy."""
 
@@ -281,10 +301,25 @@ class JoystickWrapper:
             super().__init__(joystick_guid, index)
 
             self._value = False
+            self._switched_on = False
+
+        def update(self, value: float | bool | types.HatDirection) -> None:
+            # A press flips the on/off while Run is on (02 S41a); a repeated
+            # press without a release in between is not a new press.
+            with _SWITCH_LOCK:
+                pressed = bool(value)
+                if pressed and not self._value and run_scope.running():
+                    self._switched_on = not self._switched_on
+                self._value = pressed
 
         @property
         def is_pressed(self) -> bool:
             return self._value
+
+        @property
+        def is_switched_on(self) -> bool:
+            """The button's on/off (02 S41a, "Switched on")."""
+            return self._switched_on
 
     class Hat(Input):
         """Represents a single hat of a joystick,"""
@@ -647,15 +682,28 @@ class Keyboard(metaclass=common.SingletonMetaclass):
     def __init__(self) -> None:
         """Initialises a new object."""
         self._keyboard_state = {}
+        # Keys switched on (02 S41a); see reset_switched().
+        self._switched_on: set[keyboard.Key] = set()
 
     def update(self, key: keyboard.Key, is_pressed: bool) -> None:
-        """Updates the state of a key.
+        """Updates the state of a key; a press flips its on/off while Run
+        is on (02 S41a).
 
         Args:
             key: input being changed
             is_pressed: whether the key is pressed
         """
-        self._keyboard_state[key] = is_pressed
+        with _SWITCH_LOCK:
+            was_pressed = self._keyboard_state.get(key, False)
+            if is_pressed and not was_pressed and run_scope.running():
+                self._switched_on ^= {key}
+            self._keyboard_state[key] = is_pressed
+
+    def is_switched_on(self, key: keyboard.Key | str) -> bool:
+        """The key's on/off (02 S41a, "Switched on")."""
+        if isinstance(key, str):
+            key = keyboard.key_from_name(key)
+        return key in self._switched_on
 
     def is_pressed(self, key: keyboard.Key | str) -> bool:
         """Returns whether or not the key is pressed.

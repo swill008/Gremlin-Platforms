@@ -19,6 +19,10 @@ _ALLOWED = {
     "gremlin/ui/device.py": "calibration and the axis graph (input module setup)",
     "gremlin/ui/backend.py": "input highlighting (kept as is by choice)",
     "gremlin/ui/util.py": "Listen for input (kept as is) and macro recording",
+    "gremlin/controller_activity.py": (
+        "Screen Saver Mode's controller hold (12 S7b): sees every physical "
+        "controller, including those the game reads directly"
+    ),
 }
 
 _RAW = re.compile(r"\.(joystick_event|keyboard_event)\.connect\(")

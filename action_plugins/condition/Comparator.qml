@@ -15,6 +15,8 @@ import Gremlin.Util
 
 Item {
     property var comparator : null
+    // Stick-button and key tests also offer Switched on (05 S161).
+    property bool canSwitch : false
 
     implicitWidth: _content.implicitWidth
     implicitHeight: _content.implicitHeight
@@ -29,9 +31,28 @@ Item {
 
             sourceComponent: RowLayout {
                 Compact.ButtonStateSelector {
+                    visible: !canSwitch
                     isPressed: comparator.isPressed
                     onStateModified: (isPressed) => {
                         comparator.isPressed = isPressed
+                    }
+                }
+
+                // Press / Release as before, or the program's on/off for
+                // the button or key (Switched on, 02 S41a).
+                Compact.ComboBox {
+                    objectName: "comparatorTestSelector"
+                    visible: canSwitch
+                    model: ["Press", "Release", "Switched on"]
+                    currentIndex: comparator.test === "switched"
+                        ? 2 : (comparator.isPressed ? 0 : 1)
+                    onActivated: (index) => {
+                        if (index === 2) {
+                            comparator.test = "switched"
+                        } else {
+                            comparator.test = "pressed"
+                            comparator.isPressed = index === 0
+                        }
                     }
                 }
             }

@@ -232,6 +232,7 @@ Item {
 
                     Comparator {
                         comparator: modelData.comparator
+                        canSwitch: modelData.canSwitch
                     }
 
                     LayoutHorizontalSpacer {}
@@ -262,6 +263,7 @@ Item {
 
                     Comparator {
                         comparator: modelData.comparator
+                        canSwitch: modelData.canSwitch
                     }
 
                     LayoutHorizontalSpacer {}

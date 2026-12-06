@@ -1647,3 +1647,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-05 | Axis Sensitivity stage 1: 5 parallel agents (PLUGIN, REGISTRY, FLOWTEST, E2E, DOCS) incl. 2 follow-ups | feature | ~10 min (batch) | 8 min | 19:39-19:47 |
 | 2026-12-05 | Quick tests `--changed` (3708 tests; 5 rig-editor golden failures, also on clean HEAD) + clean-copy check | test | ~7 min | 9 min | 19:47-19:56 |
 | 2026-12-05 | Build (PyInstaller + installer) + silent install + start | build | ~3 min | 3 min | 19:56-19:58, lead |
+| 2026-12-05 | Sensitivity window stage 2: 6 parallel agents (SWITCH, WINMODEL, WINQML, ROWS, E2E, DOCS) + ~10 follow-ups from user answers | feature | 15-20 min (rough guess) | 22 min to first finish (20:35-20:57), follow-ups to 21:17 | 20:33-21:17 incl. 3 rounds of user questions |
+| 2026-12-05 | Quick tests `--changed` (6,024 tests) twice + targeted re-runs | test | ~9 min | ~9 min each | 20:45-20:54, 21:00-21:09 |
+| 2026-12-05 | Build (PyInstaller + installer) + silent install + start + log check | build | ~3 min | 3 min | 21:17-21:20, lead |

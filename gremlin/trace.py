@@ -1143,6 +1143,21 @@ def mouse(text: str) -> None:
         pass
 
 
+def action(text: str) -> None:
+    """A change an action reports (a Condition's branch, 05 S160): one line
+    per change, logged only for a ticked current input, like a mouse
+    output."""
+    if not _enabled:
+        return
+    try:
+        cur = current_input()
+        if cur is None:
+            return
+        _input_add(cur, OUTPUT, "action", str(text))
+    except Exception:
+        pass
+
+
 def last_written(vjoy_id: int, kind: str, index: int) -> tuple[float, float] | None:
     return _last_written.get((int(vjoy_id), kind, int(index)))
 

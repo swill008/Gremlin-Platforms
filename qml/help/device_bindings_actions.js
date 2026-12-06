@@ -97,7 +97,7 @@ function topics() {
                 + "<h4>What you see</h4>"
                 + "<table cellpadding=\"3\"><tr><th align=\"left\">Right-click on</th><th align=\"left\">Menu items</th></tr>"
                 + "<tr><td>Empty space</td><td><b>Module Setup…</b>, <b>Appearance…</b>, <b>Groups</b> (<b>New Group</b>), <b>Order</b></td></tr>"
-                + "<tr><td>An input</td><td><b>Add Action</b>, <b>Rename</b>, <b>History</b>, <b>Row</b> (<b>Clear Name</b>, <b>Delete actions…</b>), <b>Group</b> (<b>Group as</b>, <b>Move to</b>)</td></tr>"
+                + "<tr><td>An input</td><td><b>Add Action</b>, <b>Rename</b>, <b>History</b>, <b>Row</b> (<b>Clear Name</b>, <b>Delete actions…</b>), <b>Group</b> (<b>Group as</b>, <b>Move to</b>); on an axis also <b>Sensitivity…</b></td></tr>"
                 + "<tr><td>A group header</td><td><b>Rename Group</b>, <b>Groups</b> (<b>Move Group Up</b>, <b>Move Group Down</b>, <b>Delete Group</b>)</td></tr>"
                 + "<tr><td>An action row</td><td><b>Open</b>, <b>Delete</b></td></tr>"
                 + "</table>"
@@ -106,9 +106,11 @@ function topics() {
                     "<b>Delete actions…</b> asks first. The red <b>Delete Actions</b> removes every action on that input in this mode; the input stays.",
                     "Delete actions… isn't offered for the input open in the editor.",
                     "With several inputs selected, the menu's title counts them. Add Action, Rename and History are left out.",
-                    "<b>History</b> opens <a href=\"topic:tools-history\">History</a> showing only that input in this mode."
+                    "<b>History</b> opens <a href=\"topic:tools-history\">History</a> showing only that input in this mode.",
+                    "<b>Sensitivity…</b> opens the " + _link("sensitivity-window", "Sensitivity window") + " for that axis. It is hidden while the profile runs."
                 ]),
-            related: ["device-bindings-actions-layout", "device-bindings-actions-delete-action", "logical-device-menus"]
+            related: ["device-bindings-actions-layout", "device-bindings-actions-delete-action", "logical-device-menus",
+                      "device-bindings-actions-sensitivity-window"]
         },
         {
             id: "device-bindings-actions-filter",
@@ -612,6 +614,7 @@ function topics() {
                     "The small graph shows the result next to a dashed line for the unchanged axis."
                 ])
                 + "<h4>A slower stick while a button is held</h4>"
+                + "<p>The " + _link("sensitivity-window", "Sensitivity window") + " sets this up for you. These are the same steps by hand.</p>"
                 + "<ol><li>On the stick's axis, add a " + _link("condition", "Condition") + ". Choose <b>Add Condition</b>, pick a Joystick or Keyboard condition on your button and set it to <b>Pressed</b>.</li>"
                 + "<li>For true, add an Axis Sensitivity for the slow setting, for example with a label \"Precision\" and a lower <b>Output range</b>.</li>"
                 + "<li>For false, add an Axis Sensitivity for the normal setting, for example labelled \"Normal\".</li>"
@@ -622,7 +625,44 @@ function topics() {
                     "The new setting applies from the next movement of the axis. Pressing the button alone changes nothing until the stick moves.",
                     "The button must be ticked in Module Setup, like any input a condition reads."
                 ]),
-            related: ["device-bindings-actions-response-curve", "device-bindings-actions-condition", "device-bindings-actions-map-to-vjoy"]
+            related: ["device-bindings-actions-sensitivity-window", "device-bindings-actions-response-curve", "device-bindings-actions-condition",
+                      "device-bindings-actions-map-to-vjoy"]
+        },
+        {
+            id: "device-bindings-actions-sensitivity-window",
+            section: actions,
+            title: "Sensitivity window",
+            body: "<p>Sets up an axis's sensitivity in one place, with an optional slower <b>Precision mode</b> on a button. It writes the actions for you.</p>"
+                + _how([
+                    "Right-click an axis on the Device Bindings page and choose <b>Sensitivity…</b>.",
+                    "Choose <b>Shape around</b> and, for <b>One end</b>, <b>Gentle at</b>.",
+                    "Set the <b>Normal</b> <b>Curvature</b> and <b>Output range</b>, or click one of the <b>Quick picks</b>.",
+                    "For a slower setting on a button, switch on <b>Precision mode</b> and set the <b>Precision</b> curve the same way.",
+                    "Click <b>Press…</b> and press the stick button or key to use as the <b>Precision button</b>. Hold Esc to cancel.",
+                    "Choose <b>Works:</b> <b>While held</b> or <b>Press on, press off</b>.",
+                    "Click <b>Save</b>."
+                ])
+                + _see([
+                    "<b>Quick picks</b>: <b>Linear</b> (0, 100 %), <b>Gentle</b> (40, 100 %), <b>Very gentle</b> (80, 100 %) and <b>Half speed</b> (0, 50 %).",
+                    "The graph shows Normal, and Precision when it is on, next to a dashed line for the unchanged axis.",
+                    "A dot on the graph shows where the stick is now. Below it, a line says what half-way gives.",
+                    "<b>Saving writes these actions</b> lists what Save will put on the axis.",
+                    "Other actions on the axis are listed under <b>Also on this axis</b>. Save keeps them, in their order.",
+                    "While the profile runs, the window shows <b>Precision: on</b> or <b>off</b>. It can be looked at but not saved."
+                ])
+                + _good([
+                    "Save writes an " + _link("axis-sensitivity", "Axis Sensitivity") + ". With Precision on, it writes a " + _link("condition", "Condition") + " on your button with one Axis Sensitivity for each curve.",
+                    "<b>While held</b> uses the Condition test <b>Pressed</b>. <b>Press on, press off</b> uses <b>Switched on</b>.",
+                    "Only the axis is changed. The precision button keeps its own actions.",
+                    "The new setting applies from the next movement of the axis. Pressing the button alone changes nothing until the stick moves.",
+                    "<b>Press…</b> only hears buttons and keys ticked in <b>Module Setup…</b>. If a press isn't picked up, tick that button or key there first.",
+                    "Open the window again on the same axis to change its settings. It reads back what it wrote.",
+                    "<b>Also use for</b> gives other axes of the device the same settings. They share the same actions, so a later change reaches all of them.",
+                    "<b>Remove sensitivity</b> takes the window's actions off the axis and keeps the others.",
+                    "Save and Remove sensitivity are one <b>Undo</b> step for each axis written."
+                ]),
+            related: ["device-bindings-actions-axis-sensitivity", "device-bindings-actions-condition", "device-bindings-actions-menus",
+                      "device-bindings-actions-undo"]
         },
         {
             id: "device-bindings-actions-split-axis",
@@ -704,9 +744,13 @@ function topics() {
                     "An unplugged stick keeps the name saved in the profile in the editor.",
                     "Releasing an input sends the release to the same actions its press ran, even if the condition changed while you held it.",
                     "New button and key conditions start on <b>Pressed</b>.",
+                    "A stick button or key condition can test <b>Pressed</b> or <b>Switched on</b>. Switched on turns on with one press and off with the next, while the profile runs.",
+                    "Every button and key starts each Run switched off. Hat conditions don't offer Switched on.",
+                    "Smart Toggle on the same button can disagree with Switched on, because a long hold there acts only while held.",
                     "A new vJoy condition starts on the first ticked vJoy output. With none ticked, it isn't added and a notice says why."
                 ]),
-            related: ["device-bindings-actions-chain", "device-bindings-actions-tempo"]
+            related: ["device-bindings-actions-chain", "device-bindings-actions-tempo", "device-bindings-actions-smart-toggle",
+                      "device-bindings-actions-sensitivity-window"]
         },
         {
             id: "device-bindings-actions-chain",

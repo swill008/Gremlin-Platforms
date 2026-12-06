@@ -17,8 +17,10 @@ from xml.etree import ElementTree
 from PySide6 import QtCore
 
 from gremlin import (
+    common,
     error,
     references,
+    trace,
     util,
 )
 from gremlin.base_classes import (
@@ -113,8 +115,33 @@ class ConditionFunctor(AbstractFunctor):
         if cached and functors is not old:
             for functor in old:
                 reset_functor_tree(functor)
+        if not cached or functors is not old:
+            self._trace_branch(event, functors)
         self._functor_cache = (functors, True)
         self._process_event(functors, event, value, properties)
+
+    def _trace_branch(self, event: Event, functors: list[AbstractFunctor]) -> None:
+        """One trace line when an axis binding's branch changes (and the
+        first one of a Run): "<label> on" for TRUE, "off" for FALSE, with
+        the axis and the tested inputs (05 S160)."""
+        if not trace.enabled():
+            return
+        if functors is self.functors["true"]:
+            state = "on"
+        elif functors is self.functors["false"]:
+            state = "off"
+        else:
+            return  # an error picked no list; logged where it was found
+        try:
+            names = [
+                common.input_to_ui_string(InputType.JoystickAxis, event.identifier)
+            ]
+            for cond in self.data.conditions:
+                names.extend(cond.tested_names())
+            label = self.data.action_label or "Condition"
+            trace.action(f"{label} {state} ({', '.join(names)})")
+        except Exception:
+            pass
 
     def _process_button(
         self, event: Event, value: Value, properties: list[ActionProperty]

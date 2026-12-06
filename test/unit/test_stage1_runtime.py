@@ -644,7 +644,7 @@ def initial_values(
         monkeypatch.setattr(
             code_runner,
             "input_cache",
-            SimpleNamespace(Joystick=lambda: cache),
+            SimpleNamespace(Joystick=lambda: cache, reset_switched=lambda: None),
             raising=False,
         )
         monkeypatch.setattr(code_runner, "RefreshPhysicalInputs", calls.physical)
