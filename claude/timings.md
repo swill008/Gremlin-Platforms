@@ -1720,3 +1720,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-06 | Release prep: NOTES Sonnet <1, MAPCHK Sonnet 5 min; quick tests --changed 7 min (6 fails: 5 known golden + proc_tree fixed); commit + push | release | ~15 min | 12 min (15:34-15:46) | lead |
 | 2026-12-06 | CI on push adc005ce | ci | ~25 min | 33 min (15:46-16:19) | failure: 6 tests (factory guard, matrix x3, clamp, ssm timing) |
 | 2026-12-06 | CI fixes: FACT Sonnet 1, MATRIX Haiku <1, CLAMP Haiku <1, SSMFLAKE Sonnet <1 min (16:20-16:21); targeted run 5 files | fix | 3-8 min | 1 min + run 1 min | lead |
+| 2026-12-06 | CI on push 7f7e193c | ci | ~33 min | 26 min (16:22-16:48) | failure: 1 test (trace Window row left ticked by an earlier test) |

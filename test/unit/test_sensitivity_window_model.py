@@ -2049,6 +2049,9 @@ def test_no_trace_lines_while_window_tracing_is_off(page: Page, shape: None) -> 
     from gremlin import trace
 
     trace._reset_for_tests()
+    # The Window row is a saved setting: a test earlier in the run may have
+    # saved it ticked, and window_on() reads it back. Untick it here.
+    trace.set_window(False)
     trace.set_enabled(True)
     try:
         layout, _profile = page
