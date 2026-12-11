@@ -657,7 +657,7 @@ All [code only] statements in section 8 confirmed; S36 now says "at once" (page 
 | Q2 | Import Image works like the Device Mapping Editor: the old picture is put back on Cancel |
 | Q3 | Save Module copies the photo to the library only when it changed (one write, one History entry) |
 | Q4 | Delete Device removes the device's actions in memory and leaves the profile unsaved |
-| Q5 | Delete Device always keeps a copy of the module file in deleted devices |
+| Q5 | Delete Device always keeps a copy of the module file in deleted devices (superseded by D-10-DELETE, page 10 S21 and S37: Delete Device keeps a "stick deleted" Device Library autosave; the deleted devices folder is gone; note added 2026-12-11, user: "2a") |
 | Q6 | Delete Device is refused while running ("Stop first"); Module Setup Save stays allowed |
 | Q7 | Logical Device card: no Module Setup, Calibration, Auto Mapping Tool, Device Information or Swap Device |
 | Q8 | Cards always show claimed counts |
