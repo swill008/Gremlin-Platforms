@@ -8,3 +8,11 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+gremlin_core = { path = "../core" }
+log.workspace = true
+pyo3.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

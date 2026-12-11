@@ -103,6 +103,8 @@ class FakeClock:
         self._cond = threading.Condition()
         # thread -> (wake time, which sleep)
         self._sleepers: dict[threading.Thread, tuple[float, int]] = {}
+        # thread -> the event that ends its sleep early (clock.wait)
+        self._sleep_events: dict[threading.Thread, threading.Event] = {}
         self._seq = 0
         self._timers: list[Any] = []  # threads.ClockTimer
         self.fired = 0  # timers the last step fired
@@ -141,6 +143,8 @@ class FakeClock:
             self._seq += 1
             wake_at = self._elapsed + float(seconds)
             self._sleepers[me] = (wake_at, self._seq)
+            if event is not None:
+                self._sleep_events[me] = event
             self._cond.notify_all()
             try:
                 while self._elapsed < wake_at:
@@ -152,6 +156,7 @@ class FakeClock:
                     self._cond.wait(min(left, poll))
             finally:
                 self._sleepers.pop(me, None)
+                self._sleep_events.pop(me, None)
                 self._cond.notify_all()
 
     def sleeping(self) -> int:
@@ -161,6 +166,16 @@ class FakeClock:
     def is_sleeping(self, thread: threading.Thread) -> bool:
         with self._cond:
             return thread in self._sleepers
+
+    def is_waiting(self, thread: threading.Thread) -> bool:
+        """Asleep and staying asleep: not in a clock.wait whose event is
+        already set (that thread ends its sleep within EVENT_POLL_S and
+        goes on, e.g. a macro switched off in its repeat delay)."""
+        with self._cond:
+            if thread not in self._sleepers:
+                return False
+            event = self._sleep_events.get(thread)
+            return event is None or not event.is_set()
 
     def add_timer(self, timer: Any) -> None:  # noqa: ANN401
         """A threads.ClockTimer, due seconds from now."""
@@ -245,7 +260,10 @@ def settle_macros(fake: FakeClock, limit_s: float = SETTLE_LIMIT_S) -> bool:
     """Waits until every playing macro (macro.MacroManager) is in a clock
     wait or has ended, up to limit_s of real time: a macro an input or a
     step started has played its steps up to its first Pause or delay before
-    the call answers. False if one was still busy at the limit."""
+    the call answers. A macro whose wait was ended by a stop (released or
+    switched off in its repeat delay, 05 S147) is not settled until it
+    has ended, so a run waiting behind it has started and played up to its
+    first wait too. False if one was still busy at the limit."""
     from gremlin.macro import MacroManager
 
     limit = time.monotonic() + limit_s
@@ -253,7 +271,7 @@ def settle_macros(fake: FakeClock, limit_s: float = SETTLE_LIMIT_S) -> bool:
         busy = [
             t
             for t in MacroManager().playing_threads()
-            if t.is_alive() and not fake.is_sleeping(t)
+            if t.is_alive() and not fake.is_waiting(t)
         ]
         if not busy:
             return True

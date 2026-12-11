@@ -32,6 +32,9 @@ sha1 = "0.10.6"
 sha2 = "0.10.9"
 # Profile XML reading (core profile_xml.rs); the writer is our own.
 roxmltree = "0.21.3"
+# Embedded Python for user scripts (scripting crate only). Build finds the
+# interpreter through PYO3_PYTHON (or `python` on PATH); see scripting/src/lib.rs.
+pyo3 = { version = "0.30.1", default-features = false, features = ["macros"] }
 windows = { version = "0.62.2", features = [
     "Win32_Foundation",
     "Win32_Security",

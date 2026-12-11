@@ -165,6 +165,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
 
+      # The scripting crate embeds Python (PyO3): it needs a Python 3.13 to build
+      # against (PYO3_PYTHON) and python313.dll on PATH for its tests.
+      - name: Set up Python for PyO3
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Point PyO3 at that Python
+        shell: pwsh
+        run: echo "PYO3_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> $env:GITHUB_ENV
+
       # The version in native/rust-toolchain.toml (1.100.1), with rustfmt and clippy.
       - name: Install the Rust toolchain
         uses: dtolnay/rust-toolchain@master
@@ -195,4 +206,5 @@ jobs:
           tool: cargo-deny
 
       - name: Licences, advisories and sources
-        run: cargo deny --manifest-path native/Cargo.toml --all-features check licenses advisories bans sources
+        working-directory: native
+        run: cargo deny --all-features check licenses advisories bans sources

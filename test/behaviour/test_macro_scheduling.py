@@ -75,10 +75,11 @@ def test_hold_macro_restarts_after_release(gremlin: Gremlin) -> None:
     gremlin.press(HOLD)
     assert _changes(gremlin, PAUSE_MS + 50) == [[21], []]
 
-    # Released and pressed again during the 5 s repeat delay (S147).
+    # Released and pressed again during the 5 s repeat delay: the delay
+    # ends at once and the new run starts at the same program time (S147).
     gremlin.release(HOLD)
     gremlin.press(HOLD)
-    assert _changes(gremlin, SOON_MS)[:2] == [[], [21]]
+    assert _changes(gremlin, SOON_MS) == [[21], []]
 
 
 def test_hold_macro_finishes_repetition_before_restarting(gremlin: Gremlin) -> None:
@@ -139,10 +140,11 @@ def test_toggle_macro_restarts_after_toggling_off(gremlin: Gremlin) -> None:
     gremlin.tap(TOGGLE)
     assert _changes(gremlin, PAUSE_MS + 50) == [[22], []]
 
-    # Off and on again during the 5 s repeat delay (S147).
+    # Off and on again during the 5 s repeat delay: the delay ends at once
+    # and the new run starts at the same program time (S147).
     gremlin.tap(TOGGLE)
     gremlin.tap(TOGGLE)
-    assert _changes(gremlin, SOON_MS)[:2] == [[], [22]]
+    assert _changes(gremlin, SOON_MS) == [[22], []]
 
 
 def test_toggle_macro_finishes_repetition_before_restarting(gremlin: Gremlin) -> None:

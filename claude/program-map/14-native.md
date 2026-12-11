@@ -46,6 +46,15 @@ Built 2026-12-11 (D-BUILD); the first behaviour (stage E foundations) added 2026
 - `native/deny.toml`: `allow-wildcard-paths = true` (2026-12-11); `cargo deny` now runs locally and in CI.
 - Guards and runners (each also on its own page): `test/unit/test_spec_line.py` (`native/` is a program folder), `test/unit/test_program_map_covers_files.py` (every `.rs`, `Cargo.toml`, `build.rs` and tool config under `native/` is named on a page; a `lib.rs` / `mod.rs` with only `mod` / `pub use` lines is trivial; `test_every_path_a_files_section_names_exists` fails on a Files line that names a missing file), `test/unit/test_spec_test_tags.py` (the `rs:` tag form), `test/run_tests.py` (the `rust` part), `test/changed_tests.py` (the `.rs` rule), `.github/workflows/ci.yml` (job `rust`).
 
+- Stage F/G additions (2026-12-11, after a3d6a242):
+  - `native/crates/core/src/event.rs` (R-WIRING): `InputType`, `HatDirection`, `AxisButtonDirection`, `ModeType`, `InputId`, `InputKey`, `InputValue`, `Event`, `Value`, `UUID_VIRTUAL`, `UUID_KEYBOARD`; mirrors `gremlin/types.py` and `base_classes.Value`.
+  - `native/crates/core/src/wiring.rs` (R-WIRING, R-OUTCTX, R-FIX): the `Action` trait (`process(&mut self, &Event, &mut Value, &mut ActionContext) -> bool`), `ActionSequence`, `UnknownAction`, `Activation`, `ActionFactory` / `BuildContext`, `Request` (incl. `ReleaseTemporary`), `ModeStack` (port of `mode_manager.py`), `VirtualAxisButton` / `VirtualHatButton`, `Dispatch` and `Wiring` (`build`, `start`, `stop`, `process_event`); Logical Device sends run at once inside the sending action (06 S100, S94 MAX_HOPS 8). Contract: `claude/plans/rust-action-contract.md`.
+  - `native/crates/core/src/output.rs` (R-OUTCTX): output traits (vJoy, Xbox, keyboard via a key sender thread, mouse), `Outputs` (held keys/buttons released at Stop, last first), `Recorder` fake, `NoOutput`.
+  - `native/crates/core/src/run_scope.rs` (R-OUTCTX): `RunScope` timers on the input thread's clock, cancelled at Stop; fire-at-Stop timers (pulse release).
+  - `native/crates/actions/src/math.rs` (R-MATH): deadzone, Piecewise Linear and Cubic Spline curves, `response_value`, axis sensitivity, dual-axis deadzone, merge operations, split axis; held to `test/golden_files/axis_math.json` (generator `test/golden_files/make_axis_math.py`).
+  - `native/crates/actions/src/{description,change_mode,pause_resume}.rs` and `register_all` in `lib.rs` (R-ACT-MODES): the first action ports.
+  - `native/crates/scripting/` (G-EMBED): `ScriptHost` (PyO3 0.30.1; `load`, `callbacks`, `call` with the GIL held only for the call), the `gremlin` package seen by scripts (`src/stubs/types.py`, `src/stubs/user_script.py`), `sys.path` reset to the standard library plus host folders; tests `tests/host.rs`, `tests/pythonpath.rs`. Builds against `PYO3_PYTHON` (CI rust job sets up Python 3.13).
+
 ## 3. What it owns
 
 | Data | Owner | Written by | Read by |
@@ -114,6 +123,12 @@ None.
 None open.
 
 ## 10. Known gaps
+
+- RUST-LD-REENTRY (note, 2026-12-11, R-FIX): a binding re-entered by its own Logical Device loop (A to A, A to B to A) runs right after it returns; Python runs it again inside itself. Same outputs and hop count; only the order within that binding differs, in a loop 06 S94 already reports as a fault. Open question to the user (keep, or `process(&self)` with interior mutability).
+- RUST-CYCLE-PER-ACTION (2026-12-11, R-ACT-MODES): Python's Change Mode Cycle keeps its position per action (ModeSequence); the Rust `cycle` request works from the current mode; same results in the ported tests.
+- RUST-BEZIER (2026-12-11, R-MATH): the Cubic Bezier Spline curve of Response Curve is not ported.
+- RUST-SCRIPT-HOST-PARTIAL (2026-12-11, G-EMBED): variable classes are Python stubs (the study recommends Rust classes); callbacks get only the event (no vjoy/joy/keyboard/osc); keyboard()/periodic(), the macro/clock modules, the 5 s limit on a script's top-level code, the per-Run script-folder `sys.path` and the `python313._pth` packaging are not built; development builds still run `.pth` files.
+- RUST-ACTIONS-TODO (2026-12-11): 25 of 28 actions are not ported to Rust yet (Description, Change Mode, Pause/Resume are).
 
 - RUST-NO-QT-CI: the CI job installs no Qt (no cxx-qt code yet); add the Qt setup step when the first cxx-qt code lands.
 - RUST-DENY-UNTRIED: `cargo deny` now runs locally and in CI (job `rust`, `taiki-e/install-action`); keep this open until CI passes with it.

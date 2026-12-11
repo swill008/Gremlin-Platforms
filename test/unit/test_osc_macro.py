@@ -20,6 +20,7 @@ from gremlin import macro, osc, shared_state
 from gremlin import osc_device_file as odf
 from gremlin.event_handler import EventListener
 from gremlin.osc import OscDevice, OscRuntime
+from gremlin.plugin_manager import PluginManager
 from gremlin.profile import InputItem, Library
 from gremlin.types import InputType
 from gremlin.ui.util import MacroRecorder
@@ -46,6 +47,10 @@ def _settle() -> None:
 
 @pytest.fixture
 def rt(qapp: object, monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
+    # The recorder reads the Macro action's options, registered when the
+    # actions load. A bare QCoreApplication made by an earlier test makes
+    # pytest-qt's qapp skip the app start-up that loads them.
+    PluginManager()
     monkeypatch.setattr(odf, "read_server", lambda: {"host": "127.0.0.1"})
     monkeypatch.setattr(osc, "OscListener", FakeListener)
     monkeypatch.setattr(

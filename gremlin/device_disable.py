@@ -115,6 +115,11 @@ def key_path() -> str:
 # The journal (S22) ----------------------------------------------------------
 
 
+# Journal.save: tries (and the gap between them) to swap the new file in.
+SWAP_TRIES = 40
+SWAP_RETRY_S = 0.025
+
+
 class Journal:
     """devices.json: {id: {"name", "state", "time", "result"}}, the same
     entries the helper checks requests against. Saved whole, atomically:
@@ -157,6 +162,19 @@ class Journal:
             json.dump(self.entries, fh, indent=2, ensure_ascii=False)
             fh.flush()
             os.fsync(fh.fileno())
+        self._swap_in(temp)
+
+    def _swap_in(self, temp: str) -> None:
+        """os.replace, retried for a bounded time: on Windows it is refused
+        (PermissionError) while the helper, or a virus scanner, has the
+        journal open for reading at that moment."""
+        gone = threading.Event()
+        for _ in range(SWAP_TRIES - 1):
+            try:
+                os.replace(temp, self.path)
+                return
+            except PermissionError:
+                clock.wait(gone, SWAP_RETRY_S)
         os.replace(temp, self.path)
 
     def state(self, device_id: str) -> str:

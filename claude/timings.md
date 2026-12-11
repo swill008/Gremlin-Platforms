@@ -1826,3 +1826,14 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | W-MAP5: final map pass for stage F | agent docs | 5-10 min | 1 min | 14:27-14:28 |
 | 2026-12-11 | Quick tests (--changed, ~8,300 tests + behaviour + rust) for stage F batch | test | ~10 min | 9 min | 14:27-14:36; 5 known rig_editor_golden only |
 | 2026-12-11 | Lint fixes + baseline update (moved errors) + build/install/live test | build | ~10 min | 8 min | 14:36-14:44 |
+| 2026-12-11 | R-MATH: Rust axis math vs Python golden vectors | Rust port agent | 5-10 min | 2 min | 14:42-14:44 |
+| 2026-12-11 | G-EMBED: PyO3 script host, gremlin stubs, isolated sys.path | Rust port agent | 5-10 min | 7 min | 14:42-14:49 |
+| 2026-12-11 | R-WIRING: Rust event + wiring contract (29 tests), action contract doc | Rust port agent | 5-10 min | 9 min | 14:42-14:51 |
+| 2026-12-11 | R-ACT-MODES: Rust Description, Change Mode, Pause/Resume (15 tests) | Rust port agent | 5-10 min | ~2 min | 14:52-14:53 (clock as read) |
+| 2026-12-11 | R-OUTCTX: Rust output context, RunScope timers, ActionContext | Rust port agent | 5-10 min | 7 min | 14:51-14:58 |
+| 2026-12-11 | R-FIX: actions on new signature, ReleaseTemporary, LD sends run at once | Rust port agent | 5-10 min | 5 min | 14:59-15:04 |
+| 2026-12-11 | CI run 48871486956 on a3d6a242: failed (deny manifest-path; 2 tests: toggle macro order, helper replug) | ci | ~25 min | 30 min | 14:41-15:11 |
+| 2026-12-11 | CF2-REPLUG: journal save retries os.replace while a reader holds the file | agent fix | 3-8 min | 2 min | 15:12-15:14 |
+| 2026-12-11 | CF2-MACRO: settle race in test mode (is_waiting), restart tests per S147 | agent fix | 3-8 min | 5 min | 15:12-15:17 |
+| 2026-12-11 | Quick tests (--changed) after CF2 fixes | test | ~10 min | 5 min | 15:18-15:23; 1 order failure + 5 known |
+| 2026-12-11 | CF3-OSCREC: OSC macro record test loads the actions itself | agent fix | 3-8 min | 7 min | 15:23-15:30 |

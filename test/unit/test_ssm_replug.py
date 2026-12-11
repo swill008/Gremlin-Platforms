@@ -362,3 +362,21 @@ def test_other_controllers_reload_while_one_is_watched(
     # The watched device's return, until something is switched on, neither.
     watch.plug_in(PAD)
     assert not dd.devices_switching()
+
+
+def test_the_journal_save_waits_while_a_reader_has_the_file_open(
+    tmp_path: Path,
+) -> None:
+    """Windows refuses the swap while the helper (or a scanner) reads the
+    journal; the save retries for a bounded time instead of failing."""
+    journal = dd.Journal(str(tmp_path / "screen saver mode" / "devices.json"))
+    journal.set(PAD, "Pad", dd.DISABLED)
+    journal.save()
+    journal.set(PAD, "Pad", dd.ENABLED)
+    reader = open(journal.path, encoding="utf-8")
+    threading.Timer(0.2, reader.close).start()
+    try:
+        journal.save()
+    finally:
+        reader.close()
+    assert dd.Journal(journal.path).load().state(PAD) == dd.ENABLED

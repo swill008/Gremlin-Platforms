@@ -272,6 +272,8 @@ None open (Q1 off at first, Q2 "Refresh devices": answered 2026-11-15).
 
 ## 10. Known gaps
 
+- JOURNAL-SWAP-RETRY (fixed 2026-12-11, CF2-REPLUG, CI run 48871486956): on Windows `os.replace` is refused while another reader (the helper's `load_journal`, a virus scanner) has `devices.json` open; `Journal.save` now retries the swap (`Journal._swap_in`, 40 tries 25 ms apart through `clock.wait`, the last try raises), so S23/S25's atomic save holds while the helper reads. [test: test_ssm_replug.py::test_the_journal_save_waits_while_a_reader_has_the_file_open]
+
 - HELPER-PID-VENV (note, 2026-12-11, P-HELPER): in a source run from a Poetry virtual environment the program does not check the helper's process id when it connects (that environment's `python.exe` starts the real interpreter as a child, so the launched pid is not the one that connects; `device_disable._connects_itself()`); the frozen exe and a plain Python are always checked, and the helper's own check that the pipe belongs to `--parent` works in every case.
 
 - ~~SSM-API-DEVICES-BACK~~ (found and fixed 2026-11-25, D-12-DEVICE-COUNTS; checked live 04:05: 3 off, 3 back in the trace, `gremlin-ctl state` and the window; the late replug checked live 2026-11-25 04:07: 5 off, 4 back, then 5 back after plugging the device in): `gremlin-ctl state` showed `devices_back 0` although every device came back (a placeholder nothing filled in), and the window's Last time away row subtracted every device still to be enabled, also leftovers from an older time away; devices off was the number asked for, not confirmed. Fixed: `SwitchRecord`.
