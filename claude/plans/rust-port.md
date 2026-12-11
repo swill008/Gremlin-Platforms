@@ -91,3 +91,22 @@ parked (`sensitivity-on-cards-and-disconnected-cards.md`).
   unit tests of moved code are rewritten in Rust.
 - Rough guess (no timing data): 2-4 months of daily sessions, test rewrite about half.
 - Before the port starts: a gap study (claude/audits/2026-12-11-rust-port-study/).
+
+## Decisions after the gap study (user, 2026-12-11: "approved, but we can drop the one tike code")
+Study: claude/audits/2026-12-11-rust-port-study/README.md.
+1. User action plugins are dropped (1a). Spec change to 01 S13 and 05 S2/S3 is written in
+   the batch that removes them; the 29 built-in actions are compiled into the program.
+2. Upstream sync stops at a named upstream commit (2a); later upstream features are read
+   and rewritten in Rust only when the user asks; comparisons stay read-only.
+3. Saved files: same meaning, exact fingerprint recipes kept (Device Library keys, History
+   picture names, recovery-copy names); layout may differ; golden-file tests prove it (3a).
+4. Scripts keep running on the input thread; the GIL is taken only for inputs with script
+   callbacks (4a).
+5. A one-session spike tests PySide6 and cxx-qt in one process before the UI move is planned (5a).
+6. One-time code OT-2, OT-2b, OT-6, OT-7 is removed before the port, not ported (user's
+   direction; to-do 109, 144, 145).
+7. The code freeze allows the Python-side preparation as port work, on the `rust-port`
+   branch (7a).
+
+Stage order: the study's A-J table replaces the stages above. A (decisions) is done.
+Rough guess (no timing data): 4-6 months of daily sessions.

@@ -9,8 +9,8 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 | OPEN | 9 |
 | PARTLY | 4 |
 | HANDS-ON | 1 |
-| PLANNED | 9 |
-| PARKED | 13 |
+| PLANNED | 12 |
+| PARKED | 10 |
 | Total | 36 |
 
 ## Open concerns
@@ -91,18 +91,18 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 ## One-time code (kept until the user directs removal)
 
-109. PARKED (checked 2026-12-11) Remove the remaining one-time code, OT-2 (an old map's photo becomes the bottom background picture) and OT-2b (start-up conversion of old-format map photos), when the user directs it.
+109. PLANNED (checked 2026-12-11) Remove the remaining one-time code, OT-2 (an old map's photo becomes the bottom background picture) and OT-2b (start-up conversion of old-format map photos), when the user directs it.
     OT-1, OT-3, OT-4 and OT-5 were removed for release 1.1.0 (commit 74f9692e).
     OT-2 lives in gremlin/modules/planes_once.py and the `# ONE-TIME (tracker OT-2)` lines in store.py, device_pack.py, hardware_profile.py, library_swap.py and history_modules.py; OT-2b is gremlin/modules/planes_convert_files.py and its call in joystick_gremlin.py.
-    Kept: the user's choice ("dont remove it unless I direct it", 2026-11-20); a second person still uses the program.
+    Kept: the user directed removal on 2026-12-11 ("we can drop the one tike code"); done as Rust port preparation (claude/plans/rust-port.md), not ported.
 
-144. PARKED (checked 2026-12-11) One-time code OT-6 publishes an R1-named installer copy with every release so R1 1.0.39 can update itself.
+144. PLANNED (checked 2026-12-11) One-time code OT-6 publishes an R1-named installer copy with every release so R1 1.0.39 can update itself.
     Where: .github/workflows/release-exe.yml:96, marked `ONE-TIME (tracker OT-6)`.
-    Kept: the user's choice; remove only when the user says (user decision 2026-11-20, release "Gremlin-Platforms R2 1.1.0").
+    Kept: the user directed removal on 2026-12-11; done as Rust port preparation.
 
-145. PARKED (checked 2026-12-11) One-time code OT-7 in the installer removes the R1 Start menu entry left by older installs.
+145. PLANNED (checked 2026-12-11) One-time code OT-7 in the installer removes the R1 Start menu entry left by older installs.
     Where: installer/gremlin_platforms.iss:3701, marked `ONE-TIME (tracker OT-7)`.
-    Kept: the user's choice; remove only when the user says (2026-11-20).
+    Kept: the user directed removal on 2026-12-11; done as Rust port preparation.
 
 ## Planned features and ideas (need the user's decisions)
 
