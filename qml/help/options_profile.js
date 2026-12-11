@@ -401,7 +401,7 @@ function topics() {
                 + "<li>The script and its saved settings are kept.</li>"
                 + "<li>The <b>Scripts</b> page of Options shows the reason under the script, starting \"Can't load:\".</li>"
                 + "<li>At <b>Run</b>, the script is tried again. If it still can't load, it is skipped and the rest of the profile runs.</li>"
-                + "<li>If a script needs a missing plugin, Run says the profile could not run because a user plugin is missing.</li>"
+                + "<li>If a script needs a module that is missing, Run says the profile could not run because a module the script needs is missing.</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"

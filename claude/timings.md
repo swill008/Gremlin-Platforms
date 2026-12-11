@@ -1751,3 +1751,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | Full run after Rust prep batch (3 parts stopped at the 10-min part limit; 41 failed, 23 on rerun) | test | ~7 min (old rule, wrongly quoted) | 10 min | 10:38-10:48, lead |
 | 2026-12-11 | FIX-TESTMODE: lead's leak diagnosis checked and found wrong; no change | fix | 3-8 min | 1 min | 10:49-10:50 |
 | 2026-12-11 | FIX-OLDPHOTO: 18 picture/history/store tests moved to the picture layout | fix (test-only) | 3-8 min | 9 min | 10:49-10:58 |
+| 2026-12-11 | Full run #2 (part limit 2400; 8 failed: 5 known goldens, 2 load flakes, 1 old-photo sample fixed by lead) | test | 8-10 min | 11 min | 10:57-11:08, lead |
+| 2026-12-11 | Build + silent install + live check (clean start, old setting removed, test calls refused, Run start/stop) | build | ~3 min | 3 min | 11:09-11:12, lead |
+| 2026-12-11 | Stage B follow-ups: CI on rust-port, test mode opens control, S12 wording | lead fix | 3-8 min | 9 min | 12:25-12:28 |

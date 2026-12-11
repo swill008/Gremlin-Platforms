@@ -132,7 +132,12 @@ def register_options() -> None:
 
 
 def allowed() -> bool:
-    """The switch is on (False when it can't be read)."""
+    """The switch is on (False when it can't be read). Test mode counts as
+    on for that session only; the saved setting is not changed (13 S32)."""
+    from gremlin import test_api
+
+    if test_api.enabled():
+        return True
     try:
         from gremlin.config import Configuration
 

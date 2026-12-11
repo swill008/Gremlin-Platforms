@@ -289,7 +289,7 @@ Keyboard and mouse output (`keyboard.py`, `sendinput.py`) go straight to Windows
 - S9. It should re-send the current physical axis values at Run and at a mode change when those Options are on; an axis not moved since the program started is sent as centre (documented in help; D-02-AXIS-START). [help: Options] [test: test_mode_refresh_and_add_key.py::test_runner_refreshes_axes_on_mode_change_only_while_listening]
 - S10. It should skip a script that fails to load (retrying it once at Run) and log why, and still run the rest. [user confirmed 2026-10-06; was code only]
 - S11. (Retired 2026-12-11, D-RUST-PLUGINS-DROPPED: user action plugins are not supported, so there is no user plugin to skip; 05 S2.) (was: It should skip a broken user plugin instead of failing the Run. [tracker: AU-86])
-- S12. It should show "Could not run the profile: a user plugin is missing." when a script import fails. [user confirmed 2026-10-06; was code only]
+- S12. It should show "Could not run the profile: a module the script needs is missing." when a script import fails. [user confirmed 2026-10-06; was code only; wording changed 2026-12-11 (user): user action plugins were dropped]
 - S13. It should lock editing (Device Bindings, Keyboard, OSC, Logical Device; not the output pages) while running, with "Profile running: stop it to edit". [help: Logical Device] [user confirmed 2026-10-06; was code only for the other pages]
 - S14. It should have the Run flag on only while a profile runs. [tracker: AU-60] [test: test_audit2_coverage.py::test_the_run_flag_is_on_only_while_a_profile_runs]
 - S15. It should Stop before opening another profile or a new one. [user confirmed 2026-10-06; was code only]

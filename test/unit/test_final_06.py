@@ -9,7 +9,7 @@ every statement of the page and what checks it.
 - S4: after Stop no input event reaches the profile's actions.
 - S5: a toolbar mode the profile lacks falls back to its Startup Mode.
 - S10, S12: a script that fails to load is skipped and logged, the rest
-  run; a missing user plugin gives its own message and no Run.
+  run; a module a script needs being missing gives its own message and no Run.
 - S15: New Profile and opening a profile Stop first.
 - S55: the vJoy driver wording (D-02-Q17 wording).
 - S60, S63: a viewer never plugs in an Xbox pad; a failed Xbox write is
@@ -216,7 +216,7 @@ def test_a_script_that_fails_to_load_is_skipped_and_the_rest_run(
         del profile.scripts.scripts[:]
 
 
-def test_a_missing_user_plugin_says_so_and_runs_nothing(
+def test_a_missing_module_says_so_and_runs_nothing(
     runner: code_runner.CodeRunner, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     shown: list[tuple] = []
@@ -230,7 +230,7 @@ def test_a_missing_user_plugin_says_so_and_runs_nothing(
     monkeypatch.setattr(runner, "_setup_user_scripts", missing)
     runner.start(Profile(), "Default")  # shown, not raised
     assert [s[0] for s in shown] == [
-        "Could not run the profile: a user plugin is missing."
+        "Could not run the profile: a module the script needs is missing."
     ]
     assert not runner.is_running()
     assert not shared_state.runtime_active()

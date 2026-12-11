@@ -465,7 +465,8 @@ class CodeRunner:
 
         A start that fails partway runs Stop itself, shows one error and
         leaves the runner stopped (06 Q5); the error is raised again for the
-        caller, except a missing user plugin, which is only shown.
+        caller, except a module a script needs being missing, which is only
+        shown.
         """
         # A Run never stopped (a failed start, Run pressed twice) ends first:
         # its signals would otherwise be connected twice.
@@ -497,7 +498,8 @@ class CodeRunner:
             self.stop()
             self.last_error = str(e) or type(e).__name__
             signal.display_error(
-                "Could not run the profile: a user plugin is missing.", str(e)
+                "Could not run the profile: a module the script needs is missing.",
+                str(e),
             )
         except Exception as e:
             logging.getLogger("system").exception("Gremlin start failed")

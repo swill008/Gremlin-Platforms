@@ -42,6 +42,22 @@ def test_normal_mode_refuses_the_test_calls(switch_on: None, call: str) -> None:
     assert reply["code"] == "unknown_call"
 
 
+def test_test_mode_counts_the_switch_as_on_without_saving_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """13 S32: in test mode "Allow control from other programs" counts as on
+    for that session; the saved setting stays off."""
+    from gremlin.config import Configuration
+
+    saved = {"value": False}
+    monkeypatch.setattr(Configuration, "value", lambda self, *key: saved["value"])
+    assert not control_api.allowed()
+    monkeypatch.setattr(test_api, "_enabled", True)
+    assert control_api.allowed()
+    assert control_api.dispatch("hello", {})["ok"] is True
+    assert saved["value"] is False
+
+
 def test_normal_mode_does_not_list_the_test_calls() -> None:
     control_api.register_test_calls()
     names = {c["name"] for c in control_api.calls()}
