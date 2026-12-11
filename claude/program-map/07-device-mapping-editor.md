@@ -562,14 +562,14 @@ Time: `datetime.now()` stamps recovery copies and templates (`savedAt`); `Date.n
 - ~~To-do 122~~ Closed 2026-10-12 (batch C, not a race, no spec change; S157): after a Save with a new Device Image, `pictures/device-photo.png` appearing about 80 ms after the test read the folder is the generator correctly drawing the visible background. `store.background_key` (store.py:1647) does not include `deviceImage`, and `DevicePhotoMaker.rendered` re-checks the key before writing. The test now waits for the maker to be idle and expects the file.
 
 **From the to-do list**
-- **To-do 45** (parked, D-01-CANVAS-EXEMPT): the canvas chip editor and the Layers panel rename keep their own boxes, not the shared Rename box.
+- ~~**To-do 45** (parked, D-01-CANVAS-EXEMPT): the canvas chip editor and the Layers panel rename keep their own boxes, not the shared Rename box.~~ Closed by the user on 2026-10-12, not built; the canvas keeps its own boxes as D-01-CANVAS-EXEMPT allows (2026-12-11 to-do audit).
 - ~~**To-do 56**~~ fixed in a3f448d2 (2026-10-09): the status line says "Not written..." and the error dialog names the damaged file and Start Fresh (S12). [test: test_spec_wording_56.py::test_device_mapping_editor_refusal_names_the_damaged_module_file]
 - **To-do 46** (done 2026-10-08): one undo step per command (S55); golden runs end on the condition, not on timing.
 
 **Open tracker items for this subsystem**
 - **AU-27** (open): a mirrored Copy Device Map may take two undos; not verified (S78).
 - **AU-64** (open, part): photo folders follow the module file; only the Device Pack export file name still goes by the device's own name (see G22).
-- **BM41** (planned): bigger page; open questions on size and converting the user's maps (S68, Q14).
+- ~~**BM41** (planned): bigger page; open questions on size and converting the user's maps (S68, Q14).~~ Closed by the user on 2026-10-12 (to-do 26, "DONE (user 2026-10-12)"), not built: the page is still 32000 x 18000 (`qml/VkbRigEditor.qml:171`) (2026-12-11 to-do audit).
 - **SH1** (planned): Draw → Plus shape with snap points.
 - **SH2** (planned): Draw → Radial ring with snap points.
 - **SH3** (planned): Draw → Named Card shape.

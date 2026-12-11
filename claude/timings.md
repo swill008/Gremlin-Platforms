@@ -1732,3 +1732,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | README counts + audit note (lead) | docs | ~3 min | ~2 min | 03:55-03:57 |
 | 2026-12-11 | Build + installer (not installed: user asked why, docs-only batch) | build | ~2 min | 3 min (03:59-04:02) | lead; not needed for a docs/Help-text batch |
 | 2026-12-11 | Documents index: 2 parallel agents (INDEX claude/README.md + links, GUARD test) | docs | 3-8 min (agent docs) | 1 min (04:05-04:06) | lead check + guard run 04:06-04:08 |
+| 2026-12-11 | Repo tidy: merge + delete feature/steam-controller, remove 43 worktrees and 44 local branches (all work already in main) | lead | not quoted | ~5 min | 04:07-04:12 |
+| 2026-12-11 | To-do audit: 6 Opus agents (TODO-A..F, verdict + proof per item) + GUARD2 test | review | 10-15 min (review, parallel, proof per item) | 5 min (04:17-04:22) | 187 entries; TODO-F ran 3 targeted tests |
+| 2026-12-11 | To-do audit: lead proof check (13 valid + sample), rebuild todo.md (36 kept), map lines, archive | lead | ~10 min | 2 min (04:22-04:24) | one proof's line numbers corrected (item 55) |
