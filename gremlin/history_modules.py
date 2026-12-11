@@ -31,13 +31,6 @@ from gremlin import history
 # the file (08 S9).
 MAP_KEYS = {
     "nodes",
-    # ONE-TIME (tracker OT-2): "photo", "image", "imageWidth" and
-    # "imageHeight" are a map saved before the planes, dropped by its next
-    # Save, still a device map change.
-    "photo",
-    "image",
-    "imageWidth",
-    "imageHeight",
     "space",
     "page",
     "pageW",
@@ -52,8 +45,6 @@ _WORDS = {
     "calibration": "calibration",
     "view": "Output View Appearance",
     "nodes": "Device Map",
-    "photo": "Device Map photo",
-    "image": "Device Map photo",
 }
 
 

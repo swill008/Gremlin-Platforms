@@ -144,7 +144,7 @@ def test_options_can_reveal_a_setting(reveal: dict) -> None:
 
 
 def test_labels_list_known_settings(reveal: dict) -> None:
-    for label in ("Minimize to tray", "UI scale", "Dark mode", "Plugins folder"):
+    for label in ("Minimize to tray", "UI scale", "Dark mode", "Logs folder"):
         assert label in reveal["labels"]
     assert reveal["labels"] == reveal["modelLabels"]
 

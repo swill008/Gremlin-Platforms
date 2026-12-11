@@ -1,0 +1,97 @@
+{
+    "display": {
+        "window": {
+            "placement": {
+                "data_type": "string",
+                "expose": false,
+                "properties": {},
+                "value": "{\"screen\": \"DISPLAY1\", \"x\": 10, \"y\": 20}"
+            }
+        }
+    },
+    "global": {
+        "general": {
+            "big": {
+                "data_type": "float",
+                "expose": false,
+                "properties": {
+                    "max": 1e+17,
+                    "min": 0.0
+                },
+                "value": "1e+16"
+            },
+            "count": {
+                "data_type": "int",
+                "expose": false,
+                "properties": {
+                    "max": 99,
+                    "min": 1
+                },
+                "value": "42"
+            },
+            "hat": {
+                "data_type": "hat_direction",
+                "expose": false,
+                "properties": {},
+                "value": "north-east"
+            },
+            "off": {
+                "data_type": "bool",
+                "expose": true,
+                "properties": {},
+                "value": "False"
+            },
+            "on": {
+                "data_type": "bool",
+                "expose": false,
+                "properties": {},
+                "value": "True"
+            },
+            "pick": {
+                "data_type": "selection",
+                "expose": false,
+                "properties": {
+                    "valid_options": [
+                        "a",
+                        "b"
+                    ]
+                },
+                "value": "b"
+            },
+            "ratio": {
+                "data_type": "float",
+                "expose": false,
+                "properties": {
+                    "max": 1.0,
+                    "min": 0.0
+                },
+                "value": "1e-05"
+            },
+            "title": {
+                "data_type": "string",
+                "expose": false,
+                "properties": {},
+                "value": "Gr\u00f6\u00dfe \u65e5\u672c \"q\""
+            },
+            "whole": {
+                "data_type": "float",
+                "expose": false,
+                "properties": {
+                    "max": 2.0,
+                    "min": 0.0
+                },
+                "value": "1.0"
+            }
+        },
+        "paths": {
+            "folder": {
+                "data_type": "path",
+                "expose": false,
+                "properties": {
+                    "is_folder": true
+                },
+                "value": "C:\\Users\\Test\\Gremlin Platforms"
+            }
+        }
+    }
+}

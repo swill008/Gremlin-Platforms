@@ -156,8 +156,13 @@ def test_a_module_save_is_kept_with_its_pictures(store: Path) -> None:
             # The device's photo is the bottom background picture, a node
             # like any other (07 S111, S127).
             "nodes": [
-                {"id": "bg", "kind": "draw", "shape": "image",
-                 "plane": "background", "src": ref},
+                {
+                    "id": "bg",
+                    "kind": "draw",
+                    "shape": "image",
+                    "plane": "background",
+                    "src": ref,
+                },
                 {"id": "a"},
             ],
         },
@@ -196,7 +201,11 @@ def test_a_delete_keeps_the_file_and_its_pictures(store: Path) -> None:
     modules = util.modules_dir()
     ref = put_picture(modules, "Gone", "photo.png", b"gone photo")
     path = ensure_dir(modules, "Gone") / "module.json"
-    path.write_text(json.dumps({"device": "Gone", "image": ref}), encoding="utf-8")
+    doc = {
+        "device": "Gone",
+        "nodes": [{"shape": "image", "plane": "background", "src": ref}],
+    }
+    path.write_text(json.dumps(doc), encoding="utf-8")
     history_modules.note_delete(path)
     path.unlink()
     (path.parent / ref).unlink()
@@ -204,7 +213,8 @@ def test_a_delete_keeps_the_file_and_its_pictures(store: Path) -> None:
     assert entry["kind"] == "delete"
     assert entry["title"] == "Deleted the module file of Gone"
     assert json.loads(entry["before"]["text"])["device"] == "Gone"
-    kept = entry["before"]["pictures"][0]["keptFile"]
+    # The device's background picture (07 S157) is named too, but never made.
+    kept = {p["ref"]: p["keptFile"] for p in entry["before"]["pictures"]}[ref]
     assert history.kept_file(kept).read_bytes() == b"gone photo"
 
 

@@ -18,7 +18,7 @@ plan does not repeat that study's evidence, candidates or risks.
 |---|---|---|
 | `gremlin/` (Python) | 213 | 97,600 |
 | `qml/` | 229 | 73,400 |
-| `action_plugins/` (29 actions) | 65 | 15,600 |
+| `action_plugins/` (28 actions) | 65 | 15,600 |
 | `dill/`, `vjoy/`, `vigem/`, `gremlin_ctl/`, `theme/` | 77 | 6,800 |
 | `test/` | 1,131 | 225,800 |
 
@@ -85,7 +85,7 @@ parked (`sensitivity-on-cards-and-disconnected-cards.md`).
 - QML screens stay (73,400 lines); the Python behind them (`gremlin/ui/`, ~41,500 lines,
   ~580 Qt properties/slots, action editor models) moves to Rust via cxx-qt. The UI-backend
   switch is one cut-over (PySide6 and cxx-qt in one process: probably impractical, unverified).
-- Everything else, the 29 actions included, moves to Rust. Windows calls made through
+- Everything else, the 28 built-in actions included, moves to Rust. Windows calls made through
   `ctypes` today become `windows` crate calls.
 - Tests: behaviour tests may stay Python through the script bindings or the control API;
   unit tests of moved code are rewritten in Rust.
@@ -95,7 +95,7 @@ parked (`sensitivity-on-cards-and-disconnected-cards.md`).
 ## Decisions after the gap study (user, 2026-12-11: "approved, but we can drop the one tike code")
 Study: claude/audits/2026-12-11-rust-port-study/README.md.
 1. User action plugins are dropped (1a). Spec change to 01 S13 and 05 S2/S3 is written in
-   the batch that removes them; the 29 built-in actions are compiled into the program.
+   the batch that removes them; the 28 built-in actions are compiled into the program.
 2. Upstream sync stops at a named upstream commit (2a); later upstream features are read
    and rewritten in Rust only when the user asks; comparisons stay read-only.
 3. Saved files: same meaning, exact fingerprint recipes kept (Device Library keys, History

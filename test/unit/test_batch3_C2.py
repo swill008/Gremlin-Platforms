@@ -346,8 +346,8 @@ def test_the_program_hands_the_settings_core_its_helpers() -> None:
     assert config._trace is jg._settings_trace
     assert config._title is jg._settings_title
     assert config._write_text is jg._settings_write
-    assert config.settings_history_title(["global/files/plugin-directory"]) == (
-        "Changed Plugins folder"
+    assert config.settings_history_title(["ui/general/ui-scale"]) == (
+        "Changed UI scale"
     )
 
 

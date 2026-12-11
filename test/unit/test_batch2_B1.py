@@ -232,7 +232,7 @@ def test_folder_rows_say_when_they_take_effect() -> None:
 
     joystick_gremlin.register_config_options()
     config = gremlin.config.Configuration()
-    for key in ("data-folder", "logs-folder", "plugin-directory"):
+    for key in ("data-folder", "logs-folder"):
         assert "Takes effect on the next start." in config.description(
             "global", "files", key
         ), key

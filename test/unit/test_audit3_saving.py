@@ -204,15 +204,25 @@ def test_every_picture_is_named_and_old_style_ones_are_found(store: Path) -> Non
 
     doc = {
         "device": "Old Stick",
-        "image": "qml/maps/old_stick/photo.png",
-        "nodes": [{"kind": "image", "src": "old_stick/gone.png"}],
+        "nodes": [
+            {
+                "shape": "image",
+                "plane": "background",
+                "src": "qml/maps/old_stick/photo.png",
+            },
+            {"kind": "image", "src": "old_stick/gone.png"},
+        ],
         "claim": {"buttons": [1]},
     }
     module_file.write_json(path, doc)
     module_file.write_json(path, {**doc, "claim": {"buttons": [1, 2]}})
     entry = next(e for e in _settle() if e["title"].startswith("Saved Old Stick"))
     pictures = {p["ref"]: p["keptFile"] for p in entry["after"]["pictures"]}
-    assert set(pictures) == {"qml/maps/old_stick/photo.png", "old_stick/gone.png"}
+    assert set(pictures) == {
+        "qml/maps/old_stick/photo.png",
+        "old_stick/gone.png",
+        "pictures/device-photo.png",  # a visible background (07 S157)
+    }
     assert pictures["old_stick/gone.png"] == ""
     kept = history.kept_file(pictures["qml/maps/old_stick/photo.png"])
     assert kept is not None and kept.read_bytes() == b"old photo"

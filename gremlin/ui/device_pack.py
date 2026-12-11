@@ -521,14 +521,6 @@ def _is_picture(node: object) -> bool:
     )
 
 
-def _photo_node(doc: dict) -> dict | None:
-    """The device's photo: the bottom background picture (07 S127)."""
-    for node in doc.get("nodes") or []:
-        if store.is_background(node) and node.get("shape") == "image":
-            return node
-    return None
-
-
 def _read_doc(path: Path) -> dict | None:
     """A module file's content; None when it is missing or damaged (a
     damaged one is named in the log and skipped, 08 S52)."""
@@ -1044,34 +1036,7 @@ def _read_zip(path: Path) -> dict | str:
         "files": files,
         "gmap": label,
     }
-    for each in [result["doc"], *result["outputs"]]:
-        _old_photo_in_zip(each, result["files"])
     return result
-
-
-# ONE-TIME (tracker OT-2)
-def _old_photo_in_zip(doc: object, files: dict[str, bytes]) -> None:
-    """ONE-TIME (tracker OT-2): a pack or saved setup made from a map saved
-    before the planes names its photo in "image": it becomes the bottom
-    background picture (07 S125), sized from the picture in the zip."""
-    if not isinstance(doc, dict) or not isinstance(doc.get("image"), str):
-        return
-    from gremlin.modules import planes_once
-
-    image = doc["image"].strip()
-    data = files.get(Path(image.replace("\\", "/")).name) if image else None
-    if data and not doc.get("imageWidth"):
-        from PySide6 import QtCore, QtGui
-
-        buffer = QtCore.QBuffer()
-        buffer.setData(QtCore.QByteArray(data))
-        size = QtGui.QImageReader(buffer).size()
-        if size.isValid() and size.width() > 0 and size.height() > 0:
-            doc["imageWidth"], doc["imageHeight"] = size.width(), size.height()
-    if planes_once.old_photo_to_layer(doc, None) and image:
-        photo = _photo_node(doc)
-        if photo is not None:
-            photo["src"] = image
 
 
 def drop_preview() -> None:
@@ -1558,7 +1523,7 @@ def _merge_module(
             merged_nodes.extend(incoming_nodes)
         nodes = merged_nodes
     nodes = _merge_background(
-        base, base_bg, in_bg, prefix + "layout" in chosen
+        base_bg, in_bg, prefix + "layout" in chosen
     ) + nodes
     if prefix + "names" in chosen and prefix + "layout" in chosen:
         _copy_names_onto_nodes(nodes, claim.get("friendly") or {})
@@ -1594,7 +1559,6 @@ def _merge_module(
 
 
 def _merge_background(
-    base: dict,
     base_bg: list[dict],
     in_bg: list[dict],
     take_layers: bool,
@@ -1604,12 +1568,6 @@ def _merge_background(
     was, its bottom background picture included; else this device's."""
     if not (take_layers and in_bg):
         return list(base_bg)
-    # ONE-TIME (tracker OT-2): a map saved before the planes loses its old
-    # photo keys once the pack's background replaces its own.
-    from gremlin.modules import planes_once
-
-    for key in planes_once.OLD_PHOTO_KEYS:
-        base.pop(key, None)
     return list(in_bg)
 
 

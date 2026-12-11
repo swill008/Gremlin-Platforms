@@ -50,7 +50,6 @@ _ENTRY_TITLES = {
     "autorelease-no-arg": "Auto-release address-only messages",
     "pad-args": "Treat address-only messages as 1.0",
     "delay-presets": "Auto-release delay presets",
-    "plugin-directory": "Plugins folder",
     # Device Map Options; "Autosave" is only the Device Library's word
     # (D-07-RECOVERY-COPIES).
     "recovery-copies": "Keep recovery copies",
@@ -152,7 +151,6 @@ _LAYOUT: list[tuple[str, list[tuple[str, list[tuple[str, str, str]]]]]] = [
         ("", [("global", "files", "export-folder")]),
         ("", [("global", "files", "logs-folder")]),
         ("", [("global", "files", "history-folder")]),
-        ("", [("global", "files", "plugin-directory")]),
     ]),
 ]
 

@@ -90,8 +90,14 @@ def cfg(
 def _keep_days(settings: config.Configuration) -> None:
     if not settings.exists("global", "history", "keep-days"):
         settings.register(
-            "global", "history", "keep-days", PropertyType.Int, 90, "",
-            {"min": 1, "max": 3650}, True,
+            "global",
+            "history",
+            "keep-days",
+            PropertyType.Int,
+            90,
+            "",
+            {"min": 1, "max": 3650},
+            True,
         )
 
 
@@ -116,8 +122,10 @@ def _entry(area: str, kind: str, title: str, at: float, **extra: object) -> dict
 
 
 def _role(model: history_model.HistoryModel, row: int, name: str) -> object:
-    role = history_model._ROLES.index(name) + 1 + int(
-        history_model.QtCore.Qt.ItemDataRole.UserRole
+    role = (
+        history_model._ROLES.index(name)
+        + 1
+        + int(history_model.QtCore.Qt.ItemDataRole.UserRole)
     )
     return model.data(model.index(row, 0), role)
 
@@ -146,14 +154,24 @@ def test_s5_only_the_newest_20_saves_keep_the_whole_profile(store: Path) -> None
     packed = {"packed": history_profile.pack_text("<profile/>")}
     saves = [
         _entry(
-            "profile", "profile", f"Saved p.xml {n}", now - 100 + n,
-            subject={"profile": "C:/p.xml"}, before=packed, after=packed,
+            "profile",
+            "profile",
+            f"Saved p.xml {n}",
+            now - 100 + n,
+            subject={"profile": "C:/p.xml"},
+            before=packed,
+            after=packed,
         )
         for n in range(history.SNAPSHOTS + 2)
     ]
     change = _entry(
-        "profile", "input", "Changed the actions of X Button 1 in Default",
-        now - 100, subject={"profile": "C:/p.xml"}, before={"a": 1}, after={"a": 2},
+        "profile",
+        "input",
+        "Changed the actions of X Button 1 in Default",
+        now - 100,
+        subject={"profile": "C:/p.xml"},
+        before={"a": 1},
+        after={"a": 2},
     )
     _write_entries(store, "profile", [change, *saves])
     history.prune()
@@ -190,8 +208,14 @@ def test_s16_a_setting_appearing_is_not_a_change(
     _keep_days(cfg)
     cfg.save_now()
     cfg.register(
-        "global", "final08", "new-option", PropertyType.Int, 5, "",
-        {"min": 0, "max": 100}, True,
+        "global",
+        "final08",
+        "new-option",
+        PropertyType.Int,
+        5,
+        "",
+        {"min": 0, "max": 100},
+        True,
     )
     cfg.save_now()
     settle_history()
@@ -203,8 +227,14 @@ def test_s16_changes_within_a_second_make_one_entry(
 ) -> None:
     _keep_days(cfg)
     cfg.register(
-        "global", "final08", "other-option", PropertyType.Int, 5, "",
-        {"min": 0, "max": 100}, True,
+        "global",
+        "final08",
+        "other-option",
+        PropertyType.Int,
+        5,
+        "",
+        {"min": 0, "max": 100},
+        True,
     )
     cfg.save_now()
     cfg.set("global", "history", "keep-days", 30)
@@ -344,9 +374,11 @@ def test_s39_a_settings_restore_is_a_new_entry(
     cfg.set("global", "history", "keep-days", 30)
     cfg._history_view = cfg._settings_view()
     entry_id = history.record(
-        "settings", "Changed Days to keep changes",
+        "settings",
+        "Changed Days to keep changes",
         {"keys": ["global/history/keep-days"]},
-        {"global/history/keep-days": "90"}, {"global/history/keep-days": "30"},
+        {"global/history/keep-days": "90"},
+        {"global/history/keep-days": "30"},
     )
     settle_history()
     assert history_model.restore(entry_id, "before")["ok"]
@@ -390,8 +422,13 @@ def test_s41_an_input_restore_that_cant_be_read_changes_nothing(
 
 def test_s46_a_part_of_the_profile_cant_be_restored_on_its_own(store: Path) -> None:
     entry = _entry(
-        "profile", "section", "Changed the modes", clock.now(),
-        subject={"section": "modes"}, before="<modes/>", after="<modes><m/></modes>",
+        "profile",
+        "section",
+        "Changed the modes",
+        clock.now(),
+        subject={"section": "modes"},
+        before="<modes/>",
+        after="<modes><m/></modes>",
     )
     _write_entries(store, "profile", [entry])
     shown = history_model.describe(entry)
@@ -402,9 +439,13 @@ def test_s46_a_part_of_the_profile_cant_be_restored_on_its_own(store: Path) -> N
 
 def test_s47_a_version_no_longer_kept_says_so(store: Path, tmp_path: Path) -> None:
     entry = _entry(
-        "profile", "profile", "Saved p.xml", clock.now(),
+        "profile",
+        "profile",
+        "Saved p.xml",
+        clock.now(),
         subject={"profile": str(tmp_path / "p.xml")},
-        before=None, after={"packed": history_profile.pack_text("<profile/>")},
+        before=None,
+        after={"packed": history_profile.pack_text("<profile/>")},
     )
     _write_entries(store, "profile", [entry])
     shown = history_model.describe(entry)
@@ -421,12 +462,20 @@ def test_s47_a_version_no_longer_kept_says_so(store: Path, tmp_path: Path) -> No
 
 def test_s48_created_has_no_before_and_deleted_no_after(store: Path) -> None:
     created = _entry(
-        "modules", "save", "Created the module file of X", clock.now(),
-        before=None, after={"text": "{}", "pictures": []},
+        "modules",
+        "save",
+        "Created the module file of X",
+        clock.now(),
+        before=None,
+        after={"text": "{}", "pictures": []},
     )
     deleted = _entry(
-        "modules", "delete", "Deleted the module file of X", clock.now(),
-        before={"text": "{}", "pictures": []}, after=None,
+        "modules",
+        "delete",
+        "Deleted the module file of X",
+        clock.now(),
+        before={"text": "{}", "pictures": []},
+        after=None,
     )
     _write_entries(store, "modules", [created, deleted])
     made, gone = history_model.describe(created), history_model.describe(deleted)
@@ -445,7 +494,11 @@ def test_s49_s55_a_pack_holds_the_file_pictures_wires_and_outputs(
     from gremlin.util import get_code_version
 
     ref = put_picture(folder, "pJoy Pro", "photo.png", b"a photo", stick_guid())
-    write_module(folder, "pjoy_pro", stick_doc(image=ref))
+    write_module(
+        folder,
+        "pjoy_pro",
+        stick_doc(nodes=[{"shape": "image", "plane": "background", "src": ref}]),
+    )
     write_module(folder, "vjoy_1", vjoy_doc())
     profile = new_profile(monkeypatch)
     profile.modes.add_mode("Combat")
@@ -462,7 +515,10 @@ def test_s49_s55_a_pack_holds_the_file_pictures_wires_and_outputs(
         wires = json.loads(zf.read("bindings/wires.json"))
     # One .gmap (D-FIXLIST-B2): the folder, its pictures, wires, outputs.
     assert {
-        "gmap.json", "module.json", "bindings/wires.json", "pictures/photo.png"
+        "gmap.json",
+        "module.json",
+        "bindings/wires.json",
+        "pictures/photo.png",
     } <= names
     assert any(n.startswith("bindings/outputs/") for n in names), names
     assert doc["claim"]["buttons"] == [1, 2]
@@ -554,9 +610,7 @@ def test_s66_controls_the_device_doesnt_have_are_left_out_and_said() -> None:
     )
     assert merged["claim"]["buttons"] == [1, 2]
     assert merged["claim"]["axes"] == []
-    assert (
-        "Left out controls Small Stick doesn't have: Button 40, Axis 9." in notes
-    )
+    assert "Left out controls Small Stick doesn't have: Button 40, Axis 9." in notes
 
 
 def test_s67_names_are_written_only_for_checked_controls() -> None:
@@ -576,7 +630,11 @@ def test_s73_the_previous_file_and_an_overwritten_picture_are_kept_in_imported(
     folder: Path, tmp_path: Path
 ) -> None:
     ref = put_picture(folder, "pJoy Pro", "photo.png", b"old photo", stick_guid())
-    path = write_module(folder, "pjoy_pro", stick_doc(image=ref))
+    path = write_module(
+        folder,
+        "pjoy_pro",
+        stick_doc(nodes=[{"shape": "image", "plane": "background", "src": ref}]),
+    )
     before = path.read_bytes()
     pack = write_gmap(
         tmp_path / "p.gmap",
@@ -585,7 +643,9 @@ def test_s73_the_previous_file_and_an_overwritten_picture_are_kept_in_imported(
     result = device_pack.apply_zip(
         # Old: "pic:photo.png" alone took the photo (the Device photo row);
         # it now comes with the Map tick (D-03-DEVICE-IMAGE).
-        pack, "pJoy Pro", {"items": ["in.checks", "in.layout", "pic:photo.png"]}
+        pack,
+        "pJoy Pro",
+        {"items": ["in.checks", "in.layout", "pic:photo.png"]},
     )
     assert result["ok"], result
     # In the device's own folder (03 S128): <Device Folder>/imported/.
@@ -712,4 +772,3 @@ def test_s99_only_vjoy_outputs(folder: Path) -> None:
     assert not any(
         word in name for name in names for word in ("Xbox", "Keyboard", "OSC")
     ), names
-

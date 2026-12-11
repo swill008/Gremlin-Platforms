@@ -1,0 +1,80 @@
+{
+  "format": 1,
+  "settings": {
+    "keep": 10,
+    "default_parts": [
+      "setup",
+      "device_map",
+      "appearance",
+      "bindings"
+    ]
+  },
+  "devices": [
+    {
+      "key": "dev-6d30b8b5",
+      "name": "Stick Gr\u00f6\u00dfe \u65e5\u672c",
+      "ownName": "Stick Gr\u00f6\u00dfe \u65e5\u672c",
+      "description": "",
+      "guid": "{6C3D1E20-1111-2222-3333-444455556666}",
+      "kind": "setup",
+      "seen": "2026-12-11T10:30:00",
+      "setups": [
+        {
+          "key": "set-00000001",
+          "name": "Stick Gr\u00f6\u00dfe \u65e5\u672c",
+          "description": "",
+          "created": "2026-12-11T10:30:00",
+          "origin": "user",
+          "own": true,
+          "reason": "",
+          "holds": [
+            "setup",
+            "device_map",
+            "calibration"
+          ],
+          "profiles": [],
+          "vjoys": {},
+          "file": "Stick Gr\u00f6\u00dfe \u65e5\u672c/Stick Gr\u00f6\u00dfe \u65e5\u672c 2026-12-11 103000.gmap",
+          "history": [
+            {
+              "at": "2026-12-11T10:30:00",
+              "text": "Saved"
+            }
+          ]
+        },
+        {
+          "key": "set-00000002",
+          "name": "Before Copy",
+          "description": "",
+          "created": "2026-12-11T10:30:00",
+          "origin": "autosave",
+          "own": false,
+          "reason": "Before Copy",
+          "holds": [
+            "setup",
+            "device_map",
+            "calibration"
+          ],
+          "profiles": [],
+          "vjoys": {},
+          "file": "Stick Gr\u00f6\u00dfe \u65e5\u672c/Autosave 2026-12-11 103000.gmap",
+          "history": [
+            {
+              "at": "2026-12-11T10:30:00",
+              "text": "Before Copy"
+            }
+          ],
+          "covers": [
+            "setup",
+            "device_map",
+            "appearance",
+            "calibration",
+            "bindings"
+          ],
+          "moduleFile": "module.json"
+        }
+      ]
+    }
+  ],
+  "lastChange": null
+}

@@ -11,7 +11,7 @@ a time to the user.
 | Agent fix / feature / docs | 36 | about 1/4 to 1/3 | 3-8 min per agent; a batch of parallel agents ~10 min |
 | Refactor | 12 | about 1/2 | 5-10 min per agent |
 | Review / read-only study | 3 | about 1/10 | 5-10 min with parallel agents |
-| Full test run + lint | 14 | on target | 5-6 min |
+| Full test run + lint | 14 (+ 2026-11 rows) | on target | 8-10 min from 2026-11 (~10,000 tests; parts near the 10-min part limit, use GREMLIN_TEST_PART_LIMIT=2400); was 5-6 min |
 | CI on a push | 3 (2026-10-09); 2026-11-23 runs 23-26 min | on target | ~25 min (3 parts, 2026-11-23) |
 
 End to end, a batch is: agents (~10 min) + lead checks and map (~5 min) +
@@ -1742,3 +1742,12 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | Replay of CI run (seed 43112, --parts 3) with the fix | test | 20-30 min | 20 min (05:07-05:27) | only the 5 known golden failures (to-do 156) |
 | 2026-12-11 | CI 48773293501 (push 23a1a322: index, Steam/grok, to-do audit, gap audit, tracker fix) | ci | ~25 min | 24 min (05:27-05:51) | success |
 | 2026-12-11 | Rust port gap study (10 read-only agents, RP-*) | research | 5-10 min | 5 min | 09:52-09:57 (shell clock); combined report by the lead ~5 min |
+| 2026-12-11 | Rust prep B1-DOCS: spec 01/04/05/06/07/13, map, Help (plugins dropped, OT removed, test API) | docs | 3-8 min | 3 min | 10:20-10:23 |
+| 2026-12-11 | Rust prep B3-STORES: golden corpus for settings, modules, History, Library, packs, 26 tests | feature (test-only) | 3-8 min | 5 min | 10:20-10:25 |
+| 2026-12-11 | Rust prep B1-OT: remove one-time code OT-2, OT-2b, OT-6, OT-7 | fix | 3-8 min | 7 min | 10:19-10:26; its --changed run selected the whole suite and was stopped |
+| 2026-12-11 | Rust prep B2-API: test-only control API commands (fake drivers, fake clock), 27 tests | feature | 3-8 min (check in at 15) | 13 min | 10:20-10:33; waited on another agent's run |
+| 2026-12-11 | Rust prep B3-PROFILE: golden profile corpus, compare.py, 13 tests | feature (test-only) | 3-8 min | 15 min | 10:20-10:35; working out how to build every action |
+| 2026-12-11 | Rust prep B1-PLUGINS: drop user action plugins | fix | 3-8 min | 16 min | 10:20-10:36; ~10 min of it an accidental whole-suite --changed run |
+| 2026-12-11 | Full run after Rust prep batch (3 parts stopped at the 10-min part limit; 41 failed, 23 on rerun) | test | ~7 min (old rule, wrongly quoted) | 10 min | 10:38-10:48, lead |
+| 2026-12-11 | FIX-TESTMODE: lead's leak diagnosis checked and found wrong; no change | fix | 3-8 min | 1 min | 10:49-10:50 |
+| 2026-12-11 | FIX-OLDPHOTO: 18 picture/history/store tests moved to the picture layout | fix (test-only) | 3-8 min | 9 min | 10:49-10:58 |

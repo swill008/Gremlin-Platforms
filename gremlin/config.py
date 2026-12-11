@@ -161,7 +161,7 @@ def _tell_write_failure(reason: str) -> None:
 
 def settings_history_title(keys: list[str]) -> str:
     """A settings entry's title in Tools > History, by the names Options
-    shows ("plugin-directory" -> "Plugins folder", a repeated name with its
+    shows ("ui-scale" -> "UI scale", a repeated name with its
     group: "Tempo duration"). Old entries are shown with it too."""
     names = dict.fromkeys(
         _title(str(key).rsplit("/", 1)[-1], str(key)) for key in keys

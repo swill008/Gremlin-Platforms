@@ -4,9 +4,9 @@
 
 """Starting up and moving devices (audit 2).
 
-- A user action plugin is checked in full before it is kept: a bad one is
-  left out entirely (it stopped the program starting), one can't replace a
-  built-in action, and a core plugin that fails still raises.
+- A built-in action is checked in full before it is kept: a bad one, one
+  that clashes with another or one QML refuses stops start-up and is not
+  left half registered.
 - The tray icon follows the platform Qt started on, options and all.
 - Swap Devices leaves out and refuses the keyboard, the Logical Device, OSC
   and the Xbox pad.
@@ -142,43 +142,42 @@ def registered(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         "no-model",
     ],
 )
-def test_a_bad_user_plugin_is_left_out_entirely(
+def test_a_bad_core_plugin_still_raises(
     tmp_path: pathlib.Path, registered: list[str], fields: dict[str, Any]
 ) -> None:
-    suffix = uuid.uuid4().hex[:8]
-    good, bad = f"audit2_good_{suffix}", f"audit2_bad_{suffix}"
-    _write_plugin(tmp_path, good)
-    _write_plugin(tmp_path, bad, **fields)
+    package = f"audit2_core_{uuid.uuid4().hex[:8]}"
+    (tmp_path / package).mkdir()
+    (tmp_path / package / "__init__.py").write_text("", encoding="utf-8")
+    _write_plugin(tmp_path / package, "broken", **fields)
+    sys.path.insert(0, str(tmp_path))
     manager = _fresh_manager()
-    manager._discover_plugins(tmp_path, False)
-
-    assert list(manager._plugins) == [good]
-    assert registered == [f"{good.title().replace('_', '')}Model"]
-    # The lookup tables build (a half-kept plugin stopped the start).
-    manager._create_type_action_map()
-    manager._create_action_name_map()
-    assert set(manager.tag_map) == {good}
-
-
-def test_a_user_plugin_cant_replace_a_built_in_action(
-    tmp_path: pathlib.Path, registered: list[str]
-) -> None:
-    suffix = uuid.uuid4().hex[:8]
-    manager = _fresh_manager()
-    core = type(
-        "CoreData", (), {"name": "Macro", "tag": "macro", "model": type("M", (), {})}
-    )
-    manager._plugins["macro"] = core  # type: ignore[assignment]
-    _write_plugin(tmp_path, f"audit2_same_tag_{suffix}", tag="macro")
-    _write_plugin(tmp_path, f"audit2_same_name_{suffix}", name="Macro")
-    _write_plugin(tmp_path, f"audit2_same_model_{suffix}", model="type('M', (), {})")
-    manager._discover_plugins(tmp_path, False)
-
-    assert manager._plugins == {"macro": core}
+    with pytest.raises(error.GremlinError):
+        manager._discover_plugins(tmp_path / package)
+    assert manager._plugins == {}
     assert registered == []
 
 
-def test_a_plugin_whose_qml_type_fails_is_not_kept(
+def test_a_core_plugin_cant_take_another_ones_tag_name_or_model(
+    tmp_path: pathlib.Path, registered: list[str]
+) -> None:
+    core = type(
+        "CoreData", (), {"name": "Macro", "tag": "macro", "model": type("M", (), {})}
+    )
+    for fields in ({"tag": "macro"}, {"name": "Macro"}, {"model": "type('M', (), {})"}):
+        package = f"audit2_clash_{uuid.uuid4().hex[:8]}"
+        (tmp_path / package).mkdir()
+        (tmp_path / package / "__init__.py").write_text("", encoding="utf-8")
+        _write_plugin(tmp_path / package, "clash", **fields)
+        sys.path.insert(0, str(tmp_path))
+        manager = _fresh_manager()
+        manager._plugins["macro"] = core  # type: ignore[assignment]
+        with pytest.raises(error.GremlinError):
+            manager._discover_plugins(tmp_path / package)
+        assert manager._plugins == {"macro": core}
+    assert registered == []
+
+
+def test_a_core_plugin_whose_qml_type_fails_is_not_kept(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def refuse(*_args: object) -> int:
@@ -186,23 +185,14 @@ def test_a_plugin_whose_qml_type_fails_is_not_kept(
 
     monkeypatch.setattr(plugin_manager.QtQml, "qmlRegisterType", refuse)
     monkeypatch.setattr(sys, "path", list(sys.path))
-    _write_plugin(tmp_path, f"audit2_no_qml_{uuid.uuid4().hex[:8]}")
-    manager = _fresh_manager()
-    manager._discover_plugins(tmp_path, False)
-    assert manager._plugins == {}
-
-
-def test_a_bad_core_plugin_still_raises(
-    tmp_path: pathlib.Path, registered: list[str]
-) -> None:
-    package = f"audit2_core_{uuid.uuid4().hex[:8]}"
+    package = f"audit2_no_qml_{uuid.uuid4().hex[:8]}"
     (tmp_path / package).mkdir()
     (tmp_path / package / "__init__.py").write_text("", encoding="utf-8")
-    _write_plugin(tmp_path / package, "broken", input_types="('axis',)")
+    _write_plugin(tmp_path / package, "good")
     sys.path.insert(0, str(tmp_path))
     manager = _fresh_manager()
-    with pytest.raises(error.GremlinError):
-        manager._discover_plugins(tmp_path / package, True)
+    with pytest.raises(RuntimeError):
+        manager._discover_plugins(tmp_path / package)
     assert manager._plugins == {}
 
 

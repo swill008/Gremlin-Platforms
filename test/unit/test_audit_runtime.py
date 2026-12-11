@@ -132,15 +132,6 @@ def test_hat_conditions_have_their_own_directions() -> None:
     assert two.directions == []
 
 
-def test_a_broken_user_plugin_is_skipped(tmp_path: Path) -> None:
-    from gremlin.plugin_manager import PluginManager
-
-    plugin = tmp_path / "broken_plugin_audit"
-    plugin.mkdir()
-    (plugin / "__init__.py").write_text("raise ValueError('broken')\n")
-    PluginManager()._discover_plugins(tmp_path, False)  # no error
-
-
 def test_swap_devices_moves_references_both_ways() -> None:
     from gremlin import swap_devices
     from gremlin.profile import Profile

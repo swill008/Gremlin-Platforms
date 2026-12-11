@@ -328,15 +328,14 @@ def test_s45_rows_have_real_names_and_groups_us_spelling() -> None:
     from gremlin.ui.option import ConfigEntryModel, entry_title, group_title
 
     assert entry_title("ui-scale") == "UI scale"
-    assert entry_title("plugin-directory") == "Plugins folder"
     assert entry_title("debug") == "Diagnostic logs"
     assert group_title("colours") == "Colors"
     # The row's name is what the model hands the window.
     model = ConfigEntryModel(
-        "global", "files", keys=[("global", "files", "plugin-directory")]
+        "ui", "general", keys=[("ui", "general", "ui-scale")]
     )
     name_role = QtCore.Qt.ItemDataRole.UserRole + 5
-    assert model.data(model.index(0), name_role) == "Plugins folder"
+    assert model.data(model.index(0), name_role) == "UI scale"
 
 
 # --- S55, S97: Diagnostic logs ---------------------------------------------
@@ -725,8 +724,10 @@ def main_window(tmp_path_factory: pytest.TempPathFactory) -> dict:
 
 def test_s5_the_data_folders_are_made_at_start(main_window: dict) -> None:
     assert {
-        "modules", "logs", "profiles", "scripts", "export", "history", "plugins",
+        "modules", "logs", "profiles", "scripts", "export", "history",
     } <= set(main_window["folders"])
+    # No user action plugins folder (Rust port decision 1a).
+    assert "plugins" not in main_window["folders"]
     # No deleted devices folder (01 S124, D-10-NO-DELETED-FOLDER).
     assert "deleted devices" not in main_window["folders"]
 

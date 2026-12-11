@@ -1,0 +1,8 @@
+{
+  "HID\\VID_1234&PID_5678\\7&1": {
+    "name": "Stick Größe",
+    "state": "disabled",
+    "time": "2026-12-11T10:30:00",
+    "result": "ok"
+  }
+}

@@ -2,13 +2,11 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Starting up off-screen, and user plugins (audit 3).
+"""Starting up off-screen (audit 3).
 
 - An off-screen run (tests, screenshot checks) stays off the PC: no keyboard
   or mouse hook, no Windows message box, no closing another copy, no HidHide,
   no tray icon. One check decides, joystick_gremlin.running_offscreen().
-- A user plugin can't take the name of a built-in QML element (Deadzone, the
-  conditions, the comparators): QML would create the plugin's class instead.
 
 Nothing here shows a real message box or installs a real hook: the Windows
 calls are replaced by recorders.
@@ -22,7 +20,6 @@ import os
 import pathlib
 import sys
 import textwrap
-import uuid
 from collections.abc import Iterator
 from typing import NoReturn
 
@@ -34,7 +31,7 @@ sys.path.append(".")
 import pytest
 
 import joystick_gremlin as jg
-from gremlin import plugin_manager, windows_event_hook
+from gremlin import windows_event_hook
 
 _ROOT = pathlib.Path(__file__).parents[2]
 
@@ -268,84 +265,3 @@ def test_the_app_built_off_screen_installs_no_hook_hidhide_or_tray(
     assert "HIDHIDE" not in out
     assert "BOX" not in out
     assert "TRAY None" in out
-
-
-# --- User plugins and built-in QML elements -----------------------------------
-
-_PLUGIN = """
-from PySide6 import QtCore
-from gremlin.types import InputType
-
-
-class {cls}Data:
-    name = {name!r}
-    tag = {name!r}
-    model = type({model!r}, (QtCore.QObject,), {{}})
-    properties = ()
-    input_types = (InputType.JoystickButton,)
-
-    @classmethod
-    def can_create(cls):
-        return True
-
-
-create = {cls}Data
-"""
-
-
-def test_the_core_qml_elements_are_known() -> None:
-    import action_plugins.condition  # noqa: F401
-    import action_plugins.response_curve  # noqa: F401
-
-    names = plugin_manager.core_qml_names("action_plugins")
-    assert {
-        "Deadzone",
-        "KeyboardCondition",
-        "JoystickCondition",
-        "VJoyCondition",
-        "RangeComparatorModel",
-        "PressedComparatorModel",
-    } <= names
-
-
-@pytest.mark.parametrize(
-    "model", ["Deadzone", "KeyboardCondition", "RangeComparatorModel"]
-)
-def test_a_user_plugin_cant_replace_a_built_in_qml_element(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, model: str
-) -> None:
-    registered: list[tuple[str, str]] = []
-
-    def register(cls: type, uri: str, major: int, minor: int, name: str) -> int:
-        registered.append((cls.__module__, name))
-        return len(registered)
-
-    monkeypatch.setattr(plugin_manager.QtQml, "qmlRegisterType", register)
-    monkeypatch.setattr(sys, "path", list(sys.path))
-
-    module = f"audit3_clash_{uuid.uuid4().hex[:8]}"
-    folder = tmp_path / module
-    folder.mkdir()
-    (folder / "__init__.py").write_text(
-        _PLUGIN.format(cls="Clash", name=module, model=model), encoding="utf-8"
-    )
-
-    # Patched on the class: patching the shared instance left a copy of the
-    # method on it after the test, which hid later class patches (test_modes).
-    settings = type(plugin_manager.config.Configuration())
-    real_value = settings.value
-
-    def value(self: object, *key: str) -> object:
-        if key == ("global", "files", "plugin-directory"):
-            return str(tmp_path)
-        return real_value(self, *key)
-
-    monkeypatch.setattr(settings, "value", value)
-    # Not the shared manager: a fresh one through the real start-up path.
-    manager = object.__new__(plugin_manager.PluginManager)
-    plugin_manager.PluginManager.__init__(manager)
-
-    assert module not in manager.repository
-    assert (module, model) not in registered
-    # The built-in actions still load.
-    assert manager.repository

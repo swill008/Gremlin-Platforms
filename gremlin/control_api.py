@@ -769,6 +769,19 @@ def attach_ui() -> None:
         control_windows.register_api_calls(me, backend=instance)
     except Exception:
         _log.exception("API: the window calls could not join")
+    register_test_calls()
+
+
+def register_test_calls() -> None:
+    """The test.* calls (gremlin/test_api.py) join in test mode only
+    (--test-api or GREMLIN_TEST_API=1); otherwise they don't exist and are
+    answered "unknown_call"."""
+    try:
+        from gremlin import test_api
+
+        test_api.register_calls()
+    except Exception:
+        _log.exception("API: the test calls could not join")
 
 
 # --- History: marked "by API" ------------------------------------------------------

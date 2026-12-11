@@ -364,12 +364,6 @@ def _swapped_docs(
     if "appearance" in parts:
         _exchange_keys(doc_a, doc_b, _APPEARANCE_KEYS)
     if "device_map" in parts:
-        # ONE-TIME (tracker OT-2): a map saved before the planes swaps in
-        # today's layout, its photo as the bottom background picture.
-        from gremlin.modules import planes_once
-
-        planes_once.old_photo_to_layer(doc_a, path_a.parent)
-        planes_once.old_photo_to_layer(doc_b, path_b.parent)
         maps_a = {key: doc_a[key] for key in _MAP_KEYS if key in doc_a}
         maps_b = {key: doc_b[key] for key in _MAP_KEYS if key in doc_b}
         try:

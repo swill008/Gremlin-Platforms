@@ -150,10 +150,17 @@ def test_reading_history_while_the_writer_works_keeps_its_work_on_the_writer(
     assert ran_on and ran_on[0].endswith("History")
 
 
+def _photo_node(ref: str) -> dict:
+    """The device photo: the bottom background picture layer (07 S127)."""
+    return {"shape": "image", "plane": "background", "src": ref}
+
+
 def test_a_saves_before_picture_is_the_picture_it_had(folder: Path) -> None:
     put_picture(folder, "pJoy Pro", "photo.png", b"old photo", stick_guid())
     photo = picture_file(folder, "pJoy Pro", "photo.png", stick_guid())
-    path = write_module(folder, "pjoy_pro", stick_doc(image="pictures/photo.png"))
+    path = write_module(
+        folder, "pjoy_pro", stick_doc(nodes=[_photo_node("pictures/photo.png")])
+    )
     started, release = threading.Event(), threading.Event()
 
     def busy() -> None:
@@ -164,7 +171,8 @@ def test_a_saves_before_picture_is_the_picture_it_had(folder: Path) -> None:
     assert started.wait(10.0)
     try:
         doc = stick_doc(
-            image="pictures/photo.png", calibration={"1": [0, 1, 2, 3, True]}
+            nodes=[_photo_node("pictures/photo.png")],
+            calibration={"1": [0, 1, 2, 3, True]},
         )
         module_file.write_json(path, doc)
         photo.write_bytes(b"new photo")  # the next save's picture
@@ -174,7 +182,9 @@ def test_a_saves_before_picture_is_the_picture_it_had(folder: Path) -> None:
     entry = history.entries("modules")[0]
     assert entry["title"] == "Saved pJoy Pro: calibration"
     # S8: the file before the save, with the pictures it had.
-    kept = history.kept_file(entry["before"]["pictures"][0]["keptFile"])
+    # (the device's background picture, 07 S157, is named too: pick by ref)
+    named = {p["ref"]: p["keptFile"] for p in entry["before"]["pictures"]}
+    kept = history.kept_file(named["pictures/photo.png"])
     assert kept is not None and kept.read_bytes() == b"old photo"
 
 
@@ -320,7 +330,9 @@ def entries(folder: Path, tmp_path: Path) -> dict[str, str]:
             "modules",
             "Saved pJoy Pro: checked controls and names",
             _subject(
-                device="pJoy Pro", deviceId=stick, folder="pJoy Pro",
+                device="pJoy Pro",
+                deviceId=stick,
+                folder="pJoy Pro",
                 fileName="pJoy Pro/module.json",
             ),
             None,
@@ -330,7 +342,9 @@ def entries(folder: Path, tmp_path: Path) -> dict[str, str]:
             "device-mapping-editor",
             "Saved pJoy Pro: Device Map",
             _subject(
-                device="pJoy Pro", deviceId=stick, folder="pJoy Pro",
+                device="pJoy Pro",
+                deviceId=stick,
+                folder="pJoy Pro",
                 fileName="pJoy Pro/module.json",
             ),
             None,
@@ -348,7 +362,9 @@ def entries(folder: Path, tmp_path: Path) -> dict[str, str]:
             "device-mapping-editor",
             "Saved pJoy Pro (2): Device Map",
             _subject(
-                device="pJoy Pro (2)", deviceId=twin, folder="pJoy Pro (2)",
+                device="pJoy Pro (2)",
+                deviceId=twin,
+                folder="pJoy Pro (2)",
                 fileName="pJoy Pro (2)/module.json",
             ),
             None,
@@ -398,9 +414,7 @@ def test_the_editors_filters(entries: dict[str, str]) -> None:
     model.reload()
     # Module Setup and Calibration: the device's own folder by its id, every
     # area (S31, 08 S43); an entry from before device folders by its name.
-    model.setFilter(
-        json.dumps({"deviceId": stick_guid(), "deviceName": "pJoy Pro"})
-    )
+    model.setFilter(json.dumps({"deviceId": stick_guid(), "deviceName": "pJoy Pro"}))
     shown = _shown(model, entries)
     assert {"checks", "map", "old map"} <= shown
     assert not shown & {"twin", "logical", "settings"}
@@ -479,9 +493,10 @@ def test_device_bindings_row_history_is_for_the_open_profile(
     # its path; a "profileName" alone would mix two profiles of one name).
     found = opened_history["row-filter"]
     assert "profile" in found
-    assert Path(found["profile"]).resolve() == Path(
-        opened_history["open-profile"]
-    ).resolve()
+    assert (
+        Path(found["profile"]).resolve()
+        == Path(opened_history["open-profile"]).resolve()
+    )
 
 
 # --- GL-023: Device Pack -----------------------------------------------------------
@@ -693,9 +708,9 @@ def test_a_pack_output_module_keeps_to_the_vjoys_size(
         {"items": ["out:vjoy_9.checks"], "outputs": {"vjoy_9": "vJoy 1"}},
     )
     assert result["ok"], result
-    claim = json.loads(
-        module_path(folder, "vJoy 1").read_text(encoding="utf-8")
-    )["claim"]
+    claim = json.loads(module_path(folder, "vJoy 1").read_text(encoding="utf-8"))[
+        "claim"
+    ]
     # Q18: vJoy 1 has 64 buttons; button 99 is left out and listed.
     assert 2 in claim["buttons"] and 99 not in claim["buttons"]
     assert "Button 99" in result["report"]
@@ -707,7 +722,9 @@ def test_a_pack_output_module_keeps_to_the_vjoys_size(
 def _stick_to_delete(
     folder: Path, monkeypatch: pytest.MonkeyPatch, path: Path | None = None
 ) -> Profile:
-    write_module(folder, "pjoy_pro", stick_doc(image="pictures/photo.jpg"))
+    write_module(
+        folder, "pjoy_pro", stick_doc(nodes=[_photo_node("pictures/photo.jpg")])
+    )
     put_picture(
         folder, "pJoy Pro", "photo.jpg", b"\xff\xd8 a photo \xff\xd9", stick_guid()
     )

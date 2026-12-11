@@ -104,9 +104,14 @@ module_file.write_json(
         "kind": "control.hardware",
         "device": name,
         "direction": "source",
-        "image": store.picture_ref("photo.png"),
         "claim": {"buttons": [1], "axes": [], "hats": [], "keys": []},
-        "nodes": [],
+        "nodes": [
+            {
+                "shape": "image",
+                "plane": "background",
+                "src": store.picture_ref("photo.png"),
+            }
+        ],
     },
 )
 # Alpha Stick: its module file can't be read.

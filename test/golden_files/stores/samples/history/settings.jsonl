@@ -1,0 +1,1 @@
+{"id": "00000000000000000000000000000003", "at": 1780000003.0, "area": "settings", "kind": "save", "title": "Changed an option", "subject": {"keys": ["global/general/count"]}, "before": {"global/general/count": 1}, "after": {"global/general/count": 2}}

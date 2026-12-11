@@ -1,8 +1,9 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
-"""An action of a type this program doesn't have (a user plugin removed or
-failed to load). The profile still opens: the action is kept exactly as the
-file had it, saved back with the profile, and does nothing at Run (04 Q7)."""
+"""An action of a type this program doesn't have (a profile from a newer or
+other version of the program). The profile still opens: the action is kept
+exactly as the file had it, saved back with the profile, and does nothing at
+Run (04 Q7)."""
 
 from __future__ import annotations
 

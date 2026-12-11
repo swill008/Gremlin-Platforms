@@ -165,31 +165,6 @@ def test_export_shows_the_bottom_background_picture_as_the_device_photo(
     assert "Map picture 1" in titles
 
 
-def test_export_of_an_old_map_carries_its_photo_as_a_layer(
-    modules: Path, tmp_path: Path
-) -> None:
-    """OT-2: a map saved before the planes is read in today's layout when
-    its .gmap is imported (the .gmap carries the module file as it is)."""
-    old = _doc(NAME, GUID, [_chip()])
-    old["image"] = "pictures/photo.png"
-    old["photo"] = {"scale": 1.0, "fade": 0.25}
-    where = _put(NAME, GUID, old, {"photo.png": PNG})
-    plan = device_pack.plan_pack(
-        NAME, lambda ref: store.find_picture(where, ref), guid=GUID
-    )
-    assert isinstance(plan, dict), plan
-    assert plan["photoPath"]
-    path = tmp_path / "old.gmap"
-    path.write_bytes(device_pack.build_pack(plan)[0])
-    loaded = device_pack._read_zip(path)
-    assert isinstance(loaded, dict), loaded
-    packed = loaded["doc"]
-    assert "image" not in packed and "photo" not in packed
-    first = packed["nodes"][0]
-    assert store.is_background(first) and first["shape"] == "image"
-    assert first["opacity"] == pytest.approx(0.75)
-
-
 # --- Device Pack import (08 S75, S113) -------------------------------------------
 
 

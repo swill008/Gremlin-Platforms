@@ -8,8 +8,8 @@ scripts that can't load.
 The History folder shows with the other folders, not under General > Other.
 Double Tap, Smart Toggle, Tempo and Axis Delta settings each have their own
 group (they were "Duration"/"Threshold" under Actions > Other). History
-names a changed setting the way Options does ("Plugins folder", not "Plugin
-directory"). The Home card order keeps an unplugged stick's place. A script
+names a changed setting the way Options does ("UI scale", not "Ui
+scale"). The Home card order keeps an unplugged stick's place. A script
 that can't load doesn't gain blank lines at each save.
 """
 
@@ -113,15 +113,15 @@ def _settle() -> list[dict]:
 def test_history_names_settings_as_options_does(
     store: Path, cfg: config.Configuration
 ) -> None:
-    _register_folder(cfg, "plugin-directory")
+    _register_folder(cfg, "logs-folder")
     cfg.save_now()
     cfg._history_view = cfg._settings_view()
-    cfg.set("global", "files", "plugin-directory", Path("C:/plugins"))
+    cfg.set("global", "files", "logs-folder", Path("C:/logs"))
     cfg.save_now()
     entries = [e for e in _settle() if e["area"] == "settings"]
-    assert [e["title"] for e in entries] == ["Changed Plugins folder"]
+    assert [e["title"] for e in entries] == ["Changed Logs folder"]
     shown = history_model.describe(entries[0])
-    assert shown["after"].startswith("Plugins folder: ")
+    assert shown["after"].startswith("Logs folder: ")
 
 
 def test_numbered_setting_loses_its_number_in_history() -> None:

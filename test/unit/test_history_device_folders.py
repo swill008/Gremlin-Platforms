@@ -59,6 +59,9 @@ def _device(modules: Path, name: str, key: str = _KEY) -> Path:
     return folder
 
 
+_PHOTO = {"shape": "image", "plane": "background", "src": "pictures/photo.png"}
+
+
 def test_a_save_in_a_device_folder_is_kept_with_its_pictures(modules: Path) -> None:
     folder = _device(modules, "Test Stick")
     (folder / "pictures" / "photo.png").write_bytes(b"photo")
@@ -69,8 +72,10 @@ def test_a_save_in_a_device_folder_is_kept_with_its_pictures(modules: Path) -> N
         path,
         {
             "device": "Test Stick",
-            "image": "pictures/photo.png",
-            "nodes": [{"id": "a", "kind": "image", "src": "pictures/knob.png"}],
+            "nodes": [
+                {"shape": "image", "plane": "background", "src": "pictures/photo.png"},
+                {"id": "a", "kind": "image", "src": "pictures/knob.png"},
+            ],
         },
     )
     entry = _settle()[0]
@@ -80,7 +85,13 @@ def test_a_save_in_a_device_folder_is_kept_with_its_pictures(modules: Path) -> N
     assert subject["folder"] == "Test Stick"
     assert subject["fileName"] == "Test Stick/module.json"
     kept = {p["ref"]: p["keptFile"] for p in entry["after"]["pictures"]}
-    assert set(kept) == {"pictures/photo.png", "pictures/knob.png"}
+    # The photo is a background picture, so the device's own background
+    # picture (07 S157) is named as well, though no file exists yet.
+    assert set(kept) == {
+        "pictures/photo.png",
+        "pictures/knob.png",
+        "pictures/device-photo.png",
+    }
     assert history.kept_file(kept["pictures/photo.png"]).read_bytes() == b"photo"
     assert history.kept_file(kept["pictures/knob.png"]).read_bytes() == b"knob"
 
@@ -89,9 +100,7 @@ def test_restore_after_a_rename_finds_the_folder_by_its_id(modules: Path) -> Non
     folder = _device(modules, "Test Stick")
     (folder / "pictures" / "photo.png").write_bytes(b"first photo")
     path = folder / "module.json"
-    module_file.write_json(
-        path, {"device": "Test Stick", "image": "pictures/photo.png"}
-    )
+    module_file.write_json(path, {"device": "Test Stick", "nodes": [_PHOTO]})
     module_file.write_json(path, {"device": "Test Stick", "claim": {"buttons": [1]}})
     entry = _settle()[0]
     (folder / "pictures" / "photo.png").unlink()
@@ -107,7 +116,7 @@ def test_restore_after_a_rename_finds_the_folder_by_its_id(modules: Path) -> Non
     assert ok, message
     assert not (modules / "Test Stick").exists()
     doc = json.loads((renamed / "module.json").read_text(encoding="utf-8-sig"))
-    assert doc["image"] == "pictures/photo.png"
+    assert doc["nodes"] == [_PHOTO]
     assert (renamed / "pictures" / "photo.png").read_bytes() == b"first photo"
 
 
@@ -139,8 +148,10 @@ def _old_entry(tmp_path: Path, doc: dict) -> tuple[dict, dict]:
 
 _OLD_DOC = {
     "device": "Old Stick",
-    "image": "old_stick/photo.png",
-    "nodes": [{"id": "k", "kind": "image", "src": "old_stick/knob.png"}],
+    "nodes": [
+        {"shape": "image", "plane": "background", "src": "old_stick/photo.png"},
+        {"id": "k", "kind": "image", "src": "old_stick/knob.png"},
+    ],
 }
 
 
@@ -155,8 +166,8 @@ def test_an_old_entry_goes_back_into_the_devices_folder(
     assert not (modules / "old_stick.json").exists()
     folder = modules / "Old Stick"
     doc = json.loads((folder / "module.json").read_text(encoding="utf-8-sig"))
-    assert doc["image"] == "pictures/photo.png"
-    assert doc["nodes"][0]["src"] == "pictures/knob.png"
+    assert doc["nodes"][0]["src"] == "pictures/photo.png"
+    assert doc["nodes"][1]["src"] == "pictures/knob.png"
     assert (folder / "pictures" / "photo.png").read_bytes() == b"old photo"
     assert (folder / "pictures" / "knob.png").read_bytes() == b"old knob"
     assert (folder / "device.json").is_file()
@@ -173,7 +184,7 @@ def test_an_old_entry_with_an_id_goes_back_by_that_id(
     assert ok, message
     assert not (modules / "Old Stick").exists()
     doc = json.loads((folder / "module.json").read_text(encoding="utf-8-sig"))
-    assert doc["image"] == "pictures/photo.png"
+    assert doc["nodes"][0]["src"] == "pictures/photo.png"
     assert (folder / "pictures" / "photo.png").read_bytes() == b"old photo"
 
 

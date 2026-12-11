@@ -917,11 +917,6 @@ def scripts_dir() -> Path:
     return _child_dir("scripts")
 
 
-def plugins_dir() -> Path:
-    """Additional action plugins. The stored key is plugin-directory."""
-    return _configured_child("plugin-directory", "plugins")
-
-
 def export_dir() -> Path:
     """Device packs saved from the program."""
     return _child_dir("export")
@@ -940,7 +935,6 @@ def ensure_data_folders() -> None:
     scripts_dir()
     export_dir()
     history_dir()
-    plugins_dir()
 
 
 def resource_path(relative_path: str) -> str:

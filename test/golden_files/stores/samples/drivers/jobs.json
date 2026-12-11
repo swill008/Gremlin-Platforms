@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "jobs": [
+    {
+      "op": "vjoy_setup",
+      "driver": "vjoy",
+      "files": [
+        {
+          "path": "C:/x/vJoySetup.exe",
+          "kind": "bundled"
+        }
+      ],
+      "devices": [
+        {
+          "id": 1,
+          "axes": [
+            "x",
+            "y",
+            "z"
+          ],
+          "buttons": 32,
+          "hats": 1
+        }
+      ]
+    },
+    {
+      "op": "install",
+      "driver": "hidhide",
+      "files": [
+        {
+          "path": "C:/x/HidHide.exe",
+          "kind": "download"
+        }
+      ],
+      "devices": []
+    }
+  ]
+}

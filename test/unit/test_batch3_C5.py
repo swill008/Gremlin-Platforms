@@ -190,13 +190,6 @@ def test_asking_a_photo_leaves_the_document_alone(maps: pathlib.Path) -> None:
     assert seen == []
 
 
-def test_a_photo_named_by_the_file_is_still_found(maps: pathlib.Path) -> None:
-    ref = put_picture(maps, "Stick B", "front.png", b"png")
-    put_module(maps, "Stick B", {"image": ref})
-    url = hardware_profile.HardwareProfile().profilePhotoUrl("Stick B")
-    assert url.split("?")[0].endswith("/pictures/front.png")
-
-
 # --- GL-268, GL-270: Save refuses non-objects; one page size ----------------
 
 
@@ -229,8 +222,8 @@ def test_unused_pictures_go_when_an_edit_ends(maps: pathlib.Path) -> None:
                  "added.png", "pasted_1.png"):
         put_picture(maps, "Test Stick", name, b"x")
     put_module(maps, "Test Stick", {
-        "image": "pictures/photo.jpg",
         "nodes": [
+            {"shape": "image", "src": "pictures/photo.jpg"},
             {"shape": "image", "src": "pictures/on_map.png"},
             {"kind": "group", "members": [
                 {"shape": "image", "src": "pictures/in_group.png"}]},

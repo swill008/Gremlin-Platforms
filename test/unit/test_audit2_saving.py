@@ -67,7 +67,13 @@ def test_a_deleted_device_keeps_its_photo_through_the_first_clean_up(
     photo.write_bytes(b"the photo")
     path = base / "module.json"
     module_file.write_json(
-        path, {"device": "Gone Stick", "image": "pictures/photo.png"}
+        path,
+        {
+            "device": "Gone Stick",
+            "nodes": [
+                {"shape": "image", "plane": "background", "src": "pictures/photo.png"}
+            ],
+        },
     )
     _settle()
     # A photo no entry has a copy of yet (a new one, not saved since).

@@ -20,7 +20,7 @@ from PySide6 import (
 )
 
 import gremlin.ui.type_aliases as ta
-from gremlin.modules import module_file, planes_once, registry, store
+from gremlin.modules import module_file, registry, store
 from gremlin.modules.claim import claim_ids
 from gremlin.modules.registry import is_output_name
 from gremlin.signal import signal
@@ -58,20 +58,6 @@ def _write_map(path: Path, change: Callable[[dict], object]) -> bool:
     except OSError as exc:
         syslog.warning(f"Device Mapping Editor not written to {path}: {exc}")
         return False
-
-
-# ONE-TIME (tracker OT-2)
-def _planes_text(text: str, folder: Path) -> str:
-    """A map saved before the planes, as today's layout: its photo is the
-    bottom background picture (07 S125). In memory only; the file is not
-    written. Today's map (or text that isn't a map) comes back as it is."""
-    try:
-        doc = json.loads(text)
-    except (ValueError, RecursionError):
-        return text
-    if not isinstance(doc, dict) or not planes_once.old_photo_to_layer(doc, folder):
-        return text
-    return json.dumps(doc, indent=2)
 
 
 _RECENT_COLOURS = 10
@@ -2009,7 +1995,7 @@ class HardwareProfile(QtCore.QObject):
             return ""
         if not isinstance(doc, dict) or not isinstance(doc.get("nodes"), list):
             return ""
-        return _planes_text(text, path.parent)
+        return text
 
     @QtCore.Slot(str)
     def clearRecovery(self, device_name: str) -> None:
@@ -2027,7 +2013,7 @@ class HardwareProfile(QtCore.QObject):
         if path.is_file():
             text = store.read_text(path)
             # Not UTF-8 (damaged): shown empty; saving into it is refused.
-            self._text = _planes_text(text, path.parent) if text is not None else ""
+            self._text = text if text is not None else ""
             state = "ok" if text is not None else "damaged"
             trace("READ", "Device Mapping Editor", "load", path, state)
         else:
@@ -2063,10 +2049,6 @@ class HardwareProfile(QtCore.QObject):
         # key always stays, so an image set on Home while the editor was
         # open is not undone by this Save.
         payload.pop(store.DEVICE_IMAGE_KEY, None)
-        # The device's photo is the bottom background picture (07 S127):
-        # the old top-level photo keys are never written (OT-2).
-        for key in planes_once.OLD_PHOTO_KEYS:
-            payload.pop(key, None)
         # A damaged module file refuses the save before any picture moves
         # into the device; the edit stays open with its pictures (07 S12,
         # GL-079).
@@ -2081,10 +2063,7 @@ class HardwareProfile(QtCore.QObject):
 
         def change(doc: dict) -> None:
             # The Device Mapping Editor writes its own keys; everything else in the
-            # file (claims, names, calibration, Appearance...) stays, except
-            # an old map's photo keys: its photo is a layer now (OT-2).
-            for key in planes_once.OLD_PHOTO_KEYS:
-                doc.pop(key, None)
+            # file (claims, names, calibration, Appearance...) stays.
             for key, value in doc.items():
                 packed.setdefault(key, value)
             if is_output_name(name):

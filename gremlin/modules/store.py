@@ -1448,16 +1448,14 @@ def _bottom_picture_index(nodes: object) -> int:
 
 def device_photo_ref(doc: object) -> str:
     """The device's photo (07 S127): "pictures/<name>" of the bottom
-    background picture, "" when there is none. A map saved before the
-    planes names it in "image" until it is saved again (OT-2)."""
+    background picture, "" when there is none."""
     if not isinstance(doc, dict):
         return ""
     nodes = doc.get("nodes")
     index = _bottom_picture_index(nodes)
     if isinstance(nodes, list) and index >= 0:
         return normal_ref(str(nodes[index].get("src") or ""))
-    # ONE-TIME (tracker OT-2): the old top-level photo, until the next Save.
-    return normal_ref(str(doc.get("image") or ""))
+    return ""
 
 
 def picture_size(folder: Path | None, ref: str) -> tuple[int, int]:
@@ -1525,17 +1523,9 @@ def set_device_photo(doc: dict, ref: str, folder: Path | None = None) -> None:
     S127, Module Setup's Import Image). An existing one shows the new
     picture in its place (fitted in its box); without one, a new bottom
     layer fitted to the photo frame. "" removes it. folder (the device
-    folder) is where the picture's size is read. A map saved before the
-    planes is turned into today's first (OT-2); "image" and "photo" go."""
+    folder) is where the picture's size is read."""
     if not isinstance(doc, dict):
         return
-    from gremlin.modules import planes_once
-
-    # ONE-TIME (tracker OT-2): a map saved before the planes, turned into
-    # today's; goes with planes_once.
-    planes_once.old_photo_to_layer(doc, folder)
-    for key in planes_once.OLD_PHOTO_KEYS:
-        doc.pop(key, None)
     nodes = doc.get("nodes")
     if not isinstance(nodes, list):
         nodes = []
@@ -1845,8 +1835,7 @@ def shown_photo_ref(doc: object, exists: Callable[[str], bool]) -> str:
 def named_refs(doc: object) -> set[str]:
     """The pictures a module document (or template, or recovery copy)
     names, as stored: every picture layer ("shape" or "kind" "image",
-    "src"), background and foreground, also inside groups, the old
-    top-level photo ("image") of a map saved before the planes (OT-2), the
+    "src"), background and foreground, also inside groups, the
     Device Image (D-03-DEVICE-IMAGE) and the device's background picture
     when the map has a visible background (07 S157: kept by the clean-up,
     History and every .gmap)."""
@@ -1864,12 +1853,6 @@ def _layer_refs(doc: object) -> set[str]:
     refs: set[str] = set()
     if not isinstance(doc, dict):
         return refs
-    # ONE-TIME (tracker OT-2): the old top-level photo of a map saved
-    # before the planes, until its next Save.
-    image = str(doc.get("image") or "").strip()
-    if image:
-        refs.add(image)
-
     def walk(value: object) -> None:
         if isinstance(value, dict):
             if (
@@ -2861,10 +2844,6 @@ def prepare_imported_doc(
         view = dict(view)
         view["meters"] = meters
         payload["view"] = view
-    # ONE-TIME (tracker OT-2): the file's own photo (a map saved before the
-    # planes) is background, never copied.
-    for key in ("image", "photo", "imageWidth", "imageHeight"):
-        payload.pop(key, None)
     left = []
     left.extend(f"Button {n}" for n in sorted(source_buttons - kept_buttons))
     left.extend(f"Axis {n}" for n in sorted(source_axes - kept_axes))
@@ -3104,11 +3083,6 @@ def import_file(
             return "The current file could not be read, so it was not replaced."
         if not isinstance(previous, dict):
             return "The current file could not be read, so it was not replaced."
-        # ONE-TIME (tracker OT-2): a map saved before the planes: its photo
-        # as a layer first.
-        from gremlin.modules import planes_once
-
-        planes_once.old_photo_to_layer(previous, dest.parent)
         previous_nodes = previous.get("nodes")
         previous_background = (
             [n for n in previous_nodes if is_background(n)]

@@ -2,12 +2,10 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""A built-in action plugin that can't be imported stops start-up (05 S1);
-a user plugin that can't be imported is skipped with a logged message."""
+"""A built-in action plugin that can't be imported stops start-up (05 S1)."""
 
 from __future__ import annotations
 
-import logging
 import pathlib
 import sys
 import uuid
@@ -52,17 +50,5 @@ def test_a_core_plugin_that_cant_import_stops_start_up(
     sys.path.insert(0, str(tmp_path))
     manager = _fresh_manager()
     with pytest.raises(ImportError):
-        manager._discover_plugins(tmp_path / package, True)
+        manager._discover_plugins(tmp_path / package)
     assert manager._plugins == {}
-
-
-def test_a_user_plugin_that_cant_import_is_skipped_and_logged(
-    tmp_path: pathlib.Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    module = f"user_import_{uuid.uuid4().hex[:8]}"
-    _write_broken(tmp_path, module)
-    manager = _fresh_manager()
-    with caplog.at_level(logging.ERROR, logger="system"):
-        manager._discover_plugins(tmp_path, False)
-    assert manager._plugins == {}
-    assert any(module in r.getMessage() for r in caplog.records)

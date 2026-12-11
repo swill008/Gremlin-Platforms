@@ -123,7 +123,11 @@ def slow(monkeypatch: pytest.MonkeyPatch) -> Iterator[_SlowWriter]:
 @pytest.fixture
 def stick(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     photo = put_picture(folder, "pJoy Pro", "photo.png", b"a photo", stick_guid())
-    write_module(folder, "pjoy_pro", stick_doc(image=photo))
+    write_module(
+        folder,
+        "pjoy_pro",
+        stick_doc(nodes=[{"shape": "image", "plane": "background", "src": photo}]),
+    )
     write_module(folder, "vjoy_1", vjoy_doc())
     profile = new_profile(monkeypatch)
     map_button(profile, stick_uid(), 1, 1)
@@ -182,7 +186,10 @@ def test_s107_export_runs_in_the_background(
     assert not (tmp_path / "q.gmap").exists()
     with zipfile.ZipFile(target) as zf:
         assert {
-            "gmap.json", "module.json", "bindings/wires.json", "pictures/photo.png"
+            "gmap.json",
+            "module.json",
+            "bindings/wires.json",
+            "pictures/photo.png",
         } <= set(zf.namelist())
     qtbot.waitUntil(lambda: not _pack_threads(), timeout=WAIT_MS)  # type: ignore[attr-defined]
 

@@ -66,7 +66,8 @@ def _module(modules: Path, photo: bool = False) -> Path:
         "nodes": [],
     }
     if photo:
-        doc["image"] = put_picture(modules, NAME, "photo.png", PNG, GUID)
+        ref = put_picture(modules, NAME, "photo.png", PNG, GUID)
+        doc["nodes"] = [{"shape": "image", "plane": "background", "src": ref}]
     return put_module(modules, NAME, doc, GUID)
 
 

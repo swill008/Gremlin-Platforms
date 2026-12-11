@@ -298,13 +298,12 @@ function topics() {
                 + "</ol>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
-                + "<li>The data folder, and the profiles, modules, scripts, export, logs, history and plugins folders.</li>"
+                + "<li>The data folder, and the profiles, modules, scripts, export, logs and history folders.</li>"
                 + "<li><b>Reset</b> beside a folder puts the default folder back.</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>A change to the logs folder <a href=\"show:option/Logs folder\">Show me ›</a> takes effect at the next start.</li>"
-                + "<li>So does a change to the plugins folder <a href=\"show:option/Plugins folder\">Show me ›</a>.</li>"
                 + "<li>A folder that can't be created or opened is replaced by the default folder.</li>"
                 + "</ul>",
             related: ["options-profile-options", "getting-started-saved-where"]

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "devices": [
+    {
+      "id": 1,
+      "axes": [
+        "x",
+        "y",
+        "z"
+      ],
+      "buttons": 32,
+      "hats": 1
+    }
+  ]
+}

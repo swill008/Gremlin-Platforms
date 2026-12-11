@@ -1,0 +1,49 @@
+{
+  "kind": "control.hardware",
+  "device": "Stick Gr\u00f6\u00dfe \u65e5\u672c",
+  "direction": "source",
+  "boundGuidLocal": "{6C3D1E20-1111-2222-3333-444455556666}",
+  "boundName": "Stick Gr\u00f6\u00dfe \u65e5\u672c",
+  "claim": {
+    "buttons": [
+      1,
+      2
+    ],
+    "axes": [
+      1
+    ],
+    "hats": [],
+    "keys": [],
+    "friendly": {
+      "btn:1": "Fire",
+      "btn:2": "Gr\u00f6\u00dfe"
+    }
+  },
+  "calibration": {
+    "1": [
+      0,
+      100.5,
+      1e-05,
+      1e+16
+    ]
+  },
+  "flags": {
+    "on": true,
+    "off": false,
+    "none": null
+  },
+  "nodes": [
+    {
+      "kind": "draw",
+      "shape": "image",
+      "plane": "background",
+      "src": "pictures/photo.png"
+    },
+    {
+      "kind": "btn",
+      "hwId": 1,
+      "x": 0.1,
+      "y": 0.5
+    }
+  ]
+}

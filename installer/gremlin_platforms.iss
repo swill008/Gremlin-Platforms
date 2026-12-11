@@ -52,7 +52,7 @@ UsePreviousAppDir=yes
 SetupMutex=GremlinPlatformsSetup
 DefaultGroupName={#MyAppName}
 ; Always this name: the AppId is R1's, so the previous group would be
-; "Gremlin-Platforms R1", which OT-7 deletes after the shortcut is made there.
+; "Gremlin-Platforms R1".
 UsePreviousGroup=no
 DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
@@ -3698,9 +3698,6 @@ begin
     DeleteFile(MarkerFile);
     RemovePath(AppFile('_internal.old'));
     RemovePath(AppFile('{#MyAppExeName}.old'));
-    { ONE-TIME (tracker OT-7): remove the R1 Start menu entry left by older installs }
-    DelTree(ExpandConstant('{userprograms}\Gremlin-Platforms R1'), True, True, True);
-    DeleteFile(ExpandConstant('{userdesktop}\Gremlin-Platforms R1.lnk'));
     { 01 S190: the driver jobs, once Gremlin's own files are in. }
     RunDriverJobs;
   end;

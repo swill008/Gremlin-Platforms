@@ -125,14 +125,15 @@ def test_a_module_file_and_its_picture_go_back(
     ref = put_picture(modules, "Restore Stick", "photo.png", b"first photo")
     photo = picture_file(modules, "Restore Stick", "photo.png")
     path = ensure_dir(modules, "Restore Stick") / "module.json"
-    module_file.write_json(path, {"device": "Restore Stick", "image": ref})
+    nodes = [{"shape": "image", "plane": "background", "src": ref}]
+    module_file.write_json(path, {"device": "Restore Stick", "nodes": nodes})
     _settle()
     photo.write_bytes(b"second photo")
     module_file.write_json(
         path,
         {
             "device": "Restore Stick",
-            "image": ref,
+            "nodes": nodes,
             "calibration": {"1": [0, 1, 2, 3, True]},
         },
     )

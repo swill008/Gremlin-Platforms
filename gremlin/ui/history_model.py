@@ -306,7 +306,7 @@ def _settings_text(side: object) -> str:
             return value
         return shown_choice((parts[0], parts[1], parts[2]), value)
 
-    # Each setting by the name and choice Options shows ("Plugins folder",
+    # Each setting by the name and choice Options shows ("Logs folder",
     # "Stop" for a stored "Disable").
     return "\n".join(
         f"{entry_title(key.rsplit('/', 1)[-1], key)}: {shown(key, value)}"

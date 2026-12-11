@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "finished": true,
+  "jobs": [
+    {
+      "state": "done",
+      "message": "ok",
+      "restart": true,
+      "used": "bundled",
+      "lost": [
+        {
+          "id": 1,
+          "axes": [
+            "x",
+            "y",
+            "z"
+          ],
+          "buttons": 32,
+          "hats": 1
+        }
+      ],
+      "added": [
+        1
+      ]
+    },
+    {
+      "state": "failed",
+      "message": "Gr\u00f6\u00dfe",
+      "restart": false,
+      "used": "",
+      "lost": [],
+      "added": []
+    }
+  ]
+}

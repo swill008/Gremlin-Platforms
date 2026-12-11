@@ -407,8 +407,6 @@ ApplicationWindow {
             return false
         }
         // Both planes are nodes (07 S111).
-        // ONE-TIME (tracker OT-2): an old map's photo is already its bottom
-        // background picture (_hw.load turns it into one, 07 S125).
         liveNodes = JSON.parse(JSON.stringify(doc.nodes))
         hydrateOverlays(liveNodes)
         notePhoto(liveNodes)

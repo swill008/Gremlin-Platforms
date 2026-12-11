@@ -67,12 +67,6 @@ def test_a_foreground_picture_is_not_the_photo() -> None:
     assert store.device_photo_ref(None) == ""
 
 
-def test_an_old_map_names_its_photo_until_saved() -> None:
-    assert store.device_photo_ref({"image": "pictures/photo.jpg", "nodes": []}) == (
-        "pictures/photo.jpg"
-    )
-
-
 def test_set_device_photo_adds_a_bottom_layer_fitted_to_the_frame(
     tmp_path: Path,
 ) -> None:
@@ -113,14 +107,6 @@ def test_set_device_photo_empty_removes_it() -> None:
     doc = {"nodes": [_bg("pictures/old.png"), _bg("pictures/upper.png")]}
     store.set_device_photo(doc, "")
     assert [n["src"] for n in doc["nodes"]] == ["pictures/upper.png"]
-
-
-def test_set_device_photo_turns_an_old_map_into_layers() -> None:
-    doc = {"image": "pictures/old.png", "photo": {"scale": 1}, "nodes": []}
-    store.set_device_photo(doc, "pictures/new.png")
-    assert "image" not in doc and "photo" not in doc
-    assert store.device_photo_ref(doc) == "pictures/new.png"
-    assert len(doc["nodes"]) == 1
 
 
 def test_named_refs_counts_background_pictures() -> None:
@@ -227,83 +213,10 @@ def test_import_keeps_this_devices_background_and_takes_the_foreground(
     assert not (pictures / "theirs.png").exists()
 
 
-def test_import_onto_an_old_map_keeps_its_photo_as_background(
-    modules: Path, tmp_path: Path
-) -> None:
-    current = write_module(
-        modules,
-        "pjoy_pro",
-        stick_doc(image="pictures/photo.png", photo={"scale": 1}, nodes=[]),
-    )
-    _picture(current.parent, "photo.png", 40, 20)
-    chosen = tmp_path / "other.json"
-    chosen.write_text(
-        json.dumps(
-            {
-                "kind": "control.hardware",
-                "device": "Other",
-                "direction": "source",
-                "image": "pictures/x.png",
-                "claim": {"buttons": [1], "axes": [], "hats": [], "keys": []},
-                "nodes": [_chip(1)],
-            }
-        ),
-        encoding="utf-8",
-    )
-    message = module_model.ModuleListModel().importModuleFile(
-        stick_guid(), "pJoy Pro", str(chosen), "source"
-    )
-    assert "This device's background was kept." in message
-    doc = json.loads(current.read_text(encoding="utf-8"))
-    assert "image" not in doc and "photo" not in doc
-    assert store.device_photo_ref(doc) == "pictures/photo.png"
-    assert doc["nodes"][1]["id"] == "c1"
-
-
 def _profile() -> hardware_profile.HardwareProfile:
     hw = hardware_profile.HardwareProfile()
     hw.setDeviceGuid(stick_guid())
     return hw
-
-
-def test_load_turns_an_old_map_in_memory_only(modules: Path) -> None:
-    """07 S125 (P3a): opening never writes the file."""
-    current = write_module(
-        modules,
-        "pjoy_pro",
-        stick_doc(
-            image="pictures/photo.png",
-            photo={"scale": 2, "fade": 0.5},
-            nodes=[_chip(1)],
-        ),
-    )
-    _picture(current.parent, "photo.png", 40, 20)
-    before = current.read_bytes()
-    text = _profile().load("pJoy Pro")
-    assert current.read_bytes() == before
-    doc = json.loads(text)
-    assert "image" not in doc and "photo" not in doc
-    assert doc["nodes"][0]["plane"] == "background"
-    assert doc["nodes"][0]["opacity"] == pytest.approx(0.5)
-    assert doc["nodes"][1]["id"] == "c1"
-
-
-def test_save_writes_no_old_photo_keys(modules: Path) -> None:
-    current = write_module(
-        modules,
-        "pjoy_pro",
-        stick_doc(image="pictures/photo.png", photo={"scale": 1}, nodes=[]),
-    )
-    _picture(current.parent, "photo.png", 40, 20)
-    hw = _profile()
-    text = hw.load("pJoy Pro")
-    assert hw.save("pJoy Pro", text)
-    doc = json.loads(current.read_text(encoding="utf-8"))
-    assert "image" not in doc and "photo" not in doc
-    assert store.device_photo_ref(doc) == "pictures/photo.png"
-    # The photo is still named, so it stays (07 S106).
-    assert (current.parent / store.PICTURES / "photo.png").is_file()
-    assert hw.profilePhotoUrl("pJoy Pro").split("?")[0].endswith("pictures/photo.png")
 
 
 def test_profile_photo_is_the_bottom_background_picture_without_the_background_picture_file(  # noqa: E501

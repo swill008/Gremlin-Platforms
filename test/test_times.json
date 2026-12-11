@@ -618,7 +618,6 @@
  "test/unit/test_planes_editor_more.py": 29.75,
  "test/unit/test_planes_layers_panel.py": 4.42,
  "test/unit/test_planes_menus_props.py": 6.59,
- "test/unit/test_planes_once.py": 0.03,
  "test/unit/test_planes_paths.py": 7.48,
  "test/unit/test_planes_print.py": 10.34,
  "test/unit/test_planes_store.py": 6.4,

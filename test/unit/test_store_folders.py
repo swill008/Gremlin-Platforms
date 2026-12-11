@@ -195,10 +195,13 @@ def test_find_picture_never_uses_another_devices_file(modules: Path) -> None:
     assert store.find_picture(mine, "pictures/shot.png", staged) == staged / "shot.png"
 
 
+_PHOTO = {"shape": "image", "plane": "background", "src": "pictures/photo.png"}
+
+
 def test_named_refs_finds_photo_and_nested_chips() -> None:
     doc = {
-        "image": "pictures/photo.png",
         "nodes": [
+            {"shape": "image", "plane": "background", "src": "pictures/photo.png"},
             {"shape": "image", "src": "pictures/a.png"},
             {"kind": "stack", "members": [{"kind": "image", "src": "pictures/b.png"}]},
             {"shape": "rect", "src": "pictures/not.png"},
@@ -206,6 +209,7 @@ def test_named_refs_finds_photo_and_nested_chips() -> None:
     }
     assert store.named_refs(doc) == {
         "pictures/photo.png",
+        "pictures/device-photo.png",  # a visible background (07 S157)
         "pictures/a.png",
         "pictures/b.png",
     }
@@ -213,7 +217,7 @@ def test_named_refs_finds_photo_and_nested_chips() -> None:
 
 def test_remove_unused_pictures(modules: Path) -> None:
     made = store.ensure_device_dir(NAME, STICK_A)
-    _module(made, {"device": NAME, "image": "pictures/photo.png"})
+    _module(made, {"device": NAME, "nodes": [_PHOTO]})
     (made / store.RECOVERY_FILE).write_text(
         json.dumps({"nodes": [{"shape": "image", "src": "pictures/held.png"}]})
     )
@@ -258,7 +262,7 @@ def test_copy_pictures_reuses_same_bytes_and_numbers_others(modules: Path) -> No
 
 def _saved_device(modules: Path) -> Path:
     made = store.ensure_device_dir(NAME, STICK_A)
-    _module(made, {"device": NAME, "image": "pictures/photo.png", "nodes": []})
+    _module(made, {"device": NAME, "nodes": [_PHOTO]})
     _picture(made, "photo.png", b"old photo")
     return made
 
@@ -298,7 +302,6 @@ def test_edit_commit_copies_and_cleans(modules: Path) -> None:
     store.stage_picture(NAME, STICK_A, b"dropped", "dropped.png")
 
     def change(doc: dict) -> None:
-        doc["image"] = ""
         doc["nodes"] = [{"shape": "image", "src": chip}]
 
     assert store.commit_edit(NAME, STICK_A, change) == ""
@@ -343,7 +346,7 @@ def test_recover_edit_by_phase(modules: Path) -> None:
     assert store.recover_edit(NAME, STICK_A) == "restored"
     assert not temp.exists()
     doc = json.loads((made / "module.json").read_text())
-    assert doc["nodes"] == [] and doc["image"] == "pictures/photo.png"
+    assert doc["nodes"] == [_PHOTO]
     assert sorted(p.name for p in (made / "pictures").iterdir()) == ["photo.png"]
 
 

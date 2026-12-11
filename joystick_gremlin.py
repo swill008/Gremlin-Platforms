@@ -96,7 +96,15 @@ except Exception as _e:
         raise
     _startup_failure = (f"{type(_e).__name__}: {_e}", traceback.format_exc())
 
-install_path = os.path.normcase(os.path.dirname(os.path.abspath(sys.argv[0])))
+# Test mode (--test-api or GREMLIN_TEST_API=1): fake drivers and clock go in
+# before any driver loads (gremlin/test_api.py).
+if _startup_failure is None:
+    from gremlin import test_api as _test_api
+
+    if _test_api.requested():
+        _test_api.enable()
+
+install_path =os.path.normcase(os.path.dirname(os.path.abspath(sys.argv[0])))
 # The folder the program was started from: a relative --profile path is read
 # from there, not from the install folder.
 launch_dir = os.getcwd()
@@ -821,18 +829,6 @@ def register_config_options() -> None:
         "global", "internal", "update-feed-url", PropertyType.String, "",
         "Release feed used instead of GitHub (testing only).", {},
     )
-    plugins = str(Path(gremlin.util.data_folder()) / "plugins")
-    cfg.register(
-        "global", "files", "plugin-directory", PropertyType.Path, plugins,
-        "Directory containing additional action plugins. Takes effect on the "
-        "next start.",
-        {
-            "is_folder": True,
-            "allow_reset": True,
-            "default_path": plugins,
-        },
-        True,
-    )
     cfg.register(
         "global", "files", "data-folder", PropertyType.Path,
         gremlin.util.userprofile_path(),
@@ -1063,6 +1059,11 @@ class JoystickGremlinApp(QtWidgets.QApplication):
             help="Start Gremlin-Platforms minimized",
             action="store_true",
         )
+        parser.add_argument(
+            "--test-api",
+            help="Test mode: fake drivers and clock, test.* control calls",
+            action="store_true",
+        )
         cmd_args, qt_argv = parser.parse_known_args(argv)
         super().__init__(qt_argv)
         # Cycles are collected on this (the main) thread only, never on a
@@ -1078,22 +1079,6 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         gremlin.ui.live_debug.start()
         self.syslog = logging.getLogger("system")
         register_config_options()
-        # ONE-TIME (tracker OT-2b): Device Maps and Device Library setups
-        # still in the old photo layout are written in today's layout, once,
-        # with a backup first (07 S162). Kept until the user says to remove it.
-        try:
-            from gremlin import device_library
-            from gremlin.modules import planes_convert_files, store
-            from gremlin.ui import device_pack
-
-            planes_convert_files.run_if_needed(
-                store.folder(),
-                Path(gremlin.util.data_folder()),
-                device_library.folder(),
-                device_pack._old_photo_in_zip,
-            )
-        except Exception:
-            self.syslog.exception("Map photo convert")
         # Keep tracing on after a restart (01 S186): tracing and its rows
         # come back on, with the state snapshot (S185).
         from gremlin.ui import trace_model as _trace_model
@@ -1271,9 +1256,6 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         QtCore.QDir.addSearchPath("qml", gremlin.util.resource_path("qml/"))
 
         self.cfg = Configuration()
-        user_plugins_path = gremlin.util.plugins_dir()
-        if user_plugins_path.is_dir():
-            QtCore.QDir.addSearchPath("user_plugins", str(user_plugins_path))
 
         self.backend = gremlin.ui.backend.Backend(self.engine)
         self.backend.newProfile()

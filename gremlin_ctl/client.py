@@ -216,6 +216,28 @@ class Client:
             )
         return reply.get("result")
 
+    # Test mode only (the program started with --test-api); otherwise these
+    # raise CallError with code "unknown_call".
+
+    def send_input(self, device: str, kind: str, id: int, value: Any) -> Any:  # noqa: A002, ANN401
+        """A stick input as the joystick driver reports it (test.send_input):
+        kind "axis" (value -1 to 1), "button" (true/false) or "hat" ([x, y])."""
+        return self.call(
+            "test.send_input", device=device, kind=kind, id=id, value=value
+        )
+
+    def read_outputs(self) -> dict:
+        """{"vjoy", "xbox", "keyboard", "mouse"} (test.read_outputs)."""
+        return self.call("test.read_outputs")
+
+    def step_clock(self, ms: int) -> dict:
+        """Moves the program's clock on by ms (test.step_clock)."""
+        return self.call("test.step_clock", ms=ms)
+
+    def reset_test(self) -> dict:
+        """Forgets sent keys and mouse input; fake devices at rest (test.reset)."""
+        return self.call("test.reset")
+
     def _drop(self) -> None:
         conn, self._conn = self._conn, None
         if conn is not None:
