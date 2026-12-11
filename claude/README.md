@@ -1,0 +1,61 @@
+# Gremlin-Platforms documents
+
+This is the single list of the program's documents. When a document is added, list it here (the guard test `test/unit/test_docs_index_covers_files.py` fails otherwise). A folder named with a trailing slash covers every file under it.
+
+## Start here and rules
+
+| Document | What it is |
+|---|---|
+| `.claude/CLAUDE.md` | The project rules for Claude sessions: change control, the working standard, agents, tests and timings. |
+| `AGENTS.md` | Coding standards, style rules and architecture patterns. |
+| `claude/system-maps.md` | The plan for the program map and "How we work". |
+| `claude/README.md` | This index of every document. |
+| `claude/help-style.md` | The house style for writing Help topics. |
+
+## The approved spec and map
+
+| Document | What it is |
+|---|---|
+| `claude/program-map/` | The approved spec, one page per subsystem (section 8 statements and section 12 decisions). Its own `claude/program-map/README.md` lists the pages and counts. |
+| `claude/decisions.md` | The record of every decision the user has made about how the program should behave. |
+| `claude/glossary.md` | The words used on screen. UI text follows it. |
+
+## Living records
+
+| Document | What it is |
+|---|---|
+| `claude/todo.md` | The to-do list, including the open one-time code entries. |
+| `claude/timings.md` | The timing table; every time quoted to the user comes from it. |
+| `claude/plans/` | Plans, contracts and briefs. Its own `claude/plans/README.md` lists them. |
+| `claude/audits/` | Audits and studies. Its own `claude/audits/README.md` lists them. |
+| `release-notes/` | One notes file per release (also shown in the program's What's New window). |
+
+## User-facing
+
+| Document | What it is |
+|---|---|
+| `README.md` | The root readme for people using the program. |
+| `qml/help/` | The in-program Help text, one file per topic. |
+| `release-notes/` | The source of the in-program What's New window and the "Updated" banner: `gremlin/whats_new.py` reads the `release-notes/<version>.md` files. |
+
+## History (not current)
+
+Finished or replaced records. They are kept where they are and are not kept up to date.
+
+| Document | What it is |
+|---|---|
+| `claude/gap-list.md` | The Stage 0 gap list (built 2026-10-06 from the nine approved spec pages); replaced by the gaps in section 10 of each program-map page. |
+| `claude/catchup-batch2-rules.md` | Rules for every agent in catch-up batch 2 (one-time catch-up). |
+| `claude/catchup-batch3-rules.md` | Rules for every agent in catch-up batch 3 (one-time catch-up). |
+| `claude/catchup-test-plan.md` | The test plans, one section per catch-up batch; the final test plan was built from them. |
+| `claude/final-phase-rules.md` | Rules for every agent in the final catch-up phase (building the full test plan and the missing tests). |
+| `claude/final-fix-rules.md` | Rules for every agent in the final phase fix round. |
+| `claude/final-test-plan/` | The full test plan, one file per spec page, with the findings file. |
+| `claude/test-plan.md` | The first full functional test plan (draft, 2026-09-30), built from a code inventory of every screen and menu; superseded by `claude/final-test-plan/`. |
+| `claude/hands-on-results/` | Results of the hands-on checks, one file per spec page. |
+| `claude/progress/` | The catch-up progress page. |
+| `claude/drafts/` | Early spec drafts (device folders, background planes) and the Screen Saver Mode mock-up. |
+| `claude/archive/` | The two archived trackers (2026-10-10 and 2026-11-21), kept as a record. |
+| `claude/grok-history-handoff.md` | The handoff from the earlier Grok project history (as of 2026-09-30); marked archived in the file itself. |
+| `claude/history-notes.md` | Program-wide history notes and design (2026-10-05), written before audits 2 and 3. |
+| `grok_rules.md` | The standing rules from the earlier Grok project (still referenced from `AGENTS.md`); kept as history. |

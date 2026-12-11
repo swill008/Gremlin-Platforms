@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+All program documents are listed in `claude/README.md`.
+
 > For full coding standards, style rules, and patterns, see [AGENTS.md](../AGENTS.md).
 
 Run linting and type checks before considering any task complete.

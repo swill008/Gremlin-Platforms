@@ -1730,3 +1730,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | Plan file, to-do renumber (156-158) and 159-160, plans README | lead | ~3 min | ~3 min | 03:47-03:53 incl. log window |
 | 2026-12-11 | Map audit: 9 parallel agents (MAP01, 02, 03, 05, 06, 0408, 0710, 091213, HELP) + 2 follow-ups | review | 5-10 min (review, parallel) | 4 min (03:51-03:55) | every agent 2-3 min; Opus on 01/03/05/06, Sonnet the rest |
 | 2026-12-11 | README counts + audit note (lead) | docs | ~3 min | ~2 min | 03:55-03:57 |
+| 2026-12-11 | Build + installer (not installed: user asked why, docs-only batch) | build | ~2 min | 3 min (03:59-04:02) | lead; not needed for a docs/Help-text batch |
+| 2026-12-11 | Documents index: 2 parallel agents (INDEX claude/README.md + links, GUARD test) | docs | 3-8 min (agent docs) | 1 min (04:05-04:06) | lead check + guard run 04:06-04:08 |

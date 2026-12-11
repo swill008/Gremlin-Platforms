@@ -6,6 +6,8 @@
 make certain things work, the best place to ask for help is in the
 `#joystick-gremlin` channel on the [HOTAS Discord](https://discord.gg/hotas).
 
+**Documents:** every document of the program is listed in `claude/README.md`.
+
 Gremlin-Platforms R1 configures joystick-like devices. It is built on Joystick Gremlin. It works with any device that appears as a joystick to Windows, including devices from different manufacturers and custom devices. It uses the virtual joysticks provided by vJoy to map physical inputs to virtual inputs and to apply transformations such as response curves. It also provides macros, modes, and Python scripting.
 
 The main features are:
