@@ -51,7 +51,10 @@ the command doesn't have it, and `GREMLIN_TEST_API=1` is set as well.
    - `test.send_input {device: "Test Stick", kind, id, value}`; answers
      `handled: true` once the input has been handled,
    - `test.read_outputs` (`vjoy["1"]`: `axes` as -1..1 by axis number,
-     `buttons` as a list of the pressed ones, `hats` as `[x, y]`),
+     `buttons` as a list of the pressed ones, `hats` as `[x, y]`, `changes` as the list of every write since the last
+     `test.reset`, in order: `{"kind": "axis"|"button"|"hat", "id", "value"}`
+     with the new value: axis -1..1, button true/false, hat `[x, y]`; a
+     repeat press of a button already down is listed again),
    - `test.step_clock {ms}` (moves the program's clock),
    - `test.reset`.
 5. **Provide the fake devices**: one stick "Test Stick" (device id
@@ -111,6 +114,7 @@ stopped, loads the next profile (a copy in a temporary folder), calls
 | `test_map_to_logical_device.py` | new | button, axis, hat, inverted button, unbound control; the second hop is waited for by stepping the clock |
 | `test_load_profile.py` | new | switch during a Run, the new profile runs, a missing file leaves the Run |
 | `test_description_reference.py` | new | Description changes no output; one action on two inputs (what Reference makes) |
+| `test_own_keys_and_stop_rest.py` | new | a key the program sends comes back as keyboard input (`profiles/key_loopback.xml`); Stop rests vJoy through recorded writes, which appear in `changes` |
 
 ## Not ported
 

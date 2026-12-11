@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! C++ shim for Qt calls that cxx-qt-lib 0.10 does not bind (the "unbound" classes of
+//! `claude/plans/rust-port-screen-order.md` section 4). Everything here is behind the
+//! `qt` feature; without it the crate is empty and needs no Qt.
+//!
+//! Objects and engines cross as pointer-sized integers (`usize`), the form Python gets
+//! from `shiboken6.getCppPointer`. The caller must pass pointers it got from Qt; the C++
+//! side checks the object's class with `qobject_cast` and reports a null or wrong-class
+//! object as `false`.
+
+#[cfg(feature = "qt")]
+mod ffi;
+
+#[cfg(feature = "qt")]
+pub use ffi::shim::{qt_build_version, qt_version, qtcore_path, set_context_property};

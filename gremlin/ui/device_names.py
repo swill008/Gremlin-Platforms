@@ -13,7 +13,6 @@ import gremlin.ui.type_aliases as ta
 import gremlin.ui.window_placement  # noqa: F401
 import gremlin.ui.xbox_device_model  # noqa: F401
 import gremlin.ui.xbox_output_list  # noqa: F401  # the Xbox Output View's list
-import gremlin.ui.xbox_setup  # noqa: F401  # the Xbox Setup window
 from gremlin.device_aliases import (  # noqa: F401 - the names live there now
     GROUP,
     NAME,

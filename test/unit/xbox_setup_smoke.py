@@ -1,10 +1,11 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Opens qml/DialogXboxSetup.qml off-screen with the real XboxSetupModel and
-a stand-in pad count in gremlin.modules.output, presses its buttons and
-prints what happened as JSON, for test_xbox_setup.py. Arg: the scenario
-("raise", "lower", "cancel")."""
+"""Opens qml/DialogXboxSetup.qml off-screen with the Rust XboxSetupModel
+(native/crates/ui, installed through gremlin.ui.rust_install.install_xbox_setup) and a
+stand-in pad count in gremlin.modules.output, presses its buttons and prints
+what happened as JSON, for test_xbox_setup.py. Arg: the scenario ("raise",
+"lower", "cancel", or "model" for the bare model without the window)."""
 
 from __future__ import annotations
 
@@ -60,6 +61,10 @@ output.xbox_pad_count = lambda: state["count"]
 output.set_xbox_pad_count = _set
 output.xbox_bindings_on_pads = _on
 
+from gremlin.ui import rust_install  # noqa: E402
+
+rust_install.install_xbox_setup()  # also registers Gremlin.Backend
+
 app = QtGui.QGuiApplication([sys.argv[0]])
 engine = QtQml.QQmlEngine()
 engine.addImportPath(str(ROOT / "theme"))
@@ -67,6 +72,67 @@ QtQml.qmlRegisterSingletonType(
     QtCore.QUrl.fromLocalFile(str(ROOT / "qml" / "Style.qml")),
     "Gremlin.Style", 1, 0, "Style",
 )
+
+
+def settle(ms: int = 200) -> None:
+    end = time.monotonic() + ms / 1000
+    while time.monotonic() < end:
+        app.processEvents(QtCore.QEventLoop.ProcessEventsFlag.AllEvents, 20)
+
+
+if scenario == "model":
+    state["count"] = 2
+    holder = QtQml.QQmlComponent(engine)
+    holder.setData(
+        b"import QtQml\nimport Gremlin.Backend\n"
+        b"QtObject {\n"
+        b"  property QtObject m: XboxSetupModel {}\n"
+        b"  function outside(n) { return m.bindingsOutside(n) }\n"
+        b"  function apply(n) { m.apply(n) }\n"
+        b"}",
+        QtCore.QUrl(),
+    )
+    root = holder.create()
+    if root is None:
+        print(json.dumps({"errors": [e.toString() for e in holder.errors()]}))
+        smoke_exit(1)
+    model = root.property("m")
+    # PySide6 cannot call a Rust slot taking an int (std::int32_t is not a
+    # name it knows), so the slots are reached through QML, as the window does.
+    def qml(code: str) -> object:
+        value, _ = QtQml.QQmlExpression(
+            QtQml.QQmlEngine.contextForObject(root), root, code
+        ).evaluate()
+        return value
+
+    seen: list[int] = []
+    model.padCountChanged.connect(lambda: seen.append(int(model.property("padCount"))))
+    out: dict[str, object] = {
+        "class": model.metaObject().className(),
+        "padCount": model.property("padCount"),
+        "maxPads": model.property("maxPads"),
+        "outside1": list(qml("outside(1)")),
+        "outside4": list(qml("outside(4)")),
+    }
+    qml("apply(2)")  # unchanged: nothing to do
+    out["appliedUnchanged"] = list(applied)
+    qml("apply(9)")  # clamped to 4; the hub signal reaches the Rust model
+    settle()
+    out["applied"] = list(applied)
+    out["padCountAfter"] = model.property("padCount")
+    out["seen"] = list(seen)
+    out["asked"] = asked
+    # A raising callable reads as no change.
+    def _boom() -> int:
+        raise RuntimeError("boom")
+
+    output.xbox_pad_count = _boom
+    signal.xboxPadsChanged.emit()
+    settle()
+    out["afterBoom"] = model.property("padCount")
+    print(json.dumps(out), flush=True)
+    smoke_exit(0)
+
 url = QtCore.QUrl.fromLocalFile(str(ROOT / "qml" / "DialogXboxSetup.qml"))
 component = QtQml.QQmlComponent(engine, url)
 win = component.create()
@@ -80,12 +146,6 @@ context = QtQml.QQmlEngine.contextForObject(win)
 def ev(code: str) -> object:
     value, _ = QtQml.QQmlExpression(context, win, code).evaluate()
     return value
-
-
-def settle(ms: int = 200) -> None:
-    end = time.monotonic() + ms / 1000
-    while time.monotonic() < end:
-        app.processEvents(QtCore.QEventLoop.ProcessEventsFlag.AllEvents, 20)
 
 
 def child(name: str) -> QtCore.QObject | None:

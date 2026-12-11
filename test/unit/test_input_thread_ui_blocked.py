@@ -30,6 +30,7 @@ from gremlin import (
     clock,
     code_runner,
     event_handler,
+    input_cache,
     input_thread,
     mode_manager,
     profile,
@@ -139,6 +140,8 @@ def rig(
     finally:
         shared_state.current_profile = saved
         run_scope._reset_for_tests()
+        # The Run's presses switch inputs on in the process-wide cache (02 S41a).
+        input_cache.reset_switched()
 
 
 class SimpleRig:

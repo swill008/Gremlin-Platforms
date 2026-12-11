@@ -639,3 +639,30 @@ if __name__ == "__main__":
         print(f"wrote {GOLDEN}")  # noqa: T201
     else:
         print("usage: python test/unit/test_pipe_wire.py --update")  # noqa: T201
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_send_nan_or_infinity_refused_and_connection_stays_usable(
+    pipe: Pipe, value: float
+) -> None:
+    name, make, conns = pipe
+    _, srv, cli = _pair(name, make, conns)
+    with pytest.raises(w.PipeError) as e:
+        cli.send({"axis": value})
+    assert e.value.code == "bad_frame"
+    cli.send({"still": "open"})
+    assert srv.recv(2.0) == {"still": "open"}
+
+
+@pytest.mark.parametrize("text", [b'{"a":NaN}', b'{"a":Infinity}', b'{"a":-Infinity}'])
+def test_received_nan_or_infinity_text_refused_as_bad_frame(
+    pipe: Pipe, text: bytes
+) -> None:
+    name, make, conns = pipe
+    _, srv, cli = _pair(name, make, conns)
+    cli._write_raw(struct.pack(">I", len(text)) + text)
+    with pytest.raises(w.PipeError) as e:
+        srv.recv(2.0)
+    assert e.value.code == "bad_frame"
+    cli.send({"next": True})
+    assert srv.recv(2.0) == {"next": True}

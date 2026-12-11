@@ -535,6 +535,46 @@ class Library:
         self._copied_from: dict[uuid.UUID, uuid.UUID] = {}
         # Action types in the last file read that this program doesn't have.
         self.unknown_types: list[str] = []
+        # The input type each action read under a binding took (05 S164),
+        # and the shared ones already logged as used by two types.
+        self._bound_types: dict[uuid.UUID, InputType] = {}
+        self._type_clash_logged: set[uuid.UUID] = set()
+
+    def bind_behavior(
+        self, root: AbstractActionData, behavior: InputType, where: str
+    ) -> None:
+        """Gives the actions under a binding read from a file the input type
+        they work as there, as the editor makes them (05 S164): the root and
+        its actions the binding's behaviour, each container's actions the
+        type it declares (child_behavior; Axis Delta and Hat Buttons hold
+        button actions).
+
+        An action two bindings of different types share keeps the first
+        type and is logged once. The editor never makes one: a Reference
+        offers only actions of its own type and Merge Axis is axis-only, so
+        only a hand-edited file has it.
+        """
+        root.load_behavior_type(behavior)
+        seen = {root.id}
+        todo = [(child, root.child_behavior(behavior)) for child in _children(root)]
+        while todo:
+            action, wanted = todo.pop()
+            if action.id in seen:
+                continue
+            seen.add(action.id)
+            first = self._bound_types.setdefault(action.id, wanted)
+            if first != wanted:
+                if action.id not in self._type_clash_logged:
+                    self._type_clash_logged.add(action.id)
+                    logging.getLogger("system").warning(
+                        f"Action '{action.action_label or action.name}' is "
+                        f"used by inputs of different types; at {where} it "
+                        f"keeps working as {InputType.to_string(first)}."
+                    )
+                wanted = first
+            action.load_behavior_type(wanted)
+            inner = action.child_behavior(wanted)
+            todo.extend((child, inner) for child in _children(action))
 
     @staticmethod
     def remap_ids(
@@ -2182,6 +2222,12 @@ class InputItem(EditNoted):
             note_edit()
 
 
+def _children(action: AbstractActionData) -> list[AbstractActionData]:
+    """Every action directly inside this one, over all its lists."""
+    children = action.get_actions()[0]
+    return list(children) if children else []
+
+
 class InputItemBinding(EditNoted):
     """Links together a LibraryItem and it's activation behavior."""
 
@@ -2201,6 +2247,10 @@ class InputItemBinding(EditNoted):
         self.root_action = self.input_item.library.get_action(root_id)
         self.behavior = read_subelement(node, "behavior")
         self.virtual_button = self._parse_virtual_button(node)
+        if self.behavior is not None:
+            self.input_item.library.bind_behavior(
+                self.root_action, self.behavior, self.input_item.descriptor()
+            )
 
     def to_xml(self) -> ElementTree.Element:
         node = ElementTree.Element("action-configuration")

@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Config
 import Gremlin.Style
 import Gremlin.UI
@@ -15,10 +16,8 @@ Item {
     implicitHeight: _row.implicitHeight
     implicitWidth: Style.dp(420)
 
-    // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
-    // QML declares); it lives as long as this row.
-    readonly property LogLevelModel _model:
-        ModelFactory.create("LogLevelModel", _root)
+    // The Rust LogLevelModel (Gremlin.Backend); it lives as long as this row.
+    readonly property LogLevelModel _model: LogLevelModel {}
 
     RowLayout {
         id: _row

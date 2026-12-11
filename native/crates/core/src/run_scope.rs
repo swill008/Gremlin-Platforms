@@ -10,11 +10,17 @@
 //! [`Wiring::run_due_timers`](crate::wiring::Wiring::run_due_timers), which runs each due
 //! function with an [`ActionContext`] in the order they fell due. Stop cancels every timer
 //! and hands back those made with [`AtStop::Fire`], so none runs after its Run.
+//!
+//! The scope also gives the Run's clock (the host's, [`RunScope::clock`]) and one shared
+//! value per type for the Run ([`RunScope::shared`]: Python's per-program singletons such
+//! as `sendinput.MouseMotionManager`).
 
-use std::collections::{BTreeMap, VecDeque};
+use std::any::{Any, TypeId};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
+use crate::clock::{Clock, SystemClock};
 use crate::input_thread::{InputThread, InputTimer};
 use crate::sync::lock;
 use crate::wiring::ActionContext;
@@ -45,6 +51,11 @@ pub trait TimerHost: Send + Sync {
         delay: Duration,
         due: Box<dyn FnOnce() + Send>,
     ) -> Box<dyn HostTimer>;
+
+    /// The clock the timers wait on; actions read the time from it (`ActionContext::monotonic`).
+    fn clock(&self) -> Arc<dyn Clock> {
+        Arc::new(SystemClock)
+    }
 }
 
 /// A host timer; `cancel` from any thread.
@@ -67,6 +78,10 @@ impl<E: Send + 'static> TimerHost for InputThread<E> {
     ) -> Box<dyn HostTimer> {
         Box::new(self.timer(name, delay, due))
     }
+
+    fn clock(&self) -> Arc<dyn Clock> {
+        InputThread::clock(self)
+    }
 }
 
 struct Entry {
@@ -86,6 +101,8 @@ struct Inner {
     /// By id, so in the order they were made.
     timers: BTreeMap<u64, Entry>,
     due: VecDeque<u64>,
+    /// One value per type for the Run, dropped at Run start and Stop.
+    shared: HashMap<TypeId, Arc<dyn Any + Send + Sync>>,
 }
 
 /// One Run's timers. Clones share it.
@@ -138,11 +155,39 @@ impl RunScope {
         lock(&self.inner).runner = Some(runner);
     }
 
+    /// The Run's clock: the host's (the input thread's), or the system clock without one.
+    pub fn clock(&self) -> Arc<dyn Clock> {
+        let host = lock(&self.inner).host.clone();
+        host.map_or_else(|| Arc::new(SystemClock) as Arc<dyn Clock>, |h| h.clock())
+    }
+
+    /// The Run's one value of type `T`, made with `T::default()` on first use (Python's
+    /// singletons, e.g. one `MouseMotionManager` for every Map to Mouse). Run start and
+    /// Stop drop it: a later Run gets a fresh one. Take it again rather than keep it past
+    /// the Run.
+    pub fn shared<T: Default + Send + 'static>(&self) -> Arc<Mutex<T>> {
+        let mut inner = lock(&self.inner);
+        let slot = inner
+            .shared
+            .entry(TypeId::of::<T>())
+            .or_insert_with(|| Arc::new(Mutex::new(T::default())));
+        match Arc::clone(slot).downcast::<Mutex<T>>() {
+            Ok(value) => value,
+            Err(_) => {
+                // Unreachable: the slot is keyed by its own type.
+                let fresh = Arc::new(Mutex::new(T::default()));
+                *slot = fresh.clone();
+                fresh
+            }
+        }
+    }
+
     /// Run start: a new Run number.
     pub fn begin(&self) -> u64 {
         let mut inner = lock(&self.inner);
         inner.number += 1;
         inner.running = true;
+        inner.shared.clear();
         inner.number
     }
 
@@ -223,6 +268,7 @@ impl RunScope {
             inner.number += 1;
             inner.running = false;
             inner.due.clear();
+            inner.shared.clear();
             std::mem::take(&mut inner.timers).into_values().collect()
         };
         let mut fire = Vec::new();
@@ -256,5 +302,47 @@ fn fire(weak: &Weak<Mutex<Inner>>, id: u64) {
     };
     if let Some(runner) = runner {
         runner();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::clock::VirtualClock;
+    use std::time::SystemTime;
+
+    /// Python's per-program singletons: one value per type for the Run, fresh after Stop
+    /// and at the next Run start.
+    #[test]
+    fn shared_values_last_one_run() {
+        let scope = RunScope::new();
+        scope.begin();
+        let a = scope.shared::<Vec<u32>>();
+        lock(&a).push(1);
+        assert!(Arc::ptr_eq(&a, &scope.shared::<Vec<u32>>()));
+        assert!(lock(&scope.shared::<String>()).is_empty());
+        scope.stop();
+        assert!(lock(&scope.shared::<Vec<u32>>()).is_empty());
+        lock(&scope.shared::<Vec<u32>>()).push(2);
+        scope.begin();
+        assert!(lock(&scope.shared::<Vec<u32>>()).is_empty());
+    }
+
+    /// The Run's clock is the host's (the input thread's); without a host, the system's.
+    #[test]
+    fn the_clock_is_the_hosts() {
+        let scope = RunScope::new();
+        let real = scope.clock().monotonic();
+        assert!(scope.clock().monotonic() >= real);
+        let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::from_secs(100));
+        let thread: InputThread<u32> = InputThread::new(Arc::new(clock.clone()));
+        scope.set_host(Arc::new(thread));
+        assert_eq!(scope.clock().monotonic(), Duration::from_secs(100));
+        clock.step(Duration::from_millis(30));
+        assert_eq!(scope.clock().monotonic(), Duration::from_millis(100_030));
+        assert_eq!(
+            scope.clock().now(),
+            SystemTime::UNIX_EPOCH + Duration::from_millis(30)
+        );
     }
 }

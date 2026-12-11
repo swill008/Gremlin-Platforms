@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from PySide6 import QtCore
 
-import gremlin.ui.type_aliases as ta
 from gremlin.config import Configuration
 from gremlin.history_restore import register_apply_now
 from gremlin.log_level import (
@@ -16,10 +15,8 @@ from gremlin.log_level import (
     apply_log_level,
     normalize_level,
 )
+from gremlin.ui import rust_install
 from gremlin.ui.option import BaseMetaConfigOptionWidget, MetaConfigOption
-
-QML_IMPORT_NAME = "Gremlin.Config"
-QML_IMPORT_MAJOR_VERSION = 1
 
 
 class _LevelNotifier(QtCore.QObject):
@@ -38,35 +35,28 @@ def _notifier() -> _LevelNotifier:
     return _NOTIFIER
 
 
-@ta.QmlElement
-class LogLevelModel(QtCore.QObject, BaseMetaConfigOptionWidget):
-    levelChanged = QtCore.Signal()
+def saved_level() -> str:
+    cfg = Configuration()
+    if cfg.exists(LOG_SECTION, LOG_GROUP, LOG_NAME):
+        return normalize_level(cfg.value(LOG_SECTION, LOG_GROUP, LOG_NAME))
+    return DEFAULT_LEVEL
 
-    def __init__(self, parent: ta.OQO = None) -> None:
-        QtCore.QObject.__init__(self, parent)
-        BaseMetaConfigOptionWidget.__init__(self)
-        self._config = Configuration()
-        _notifier().changed.connect(self.levelChanged)
 
-    def _get_level(self) -> str:
-        if self._config.exists(LOG_SECTION, LOG_GROUP, LOG_NAME):
-            return normalize_level(self._config.value(LOG_SECTION, LOG_GROUP, LOG_NAME))
-        return DEFAULT_LEVEL
+def set_level(value: object) -> None:
+    """Applies the level to the loggers and saves it, then tells the Rust
+    LogLevelModels (native/crates/ui) through the notifier."""
+    level_name = apply_log_level(value)
+    cfg = Configuration()
+    current = ""
+    if cfg.exists(LOG_SECTION, LOG_GROUP, LOG_NAME):
+        current = normalize_level(cfg.value(LOG_SECTION, LOG_GROUP, LOG_NAME))
+    if level_name != current:
+        cfg.set(LOG_SECTION, LOG_GROUP, LOG_NAME, level_name)
+    _notifier().changed.emit()
 
-    def _set_level(self, value: str) -> None:
-        level_name = apply_log_level(value)
-        current = ""
-        if self._config.exists(LOG_SECTION, LOG_GROUP, LOG_NAME):
-            current = normalize_level(self._config.value(LOG_SECTION, LOG_GROUP, LOG_NAME))
-        if level_name != current:
-            self._config.set(LOG_SECTION, LOG_GROUP, LOG_NAME, level_name)
-        _notifier().changed.emit()
 
-    @QtCore.Slot(str)
-    def setLevel(self, value: str) -> None:
-        self._set_level(value)
-
-    level = QtCore.Property(str, fget=_get_level, fset=_set_level, notify=levelChanged)
+class LogLevelModel(BaseMetaConfigOptionWidget):
+    """The Options row's page; its model is the Rust LogLevelModel (Gremlin.Backend)."""
 
     def _qml_path(self) -> str:
         return "file:///" + QtCore.QFile("qml:OptionLogLevel.qml").fileName()
@@ -83,8 +73,12 @@ MetaConfigOption().register(
 
 def _put_back(value: object) -> bool:
     """History's Restore of the level applies it as Options does."""
-    LogLevelModel().setLevel(str(value))
+    set_level(str(value))
     return True
 
 
 register_apply_now((LOG_SECTION, LOG_GROUP, LOG_NAME), _put_back)
+
+
+rust_install.install_option_models()  # the Rust models of the Options rows
+_notifier().changed.connect(rust_install.options_changed)

@@ -1,0 +1,10 @@
+usage: gremlin-ctl trace [-h] {on,off,status} [category]
+
+turn tracing on or off, or show it
+
+positional arguments:
+  {on,off,status}
+  category         on/off only: a category from 'trace status'
+
+options:
+  -h, --help       show this help message and exit

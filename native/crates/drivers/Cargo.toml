@@ -23,5 +23,8 @@ libloading.workspace = true
 log.workspace = true
 thiserror.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
 [dev-dependencies]
 serde_json.workspace = true

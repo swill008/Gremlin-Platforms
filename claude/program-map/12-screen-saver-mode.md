@@ -371,6 +371,8 @@ Game controller hold (2026-11-26, S7b, D-12-CONTROLLER-HOLD; built in 2a0267fd, 
 
 Device counts (2026-11-25, D-12-DEVICE-COUNTS): `test/unit/test_ssm_switch_record.py` (15: off and back counts, failed, someone else's, already ours, S34 undo, older leftover, replug, next record, queued enable, no helper, busy); `test/unit/test_ssm_device_counts_e2e.py` (5: real hooks, disabler and core; `gremlin-ctl` state and the window row agree); `test_ssm_core.py` `test_s38_*` (6 cases); `test_ssm_model_rows.py` `test_last_time_away_device_counts_are_the_cores` (6 cases).
 
+Rust twin (R-SSM, 2026-12-11): `native/crates/core/src/screen_saver.rs` with `screen_saver/controller_activity.rs`, `screen_saver/device_disable.rs` and `screen_saver/tests.rs` (91 `#[test]` functions: 63, 18 and 10); the tests are a subset of the Python test functions. The decision logic is ported; the disabler job, helper start, device watch, OS traits and UI are not (RUST-SSM-REST on page 14).
+
 ## 12. Review
 
 | Decision | Summary |

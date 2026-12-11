@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! What the callback parameters `vjoy`, `joy` and `keyboard` read and write.
+//!
+//! The host is given one `ScriptIo`; the app supplies the real one later (vJoy through the
+//! output module, device state from the input thread). Tests use a recording fake.
+
+/// The kind of a vJoy or device control.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Control {
+    Axis,
+    Button,
+    Hat,
+}
+
+/// A control's value: an axis position, a button state or a hat direction as `(x, y)`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ControlValue {
+    Axis(f64),
+    Button(bool),
+    Hat(i32, i32),
+}
+
+impl ControlValue {
+    /// The resting value of a control of this kind.
+    pub fn rest(control: Control) -> Self {
+        match control {
+            Control::Axis => Self::Axis(0.0),
+            Control::Button => Self::Button(false),
+            Control::Hat => Self::Hat(0, 0),
+        }
+    }
+}
+
+/// The outside world a script callback sees. Calls come from the input thread, with the
+/// GIL held: keep them short and never call back into the script host.
+pub trait ScriptIo: Send + Sync {
+    /// `vjoy[id].axis(n).value = v`, `.button(n).is_pressed = v`, `.hat(n).direction = v`.
+    /// An `Err` is raised in the script as `RuntimeError`.
+    fn vjoy_write(
+        &self,
+        vjoy_id: i64,
+        control: Control,
+        index: i64,
+        value: ControlValue,
+    ) -> Result<(), String>;
+
+    /// The current value of a vJoy control.
+    fn vjoy_read(&self, vjoy_id: i64, control: Control, index: i64) -> ControlValue;
+
+    /// The axis id behind `vjoy[id].axis(linear_index=n)`, `None` when there is none.
+    fn vjoy_linear_axis(&self, vjoy_id: i64, linear_index: i64) -> Option<i64>;
+
+    /// The current value of a control of the physical device `guid` (`joy[guid]...`).
+    fn joy_read(&self, guid: &str, control: Control, index: i64) -> ControlValue;
+
+    /// `keyboard.is_pressed(key)`.
+    fn key_pressed(&self, key: &str) -> bool;
+}
+
+/// The default `ScriptIo`: reads give the resting value, writes fail.
+pub struct NullIo;
+
+impl ScriptIo for NullIo {
+    fn vjoy_write(&self, _: i64, _: Control, _: i64, _: ControlValue) -> Result<(), String> {
+        Err("no vJoy output is connected to the script host".into())
+    }
+
+    fn vjoy_read(&self, _: i64, control: Control, _: i64) -> ControlValue {
+        ControlValue::rest(control)
+    }
+
+    fn vjoy_linear_axis(&self, _: i64, _: i64) -> Option<i64> {
+        None
+    }
+
+    fn joy_read(&self, _: &str, control: Control, _: i64) -> ControlValue {
+        ControlValue::rest(control)
+    }
+
+    fn key_pressed(&self, _: &str) -> bool {
+        false
+    }
+}
+
+/// One value of an OSC message a script sends.
+#[derive(Debug, Clone, PartialEq)]
+pub enum OscArg {
+    Bool(bool),
+    Int(i64),
+    Float(f64),
+    Text(String),
+}
+
+/// The `osc` callback parameter (`osc.send("target", "/address", 1.0)`): sends to a target of
+/// the program's OSC output by name. The app checks the address and the output switch and
+/// returns whether the message went out, as Python's `ScriptOsc.send` does. Calls come from
+/// the input thread with the GIL held: keep them short and never call back into the host.
+pub trait OscOutput: Send + Sync {
+    /// `types` names each value's type (auto/int/float/bool/text) when the script gave them.
+    fn send(
+        &self,
+        target_name: &str,
+        address: &str,
+        values: &[OscArg],
+        types: Option<&[String]>,
+    ) -> bool;
+}
+
+/// The default `OscOutput`: nothing is sent.
+pub struct NullOsc;
+
+impl OscOutput for NullOsc {
+    fn send(&self, _: &str, _: &str, _: &[OscArg], _: Option<&[String]>) -> bool {
+        false
+    }
+}

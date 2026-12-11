@@ -284,6 +284,20 @@ class Gremlin:
     def buttons(self) -> list[int]:
         return list(self._vjoy()["buttons"])
 
+    def changes(self) -> list[dict]:
+        """vJoy 1's writes since the last reset, in order: dicts with
+        kind (axis, button, hat), id and value (spec 13 S34)."""
+        return list(self._vjoy()["changes"])
+
+    def presses(self, number: int) -> int:
+        """How many times vJoy 1 button `number` was set down (a repeat
+        press of a button already down counts)."""
+        return sum(
+            1
+            for c in self.changes()
+            if c["kind"] == "button" and c["id"] == number and c["value"]
+        )
+
     def hat(self, number: int) -> tuple[int, int]:
         x, y = self._vjoy()["hats"].get(str(number), [0, 0])
         return (x, y)

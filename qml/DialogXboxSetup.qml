@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
@@ -40,9 +41,8 @@ ApplicationWindow {
 
     EscapeCloses { host: _win }
 
-    // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
-    // QML declares); it lives as long as this window.
-    readonly property XboxSetupModel _setup: ModelFactory.create("XboxSetupModel", _win)
+    // The Rust XboxSetupModel (Gremlin.Backend); it lives as long as this window.
+    readonly property XboxSetupModel _setup: XboxSetupModel {}
 
     // The open lowering question (01 S140), for tests.
     property var _question: null

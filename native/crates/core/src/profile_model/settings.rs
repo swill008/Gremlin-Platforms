@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The profile's own settings (Python `gremlin.profile.Settings`): read from and written to
+//! `<settings>` as Python does, so a load and save gives Python's text.
+
+use crate::profile_xml::{parse_py_float, py_float, Element, Node};
+
+/// Python `_FALLBACK_MACRO_DELAY`: Options > Action > Macro > Default delay when unset.
+pub const FALLBACK_MACRO_DELAY: f64 = 0.05;
+
+/// The startup mode that means "the mode last used" (D-04-LAST-ACTIVE).
+pub const LAST_ACTIVE: &str = "Last Active";
+
+/// Python `Settings`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Settings {
+    pub startup_mode: String,
+    /// None: the Options default is used (`macro-delay-source` = options).
+    pub macro_default_delay: Option<f64>,
+    /// vJoy devices used as inputs, in the order first listed (`vjoy_as_input`).
+    pub vjoy_as_input: Vec<i64>,
+    /// Initial axis values by vJoy id then axis id, in first-listed order, each -1..1.
+    pub vjoy_initial_values: Vec<(i64, Vec<(i64, f64)>)>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            startup_mode: LAST_ACTIVE.to_owned(),
+            macro_default_delay: None,
+            vjoy_as_input: Vec::new(),
+            vjoy_initial_values: Vec::new(),
+        }
+    }
+}
+
+fn int_text(text: &str) -> Option<i64> {
+    text.trim().parse().ok()
+}
+
+impl Settings {
+    /// Python `Settings.from_xml`. A value that can't be read keeps its default (Python
+    /// refuses the profile; the reader already accepted it, page 04 known gap).
+    pub fn from_element(node: &Element) -> Self {
+        let mut out = Self::default();
+        let text = |tag: &str| node.child(tag).and_then(Element::text);
+        if let Some(mode) = text("startup-mode") {
+            out.startup_mode = mode;
+        }
+        // Use Heuristic is gone: it loads as Last Active (D-04-LAST-ACTIVE).
+        if out.startup_mode == "Use Heuristic" {
+            out.startup_mode = LAST_ACTIVE.to_owned();
+        }
+        let delay = text("macro-default-delay").and_then(|t| parse_py_float(&t));
+        let follows_options = text("macro-delay-source").is_some_and(|s| s.trim() == "options");
+        out.macro_default_delay = if follows_options { None } else { delay };
+        for entry in node.elements() {
+            match entry.tag.as_str() {
+                "vjoy-input-id" => {
+                    if let Some(vid) = entry.text().as_deref().and_then(int_text) {
+                        if !out.vjoy_as_input.contains(&vid) {
+                            out.vjoy_as_input.push(vid);
+                        }
+                    }
+                }
+                "vjoy-initial-value" => {
+                    let read = |tag: &str| entry.child(tag).and_then(Element::text);
+                    let vid = read("vjoy-id").as_deref().and_then(int_text);
+                    let aid = read("axis-id").as_deref().and_then(int_text);
+                    let value = read("value").as_deref().and_then(parse_py_float);
+                    if let (Some(vid), Some(aid), Some(value)) = (vid, aid, value) {
+                        out.put_initial(vid, aid, value);
+                    }
+                }
+                _ => {}
+            }
+        }
+        out
+    }
+
+    fn put_initial(&mut self, vid: i64, aid: i64, value: f64) {
+        // Kept in -1..1 as a load does (GL-156, 04 S67).
+        let value = value.clamp(-1.0, 1.0);
+        let device = match self.vjoy_initial_values.iter().position(|(v, _)| *v == vid) {
+            Some(i) => &mut self.vjoy_initial_values[i].1,
+            None => {
+                self.vjoy_initial_values.push((vid, Vec::new()));
+                let last = self.vjoy_initial_values.len() - 1;
+                &mut self.vjoy_initial_values[last].1
+            }
+        };
+        match device.iter_mut().find(|(a, _)| *a == aid) {
+            Some(slot) => slot.1 = value,
+            None => device.push((aid, value)),
+        }
+    }
+
+    /// The profile's own macro delay, or the Options default.
+    pub fn effective_macro_delay(&self, options_delay: f64) -> f64 {
+        self.macro_default_delay.unwrap_or(options_delay)
+    }
+
+    /// Python `get_initial_vjoy_axis_value`.
+    pub fn initial_vjoy_axis_value(&self, vid: i64, aid: i64) -> f64 {
+        self.vjoy_initial_values
+            .iter()
+            .find(|(v, _)| *v == vid)
+            .and_then(|(_, axes)| axes.iter().find(|(a, _)| *a == aid))
+            .map_or(0.0, |(_, value)| *value)
+    }
+
+    /// Python `set_initial_vjoy_axis_value` (clamped to -1..1).
+    pub fn set_initial_vjoy_axis_value(&mut self, vid: i64, aid: i64, value: f64) {
+        self.put_initial(vid, aid, value);
+    }
+
+    /// Python `Settings.to_xml`: `options_delay` is written when the delay follows Options.
+    pub fn to_element(&self, options_delay: f64) -> Element {
+        let mut node = Element::new("settings");
+        let push = |parent: &mut Element, tag: &str, text: &str| {
+            parent
+                .children
+                .push(Node::Element(Element::with_text(tag, text)));
+        };
+        push(&mut node, "startup-mode", &self.startup_mode);
+        push(
+            &mut node,
+            "macro-default-delay",
+            &py_float(self.effective_macro_delay(options_delay)),
+        );
+        if self.macro_default_delay.is_none() {
+            push(&mut node, "macro-delay-source", "options");
+        }
+        for vid in &self.vjoy_as_input {
+            push(&mut node, "vjoy-input-id", &vid.to_string());
+        }
+        for (vid, axes) in &self.vjoy_initial_values {
+            for (aid, value) in axes {
+                let mut entry = Element::new("vjoy-initial-value");
+                push(&mut entry, "vjoy-id", &vid.to_string());
+                push(&mut entry, "axis-id", &aid.to_string());
+                push(&mut entry, "value", &py_float(*value));
+                node.children.push(Node::Element(entry));
+            }
+        }
+        node
+    }
+}

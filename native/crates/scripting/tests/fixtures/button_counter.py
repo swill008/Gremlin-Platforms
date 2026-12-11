@@ -6,7 +6,7 @@
 
 from gremlin import types, user_script
 
-mode = user_script.ModeVariable("Mode", "The mode the button works in")
+mode = user_script.ModeVariable("Mode", "The mode the button works in", True)
 button = user_script.PhysicalInputVariable(
     "Button",
     "The stick button to watch",

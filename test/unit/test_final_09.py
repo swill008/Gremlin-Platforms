@@ -22,6 +22,7 @@ from unittest import mock
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
+import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui
 
 import gremlin.config
@@ -462,9 +463,9 @@ def test_s82_the_next_start_reads_the_new_windows_scaling_choice(
     SingletonMetaclass._instances.pop(gremlin.config.Configuration, None)
     try:
         windows_scale_option.register()
-        model = windows_scale_option.WindowsScaleModel()
-        model.setDisabled(ignore)  # the Options check box
-        assert model.disabled is ignore
+        model = rust_models.Made("WindowsScaleModel")
+        model.call(f"setDisabled({str(ignore).lower()})")  # the Options check box
+        assert model.prop("disabled") is ignore
         gremlin.config.Configuration().save_now(str(path))
     finally:
         _history_writer_ended()
@@ -480,10 +481,11 @@ def test_s82_cancel_puts_the_old_choice_back(
     from gremlin.ui import windows_scale_option
 
     windows_scale_option.register()
-    model = windows_scale_option.WindowsScaleModel()
-    before = model.disabled
-    model.setDisabled(not before)  # clicked
-    model.setDisabled(before)  # Cancel (OptionWindowsScale.qml onCancelled)
+    model = rust_models.Made("WindowsScaleModel")
+    before = bool(model.prop("disabled"))
+    model.call(f"setDisabled({str(not before).lower()})")  # clicked
+    # Cancel (OptionWindowsScale.qml onCancelled)
+    model.call(f"setDisabled({str(before).lower()})")
     assert windows_scale_option.saved_disabled() is before
 
 

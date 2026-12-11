@@ -45,7 +45,7 @@ build-backend = "poetry.core.masonry.api"
 line-length = 88
 indent-width = 4
 target-version = "py313"
-extend-exclude = ["gremlin/user_scripts/", "resources.py", "dist", "doc", "rust/spike"]
+extend-exclude = ["gremlin/user_scripts/", "native/crates/scripting/tests/fixtures/", "resources.py", "dist", "doc", "rust/spike"]
 
 [tool.ruff.format]
 quote-style = "double"

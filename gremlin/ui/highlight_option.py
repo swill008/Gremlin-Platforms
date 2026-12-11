@@ -3,14 +3,8 @@
 
 from __future__ import annotations
 
-from PySide6 import QtCore
-
-import gremlin.ui.type_aliases as ta
 from gremlin.config import Configuration
 from gremlin.types import PropertyType
-
-QML_IMPORT_NAME = "Gremlin.Config"
-QML_IMPORT_MAJOR_VERSION = 1
 
 SECTION = "ui"
 GROUP = "general"
@@ -52,33 +46,20 @@ def ensure_registered() -> None:
         )
 
 
-@ta.QmlElement
-class HighlightSpeedModel(QtCore.QObject):
-    speedChanged = QtCore.Signal()
+def saved_speed() -> str:
+    cfg = Configuration()
+    if cfg.exists(SECTION, GROUP, NAME):
+        return normalize_speed(cfg.value(SECTION, GROUP, NAME))
+    return DEFAULT
 
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(parent)
-        ensure_registered()
-        self._config = Configuration()
 
-    def _get_speed(self) -> str:
-        if self._config.exists(SECTION, GROUP, NAME):
-            return normalize_speed(self._config.value(SECTION, GROUP, NAME))
-        return DEFAULT
-
-    def _set_speed(self, value: str) -> None:
-        ensure_registered()
-        speed = normalize_speed(value)
-        current = self._get_speed()
-        if speed != current:
-            self._config.set(SECTION, GROUP, NAME, speed)
-        self.speedChanged.emit()
-
-    @QtCore.Slot(str)
-    def setSpeed(self, value: str) -> None:
-        self._set_speed(value)
-
-    speed = QtCore.Property(str, fget=_get_speed, fset=_set_speed, notify=speedChanged)
+def set_speed(value: object) -> None:
+    """Saves the speed. The Rust HighlightSpeedModel (native/crates/ui) calls
+    this through rust_install."""
+    ensure_registered()
+    speed = normalize_speed(value)
+    if speed != saved_speed():
+        Configuration().set(SECTION, GROUP, NAME, speed)
 
 
 ensure_registered()

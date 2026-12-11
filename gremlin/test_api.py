@@ -19,8 +19,9 @@ pipe's format):
   joystick driver's callback as dill.dll would (spec 06 S100-S105);
   answers once the input thread has handled what it queued and any macro
   it started has played up to its first Pause or delay (or ended).
-- test.read_outputs {}: vJoy devices, Xbox pads, and keys and mouse
-  input sent since the last test.reset.
+- test.read_outputs {}: vJoy devices (with their changes since the last
+  test.reset, in order), Xbox pads, and keys and mouse input sent since
+  the last test.reset.
 - test.step_clock {ms}: moves the fake clock; code waiting in
   clock.sleep wakes and the Run's timers (threads.thread_timer and
   main_timer, so run_scope.timer: Tempo, Double Tap, Smart Toggle, pulse
@@ -328,6 +329,8 @@ class FakeVJoyDriver:
         self.axes: dict[int, dict[int, int]] = {}
         self.buttons: dict[int, dict[int, bool]] = {}
         self.hats: dict[int, dict[int, int]] = {}
+        # Every write since the last reset, per device, in order.
+        self.history: dict[int, list[dict[str, Any]]] = {i: [] for i in self.ids}
         self.reset()
 
     def button_count(self, vjoy_id: int) -> int:
@@ -340,6 +343,7 @@ class FakeVJoyDriver:
         with self._lock:
             for vid in self.ids:
                 self._rest(vid)
+                self.history[vid] = []
 
     def _rest(self, vid: int) -> None:
         self.axes[vid] = {u: (_VJOY_AXIS_MAX + 1) // 2 for u in _VJOY_AXIS_USAGES}
@@ -376,6 +380,13 @@ class FakeVJoyDriver:
                 return False
             with self._lock:
                 self.axes[vid][int(usage)] = int(value)
+                self.history[vid].append(
+                    {
+                        "kind": "axis",
+                        "id": _ALL_AXIS_USAGES.index(usage) + 1,
+                        "value": _axis_unit(int(value)),
+                    }
+                )
             return True
 
         def set_button(pressed: bool, vid: int, button: int) -> bool:
@@ -383,6 +394,9 @@ class FakeVJoyDriver:
                 return False
             with self._lock:
                 self.buttons[vid][int(button)] = bool(pressed)
+                self.history[vid].append(
+                    {"kind": "button", "id": int(button), "value": bool(pressed)}
+                )
             return True
 
         def set_hat(value: int, vid: int, hat: int) -> bool:
@@ -390,6 +404,9 @@ class FakeVJoyDriver:
                 return False
             with self._lock:
                 self.hats[vid][int(hat)] = int(value)
+                self.history[vid].append(
+                    {"kind": "hat", "id": int(hat), "value": _hat_xy(int(value))}
+                )
             return True
 
         def axis_min(vid: int, usage: int, ref: Any) -> bool:  # noqa: ANN401
@@ -440,11 +457,10 @@ class FakeVJoyDriver:
         with self._lock:
             out: dict[str, Any] = {}
             for vid in self.ids:
-                half = _VJOY_AXIS_MAX / 2
                 axes = {}
                 for usage, raw in sorted(self.axes[vid].items()):
                     number = _ALL_AXIS_USAGES.index(usage) + 1
-                    axes[str(number)] = round((raw - half) / half, 4)
+                    axes[str(number)] = _axis_unit(raw)
                 out[str(vid)] = {
                     "owned": bool(self.owned.get(vid)),
                     "axes": axes,
@@ -452,8 +468,16 @@ class FakeVJoyDriver:
                     "hats": {
                         str(h): _hat_xy(v) for h, v in sorted(self.hats[vid].items())
                     },
+                    # Every write since the last test.reset, in order (S34).
+                    "changes": [dict(c) for c in self.history[vid]],
                 }
             return out
+
+
+def _axis_unit(raw: int) -> float:
+    """A vJoy axis value as -1..1."""
+    half = _VJOY_AXIS_MAX / 2
+    return round((raw - half) / half, 4)
 
 
 _HAT_XY = {
@@ -533,7 +557,8 @@ class FakeViGEm:
 
         def add(bus: int, target: int) -> int:
             with self._lock:
-                slot = len(self.slots) + 1
+                taken = set(self.slots.values())
+                slot = next(n for n in range(1, len(taken) + 2) if n not in taken)
                 self.slots[int(target)] = slot
                 self.reports[slot] = _empty_report()
             return _VIGEM_OK
@@ -971,15 +996,16 @@ def _step_clock(args: dict) -> dict:
 
 def _reset(_args: dict) -> dict:
     assert _vjoy is not None and _vigem is not None and _sent is not None
-    _sent.reset()
-    _vjoy.reset()
-    _vigem.reset()
     # The sticks' inputs at rest, through the driver callback as
-    # test.send_input does (the program's input state follows).
+    # test.send_input does (the program's input state follows); first, so
+    # what that writes is cleared with the rest.
     for (_, input_type, index), guid in sorted(
         _moved.items(), key=lambda kv: kv[0][1:]
     ):
         _deliver(guid, input_type, index, _REST[input_type])
+    _sent.reset()
+    _vjoy.reset()
+    _vigem.reset()
     return {"reset": True}
 
 

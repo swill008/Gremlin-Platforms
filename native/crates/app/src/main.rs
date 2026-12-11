@@ -1,23 +1,127 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The program binary: main, start-up and thread wiring.
+//!
+//! Only test mode is built so far (`--test-api` or `GREMLIN_TEST_API=1`, spec 13
+//! S32-S37): headless, fake drivers, the test clock and the control pipe. Without it the
+//! program says so and ends.
+
+mod outputs;
+mod server;
+mod test_mode;
+
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::time::Duration;
 
 use ::log::LevelFilter;
+use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::log::{self, SystemLog};
-use gremlin_core::Result;
+use gremlin_core::sync::Event;
+use gremlin_core::{threads, Result};
 
 /// Lines the system log keeps in memory.
 const LOG_CAPACITY: usize = 10_000;
+/// The user folder below `%USERPROFILE%` (`gremlin_ctl/client.py` USER_DATA_FOLDER).
+const USER_DATA_FOLDER: &str = "Gremlin Platforms";
+/// The test guards' session limit in seconds (test/hang_trace): the program ends by then.
+const HANG_LIMIT_ENV: &str = "GREMLIN_TEST_HANG_LIMIT";
+/// How long the main thread waits before it looks at the session limit again.
+const MAIN_SLICE: Duration = Duration::from_secs(1);
+/// The bound on ending the threads at quit.
+const SHUTDOWN_LIMIT: Duration = Duration::from_secs(2);
 
-/// First start-up steps: the panic hook, then the system log.
-fn start() -> Result<&'static SystemLog> {
-    log::install_panic_hook(None);
-    log::init(SystemLog::new(None, LOG_CAPACITY, LevelFilter::Info)?)
+/// Text for the person who started the program when the log can't reach them.
+#[allow(
+    clippy::print_stderr,
+    reason = "nothing else shows a refusal to start or a failed start: no window yet"
+)]
+fn tell(text: &str) {
+    eprintln!("{text}");
 }
 
-fn main() {
+/// First start-up steps: the panic hook, then the system log (a file when given).
+fn start(log_file: Option<&Path>) -> Result<&'static SystemLog> {
+    log::install_panic_hook(None);
+    log::init(SystemLog::new(log_file, LOG_CAPACITY, LevelFilter::Info)?)
+}
+
+/// `%USERPROFILE%/Gremlin Platforms`.
+fn user_folder() -> Option<PathBuf> {
+    let home = std::env::var_os("USERPROFILE")?;
+    Some(PathBuf::from(home).join(USER_DATA_FOLDER))
+}
+
+fn run(args: &[String], test_env: Option<&str>) -> ExitCode {
+    let test = test_mode::requested(args, test_env);
+    let folder = if test { user_folder() } else { None };
+    let log_file = folder.as_ref().and_then(|f| {
+        std::fs::create_dir_all(f).ok()?;
+        Some(f.join("system.log"))
+    });
     // A log that cannot start has nowhere to report it; nothing else runs yet.
-    let _ = start();
+    if start(log_file.as_deref()).is_err() {
+        return ExitCode::FAILURE;
+    }
+    if !test {
+        tell("Gremlin-Platforms (Rust): only test mode is built so far; start it with --test-api.");
+        return ExitCode::from(2);
+    }
+    let Some(folder) = folder else {
+        tell("Gremlin-Platforms (Rust): USERPROFILE is not set, so there is no user folder.");
+        return ExitCode::FAILURE;
+    };
+    match run_test_mode(&folder) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            ::log::error!(target: "system", "Test mode could not start: {error}");
+            tell(&format!(
+                "Gremlin-Platforms (Rust): test mode could not start: {error}"
+            ));
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// Test mode until the session limit (or for good without one).
+fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
+    let engine = test_mode::Engine::new(folder)?;
+    let api = test_mode::control_api(&engine);
+    let server = server::Server::start(api, folder)?;
+    ::log::warn!(
+        target: "system",
+        "Test mode: fake joystick driver, vJoy, ViGEm, key and mouse output, and clock \
+         (test.* control calls)"
+    );
+    let limit = std::env::var(HANG_LIMIT_ENV)
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .map(Duration::from_secs);
+    let clock = SystemClock;
+    let began = clock.monotonic();
+    let quit = Event::new();
+    loop {
+        if quit.wait_timeout(MAIN_SLICE) {
+            break;
+        }
+        if limit.is_some_and(|l| clock.monotonic().saturating_sub(began) >= l) {
+            ::log::warn!(target: "system", "Test mode: the session limit passed; quitting");
+            break;
+        }
+    }
+    server.close();
+    engine.shutdown();
+    let left = threads::shutdown(SHUTDOWN_LIMIT);
+    if !left.is_empty() {
+        ::log::warn!(target: "system", "Threads still running at quit: {}", left.join(", "));
+    }
+    Ok(())
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let env = std::env::var(test_mode::ENV).ok();
+    run(&args, env.as_deref())
 }
 
 #[cfg(test)]
@@ -25,8 +129,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn main_installs_hook_and_log_then_returns() {
-        main();
+    fn without_test_mode_it_installs_hook_and_log_then_refuses() {
+        assert_eq!(run(&[], None), ExitCode::from(2));
         // The log is the process's logger now: a second init is refused.
         let again = SystemLog::new(None, 1, LevelFilter::Info).unwrap();
         assert!(log::init(again).is_err());

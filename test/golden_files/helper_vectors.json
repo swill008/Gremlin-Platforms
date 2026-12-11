@@ -1,0 +1,2670 @@
+{
+ "protocol": {
+  "valid": [
+   {
+    "id": "HID\\VID_1&PID_2\\7&1",
+    "device": true,
+    "enable": true
+   },
+   {
+    "id": "HID\\",
+    "device": false,
+    "enable": false
+   },
+   {
+    "id": "HID",
+    "device": false,
+    "enable": false
+   },
+   {
+    "id": "USB\\VID_1&PID_2\\5",
+    "device": false,
+    "enable": true
+   },
+   {
+    "id": "USB\\",
+    "device": false,
+    "enable": false
+   },
+   {
+    "id": "HID\\a\"b",
+    "device": false,
+    "enable": false
+   },
+   {
+    "id": "HID\\ab",
+    "device": false,
+    "enable": false
+   },
+   {
+    "id": "HID\\a\u0001b",
+    "device": false,
+    "enable": false
+   },
+   {
+    "id": "HID\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "device": true,
+    "enable": true
+   },
+   {
+    "id": "HID\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "device": false,
+    "enable": false
+   },
+   {
+    "id": "HID\\éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+    "device": true,
+    "enable": true
+   },
+   {
+    "id": "hid\\lower",
+    "device": false,
+    "enable": false
+   },
+   {
+    "id": "",
+    "device": false,
+    "enable": false
+   },
+   {
+    "id": "USB\\x\"y",
+    "device": false,
+    "enable": false
+   }
+  ],
+  "check": [
+   {
+    "request": {
+     "op": "disable",
+     "ids": [
+      "HID\\a",
+      "HID\\b",
+      "HID\\c",
+      "HID\\d",
+      5,
+      null,
+      "HID\\a",
+      true,
+      [
+       "x"
+      ],
+      {
+       "k": "v'"
+      },
+      2.5
+     ]
+    },
+    "journal": {
+     "HID\\a": {
+      "name": "A",
+      "state": "to be disabled"
+     },
+     "HID\\b": {
+      "name": "B",
+      "state": "disabled"
+     },
+     "HID\\c": "not a dict",
+     "HID\\e": {
+      "name": "E",
+      "state": "to be enabled"
+     },
+     "USB\\u": {
+      "name": "U",
+      "state": "to be enabled"
+     },
+     "HID\\n": {
+      "name": "N"
+     }
+    },
+    "allowed": [
+     "HID\\a"
+    ],
+    "refused": [
+     [
+      "HID\\b",
+      "refused: the journal has it as 'disabled'"
+     ],
+     [
+      "HID\\c",
+      "refused: not in the journal"
+     ],
+     [
+      "HID\\d",
+      "refused: not in the journal"
+     ],
+     [
+      "5",
+      "refused: not a game-input (HID) device id"
+     ],
+     [
+      "None",
+      "refused: not a game-input (HID) device id"
+     ],
+     [
+      "True",
+      "refused: not a game-input (HID) device id"
+     ],
+     [
+      "['x']",
+      "refused: not a game-input (HID) device id"
+     ],
+     [
+      "{'k': \"v'\"}",
+      "refused: not a game-input (HID) device id"
+     ],
+     [
+      "2.5",
+      "refused: not a game-input (HID) device id"
+     ]
+    ]
+   },
+   {
+    "request": {
+     "op": "enable",
+     "ids": [
+      "HID\\e",
+      "USB\\u",
+      "HID\\a",
+      "USB\\zz",
+      "HID\\n"
+     ]
+    },
+    "journal": {
+     "HID\\a": {
+      "name": "A",
+      "state": "to be disabled"
+     },
+     "HID\\b": {
+      "name": "B",
+      "state": "disabled"
+     },
+     "HID\\c": "not a dict",
+     "HID\\e": {
+      "name": "E",
+      "state": "to be enabled"
+     },
+     "USB\\u": {
+      "name": "U",
+      "state": "to be enabled"
+     },
+     "HID\\n": {
+      "name": "N"
+     }
+    },
+    "allowed": [
+     "HID\\e",
+     "USB\\u"
+    ],
+    "refused": [
+     [
+      "HID\\a",
+      "refused: the journal has it as 'to be disabled'"
+     ],
+     [
+      "USB\\zz",
+      "refused: not in the journal"
+     ],
+     [
+      "HID\\n",
+      "refused: the journal has it as None"
+     ]
+    ]
+   },
+   {
+    "request": {
+     "op": "ping",
+     "ids": [
+      "HID\\a"
+     ]
+    },
+    "journal": {
+     "HID\\a": {
+      "name": "A",
+      "state": "to be disabled"
+     },
+     "HID\\b": {
+      "name": "B",
+      "state": "disabled"
+     },
+     "HID\\c": "not a dict",
+     "HID\\e": {
+      "name": "E",
+      "state": "to be enabled"
+     },
+     "USB\\u": {
+      "name": "U",
+      "state": "to be enabled"
+     },
+     "HID\\n": {
+      "name": "N"
+     }
+    },
+    "allowed": [],
+    "refused": [
+     [
+      "HID\\a",
+      "refused: ping takes no devices"
+     ]
+    ]
+   },
+   {
+    "request": {
+     "op": "quit"
+    },
+    "journal": {
+     "HID\\a": {
+      "name": "A",
+      "state": "to be disabled"
+     },
+     "HID\\b": {
+      "name": "B",
+      "state": "disabled"
+     },
+     "HID\\c": "not a dict",
+     "HID\\e": {
+      "name": "E",
+      "state": "to be enabled"
+     },
+     "USB\\u": {
+      "name": "U",
+      "state": "to be enabled"
+     },
+     "HID\\n": {
+      "name": "N"
+     }
+    },
+    "allowed": [],
+    "refused": []
+   },
+   {
+    "request": {
+     "op": "format",
+     "ids": [
+      "HID\\a",
+      "HID\\a"
+     ]
+    },
+    "journal": {
+     "HID\\a": {
+      "name": "A",
+      "state": "to be disabled"
+     },
+     "HID\\b": {
+      "name": "B",
+      "state": "disabled"
+     },
+     "HID\\c": "not a dict",
+     "HID\\e": {
+      "name": "E",
+      "state": "to be enabled"
+     },
+     "USB\\u": {
+      "name": "U",
+      "state": "to be enabled"
+     },
+     "HID\\n": {
+      "name": "N"
+     }
+    },
+    "allowed": [],
+    "refused": [
+     [
+      "HID\\a",
+      "refused: unknown operation"
+     ]
+    ]
+   },
+   {
+    "request": {
+     "op": [
+      "x"
+     ],
+     "ids": []
+    },
+    "journal": {
+     "HID\\a": {
+      "name": "A",
+      "state": "to be disabled"
+     },
+     "HID\\b": {
+      "name": "B",
+      "state": "disabled"
+     },
+     "HID\\c": "not a dict",
+     "HID\\e": {
+      "name": "E",
+      "state": "to be enabled"
+     },
+     "USB\\u": {
+      "name": "U",
+      "state": "to be enabled"
+     },
+     "HID\\n": {
+      "name": "N"
+     }
+    },
+    "allowed": [],
+    "refused": []
+   },
+   {
+    "request": {
+     "ids": [
+      "HID\\a"
+     ]
+    },
+    "journal": {
+     "HID\\a": {
+      "name": "A",
+      "state": "to be disabled"
+     },
+     "HID\\b": {
+      "name": "B",
+      "state": "disabled"
+     },
+     "HID\\c": "not a dict",
+     "HID\\e": {
+      "name": "E",
+      "state": "to be enabled"
+     },
+     "USB\\u": {
+      "name": "U",
+      "state": "to be enabled"
+     },
+     "HID\\n": {
+      "name": "N"
+     }
+    },
+    "allowed": [],
+    "refused": [
+     [
+      "HID\\a",
+      "refused: unknown operation"
+     ]
+    ]
+   },
+   {
+    "request": {
+     "op": "disable"
+    },
+    "journal": {
+     "HID\\a": {
+      "name": "A",
+      "state": "to be disabled"
+     },
+     "HID\\b": {
+      "name": "B",
+      "state": "disabled"
+     },
+     "HID\\c": "not a dict",
+     "HID\\e": {
+      "name": "E",
+      "state": "to be enabled"
+     },
+     "USB\\u": {
+      "name": "U",
+      "state": "to be enabled"
+     },
+     "HID\\n": {
+      "name": "N"
+     }
+    },
+    "allowed": [],
+    "refused": []
+   },
+   {
+    "request": {
+     "op": "disable",
+     "ids": "HID\\a"
+    },
+    "journal": {
+     "HID\\a": {
+      "name": "A",
+      "state": "to be disabled"
+     },
+     "HID\\b": {
+      "name": "B",
+      "state": "disabled"
+     },
+     "HID\\c": "not a dict",
+     "HID\\e": {
+      "name": "E",
+      "state": "to be enabled"
+     },
+     "USB\\u": {
+      "name": "U",
+      "state": "to be enabled"
+     },
+     "HID\\n": {
+      "name": "N"
+     }
+    },
+    "allowed": [],
+    "refused": []
+   }
+  ]
+ },
+ "handle": [
+  {
+   "journal": {
+    "HID\\a": {
+     "state": "to be disabled"
+    },
+    "HID\\b": {
+     "state": "to be disabled"
+    },
+    "HID\\e": {
+     "state": "to be enabled"
+    }
+   },
+   "request": {
+    "op": "ping"
+   },
+   "answers": {},
+   "response": {
+    "ok": true,
+    "results": {}
+   },
+   "calls": []
+  },
+  {
+   "journal": {
+    "HID\\a": {
+     "state": "to be disabled"
+    },
+    "HID\\b": {
+     "state": "to be disabled"
+    },
+    "HID\\e": {
+     "state": "to be enabled"
+    }
+   },
+   "request": {
+    "op": "quit"
+   },
+   "answers": {},
+   "response": {
+    "ok": true,
+    "results": {}
+   },
+   "calls": []
+  },
+  {
+   "journal": {
+    "HID\\a": {
+     "state": "to be disabled"
+    },
+    "HID\\b": {
+     "state": "to be disabled"
+    },
+    "HID\\e": {
+     "state": "to be enabled"
+    }
+   },
+   "request": {
+    "op": "disable",
+    "ids": [
+     "HID\\a",
+     "HID\\b",
+     "HID\\zz"
+    ]
+   },
+   "answers": {},
+   "response": {
+    "ok": false,
+    "results": {
+     "HID\\zz": "refused: not in the journal",
+     "HID\\a": "done",
+     "HID\\b": "done"
+    }
+   },
+   "calls": [
+    [
+     "disable",
+     "HID\\a"
+    ],
+    [
+     "disable",
+     "HID\\b"
+    ]
+   ]
+  },
+  {
+   "journal": {
+    "HID\\a": {
+     "state": "to be disabled"
+    },
+    "HID\\b": {
+     "state": "to be disabled"
+    },
+    "HID\\e": {
+     "state": "to be enabled"
+    }
+   },
+   "request": {
+    "op": "disable",
+    "ids": [
+     "HID\\a",
+     "HID\\b"
+    ]
+   },
+   "answers": {
+    "HID\\b": "error: pnputil exit 5: Access denied"
+   },
+   "response": {
+    "ok": false,
+    "results": {
+     "HID\\a": "done",
+     "HID\\b": "error: pnputil exit 5: Access denied"
+    }
+   },
+   "calls": [
+    [
+     "disable",
+     "HID\\a"
+    ],
+    [
+     "disable",
+     "HID\\b"
+    ]
+   ]
+  },
+  {
+   "journal": {
+    "HID\\a": {
+     "state": "to be disabled"
+    },
+    "HID\\b": {
+     "state": "to be disabled"
+    },
+    "HID\\e": {
+     "state": "to be enabled"
+    }
+   },
+   "request": {
+    "op": "disable",
+    "ids": [
+     "HID\\a"
+    ]
+   },
+   "answers": {
+    "HID\\a": "weird"
+   },
+   "response": {
+    "ok": false,
+    "results": {
+     "HID\\a": "error: weird"
+    }
+   },
+   "calls": [
+    [
+     "disable",
+     "HID\\a"
+    ]
+   ]
+  },
+  {
+   "journal": {
+    "HID\\a": {
+     "state": "to be disabled"
+    },
+    "HID\\b": {
+     "state": "to be disabled"
+    },
+    "HID\\e": {
+     "state": "to be enabled"
+    }
+   },
+   "request": {
+    "op": "enable",
+    "ids": [
+     "HID\\e"
+    ]
+   },
+   "answers": {},
+   "response": {
+    "ok": true,
+    "results": {
+     "HID\\e": "done"
+    }
+   },
+   "calls": [
+    [
+     "enable",
+     "HID\\e"
+    ]
+   ]
+  },
+  {
+   "journal": {
+    "HID\\a": {
+     "state": "to be disabled"
+    },
+    "HID\\b": {
+     "state": "to be disabled"
+    },
+    "HID\\e": {
+     "state": "to be enabled"
+    }
+   },
+   "request": {
+    "op": "enable",
+    "ids": [
+     "HID\\a"
+    ]
+   },
+   "answers": {},
+   "response": {
+    "ok": false,
+    "results": {
+     "HID\\a": "refused: the journal has it as 'to be disabled'"
+    }
+   },
+   "calls": []
+  },
+  {
+   "journal": {
+    "HID\\a": {
+     "state": "to be disabled"
+    },
+    "HID\\b": {
+     "state": "to be disabled"
+    },
+    "HID\\e": {
+     "state": "to be enabled"
+    }
+   },
+   "request": {
+    "op": "disable",
+    "ids": []
+   },
+   "answers": {},
+   "response": {
+    "ok": true,
+    "results": {}
+   },
+   "calls": []
+  },
+  {
+   "journal": {
+    "HID\\a": {
+     "state": "to be disabled"
+    },
+    "HID\\b": {
+     "state": "to be disabled"
+    },
+    "HID\\e": {
+     "state": "to be enabled"
+    }
+   },
+   "request": {
+    "op": "nope",
+    "ids": [
+     "HID\\a"
+    ]
+   },
+   "answers": {},
+   "response": {
+    "ok": false,
+    "results": {
+     "HID\\a": "refused: unknown operation"
+    },
+    "error": "unknown operation"
+   },
+   "calls": []
+  },
+  {
+   "journal": {
+    "HID\\a": {
+     "state": "to be disabled"
+    },
+    "HID\\b": {
+     "state": "to be disabled"
+    },
+    "HID\\e": {
+     "state": "to be enabled"
+    }
+   },
+   "request": {
+    "op": 5,
+    "ids": []
+   },
+   "answers": {},
+   "response": {
+    "ok": false,
+    "results": {},
+    "error": "unknown operation"
+   },
+   "calls": []
+  },
+  {
+   "journal": {
+    "HID\\a": {
+     "state": "to be disabled"
+    },
+    "HID\\b": {
+     "state": "to be disabled"
+    },
+    "HID\\e": {
+     "state": "to be enabled"
+    }
+   },
+   "request": {
+    "op": "disable",
+    "ids": "x"
+   },
+   "answers": {},
+   "response": {
+    "ok": false,
+    "results": {},
+    "error": "bad request"
+   },
+   "calls": []
+  },
+  {
+   "journal": {
+    "HID\\a": {
+     "state": "to be disabled"
+    },
+    "HID\\b": {
+     "state": "to be disabled"
+    },
+    "HID\\e": {
+     "state": "to be enabled"
+    }
+   },
+   "request": {
+    "op": "disable",
+    "ids": null
+   },
+   "answers": {},
+   "response": {
+    "ok": false,
+    "results": {},
+    "error": "bad request"
+   },
+   "calls": []
+  },
+  {
+   "journal": {
+    "HID\\a": {
+     "state": "to be disabled"
+    },
+    "HID\\b": {
+     "state": "to be disabled"
+    },
+    "HID\\e": {
+     "state": "to be enabled"
+    }
+   },
+   "request": null,
+   "answers": {},
+   "response": {
+    "ok": false,
+    "results": {},
+    "error": "bad request"
+   },
+   "calls": []
+  },
+  {
+   "journal": {
+    "devices": {
+     "HID\\a": {
+      "state": "to be disabled"
+     }
+    }
+   },
+   "request": {
+    "op": "disable",
+    "ids": [
+     "HID\\a"
+    ]
+   },
+   "answers": {},
+   "response": {
+    "ok": true,
+    "results": {
+     "HID\\a": "done"
+    }
+   },
+   "calls": [
+    [
+     "disable",
+     "HID\\a"
+    ]
+   ]
+  },
+  {
+   "journal": {
+    "entries": {
+     "HID\\a": {
+      "state": "to be disabled"
+     }
+    }
+   },
+   "request": {
+    "op": "disable",
+    "ids": [
+     "HID\\a"
+    ]
+   },
+   "answers": {},
+   "response": {
+    "ok": true,
+    "results": {
+     "HID\\a": "done"
+    }
+   },
+   "calls": [
+    [
+     "disable",
+     "HID\\a"
+    ]
+   ]
+  },
+  {
+   "journal": null,
+   "request": {
+    "op": "disable",
+    "ids": [
+     "HID\\a"
+    ]
+   },
+   "answers": {},
+   "response": {
+    "ok": false,
+    "results": {
+     "HID\\a": "refused: not in the journal"
+    }
+   },
+   "calls": []
+  }
+ ],
+ "jobs": [
+  {
+   "name": "install vjoy, download first",
+   "jobs": [
+    {
+     "op": "install",
+     "driver": "vjoy",
+     "files": [
+      {
+       "path": "C:\\d\\vjoy.exe",
+       "kind": "download"
+      },
+      {
+       "path": "C:\\b\\vjoy.exe",
+       "kind": "bundled"
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     0,
+     ""
+    ]
+   ],
+   "registry": {},
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\d\\vjoy.exe",
+     "/VERYSILENT",
+     "/SUPPRESSMSGBOXES",
+     "/NORESTART",
+     "/SP-",
+     "/LOG=C:\\logs\\vjoy_install.log"
+    ]
+   ],
+   "results": [
+    {
+     "state": "done",
+     "message": "Installing vJoy (download copy): done",
+     "restart": false,
+     "used": "download",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "install vjoy, download refused, bundled used",
+   "jobs": [
+    {
+     "op": "update",
+     "driver": "vjoy",
+     "files": [
+      {
+       "path": "C:\\d\\vjoy.exe",
+       "kind": "download"
+      },
+      {
+       "path": "C:\\b\\vjoy.exe",
+       "kind": "bundled"
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     0,
+     ""
+    ]
+   ],
+   "registry": {},
+   "bad_files": {
+    "C:\\d\\vjoy.exe": "no valid digital signature"
+   },
+   "commands": [
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ],
+    [
+     "C:\\b\\vjoy.exe",
+     "/VERYSILENT",
+     "/SUPPRESSMSGBOXES",
+     "/NORESTART",
+     "/SP-",
+     "/LOG=C:\\logs\\vjoy_install.log"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ]
+   ],
+   "results": [
+    {
+     "state": "done",
+     "message": "download copy skipped: no valid digital signature; Updating vJoy (bundled copy): done",
+     "restart": false,
+     "used": "bundled",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "install vjoy, no copy passes",
+   "jobs": [
+    {
+     "op": "install",
+     "driver": "vjoy",
+     "files": [
+      {
+       "path": "C:\\d\\vjoy.exe",
+       "kind": "download"
+      },
+      {
+       "path": "C:\\b\\vjoy.exe",
+       "kind": "bundled"
+      }
+     ]
+    }
+   ],
+   "answers": [],
+   "registry": {},
+   "bad_files": {
+    "C:\\d\\vjoy.exe": "bad sig",
+    "C:\\b\\vjoy.exe": "bad sha"
+   },
+   "commands": [],
+   "results": [
+    {
+     "state": "failed",
+     "message": "download copy skipped: bad sig; bundled copy skipped: bad sha; vJoy not installed: no copy passed its check",
+     "restart": false,
+     "used": "",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "install restart code",
+   "jobs": [
+    {
+     "op": "install",
+     "driver": "hidhide",
+     "files": [
+      {
+       "path": "C:\\b\\hid.exe",
+       "kind": "bundled"
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     3010,
+     ""
+    ]
+   ],
+   "registry": {},
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\b\\hid.exe",
+     "/exenoui",
+     "/qn",
+     "/norestart"
+    ]
+   ],
+   "results": [
+    {
+     "state": "done",
+     "message": "Installing HidHide (bundled copy): done, restart needed",
+     "restart": true,
+     "used": "bundled",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "install failed with output",
+   "jobs": [
+    {
+     "op": "install",
+     "driver": "hidhide",
+     "files": [
+      {
+       "path": "C:\\b\\hid.exe",
+       "kind": "bundled"
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     5,
+     "line one\r\n\r\nlast line here  \r\n"
+    ]
+   ],
+   "registry": {},
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\b\\hid.exe",
+     "/exenoui",
+     "/qn",
+     "/norestart"
+    ]
+   ],
+   "results": [
+    {
+     "state": "failed",
+     "message": "Installing HidHide (bundled copy): failed, exit code 5 (last line here)",
+     "restart": false,
+     "used": "bundled",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "install failed without output",
+   "jobs": [
+    {
+     "op": "install",
+     "driver": "hidhide",
+     "files": [
+      {
+       "path": "C:\\b\\hid.exe",
+       "kind": "bundled"
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     7,
+     "   \n"
+    ]
+   ],
+   "registry": {},
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\b\\hid.exe",
+     "/exenoui",
+     "/qn",
+     "/norestart"
+    ]
+   ],
+   "results": [
+    {
+     "state": "failed",
+     "message": "Installing HidHide (bundled copy): failed, exit code 7",
+     "restart": false,
+     "used": "bundled",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "vigembus second run works",
+   "jobs": [
+    {
+     "op": "update",
+     "driver": "vigembus",
+     "files": [
+      {
+       "path": "C:\\b\\vigem.exe",
+       "kind": "bundled"
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     1604,
+     "removed old"
+    ],
+    [
+     0,
+     ""
+    ]
+   ],
+   "registry": {},
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\b\\vigem.exe",
+     "/exenoui",
+     "/qn",
+     "/norestart"
+    ],
+    [
+     "C:\\b\\vigem.exe",
+     "/exenoui",
+     "/qn",
+     "/norestart"
+    ]
+   ],
+   "results": [
+    {
+     "state": "done",
+     "message": "Updating ViGEmBus (bundled copy): done (second run, as ViGEmBus needs when updating)",
+     "restart": false,
+     "used": "bundled",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "vigembus second run fails",
+   "jobs": [
+    {
+     "op": "install",
+     "driver": "vigembus",
+     "files": [
+      {
+       "path": "C:\\b\\vigem.exe",
+       "kind": "bundled"
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     1604,
+     "x"
+    ],
+    [
+     9,
+     "boom"
+    ]
+   ],
+   "registry": {},
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\b\\vigem.exe",
+     "/exenoui",
+     "/qn",
+     "/norestart"
+    ],
+    [
+     "C:\\b\\vigem.exe",
+     "/exenoui",
+     "/qn",
+     "/norestart"
+    ]
+   ],
+   "results": [
+    {
+     "state": "failed",
+     "message": "Installing ViGEmBus (bundled copy): failed, exit code 9 (boom) (first run exit code 1604, second run exit code 9)",
+     "restart": false,
+     "used": "bundled",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "vigembus fails but stays installed: no second run",
+   "jobs": [
+    {
+     "op": "install",
+     "driver": "vigembus",
+     "files": [
+      {
+       "path": "C:\\b\\vigem.exe",
+       "kind": "bundled"
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     9,
+     "boom"
+    ]
+   ],
+   "registry": {
+    "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Nefarius": {
+     "DisplayName": "ViGEm Bus Driver",
+     "DisplayVersion": "1.22.0"
+    }
+   },
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\b\\vigem.exe",
+     "/exenoui",
+     "/qn",
+     "/norestart"
+    ]
+   ],
+   "results": [
+    {
+     "state": "failed",
+     "message": "Installing ViGEmBus (bundled copy): failed, exit code 9 (boom)",
+     "restart": false,
+     "used": "bundled",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "remove hidhide",
+   "jobs": [
+    {
+     "op": "remove",
+     "driver": "hidhide"
+    }
+   ],
+   "answers": [
+    [
+     0,
+     ""
+    ]
+   ],
+   "registry": {
+    "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{11111111-2222-3333-4444-555555555555}": {
+     "DisplayName": "HidHide",
+     "DisplayVersion": "1.5",
+     "UninstallString": "MsiExec.exe /X{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}"
+    }
+   },
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\WIN\\System32\\msiexec.exe",
+     "/x",
+     "{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}",
+     "/qn",
+     "/norestart"
+    ]
+   ],
+   "results": [
+    {
+     "state": "done",
+     "message": "Removing HidHide: done, restart needed",
+     "restart": true,
+     "used": "",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "remove hidhide failing",
+   "jobs": [
+    {
+     "op": "remove",
+     "driver": "hidhide"
+    }
+   ],
+   "answers": [
+    [
+     1603,
+     "bad\nmsi"
+    ]
+   ],
+   "registry": {
+    "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{11111111-2222-3333-4444-555555555555}": {
+     "DisplayName": "HidHide",
+     "DisplayVersion": "1.5",
+     "UninstallString": "MsiExec.exe /X{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}"
+    }
+   },
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\WIN\\System32\\msiexec.exe",
+     "/x",
+     "{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}",
+     "/qn",
+     "/norestart"
+    ]
+   ],
+   "results": [
+    {
+     "state": "failed",
+     "message": "Removing HidHide: failed, exit code 1603 (msi)",
+     "restart": false,
+     "used": "",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "remove hidhide key is the code",
+   "jobs": [
+    {
+     "op": "remove",
+     "driver": "hidhide"
+    }
+   ],
+   "answers": [
+    [
+     0,
+     ""
+    ]
+   ],
+   "registry": {
+    "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{11111111-2222-3333-4444-555555555555}": {
+     "DisplayName": "HidHide 1.5",
+     "UninstallString": "uninst.exe"
+    }
+   },
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\WIN\\System32\\msiexec.exe",
+     "/x",
+     "{11111111-2222-3333-4444-555555555555}",
+     "/qn",
+     "/norestart"
+    ]
+   ],
+   "results": [
+    {
+     "state": "done",
+     "message": "Removing HidHide: done, restart needed",
+     "restart": true,
+     "used": "",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "remove hidhide not found",
+   "jobs": [
+    {
+     "op": "remove",
+     "driver": "hidhide"
+    }
+   ],
+   "answers": [],
+   "registry": {},
+   "bad_files": {},
+   "commands": [],
+   "results": [
+    {
+     "state": "failed",
+     "message": "Removing HidHide: not found in Windows' list",
+     "restart": false,
+     "used": "",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "vjoy_setup two devices, one stale",
+   "jobs": [
+    {
+     "op": "vjoy_setup",
+     "driver": "vjoy",
+     "devices": [
+      {
+       "id": 1,
+       "axes": [
+        "x",
+        "y",
+        "z",
+        "rx",
+        "ry",
+        "rz",
+        "sl0",
+        "sl1"
+       ],
+       "buttons": 128,
+       "hats": 4
+      },
+      {
+       "id": 2,
+       "axes": [
+        "x",
+        "y"
+       ],
+       "buttons": 32,
+       "hats": 1
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     0,
+     "Device 1:\tStatus: FREE\nDevice 2:\tStatus: FREE\nDevice 5:\tStatus: FREE\nDevice 3:\tStatus: MISSING\n"
+    ],
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     "Device:\t\t\t1\nState:\t\t\tFREE\nButtons:\t\t128\nDescrete POVs:\t\t0\nContinous POVs:\t\t4\nAxes:\t\t\tx y z rx ry rz sl0 sl1 \nFFB Effects:\t\t0\n"
+    ],
+    [
+     0,
+     "Device:\t\t\t2\nState:\t\t\tFREE\nButtons:\t\t32\nDescrete POVs:\t\t0\nContinous POVs:\t\t1\nAxes:\t\t\tx y - - - - - - \nFFB Effects:\t\t0\n"
+    ],
+    [
+     0,
+     ""
+    ]
+   ],
+   "registry": {},
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "1",
+     "-f",
+     "-a",
+     "x",
+     "y",
+     "z",
+     "rx",
+     "ry",
+     "rz",
+     "sl0",
+     "sl1",
+     "-b",
+     "128",
+     "-p",
+     "4",
+     "-l"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "2",
+     "-f",
+     "-a",
+     "x",
+     "y",
+     "-b",
+     "32",
+     "-p",
+     "1",
+     "-l"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-d",
+     "5"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "1"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "2"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "5"
+    ]
+   ],
+   "results": [
+    {
+     "state": "done",
+     "message": "vJoy set up, 2 devices (device 1: 8 axes (X-S2), 128 buttons, 4 hats; device 2: 2 axes (X, Y), 32 buttons, 1 hat); deleted device 5",
+     "restart": false,
+     "used": "",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "vjoy_setup nothing stale, zero axes",
+   "jobs": [
+    {
+     "op": "vjoy_setup",
+     "driver": "vjoy",
+     "devices": [
+      {
+       "id": 3,
+       "axes": [],
+       "buttons": 0,
+       "hats": 0
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     0,
+     "Device 3:\tStatus: FREE\n"
+    ],
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     "Device:\t\t\t3\nState:\t\t\tFREE\nButtons:\t\t0\nDescrete POVs:\t\t0\nContinous POVs:\t\t0\nAxes:\t\t\t- - - - - - - - \nFFB Effects:\t\t0\n"
+    ]
+   ],
+   "registry": {},
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "3",
+     "-f",
+     "-b",
+     "0",
+     "-p",
+     "0"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "3"
+    ]
+   ],
+   "results": [
+    {
+     "state": "done",
+     "message": "vJoy set up, 1 device (device 3: 0 axes, 0 buttons, 0 hats)",
+     "restart": false,
+     "used": "",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "vjoy_setup reads back another layout",
+   "jobs": [
+    {
+     "op": "vjoy_setup",
+     "driver": "vjoy",
+     "devices": [
+      {
+       "id": 2,
+       "axes": [
+        "x",
+        "y"
+       ],
+       "buttons": 32,
+       "hats": 1
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     0,
+     "Device 2:\tStatus: FREE\n"
+    ],
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     "Device:\t\t\t2\nState:\t\t\tFREE\nButtons:\t\t32\nDescrete POVs:\t\t0\nContinous POVs:\t\t1\nAxes:\t\t\tx - - - - - - - \nFFB Effects:\t\t0\n"
+    ]
+   ],
+   "registry": {},
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "2",
+     "-f",
+     "-a",
+     "x",
+     "y",
+     "-b",
+     "32",
+     "-p",
+     "1"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "2"
+    ]
+   ],
+   "results": [
+    {
+     "state": "failed",
+     "message": "vJoy device 2: reads back as 1 axis (X), 32 buttons, 1 hat, asked for 2 axes (X, Y), 32 buttons, 1 hat",
+     "restart": false,
+     "used": "",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "vjoy_setup device not found, then exit code failure",
+   "jobs": [
+    {
+     "op": "vjoy_setup",
+     "driver": "vjoy",
+     "devices": [
+      {
+       "id": 1,
+       "axes": [
+        "x",
+        "y",
+        "z",
+        "rx",
+        "ry",
+        "rz",
+        "sl0",
+        "sl1"
+       ],
+       "buttons": 128,
+       "hats": 4
+      }
+     ]
+    },
+    {
+     "op": "vjoy_setup",
+     "driver": "vjoy",
+     "devices": [
+      {
+       "id": 2,
+       "axes": [
+        "x",
+        "y"
+       ],
+       "buttons": 32,
+       "hats": 1
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     0,
+     "Device 1:\tStatus: FREE\n"
+    ],
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     "Device 2:\tStatus: FREE\n"
+    ],
+    [
+     4,
+     "cannot"
+    ]
+   ],
+   "registry": {},
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "1",
+     "-f",
+     "-a",
+     "x",
+     "y",
+     "z",
+     "rx",
+     "ry",
+     "rz",
+     "sl0",
+     "sl1",
+     "-b",
+     "128",
+     "-p",
+     "4"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "1"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "2",
+     "-f",
+     "-a",
+     "x",
+     "y",
+     "-b",
+     "32",
+     "-p",
+     "1"
+    ]
+   ],
+   "results": [
+    {
+     "state": "failed",
+     "message": "vJoy device 1: not found after setup",
+     "restart": false,
+     "used": "",
+     "lost": [],
+     "added": []
+    },
+    {
+     "state": "failed",
+     "message": "vJoy device 2: vJoyConfig failed, exit code 4 (cannot)",
+     "restart": false,
+     "used": "",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "vjoy_restore",
+   "jobs": [
+    {
+     "op": "vjoy_restore",
+     "driver": "vjoy",
+     "devices": [
+      {
+       "id": 2,
+       "axes": [
+        "x",
+        "y"
+       ],
+       "buttons": 32,
+       "hats": 1
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     "Device:\t\t\t2\nState:\t\t\tFREE\nButtons:\t\t32\nDescrete POVs:\t\t0\nContinous POVs:\t\t1\nAxes:\t\t\tx y - - - - - - \nFFB Effects:\t\t0\n"
+    ]
+   ],
+   "registry": {},
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "2",
+     "-f",
+     "-a",
+     "x",
+     "y",
+     "-b",
+     "32",
+     "-p",
+     "1"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "2"
+    ]
+   ],
+   "results": [
+    {
+     "state": "done",
+     "message": "vJoy repaired, 1 device (device 2: 2 axes (X, Y), 32 buttons, 1 hat)",
+     "restart": false,
+     "used": "",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "update vjoy loses a device and adds one",
+   "jobs": [
+    {
+     "op": "update",
+     "driver": "vjoy",
+     "files": [
+      {
+       "path": "C:\\d\\vjoy.exe",
+       "kind": "download"
+      },
+      {
+       "path": "C:\\b\\vjoy.exe",
+       "kind": "bundled"
+      }
+     ],
+     "devices": [
+      {
+       "id": 1,
+       "axes": [
+        "x",
+        "y",
+        "z",
+        "rx",
+        "ry",
+        "rz",
+        "sl0",
+        "sl1"
+       ],
+       "buttons": 128,
+       "hats": 4
+      },
+      {
+       "id": 2,
+       "axes": [
+        "x",
+        "y"
+       ],
+       "buttons": 32,
+       "hats": 1
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     0,
+     "Device 1:\tStatus: FREE\nDevice 2:\tStatus: FREE\n"
+    ],
+    [
+     0,
+     "Device:\t\t\t1\nState:\t\t\tFREE\nButtons:\t\t128\nDescrete POVs:\t\t0\nContinous POVs:\t\t4\nAxes:\t\t\tx y z rx ry rz sl0 sl1 \nFFB Effects:\t\t0\n"
+    ],
+    [
+     0,
+     "Device:\t\t\t2\nState:\t\t\tFREE\nButtons:\t\t32\nDescrete POVs:\t\t0\nContinous POVs:\t\t1\nAxes:\t\t\tx y - - - - - - \nFFB Effects:\t\t0\n"
+    ],
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     "Device 1:\tStatus: FREE\nDevice 4:\tStatus: FREE\n"
+    ],
+    [
+     0,
+     "Device:\t\t\t1\nState:\t\t\tFREE\nButtons:\t\t8\nDescrete POVs:\t\t0\nContinous POVs:\t\t0\nAxes:\t\t\tx - - - - - - - \nFFB Effects:\t\t0\n"
+    ],
+    [
+     0,
+     "Device:\t\t\t4\nState:\t\t\tFREE\nButtons:\t\t128\nDescrete POVs:\t\t0\nContinous POVs:\t\t4\nAxes:\t\t\tx y z rx ry rz sl0 sl1 \nFFB Effects:\t\t0\n"
+    ]
+   ],
+   "registry": {},
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "1"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "2"
+    ],
+    [
+     "C:\\d\\vjoy.exe",
+     "/VERYSILENT",
+     "/SUPPRESSMSGBOXES",
+     "/NORESTART",
+     "/SP-",
+     "/LOG=C:\\logs\\vjoy_install.log"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "1"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "4"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ]
+   ],
+   "results": [
+    {
+     "state": "done",
+     "message": "Updating vJoy (download copy): done",
+     "restart": false,
+     "used": "download",
+     "lost": [
+      {
+       "id": 1,
+       "axes": [
+        "x",
+        "y",
+        "z",
+        "rx",
+        "ry",
+        "rz",
+        "sl0",
+        "sl1"
+       ],
+       "buttons": 128,
+       "hats": 4
+      },
+      {
+       "id": 2,
+       "axes": [
+        "x",
+        "y"
+       ],
+       "buttons": 32,
+       "hats": 1
+      }
+     ],
+     "added": [
+      4
+     ]
+    }
+   ],
+   "lost_file": {
+    "version": 1,
+    "devices": [
+     {
+      "id": 1,
+      "axes": [
+       "x",
+       "y",
+       "z",
+       "rx",
+       "ry",
+       "rz",
+       "sl0",
+       "sl1"
+      ],
+      "buttons": 128,
+      "hats": 4
+     },
+     {
+      "id": 2,
+      "axes": [
+       "x",
+       "y"
+      ],
+      "buttons": 32,
+      "hats": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "update vjoy then set up: the check waits",
+   "jobs": [
+    {
+     "op": "update",
+     "driver": "vjoy",
+     "files": [
+      {
+       "path": "C:\\d\\vjoy.exe",
+       "kind": "download"
+      },
+      {
+       "path": "C:\\b\\vjoy.exe",
+       "kind": "bundled"
+      }
+     ],
+     "devices": [
+      {
+       "id": 1,
+       "axes": [
+        "x",
+        "y",
+        "z",
+        "rx",
+        "ry",
+        "rz",
+        "sl0",
+        "sl1"
+       ],
+       "buttons": 128,
+       "hats": 4
+      },
+      {
+       "id": 2,
+       "axes": [
+        "x",
+        "y"
+       ],
+       "buttons": 32,
+       "hats": 1
+      }
+     ]
+    },
+    {
+     "op": "vjoy_setup",
+     "driver": "vjoy",
+     "devices": [
+      {
+       "id": 2,
+       "axes": [
+        "x",
+        "y"
+       ],
+       "buttons": 32,
+       "hats": 1
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     0,
+     "Device 1:\tStatus: FREE\nDevice 2:\tStatus: FREE\n"
+    ],
+    [
+     0,
+     "Device:\t\t\t1\nState:\t\t\tFREE\nButtons:\t\t128\nDescrete POVs:\t\t0\nContinous POVs:\t\t4\nAxes:\t\t\tx y z rx ry rz sl0 sl1 \nFFB Effects:\t\t0\n"
+    ],
+    [
+     0,
+     "Device:\t\t\t2\nState:\t\t\tFREE\nButtons:\t\t32\nDescrete POVs:\t\t0\nContinous POVs:\t\t1\nAxes:\t\t\tx y - - - - - - \nFFB Effects:\t\t0\n"
+    ],
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     "Device 1:\tStatus: FREE\n"
+    ],
+    [
+     0,
+     "Device:\t\t\t1\nState:\t\t\tFREE\nButtons:\t\t128\nDescrete POVs:\t\t0\nContinous POVs:\t\t4\nAxes:\t\t\tx y z rx ry rz sl0 sl1 \nFFB Effects:\t\t0\n"
+    ],
+    [
+     0,
+     "Device 1:\tStatus: FREE\nDevice 2:\tStatus: FREE\n"
+    ],
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     "Device:\t\t\t2\nState:\t\t\tFREE\nButtons:\t\t32\nDescrete POVs:\t\t0\nContinous POVs:\t\t1\nAxes:\t\t\tx y - - - - - - \nFFB Effects:\t\t0\n"
+    ],
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     ""
+    ]
+   ],
+   "registry": {},
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "1"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "2"
+    ],
+    [
+     "C:\\d\\vjoy.exe",
+     "/VERYSILENT",
+     "/SUPPRESSMSGBOXES",
+     "/NORESTART",
+     "/SP-",
+     "/LOG=C:\\logs\\vjoy_install.log"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "1"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "2",
+     "-f",
+     "-a",
+     "x",
+     "y",
+     "-b",
+     "32",
+     "-p",
+     "1",
+     "-l"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-d",
+     "1"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "2"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t",
+     "1"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ]
+   ],
+   "results": [
+    {
+     "state": "done",
+     "message": "Updating vJoy (download copy): done",
+     "restart": false,
+     "used": "download",
+     "lost": [],
+     "added": []
+    },
+    {
+     "state": "done",
+     "message": "vJoy set up, 1 device (device 2: 2 axes (X, Y), 32 buttons, 1 hat); deleted device 1",
+     "restart": false,
+     "used": "",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  },
+  {
+   "name": "update vjoy, devices couldn't be read before",
+   "jobs": [
+    {
+     "op": "update",
+     "driver": "vjoy",
+     "files": [
+      {
+       "path": "C:\\d\\vjoy.exe",
+       "kind": "download"
+      },
+      {
+       "path": "C:\\b\\vjoy.exe",
+       "kind": "bundled"
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     ""
+    ],
+    [
+     0,
+     "Device 1:\tStatus: FREE\n"
+    ],
+    [
+     0,
+     "Device:\t\t\t1\nState:\t\t\tFREE\nButtons:\t\t128\nDescrete POVs:\t\t0\nContinous POVs:\t\t4\nAxes:\t\t\tx y z rx ry rz sl0 sl1 \nFFB Effects:\t\t0\n"
+    ]
+   ],
+   "registry": {},
+   "bad_files": {},
+   "commands": [
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ],
+    [
+     "C:\\d\\vjoy.exe",
+     "/VERYSILENT",
+     "/SUPPRESSMSGBOXES",
+     "/NORESTART",
+     "/SP-",
+     "/LOG=C:\\logs\\vjoy_install.log"
+    ],
+    [
+     "C:\\PF\\vJoy\\x64\\vJoyConfig.exe",
+     "-t"
+    ]
+   ],
+   "results": [
+    {
+     "state": "done",
+     "message": "Updating vJoy (download copy): done",
+     "restart": false,
+     "used": "download",
+     "lost": [],
+     "added": []
+    }
+   ],
+   "lost_file": null
+  }
+ ],
+ "parse": {
+  "texts": [
+   "Device:\t\t\t1\nState:\t\t\tFREE\nButtons:\t\t128\nDescrete POVs:\t\t0\nContinous POVs:\t\t4\nAxes:\t\t\tx y z rx ry rz sl0 sl1 \nFFB Effects:\t\t0\nDevice:\t\t\t2\nState:\t\t\tFREE\nButtons:\t\t7\nDescrete POVs:\t\t0\nContinous POVs:\t\t2\nAxes:\t\t\tx - - - - - - sl1 \nFFB Effects:\t\t0\n",
+   "Device:\t\t\tx\nButtons:\t\t5\n",
+   "Buttons: 4\nDevice: 3\nButtons: 9\nAxes: X - Z\nContinuous POVs: 2\n",
+   "garbage\nDevice 1:\tStatus: OWNED\n  device   2 : status : busy extra\nDevice 3: Status: unknown\nDevice 4:\tStatus:\n",
+   ""
+  ],
+  "reports": [
+   [
+    {
+     "id": 1,
+     "axes": [
+      "x",
+      "y",
+      "z",
+      "rx",
+      "ry",
+      "rz",
+      "sl0",
+      "sl1"
+     ],
+     "buttons": 128,
+     "hats": 4
+    },
+    {
+     "id": 2,
+     "axes": [
+      "x",
+      "sl1"
+     ],
+     "buttons": 7,
+     "hats": 2
+    }
+   ],
+   [],
+   [
+    {
+     "id": 3,
+     "axes": [
+      "x",
+      "z"
+     ],
+     "buttons": 9,
+     "hats": 2
+    }
+   ],
+   [],
+   []
+  ],
+  "status": [
+   [],
+   [],
+   [],
+   [
+    [
+     1,
+     "OWNED"
+    ],
+    [
+     2,
+     "BUSY"
+    ],
+    [
+     3,
+     "UNKNOWN"
+    ]
+   ],
+   []
+  ],
+  "status_list": [
+   [],
+   [],
+   [],
+   [
+    1,
+    2
+   ],
+   []
+  ],
+  "describe": [
+   [
+    "8 axes (X-S2), 128 buttons, 4 hats",
+    {
+     "id": 1,
+     "axes": [
+      "x",
+      "y",
+      "z",
+      "rx",
+      "ry",
+      "rz",
+      "sl0",
+      "sl1"
+     ],
+     "buttons": 128,
+     "hats": 4
+    }
+   ],
+   [
+    "2 axes (X, S2), 1 button, 1 hat",
+    {
+     "id": 2,
+     "axes": [
+      "x",
+      "sl1"
+     ],
+     "buttons": 1,
+     "hats": 1
+    }
+   ],
+   [
+    "0 axes, 0 buttons, 0 hats",
+    {
+     "id": 3,
+     "axes": [],
+     "buttons": 0,
+     "hats": 0
+    }
+   ],
+   [
+    "1 axis (Rz), 128 buttons, 4 hats",
+    {
+     "id": 4,
+     "axes": [
+      "rz"
+     ],
+     "buttons": 128,
+     "hats": 4
+    }
+   ]
+  ]
+ },
+ "signer": {
+  "subjects": [
+   [
+    "CN=\"Brunner Elektronik AG\", O=Brunner, S=Zürich, C=CH",
+    "Brunner Elektronik AG"
+   ],
+   [
+    "CN=Nefarius Software Solutions e.U., O=Nefarius, C=AT",
+    "Nefarius Software Solutions e.U."
+   ],
+   [
+    "O=No Name, CN=Late Name , C=US",
+    "Late Name"
+   ],
+   [
+    "CN=\"Quote \"\"inside\"\" it\", O=x",
+    "Quote \"inside\" it"
+   ],
+   [
+    "",
+    ""
+   ],
+   [
+    "no common name here",
+    ""
+   ],
+   [
+    "CN=",
+    ""
+   ]
+  ],
+  "outputs": [
+   [
+    "Valid\nCN=Foo, O=Bar\n",
+    [
+     true,
+     "CN=Foo, O=Bar"
+    ]
+   ],
+   [
+    "  Valid  \r\n\r\n  CN=Foo  \r\n",
+    [
+     true,
+     "CN=Foo"
+    ]
+   ],
+   [
+    "NotSigned\n",
+    [
+     false,
+     ""
+    ]
+   ],
+   [
+    "",
+    [
+     false,
+     ""
+    ]
+   ],
+   [
+    "Valid\n",
+    [
+     true,
+     ""
+    ]
+   ],
+   [
+    "\n\nHashMismatch\nCN=X\nextra\n",
+    [
+     false,
+     "CN=X"
+    ]
+   ]
+  ]
+ },
+ "job_files": [
+  {
+   "name": "not json",
+   "text": "{",
+   "ok": false
+  },
+  {
+   "name": "list",
+   "text": "[]",
+   "ok": false
+  },
+  {
+   "name": "no version",
+   "text": "{\"jobs\": []}",
+   "ok": false
+  },
+  {
+   "name": "version 2",
+   "text": "{\"version\": 2, \"jobs\": []}",
+   "ok": false
+  },
+  {
+   "name": "no jobs",
+   "text": "{\"version\": 1}",
+   "ok": false
+  },
+  {
+   "name": "job not object",
+   "text": "{\"version\": 1, \"jobs\": [1]}",
+   "ok": false
+  },
+  {
+   "name": "unknown op",
+   "text": "{\"version\": 1, \"jobs\": [{\"op\": \"x\", \"driver\": \"vjoy\"}]}",
+   "ok": false
+  },
+  {
+   "name": "unknown driver",
+   "text": "{\"version\": 1, \"jobs\": [{\"op\": \"install\", \"driver\": \"x\"}]}",
+   "ok": false
+  },
+  {
+   "name": "install without file",
+   "text": "{\"version\": 1, \"jobs\": [{\"op\": \"install\", \"driver\": \"vjoy\"}]}",
+   "ok": false
+  },
+  {
+   "name": "bad file kind",
+   "text": "{\"version\": 1, \"jobs\": [{\"op\": \"install\", \"driver\": \"vjoy\", \"files\": [{\"path\": \"a\", \"kind\": \"web\"}]}]}",
+   "ok": false
+  },
+  {
+   "name": "devices not list",
+   "text": "{\"version\": 1, \"jobs\": [{\"op\": \"install\", \"driver\": \"vjoy\", \"files\": [{\"path\": \"a\", \"kind\": \"bundled\"}], \"devices\": 3}]}",
+   "ok": false
+  },
+  {
+   "name": "bad axis",
+   "text": "{\"version\": 1, \"jobs\": [{\"op\": \"vjoy_setup\", \"driver\": \"vjoy\", \"devices\": [{\"id\": 1, \"axes\": [\"q\"]}]}]}",
+   "ok": false
+  },
+  {
+   "name": "bad id",
+   "text": "{\"version\": 1, \"jobs\": [{\"op\": \"vjoy_setup\", \"driver\": \"vjoy\", \"devices\": [{\"id\": 17}]}]}",
+   "ok": false
+  },
+  {
+   "name": "float buttons",
+   "text": "{\"version\": 1, \"jobs\": [{\"op\": \"vjoy_setup\", \"driver\": \"vjoy\", \"devices\": [{\"id\": 1, \"buttons\": 1.5}]}]}",
+   "ok": false
+  },
+  {
+   "name": "setup without devices",
+   "text": "{\"version\": 1, \"jobs\": [{\"op\": \"vjoy_setup\", \"driver\": \"vjoy\"}]}",
+   "ok": false
+  },
+  {
+   "name": "remove vjoy",
+   "text": "{\"version\": 1, \"jobs\": [{\"op\": \"remove\", \"driver\": \"vjoy\"}]}",
+   "ok": false
+  },
+  {
+   "name": "fine",
+   "text": "{\"version\": 1, \"jobs\": [{\"op\": \"install\", \"driver\": \"vjoy\", \"files\": [{\"path\": \"a\", \"kind\": \"bundled\"}]}]}",
+   "ok": true
+  }
+ ]
+}

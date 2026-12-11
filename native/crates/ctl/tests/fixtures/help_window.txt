@@ -1,0 +1,13 @@
+usage: gremlin-ctl window [-h]
+                          {open,close,read,screenshot,press,type} target
+                          [rest ...]
+
+open, close, read, screenshot, press or type in a window
+
+positional arguments:
+  {open,close,read,screenshot,press,type}
+  target                command id (open) or window title
+  rest                  screenshot: FILE.png; press: BUTTON; type: FIELD TEXT
+
+options:
+  -h, --help            show this help message and exit

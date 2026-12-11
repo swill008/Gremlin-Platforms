@@ -1,0 +1,671 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Condition's tests: test/behaviour/test_condition.py, the condition part of
+//! test_condition_tempo.py, and test/unit/test_condition_branch_memory.py,
+//! test_condition_unplugged.py, test_action_condition.py (reading).
+
+use std::cell::RefCell;
+
+use super::*;
+use crate::testkit::*;
+use gremlin_core::event::{InputId, InputKey, UUID_KEYBOARD};
+use gremlin_core::output::{Recorder, VJoyWrite};
+use gremlin_core::profile_xml::Profile;
+use gremlin_core::wiring::{InputStateTable, LogicalControl, Request, Wiring};
+
+thread_local! {
+    static SEEN: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+fn seen() -> Vec<String> {
+    SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()))
+}
+
+/// Records "label value" for every value, and "label reset" (`_BranchRecorder`).
+struct Rec(String);
+
+impl Action for Rec {
+    fn process(&mut self, _: &Event, value: &mut Value, _: &mut ActionContext<'_>) -> bool {
+        let text = match value.current {
+            InputValue::Axis(v) => format!("{v}"),
+            InputValue::Button(p) => format!("{p}"),
+            InputValue::Hat(d) => d.name().to_owned(),
+        };
+        let line = format!("{} {text}", self.0);
+        SEEN.with(|s| s.borrow_mut().push(line));
+        true
+    }
+
+    fn reset(&mut self) {
+        let line = format!("{} reset", self.0);
+        SEEN.with(|s| s.borrow_mut().push(line));
+    }
+}
+
+fn build_rec(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    Ok(Some(Box::new(Rec(property_text(e, "label").unwrap()))))
+}
+
+fn build_axis(e: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    Ok(Some(Box::new(build_with(e, ctx, InputType::JoystickAxis)?)))
+}
+
+fn build_hat(e: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    Ok(Some(Box::new(build_with(e, ctx, InputType::JoystickHat)?)))
+}
+
+fn rec(id: &str, label: &str) -> String {
+    action(id, "rec", &prop("string", "label", label))
+}
+
+fn comparator(kind: &str, body: &str) -> String {
+    format!(
+        "<comparator>{}{body}</comparator>",
+        prop("string", "comparator-type", kind)
+    )
+}
+
+fn pressed(is: bool) -> String {
+    comparator(
+        "pressed",
+        &prop("bool", "is-pressed", if is { "True" } else { "False" }),
+    )
+}
+
+fn check(kind: &str, body: &str) -> String {
+    format!(
+        "<condition>{}{body}</condition>",
+        prop("string", "condition-type", kind)
+    )
+}
+
+/// A Joystick test on the Test Stick's `kind` input `id`.
+fn stick_check(kind: &str, id: u32, comp: &str) -> String {
+    check(
+        "joystick",
+        &format!(
+            "{comp}<input>{}{}{}</input>",
+            prop("uuid", "device-guid", STICK),
+            prop("input_type", "input-type", kind),
+            prop("int", "input-id", &id.to_string())
+        ),
+    )
+}
+
+fn condition(id: &str, tag: &str, op: &str, checks: &[String], t: &[&str], f: &[&str]) -> String {
+    action(
+        id,
+        tag,
+        &format!(
+            "{}{}{}{}{}",
+            prop("string", "logical-operator", op),
+            checks.concat(),
+            ids("true-actions", t),
+            ids("false-actions", f),
+            prop("activation-mode", "activation-mode", "both")
+        ),
+    )
+}
+
+fn factory_all() -> ActionFactory {
+    let mut f = factory(&[register]);
+    f.register("rec", build_rec);
+    f.register("condition-axis", build_axis);
+    f.register("condition-hat", build_hat);
+    f
+}
+
+/// A wiring reading `table`, with the harness's Logical Device (button 1, axis 1).
+fn setup(p: &Profile, table: &InputStateTable) -> (Wiring, Recorder) {
+    let ld = LogicalDevice::new(vec![
+        LogicalControl {
+            input_type: InputType::JoystickButton,
+            id: 1,
+            uid: "b1".into(),
+        },
+        LogicalControl {
+            input_type: InputType::JoystickAxis,
+            id: 1,
+            uid: "a1".into(),
+        },
+    ]);
+    let (mut w, rec) = wiring(p, &factory_all(), ld);
+    w.set_input_state(Box::new(table.clone()));
+    (w, rec)
+}
+
+/// Presses or releases a stick button: the input cache first, then the event.
+fn send(w: &mut Wiring, table: &InputStateTable, event: Event) {
+    table.set(&event);
+    w.process_event(event);
+}
+
+/// test/behaviour/profiles/condition_untimed.xml: button 1's Condition (button 2
+/// pressed) maps vJoy 1 when true, vJoy 2 when false; button 3's Condition on its own
+/// input runs a press-only map when true, a release-only one when false.
+fn untimed() -> Profile {
+    profile(
+        &[(STICK, "button", "1", "r1"), (STICK, "button", "3", "r3")],
+        &[
+            probe("v1", 1, "both"),
+            probe("v2", 2, "both"),
+            condition(
+                "c1",
+                "condition",
+                "all",
+                &[stick_check("button", 2, &pressed(true))],
+                &["v1"],
+                &["v2"],
+            ),
+            probe("press3", 3, "press"),
+            probe("release3", 3, "release"),
+            condition(
+                "c3",
+                "condition",
+                "all",
+                &[check("current_input", &pressed(true))],
+                &["press3"],
+                &["release3"],
+            ),
+            root("r1", &["c1"]),
+            root("r3", &["c3"]),
+        ],
+    )
+}
+
+#[test]
+fn basic() {
+    let table = InputStateTable::new();
+    let (mut w, rec) = setup(&untimed(), &table);
+    // Button 2 is up: the false list maps to vJoy 2.
+    send(&mut w, &table, button(STICK, 1, true));
+    assert_eq!(writes(&rec), [VJoyWrite::Button(2, true)]);
+    send(&mut w, &table, button(STICK, 1, false));
+    rec.take();
+    // Button 2 is down: the true list maps to vJoy 1.
+    send(&mut w, &table, button(STICK, 2, true));
+    send(&mut w, &table, button(STICK, 1, true));
+    assert_eq!(writes(&rec), [VJoyWrite::Button(1, true)]);
+}
+
+#[test]
+fn release_during() {
+    // The release follows the press into the true list (05 S145).
+    let table = InputStateTable::new();
+    let (mut w, rec) = setup(&untimed(), &table);
+    send(&mut w, &table, button(STICK, 2, true));
+    send(&mut w, &table, button(STICK, 1, true));
+    send(&mut w, &table, button(STICK, 2, false));
+    send(&mut w, &table, button(STICK, 1, false));
+    send(&mut w, &table, button(STICK, 1, true));
+    send(&mut w, &table, button(STICK, 1, false));
+    assert_eq!(
+        writes(&rec),
+        [
+            VJoyWrite::Button(1, true),
+            VJoyWrite::Button(1, false),
+            VJoyWrite::Button(2, true),
+            VJoyWrite::Button(2, false)
+        ]
+    );
+}
+
+#[test]
+fn current_input() {
+    // The release follows the press into the true list, whose map is press-only: the
+    // output stays on.
+    let table = InputStateTable::new();
+    let (mut w, rec) = setup(&untimed(), &table);
+    send(&mut w, &table, button(STICK, 3, true));
+    send(&mut w, &table, button(STICK, 3, false));
+    assert_eq!(writes(&rec), [VJoyWrite::Button(3, true)]);
+}
+
+#[test]
+fn condition_in_front_of_a_timed_action_keeps_the_press_list() {
+    // test_condition_tempo.py, the condition part: button 2's Condition (button 4
+    // pressed); button 4 let go before button 2 still sends the release to the true list.
+    // The Tempo itself is P-TIMED's.
+    let p = profile(
+        &[(STICK, "button", "2", "r")],
+        &[
+            rec("t", "true"),
+            condition(
+                "c",
+                "condition",
+                "all",
+                &[stick_check("button", 4, &pressed(true))],
+                &["t"],
+                &[],
+            ),
+            root("r", &["c"]),
+        ],
+    );
+    let table = InputStateTable::new();
+    let (mut w, _) = setup(&p, &table);
+    send(&mut w, &table, button(STICK, 4, true));
+    send(&mut w, &table, button(STICK, 2, true));
+    send(&mut w, &table, button(STICK, 4, false));
+    send(&mut w, &table, button(STICK, 2, false));
+    send(&mut w, &table, button(STICK, 2, true));
+    assert_eq!(seen(), ["true true", "true false"]);
+}
+
+/// One binding on `kind` input 1 whose Condition (`tag`) tests stick button 9.
+fn memory(kind: &str, tag: &str) -> (Wiring, InputStateTable) {
+    let p = profile(
+        &[(STICK, kind, "1", "r")],
+        &[
+            rec("t", "true"),
+            rec("f", "false"),
+            condition(
+                "c",
+                tag,
+                "all",
+                &[stick_check("button", 9, &pressed(true))],
+                &["t"],
+                &["f"],
+            ),
+            root("r", &["c"]),
+        ],
+    );
+    let table = InputStateTable::new();
+    table.set_connected(STICK, true);
+    let (w, _) = setup(&p, &table);
+    (w, table)
+}
+
+fn truth(table: &InputStateTable, on: bool) {
+    table.set(&button(STICK, 9, on));
+}
+
+#[test]
+fn button_release_follows_press() {
+    let (mut w, table) = memory("button", "condition");
+    truth(&table, true);
+    w.process_event(button(STICK, 1, true));
+    truth(&table, false);
+    w.process_event(button(STICK, 1, false));
+    assert_eq!(seen(), ["true true", "true false"]);
+    w.process_event(button(STICK, 1, true));
+    truth(&table, true);
+    w.process_event(button(STICK, 1, false));
+    assert_eq!(seen(), ["false true", "false false"]);
+}
+
+#[test]
+fn key_release_follows_press() {
+    let p = profile(
+        &[(UUID_KEYBOARD, "key", "30", "r")],
+        &[
+            rec("t", "true"),
+            rec("f", "false"),
+            condition(
+                "c",
+                "condition",
+                "all",
+                &[stick_check("button", 9, &pressed(true))],
+                &["t"],
+                &["f"],
+            ),
+            root("r", &["c"]),
+        ],
+    );
+    let table = InputStateTable::new();
+    let (mut w, _) = setup(&p, &table);
+    let key = |pressed| {
+        Event::new(
+            InputType::Keyboard,
+            InputId::Key {
+                scan_code: 30,
+                extended: false,
+            },
+            UUID_KEYBOARD,
+            InputValue::Button(pressed),
+        )
+    };
+    truth(&table, true);
+    w.process_event(key(true));
+    truth(&table, false);
+    w.process_event(key(false));
+    assert_eq!(seen(), ["true true", "true false"]);
+}
+
+#[test]
+fn button_release_without_press_evaluates() {
+    let (mut w, table) = memory("button", "condition");
+    truth(&table, false);
+    w.process_event(button(STICK, 1, false));
+    assert_eq!(seen(), ["false false"]);
+}
+
+#[test]
+fn hat_branch_change_centres_old_branch() {
+    let (mut w, table) = memory("hat", "condition-hat");
+    truth(&table, true);
+    w.process_event(hat(STICK, 1, HatDirection::North));
+    truth(&table, false);
+    w.process_event(hat(STICK, 1, HatDirection::NorthEast));
+    truth(&table, true);
+    w.process_event(hat(STICK, 1, HatDirection::Center));
+    assert_eq!(
+        seen(),
+        [
+            "true north",
+            "true center",
+            "false north-east",
+            "false center"
+        ]
+    );
+}
+
+#[test]
+fn axis_evaluates_every_event_and_a_branch_change_resets_the_old_list() {
+    let (mut w, table) = memory("axis", "condition-axis");
+    truth(&table, true);
+    w.process_event(axis(STICK, 1, 0.5));
+    w.process_event(axis(STICK, 1, 0.6));
+    truth(&table, false);
+    w.process_event(axis(STICK, 1, 0.25));
+    assert_eq!(seen(), ["true 0.5", "true 0.6", "true reset", "false 0.25"]);
+}
+
+// A Condition read from a profile works as its binding's input type (05 S164), as
+// test/behaviour/test_condition_axis_hat.py checks on the Python program.
+#[test]
+fn a_loaded_condition_on_an_axis_switches_lists_mid_move() {
+    let (mut w, table) = memory("axis", "condition");
+    truth(&table, true);
+    w.process_event(axis(STICK, 1, 0.5));
+    truth(&table, false);
+    // Back to the centre goes to the list the test now picks, not the last one.
+    w.process_event(axis(STICK, 1, 0.0));
+    w.process_event(axis(STICK, 1, -0.4));
+    truth(&table, true);
+    w.process_event(axis(STICK, 1, 0.25));
+    assert_eq!(
+        seen(),
+        [
+            "true 0.5",
+            "true reset",
+            "false 0",
+            "false -0.4",
+            "false reset",
+            "true 0.25"
+        ]
+    );
+}
+
+#[test]
+fn a_loaded_condition_on_a_hat_rechecks_on_every_push() {
+    let (mut w, table) = memory("hat", "condition");
+    truth(&table, true);
+    w.process_event(hat(STICK, 1, HatDirection::North));
+    truth(&table, false);
+    w.process_event(hat(STICK, 1, HatDirection::East));
+    truth(&table, true);
+    w.process_event(hat(STICK, 1, HatDirection::South));
+    assert_eq!(
+        seen(),
+        [
+            "true north",
+            "true center",
+            "false east",
+            "false center",
+            "true south"
+        ]
+    );
+}
+
+#[test]
+fn an_error_runs_neither_list() {
+    // A vJoy test on a key: "Invalid InputType" (condition.py:676), logged, no list.
+    let bad = check(
+        "vjoy",
+        &format!(
+            "{}{}{}{}",
+            pressed(true),
+            prop("int", "vjoy-id", "1"),
+            prop("input_type", "input-type", "key"),
+            prop("int", "input-id", "1")
+        ),
+    );
+    let p = profile(
+        &[(STICK, "button", "1", "r")],
+        &[
+            rec("t", "true"),
+            rec("f", "false"),
+            condition("c", "condition", "all", &[bad], &["t"], &["f"]),
+            root("r", &["c"]),
+        ],
+    );
+    let table = InputStateTable::new();
+    let (mut w, _) = setup(&p, &table);
+    w.process_event(button(STICK, 1, true));
+    w.process_event(button(STICK, 1, false));
+    assert!(seen().is_empty());
+}
+
+#[test]
+fn a_check_on_an_unplugged_stick_is_false() {
+    // test_condition_unplugged.py: "Button 1 is Released" is true while plugged in,
+    // false once unplugged, whatever it checks (05 S146).
+    let p = profile(
+        &[(STICK, "button", "1", "r")],
+        &[
+            rec("t", "true"),
+            rec("f", "false"),
+            condition(
+                "c",
+                "condition",
+                "all",
+                &[stick_check("button", 5, &pressed(false))],
+                &["t"],
+                &["f"],
+            ),
+            root("r", &["c"]),
+        ],
+    );
+    let table = InputStateTable::new();
+    let (mut w, _) = setup(&p, &table);
+    table.set_connected(STICK, true);
+    w.process_event(button(STICK, 1, true));
+    table.set_connected(STICK, false);
+    w.process_event(button(STICK, 1, false));
+    w.process_event(button(STICK, 1, true));
+    assert_eq!(seen(), ["true true", "true false", "false true"]);
+}
+
+/// One button binding whose Condition is `checks` joined by `op`.
+fn single(op: &str, checks: &[String]) -> (Wiring, InputStateTable) {
+    let p = profile(
+        &[(STICK, "button", "1", "r")],
+        &[
+            rec("t", "true"),
+            rec("f", "false"),
+            condition("c", "condition", op, checks, &["t"], &["f"]),
+            root("r", &["c"]),
+        ],
+    );
+    let table = InputStateTable::new();
+    table.set_connected(STICK, true);
+    let (w, _) = setup(&p, &table);
+    (w, table)
+}
+
+fn tap(w: &mut Wiring) -> Vec<String> {
+    w.process_event(button(STICK, 1, true));
+    w.process_event(button(STICK, 1, false));
+    seen()
+}
+
+#[test]
+fn all_needs_every_test_and_any_one() {
+    let checks = [
+        stick_check("button", 5, &pressed(true)),
+        stick_check("button", 6, &pressed(true)),
+    ];
+    let (mut all, table) = single("all", &checks);
+    table.set(&button(STICK, 5, true));
+    assert_eq!(tap(&mut all), ["false true", "false false"]);
+    let (mut any, table) = single("any", &checks);
+    table.set(&button(STICK, 5, true));
+    assert_eq!(tap(&mut any), ["true true", "true false"]);
+}
+
+#[test]
+fn range_and_direction_tests_read_axes_and_hats() {
+    let range = stick_check(
+        "axis",
+        2,
+        &comparator(
+            "range",
+            &format!(
+                "{}{}",
+                prop("float", "lower-limit", "0.2"),
+                prop("float", "upper-limit", "0.8")
+            ),
+        ),
+    );
+    let direction = stick_check(
+        "hat",
+        1,
+        &comparator(
+            "direction",
+            &format!(
+                "{}{}",
+                prop("hat_direction", "direction", "north"),
+                prop("hat_direction", "direction", "east")
+            ),
+        ),
+    );
+    let (mut w, table) = single("all", &[range, direction]);
+    table.set(&axis(STICK, 2, 0.5));
+    table.set(&hat(STICK, 1, HatDirection::East));
+    assert_eq!(tap(&mut w), ["true true", "true false"]);
+    table.set(&hat(STICK, 1, HatDirection::South));
+    assert_eq!(tap(&mut w), ["false true", "false false"]);
+}
+
+#[test]
+fn keyboard_and_switched_on_tests() {
+    let keys = |test: &str| {
+        check(
+            "keyboard",
+            &format!(
+                "{}<input>{}{}</input>",
+                comparator(
+                    "pressed",
+                    &format!(
+                        "{}{}",
+                        prop("bool", "is-pressed", "True"),
+                        prop("string", "test", test)
+                    )
+                ),
+                prop("int", "scan-code", "30"),
+                prop("bool", "is-extended", "False")
+            ),
+        )
+    };
+    let (mut w, table) = single("all", &[keys("pressed")]);
+    table.set(&Event::new(
+        InputType::Keyboard,
+        InputId::Key {
+            scan_code: 30,
+            extended: false,
+        },
+        UUID_KEYBOARD,
+        InputValue::Button(true),
+    ));
+    assert_eq!(tap(&mut w), ["true true", "true false"]);
+    // Switched on reads the on/off, not the pressed state (05 S161).
+    let (mut w, table) = single("all", &[keys("switched")]);
+    assert_eq!(tap(&mut w), ["false true", "false false"]);
+    table.set_switched(
+        InputKey {
+            device_guid: UUID_KEYBOARD.to_owned(),
+            input_type: InputType::Keyboard,
+            identifier: InputId::Key {
+                scan_code: 30,
+                extended: false,
+            },
+        },
+        true,
+    );
+    assert_eq!(tap(&mut w), ["true true", "true false"]);
+}
+
+#[test]
+fn vjoy_and_logical_device_tests_read_the_outputs() {
+    let vjoy = check(
+        "vjoy",
+        &format!(
+            "{}{}{}{}",
+            pressed(true),
+            prop("int", "vjoy-id", "2"),
+            prop("input_type", "input-type", "button"),
+            prop("int", "input-id", "7")
+        ),
+    );
+    let logical = |uid: &str| {
+        check(
+            "logical_device",
+            &format!(
+                "{}{}{}{}",
+                comparator(
+                    "range",
+                    &format!(
+                        "{}{}",
+                        prop("float", "lower-limit", "0.5"),
+                        prop("float", "upper-limit", "1.0")
+                    )
+                ),
+                prop("input_type", "input-type", "axis"),
+                prop("int", "input-id", "1"),
+                prop("string", "uid", uid)
+            ),
+        )
+    };
+    let (mut w, table) = single("all", &[vjoy.clone(), logical("a1")]);
+    assert_eq!(tap(&mut w), ["false true", "false false"]);
+    table.set_vjoy(2, InputType::JoystickButton, 7, InputValue::Button(true));
+    w.logical_device()
+        .update(InputType::JoystickAxis, 1, InputValue::Axis(0.75));
+    assert_eq!(tap(&mut w), ["true true", "true false"]);
+    // A control the Logical Device lacks never fulfils the test.
+    let (mut w, table) = single("any", &[logical("gone")]);
+    table.set_vjoy(2, InputType::JoystickButton, 7, InputValue::Button(true));
+    assert_eq!(tap(&mut w), ["false true", "false false"]);
+}
+
+#[test]
+fn the_release_after_a_mode_change_goes_to_the_press_list() {
+    // 06 S38: the Condition waits for the end, and the Foreign release goes to the list
+    // that ran the press, never to a newly picked one.
+    let (mut w, table) = memory("button", "condition");
+    truth(&table, true);
+    w.process_event(button(STICK, 1, true));
+    w.apply(Request::SwitchMode("Other".into()));
+    truth(&table, false);
+    w.process_event(button(STICK, 1, false));
+    assert_eq!(seen(), ["true true", "true false"]);
+}
+
+#[test]
+fn a_condition_without_a_comparator_fails_the_build() {
+    let p = profile(
+        &[(STICK, "button", "1", "r")],
+        &[
+            condition(
+                "c",
+                "condition",
+                "all",
+                &[check("current_input", "")],
+                &[],
+                &[],
+            ),
+            root("r", &["c"]),
+        ],
+    );
+    assert!(Wiring::build(&p, &factory_all()).is_err());
+}

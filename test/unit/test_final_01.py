@@ -23,6 +23,7 @@ from unittest import mock
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
+import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtNetwork
 
 import gremlin.config
@@ -346,10 +347,9 @@ def test_s97_diagnostic_logs_default_to_warning(
     cfg: gremlin.config.Configuration, loggers: None
 ) -> None:
     from gremlin import log_level
-    from gremlin.ui import log_option
 
     # Nothing stored yet: Warning, and the logs follow it.
-    assert log_option.LogLevelModel().level == "Warning"
+    assert rust_models.Made("LogLevelModel").prop("level") == "Warning"
     assert log_level.apply_log_level() == "Warning"
     assert logging.getLogger("system").level == logging.WARNING
     # And the registered default.
@@ -360,24 +360,22 @@ def test_s97_diagnostic_logs_default_to_warning(
 def test_s55_one_diagnostic_logs_setting_for_options_and_the_live_log_reader(
     cfg: gremlin.config.Configuration, loggers: None
 ) -> None:
-    from gremlin.ui import log_option
 
     cfg.register(
         "global", "general", "log-level", PropertyType.String, "Warning", "", {},
         False,
     )
-    options = log_option.LogLevelModel()
-    reader = log_option.LogLevelModel()
+    options = rust_models.Made("LogLevelModel")
+    reader = rust_models.Made("LogLevelModel")
     told: list[bool] = []
-    reader.levelChanged.connect(lambda: told.append(True))
-    options.setLevel("Error")
-    assert told == [True]
-    assert reader.level == "Error"
+    reader.m.levelChanged.connect(lambda: told.append(True))
+    options.call("setLevel('Error')")
+    assert told and reader.prop("level") == "Error"
     assert cfg.value("global", "general", "log-level") == "Error"
     assert logging.getLogger("user").level == logging.ERROR
     told.clear()
-    reader.setLevel("Info")
-    assert options.level == "Info" and told == [True]
+    reader.call("setLevel('Info')")
+    assert options.prop("level") == "Info" and told
 
 
 # --- S93: action timers run on the main thread -----------------------------

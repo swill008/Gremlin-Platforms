@@ -1293,3 +1293,23 @@ def test_backend_paused_follows_the_event_handler(qapp: object) -> None:
         assert read(None) is False
     finally:
         handler.process_callbacks = before
+
+
+def test_a_result_holding_nan_answers_an_error_and_the_pipe_stays_usable(
+    connected: ctl.Client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """NaN/Infinity can't travel the pipe: the call answers ok false, not a
+    dropped connection (decision 2026-12-11)."""
+    _throwaway(monkeypatch, "test.nan", lambda _a: {"axis": float("nan")})
+    _throwaway(monkeypatch, "test.inf", lambda _a: [float("inf")])
+    for call in ("test.nan", "test.inf"):
+        reply = control_api.dispatch(call)
+        assert reply["ok"] is False
+        assert reply["code"] == "failed"
+        assert "not JSON compliant" in reply["error"]
+    with pytest.raises(ctl.CallError):
+        _off_main(lambda: connected.call("test.nan"))
+    _throwaway(monkeypatch, "test.fine", lambda _a: "fine")
+    assert _off_main(lambda: connected.call("test.fine")) == "fine"
+    reply = json.loads(control_api.handle_bytes(b'{"call": NaN}'))
+    assert reply["ok"] is False

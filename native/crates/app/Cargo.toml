@@ -11,4 +11,8 @@ workspace = true
 
 [dependencies]
 gremlin_core = { path = "../core" }
+gremlin_os_win = { path = "../os_win" }
+gremlin_drivers = { path = "../drivers" }
+gremlin_actions = { path = "../actions" }
 log.workspace = true
+serde_json.workspace = true

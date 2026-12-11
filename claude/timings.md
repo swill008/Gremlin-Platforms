@@ -1837,3 +1837,96 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | CF2-MACRO: settle race in test mode (is_waiting), restart tests per S147 | agent fix | 3-8 min | 5 min | 15:12-15:17 |
 | 2026-12-11 | Quick tests (--changed) after CF2 fixes | test | ~10 min | 5 min | 15:18-15:23; 1 order failure + 5 known |
 | 2026-12-11 | CF3-OSCREC: OSC macro record test loads the actions itself | agent fix | 3-8 min | 7 min | 15:23-15:30 |
+| 2026-12-11 | Build/install/live test, page 14 entries, commit e72ac15a, push | build | ~10 min | 10 min | 15:23-15:33 |
+| 2026-12-11 | P-HOST: Rust Play Sound, TTS, Send OSC, Run Command + host traits (22 tests) | Rust port agent | 5-10 min | ~5 min (15:33-15:38) | start time approximate |
+| 2026-12-11 | P-OUT: Rust Map to vJoy/Keyboard/Mouse/Xbox (62 tests) | Rust port agent | 5-10 min | 7 min | 15:33-15:40 |
+| 2026-12-11 | P-AXIS: Rust Response Curve (+Bezier), Sensitivity, Dual Deadzone, Merge, Split, Axis Delta | Rust port agent | 5-10 min | 7 min | 15:33-15:40 |
+| 2026-12-11 | P-TIMED: Rust Tempo, Double Tap, Smart Toggle, Chain (38 tests) | Rust port agent | rough guess 15-30 min | 8 min | 15:33-15:41 |
+| 2026-12-11 | Q-NAN: pipe_wire refuses NaN/Infinity both ways | agent fix | 3-8 min | 1 min | 15:41-15:42 |
+| 2026-12-11 | Q-VJHIST: vJoy history in read_outputs, restart-count test on, fake pad slot | agent fix | 3-8 min | 2 min | 15:42-15:44 |
+| 2026-12-11 | I-PLAN: stage I packaging proposal | read-only study | 5-10 min | 3 min | 15:42-15:45 |
+| 2026-12-11 | R-KBHOOK: Rust keyboard/mouse hooks (8 tests) | Rust port agent | 5-10 min | 5 min | 15:43-15:48 |
+| 2026-12-11 | R-HIDHIDE: Rust HidHide control-device wrapper (12 tests) | Rust port agent | 5-10 min | 5 min | 15:43-15:48 |
+| 2026-12-11 | R-SENDINPUT: Rust SendInput records, key sender thread, mouse (9 tests) | Rust port agent | 5-10 min | ~5 min | ends 15:47 |
+| 2026-12-11 | W-MAP6: page 14 entries for 4 port groups | agent docs | 3-8 min | 2 min | 15:46-15:48 |
+| 2026-12-11 | G2: Rust script variable classes + vjoy/joy/keyboard proxies | Rust port agent | 5-10 min | 5 min | 15:43-15:48 |
+| 2026-12-11 | P-CONT: Rust Condition, Reference, Load Profile, Map to LD, Hat Buttons + InputState | agent feature | rough guess 15-30 min | 15 min | 15:33-15:48 |
+| 2026-12-11 | R-STORES: Rust stores read/write to golden meaning (21 tests) | Rust port agent | 5-10 min | 2 min | 15:47-15:49 |
+| 2026-12-11 | P-MACRO: Rust Macro (state machine on Run timers, 37 tests) | agent feature | rough guess 15-30 min | 16 min | 15:33-15:49 |
+| 2026-12-11 | R-REGTEST: register_all covers every Python action tag | agent fix | 3-8 min | 1 min | 15:49-15:50 |
+| 2026-12-11 | R-CONFIG: Rust settings file (17 tests, golden byte round trip) | Rust port agent | 5-10 min | 3 min | 15:47-15:50 |
+| 2026-12-11 | R-OSC: Rust OSC encode/decode + patterns vs golden vectors | Rust port agent | 5-10 min | 4 min | 15:46-15:50 |
+| 2026-12-11 | H0: Rust UI crate (cxx-qt, feature qt), Qt guard, C++ shim, Python smoke 14/14 | Rust port agent | 5-10 min | 10 min | 15:42-15:52 |
+| 2026-12-11 | R-CONTROL: Rust control call layer vs 80 golden answers | Rust port agent | 5-10 min | 3 min | 15:48-15:51 |
+| 2026-12-11 | W-MAP7: page 14 entries (P-CONT, G2, stores, HidHide, SendInput, hooks) | agent docs | 3-8 min | 2 min | 15:50-15:52 |
+| 2026-12-11 | W-MAP8: page 14 (ui, ui_shim, control, config, osc, macro) | agent docs | 3-8 min | 2 min | 15:53-15:55 |
+| 2026-12-11 | T-LEAKGUARD: suite-wide leak guard + 6 leaking tests fixed (one full unit run) | agent fix | rough guess 15-30 min | 21 min | 15:44-16:05 |
+| 2026-12-11 | R-ZIP: Rust Device Pack zip + History snapshots (zip, flate2, base64) | Rust port agent | 5-10 min | 2 min | 15:53-15:55 |
+| 2026-12-11 | R-OSCNET: Rust OSC UDP listener and sender (6 loopback tests) | Rust port agent | 5-10 min | 3 min | 15:55-15:58 |
+| 2026-12-11 | CI run 48880097696 on e72ac15a: GREEN (both jobs) | ci | ~25 min | 26 min | 15:32-15:58 |
+| 2026-12-11 | W-MAP9: map R-ZIP and the leak guard | agent docs | 3-8 min | 1 min | 15:58-15:59 |
+| 2026-12-11 | R-HIDLIST: Rust HID device list, driver_version, session blacklist | Rust port agent | 5-10 min | 5 min | 15:55-16:00 |
+| 2026-12-11 | C-TYPE: S164 loaded actions take their binding type (Python), Rust tests ready | agent fix | 3-8 min | 7 min | 15:54-16:01 |
+| 2026-12-11 | R-CORE2: core clock/properties/mode watches/shared slot/ControlId/ModeSequence + actions | agent feature | rough guess 20-40 min | 13 min | 15:49-16:02 |
+| 2026-12-11 | W-MAP10: map OSC net + HID list | agent docs | 3-8 min | 2 min | 16:01-16:03 |
+| 2026-12-11 | R-BEHAV: Rust BuildContext behaviour, Condition S164 tests on | Rust port agent | 5-10 min | ~2-5 min | 16:02-16:03 (clock as read) |
+| 2026-12-11 | R-OSCNET2: OSC allow-list, port-holder text, settings from module file | Rust port agent | 5-10 min | 4 min | 16:01-16:05 |
+| 2026-12-11 | G3: Rust script keyboard/periodic, mode requests, clock+macro modules, 5 s limit, saved values | Rust port agent | 5-10 min | 7 min | 15:58-16:05 |
+| 2026-12-11 | W-MAP11: map S164, R-CORE2, R-BEHAV | agent docs | 3-8 min | ~6 min | 16:00-16:06 |
+| 2026-12-11 | R-TRACE: Rust trace log, categories, line formats vs Python (13 tests) | Rust port agent | 5-10 min | 7 min | 16:01-16:08 |
+| 2026-12-11 | W-MAP12: map OSC net 2 and script host G3 | agent docs | 3-8 min | 1 min | 16:07-16:08 |
+| 2026-12-11 | W-MAP13: map Rust trace | agent docs | 3-8 min | 1 min | 16:10-16:11 |
+| 2026-12-11 | G4: Rust script host saved values at construction, macro steps, plugins, decorators, osc param | Rust port agent | 5-10 min | 7 min | 16:07-16:14 |
+| 2026-12-11 | R-TAPS: HidHide and OSC trace taps through core::trace | Rust port agent | 5-10 min | 5 min | 16:10-16:15 |
+| 2026-12-11 | R-APP: first runnable Rust app (test mode) passes the behaviour suite 162/162 | agent build (new crate) | no data | 13 min | 16:04-16:17 |
+| 2026-12-11 | R-UPDATER: Rust update-check decisions (26 tests vs Python values) | Rust port agent | 5-10 min | ~10 min | ends 16:18 |
+| 2026-12-11 | R-RECOVERY: Rust profile recovery copies (20 tests) | Rust port agent | 5-10 min | ~2 min | ends 16:20 |
+| 2026-12-11 | R-CTL: gremlin-ctl in Rust (18 tests, help/format vs Python) | Rust port agent | 5-10 min | 7 min | ~16:14-16:21 (agent clock unreliable) |
+| 2026-12-11 | W-MAP14: map G4 script host + R-TAPS | agent docs | 3-8 min | 4 min | 16:18-16:22 |
+| 2026-12-11 | R-OSCMGR: Rust OSC manager (16 tests, loopback) | Rust port agent | 5-10 min | ~3 min | ends 16:21 |
+| 2026-12-11 | H1: What's New pilot on Rust UI backend (cxx-qt), renderer moved to Rust | Rust port agent (UI pilot) | no data | 29 min | 15:53-16:22 |
+| 2026-12-11 | R-LIBRARY: Device Library list/rows/setups/delete/undo in Rust (36 tests) | Rust port agent | 5-10 min | ~10 min (agent clock unreliable) | ~16:13-16:23 |
+| 2026-12-11 | R-CTRLC: Ctrl-C in Rust gremlin-ctl (os_win console handler) | Rust port agent | 5-10 min | 2 min | ~16:26-16:28 |
+| 2026-12-11 | R-HISTORY: Rust History writer + describe/restore (16 tests) | Rust port agent | 5-10 min | 6 min | ~16:21-16:27 |
+| 2026-12-11 | W-MAP15: map R-APP, R-UPDATER, R-RECOVERY, R-CTL, R-OSCMGR | agent docs | 3-8 min | 2 min | 16:22-16:24 |
+| 2026-12-11 | W-MAP16: page 01 What's New on Rust | agent docs | 3-8 min | 2 min | 16:23-16:25 |
+| 2026-12-11 | FIX-LIBLIMIT: lowering the autosave limit removes the files (Python + Rust) | agent fix | 3-8 min | 1 min | 16:24-16:25 |
+| 2026-12-11 | W-MAP17: map library, history, Ctrl-C, H1 on page 14 | agent docs | 3-8 min | 2 min | 16:24-16:26 |
+| 2026-12-11 | R-HELPER: Device Helper in Rust (pipe + jobs modes, 22 tests vs Python vectors) | Rust port agent | 5-10 min | 16 min | 16:13-16:29 |
+| 2026-12-11 | EXIT-HANG: off-screen exit hang traced to running a test copy outside test/ (no code change) | investigation | no data | 7 min | 16:23-16:30 |
+| 2026-12-11 | PROC-MERGE: one Rust process owner (process_alive + ProcessWatch) | Rust port agent | 5-10 min | 1 min | 16:30-16:31 |
+| 2026-12-11 | R-MODULES: Rust input/output module layer; app goes through it; behaviour suite 162/162 | Rust port agent (Opus, new design) | 20-40 min guess | 12 min | 16:19-16:31 |
+| 2026-12-11 | W-MAP18: map Device Helper | agent docs | 3-8 min | 2 min | 16:30-16:32 |
+| 2026-12-11 | H2: Xbox Setup on Rust UI backend (QML-created model) | Stage H screen (small) | 10-25 min | 6 min | 16:26-16:32 |
+| 2026-12-11 | W-MAP20: map Xbox Setup on Rust (pages 06, 02, 03) | agent docs | 3-8 min | 1 min | 16:33-16:34 |
+| 2026-12-11 | R-KEYS: Rust key tables + golden vs Python (122 lookup steps) | Rust port agent | 5-10 min | 2 min | 16:32-16:34 |
+| 2026-12-11 | T-HISTGOLD: History describe golden vs Python (67 entries; 6 mismatches found) | Rust port agent | 5-10 min | 3 min | 16:32-16:35 |
+| 2026-12-11 | W-MAP19: map module layer + process merge | agent docs | 3-8 min | 2 min | 16:33-16:35 |
+| 2026-12-11 | CLIPPY-FIX: lint fixes in registry.rs + osc_manager.rs test alias | agent fix | 3-8 min | 7 min | 16:28-16:35 |
+| 2026-12-11 | R-SSM: Screen Saver Mode logic + device-disable decisions in Rust (91 tests) | Rust port agent (Opus, big subsystem) | 20-40 min guess | 23 min | 16:14-16:37 |
+| 2026-12-11 | FIX-HISTORY: Rust History describe matches Python (empty side, int/float reads, unreadable time) | Rust port agent | 5-10 min | 2 min | 16:36-16:38 |
+| 2026-12-11 | W-MAP21: map key tables + History golden | agent docs | 3-8 min | 1 min | 16:37-16:38 |
+| 2026-12-11 | PROTO-MERGE: one Rust owner for the device helper protocol | Rust port agent | 5-10 min | 1 min | 16:38-16:39 |
+| 2026-12-11 | KEYS-WIRE: real Windows key layout; key sender, Map to Keyboard, scripts use core::keys | Rust port agent | 5-10 min | 5 min | 16:35-16:40 |
+| 2026-12-11 | W-MAP22: map Screen Saver Mode in Rust (pages 14, 12) | agent docs | 3-8 min | 1 min | 16:40-16:41 |
+| 2026-12-11 | H3: four option models on Rust UI backend | Stage H screen (small) | 10-25 min | 11 min | 16:33-16:44 |
+| 2026-12-11 | R-PROFILE: Rust profile editing model (34 tests, byte-for-byte vs Python) | Rust port agent (Opus, new design) | 25-45 min guess | 14 min | 16:32-16:46 |
+| 2026-12-11 | LINT-FIX: today's new ruff errors to 0 (fixtures excluded, generators formatted, JSON unchanged) | agent fix | 3-8 min | 3 min | 16:44-16:47 |
+| 2026-12-11 | R-APP2: Rust app key feedback, Stop rest recorded, pump thread, idle wait; behaviour suite 164/164 | Rust port agent | 5-10 min | 13 min | 16:34-16:47 |
+| 2026-12-11 | W-MAP23: map option models on Rust (pages 01, 09, 14) | agent docs | 3-8 min | 3 min | 16:45-16:48 |
+| 2026-12-11 | W-MAP24: map profile model, app gaps, key wiring | agent docs | 3-8 min | 3 min | 16:48-16:51 |
+| 2026-12-11 | Pre-commit Python quick tests (--changed picked 10,307 tests) + Rust part | quick tests (large batch) | 5-7 min guess | 10 min | 16:52-17:02 |
+| 2026-12-11 | Re-run of the 34 failed (26 still fail) | test run | ~1 min | 1 min | 17:02-17:03 |
+| 2026-12-11 | FIX-RIGGOLDEN: rig editor golden diffs traced to local text-rendering drift since 2026-10-12 (not this batch; CI skips) | investigation | 5-10 min | 10 min | 16:55-17:05 |
+| 2026-12-11 | FIX-COREIMPORT: rust_ui split into core loader + gremlin/ui/rust_install.py | agent fix | 5-10 min | 2 min | 17:04-17:06 |
+| 2026-12-11 | FIX-LEAKS: leak guard timing/identity fixed; 4 fixtures reset switched inputs | agent fix (Opus) | 15-25 min guess | 9 min | 17:04-17:13 |
+| 2026-12-11 | KEYS-LOAD: keys looked up at build via KeyService (worktree) | Rust port agent | 5-10 min | 5 min | 17:09-17:14 |
+| 2026-12-11 | IDLE-CORE (part 1): real idle wait in core input thread; app wrapper removed (worktree) | Rust port agent | 5-10 min | 20 min (incl. first build) | 17:10-17:30 |
+| 2026-12-11 | IDLE-CORE (part 2): wait_idle sync point; 82 action test helpers fixed (worktree) | Rust port agent | 5-10 min | ~15 min | 17:30-17:45 |
+| 2026-12-11 | R-SSMWIN: Screen Saver Mode Windows side (WinApi, RawListener; 13 tests; worktree) | Rust port agent | 5-10 min | 5 min | 17:13-17:18 |
+| 2026-12-11 | SSM-TESTS: 93 more Screen Saver Mode tests ported (91 to 194); S38 lock fix (worktree) | Rust port agent | 5-10 min | 15 min | 17:09-17:24 |
+| 2026-12-11 | H5: Calibration window on Rust UI backend (worktree) | Stage H screen (big) | 10-25 min | 16 min | 17:11-17:27 |
+| 2026-12-11 | FIX-SEARCH: Search window journey race in the test (resize rebuilt stand-in rows); test-only fix | agent fix | 5-10 min | 13 min | 17:14-17:27 |
+| 2026-12-11 | R-LIBCOPY: Library Copy/Restore/Change vJoy Output/Undo/Swap in Rust (38 tests, vs Python bytes; worktree) | Rust port agent | 5-10 min | 19 min | 17:10-17:29 |
+| 2026-12-11 | Build (Rust UI release + PyInstaller + installer) | build | 1-7 min | 2 min | 17:28-17:30 |
+| 2026-12-11 | Silent install + live test (state, Xbox Setup, What's New, Options, Run start/stop, test call refused, logs) | live test | ~5 min | 2 min | 17:30-17:32 |

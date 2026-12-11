@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Play Sound: plays a sound file through the app's audio player. How a sound treats one
+//! already playing (Sequential, Interrupt, Overlap) is the player's option, not the
+//! action's (`gremlin/audio_player.py`).
+
+use std::collections::HashSet;
+use std::fs::File;
+use std::path::Path;
+
+use gremlin_core::error::Result;
+use gremlin_core::event::{Event, Value};
+use gremlin_core::output::SoundRequest;
+use gremlin_core::profile_xml::Element;
+use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, BuildContext};
+
+use crate::props::{read_int, read_string};
+
+/// `PlaySoundFunctor` (action_plugins/play_sound/__init__.py:37).
+struct PlaySound {
+    filename: String,
+    volume: i32,
+    activation: Activation,
+    /// `log_once` keys already logged (`log_once.py`; per action here, not per program).
+    warned: HashSet<String>,
+}
+
+impl PlaySound {
+    fn warn_once(&mut self, key: &str, message: &str) {
+        if self.warned.insert(key.to_owned()) {
+            log::warn!(target: "user", "{message} (shown once; it may keep happening)");
+        }
+    }
+}
+
+/// `util.file_exists_and_is_accessible` (gremlin/util.py:1057).
+fn file_exists_and_is_accessible(filename: &str) -> bool {
+    !filename.is_empty() && Path::new(filename).is_file() && File::open(filename).is_ok()
+}
+
+impl Action for PlaySound {
+    fn process(&mut self, _event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        if !self.activation.should_execute(value, false) {
+            return false;
+        }
+        if !file_exists_and_is_accessible(&self.filename) {
+            let message = format!("Play Sound: '{}' not found, nothing played", self.filename);
+            self.warn_once("missing", &message);
+            return false;
+        }
+        let request = SoundRequest {
+            file: self.filename.clone(),
+            volume: self.volume,
+        };
+        if let Err(error) = ctx.outputs.sound().play(request) {
+            let message = format!("Play Sound: could not play '{}': {error}", self.filename);
+            self.warn_once("unreadable", &message);
+            return false;
+        }
+        true
+    }
+
+    fn waits_for_end(&self) -> bool {
+        self.activation.awaiting_end()
+    }
+}
+
+/// `PlaySoundData._from_xml` (:106): "activation-mode" (base `from_xml`,
+/// base_classes.py:265), "filename" and "volume" (Int), all required. A missing file does
+/// not stop the profile from loading.
+fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    let activation = Activation::from_element(element)?;
+    let filename = read_string(element, "filename")?;
+    let volume = read_int(element, "volume")?;
+    Ok(Some(Box::new(PlaySound {
+        filename,
+        volume: i32::try_from(volume).unwrap_or(if volume < 0 { i32::MIN } else { i32::MAX }),
+        activation,
+        warned: HashSet::new(),
+    })))
+}
+
+pub fn register(factory: &mut ActionFactory) {
+    factory.register("play-sound", build);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gremlin_core::event::{InputId, InputType, InputValue};
+    use gremlin_core::output::{HostCall, HostRecorder, Outputs, PlaybackMode, SoundPlayer};
+    use gremlin_core::profile_xml::read;
+    use gremlin_core::wiring::Wiring;
+
+    const STICK: &str = "11111111-1111-4111-8111-111111111111";
+
+    fn prop(kind: &str, name: &str, value: &str) -> String {
+        format!("<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>")
+    }
+
+    fn profile(body: &str) -> Result<Wiring> {
+        let xml = format!(
+            "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>             <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>             <action-configuration><root-action>r</root-action><behavior>button</behavior>             </action-configuration></input></inputs><library>             <action id=\"a\" type=\"play-sound\">{body}</action>             <action id=\"r\" type=\"root\"><actions><action-id>a</action-id></actions>{}</action>             </library><modes><mode>Default</mode></modes></profile>",
+            prop("string", "activation-mode", "disallowed"),
+        );
+        let profile = read(&xml).unwrap();
+        let mut factory = ActionFactory::new();
+        register(&mut factory);
+        Wiring::build(&profile, &factory)
+    }
+
+    fn wiring(filename: &str, activation: &str) -> (Wiring, HostRecorder) {
+        let body = format!(
+            "{}{}{}",
+            prop("string", "filename", filename),
+            prop("int", "volume", "35"),
+            prop("string", "activation-mode", activation),
+        );
+        let mut w = profile(&body).unwrap();
+        let (outputs, _rec, host) = Outputs::recording_with_host();
+        w.set_outputs(outputs);
+        w.start("Default");
+        (w, host)
+    }
+
+    fn button(w: &mut Wiring, pressed: bool) {
+        w.process_event(Event::new(
+            InputType::JoystickButton,
+            InputId::Index(1),
+            STICK,
+            InputValue::Button(pressed),
+        ));
+    }
+
+    /// A real file the action finds; removed when dropped.
+    struct TempSound(std::path::PathBuf);
+
+    impl TempSound {
+        fn new(name: &str) -> Self {
+            let path =
+                std::env::temp_dir().join(format!("gremlin-test-{}-{name}", std::process::id()));
+            std::fs::write(&path, b"RIFF").unwrap();
+            Self(path)
+        }
+
+        fn path(&self) -> String {
+            self.0.to_string_lossy().into_owned()
+        }
+    }
+
+    impl Drop for TempSound {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_file(&self.0);
+        }
+    }
+
+    /// Python `AudioPlayer().enqueue(filename, volume)` on a press (the functor).
+    #[test]
+    fn a_press_plays_the_file_at_its_volume() {
+        let sound = TempSound::new("beep.wav");
+        let (mut w, host) = wiring(&sound.path(), "press");
+        button(&mut w, true);
+        button(&mut w, false); // press only
+        assert_eq!(
+            host.take(),
+            [HostCall::Sound(
+                SoundRequest {
+                    file: sound.path(),
+                    volume: 35
+                },
+                PlaybackMode::Sequential
+            )]
+        );
+    }
+
+    /// The playback mode is the player's option: the action plays under whatever it holds.
+    #[test]
+    fn the_playback_mode_is_the_players() {
+        let sound = TempSound::new("mode.wav");
+        let (mut w, host) = wiring(&sound.path(), "press");
+        let mut player = host.clone();
+        player.set_playback_mode(PlaybackMode::Overlap);
+        button(&mut w, true);
+        assert!(matches!(
+            host.take().as_slice(),
+            [HostCall::Sound(_, PlaybackMode::Overlap)]
+        ));
+    }
+
+    /// Mirrors test_play_sound_missing_file.py `test_pressing_with_a_missing_file_plays_nothing`.
+    #[test]
+    fn a_missing_file_plays_nothing() {
+        let missing = std::env::temp_dir().join("gremlin-test-moved.wav");
+        let (mut w, host) = wiring(&missing.to_string_lossy(), "press");
+        button(&mut w, true);
+        button(&mut w, true);
+        assert!(host.take().is_empty());
+    }
+
+    #[test]
+    fn no_file_chosen_plays_nothing() {
+        let (mut w, host) = wiring("", "press");
+        button(&mut w, true);
+        assert!(host.take().is_empty());
+    }
+
+    /// Mirrors `test_pressing_with_an_unreadable_file_does_not_raise`: the player says it
+    /// cannot decode the file; the press still asked once and nothing panics.
+    #[test]
+    fn an_unreadable_file_does_not_stop_the_run() {
+        let sound = TempSound::new("damaged.wav");
+        let (mut w, host) = wiring(&sound.path(), "press");
+        host.fail_sounds(Some("cannot decode"));
+        button(&mut w, true);
+        assert_eq!(host.take().len(), 1);
+        host.fail_sounds(None);
+        button(&mut w, true);
+        assert_eq!(host.take().len(), 1);
+    }
+
+    #[test]
+    fn release_mode_plays_on_the_release() {
+        let sound = TempSound::new("release.wav");
+        let (mut w, host) = wiring(&sound.path(), "release");
+        button(&mut w, true);
+        assert!(host.take().is_empty());
+        button(&mut w, false);
+        assert_eq!(host.take().len(), 1);
+    }
+
+    #[test]
+    fn the_volume_and_filename_are_required() {
+        for missing in ["filename", "volume"] {
+            let mut body = String::new();
+            for (kind, name, value) in [
+                ("string", "filename", "x.wav"),
+                ("int", "volume", "10"),
+                ("string", "activation-mode", "press"),
+            ] {
+                if name != missing {
+                    body.push_str(&prop(kind, name, value));
+                }
+            }
+            assert!(profile(&body).is_err(), "{missing}");
+        }
+    }
+}

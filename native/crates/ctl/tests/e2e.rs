@@ -1,0 +1,436 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! gremlin-ctl end to end against a Rust test server: a real named pipe
+//! (gremlin_os_win::pipe::Listener) answering from a control registry
+//! (gremlin_core::control) with a few fake calls. The client is pointed at an
+//! endpoint.json in a temp folder; the user's running program is never touched.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test helpers")]
+
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
+
+use gremlin_core::clock::SystemClock;
+use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi};
+use gremlin_core::threads;
+use gremlin_core::wire::{Frame, PipeErrorCode, FRAME_HARD_CAP, IO_TIMEOUT};
+use gremlin_ctl::cli::{
+    main_with, main_with_interrupt, EXIT_CALL_ERROR, EXIT_NOT_RUNNING, EXIT_OK, EXIT_VERSION,
+};
+use gremlin_ctl::client::{self, Client, ClientError};
+use gremlin_os_win::pipe::{new_nonce, Connection, Listener};
+use serde_json::{json, Value};
+
+const KEY: [u8; 32] = [7; 32];
+const SLICE: Duration = Duration::from_millis(100);
+
+struct Server {
+    dir: PathBuf,
+    stop: Arc<AtomicBool>,
+    listener: Arc<Listener>,
+}
+
+impl Server {
+    fn endpoint(&self) -> PathBuf {
+        self.dir.join("endpoint.json")
+    }
+
+    fn open(&self) -> Result<Client, ClientError> {
+        client::connect(5.0, Some(&self.endpoint()))
+    }
+
+    fn run(&self, args: &[&str]) -> (i32, String, String) {
+        let argv: Vec<String> = args.iter().map(|s| (*s).to_string()).collect();
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let code = main_with(&argv, &mut out, &mut err, &|| self.open());
+        (
+            code,
+            String::from_utf8(out).unwrap(),
+            String::from_utf8(err).unwrap(),
+        )
+    }
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        self.listener.close();
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+fn api() -> Arc<ControlApi> {
+    let api = ControlApi::new(Arc::new(SystemClock), || true, "9.9.9");
+    api.register(
+        "state",
+        CallSpec::new("state"),
+        Arc::new(|_| Ok(json!({"mode": "Default", "running": true, "load": 19.73366}))),
+    );
+    api.register(
+        "devices",
+        CallSpec::new("devices"),
+        Arc::new(|_| Ok(json!([{"name": "Stick", "guid": "{AB}", "plugged_in": true, "axes": 6}]))),
+    );
+    api.register(
+        "option.get",
+        CallSpec::new("option.get").arg("key", Arg::new(ArgType::Str).required()),
+        Arc::new(|args| {
+            let key = args["key"].as_str().unwrap_or("");
+            if key == "a/b/c" {
+                Ok(json!(5))
+            } else {
+                Err(CallError::new(
+                    format!("No option '{key}'."),
+                    Code::NotFound,
+                ))
+            }
+        }),
+    );
+    api.register(
+        "option.set",
+        CallSpec::new("option.set")
+            .arg("key", Arg::new(ArgType::Str).required())
+            .arg("value", Arg::new(ArgType::Any).required()),
+        Arc::new(|args| Ok(json!({"key": args["key"], "value": args["value"]}))),
+    );
+    api
+}
+
+/// A pipe server with endpoint.json in a temp folder. `hello_version`
+/// overrides what `hello` answers; the call `vanish` closes the pipe
+/// without an answer.
+fn serve(file_version: Option<u64>, hello_version: Option<u64>) -> Server {
+    let name = format!("gremlin-ctl-rs-test-{}", &new_nonce().unwrap()[..16]);
+    let dir = std::env::temp_dir().join(format!("gremlin-ctl-rs-{}", &new_nonce().unwrap()[..12]));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut file = json!({"address": name, "key": hex_of(&KEY), "pid": std::process::id()});
+    if let Some(v) = file_version {
+        file["version"] = json!(v);
+    }
+    std::fs::write(dir.join("endpoint.json"), file.to_string()).unwrap();
+    let listener = Arc::new(Listener::new(&name, &KEY, "control", false).unwrap());
+    let stop = Arc::new(AtomicBool::new(false));
+    let api = api();
+    let (l, s) = (Arc::clone(&listener), Arc::clone(&stop));
+    threads::start(
+        "ctl test accept",
+        move || {
+            while !s.load(Ordering::SeqCst) {
+                if let Ok(Some(conn)) = l.accept(&s, Some(SLICE), None) {
+                    let (api, s) = (Arc::clone(&api), Arc::clone(&s));
+                    let _ = threads::start(
+                        "ctl test conn",
+                        move || serve_connection(&conn, &api, &s, hello_version),
+                        None,
+                    );
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    Server {
+        dir,
+        stop,
+        listener,
+    }
+}
+
+fn hex_of(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn serve_connection(conn: &Connection, api: &ControlApi, stop: &AtomicBool, hello: Option<u64>) {
+    while !stop.load(Ordering::SeqCst) {
+        let frame = match conn.recv(Some(SLICE), FRAME_HARD_CAP) {
+            Ok(f) => f,
+            Err(e) if e.code == PipeErrorCode::Timeout => continue,
+            Err(_) => break,
+        };
+        let call = frame.get("call").and_then(Value::as_str).unwrap_or("");
+        if call == "slow" {
+            // A call that does not answer for a while (3 s, bounded).
+            let mut waited = 0;
+            while waited < 30 && !stop.load(Ordering::SeqCst) {
+                std::thread::park_timeout(SLICE);
+                waited += 1;
+            }
+        }
+        if call == "vanish" {
+            conn.close();
+            break;
+        }
+        let answer = match (call, hello) {
+            ("hello", Some(v)) => json!({"ok": true, "result": {"version": v}}),
+            _ => api.handle_request(&Value::Object(frame)),
+        };
+        let Value::Object(reply) = answer else { break };
+        if conn.send(&Frame::from_iter(reply), IO_TIMEOUT).is_err() {
+            break;
+        }
+    }
+    conn.close();
+}
+
+#[test]
+fn a_call_prints_readable_text() {
+    let server = serve(Some(2), None);
+    let (code, out, err) = server.run(&["state"]);
+    assert_eq!((code, err.as_str()), (EXIT_OK, ""));
+    assert_eq!(out, "mode: Default\nrunning: yes\nload: 19.73\n");
+    let (code, out, _) = server.run(&["devices"]);
+    assert_eq!(code, EXIT_OK);
+    assert_eq!(out, "Stick  [plugged in]\n  id {AB}  axes 6\n");
+}
+
+#[test]
+fn json_output_is_the_result_as_json() {
+    let server = serve(Some(2), None);
+    let (code, out, _) = server.run(&["--json", "state"]);
+    assert_eq!(code, EXIT_OK);
+    assert_eq!(
+        out,
+        "{\n  \"mode\": \"Default\",\n  \"running\": true,\n  \"load\": 19.73366\n}\n"
+    );
+    let (_, out, _) = server.run(&["option", "get", "a/b/c", "--json"]);
+    assert_eq!(out, "5\n");
+}
+
+#[test]
+fn options_and_call_send_their_arguments() {
+    let server = serve(None, None);
+    let (code, out, _) = server.run(&["option", "set", "x/y/z", "true"]);
+    assert_eq!((code, out.as_str()), (EXIT_OK, "key: x/y/z\nvalue: yes\n"));
+    let (_, out, _) = server.run(&["option", "set", "x/y/z", "plain text"]);
+    assert_eq!(out, "key: x/y/z\nvalue: plain text\n");
+    let (_, out, _) = server.run(&["call", "option.get", "{\"key\": \"a/b/c\"}"]);
+    assert_eq!(out, "5\n");
+    let (_, out, _) = server.run(&["call", "state"]);
+    assert!(out.starts_with("mode: Default"));
+}
+
+#[test]
+fn an_error_answer_exits_1_with_the_call_named() {
+    let server = serve(Some(2), None);
+    let (code, out, err) = server.run(&["option", "get", "no/such/key"]);
+    assert_eq!((code, out.as_str()), (EXIT_CALL_ERROR, ""));
+    assert_eq!(err, "gremlin-ctl: option.get: No option 'no/such/key'.\n");
+    let (code, out, _) = server.run(&["option", "get", "no/such/key", "--json"]);
+    assert_eq!(code, EXIT_CALL_ERROR);
+    assert_eq!(
+        out,
+        "{\"ok\": false, \"code\": \"not_found\", \"error\": \"No option 'no/such/key'.\", \"exit\": 1}\n"
+    );
+    // An unknown call is an error answer too; the text names the call already.
+    let (code, _, err) = server.run(&["call", "nope"]);
+    assert_eq!(code, EXIT_CALL_ERROR);
+    assert_eq!(
+        err,
+        "gremlin-ctl: nope: No call 'nope' (the call 'help' lists them).
+"
+    );
+}
+
+#[test]
+fn the_program_closing_during_a_call_exits_1() {
+    let server = serve(Some(2), None);
+    let (code, _, err) = server.run(&["call", "vanish"]);
+    assert_eq!(code, EXIT_CALL_ERROR);
+    assert_eq!(
+        err,
+        "gremlin-ctl: vanish: The program stopped answering; the call may have run.\n"
+    );
+    let (code, out, _) = server.run(&["--json", "call", "vanish"]);
+    assert_eq!(code, EXIT_CALL_ERROR);
+    assert_eq!(
+        out,
+        "{\"ok\": false, \"code\": \"stopped_answering\", \"error\": \"The program stopped answering; the call may have run.\", \"exit\": 1}\n"
+    );
+}
+
+#[test]
+fn a_version_in_endpoint_json_that_differs_exits_3() {
+    let server = serve(Some(3), None);
+    let (code, out, err) = server.run(&["state"]);
+    assert_eq!((code, out.as_str()), (EXIT_VERSION, ""));
+    assert_eq!(
+        err,
+        "gremlin-ctl: Gremlin-Platforms speaks control protocol 3; this client speaks 2. Use a client from the same Gremlin-Platforms version.\n"
+    );
+}
+
+#[test]
+fn a_hello_with_another_version_exits_3() {
+    let server = serve(None, Some(7));
+    let (code, _, err) = server.run(&["state"]);
+    assert_eq!(code, EXIT_VERSION);
+    assert!(err.contains("speaks control protocol 7; this client speaks 2."));
+    let (code, out, _) = server.run(&["--json", "state"]);
+    assert_eq!(code, EXIT_VERSION);
+    assert!(out.starts_with("{\"ok\": false, \"code\": \"version_mismatch\", \"error\": \"Gremlin-Platforms speaks control protocol 7;"));
+    assert!(out.ends_with("\"exit\": 3}\n"));
+}
+
+#[test]
+fn no_endpoint_file_exits_4_control_off() {
+    let dir = std::env::temp_dir().join(format!(
+        "gremlin-ctl-rs-none-{}",
+        &new_nonce().unwrap()[..12]
+    ));
+    let path = dir.join("endpoint.json");
+    let argv = ["--json".to_string(), "state".to_string()];
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = main_with(&argv, &mut out, &mut err, &|| {
+        client::connect(1.0, Some(&path))
+    });
+    assert_eq!(code, EXIT_NOT_RUNNING);
+    let want = "Gremlin-Platforms isn't running, or control from other programs is off. Start Gremlin-Platforms and turn on Options \u{203a} General \u{203a} Control \u{203a} Allow control from other programs.";
+    assert_eq!(
+        String::from_utf8(err).unwrap(),
+        format!("gremlin-ctl: {want}\n")
+    );
+    assert_eq!(
+        String::from_utf8(out).unwrap(),
+        format!(
+            "{{\"ok\": false, \"code\": \"control_off\", \"error\": \"{want}\", \"exit\": 4}}\n"
+        )
+    );
+}
+
+#[test]
+fn an_incomplete_or_unreadable_endpoint_file_is_off() {
+    let dir = std::env::temp_dir().join(format!(
+        "gremlin-ctl-rs-bad-{}",
+        &new_nonce().unwrap()[..12]
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("endpoint.json");
+    std::fs::write(&path, "{\"address\": \"x\"}").unwrap();
+    let e = client::connect(1.0, Some(&path)).err().unwrap();
+    assert_eq!(e.code(), "control_off");
+    assert!(e.text().contains("(endpoint file incomplete)"));
+    std::fs::write(&path, "not json").unwrap();
+    let e = client::connect(1.0, Some(&path)).err().unwrap();
+    assert!(e.text().contains("(endpoint file unreadable: "));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_left_over_file_of_a_finished_program_exits_4() {
+    let dir = std::env::temp_dir().join(format!(
+        "gremlin-ctl-rs-old-{}",
+        &new_nonce().unwrap()[..12]
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut child = std::process::Command::new("cmd")
+        .args(["/C", "exit 0"])
+        .spawn()
+        .unwrap();
+    let pid = child.id();
+    child.wait().unwrap();
+    let path = dir.join("endpoint.json");
+    let file = json!({"address": "gremlin-ctl-rs-nowhere", "key": "00", "pid": pid, "version": 2});
+    std::fs::write(&path, file.to_string()).unwrap();
+    let argv = ["state".to_string()];
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = main_with(&argv, &mut out, &mut err, &|| {
+        client::connect(1.0, Some(&path))
+    });
+    assert_eq!(code, EXIT_NOT_RUNNING);
+    assert_eq!(
+        String::from_utf8(err).unwrap(),
+        "gremlin-ctl: Gremlin-Platforms isn't running (its endpoint file is left over). Start Gremlin-Platforms and try again.\n"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_pipe_that_is_gone_exits_4_not_running() {
+    let dir = std::env::temp_dir().join(format!(
+        "gremlin-ctl-rs-gone-{}",
+        &new_nonce().unwrap()[..12]
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("endpoint.json");
+    let file = json!({"address": "gremlin-ctl-rs-nowhere", "key": hex_of(&KEY), "pid": std::process::id()});
+    std::fs::write(&path, file.to_string()).unwrap();
+    let argv = ["state".to_string()];
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = main_with(&argv, &mut out, &mut err, &|| {
+        client::connect(1.0, Some(&path))
+    });
+    assert_eq!(code, EXIT_NOT_RUNNING);
+    let text = String::from_utf8(err).unwrap();
+    assert!(
+        text.starts_with("gremlin-ctl: Gremlin-Platforms isn't running"),
+        "{text}"
+    );
+    assert!(
+        text.ends_with("Start Gremlin-Platforms and try again.\n"),
+        "{text}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_wrong_key_means_the_endpoint_file_is_out_of_date() {
+    let server = serve(Some(2), None);
+    let mut file: Value =
+        serde_json::from_str(&std::fs::read_to_string(server.endpoint()).unwrap()).unwrap();
+    file["key"] = json!(hex_of(&[9; 32]));
+    std::fs::write(server.endpoint(), file.to_string()).unwrap();
+    let (code, _, err) = server.run(&["state"]);
+    assert_eq!(code, EXIT_NOT_RUNNING);
+    assert!(
+        err.contains("The endpoint file is out of date (the pipe refused the key)."),
+        "{err}"
+    );
+}
+
+static PRESS: AtomicBool = AtomicBool::new(false);
+
+fn pressed() -> bool {
+    PRESS.load(Ordering::SeqCst)
+}
+
+#[test]
+fn ctrl_c_during_a_call_stops_it_with_the_python_text_and_exit_1() {
+    let server = serve(Some(2), None);
+    let presser = std::thread::spawn(|| {
+        std::thread::park_timeout(Duration::from_millis(300));
+        PRESS.store(true, Ordering::SeqCst); // the test hook, no console event
+    });
+    let argv = |a: &[&str]| a.iter().map(|s| (*s).to_string()).collect::<Vec<_>>();
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = main_with_interrupt(
+        &argv(&["call", "slow"]),
+        &mut out,
+        &mut err,
+        &|| server.open(),
+        pressed,
+    );
+    presser.join().unwrap();
+    assert_eq!(code, EXIT_CALL_ERROR);
+    assert_eq!(
+        String::from_utf8(err).unwrap(),
+        "gremlin-ctl: Stopped. The call may have run.\n"
+    );
+    assert!(out.is_empty());
+    // --json: same text and code, as Python's _Fail(..., "stopped_answering").
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = main_with_interrupt(
+        &argv(&["--json", "call", "slow"]),
+        &mut out,
+        &mut err,
+        &|| server.open(),
+        pressed,
+    );
+    assert_eq!(code, EXIT_CALL_ERROR);
+    assert_eq!(
+        String::from_utf8(out).unwrap(),
+        "{\"ok\": false, \"code\": \"stopped_answering\", \"error\": \"Stopped. The call may have run.\", \"exit\": 1}\n"
+    );
+    PRESS.store(false, Ordering::SeqCst);
+}

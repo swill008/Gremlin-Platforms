@@ -1,0 +1,29 @@
+[package]
+name = "gremlin_helper"
+description = "Gremlin Device Helper: the administrator part. Disables and enables the journal's devices over the private pipe and runs driver jobs."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[lib]
+name = "gremlin_helper"
+path = "src/lib.rs"
+
+[[bin]]
+name = "gremlin_device_helper"
+path = "src/main.rs"
+# The manifest asks for administrator rights, so a test build of this exe could not run.
+test = false
+
+[lints]
+workspace = true
+
+[dependencies]
+gremlin_core = { path = "../core" }
+gremlin_os_win = { path = "../os_win" }
+log.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true

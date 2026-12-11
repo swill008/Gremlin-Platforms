@@ -1,0 +1,383 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Whether a game controller is in use, for Screen Saver Mode's hold (12 S7b); Python
+//! `gremlin/controller_activity.py`.
+//!
+//! A button press, a hat off centre, or an axis moving by at least Movement needed within
+//! one second on a physical controller counts as use; the hold lasts Hold for after the last
+//! use. Where an axis rests never counts, only change. Gremlin's own vJoy and Xbox outputs
+//! and the Devices-tab devices (matched by vendor and product id) never count. The slot runs
+//! on the driver's thread: one lock, no logging per event.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, Mutex};
+
+use crate::clock::Clock;
+use crate::sync::lock;
+
+pub const MOVEMENT_DEFAULT_PCT: i64 = 5;
+pub const MOVEMENT_MIN_PCT: i64 = 1;
+pub const MOVEMENT_MAX_PCT: i64 = 50;
+pub const HOLD_DEFAULT_S: i64 = 300;
+pub const HOLD_MIN_S: i64 = 60;
+pub const HOLD_MAX_S: i64 = 3600;
+pub const WINDOW_S: f64 = 1.0;
+
+/// What the driver says about a device: (name, vendor id, product id, Gremlin's own output).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ControllerInfo {
+    pub name: String,
+    pub vendor_id: u16,
+    pub product_id: u16,
+    /// vJoy or a ViGEm Xbox pad.
+    pub own: bool,
+}
+
+/// One joystick event as the slot sees it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ControllerEvent {
+    Axis {
+        axis: u32,
+        value: f64,
+    },
+    Button {
+        pressed: bool,
+    },
+    /// `centred`: the hat is at its centre (or has no value).
+    Hat {
+        centred: bool,
+    },
+}
+
+/// Looks a device up once (Python `_describe`, through the hardware module); None when the
+/// driver can't describe it.
+pub type Describe = Box<dyn Fn(&str) -> Option<ControllerInfo> + Send + Sync>;
+
+/// The calls Screen Saver Mode makes on the tracker (a fake in its tests).
+pub trait ControllerTracker: Send + Sync {
+    fn configure(&self, movement_pct: i64, hold_s: i64);
+    /// Devices-tab instance ids; their `VID_`/`PID_` pairs never count.
+    fn set_ignored(&self, windows_ids: &[String]);
+    /// (held, the device's name).
+    fn in_use(&self) -> (bool, String);
+    fn attach(&self);
+    fn detach(&self);
+    fn clear(&self);
+}
+
+fn clamp(value: i64, low: i64, high: i64) -> i64 {
+    value.clamp(low, high)
+}
+
+/// The (vendor, product) pair in a Windows id, as Python's `VID_([0-9A-F]{4}).*?PID_(...)`.
+pub fn vid_pid(windows_id: &str) -> Option<(u16, u16)> {
+    let upper = windows_id.to_ascii_uppercase();
+    let hex4 = |s: &str| -> Option<u16> {
+        let digits = s.get(..4)?;
+        if digits.chars().all(|c| c.is_ascii_hexdigit()) {
+            u16::from_str_radix(digits, 16).ok()
+        } else {
+            None
+        }
+    };
+    let mut from = 0;
+    while let Some(at) = upper[from..].find("VID_") {
+        let start = from + at + 4;
+        if let Some(vid) = hex4(&upper[start..]) {
+            let rest = &upper[start + 4..];
+            let mut search = 0;
+            while let Some(p) = rest[search..].find("PID_") {
+                let pstart = search + p + 4;
+                if let Some(pid) = hex4(&rest[pstart..]) {
+                    return Some((vid, pid));
+                }
+                search = pstart;
+            }
+        }
+        from = start;
+    }
+    None
+}
+
+#[derive(Default)]
+struct State {
+    movement_pct: i64,
+    hold_s: i64,
+    ignored: HashSet<(u16, u16)>,
+    anchors: HashMap<(String, u32), (f64, f64)>,
+    last_use: Option<f64>,
+    last_name: String,
+    devices: HashMap<String, Option<ControllerInfo>>,
+    attached: bool,
+}
+
+/// When a physical game controller was last used, and which one.
+pub struct ControllerActivity {
+    clock: Arc<dyn Clock>,
+    describe: Describe,
+    state: Mutex<State>,
+}
+
+impl ControllerActivity {
+    pub fn new(clock: Arc<dyn Clock>, describe: Describe) -> Self {
+        Self {
+            clock,
+            describe,
+            state: Mutex::new(State {
+                movement_pct: MOVEMENT_DEFAULT_PCT,
+                hold_s: HOLD_DEFAULT_S,
+                ..State::default()
+            }),
+        }
+    }
+
+    fn now(&self) -> f64 {
+        self.clock.monotonic().as_secs_f64()
+    }
+
+    pub fn movement_pct(&self) -> i64 {
+        lock(&self.state).movement_pct
+    }
+
+    pub fn hold_s(&self) -> i64 {
+        lock(&self.state).hold_s
+    }
+
+    /// Whether the slot should be connected to the joystick events.
+    pub fn attached(&self) -> bool {
+        lock(&self.state).attached
+    }
+
+    pub fn note_axis(&self, device: &str, axis: u32, value: f64, name: &str) {
+        let now = self.now();
+        let mut st = lock(&self.state);
+        let key = (device.to_owned(), axis);
+        match st.anchors.get(&key).copied() {
+            Some((t0, v0)) if now - t0 <= WINDOW_S => {
+                if (value - v0).abs() / 2.0 * 100.0 >= st.movement_pct as f64 {
+                    st.anchors.insert(key, (now, value));
+                    st.last_use = Some(now);
+                    st.last_name = name.to_owned();
+                }
+            }
+            _ => {
+                st.anchors.insert(key, (now, value));
+            }
+        }
+    }
+
+    pub fn note_press(&self, _device: &str, name: &str) {
+        let now = self.now();
+        let mut st = lock(&self.state);
+        st.last_use = Some(now);
+        st.last_name = name.to_owned();
+    }
+
+    fn device(&self, device: &str) -> Option<ControllerInfo> {
+        if let Some(found) = lock(&self.state).devices.get(device) {
+            return found.clone();
+        }
+        let found = (self.describe)(device);
+        lock(&self.state)
+            .devices
+            .insert(device.to_owned(), found.clone());
+        found
+    }
+
+    /// The slot on the joystick event (Python `_on_event`); `device` is the device's id.
+    pub fn on_event(&self, device: &str, event: ControllerEvent) {
+        let Some(info) = self.device(device) else {
+            return;
+        };
+        if info.own
+            || lock(&self.state)
+                .ignored
+                .contains(&(info.vendor_id, info.product_id))
+        {
+            return;
+        }
+        match event {
+            ControllerEvent::Axis { axis, value } => {
+                self.note_axis(device, axis, value, &info.name)
+            }
+            ControllerEvent::Button { pressed } => {
+                if pressed {
+                    self.note_press(device, &info.name);
+                }
+            }
+            ControllerEvent::Hat { centred } => {
+                if !centred {
+                    self.note_press(device, &info.name);
+                }
+            }
+        }
+    }
+}
+
+impl ControllerTracker for ControllerActivity {
+    fn configure(&self, movement_pct: i64, hold_s: i64) {
+        let mut st = lock(&self.state);
+        st.movement_pct = clamp(movement_pct, MOVEMENT_MIN_PCT, MOVEMENT_MAX_PCT);
+        st.hold_s = clamp(hold_s, HOLD_MIN_S, HOLD_MAX_S);
+    }
+
+    fn set_ignored(&self, windows_ids: &[String]) {
+        let pairs: HashSet<(u16, u16)> = windows_ids.iter().filter_map(|w| vid_pid(w)).collect();
+        lock(&self.state).ignored = pairs;
+    }
+
+    fn in_use(&self) -> (bool, String) {
+        let now = self.now();
+        let st = lock(&self.state);
+        match st.last_use {
+            Some(at) if now - at < st.hold_s as f64 => (true, st.last_name.clone()),
+            _ => (false, String::new()),
+        }
+    }
+
+    fn attach(&self) {
+        let mut st = lock(&self.state);
+        if !st.attached {
+            st.attached = true;
+            st.devices.clear();
+        }
+    }
+
+    fn detach(&self) {
+        lock(&self.state).attached = false;
+    }
+
+    fn clear(&self) {
+        let mut st = lock(&self.state);
+        st.anchors.clear();
+        st.last_use = None;
+        st.last_name.clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! Mirrors `test/unit/test_controller_activity.py`.
+    use super::*;
+    use crate::clock::VirtualClock;
+    use std::time::{Duration, UNIX_EPOCH};
+
+    fn make() -> (Arc<ControllerActivity>, VirtualClock) {
+        let clock = VirtualClock::new(UNIX_EPOCH, Duration::from_secs(1000));
+        let describe: Describe = Box::new(|id: &str| match id {
+            "stick" => Some(ControllerInfo {
+                name: "Stick".into(),
+                vendor_id: 0x044F,
+                product_id: 0xB10A,
+                own: false,
+            }),
+            "vjoy" => Some(ControllerInfo {
+                name: "vJoy Device".into(),
+                vendor_id: 0x1234,
+                product_id: 0xBEAD,
+                own: true,
+            }),
+            _ => None,
+        });
+        let activity = Arc::new(ControllerActivity::new(Arc::new(clock.clone()), describe));
+        (activity, clock)
+    }
+
+    fn step(clock: &VirtualClock, s: f64) {
+        clock.step(Duration::from_secs_f64(s));
+    }
+
+    #[test]
+    fn first_value_only_anchors() {
+        let (a, _c) = make();
+        a.note_axis("stick", 0, 0.9, "Stick");
+        assert!(!a.in_use().0);
+    }
+
+    #[test]
+    fn movement_within_a_second_counts() {
+        let (a, c) = make();
+        a.note_axis("stick", 0, 0.0, "Stick");
+        step(&c, 0.5);
+        a.note_axis("stick", 0, 0.11, "Stick"); // 5.5 % of the range
+        assert_eq!(a.in_use(), (true, "Stick".into()));
+    }
+
+    #[test]
+    fn small_or_slow_movement_never_counts() {
+        let (a, c) = make();
+        a.note_axis("stick", 0, 0.0, "Stick");
+        step(&c, 0.5);
+        a.note_axis("stick", 0, 0.05, "Stick"); // 2.5 %
+        assert!(!a.in_use().0);
+        step(&c, 1.5);
+        a.note_axis("stick", 0, 0.5, "Stick"); // the anchor is too old: re-anchors
+        assert!(!a.in_use().0);
+    }
+
+    #[test]
+    fn hold_lasts_hold_for() {
+        let (a, c) = make();
+        a.configure(5, 60);
+        a.note_press("stick", "Stick");
+        step(&c, 59.0);
+        assert!(a.in_use().0);
+        step(&c, 1.0);
+        assert!(!a.in_use().0);
+    }
+
+    #[test]
+    fn configure_clamps() {
+        let (a, _c) = make();
+        a.configure(0, 10);
+        assert_eq!((a.movement_pct(), a.hold_s()), (1, 60));
+        a.configure(99, 99_999);
+        assert_eq!((a.movement_pct(), a.hold_s()), (50, 3600));
+    }
+
+    #[test]
+    fn own_outputs_ignored_and_unknown_devices_skip() {
+        let (a, _c) = make();
+        a.on_event("vjoy", ControllerEvent::Button { pressed: true });
+        a.on_event("nobody", ControllerEvent::Button { pressed: true });
+        assert!(!a.in_use().0);
+    }
+
+    #[test]
+    fn devices_tab_ids_ignored_by_vendor_and_product() {
+        let (a, _c) = make();
+        a.set_ignored(&["HID\\VID_044F&PID_B10A&MI_00\\7&1".into()]);
+        a.on_event("stick", ControllerEvent::Button { pressed: true });
+        assert!(!a.in_use().0);
+        a.set_ignored(&[]);
+        a.on_event("stick", ControllerEvent::Button { pressed: true });
+        assert!(a.in_use().0);
+    }
+
+    #[test]
+    fn button_release_and_centred_hat_never_count() {
+        let (a, _c) = make();
+        a.on_event("stick", ControllerEvent::Button { pressed: false });
+        a.on_event("stick", ControllerEvent::Hat { centred: true });
+        assert!(!a.in_use().0);
+        a.on_event("stick", ControllerEvent::Hat { centred: false });
+        assert!(a.in_use().0);
+    }
+
+    #[test]
+    fn clear_forgets_use() {
+        let (a, _c) = make();
+        a.note_press("stick", "Stick");
+        a.clear();
+        assert!(!a.in_use().0);
+    }
+
+    #[test]
+    fn vid_pid_parses_any_case() {
+        assert_eq!(
+            vid_pid("hid\\vid_28de&pid_1142&mi_02"),
+            Some((0x28DE, 0x1142))
+        );
+        assert_eq!(vid_pid("ROOT\\HIDCLASS\\0000"), None);
+    }
+}

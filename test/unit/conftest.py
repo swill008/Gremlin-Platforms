@@ -120,6 +120,88 @@ def _osc_rows_kept() -> Iterator[None]:
             rows._changed()  # noqa: SLF001 - put the unsaved mark back
 
 
+def _leak_snapshot() -> dict[str, object]:
+    """Small process-wide state a test must hand back as it found it: the OSC
+    runtime's open/hold/learn state, the input cache's switched-on buttons
+    and keys, and test mode (its switch and the fake timer clock). Only
+    objects that already exist are read; nothing is created."""
+    from gremlin import input_cache, osc, test_api, threads
+
+    snap: dict[str, object] = {
+        "test mode enabled (test_api.enabled())": test_api.enabled(),
+        "fake timer clock (threads.use_clock)": id(threads._timer_clock),  # noqa: SLF001
+    }
+    # No runtime yet counts as an idle one (a test may make it first).
+    runtime = osc.OscRuntime.instance
+    snap["OSC runtime open_always (_always)"] = (
+        runtime is not None and runtime._always  # noqa: SLF001
+    )
+    snap["OSC runtime port holders (_holders)"] = (
+        frozenset() if runtime is None else frozenset(runtime._holders)  # noqa: SLF001
+    )
+    snap["OSC runtime Listen on (_learn)"] = (
+        runtime is not None and runtime._learn  # noqa: SLF001
+    )
+    on: list[tuple[str, int]] = []
+    # A test may replace input_cache.Joystick with a stand-in without devices.
+    devices = getattr(input_cache.Joystick, "devices", None)
+    for key, device in list(devices.items() if isinstance(devices, dict) else []):
+        buttons = getattr(device, "_buttons", None)
+        if isinstance(device, input_cache.JoystickWrapper) and buttons:
+            guid = str(getattr(device, "_device_guid", key))
+            on.extend(
+                (guid, i)
+                for i, button in enumerate(buttons)
+                if i and button is not None and button._switched_on  # noqa: SLF001
+            )
+    snap["input cache buttons switched on"] = sorted(on)
+    # By value: a Key has no __eq__ text of its own, and the same key may be
+    # a new object after the test.
+    snap["input cache keys switched on"] = frozenset(
+        (key.scan_code, key.is_extended)
+        for key in input_cache.Keyboard()._switched_on  # noqa: SLF001
+    )
+    return snap
+
+
+_LEAK_BEFORE = pytest.StashKey[dict[str, object]]()
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_setup(item: pytest.Item) -> Iterator[None]:
+    """The state before any of the test's fixtures is set up, for
+    _check_state_leaks."""
+    item.stash[_LEAK_BEFORE] = _leak_snapshot()
+    return (yield)
+
+
+def _check_state_leaks(item: pytest.Item) -> None:
+    """Fails the test that leaves the OSC runtime, the input cache's
+    switched-on set or test mode changed (three CI failures on 2026-12-11
+    were such leaks showing up in whichever test ran next). Run from
+    pytest_runtest_teardown, after every fixture is undone: as an autouse
+    fixture it ran before monkeypatch's undo (monkeypatch is made first, by
+    the autouse fixtures in test/conftest.py), so a test that monkeypatched
+    test mode on read as a leak. The test should restore the state itself
+    (fixture or finally); the switched-on set is cleared once a leak is
+    named, so the next test does not fail for it too."""
+    before = item.stash.get(_LEAK_BEFORE, None)
+    if before is None:
+        return
+    after = _leak_snapshot()
+    leaked = [
+        f"{name}: was {before.get(name)!r}, left {value!r}"
+        for name, value in after.items()
+        if before.get(name) != value
+    ]
+    if not leaked:
+        return
+    from gremlin import input_cache
+
+    input_cache.reset_switched()
+    pytest.fail("test leaked process-wide state: " + "; ".join(leaked), pytrace=False)
+
+
 @pytest.fixture(autouse=True)
 def _no_real_clipboard(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
     """The Input Tester's and Search's Copy never reach the real clipboard in
@@ -430,10 +512,12 @@ def _runtime_listener_problem(
 
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_teardown(item: pytest.Item) -> Iterator[None]:
-    """Names the test that leaves the runtime cut off from the devices
-    (item 30). After the test's own fixtures are undone: a test may patch
-    the listener while it runs."""
+    """Names the test that leaves process-wide state changed
+    (_check_state_leaks) or the runtime cut off from the devices (item 30).
+    After the test's own fixtures are undone: a test may patch the listener
+    while it runs."""
     result = yield
+    _check_state_leaks(item)
     if _PACKAGE_LISTENER:
         problem = _runtime_listener_problem(_PACKAGE_LISTENER[0])
         assert problem is None, f"{item.nodeid} left it: {problem} (item 30)"

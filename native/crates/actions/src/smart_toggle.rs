@@ -1,0 +1,351 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Smart Toggle: a short press toggles the actions on and off, a press held past the delay
+//! holds them while held (action_plugins/smart_toggle/__init__.py).
+
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use gremlin_core::error::Result;
+use gremlin_core::event::{Event, ModeType, Value};
+use gremlin_core::profile_xml::Element;
+use gremlin_core::run_scope::{ActionTimer, AtStop};
+use gremlin_core::sync::lock;
+use gremlin_core::wiring::{Action, ActionContext, ActionFactory, ActionProperty, BuildContext};
+
+use crate::tempo::{
+    read_activation, required_float, run_all, seconds, sequence_value, slot, truthy, Children,
+};
+
+/// The FSM's states (`_create_fsm`, :60).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum State {
+    Wait,
+    Down,
+    Held,
+    Toggle,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Step {
+    Press,
+    Release,
+    Timeout,
+}
+
+/// What the timer and the action share (`SmartToggleFunctor`'s fields and its FSM).
+struct Inner {
+    delay: Duration,
+    children: Children,
+    state: State,
+    timer: Option<ActionTimer>,
+    /// The press that started the sequence under way (06 S38).
+    value_press: Option<Value>,
+}
+
+/// `SmartToggleFunctor`.
+struct SmartToggle {
+    shared: Arc<Mutex<Inner>>,
+}
+
+impl Inner {
+    /// `fsm.try_perform` over the table of `_create_fsm` (:62); false when there is no
+    /// transition.
+    fn perform(
+        &mut self,
+        me: &Arc<Mutex<Inner>>,
+        step: Step,
+        input: Option<(&Event, &mut Value)>,
+        ctx: &mut ActionContext<'_>,
+    ) -> bool {
+        use State::{Down, Held, Toggle, Wait};
+        let next = match (self.state, step) {
+            (Wait, Step::Press) => {
+                if let Some((event, value)) = input {
+                    run_all(&mut self.children, event, value, ctx);
+                }
+                self.start_timer(me, ctx);
+                Down
+            }
+            (Wait, Step::Timeout | Step::Release) => Wait,
+            (Down, Step::Release) => Toggle,
+            (Down, Step::Timeout) => Held,
+            (Held | Toggle, Step::Release) => {
+                if let Some((event, value)) = input {
+                    run_all(&mut self.children, event, value, ctx);
+                }
+                Wait
+            }
+            (Toggle, Step::Press | Step::Timeout) => Toggle,
+            _ => return false,
+        };
+        self.state = next;
+        true
+    }
+
+    /// `_start_timer` (:89).
+    fn start_timer(&mut self, me: &Arc<Mutex<Inner>>, ctx: &mut ActionContext<'_>) {
+        if let Some(timer) = self.timer.take() {
+            timer.cancel();
+        }
+        let me = Arc::clone(me);
+        self.timer = Some(
+            ctx.timer("smart toggle", self.delay, AtStop::Cancel, move |ctx| {
+                // `_timeout` (:86): `fsm.perform`, which logs a missing transition.
+                let mut inner = lock(&me);
+                let state = inner.state;
+                if !inner.perform(&me, Step::Timeout, None, ctx) {
+                    log::error!(target: "system", "Missing transition: ({state:?}, timeout)");
+                }
+            }),
+        );
+    }
+}
+
+impl Action for SmartToggle {
+    /// `SmartToggleFunctor.__call__` (:95).
+    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        let me = &self.shared;
+        let mut inner = lock(me);
+        let mut sequence = None;
+        if inner.state == State::Wait {
+            // A press in another mode (06 S38) never starts a sequence.
+            if value.mode_type() == ModeType::Foreign || !truthy(value.current) {
+                return false;
+            }
+            inner.value_press = Some(*value);
+        } else if let Some(press) = &inner.value_press {
+            // A sequence belongs to the mode of the press that started it, also its events
+            // after a mode change.
+            sequence = Some(sequence_value(value, press));
+        }
+        let value = match sequence.as_mut() {
+            Some(sequence) => sequence,
+            None => value,
+        };
+        // The children get DisableAutoRelease (:110): this action holds them, so their
+        // outputs do not keep the binding pending themselves.
+        let step = if truthy(value.current) {
+            Step::Press
+        } else {
+            Step::Release
+        };
+        let state = inner.state;
+        let done = ctx.with_property(ActionProperty::DisableAutoRelease, |ctx| {
+            inner.perform(me, step, Some((event, value)), ctx)
+        });
+        if !done && step == Step::Release {
+            log::error!(target: "system", "Missing transition: ({state:?}, release)");
+        }
+        true
+    }
+
+    /// Held or toggled on waits for the release that lets go, even when the button is up
+    /// (06 S38).
+    fn waits_for_end(&self) -> bool {
+        let inner = lock(&self.shared);
+        inner.state != State::Wait || inner.children.iter().any(|c| c.waits_for_end())
+    }
+
+    fn reset(&mut self) {
+        for child in &mut lock(&self.shared).children {
+            child.reset();
+        }
+    }
+}
+
+/// `SmartToggleData._from_xml` (:151): the "actions" slot and the "delay".
+fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    read_activation(element)?;
+    let children = slot(element, "actions", ctx)?;
+    let delay = seconds(required_float(element, "delay")?);
+    Ok(Some(Box::new(SmartToggle {
+        shared: Arc::new(Mutex::new(Inner {
+            delay,
+            children,
+            state: State::Wait,
+            timer: None,
+            value_press: None,
+        })),
+    })))
+}
+
+pub fn register(factory: &mut ActionFactory) {
+    factory.register("smart-toggle", build);
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::tempo::test_util::*;
+    use gremlin_core::profile_xml::Profile;
+
+    const NONE: [u32; 0] = [];
+
+    fn smart(delay: &str, extra: &[(u32, &str, &str)], more: Vec<String>, modes: &str) -> Profile {
+        let mut library = vec![
+            vjoy("v1", 1),
+            action(
+                "s",
+                "smart-toggle",
+                &[("delay", delay)],
+                &ids("actions", &["v1"]),
+            ),
+            root("r", &["s"]),
+        ];
+        library.extend(more);
+        let mut inputs = vec![(1, "Default", "r")];
+        inputs.extend_from_slice(extra);
+        profile(&inputs, &library, modes)
+    }
+
+    /// test/behaviour/profiles/smart_toggle.xml: delay 0.2 s, vJoy 1.
+    fn smart_toggle_profile() -> Profile {
+        smart("0.2", &[], Vec::new(), ONE_MODE)
+    }
+
+    /// test_smart_toggle.py `test_short_press`.
+    #[test]
+    fn short_press() {
+        let mut g = Run::new(&smart_toggle_profile());
+        assert_eq!(g.buttons(), NONE);
+        g.press(1);
+        assert_eq!(g.buttons(), [1]);
+        g.release(1);
+        assert_eq!(g.buttons(), [1]);
+        g.press(1);
+        assert_eq!(g.buttons(), [1]);
+        g.release(1);
+        assert_eq!(g.buttons(), NONE);
+
+        // A short hold doesn't trigger the held behaviour: toggled on.
+        g.press(1);
+        g.step(100);
+        g.release(1);
+        assert_eq!(g.buttons(), [1]);
+        assert_eq!(g.watch(500), [vec![1]]);
+    }
+
+    /// test_smart_toggle.py `test_long_press`.
+    #[test]
+    fn long_press() {
+        let mut g = Run::new(&smart_toggle_profile());
+        assert_eq!(g.buttons(), NONE);
+        g.press(1);
+        assert_eq!(g.watch(250), [vec![1]]);
+        g.release(1);
+        assert_eq!(g.buttons(), NONE);
+        assert_eq!(g.watch(500), [vec![] as Vec<u32>]);
+    }
+
+    /// test_mode_change_release_containers.py
+    /// `test_smart_toggle_foreign_events_let_go_of_the_toggle`.
+    #[test]
+    fn foreign_events_let_go_of_the_toggle() {
+        let mut inputs = Vec::new();
+        inputs.extend(SWITCH_INPUTS);
+        let p = smart("0.5", &inputs, switchers(), TWO_MODES);
+        let mut g = Plain::new(&p);
+        // A press in Other: unbound there and nothing pending.
+        g.send(9, true);
+        g.send(1, true);
+        g.send(8, true);
+        assert!(g.writes().is_empty());
+
+        g.send(1, true);
+        g.send(1, false); // short press: toggled on
+        g.send(9, true);
+        g.send(1, true);
+        g.send(1, false);
+        // Let go with the Native mode type of the press that toggled on.
+        assert_eq!(g.writes(), [(1, true), (1, false)]);
+        g.send(1, true);
+        assert!(g.writes().is_empty());
+    }
+
+    /// `test_smart_toggle_native_release_still_lets_go_when_held`.
+    #[test]
+    fn native_release_still_lets_go_when_held() {
+        let mut g = Run::new(&smart_toggle_profile());
+        g.press(1);
+        g.step(250); // held past the delay
+        g.release(1);
+        assert_eq!(g.writes(), [(1, true), (1, false)]);
+    }
+
+    #[test]
+    fn a_missing_delay_fails_the_build() {
+        let p = profile(
+            &[(1, "Default", "r")],
+            &[
+                action("s", "smart-toggle", &[], &ids("actions", &[])),
+                root("r", &["s"]),
+            ],
+            ONE_MODE,
+        );
+        assert!(build(&p).is_err());
+    }
+
+    /// Writes vJoy 1 button 7: on when DisableAutoRelease reached it.
+    struct PropertyProbe;
+
+    impl gremlin_core::wiring::Action for PropertyProbe {
+        fn process(
+            &mut self,
+            _: &gremlin_core::event::Event,
+            _: &mut gremlin_core::event::Value,
+            ctx: &mut gremlin_core::wiring::ActionContext<'_>,
+        ) -> bool {
+            let held = ctx.has_property(gremlin_core::wiring::ActionProperty::DisableAutoRelease);
+            ctx.outputs
+                .write_vjoy(1, gremlin_core::output::VJoyWrite::Button(7, held))
+        }
+    }
+
+    fn build_probe(
+        _: &gremlin_core::profile_xml::Element,
+        _: &gremlin_core::wiring::BuildContext<'_>,
+    ) -> gremlin_core::error::Result<Option<Box<dyn gremlin_core::wiring::Action>>> {
+        Ok(Some(Box::new(PropertyProbe)))
+    }
+
+    /// Smart Toggle passes DisableAutoRelease to its actions (:110); an action beside it
+    /// does not get it.
+    #[test]
+    fn the_children_get_disable_auto_release() {
+        use gremlin_core::output::{Outputs, VJoyWrite, Write};
+        let p = profile(
+            &[(1, "Default", "r")],
+            &[
+                action("p1", "prop-probe", &[], ""),
+                action("p2", "prop-probe", &[], ""),
+                action(
+                    "s",
+                    "smart-toggle",
+                    &[("delay", "0.2")],
+                    &ids("actions", &["p1"]),
+                ),
+                root("r", &["s", "p2"]),
+            ],
+            ONE_MODE,
+        );
+        let mut f = factory();
+        f.register("prop-probe", build_probe);
+        let mut w = gremlin_core::wiring::Wiring::build(&p, &f).unwrap();
+        let (outputs, rec) = Outputs::recording();
+        w.set_outputs(outputs);
+        w.start("Default");
+        w.process_event(gremlin_core::event::Event::new(
+            gremlin_core::event::InputType::JoystickButton,
+            gremlin_core::event::InputId::Index(1),
+            STICK,
+            gremlin_core::event::InputValue::Button(true),
+        ));
+        assert_eq!(
+            rec.take(),
+            [
+                Write::VJoy(1, VJoyWrite::Button(7, true)),
+                Write::VJoy(1, VJoyWrite::Button(7, false))
+            ]
+        );
+    }
+}

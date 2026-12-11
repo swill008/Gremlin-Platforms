@@ -1,0 +1,20 @@
+[package]
+name = "gremlin_ctl"
+description = "gremlin-ctl: the command line for the Gremlin-Platforms control pipe."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "gremlin-ctl"
+path = "src/main.rs"
+
+[dependencies]
+gremlin_core = { path = "../core" }
+gremlin_os_win = { path = "../os_win" }
+hex.workspace = true
+serde_json.workspace = true

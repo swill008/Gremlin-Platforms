@@ -1,0 +1,9 @@
+usage: gremlin-ctl options [-h] [{list}]
+
+list the Options settings
+
+positional arguments:
+  {list}
+
+options:
+  -h, --help  show this help message and exit

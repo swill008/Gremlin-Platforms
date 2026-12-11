@@ -224,6 +224,34 @@ def test_the_limit_never_removes_the_last_changes_autosaves(
     assert library.pack_path(first["keys"][0]).is_file()
 
 
+def test_lowering_the_limit_removes_the_dropped_autosaves_files(
+    lib: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Changing "autosaves kept per stick" removes the older autosaves' pack
+    files too, not only their list entries (S19, S36)."""
+    _real_library(lib, monkeypatch)
+    library.set_settings({"keep": 3})
+    keys = []
+    for tag in "abc":
+        made = library.autosave(
+            lib["name"], lib["guid"], "copy", f"Autosave: {tag}", []
+        )
+        assert made["ok"], made
+        keys.append(made["keys"][0])
+    files = {key: library.pack_path(key) for key in keys}
+    assert all(path.is_file() for path in files.values())
+    library.set_settings({"keep": 1})
+    survivors = []
+    for key, path in files.items():
+        try:
+            library.pack_path(key)
+            survivors.append(key)
+        except KeyError:
+            assert not path.exists(), "the dropped autosave's file is left over"
+    assert len(survivors) == 1
+    assert files[survivors[0]].is_file()
+
+
 def test_undo_with_keep_one_puts_the_copy_back(
     lib: dict, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -1,0 +1,384 @@
+<?xml version="1.0" ?>
+<profile version="16">
+    <inputs>
+        <input>
+            <device-id>22222222-2222-4222-8222-222222222222</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <action-configuration>
+                <root-action>b72d66de-650e-5c5b-997e-f520007ba079</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>22222222-2222-4222-8222-222222222222</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>2</input-id>
+            <action-configuration>
+                <root-action>50ba6787-8eb7-527d-9744-a42873f23865</root-action>
+                <behavior>button</behavior>
+                <virtual-button>
+                    <lower-limit>-0.30000000000000004</lower-limit>
+                    <upper-limit>1e-05</upper-limit>
+                    <axis-button-direction>below</axis-button-direction>
+                </virtual-button>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>22222222-2222-4222-8222-222222222222</device-id>
+            <input-type>hat</input-type>
+            <mode>Alt two</mode>
+            <input-id>1</input-id>
+            <action-configuration>
+                <root-action>36534e73-e35f-5f66-8f45-dc8a78df9155</root-action>
+                <behavior>button</behavior>
+                <virtual-button>
+                    <hat-direction>north</hat-direction>
+                    <hat-direction>south</hat-direction>
+                </virtual-button>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>f0af472f-8e17-493b-a1eb-7333ee8543f2</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>2</input-id>
+            <action-configuration>
+                <root-action>7ebd4658-b6c6-5911-9ca2-c321636e87c2</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>6f1d2b61-d5a0-11cf-bfc7-444553540000</device-id>
+            <input-type>key</input-type>
+            <mode>Default</mode>
+            <input-id>298</input-id>
+            <action-configuration>
+                <root-action>5f5085a2-2c44-5c75-89e2-2a8d2ab3df37</root-action>
+                <behavior>key</behavior>
+            </action-configuration>
+        </input>
+    </inputs>
+    <settings>
+        <startup-mode>Last Active</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+        <macro-delay-source>options</macro-delay-source>
+        <vjoy-input-id>2</vjoy-input-id>
+    </settings>
+    <library>
+        <action id="2551dee1-af6d-5f4d-86b3-14753aa8574b" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Label v1 &amp; &lt;37&gt;</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>release</value>
+            </property>
+        </action>
+        <action id="d3d5726a-2ad0-5619-8c43-c2a8a6f92271" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>2</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>axis</value>
+            </property>
+            <property type="axis_mode">
+                <name>axis-mode</name>
+                <value>absolute</value>
+            </property>
+            <property type="float">
+                <name>axis-scaling</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Label v2 &amp; &lt;38&gt;</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="af15b4e8-7b58-5177-a27b-be6d98196bfc" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>hat</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Label v3 &amp; &lt;39&gt;</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>deactivated</value>
+            </property>
+        </action>
+        <action id="f078295d-2e84-5b19-8709-e34bd9d9a64f" type="map-to-xbox">
+            <property type="int">
+                <name>xbox-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="string">
+                <name>xbox-target</name>
+                <value>left_stick_y</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>trigger-range</name>
+                <value>full</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Label x1 &amp; &lt;41&gt;</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>release</value>
+            </property>
+        </action>
+        <action id="b72d66de-650e-5c5b-997e-f520007ba079" type="root">
+            <actions>
+                <action-id>d3d5726a-2ad0-5619-8c43-c2a8a6f92271</action-id>
+                <action-id>f078295d-2e84-5b19-8709-e34bd9d9a64f</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="50ba6787-8eb7-527d-9744-a42873f23865" type="root">
+            <actions>
+                <action-id>d3d5726a-2ad0-5619-8c43-c2a8a6f92271</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="36534e73-e35f-5f66-8f45-dc8a78df9155" type="root">
+            <actions>
+                <action-id>af15b4e8-7b58-5177-a27b-be6d98196bfc</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="5f5085a2-2c44-5c75-89e2-2a8d2ab3df37" type="root">
+            <actions>
+                <action-id>2551dee1-af6d-5f4d-86b3-14753aa8574b</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="7ebd4658-b6c6-5911-9ca2-c321636e87c2" type="root">
+            <actions>
+                <action-id>d3d5726a-2ad0-5619-8c43-c2a8a6f92271</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+    </library>
+    <modes>
+        <mode>Default</mode>
+        <mode>Alt</mode>
+        <mode parent="Alt">Alt two</mode>
+    </modes>
+    <scripts>
+        <script id="77232525-3827-5de7-a61f-4c323cf93491">
+            <property type="path">
+                <name>path</name>
+                <value>C:\Scripts\golden_a.py</value>
+            </property>
+            <property type="string">
+                <name>name</name>
+                <value>Instance 1</value>
+            </property>
+            <variable type="bool">
+                <property type="string">
+                    <name>name</name>
+                    <value>flag</value>
+                </property>
+                <property type="bool">
+                    <name>value</name>
+                    <value>True</value>
+                </property>
+            </variable>
+            <variable type="float">
+                <property type="string">
+                    <name>name</name>
+                    <value>gain</value>
+                </property>
+                <property type="float">
+                    <name>value</name>
+                    <value>1e-05</value>
+                </property>
+            </variable>
+            <variable type="float">
+                <property type="string">
+                    <name>name</name>
+                    <value>limit</value>
+                </property>
+                <property type="float">
+                    <name>value</name>
+                    <value>inf</value>
+                </property>
+            </variable>
+            <variable type="int">
+                <property type="string">
+                    <name>name</name>
+                    <value>count</value>
+                </property>
+                <property type="int">
+                    <name>value</name>
+                    <value>7</value>
+                </property>
+            </variable>
+            <variable type="keyboard">
+                <property type="string">
+                    <name>name</name>
+                    <value>hotkey</value>
+                </property>
+                <property type="int">
+                    <name>scan-code</name>
+                    <value>30</value>
+                </property>
+                <property type="bool">
+                    <name>is-extended</name>
+                    <value>False</value>
+                </property>
+            </variable>
+            <variable type="mode">
+                <property type="string">
+                    <name>name</name>
+                    <value>fav-mode</value>
+                </property>
+                <property type="string">
+                    <name>value</name>
+                    <value>Alt</value>
+                </property>
+            </variable>
+            <variable type="selection">
+                <property type="string">
+                    <name>name</name>
+                    <value>kind</value>
+                </property>
+                <property type="int">
+                    <name>index</name>
+                    <value>1</value>
+                </property>
+            </variable>
+            <variable type="string">
+                <property type="string">
+                    <name>name</name>
+                    <value>title</value>
+                </property>
+                <property type="string">
+                    <name>value</name>
+                    <value>Tom &amp; "Jerry" &lt;1&gt;
+é</value>
+                </property>
+            </variable>
+        </script>
+        <script id="31f8894b-1a89-508b-a2f4-2a8be35185dd">
+            <property type="path">
+                <name>path</name>
+                <value>C:\Scripts\golden_a.py</value>
+            </property>
+            <property type="string">
+                <name>name</name>
+                <value>Instance 2</value>
+            </property>
+            <variable type="bool">
+                <property type="string">
+                    <name>name</name>
+                    <value>flag</value>
+                </property>
+                <property type="bool">
+                    <name>value</name>
+                    <value>False</value>
+                </property>
+            </variable>
+        </script>
+        <script id="3ba39823-c424-534b-839e-fb5dfa1f1f0c">
+            <property type="path">
+                <name>path</name>
+                <value>C:\Scripts\other &amp; more.py</value>
+            </property>
+            <property type="string">
+                <name>name</name>
+                <value>Only one</value>
+            </property>
+        </script>
+    </scripts>
+    <devices>
+        <device>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <device-name>Stick</device-name>
+        </device>
+        <device>
+            <device-id>33333333-3333-4333-8333-333333333333</device-id>
+            <device-name>Pedals</device-name>
+        </device>
+    </devices>
+</profile>

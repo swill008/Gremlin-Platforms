@@ -31,6 +31,7 @@ from PySide6 import QtCore
 from gremlin import (
     code_runner,
     event_handler,
+    input_cache,
     keyboard,
     macro,
     mode_manager,
@@ -123,6 +124,8 @@ def rig(monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
     run.event_handler.resume()
     shared_state.set_runtime_active(False)
     run_scope._reset_for_tests()
+    # The Run's presses switch inputs on in the process-wide cache (02 S41a).
+    input_cache.reset_switched()
     mm._mode_stack = stack
     mm.mode_changed.emit(mm.current.name)
 

@@ -283,6 +283,43 @@ def test_the_fake_vjoy_driver_keeps_what_was_set() -> None:
     assert state["hats"]["1"] == [0, 0]
 
 
+def test_the_fake_vjoy_keeps_its_changes_in_order_until_reset() -> None:
+    driver = test_api.FakeVJoyDriver((1, 2))
+    fns = driver.functions()
+    fns["AcquireVJD"](1)
+    assert driver.read()["1"]["changes"] == []
+    fns["SetBtn"](True, 1, 5)
+    fns["SetAxis"](32767, 1, 0x30)
+    fns["SetBtn"](True, 1, 5)  # a repeat press of a button already down
+    fns["SetContPov"](9000, 1, 1)
+    fns["SetBtn"](False, 1, 5)
+    assert driver.read()["1"]["changes"] == [
+        {"kind": "button", "id": 5, "value": True},
+        {"kind": "axis", "id": 1, "value": 1.0},
+        {"kind": "button", "id": 5, "value": True},
+        {"kind": "hat", "id": 1, "value": [1, 0]},
+        {"kind": "button", "id": 5, "value": False},
+    ]
+    assert driver.read()["2"]["changes"] == []
+    driver.reset()
+    assert driver.read()["1"]["changes"] == []
+
+
+def test_a_new_xbox_pad_takes_the_lowest_free_slot() -> None:
+    fake = test_api.FakeViGEm()
+    lib = fake.dll()
+    bus = lib.vigem_alloc()
+    targets = [lib.vigem_target_x360_alloc() for _ in range(3)]
+    for t in targets:
+        lib.vigem_target_add(bus, t)
+    assert [fake.slots[t] for t in targets] == [1, 2, 3]
+    lib.vigem_target_remove(bus, targets[0])
+    extra = lib.vigem_target_x360_alloc()
+    lib.vigem_target_add(bus, extra)
+    assert fake.slots[extra] == 1  # not 3, which pad 3 still holds
+    assert sorted(fake.slots.values()) == [1, 2, 3]
+
+
 @pytest.mark.parametrize(
     ("kind", "value", "expected"),
     [

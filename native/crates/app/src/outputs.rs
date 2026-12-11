@@ -1,0 +1,673 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Test mode's outputs (Python `gremlin/test_api.py`): the `core::output` traits over the
+//! fake vJoy and Xbox drivers, and keys and mouse input remembered instead of sent. Each
+//! keeps what `test.read_outputs` answers.
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+
+use gremlin_core::event::{HatDirection, InputId, InputType, InputValue, UUID_KEYBOARD};
+use gremlin_core::modules::{
+    guid_key, InputModules, Kind, OpenError, OutputModule, VJoyDevices, XboxPads,
+};
+use gremlin_core::output::{
+    Key, KeySender, MouseButton, MouseSender, VJoyWrite, XboxTarget, XboxValue,
+};
+use gremlin_core::sync::lock;
+use gremlin_core::wiring::{ControlId, InputState, InputStateTable};
+use gremlin_core::GremlinError;
+use gremlin_drivers::fakes::{vjoy_guid, FakeVJoy, FakeXbox, VJOY_AXIS_MAX};
+use gremlin_drivers::hat::HatDirection as DriverHat;
+use gremlin_drivers::vjoy_output::VJoyOutput;
+use gremlin_drivers::xbox_output::{XboxOutput, MAX_PADS};
+use gremlin_drivers::xbox_pad;
+use serde_json::{json, Value};
+
+use crate::test_mode::guid_text;
+
+/// A core hat direction as the driver's.
+pub fn driver_hat(direction: HatDirection) -> DriverHat {
+    let (x, y) = direction.xy();
+    DriverHat::from_xy(x, y).unwrap_or(DriverHat::Center)
+}
+
+/// A driver hat direction as the core's.
+pub fn core_hat(direction: DriverHat) -> HatDirection {
+    let (x, y) = direction.xy();
+    HatDirection::from_xy(x, y).unwrap_or(HatDirection::Center)
+}
+
+/// A raw vJoy axis value as -1..1, 4 places (Python `_axis_unit`, the fake's `read`).
+fn axis_unit(raw: i32) -> f64 {
+    let half = f64::from(VJOY_AXIS_MAX) / 2.0;
+    ((f64::from(raw) - half) / half * 1e4).round() / 1e4
+}
+
+/// The fake vJoy driver under the output module; every write that lands is kept, in
+/// order, per device (S34 `changes`).
+#[derive(Clone)]
+pub struct VJoyOut {
+    fake: Arc<FakeVJoy>,
+    history: Arc<Mutex<BTreeMap<u32, Vec<Value>>>>,
+}
+
+impl VJoyOut {
+    pub fn new(fake: Arc<FakeVJoy>) -> Self {
+        Self {
+            fake,
+            history: Arc::default(),
+        }
+    }
+
+    /// Forgets the writes (test.reset).
+    pub fn clear(&self) {
+        lock(&self.history).clear();
+    }
+
+    /// Every device as `test.read_outputs` answers it, by id.
+    pub fn read(&self) -> Value {
+        let history = lock(&self.history);
+        let mut out = serde_json::Map::new();
+        for (id, state) in self.fake.read() {
+            let axes: serde_json::Map<String, Value> = state
+                .axes
+                .iter()
+                .map(|(n, v)| (n.to_string(), json!(v)))
+                .collect();
+            let hats: serde_json::Map<String, Value> = state
+                .hats
+                .iter()
+                .map(|(n, d)| {
+                    let (x, y) = d.xy();
+                    (n.to_string(), json!([x, y]))
+                })
+                .collect();
+            out.insert(
+                id.to_string(),
+                json!({
+                    "owned": state.owned,
+                    "axes": axes,
+                    "buttons": state.buttons.iter().collect::<Vec<_>>(),
+                    "hats": hats,
+                    "changes": history.get(&id).cloned().unwrap_or_default(),
+                }),
+            );
+        }
+        Value::Object(out)
+    }
+
+    fn note(&self, vjoy_id: u32, change: Value) {
+        lock(&self.history).entry(vjoy_id).or_default().push(change);
+    }
+
+    fn set(&self, vjoy_id: u32, write: VJoyWrite) -> gremlin_core::Result<()> {
+        match write {
+            VJoyWrite::Axis(axis, value) => self.fake.set_axis(vjoy_id, axis, value),
+            VJoyWrite::Button(button, pressed) => self.fake.set_button(vjoy_id, button, pressed),
+            VJoyWrite::Hat(hat, direction) => {
+                self.fake.set_hat(vjoy_id, hat, driver_hat(direction))
+            }
+        }
+    }
+}
+
+impl VJoyDevices for VJoyOut {
+    fn listed(&self, vjoy_id: u32) -> bool {
+        self.fake.ids().contains(&vjoy_id)
+    }
+
+    fn vjoy_of_guid(&self, guid: &str) -> Option<u32> {
+        let want = guid_key(guid);
+        self.fake
+            .ids()
+            .into_iter()
+            .find(|&id| guid_key(&guid_text(&vjoy_guid(id))) == want)
+    }
+
+    fn acquire(&self, vjoy_id: u32) -> Result<(), OpenError> {
+        match self.fake.acquire(vjoy_id) {
+            // Already this program's: held.
+            Ok(()) | Err(GremlinError::VJoyConcurrency(_)) => Ok(()),
+            Err(GremlinError::VJoyBusy(text)) => Err(OpenError::Busy(text)),
+            Err(other) => Err(OpenError::Failed(other.to_string())),
+        }
+    }
+
+    /// Released at rest (06 S17): every button up, every hat centred, every axis centred,
+    /// each a write that `changes` keeps (`VJoy.rest`, `vjoy/vjoy.py:753`; spec 13 S34).
+    fn relinquish(&self, vjoy_id: u32) {
+        if let Some(state) = self.fake.state(vjoy_id) {
+            let buttons =
+                (1..=self.fake.button_count(vjoy_id)).map(|b| VJoyWrite::Button(b, false));
+            let hats = state
+                .hats
+                .keys()
+                .map(|&h| VJoyWrite::Hat(h, HatDirection::Center));
+            let axes = state.axes.keys().map(|&a| VJoyWrite::Axis(a, 0.0));
+            for write in buttons.chain(hats).chain(axes) {
+                // A control that can't be written is skipped, as Python warns and goes on.
+                let _ = VJoyDevices::write(self, vjoy_id, write);
+            }
+        }
+        self.fake.relinquish(vjoy_id);
+    }
+
+    fn has(&self, vjoy_id: u32, kind: Kind, id: u32) -> bool {
+        let Some(state) = self.fake.state(vjoy_id) else {
+            return false;
+        };
+        match kind {
+            Kind::Axis => state.axes.contains_key(&id),
+            Kind::Button => (1..=self.fake.button_count(vjoy_id)).contains(&id),
+            Kind::Hat => state.hats.contains_key(&id),
+            Kind::Key => false,
+        }
+    }
+
+    fn write(&self, vjoy_id: u32, write: VJoyWrite) -> Result<(), String> {
+        self.set(vjoy_id, write).map_err(|e| e.to_string())?;
+        let change = match write {
+            VJoyWrite::Axis(axis, _) => {
+                let unit = self
+                    .fake
+                    .axis_raw_value(vjoy_id, axis)
+                    .map_or(0.0, axis_unit);
+                json!({"kind": "axis", "id": axis, "value": unit})
+            }
+            VJoyWrite::Button(button, pressed) => {
+                json!({"kind": "button", "id": button, "value": pressed})
+            }
+            VJoyWrite::Hat(hat, direction) => {
+                let (x, y) = direction.xy();
+                json!({"kind": "hat", "id": hat, "value": [x, y]})
+            }
+        };
+        self.note(vjoy_id, change);
+        Ok(())
+    }
+
+    fn value(&self, vjoy_id: u32, kind: Kind, id: u32) -> Option<InputValue> {
+        let state = self.fake.state(vjoy_id)?;
+        match kind {
+            Kind::Axis => state.axes.get(&id).map(|v| InputValue::Axis(*v)),
+            Kind::Button => Some(InputValue::Button(state.buttons.contains(&id))),
+            Kind::Hat => state.hats.get(&id).map(|d| InputValue::Hat(core_hat(*d))),
+            Kind::Key => None,
+        }
+    }
+
+    /// The keep-alive (`VJoy.reset`): what the device holds, sent again (not a change).
+    fn refresh(&self, vjoy_id: u32) -> Result<(), String> {
+        let state = self
+            .fake
+            .state(vjoy_id)
+            .ok_or_else(|| format!("vJoy {vjoy_id} is not available"))?;
+        let writes = state
+            .axes
+            .iter()
+            .map(|(&n, &v)| VJoyWrite::Axis(n, v))
+            .chain(state.buttons.iter().map(|&b| VJoyWrite::Button(b, true)))
+            .chain(
+                state
+                    .hats
+                    .iter()
+                    .map(|(&h, &d)| VJoyWrite::Hat(h, core_hat(d))),
+            );
+        for write in writes {
+            self.set(vjoy_id, write).map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+}
+
+/// What actions read of other inputs and outputs: the input table through the input
+/// modules (an unclaimed input reads neutral, `gremlin/modules/inputs.py`), and vJoy
+/// outputs through the output module (`output.vjoy_value`).
+pub struct AppInputs {
+    pub table: InputStateTable,
+    pub modules: InputModules,
+    pub output: OutputModule,
+}
+
+impl AppInputs {
+    fn allows(&self, device_guid: &str, input_type: InputType, id: &ControlId) -> bool {
+        // A uid names a Logical Device control: its device needs no claim; index 0 is never
+        // claimed, so only a device that passes unfiltered passes it.
+        let index = match id {
+            ControlId::Index(n) => *n,
+            ControlId::Uuid(_) => 0,
+        };
+        self.modules
+            .allows(device_guid, input_type, &InputId::Index(index))
+    }
+
+    fn key_allowed(&self, scan_code: u32, extended: bool) -> bool {
+        self.modules.allows(
+            UUID_KEYBOARD,
+            InputType::Keyboard,
+            &InputId::Key {
+                scan_code,
+                extended,
+            },
+        )
+    }
+}
+
+impl InputState for AppInputs {
+    fn axis_value(&self, device_guid: &str, axis: &ControlId) -> f64 {
+        if !self.allows(device_guid, InputType::JoystickAxis, axis) {
+            return 0.0;
+        }
+        self.table.axis_value(device_guid, axis)
+    }
+    fn button_pressed(&self, device_guid: &str, button: &ControlId) -> bool {
+        self.allows(device_guid, InputType::JoystickButton, button)
+            && self.table.button_pressed(device_guid, button)
+    }
+    fn button_switched_on(&self, device_guid: &str, button: &ControlId) -> bool {
+        self.allows(device_guid, InputType::JoystickButton, button)
+            && self.table.button_switched_on(device_guid, button)
+    }
+    fn hat_direction(&self, device_guid: &str, hat: &ControlId) -> HatDirection {
+        if !self.allows(device_guid, InputType::JoystickHat, hat) {
+            return HatDirection::Center;
+        }
+        self.table.hat_direction(device_guid, hat)
+    }
+    fn key_pressed(&self, scan_code: u32, extended: bool) -> bool {
+        self.key_allowed(scan_code, extended) && self.table.key_pressed(scan_code, extended)
+    }
+    fn key_switched_on(&self, scan_code: u32, extended: bool) -> bool {
+        self.key_allowed(scan_code, extended) && self.table.key_switched_on(scan_code, extended)
+    }
+    fn device_connected(&self, device_guid: &str) -> bool {
+        self.table.device_connected(device_guid)
+    }
+    fn vjoy_value(&self, vjoy_id: u32, input_type: InputType, id: u32) -> InputValue {
+        self.output.vjoy_value(vjoy_id, input_type, id)
+    }
+}
+
+/// Xbox pads through the fake ViGEm, below the output module (Python `XboxPad.apply` on
+/// `FakeViGEm`).
+#[derive(Clone)]
+pub struct XboxOut {
+    fake: Arc<FakeXbox>,
+}
+
+impl XboxOut {
+    pub fn new(fake: Arc<FakeXbox>) -> Self {
+        Self { fake }
+    }
+
+    /// Slot to report, as `test.read_outputs` answers it.
+    pub fn read(&self) -> Value {
+        let out: serde_json::Map<String, Value> = self
+            .fake
+            .read()
+            .into_iter()
+            .map(|(slot, r)| {
+                (
+                    slot.to_string(),
+                    json!({
+                        "wButtons": r.w_buttons,
+                        "bLeftTrigger": r.b_left_trigger,
+                        "bRightTrigger": r.b_right_trigger,
+                        "sThumbLX": r.s_thumb_lx,
+                        "sThumbLY": r.s_thumb_ly,
+                        "sThumbRX": r.s_thumb_rx,
+                        "sThumbRY": r.s_thumb_ry,
+                    }),
+                )
+            })
+            .collect();
+        Value::Object(out)
+    }
+}
+
+impl XboxPads for XboxOut {
+    fn apply(&self, pad_id: u32, target: XboxTarget, value: XboxValue) -> Result<(), String> {
+        let mut report = self.fake.report(pad_id).unwrap_or_default();
+        xbox_pad::apply(&mut report, target, value);
+        self.fake.update(pad_id, report).map_err(|e| e.to_string())
+    }
+
+    fn plugged(&self) -> Vec<u32> {
+        (1..=MAX_PADS)
+            .filter(|&pad| self.fake.report(pad).is_some())
+            .collect()
+    }
+
+    fn remove_all(&self) {
+        for pad in 1..=MAX_PADS {
+            self.fake.remove_pad(pad);
+        }
+    }
+}
+
+/// What the hook hears of each key sent (scan code, extended, pressed).
+pub type KeyHook = Arc<dyn Fn(Key, bool) + Send + Sync>;
+
+#[derive(Default)]
+struct SentLists {
+    keys: Vec<Value>,
+    mouse: Vec<Value>,
+    hook: Option<KeyHook>,
+}
+
+/// Keys and mouse input the program sent, in order (Python `SentInput`); nothing reaches
+/// the PC.
+#[derive(Clone, Default)]
+pub struct Sent(Arc<Mutex<SentLists>>);
+
+impl Sent {
+    pub fn clear(&self) {
+        let mut lists = lock(&self.0);
+        lists.keys.clear();
+        lists.mouse.clear();
+    }
+
+    pub fn keys(&self) -> Value {
+        Value::Array(lock(&self.0).keys.clone())
+    }
+
+    /// Hands every key sent from now on to `hook` as well, as the keyboard hook would
+    /// hear it (`test_api.keybd_event` calls `g_keyboard_callbacks`).
+    pub fn set_hook(&self, hook: Option<KeyHook>) {
+        lock(&self.0).hook = hook;
+    }
+
+    pub fn mouse(&self) -> Value {
+        Value::Array(lock(&self.0).mouse.clone())
+    }
+
+    fn mouse_input(&self, events: &[&str], dx: i32, dy: i32, data: i32) {
+        lock(&self.0)
+            .mouse
+            .push(json!({"events": events, "dx": dx, "dy": dy, "data": data}));
+    }
+}
+
+impl KeySender for Sent {
+    fn send_key(&mut self, key: Key, down: bool) {
+        let hook = {
+            let mut lists = lock(&self.0);
+            lists.keys.push(json!({
+                "scan_code": key.scan_code,
+                "extended": key.extended,
+                "pressed": down,
+            }));
+            lists.hook.clone()
+        };
+        // Outside the lock: the hook may send or read.
+        if let Some(hook) = hook {
+            hook(key, down);
+        }
+    }
+}
+
+/// `XBUTTON1` / `XBUTTON2` and `WHEEL_DELTA` (gremlin/sendinput.py).
+const XBUTTON1: i32 = 0x0001;
+const XBUTTON2: i32 = 0x0002;
+const WHEEL_DELTA: i32 = 120;
+
+impl MouseSender for Sent {
+    fn button(&mut self, button: MouseButton, pressed: bool) {
+        let (event, data) = match (button, pressed) {
+            (MouseButton::Left, true) => ("left_down", 0),
+            (MouseButton::Left, false) => ("left_up", 0),
+            (MouseButton::Right, true) => ("right_down", 0),
+            (MouseButton::Right, false) => ("right_up", 0),
+            (MouseButton::Middle, true) => ("middle_down", 0),
+            (MouseButton::Middle, false) => ("middle_up", 0),
+            (MouseButton::Back, true) => ("x_down", XBUTTON1),
+            (MouseButton::Back, false) => ("x_up", XBUTTON1),
+            (MouseButton::Forward, true) => ("x_down", XBUTTON2),
+            (MouseButton::Forward, false) => ("x_up", XBUTTON2),
+            // Python sends nothing for the wheel "buttons" here.
+            (MouseButton::WheelUp | MouseButton::WheelDown, _) => return,
+        };
+        self.mouse_input(&[event], 0, 0, data);
+    }
+
+    fn wheel(&mut self, motion: i32) {
+        self.mouse_input(&["wheel"], 0, 0, motion.saturating_mul(-WHEEL_DELTA));
+    }
+
+    fn motion(&mut self, dx: i32, dy: i32) {
+        self.mouse_input(&["move"], dx, dy, 0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use gremlin_core::clock::{Clock, VirtualClock};
+    use gremlin_core::modules::GateSources;
+    use gremlin_core::output::{VJoyWriter, XboxWriter};
+    use gremlin_core::run_scope::RunScope;
+    use std::path::{Path, PathBuf};
+
+    /// A modules folder with the behaviour suite's vJoy 1 output module (claims buttons
+    /// 1-3, axis 1, hat 1) and the Test Stick's input module (button 1, axis 1).
+    fn folder(tag: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("gremlin-app-outputs-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let write = |name: &str, doc: Value| {
+            std::fs::create_dir_all(dir.join(name)).unwrap();
+            std::fs::write(dir.join(name).join("module.json"), doc.to_string()).unwrap();
+        };
+        write(
+            "vJoy 1",
+            json!({"device": "vJoy 1", "direction": "dest",
+                   "claim": {"buttons": [1, 2, 3], "axes": [1], "hats": [1]}}),
+        );
+        write(
+            "Test Stick",
+            json!({"device": "Test Stick", "claim": {"buttons": [1], "axes": [1]}}),
+        );
+        dir
+    }
+
+    fn module(dir: &Path, vjoy: &Arc<FakeVJoy>, xbox: &Arc<FakeXbox>) -> (OutputModule, VJoyOut) {
+        let out = VJoyOut::new(Arc::clone(vjoy));
+        let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
+        let module = OutputModule::new(
+            Arc::new(out.clone()),
+            Arc::new(XboxOut::new(Arc::clone(xbox))),
+            clock,
+            dir,
+        );
+        (module, out)
+    }
+
+    #[test]
+    fn vjoy_writes_go_through_the_output_module_and_are_kept_in_order() {
+        let dir = folder("vjoy");
+        let fake = Arc::new(FakeVJoy::new(&[1]));
+        let (mut module, out) = module(&dir, &fake, &Arc::new(FakeXbox::new()));
+        assert!(
+            !module.write_vjoy(1, VJoyWrite::Button(3, true)),
+            "not running"
+        );
+        assert_eq!(module.run_started(RunScope::new()), vec![1]);
+        assert!(module.write_vjoy(1, VJoyWrite::Button(3, true)));
+        assert!(module.write_vjoy(1, VJoyWrite::Axis(1, 0.5)));
+        assert!(module.write_vjoy(1, VJoyWrite::Hat(1, HatDirection::NorthWest)));
+        assert!(
+            !module.write_vjoy(1, VJoyWrite::Button(4, true)),
+            "not claimed"
+        );
+        assert!(!module.write_vjoy(2, VJoyWrite::Button(1, true)));
+        let read = out.read();
+        let one = &read["1"];
+        assert_eq!(one["owned"], json!(true));
+        assert_eq!(one["buttons"], json!([3]));
+        assert!((one["axes"]["1"].as_f64().unwrap() - 0.5).abs() < 1e-3);
+        assert_eq!(one["hats"]["1"], json!([-1, 1]));
+        let kinds: Vec<&str> = one["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| c["kind"].as_str().unwrap())
+            .collect();
+        assert_eq!(kinds, ["button", "axis", "hat"]);
+        module.run_stopped();
+        assert_eq!(out.read()["1"]["owned"], json!(false));
+        assert_eq!(out.read()["1"]["buttons"], json!([]), "released at rest");
+        out.clear();
+        assert_eq!(out.read()["1"]["changes"], json!([]));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn reads_go_through_the_input_and_output_modules() {
+        let dir = folder("reads");
+        let fake = Arc::new(FakeVJoy::new(&[1]));
+        let (mut module, _) = module(&dir, &fake, &Arc::new(FakeXbox::new()));
+        let modules = InputModules::new();
+        let stick = guid_text(&gremlin_drivers::fakes::stick_guid());
+        modules.reload(
+            &dir,
+            &GateSources {
+                sticks: vec![gremlin_core::modules::ConnectedDevice {
+                    guid: stick.clone(),
+                    name: "Test Stick".into(),
+                }],
+                ..GateSources::default()
+            },
+            None,
+        );
+        let table = InputStateTable::new();
+        for (t, n, v) in [
+            (InputType::JoystickButton, 1, InputValue::Button(true)),
+            (InputType::JoystickButton, 2, InputValue::Button(true)),
+            (InputType::JoystickAxis, 1, InputValue::Axis(0.5)),
+        ] {
+            table.set(&gremlin_core::event::Event::new(
+                t,
+                InputId::Index(n),
+                &stick,
+                v,
+            ));
+        }
+        let inputs = AppInputs {
+            table,
+            modules,
+            output: module.clone(),
+        };
+        assert!(inputs.button_pressed(&stick, &ControlId::Index(1)));
+        assert!(
+            !inputs.button_pressed(&stick, &ControlId::Index(2)),
+            "unclaimed: neutral"
+        );
+        assert_eq!(inputs.axis_value(&stick, &ControlId::Index(1)), 0.5);
+        module.run_started(RunScope::new());
+        module.write_vjoy(1, VJoyWrite::Axis(1, 0.25));
+        let InputValue::Axis(v) = inputs.vjoy_value(1, InputType::JoystickAxis, 1) else {
+            panic!("not an axis");
+        };
+        assert!((v - 0.25).abs() < 1e-3);
+        fake.reset();
+        assert_eq!(
+            inputs.vjoy_value(1, InputType::JoystickAxis, 1),
+            InputValue::Axis(0.0)
+        );
+        module.run_stopped();
+        assert_eq!(
+            inputs.vjoy_value(1, InputType::JoystickButton, 1),
+            InputValue::Button(false),
+            "not held"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn xbox_targets_reach_the_pad_through_the_output_module() {
+        let dir = folder("xbox");
+        let xbox = Arc::new(FakeXbox::new());
+        let (mut module, _) = module(&dir, &Arc::new(FakeVJoy::new(&[1])), &xbox);
+        let out = XboxOut::new(Arc::clone(&xbox));
+        module.run_started(RunScope::new());
+        assert!(module.write_xbox(1, XboxTarget::A, XboxValue::Button(true)));
+        assert!(module.write_xbox(1, XboxTarget::LeftStickX, XboxValue::Axis(1.0)));
+        assert!(module.write_xbox(1, XboxTarget::LeftTrigger, XboxValue::Axis(1.0)));
+        assert!(module.write_xbox(1, XboxTarget::Dpad, XboxValue::Hat(HatDirection::NorthEast)));
+        assert!(
+            !module.write_xbox(2, XboxTarget::A, XboxValue::Button(true)),
+            "pad 2 is off"
+        );
+        let pad = &out.read()["1"];
+        assert_eq!(
+            pad["wButtons"],
+            json!(0x1000 | xbox_pad::DPAD_UP | xbox_pad::DPAD_RIGHT)
+        );
+        assert_eq!(pad["sThumbLX"], json!(32767));
+        assert_eq!(pad["bLeftTrigger"], json!(255));
+        module.run_stopped();
+        assert_eq!(out.read(), json!({}), "unplugged at Stop");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn stop_rests_every_control_through_the_recorded_write_path() {
+        let dir = folder("rest");
+        let fake = Arc::new(FakeVJoy::new(&[1]));
+        let (mut module, out) = module(&dir, &fake, &Arc::new(FakeXbox::new()));
+        module.run_started(RunScope::new());
+        assert!(module.write_vjoy(1, VJoyWrite::Button(3, true)));
+        out.clear();
+        module.run_stopped();
+        let changes = out.read()["1"]["changes"].as_array().unwrap().clone();
+        let buttons = fake.button_count(1) as usize;
+        let hats = fake.state(1).unwrap().hats.len();
+        let axes = fake.state(1).unwrap().axes.len();
+        assert_eq!(changes.len(), buttons + hats + axes);
+        assert_eq!(
+            changes[0],
+            json!({"kind": "button", "id": 1, "value": false})
+        );
+        assert_eq!(
+            changes[buttons],
+            json!({"kind": "hat", "id": 1, "value": [0, 0]})
+        );
+        assert_eq!(
+            changes[buttons + hats],
+            json!({"kind": "axis", "id": 1, "value": 0.0})
+        );
+        assert_eq!(out.read()["1"]["owned"], json!(false));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn keys_and_mouse_are_remembered() {
+        let mut sent = Sent::default();
+        let heard = Arc::new(Mutex::new(Vec::new()));
+        let hear = Arc::clone(&heard);
+        sent.set_hook(Some(Arc::new(move |key: Key, down| {
+            lock(&hear).push((key.scan_code, down));
+        })));
+        sent.send_key(
+            Key {
+                scan_code: 30,
+                extended: false,
+                virtual_code: 0,
+            },
+            true,
+        );
+        assert_eq!(*lock(&heard), vec![(30, true)], "the hook hears the key");
+        sent.button(MouseButton::Forward, true);
+        sent.wheel(1);
+        assert_eq!(
+            sent.keys(),
+            json!([{"scan_code": 30, "extended": false, "pressed": true}])
+        );
+        assert_eq!(sent.mouse()[0]["data"], json!(2));
+        assert_eq!(sent.mouse()[1]["data"], json!(-120));
+        sent.clear();
+        assert_eq!(sent.keys(), json!([]));
+    }
+}

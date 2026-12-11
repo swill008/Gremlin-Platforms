@@ -1,0 +1,6 @@
+usage: gremlin-ctl help [-h]
+
+this help: the commands and what they do
+
+options:
+  -h, --help  show this help message and exit

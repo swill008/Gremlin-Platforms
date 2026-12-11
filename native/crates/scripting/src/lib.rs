@@ -4,7 +4,18 @@
 //!
 //! User scripts stay Python and run in one embedded interpreter on the input thread
 //! (claude/plans/rust-port.md, decision 4a). The GIL is taken only inside `ScriptHost`
-//! calls: loading a script and calling one of its callbacks.
+//! calls: loading a script, calling one of its callbacks and applying saved values.
+//!
+//! A script's top-level code runs on its own thread, and the load waits for it at most
+//! `ScriptServices::top_level_limit` (Python's `TOP_LEVEL_TIME_LIMIT`, 5 s); the load
+//! thread holds no GIL while it waits. A script that is still running then fails the load
+//! with Python's message, and what its decorators register afterwards is dropped.
+//!
+//! Saved variable values are given before the load (`ScriptServices::saved_values`) and each
+//! variable class reads its own by name when it is constructed, so top-level code sees them
+//! and decorators bind to them, as Python's `_initialize_from_registry` does.
+//! `apply_values` changes them later; the callbacks list reads the variables when called,
+//! so it shows what was applied.
 //!
 //! Which Python: PyO3 builds against the interpreter named by `PYO3_PYTHON` (or `python`
 //! on `PATH`) and links its `python3XY.dll`. For tests that is the Poetry venv's base
@@ -17,17 +28,33 @@
 
 #![deny(unsafe_code)]
 
+mod io;
+mod key;
+mod macros;
+mod plugins;
+mod proxies;
+mod services;
+mod variables;
+
+use std::collections::{BTreeMap, HashMap};
 use std::ffi::CString;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Mutex;
+use std::sync::{mpsc, Arc, Mutex};
+use std::thread::{self, ThreadId};
 
-use gremlin_core::{GremlinError, Result};
+use gremlin_core::sync::lock;
+use gremlin_core::{threads, GremlinError, Result};
+use pyo3::exceptions::PyRuntimeError;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyModule};
 
 const TYPES_SRC: &str = include_str!("stubs/types.py");
-const USER_SCRIPT_SRC: &str = include_str!("stubs/user_script.py");
+
+pub use io::{Control, ControlValue, NullIo, NullOsc, OscArg, OscOutput, ScriptIo};
+pub use macros::{MacroDescription, MacroRepeat, MacroStep, StepValue};
+pub use services::{NullApp, ScriptApp, ScriptServices, TOP_LEVEL_TIME_LIMIT};
+pub use variables::{InputKind, ScriptValue};
 
 /// Resets `sys.path` to the standard library plus the host's folders. Run once after start-up.
 const ISOLATE_SRC: &str = r#"
@@ -43,18 +70,51 @@ _sys.path[:] = [p for p in _sys.path if _os.path.normcase(p) in _keep] + list(ho
 _sys.path_importer_cache.clear()
 "#;
 
-/// Index of a callback in `ScriptHost::callbacks`.
+/// Index of a callback in one of the host's callback lists.
 pub type CallbackId = usize;
 
-/// Where a script callback is bound: the variable's name, its input and the mode.
+/// Where an input callback is bound: the variable's name, its input and the mode.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CallbackInfo {
     pub variable: String,
-    /// `gremlin.types.InputType` member name, e.g. `JoystickButton`.
+    /// Which kind of variable the callback is bound from.
+    pub kind: InputKind,
+    /// `gremlin.types.InputType` member name, e.g. `JoystickButton`. For a Logical Device or
+    /// OSC variable: its first valid type, until the app resolves `uid`.
     pub input_type: String,
+    /// 0 for a Logical Device or OSC variable: the app resolves `uid`.
     pub input_id: i64,
     pub mode: String,
+    /// The device the variable names, `None` until a value gave it one.
+    pub device_guid: Option<String>,
+    /// The permanent id a Logical Device or OSC variable names, `None` when none is chosen
+    /// (the callback is then not bound; the app skips it). Always `None` for a physical input.
+    pub uid: Option<String>,
 }
+
+/// A `@keyboard(key, mode)` callback. The key is as the script wrote it (a name, or a key
+/// object's `name`); the app resolves it to a scan code.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeyCallbackInfo {
+    pub key: String,
+    pub mode: String,
+    /// The key's scan code when the script gave a key object (a `KeyboardVariable`'s value);
+    /// names don't round-trip for Numpad keys and extended keys.
+    pub scan_code: Option<i64>,
+    pub is_extended: bool,
+}
+
+/// A `@periodic(interval)` callback; the app schedules it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PeriodicInfo {
+    /// The function's name.
+    pub name: String,
+    /// Seconds between calls, at least `SHORTEST_INTERVAL`.
+    pub interval: f64,
+}
+
+/// The shortest interval a periodic callback runs at (seconds).
+pub const SHORTEST_INTERVAL: f64 = 0.01;
 
 /// The input event handed to a callback as a `gremlin.types.Event`.
 #[derive(Debug, Clone, PartialEq)]
@@ -67,42 +127,254 @@ pub struct ScriptEvent {
     pub is_pressed: Option<bool>,
 }
 
-struct Registered {
-    info: CallbackInfo,
+/// A registered function and which of `vjoy`, `joy`, `keyboard` it asks for by name.
+struct Callback {
     func: Py<PyAny>,
+    wants: Wants,
 }
 
-/// `gremlin.user_script._register`: the decorators hand each callback to the host here.
+impl Callback {
+    fn new(py: Python<'_>, func: Py<PyAny>) -> PyResult<Self> {
+        let wants = Wants::of(py, &func)?;
+        Ok(Self { func, wants })
+    }
+
+    fn name(&self, py: Python<'_>) -> String {
+        self.func
+            .bind(py)
+            .getattr("__name__")
+            .and_then(|n| n.extract())
+            .unwrap_or_default()
+    }
+}
+
+struct InputEntry {
+    callback: Callback,
+    /// The `PhysicalInputVariable` and `ModeVariable` the decorator was made from.
+    variable: Py<PyAny>,
+    mode: Py<PyAny>,
+}
+
+struct KeyEntry {
+    callback: Callback,
+    key: String,
+    mode: String,
+    scan_code: Option<i64>,
+    is_extended: bool,
+}
+
+struct PeriodicEntry {
+    callback: Callback,
+    interval: f64,
+}
+
+#[derive(Default)]
+struct Entries {
+    inputs: Vec<InputEntry>,
+    keys: Vec<KeyEntry>,
+    periodics: Vec<PeriodicEntry>,
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+struct Wants {
+    vjoy: bool,
+    joy: bool,
+    keyboard: bool,
+    osc: bool,
+}
+
+impl Wants {
+    fn of(py: Python<'_>, func: &Py<PyAny>) -> PyResult<Self> {
+        let params = py
+            .import("inspect")?
+            .getattr("signature")?
+            .call1((func.bind(py),))?
+            .getattr("parameters")?;
+        let has = |name: &str| params.contains(name).unwrap_or(false);
+        Ok(Self {
+            vjoy: has("vjoy"),
+            joy: has("joy"),
+            keyboard: has("keyboard"),
+            osc: has("osc"),
+        })
+    }
+}
+
+/// What one load's decorators registered.
 #[pyclass(frozen)]
+#[derive(Default)]
 struct Registry {
-    entries: Mutex<Vec<Registered>>,
+    entries: Mutex<Entries>,
+}
+
+/// `gremlin.user_script._register`: the decorators hand each callback to the registry of the
+/// load running on the calling thread (a script that was given up on keeps its own).
+#[pyclass(frozen)]
+#[derive(Default)]
+struct Dispatch {
+    loads: Mutex<HashMap<ThreadId, Py<Registry>>>,
+}
+
+impl Dispatch {
+    fn enter(&self, registry: Py<Registry>) {
+        lock(&self.loads).insert(thread::current().id(), registry);
+    }
+
+    fn leave(&self) {
+        lock(&self.loads).remove(&thread::current().id());
+    }
+
+    fn registry(&self, py: Python<'_>) -> PyResult<Py<Registry>> {
+        lock(&self.loads)
+            .get(&thread::current().id())
+            .map(|r| r.clone_ref(py))
+            .ok_or_else(|| PyRuntimeError::new_err("a decorator only works while the script loads"))
+    }
 }
 
 #[pymethods]
-impl Registry {
+impl Dispatch {
+    /// Whether a script is loading on this thread.
+    fn active(&self) -> bool {
+        lock(&self.loads).contains_key(&thread::current().id())
+    }
+
+    /// `@variable.decorator(mode)`.
     fn __call__(
         &self,
+        py: Python<'_>,
         callback: Py<PyAny>,
-        variable: String,
-        input_type: String,
-        input_id: i64,
-        mode: String,
+        variable: Py<PyAny>,
+        mode: Py<PyAny>,
     ) -> PyResult<()> {
-        let mut entries = self
-            .entries
-            .try_lock()
-            .map_err(|_| pyo3::exceptions::PyRuntimeError::new_err("script registry busy"))?;
-        entries.push(Registered {
-            info: CallbackInfo {
-                variable,
-                input_type,
-                input_id,
-                mode,
-            },
-            func: callback,
+        let registry = self.registry(py)?;
+        let callback = Callback::new(py, callback)?;
+        lock(&registry.get().entries).inputs.push(InputEntry {
+            callback,
+            variable,
+            mode,
         });
         Ok(())
     }
+
+    fn add_key(
+        &self,
+        py: Python<'_>,
+        callback: Py<PyAny>,
+        key: String,
+        mode: String,
+        scan_code: Option<i64>,
+        is_extended: bool,
+    ) -> PyResult<()> {
+        let registry = self.registry(py)?;
+        let callback = Callback::new(py, callback)?;
+        lock(&registry.get().entries).keys.push(KeyEntry {
+            callback,
+            key,
+            mode,
+            scan_code,
+            is_extended,
+        });
+        Ok(())
+    }
+
+    fn add_periodic(&self, py: Python<'_>, callback: Py<PyAny>, interval: f64) -> PyResult<()> {
+        let registry = self.registry(py)?;
+        let callback = Callback::new(py, callback)?;
+        let interval = if interval.is_nan() || interval < SHORTEST_INTERVAL {
+            // 0 or less ran the callback without end, and Stop couldn't end it.
+            log::warn!(
+                target: "system",
+                "Periodic callback {}: interval {interval} is too short; {SHORTEST_INTERVAL} s is used.",
+                callback.name(py)
+            );
+            SHORTEST_INTERVAL
+        } else {
+            interval
+        };
+        lock(&registry.get().entries)
+            .periodics
+            .push(PeriodicEntry { callback, interval });
+        Ok(())
+    }
+}
+
+/// What `@keyboard(key, mode)` returns: registers the function it decorates.
+#[pyclass(frozen)]
+struct KeyDecorator {
+    register: Py<PyAny>,
+    key: String,
+    mode: String,
+    scan_code: Option<i64>,
+    is_extended: bool,
+}
+
+#[pymethods]
+impl KeyDecorator {
+    fn __call__(&self, py: Python<'_>, callback: Py<PyAny>) -> PyResult<Py<PyAny>> {
+        self.register.call_method1(
+            py,
+            "add_key",
+            (
+                callback.clone_ref(py),
+                self.key.as_str(),
+                self.mode.as_str(),
+                self.scan_code,
+                self.is_extended,
+            ),
+        )?;
+        Ok(callback)
+    }
+}
+
+/// What `@periodic(interval)` returns.
+#[pyclass(frozen)]
+struct PeriodicDecorator {
+    register: Py<PyAny>,
+    interval: f64,
+}
+
+#[pymethods]
+impl PeriodicDecorator {
+    fn __call__(&self, py: Python<'_>, callback: Py<PyAny>) -> PyResult<Py<PyAny>> {
+        self.register
+            .call_method1(py, "add_periodic", (callback.clone_ref(py), self.interval))?;
+        Ok(callback)
+    }
+}
+
+fn active_register(py: Python<'_>) -> PyResult<Py<PyAny>> {
+    let register = py.import("gremlin.user_script")?.getattr("_register")?;
+    if register.is_none() || !register.call_method0("active")?.is_truthy()? {
+        return Err(PyRuntimeError::new_err(
+            "a decorator only works while the script loads",
+        ));
+    }
+    Ok(register.unbind())
+}
+
+/// `gremlin.user_script.keyboard`.
+#[pyfunction]
+fn keyboard(py: Python<'_>, key: &Bound<'_, PyAny>, mode: String) -> PyResult<Py<PyAny>> {
+    let (scan_code, is_extended) = key::key_codes(key);
+    let decorator = KeyDecorator {
+        register: active_register(py)?,
+        key: macros::key_name(key)?,
+        mode,
+        scan_code,
+        is_extended,
+    };
+    Ok(Py::new(py, decorator)?.into_any())
+}
+
+/// `gremlin.user_script.periodic`.
+#[pyfunction]
+fn periodic(py: Python<'_>, interval: f64) -> PyResult<Py<PyAny>> {
+    let decorator = PeriodicDecorator {
+        register: active_register(py)?,
+        interval,
+    };
+    Ok(Py::new(py, decorator)?.into_any())
 }
 
 fn py_err(context: &str, err: PyErr) -> GremlinError {
@@ -115,16 +387,86 @@ fn c_string(text: &str) -> Result<CString> {
 
 /// Runs `src` in a new module `name` and enters it in `sys.modules`.
 fn stub_module<'py>(py: Python<'py>, name: &str, src: &str) -> Result<Bound<'py, PyModule>> {
-    let module = PyModule::new(py, name).map_err(|e| py_err(name, e))?;
-    let modules = py
-        .import("sys")
-        .and_then(|sys| sys.getattr("modules"))
-        .map_err(|e| py_err("sys.modules", e))?;
-    modules
-        .set_item(name, &module)
-        .map_err(|e| py_err(name, e))?;
+    let module = new_module(py, name)?;
     py.run(c_string(src)?.as_c_str(), Some(&module.dict()), None)
         .map_err(|e| py_err(name, e))?;
+    Ok(module)
+}
+
+/// A new module `name`, entered in `sys.modules`.
+fn new_module<'py>(py: Python<'py>, name: &str) -> Result<Bound<'py, PyModule>> {
+    let module = PyModule::new(py, name).map_err(|e| py_err(name, e))?;
+    py.import("sys")
+        .and_then(|sys| sys.getattr("modules"))
+        .and_then(|m| m.set_item(name, &module))
+        .map_err(|e| py_err(name, e))?;
+    Ok(module)
+}
+
+/// `gremlin.user_script`: the variable classes (Rust), `clamp_value`, the mode and
+/// decorator functions, and the names a script star-imports from `gremlin.types`. The host
+/// sets `_vjoy` while a callback runs.
+fn build_user_script<'py>(py: Python<'py>) -> Result<Bound<'py, PyModule>> {
+    let module = new_module(py, "gremlin.user_script")?;
+    let types = py
+        .import("gremlin.types")
+        .map_err(|e| py_err("user_script", e))?;
+    for name in ["Event", "HatDirection", "InputType"] {
+        let item = types.getattr(name).map_err(|e| py_err(name, e))?;
+        module.setattr(name, item).map_err(|e| py_err(name, e))?;
+    }
+    (|| -> PyResult<()> {
+        variables::add_to(&module)?;
+        module.add_function(wrap_pyfunction!(services::switch_mode, &module)?)?;
+        module.add_function(wrap_pyfunction!(services::previous_mode, &module)?)?;
+        module.add_function(wrap_pyfunction!(services::cycle_modes, &module)?)?;
+        module.add_function(wrap_pyfunction!(keyboard, &module)?)?;
+        module.add_function(wrap_pyfunction!(periodic, &module)?)?;
+        module.add_class::<plugins::VJoyPlugin>()?;
+        module.add_class::<plugins::JoystickPlugin>()?;
+        module.add_class::<plugins::KeyboardPlugin>()?;
+        module.add_class::<plugins::OscPlugin>()?;
+        module.add_class::<proxies::ScriptOsc>()?;
+        // The object scripts import when they don't take the `osc` parameter.
+        module.setattr(
+            "osc",
+            Bound::new(py, proxies::ScriptOsc::new(Arc::new(services::CurrentOsc)))?,
+        )?;
+        module.setattr("_register", Bound::new(py, Dispatch::default())?)?;
+        module.setattr("_vjoy", py.None())
+    })()
+    .map_err(|e| py_err("user_script", e))?;
+    Ok(module)
+}
+
+/// `gremlin.clock`: `now`, `monotonic` and `sleep` on the host's clock.
+fn build_clock<'py>(py: Python<'py>) -> Result<Bound<'py, PyModule>> {
+    let module = new_module(py, "gremlin.clock")?;
+    (|| -> PyResult<()> {
+        module.add_function(wrap_pyfunction!(services::now, &module)?)?;
+        module.add_function(wrap_pyfunction!(services::monotonic, &module)?)?;
+        module.add_function(wrap_pyfunction!(services::sleep, &module)?)
+    })()
+    .map_err(|e| py_err("clock", e))?;
+    Ok(module)
+}
+
+/// `gremlin.keyboard`: `Key`, the value of a `KeyboardVariable`, and `key_from_code` /
+/// `key_from_name`.
+fn build_keyboard<'py>(py: Python<'py>) -> Result<Bound<'py, PyModule>> {
+    let module = new_module(py, "gremlin.keyboard")?;
+    module
+        .add_class::<key::Key>()
+        .and_then(|()| module.add_function(wrap_pyfunction!(key::key_from_code, &module)?))
+        .and_then(|()| module.add_function(wrap_pyfunction!(key::key_from_name, &module)?))
+        .map_err(|e| py_err("keyboard", e))?;
+    Ok(module)
+}
+
+/// `gremlin.macro`: `Macro`, its steps, the repeat modes and `MacroManager`.
+fn build_macro<'py>(py: Python<'py>) -> Result<Bound<'py, PyModule>> {
+    let module = new_module(py, "gremlin.macro")?;
+    macros::add_to(&module).map_err(|e| py_err("macro", e))?;
     Ok(module)
 }
 
@@ -162,9 +504,19 @@ fn start_python(search_path: &[PathBuf]) -> Result<()> {
         package
             .setattr("types", types)
             .map_err(|e| py_err("gremlin", e))?;
-        let user_script = stub_module(py, "gremlin.user_script", USER_SCRIPT_SRC)?;
+        let user_script = build_user_script(py)?;
         package
             .setattr("user_script", user_script)
+            .map_err(|e| py_err("gremlin", e))?;
+        let clock = build_clock(py)?;
+        let macro_module = build_macro(py)?;
+        let keyboard_module = build_keyboard(py)?;
+        package
+            .setattr("keyboard", keyboard_module)
+            .map_err(|e| py_err("gremlin", e))?;
+        package
+            .setattr("clock", clock)
+            .and_then(|()| package.setattr("macro", macro_module))
             .map_err(|e| py_err("gremlin", e))?;
         Ok(())
     })?;
@@ -175,90 +527,282 @@ fn start_python(search_path: &[PathBuf]) -> Result<()> {
 /// One loaded user script and the callbacks it registered.
 pub struct ScriptHost {
     module: Py<PyModule>,
-    callbacks: Vec<Registered>,
+    entries: Entries,
+    services: Arc<ScriptServices>,
+}
+
+/// Runs the script's top-level code on the calling thread (the load's own thread).
+fn exec_script(
+    source: &str,
+    file_name: &str,
+    module_name: &str,
+    services: &Arc<ScriptServices>,
+) -> Result<(Py<PyModule>, Entries)> {
+    let context = file_name;
+    Python::attach(|py| {
+        services::set_current(services);
+        let dispatch = py
+            .import("gremlin.user_script")
+            .and_then(|m| m.getattr("_register"))
+            .map_err(|e| py_err(context, e))?;
+        let dispatch = dispatch
+            .cast::<Dispatch>()
+            .map_err(|e| GremlinError::Gremlin(format!("{context}: {e}")))?;
+        let registry = Bound::new(py, Registry::default()).map_err(|e| py_err(context, e))?;
+        dispatch.get().enter(registry.clone().unbind());
+        let loaded = PyModule::from_code(
+            py,
+            c_string(source)?.as_c_str(),
+            c_string(file_name)?.as_c_str(),
+            c_string(module_name)?.as_c_str(),
+        );
+        dispatch.get().leave();
+        // Like the Python loader: each load is a fresh module, kept out of sys.modules.
+        let _ = py
+            .import("sys")
+            .and_then(|sys| sys.getattr("modules"))
+            .and_then(|m| m.del_item(module_name));
+        let module = loaded.map_err(|e| py_err(context, e))?;
+        let entries = std::mem::take(&mut *lock(&registry.get().entries));
+        Ok((module.unbind(), entries))
+    })
 }
 
 impl ScriptHost {
     /// Loads and runs the script at `path`. Python starts on the first load with
     /// `search_path` after the standard library on `sys.path`; later calls ignore it.
     pub fn load(path: &Path, search_path: &[PathBuf]) -> Result<Self> {
+        Self::load_services(path, search_path, ScriptServices::default())
+    }
+
+    /// Like `load`, with the `ScriptIo` behind the callback parameters `vjoy`, `joy` and
+    /// `keyboard`.
+    pub fn load_with(path: &Path, search_path: &[PathBuf], io: Arc<dyn ScriptIo>) -> Result<Self> {
+        Self::load_services(
+            path,
+            search_path,
+            ScriptServices {
+                io,
+                ..ScriptServices::default()
+            },
+        )
+    }
+
+    /// Like `load`, with all of the host's services (clock, app, io, time limit).
+    pub fn load_services(
+        path: &Path,
+        search_path: &[PathBuf],
+        services: ScriptServices,
+    ) -> Result<Self> {
         start_python(search_path)?;
         let source = std::fs::read_to_string(path)
             .map_err(|e| GremlinError::Gremlin(format!("{}: {e}", path.display())))?;
         static NEXT: AtomicUsize = AtomicUsize::new(1);
         let module_name = format!("gremlin_script_{}", NEXT.fetch_add(1, Ordering::Relaxed));
         let file_name = path.to_string_lossy().into_owned();
-        let context = file_name.as_str();
+        let services = Arc::new(services);
+        let limit = services.top_level_limit;
 
-        Python::attach(|py| -> Result<Self> {
-            let user_script = py
-                .import("gremlin.user_script")
-                .map_err(|e| py_err(context, e))?;
-            let registry = Bound::new(
-                py,
-                Registry {
-                    entries: Mutex::new(Vec::new()),
-                },
-            )
-            .map_err(|e| py_err(context, e))?;
-            user_script
-                .setattr("_register", &registry)
-                .map_err(|e| py_err(context, e))?;
-            let loaded = PyModule::from_code(
-                py,
-                c_string(&source)?.as_c_str(),
-                c_string(&file_name)?.as_c_str(),
-                c_string(&module_name)?.as_c_str(),
-            );
-            // Like the Python loader: each load is a fresh module, kept out of sys.modules.
-            let _ = py
-                .import("sys")
-                .and_then(|sys| sys.getattr("modules"))
-                .and_then(|m| m.del_item(&module_name));
-            let _ = user_script.setattr("_register", py.None());
-            let module = loaded.map_err(|e| py_err(context, e))?;
-            let callbacks = std::mem::take(
-                &mut *registry
-                    .get()
-                    .entries
-                    .try_lock()
-                    .map_err(|_| GremlinError::Gremlin("script registry busy".into()))?,
-            );
-            log::info!(target: "system", "Script {context}: {} callback(s)", callbacks.len());
-            Ok(Self {
-                module: module.unbind(),
-                callbacks,
-            })
-        })
+        // The top-level code runs on its own thread and this one holds no GIL while it
+        // waits, so a script that loops or waits can't freeze the caller. After the limit
+        // the load fails; that thread ends whenever the code does, and what it registers
+        // goes to its own, dropped, registry.
+        let (done, result) = mpsc::channel();
+        let worker = {
+            let services = Arc::clone(&services);
+            let file_name = file_name.clone();
+            let module_name = module_name.clone();
+            move || {
+                let _ = done.send(exec_script(&source, &file_name, &module_name, &services));
+            }
+        };
+        let label = path
+            .file_name()
+            .map_or_else(|| "script".into(), |n| n.to_string_lossy().into_owned());
+        threads::start(&format!("script {label}"), worker, None)?;
+        match result.recv_timeout(limit) {
+            Ok(loaded) => {
+                let (module, entries) = loaded?;
+                log::info!(
+                    target: "system",
+                    "Script {file_name}: {} callback(s)",
+                    entries.inputs.len() + entries.keys.len() + entries.periodics.len()
+                );
+                Ok(Self {
+                    module,
+                    entries,
+                    services,
+                })
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => Err(GremlinError::Gremlin(format!(
+                "Script: Its top-level code did not finish within {limit} s (it may loop or wait)",
+                limit = limit.as_secs_f64()
+            ))),
+            Err(mpsc::RecvTimeoutError::Disconnected) => Err(GremlinError::Gremlin(format!(
+                "{file_name}: the script's thread ended without a result"
+            ))),
+        }
     }
 
-    /// The registered callbacks; the index is the `CallbackId`.
-    pub fn callbacks(&self) -> Vec<CallbackInfo> {
-        self.callbacks.iter().map(|r| r.info.clone()).collect()
-    }
-
-    /// Calls one callback with `event`, holding the GIL only for this call.
-    pub fn call(&self, id: CallbackId, event: &ScriptEvent) -> Result<()> {
-        let entry = self
-            .callbacks
-            .get(id)
-            .ok_or_else(|| GremlinError::Gremlin(format!("no script callback {id}")))?;
-        Python::attach(|py| -> PyResult<()> {
-            let types = py.import("gremlin.types")?;
-            let input_type = types
-                .getattr("InputType")?
-                .getattr(event.input_type.as_str())?;
-            let kwargs = PyDict::new(py);
-            kwargs.set_item("value", event.value)?;
-            kwargs.set_item("is_pressed", event.is_pressed)?;
-            let py_event = types.getattr("Event")?.call(
-                (input_type, event.identifier, py.None(), event.mode.as_str()),
-                Some(&kwargs),
-            )?;
-            entry.func.call1(py, (py_event,))?;
+    /// Gives the script's variables the saved `values` by name, as Python does when it
+    /// reads a profile (`Script._apply_saved`): a name the script no longer has is skipped
+    /// with a warning; a value of the wrong type for its variable is an error (the values
+    /// before it stay applied). Call before the callbacks run.
+    pub fn apply_values(&self, values: &HashMap<String, ScriptValue>) -> Result<()> {
+        Python::attach(|py| -> Result<()> {
+            services::set_current(&self.services);
+            let mut by_name: HashMap<String, Vec<Bound<'_, PyAny>>> = HashMap::new();
+            for (_, var) in self.module.bind(py).dict().iter() {
+                if let Some(name) = variables::variable_name(&var) {
+                    by_name.entry(name).or_default().push(var);
+                }
+            }
+            let sorted: BTreeMap<&String, &ScriptValue> = values.iter().collect();
+            for (name, value) in sorted {
+                let Some(vars) = by_name.get(name) else {
+                    log::warn!(target: "system", "Script: Unknown variable '{name}' ignored");
+                    continue;
+                };
+                for var in vars {
+                    variables::apply(var, value)
+                        .map_err(|e| GremlinError::Gremlin(format!("Script: {}", e.value(py))))?;
+                }
+            }
             Ok(())
         })
-        .map_err(|e| py_err(&entry.info.variable, e))
+    }
+
+    /// The input callbacks (`@variable.decorator(mode)`); the index is the `CallbackId`.
+    /// Read when called, so it shows values applied after the load.
+    pub fn callbacks(&self) -> Vec<CallbackInfo> {
+        Python::attach(|py| {
+            self.entries
+                .inputs
+                .iter()
+                .map(|entry| {
+                    input_info(py, entry).unwrap_or_else(|e| {
+                        log::error!(target: "system", "script callback: {e}");
+                        CallbackInfo {
+                            variable: String::new(),
+                            kind: InputKind::Physical,
+                            input_type: String::new(),
+                            input_id: 0,
+                            mode: String::new(),
+                            device_guid: None,
+                            uid: None,
+                        }
+                    })
+                })
+                .collect()
+        })
+    }
+
+    /// The `@keyboard(key, mode)` callbacks.
+    pub fn key_callbacks(&self) -> Vec<KeyCallbackInfo> {
+        self.entries
+            .keys
+            .iter()
+            .map(|e| KeyCallbackInfo {
+                key: e.key.clone(),
+                mode: e.mode.clone(),
+                scan_code: e.scan_code,
+                is_extended: e.is_extended,
+            })
+            .collect()
+    }
+
+    /// The `@periodic(interval)` callbacks, for the app to schedule.
+    pub fn periodic_callbacks(&self) -> Vec<PeriodicInfo> {
+        Python::attach(|py| {
+            self.entries
+                .periodics
+                .iter()
+                .map(|e| PeriodicInfo {
+                    name: e.callback.name(py),
+                    interval: e.interval,
+                })
+                .collect()
+        })
+    }
+
+    /// Calls one input callback with `event`, holding the GIL only for this call.
+    pub fn call(&self, id: CallbackId, event: &ScriptEvent) -> Result<()> {
+        let entry = self
+            .entries
+            .inputs
+            .get(id)
+            .ok_or_else(|| GremlinError::Gremlin(format!("no script callback {id}")))?;
+        self.invoke(&entry.callback, Some(event))
+    }
+
+    /// Calls one `@keyboard` callback with `event` (an `InputType::Keyboard` event).
+    pub fn call_key(&self, id: CallbackId, event: &ScriptEvent) -> Result<()> {
+        let entry = self
+            .entries
+            .keys
+            .get(id)
+            .ok_or_else(|| GremlinError::Gremlin(format!("no key callback {id}")))?;
+        self.invoke(&entry.callback, Some(event))
+    }
+
+    /// Calls one `@periodic` callback (no arguments but the plugin parameters).
+    pub fn call_periodic(&self, id: CallbackId) -> Result<()> {
+        let entry = self
+            .entries
+            .periodics
+            .get(id)
+            .ok_or_else(|| GremlinError::Gremlin(format!("no periodic callback {id}")))?;
+        self.invoke(&entry.callback, None)
+    }
+
+    fn invoke(&self, callback: &Callback, event: Option<&ScriptEvent>) -> Result<()> {
+        let io = &self.services.io;
+        Python::attach(|py| -> PyResult<()> {
+            services::set_current(&self.services);
+            let kwargs = PyDict::new(py);
+            if callback.wants.vjoy {
+                let vjoy = Bound::new(py, proxies::ScriptVJoy::new(io.clone()))?;
+                kwargs.set_item("vjoy", vjoy)?;
+            }
+            if callback.wants.joy {
+                let joy = Bound::new(py, proxies::ScriptJoystick::new(io.clone()))?;
+                kwargs.set_item("joy", joy)?;
+            }
+            if callback.wants.keyboard {
+                let keyboard = Bound::new(py, proxies::ScriptKeyboard::new(io.clone()))?;
+                kwargs.set_item("keyboard", keyboard)?;
+            }
+            if callback.wants.osc {
+                let osc = Bound::new(py, proxies::ScriptOsc::new(self.services.osc.clone()))?;
+                kwargs.set_item("osc", osc)?;
+            }
+            // `VirtualInputVariable.remap` writes through this.
+            py.import("gremlin.user_script")?.setattr(
+                "_vjoy",
+                Bound::new(py, proxies::ScriptVJoy::new(io.clone()))?,
+            )?;
+            match event {
+                Some(event) => {
+                    let types = py.import("gremlin.types")?;
+                    let input_type = types
+                        .getattr("InputType")?
+                        .getattr(event.input_type.as_str())?;
+                    let event_kwargs = PyDict::new(py);
+                    event_kwargs.set_item("value", event.value)?;
+                    event_kwargs.set_item("is_pressed", event.is_pressed)?;
+                    let py_event = types.getattr("Event")?.call(
+                        (input_type, event.identifier, py.None(), event.mode.as_str()),
+                        Some(&event_kwargs),
+                    )?;
+                    callback.func.call(py, (py_event,), Some(&kwargs))?;
+                }
+                None => {
+                    callback.func.call(py, (), Some(&kwargs))?;
+                }
+            }
+            Ok(())
+        })
+        .map_err(|e| py_err(&Python::attach(|py| callback.name(py)), e))
     }
 
     /// `repr()` of a global of the script, for tests and diagnostics.
@@ -269,7 +813,8 @@ impl ScriptHost {
         .map_err(|e| py_err(name, e))
     }
 
-    /// Public names of a module of the host's `gremlin` package (`types`, `user_script`).
+    /// Public names of a module of the host's `gremlin` package (`types`, `user_script`,
+    /// `clock`, `macro`).
     pub fn gremlin_names(module: &str) -> Result<Vec<String>> {
         start_python(&[])?;
         Python::attach(|py| -> PyResult<Vec<String>> {
@@ -287,6 +832,23 @@ impl ScriptHost {
         .map_err(|e| py_err(module, e))
     }
 
+    /// Public member names of a class of the host's `gremlin.<module>`, for tests.
+    pub fn gremlin_members(module: &str, class: &str) -> Result<Vec<String>> {
+        start_python(&[])?;
+        Python::attach(|py| -> PyResult<Vec<String>> {
+            let class = py.import(format!("gremlin.{module}"))?.getattr(class)?;
+            let mut names: Vec<String> = class
+                .dir()?
+                .iter()
+                .map(|k| k.to_string())
+                .filter(|k| !k.starts_with('_'))
+                .collect();
+            names.sort();
+            Ok(names)
+        })
+        .map_err(|e| py_err(class, e))
+    }
+
     /// The interpreter's `sys.path`, for tests.
     pub fn sys_path() -> Result<Vec<String>> {
         start_python(&[])?;
@@ -295,4 +857,18 @@ impl ScriptHost {
         })
         .map_err(|e| py_err("sys.path", e))
     }
+}
+
+fn input_info(py: Python<'_>, entry: &InputEntry) -> PyResult<CallbackInfo> {
+    let variable = entry.variable.bind(py);
+    let source = variables::input_source(variable)?;
+    Ok(CallbackInfo {
+        variable: variable.getattr("name")?.extract()?,
+        kind: source.kind,
+        input_type: source.input_type,
+        input_id: source.input_id,
+        mode: entry.mode.bind(py).getattr("value")?.extract()?,
+        device_guid: source.device_guid,
+        uid: source.uid,
+    })
 }

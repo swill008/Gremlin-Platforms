@@ -1,0 +1,10 @@
+usage: gremlin-ctl log [-h] [-n LINES] [{system,trace}]
+
+the last lines of the system or trace log
+
+positional arguments:
+  {system,trace}     which log (default system)
+
+options:
+  -h, --help         show this help message and exit
+  -n, --lines LINES  lines from the end, 1-2000 (default 50)

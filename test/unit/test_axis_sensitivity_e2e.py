@@ -367,6 +367,8 @@ def rig(
             run_scope._reset_for_tests()
             MacroManager().stop()
             code_runner.release_runtime_objects()
+            # The Run's presses switch inputs on in the process-wide cache (02 S41a).
+            input_cache.reset_switched()
 
 
 # 1 -- save and load ---------------------------------------------------------

@@ -8,15 +8,12 @@ import os
 
 from PySide6 import QtCore
 
-import gremlin.ui.type_aliases as ta
 from gremlin.config import Configuration
 from gremlin.history_restore import register_apply_now
 from gremlin.signal import signal
 from gremlin.types import PropertyType
+from gremlin.ui import rust_install
 from gremlin.ui.option import BaseMetaConfigOptionWidget, MetaConfigOption
-
-QML_IMPORT_NAME = "Gremlin.Config"
-QML_IMPORT_MAJOR_VERSION = 1
 
 SCALE_SECTION = "ui"
 SCALE_GROUP = "general"
@@ -71,43 +68,18 @@ def dp(pixels: float) -> int:
     return math.floor(pixels * active_scale() / 100 + 0.5)
 
 
-@ta.QmlElement
-class UiScaleModel(QtCore.QObject, BaseMetaConfigOptionWidget):
-    scaleChanged = QtCore.Signal()
+def set_scale(value: object) -> None:
+    """Saves the scale (clamped) and tells the signal hub. The Rust
+    UiScaleModel (native/crates/ui) calls this through rust_install."""
+    scale = clamp_scale(value)
+    cfg = Configuration()
+    if scale != saved_scale() or not cfg.exists(SCALE_SECTION, SCALE_GROUP, SCALE_NAME):
+        cfg.set(SCALE_SECTION, SCALE_GROUP, SCALE_NAME, scale)
+    signal.uiScaleChanged.emit()
 
-    def __init__(self, parent: ta.OQO = None) -> None:
-        QtCore.QObject.__init__(self, parent)
-        BaseMetaConfigOptionWidget.__init__(self)
-        self._config = Configuration()
 
-    def _get_scale(self) -> int:
-        return saved_scale()
-
-    def _set_scale(self, value: int) -> None:
-        scale = clamp_scale(value)
-        current = saved_scale()
-        if scale != current or not self._config.exists(SCALE_SECTION, SCALE_GROUP, SCALE_NAME):
-            self._config.set(SCALE_SECTION, SCALE_GROUP, SCALE_NAME, scale)
-        self.scaleChanged.emit()
-        signal.uiScaleChanged.emit()
-
-    @QtCore.Slot(int)
-    def setScale(self, value: int) -> None:
-        self._set_scale(value)
-
-    def _get_minimum(self) -> int:
-        return SCALE_MIN
-
-    def _get_maximum(self) -> int:
-        return SCALE_MAX
-
-    def _get_enabled(self) -> bool:
-        return not windows_scaling_active()
-
-    scale = QtCore.Property(int, fget=_get_scale, fset=_set_scale, notify=scaleChanged)
-    minimum = QtCore.Property(int, fget=_get_minimum, constant=True)
-    maximum = QtCore.Property(int, fget=_get_maximum, constant=True)
-    enabled = QtCore.Property(bool, fget=_get_enabled, constant=True)
+class UiScaleModel(BaseMetaConfigOptionWidget):
+    """The Options row's page; its model is the Rust UiScaleModel (Gremlin.Backend)."""
 
     def _qml_path(self) -> str:
         return "file:///" + QtCore.QFile("qml:OptionUiScale.qml").fileName()
@@ -124,8 +96,11 @@ def _put_back(value: object) -> bool:
         scale = int(str(value))
     except ValueError:
         return False
-    UiScaleModel().setScale(scale)
+    set_scale(scale)
     return True
 
 
 register_apply_now((SCALE_SECTION, SCALE_GROUP, SCALE_NAME), _put_back)
+
+
+rust_install.install_option_models()  # the Rust models of the Options rows

@@ -1,0 +1,6 @@
+usage: gremlin-ctl windows [-h]
+
+the program's windows
+
+options:
+  -h, --help  show this help message and exit

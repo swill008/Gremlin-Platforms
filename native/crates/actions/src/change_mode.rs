@@ -8,7 +8,7 @@ use gremlin_core::event::{Event, InputValue, ModeType, Value};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{
     property_text, Action, ActionContext, ActionFactory, Activation, BuildContext, Request,
-    Requests,
+    Requests, SharedModeSequence,
 };
 
 /// `ChangeType`.
@@ -40,6 +40,8 @@ struct ChangeMode {
     target_modes: Vec<String>,
     activation: Activation,
     requests: Requests,
+    /// A Cycle's own position (`self._mode_sequence`, :69-71).
+    sequence: SharedModeSequence,
     /// A Temporary change pressed and not yet released.
     in_temporary: bool,
 }
@@ -74,9 +76,7 @@ impl Action for ChangeMode {
                     .push(Request::SwitchMode(self.target_modes[0].clone()));
             }
             ChangeType::Previous => self.requests.push(Request::PreviousMode),
-            ChangeType::Cycle => self
-                .requests
-                .push(Request::CycleModes(self.target_modes.clone())),
+            ChangeType::Cycle => self.requests.push(Request::Cycle(self.sequence.clone())),
             ChangeType::Unwind => self.requests.push(Request::UnwindMode),
             ChangeType::Temporary => {
                 if pressed {
@@ -125,6 +125,7 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     collect_targets(element, &mut target_modes)?;
     Ok(Some(Box::new(ChangeMode {
         change_type: ChangeType::lookup(&change_type),
+        sequence: SharedModeSequence::new(target_modes.clone()),
         target_modes,
         activation,
         requests: ctx.requests(),
@@ -277,6 +278,17 @@ mod tests {
         let mut w = wiring_of(&[(2, c, "c")], &ALL);
         assert_eq!(w.current_mode(), "Default");
         for name in ["Parent", "Independant", "Parent", "Independant"] {
+            tap(&mut w, 2);
+            assert_eq!(w.current_mode(), name);
+        }
+    }
+
+    /// `ModeSequence.next(current, known)`: a mode the profile lacks is stepped over.
+    #[test]
+    fn cycle_steps_over_a_mode_the_profile_lacks() {
+        let c = change("c", "Cycle", "press", &["Parent", "Gone", "Independant"]);
+        let mut w = wiring_of(&[(2, c, "c")], &ALL);
+        for name in ["Parent", "Independant", "Parent"] {
             tap(&mut w, 2);
             assert_eq!(w.current_mode(), name);
         }

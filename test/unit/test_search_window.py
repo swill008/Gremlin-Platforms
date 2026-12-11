@@ -274,19 +274,33 @@ def _columns(j: Journey, win: str) -> Any:  # noqa: ANN401
     if not isinstance(rows, list) or len(rows) < len(_COLUMN_ROWS):
         return "rows " + str(rows)
     rows = [int(r) for r in rows]
-    for i, row in zip(rows, _COLUMN_ROWS, strict=True):
-        _safe(
-            j,
-            f"_list.itemAtIndex({i}).model = "
-            + json.dumps({"rowKind": "result", **row}),
-            window,
-        )
-    j.settle()
     heads = {c: "searchSort:" + c for c in ("input", "mode", "action")}
-    return {
-        "wide": result_columns(j, window, heads, rows, 1430),
-        "narrow": result_columns(j, window, heads, rows, 700),
-    }
+
+    def at_width(width: int) -> Any:  # noqa: ANN401
+        # A resize can rebuild the list's delegates, which puts the real
+        # results back, so the stand-in rows go in after it, not before.
+        window.setWidth(width)
+        j.settle()
+        for i, row in zip(rows, _COLUMN_ROWS, strict=True):
+            _safe(
+                j,
+                f"_list.itemAtIndex({i}).model = "
+                + json.dumps({"rowKind": "result", **row}),
+                window,
+            )
+        j.settle()
+        # A box takes its new text's width over a few event loops.
+        found = result_columns(j, window, heads, rows, width)
+        for _ in range(20):
+            try:
+                check_result_columns(found)
+                break
+            except AssertionError:
+                j.settle()
+                found = result_columns(j, window, heads, rows, width)
+        return found
+
+    return {"wide": at_width(1430), "narrow": at_width(700)}
 
 
 def story(j: Journey) -> None:

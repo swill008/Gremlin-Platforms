@@ -1,0 +1,6 @@
+usage: gremlin-ctl devices [-h]
+
+devices, plugged in or not
+
+options:
+  -h, --help  show this help message and exit

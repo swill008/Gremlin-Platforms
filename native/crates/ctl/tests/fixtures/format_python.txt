@@ -1,0 +1,187 @@
+### state
+{"version": "1.2", "profile": null, "mode": "Default", "running": true, "load": 19.73366, "zero": -0.001, "two": 2.0, "empty": [], "e2": {}, "tr": {"a": 1, "b": ["x", "y z"]}, "t": "", "n": [1, 2.5, false]}
+version: 1.2
+profile: -
+mode: Default
+running: yes
+load: 19.73
+zero: 0
+two: 2
+empty: -
+e2: -
+tr:
+  a: 1
+  b:
+    x
+    y z
+t: -
+n:
+  1
+  2.5
+  no
+### END
+### Jstate
+{
+  "version": "1.2",
+  "profile": null,
+  "mode": "Default",
+  "running": true,
+  "load": 19.73366,
+  "zero": -0.001,
+  "two": 2.0,
+  "empty": [],
+  "e2": {},
+  "tr": {
+    "a": 1,
+    "b": [
+      "x",
+      "y z"
+    ]
+  },
+  "t": "",
+  "n": [
+    1,
+    2.5,
+    false
+  ]
+}
+### END
+### devices
+[{"name": "  Stick ", "label": "Left", "guid": "{AB}", "plugged_in": true, "virtual": false, "axes": 6, "buttons": 32, "hats": 1}, {"name": "vJoy Device", "label": "vJoy Device", "guid": "{CD}", "plugged_in": false, "virtual": true, "vjoy_id": 1, "axes": 8, "buttons": null}, {"name": "", "guid": "x"}, "odd"]
+Stick (Left)  [plugged in]
+  id {AB}  axes 6  buttons 32  hats 1
+vJoy Device  [not plugged in]
+  id {CD}  vJoy 1  axes 8
+-  [not plugged in]
+  id x
+odd
+### END
+### Jdevices
+[
+  {
+    "name": "  Stick ",
+    "label": "Left",
+    "guid": "{AB}",
+    "plugged_in": true,
+    "virtual": false,
+    "axes": 6,
+    "buttons": 32,
+    "hats": 1
+  },
+  {
+    "name": "vJoy Device",
+    "label": "vJoy Device",
+    "guid": "{CD}",
+    "plugged_in": false,
+    "virtual": true,
+    "vjoy_id": 1,
+    "axes": 8,
+    "buttons": null
+  },
+  {
+    "name": "",
+    "guid": "x"
+  },
+  "odd"
+]
+### END
+### commands
+[{"id": "a.b", "text": "Do it", "group": "Tools"}, {"id": "c", "text": "Other", "group": ""}]
+a.b  Do it  (Tools)
+c  Other
+### END
+### Jcommands
+[
+  {
+    "id": "a.b",
+    "text": "Do it",
+    "group": "Tools"
+  },
+  {
+    "id": "c",
+    "text": "Other",
+    "group": ""
+  }
+]
+### END
+### commands_empty
+[]
+none
+### END
+### Jcommands_empty
+[]
+### END
+### devices_empty
+[]
+none
+### END
+### Jdevices_empty
+[]
+### END
+### rows
+[{"title": "Main window", "open": true, "size": [1, 2], "pos": {"x": 1.5, "y": -2.0}, "note": " lead", "blank": ""}, {"title": "B", "e": []}, 3, "z", null]
+title="Main window"  open=yes  note=" lead"  blank=-
+  size:
+    1
+    2
+  pos:
+    x: 1.5
+    y: -2
+title=B  e=-
+3
+z
+-
+### END
+### Jrows
+[
+  {
+    "title": "Main window",
+    "open": true,
+    "size": [
+      1,
+      2
+    ],
+    "pos": {
+      "x": 1.5,
+      "y": -2.0
+    },
+    "note": " lead",
+    "blank": ""
+  },
+  {
+    "title": "B",
+    "e": []
+  },
+  3,
+  "z",
+  null
+]
+### END
+### lone
+5.5
+5.5
+### END
+### Jlone
+5.5
+### END
+### none
+null
+-
+### END
+### Jnone
+null
+### END
+### emptylist
+[]
+none
+### END
+### Jemptylist
+[]
+### END
+### emptyobj
+{}
+-
+### END
+### Jemptyobj
+{}
+### END

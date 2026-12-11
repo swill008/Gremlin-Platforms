@@ -15,7 +15,6 @@ import pathlib
 import sys
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
-import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
@@ -66,44 +65,23 @@ def test_main_opens_xbox_setup_from_the_card_palette_and_output_view() -> None:
     assert '"Xbox Setup…"' in entry and "openXboxSetup()" in entry
 
 
-def test_the_model_reads_and_applies_the_count(
-    qapp: object, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from gremlin.modules import output
-    from gremlin.signal import signal
-    from gremlin.ui.xbox_setup import XboxSetupModel
-
-    count = {"n": 2}
-    applied: list[int] = []
-    asked: list[list[int]] = []
-
-    def _set(n: int, who: str = "Xbox Setup") -> None:
-        applied.append(n)
-        count["n"] = n
-        signal.xboxPadsChanged.emit()
-
-    def _on(pads: list[int]) -> list[str]:
-        asked.append(list(pads))
-        return [f"pad {p}" for p in pads]
-
-    monkeypatch.setattr(output, "xbox_pad_count", lambda: count["n"])
-    monkeypatch.setattr(output, "set_xbox_pad_count", _set)
-    monkeypatch.setattr(output, "xbox_bindings_on_pads", _on)
-    model = XboxSetupModel()
-    seen: list[bool] = []
-    model.padCountChanged.connect(lambda: seen.append(True))
-    try:
-        assert model.property("padCount") == 2
-        assert model.property("maxPads") == 4
-        assert model.bindingsOutside(1) == ["pad 2", "pad 3", "pad 4"]
-        assert asked == [[2, 3, 4]]
-        assert model.bindingsOutside(4) == []
-        model.apply(2)  # unchanged: nothing to do
-        assert applied == []
-        model.apply(9)  # clamped to 4
-        assert applied == [4] and model.property("padCount") == 4 and seen
-    finally:
-        signal.xboxPadsChanged.disconnect(model.padCountChanged)
+def test_the_rust_model_reads_and_applies_the_count(tmp_path: pathlib.Path) -> None:
+    """XboxSetupModel (native/crates/ui) made by QML, backed by the output
+    module through gremlin.ui.rust_install.install_xbox_setup; the rules themselves
+    are tested in xbox_setup.rs."""
+    r = _run(tmp_path, "model")
+    assert r["class"] == "XboxSetupModel"
+    assert r["padCount"] == 2 and r["maxPads"] == 4
+    assert r["outside1"] == [
+        "VKBsim Gladiator EVO R · Button 1 → Xbox 360 3 · A (Default)"
+    ]
+    assert r["outside4"] == []
+    assert r["appliedUnchanged"] == []
+    # Clamped to 4; the hub's xboxPadsChanged reaches the Rust model.
+    assert r["applied"] == [4] and r["padCountAfter"] == 4 and r["seen"]
+    assert r["asked"][0] == [2, 3, 4]
+    # A raising output call is logged and reads as pad 1.
+    assert r["afterBoom"] == 1
 
 
 def _run(tmp_path: pathlib.Path, scenario: str) -> dict:

@@ -7,7 +7,10 @@ members = [
     "crates/actions",
     "crates/scripting",
     "crates/ui",
+    "crates/ui_shim",
     "crates/app",
+    "crates/ctl",
+    "crates/helper",
 ]
 
 [workspace.package]
@@ -32,18 +35,39 @@ sha1 = "0.10.6"
 sha2 = "0.10.9"
 # Profile XML reading (core profile_xml.rs); the writer is our own.
 roxmltree = "0.21.3"
+# Device Pack (.gmap zip) and History snapshot (zlib) reading and writing; pure-Rust miniz_oxide backend.
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+base64 = "0.22"
 # Embedded Python for user scripts (scripting crate only). Build finds the
 # interpreter through PYO3_PYTHON (or `python` on PATH); see scripting/src/lib.rs.
 pyo3 = { version = "0.30.1", default-features = false, features = ["macros"] }
+# Release-notes Markdown to HTML (ui crate notes.rs): Python `re` semantics (lookaround).
+fancy-regex = "0.21"
+# Qt bridge (ui and ui_shim crates, feature `qt` only). Build against the Qt that QMAKE
+# names, the same version as PySide6; see ui/src/qt_guard.rs.
+cxx = "1.0.206"
+cxx-qt = "0.10.0"
+cxx-qt-lib = { version = "0.10.0", default-features = false, features = ["qt_gui", "qt_qml"] }
+cxx-qt-build = "0.10.0"
 windows = { version = "0.62.2", features = [
     "Win32_Foundation",
+    "Win32_System_Registry",
+    "Win32_Devices_Properties",
+    "Win32_Devices_HumanInterfaceDevice",
+    "Win32_Devices_DeviceAndDriverInstallation",
     "Win32_Security",
     "Win32_Security_Authorization",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_Networking_WinSock",
     "Win32_Storage_FileSystem",
+    "Win32_System_Console",
     "Win32_System_IO",
+    "Win32_System_LibraryLoader",
     "Win32_System_Pipes",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
 ] }
 
 # Rust code rules: claude/plans/rust-port-process.md section 1.

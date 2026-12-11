@@ -17,11 +17,13 @@ pub mod dill;
 pub mod events;
 pub mod fakes;
 pub mod hat;
+pub mod hidhide;
 pub mod source;
 pub mod vigem;
 pub mod vjoy;
 pub mod vjoy_output;
 pub mod xbox_output;
+pub mod xbox_pad;
 
 pub use dll::DllError;
 

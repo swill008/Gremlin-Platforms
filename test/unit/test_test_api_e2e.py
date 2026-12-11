@@ -140,6 +140,7 @@ def story(j: Journey) -> None:
             found["after"] = client.read_outputs()
             found["send-full"] = client.send_input("pJoy Pro", "axis", 1, -1.0)
             found["after-full"] = client.read_outputs()
+            found["changes"] = client.read_outputs()["vjoy"]["1"]["changes"]
             try:
                 client.send_input("No Such Stick", "axis", 1, 0.5)
             except ctl.CallError as e:
@@ -212,12 +213,17 @@ def test_an_axis_sent_as_hardware_input_reaches_vjoy(run: dict) -> None:
     assert found["after"]["vjoy"]["1"]["axes"]["1"] == pytest.approx(0.5, abs=0.001)
     full = found["after-full"]["vjoy"]["1"]["axes"]["1"]
     assert full == pytest.approx(-1.0, abs=0.001)
+    # The history lists each write in order (S34): axis 1 at 0.5, then -1.
+    axis_values = [c["value"] for c in found["changes"] if c["kind"] == "axis"]
+    assert 0.5 in [round(v, 3) for v in axis_values], found
+    assert axis_values.index(0.5) < len(axis_values) - 1, found
+    assert axis_values[-1] == pytest.approx(-1.0, abs=0.001), found
 
 
 def test_outputs_have_every_kind(run: dict) -> None:
     after = _client(run)["after"]
     assert set(after) == {"vjoy", "xbox", "keyboard", "mouse"}
-    assert set(after["vjoy"]["1"]) == {"owned", "axes", "buttons", "hats"}
+    assert set(after["vjoy"]["1"]) == {"owned", "axes", "buttons", "hats", "changes"}
 
 
 def test_unknown_devices_and_bad_values_are_refused(run: dict) -> None:
@@ -257,6 +263,7 @@ def test_reset_puts_the_fake_devices_at_rest(run: dict) -> None:
     after = found["after-reset"]
     assert after["vjoy"]["1"]["axes"]["1"] == pytest.approx(0.0, abs=0.001)
     assert after["keyboard"] == [] and after["mouse"] == []
+    assert after["vjoy"]["1"]["changes"] == []
 
 
 if __name__ == "__main__":

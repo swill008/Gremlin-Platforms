@@ -234,6 +234,18 @@ class AbstractActionData(EditNoted, ABC):
         if old_behavior != new_behavior:
             self._handle_behavior_change(old_behavior, new_behavior)
 
+    def load_behavior_type(self, behavior: InputType) -> None:
+        """Takes the input type of the binding a profile read this action
+        under (05 S164), without _handle_behavior_change: the read data
+        already matches that binding."""
+        self._behavior_type = behavior
+
+    def child_behavior(self, behavior: InputType) -> InputType:
+        """The input type the actions inside this one work as while this one
+        works as behavior: the same, unless the action turns its input into
+        another kind (Axis Delta, Hat Buttons: buttons)."""
+        return behavior
+
     @property
     def action_label(self) -> str:
         return self._action_label

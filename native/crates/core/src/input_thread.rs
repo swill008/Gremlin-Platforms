@@ -215,6 +215,11 @@ impl<E: Send + 'static> Clone for InputThread<E> {
 }
 
 impl<E: Send + 'static> InputThread<E> {
+    /// The clock the thread and its timers run on.
+    pub fn clock(&self) -> Arc<dyn Clock> {
+        Arc::clone(&self.shared.clock)
+    }
+
     /// Not started: [`start`](Self::start) it, or use inline mode.
     pub fn new(clock: Arc<dyn Clock>) -> Self {
         Self {

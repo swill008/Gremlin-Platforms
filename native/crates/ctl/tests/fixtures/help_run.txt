@@ -1,0 +1,9 @@
+usage: gremlin-ctl run [-h] {start,stop}
+
+start or stop the profile
+
+positional arguments:
+  {start,stop}
+
+options:
+  -h, --help    show this help message and exit

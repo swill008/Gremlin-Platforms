@@ -73,6 +73,15 @@ factory.register("map-to-vjoy", build_map_to_vjoy);
   every `action-id` below the element, in file order). Unfinished children are
   already left out. Wrap a plain child list in `ActionSequence` if it runs like
   Root.
+- Behaviour (05 S164): `ctx.behavior()` is the input type the action works as
+  (`data.behavior_type`), set from the binding's `<behavior>`; read it at build
+  time (Condition stores it). Children inherit it through `build_ids`. A
+  container whose children work as another type (Axis Delta, Hat Buttons:
+  buttons) builds them with `ctx.build_ids_as(&ids, InputType::JoystickButton)`
+  (Python `child_behavior`); the previous behaviour is restored afterwards. An
+  action id shared by bindings of different types keeps the first binding's
+  type for the whole Wiring build and logs one warning (`Library.bind_behavior`);
+  the binding's root itself is not in that map, as in Python.
 - Unknown tags need nothing: the wiring builds an `UnknownAction` that does
   nothing and never runs its children (`gremlin/unknown_action.py`).
 - `ctx.requests()` gives a `Requests` handle. Change Mode pushes
@@ -125,6 +134,17 @@ impl ActionContext<'_> {
     fn run_scope(&self) -> &RunScope;
     fn request(&self, request: Request);   // same as the Requests from build
     fn send_logical(&mut self, event: Event);
+    // added 2026-12-11 by agent R-CORE2:
+    fn clock(&self) -> Arc<dyn Clock>;     // the Run's clock
+    fn monotonic(&self) -> Duration;       // clock.monotonic()
+    fn now(&self) -> SystemTime;           // clock.now()
+    fn properties(&self) -> &[ActionProperty];
+    fn has_property(&self, p: ActionProperty) -> bool;
+    fn with_property<R>(&mut self, p: ActionProperty,
+                        f: impl FnOnce(&mut ActionContext<'_>) -> R) -> R;
+    fn watch_mode_change<F>(&mut self, key: ModeWatchKey, f: F)
+        where F: FnMut(&ModeChange<'_>) -> bool + Send + 'static;
+    fn unwatch_mode_change(&mut self, key: &ModeWatchKey);
 }
 ```
 
@@ -176,14 +196,62 @@ the hop count and the loop's outputs match Python and only the order
 against the rest of that binding differs. Matching it would need
 `process(&self)` with every action's state behind `Cell` / `RefCell`.
 
+### Clock, properties, mode watches, Run-wide values, reads (added 2026-12-11 by agent R-CORE2)
+
+- **Time** (Python `clock.monotonic()` / `clock.now()`): `ctx.monotonic()`,
+  `ctx.now()`, `ctx.clock()`. The clock is the Run scope's host's
+  (`TimerHost::clock`, default the system clock; `InputThread` gives its own,
+  so tests under a `VirtualClock` read virtual time). `RunScope::clock()`
+  gives the same outside a context. Read the time; do not count timer ticks
+  (Chain's timeout, the relative axis rest of 1 s, the mouse tick's
+  catch-up).
+- **Properties passed down** (Python's `properties` argument,
+  `ActionProperty`, gremlin/types.py:542): `ctx.with_property(p, |ctx| ...)`
+  runs the children with `p` added; everything below sees it with
+  `ctx.has_property(p)` / `ctx.properties()`. A binding starts with none, and
+  so does a Run timer's context (Python passes `[]` there; a timer that must
+  keep them copies `ctx.properties()` and re-adds them). Only
+  `ActionProperty::DisableAutoRelease` is ported: Smart Toggle adds it; Map
+  to vJoy and Map to Logical Device then do not hold the binding pending for
+  their release (`_release_on_end`).
+- **Mode-change watches** (Python `event_helpers.ModeChangeActions`, 06 S88):
+  `ctx.watch_mode_change((owner, input_key), f)`; `f(&ModeChange)` runs at
+  each mode change of the Run (inside the request that changed it), with
+  `change.old_mode`, `change.new_mode` and `change.is_same_binding(key, a,
+  b)`; returning true (or panicking, logged) ends the watch. The same key
+  replaces the earlier watch in its place; `ctx.unwatch_mode_change(&key)`
+  drops it. Run start and Stop forget every watch; Stop's own mode change
+  calls none. The closure cannot borrow the action: share state through
+  `Arc<Mutex<..>>`.
+- **One value per Run** (Python's singletons such as
+  `sendinput.MouseMotionManager`): `ctx.run_scope().shared::<T>()` gives the
+  Run's one `Arc<Mutex<T>>` (`T: Default + Send`), made on first use and
+  dropped at Run start and Stop. Take it again each time rather than keep it
+  in the action.
+- **Reads by id** (Python `inputs.axis_value(guid, id)` with an int or a
+  UUID): `InputState::axis_value / button_pressed / button_switched_on /
+  hat_direction` take `&ControlId` (`ControlId::Index(n)` or
+  `ControlId::Uuid(uid)`). `ctx.inputs()` reads the Logical Device's controls
+  (by number or uid) from the Run's `LogicalDevice`; a uid of another type
+  reads neutral; a Logical Device button has no "Switched on". Everything
+  else goes to the app's `InputState`. `InputStateTable` holds numbered
+  inputs only.
+- **Cycle** (Python `ModeSequence`, `ModeManager.cycle(sequence)`): an action
+  keeps a `SharedModeSequence` and asks `Request::Cycle(sequence)`; the
+  wiring steps it from the current mode, skipping modes the profile lacks.
+  `Request::CycleModes(Vec<String>)` still works (a one-off sequence).
+
 ## 6. Left for later (not in the contract yet)
 
-- `vjoy_value` / `xbox_state` reads, `write_vjoy_axis_linear`, mouse motion
-  loops (`MouseMotionManager`), `release_owner` for macros, the loop-guard
-  notice (`signal.showNotification`), `ld_chain` on events.
-- `ActionProperty` list passed down to children (`properties` argument), the
-  Feedback state registry (`action_state`), mode-change callbacks
-  (`ModeChangeActions`, 06 S88), script callbacks in the dispatch (S38b),
+- `vjoy_value` / `xbox_state` reads, `write_vjoy_axis_linear`,
+  `release_owner` for macros, the loop-guard notice
+  (`signal.showNotification`), `ld_chain` on events.
+- `ActionProperty` values other than DisableAutoRelease, the Feedback state
+  registry (`action_state`), script callbacks in the dispatch (S38b),
   `Event.raw_value`, `osc_address`, `ld_chain`, OSC bindings whose input is
   gone, the Input Monitor and Trace hooks, `rename_mode` / `drop_mode` while
   running, and `log_once` for the unknown-mode warning.
+
+## Decision (2026-12-11)
+
+User, "approved as recommended" (1a): the trait stays `process(&mut self, event, value, ctx)`; each action owns its state. A binding re-entered by its own Logical Device loop runs right after it returns (Python: inside itself); same outputs and hop count; the loop is a reported fault (06 S94). Gap RUST-LD-REENTRY on page 14.

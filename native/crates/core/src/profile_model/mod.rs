@@ -1,0 +1,1500 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The open profile's editing model (Python `gremlin.profile.Profile`, `InputItem`,
+//! `InputItemBinding`, `Library`, `ModeHierarchy`, `Settings`), UI-free, over the
+//! [`profile_xml`](crate::profile_xml) document.
+//!
+//! Actions stay data ([`Element`] trees): the wiring builds runnable actions from
+//! [`ProfileModel::document`]. The model adds what Python's objects add over the file:
+//! inputs held per device in the order Python's `inputs` dict keeps them, typed settings,
+//! the edit count and profile id (recovery copies, the title's "*"), the saved snapshot,
+//! and the edit operations (bindings, behaviour, library actions, modes, swaps, snapshots).
+//! The saved text is Python's `_xml_text`: only the actions an input uses are written.
+
+pub mod actions;
+pub mod modes;
+pub mod settings;
+
+#[cfg(test)]
+mod tests;
+
+use std::collections::hash_map::RandomState;
+use std::collections::{HashMap, HashSet};
+use std::hash::{BuildHasher, Hasher};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use crate::error::{GremlinError, Result};
+use crate::event::InputType;
+use crate::profile_xml::{self, parse_element, Binding, Device, Element, Input, Node, Profile};
+
+pub use modes::DeletedMode;
+pub use settings::{Settings, LAST_ACTIVE};
+
+/// Which input: device, type, number, mode (Python's `(device_id, input_type, input_id,
+/// mode)` key; a key's id is `extended << 8 | scan code`).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct InputKey {
+    pub device_id: String,
+    pub input_type: InputType,
+    pub input_id: i64,
+    pub mode: String,
+}
+
+impl InputKey {
+    pub fn new(device_id: &str, input_type: InputType, input_id: i64, mode: &str) -> Self {
+        Self {
+            device_id: normalize_uuid(device_id),
+            input_type,
+            input_id,
+            mode: mode.to_owned(),
+        }
+    }
+
+    fn of(input: &Input) -> Self {
+        Self {
+            device_id: input.device_id.clone(),
+            input_type: InputType::from_name(&input.input_type).unwrap_or(InputType::Invalid),
+            input_id: input.input_id.trim().parse().unwrap_or(0),
+            mode: input.mode.clone(),
+        }
+    }
+
+    fn matches(&self, input: &Input) -> bool {
+        *self == Self::of(input)
+    }
+
+    /// Python `InputItem.descriptor` (keys show as their number).
+    pub fn descriptor(&self) -> String {
+        format!(
+            "{}: {} {}",
+            self.device_id,
+            self.input_type.name(),
+            self.input_id
+        )
+    }
+}
+
+/// An input and its actions as XML (Python `Library.snapshot`: `{"input", "actions"}`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InputSnapshot {
+    pub input: String,
+    pub actions: Vec<String>,
+}
+
+/// What a swap changed (Python `SwapDevicesResult`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SwapResult {
+    pub action_swaps: usize,
+    pub input_swaps: usize,
+    pub user_script_swaps: usize,
+}
+
+/// The controls a stick has, by kind (`button`, `axis`, `hat`).
+pub type Controls = HashMap<String, HashSet<i64>>;
+
+/// What a load needs from the rest of the program.
+#[derive(Debug, Clone)]
+pub struct LoadContext {
+    /// Options > Action > Macro > Default delay.
+    pub options_macro_delay: f64,
+    /// The action types this program has; None skips the unknown-type warning.
+    pub known_action_types: Option<Vec<String>>,
+}
+
+impl Default for LoadContext {
+    fn default() -> Self {
+        Self {
+            options_macro_delay: settings::FALLBACK_MACRO_DELAY,
+            known_action_types: None,
+        }
+    }
+}
+
+/// A save's result: the text written and the snapshot before it (History records the
+/// difference, Python `history_profile.record_save`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Saved {
+    pub before: Option<String>,
+    pub text: String,
+}
+
+type IdSource = Box<dyn FnMut() -> String + Send>;
+type DirtyCheck = Box<dyn Fn() -> bool + Send>;
+
+static NEXT_PROFILE_ID: AtomicU64 = AtomicU64::new(1);
+
+/// The open profile (Python `Profile`).
+pub struct ProfileModel {
+    doc: Profile,
+    /// Inputs per device in Python's `inputs` dict order; `doc.inputs` is these, flattened.
+    groups: Vec<(String, Vec<Input>)>,
+    settings: Settings,
+    options_macro_delay: f64,
+    fpath: Option<PathBuf>,
+    id: u64,
+    edits: u64,
+    saved_snapshot: Option<String>,
+    unsaved_seen: Option<(u64, bool)>,
+    load_warnings: Vec<String>,
+    unknown_types: Vec<String>,
+    bound_types: HashMap<String, InputType>,
+    clash_logged: HashSet<String>,
+    new_id: IdSource,
+    other_unsaved: Option<DirtyCheck>,
+}
+
+impl Default for ProfileModel {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl std::fmt::Debug for ProfileModel {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ProfileModel")
+            .field("id", &self.id)
+            .field("edits", &self.edits)
+            .field("fpath", &self.fpath)
+            .finish_non_exhaustive()
+    }
+}
+
+/// A new random id in UUID 4 form (Python `uuid.uuid4()`).
+pub fn random_uuid() -> String {
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    let n = SEQ.fetch_add(1, Ordering::Relaxed);
+    let mut bytes = [0u8; 16];
+    for (i, chunk) in bytes.chunks_mut(8).enumerate() {
+        let mut h = RandomState::new().build_hasher();
+        h.write_u64(n);
+        h.write_usize(i);
+        chunk.copy_from_slice(&h.finish().to_le_bytes());
+    }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    let hex = hex::encode(bytes);
+    format!(
+        "{}-{}-{}-{}-{}",
+        &hex[0..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..32]
+    )
+}
+
+/// A UUID in Python's `str(uuid.UUID(text))` form (lower case, hyphens); other text as is.
+pub fn normalize_uuid(text: &str) -> String {
+    let t = text.trim();
+    let t = t.strip_prefix("urn:uuid:").unwrap_or(t);
+    let t = t.trim_start_matches('{').trim_end_matches('}');
+    let hex: String = t.chars().filter(|c| *c != '-').collect();
+    if hex.len() == 32 && hex.chars().all(|c| c.is_ascii_hexdigit()) {
+        let h = hex.to_ascii_lowercase();
+        return format!(
+            "{}-{}-{}-{}-{}",
+            &h[0..8],
+            &h[8..12],
+            &h[12..16],
+            &h[16..20],
+            &h[20..32]
+        );
+    }
+    text.to_owned()
+}
+
+fn profile_error(text: impl Into<String>) -> GremlinError {
+    GremlinError::Profile(text.into())
+}
+
+fn needs_virtual_button(input_type: InputType, behavior: InputType) -> bool {
+    behavior == InputType::JoystickButton
+        && matches!(input_type, InputType::JoystickAxis | InputType::JoystickHat)
+}
+
+/// A new virtual button as Python's `VirtualAxisButton()` / `VirtualHatButton()` write it.
+pub fn default_virtual_button(input_type: InputType) -> Option<Element> {
+    let mut vb = Element::new("virtual-button");
+    match input_type {
+        InputType::JoystickAxis => {
+            for (tag, text) in [
+                ("lower-limit", "-0.1"),
+                ("upper-limit", "0.1"),
+                ("axis-button-direction", "anywhere"),
+            ] {
+                vb.children
+                    .push(Node::Element(Element::with_text(tag, text)));
+            }
+            Some(vb)
+        }
+        InputType::JoystickHat => Some(vb),
+        _ => None,
+    }
+}
+
+/// Python's reading of an input: values normalised as Python's types write them back
+/// (device id as a UUID, input type and behaviour names, numbers).
+fn normalize_input(input: &mut Input) {
+    input.device_id = normalize_uuid(&input.device_id);
+    if let Ok(kind) = InputType::from_name(&input.input_type) {
+        input.input_type = kind.name().to_owned();
+    }
+    if let Ok(number) = input.input_id.trim().parse::<i64>() {
+        input.input_id = number.to_string();
+    }
+    for binding in &mut input.bindings {
+        if let Ok(kind) = InputType::from_name(&binding.behavior) {
+            binding.behavior = kind.name().to_owned();
+        }
+    }
+}
+
+/// Reads one `<input>` element (Python `InputItem.from_xml`); `has_action` checks the
+/// bindings' root actions.
+fn parse_input(node: &Element, has_action: impl Fn(&str) -> bool) -> Result<Input> {
+    let text = |tag: &str| node.child(tag).and_then(Element::text);
+    let required = |tag: &str| {
+        text(tag).ok_or_else(|| {
+            profile_error(format!("Element input has no subelement with name {tag}"))
+        })
+    };
+    let device_id = required("device-id")?;
+    let input_type = required("input-type")?;
+    let input_id = required("input-id")?;
+    let mode = required("mode")?;
+    let kind = InputType::from_name(&input_type)?;
+    let mut bindings = Vec::new();
+    for entry in node.elements().filter(|e| e.tag == "action-configuration") {
+        let root_action = entry
+            .child("root-action")
+            .and_then(Element::text)
+            .ok_or_else(|| {
+                profile_error(
+                    "Element action-configuration has no subelement with name root-action",
+                )
+            })?;
+        if !has_action(&root_action) {
+            return Err(profile_error(format!(
+                "{device_id}: {} {input_id} links to an invalid library item {root_action}",
+                kind.name()
+            )));
+        }
+        let behavior = entry
+            .child("behavior")
+            .and_then(Element::text)
+            .ok_or_else(|| {
+                profile_error("Element action-configuration has no subelement with name behavior")
+            })?;
+        let behavior_type = InputType::from_name(&behavior)?;
+        let virtual_button = if needs_virtual_button(kind, behavior_type) {
+            Some(entry.child("virtual-button").cloned().ok_or_else(|| {
+                profile_error(format!(
+                    "Missing virtual-button entry for input {input_id} of device {device_id}"
+                ))
+            })?)
+        } else {
+            None
+        };
+        bindings.push(Binding {
+            root_action: root_action.trim().to_owned(),
+            behavior,
+            virtual_button,
+        });
+    }
+    let osc_uid = text("osc-uid")
+        .map(|u| u.trim().to_owned())
+        .filter(|u| !u.is_empty());
+    let mut input = Input {
+        device_id,
+        input_type,
+        mode,
+        input_id,
+        osc_uid,
+        bindings,
+        action_name: text("action-name").unwrap_or_default(),
+    };
+    normalize_input(&mut input);
+    Ok(input)
+}
+
+/// The `<input>` element Python's `InputItem.to_xml` writes.
+fn input_element(input: &Input) -> Element {
+    let mut node = Element::new("input");
+    let push = |n: &mut Element, tag: &str, text: &str| {
+        n.children
+            .push(Node::Element(Element::with_text(tag, text)));
+    };
+    push(&mut node, "device-id", &input.device_id);
+    push(&mut node, "input-type", &input.input_type);
+    push(&mut node, "mode", &input.mode);
+    push(&mut node, "input-id", &input.input_id);
+    if let Some(uid) = &input.osc_uid {
+        push(&mut node, "osc-uid", uid);
+    }
+    for binding in &input.bindings {
+        let mut entry = Element::new("action-configuration");
+        push(&mut entry, "root-action", &binding.root_action);
+        push(&mut entry, "behavior", &binding.behavior);
+        if let Some(vb) = &binding.virtual_button {
+            entry.children.push(Node::Element(vb.clone()));
+        }
+        node.children.push(Node::Element(entry));
+    }
+    if !input.action_name.is_empty() {
+        push(&mut node, "action-name", &input.action_name);
+    }
+    node
+}
+
+/// UUID-shaped text in `text` (Python `_ACTION_ID`), lower case, in order.
+fn uuids_in(text: &str) -> Vec<String> {
+    let bytes = text.as_bytes();
+    let shape = [8usize, 4, 4, 4, 12];
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i + 36 <= bytes.len() {
+        let mut pos = i;
+        let mut ok = true;
+        for (g, len) in shape.iter().enumerate() {
+            if !bytes[pos..pos + len].iter().all(u8::is_ascii_hexdigit) {
+                ok = false;
+                break;
+            }
+            pos += len;
+            if g < 4 {
+                if bytes[pos] != b'-' {
+                    ok = false;
+                    break;
+                }
+                pos += 1;
+            }
+        }
+        if ok {
+            out.push(text[i..i + 36].to_ascii_lowercase());
+            i += 36;
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+fn replace_ignore_case(text: &str, old: &str, new: &str) -> String {
+    let lower = text.to_ascii_lowercase();
+    let mut out = String::with_capacity(text.len());
+    let mut last = 0;
+    for (at, _) in lower.match_indices(old) {
+        out.push_str(&text[last..at]);
+        out.push_str(new);
+        last = at + old.len();
+    }
+    out.push_str(&text[last..]);
+    out
+}
+
+impl ProfileModel {
+    /// A new, empty profile (Python `Profile()`): unsaved until [`mark_clean`](Self::mark_clean).
+    pub fn new() -> Self {
+        let doc = Profile::default();
+        Self {
+            groups: Vec::new(),
+            settings: Settings::default(),
+            options_macro_delay: settings::FALLBACK_MACRO_DELAY,
+            fpath: None,
+            id: NEXT_PROFILE_ID.fetch_add(1, Ordering::Relaxed),
+            edits: 0,
+            saved_snapshot: None,
+            unsaved_seen: None,
+            load_warnings: Vec::new(),
+            unknown_types: Vec::new(),
+            bound_types: HashMap::new(),
+            clash_logged: HashSet::new(),
+            new_id: Box::new(random_uuid),
+            other_unsaved: None,
+            doc,
+        }
+    }
+
+    /// Reads a profile file's text (Python `Profile.from_xml`); counts as saved.
+    pub fn load(text: &str, fpath: Option<PathBuf>, ctx: &LoadContext) -> Result<Self> {
+        let doc = profile_xml::read(text)?;
+        let root = parse_element(text)?;
+        let mut model = Self::new();
+        model.fpath = fpath;
+        model.options_macro_delay = ctx.options_macro_delay;
+        model.settings = Settings::from_element(&doc.settings);
+        let mut ids: HashSet<&str> = HashSet::new();
+        for action in &doc.library {
+            let (Some(id), Some(kind)) = (action.attribute("id"), action.attribute("type")) else {
+                return Err(profile_error("Incomplete library action specification"));
+            };
+            if !ids.insert(id) {
+                return Err(profile_error(format!(
+                    "Duplicate library action entry with id '{id}'"
+                )));
+            }
+            if let Some(known) = &ctx.known_action_types {
+                if !known.iter().any(|k| k == kind)
+                    && !model.unknown_types.iter().any(|k| k == kind)
+                {
+                    model.unknown_types.push(kind.to_owned());
+                }
+            }
+        }
+        if !model.unknown_types.is_empty() {
+            log::warn!(
+                target: "system",
+                "The profile has actions of a type this program doesn't have ({}); they are \
+                 kept as they are.",
+                model.unknown_types.join(", ")
+            );
+            model.load_warnings.push(format!(
+                "This profile has actions of a type this program doesn't have: {}. They are \
+                 kept as they are and saved with the profile, but do nothing.",
+                model.unknown_types.join(", ")
+            ));
+        }
+        model.load_warnings.extend(mode_warnings(&root));
+        let inputs = doc.inputs.clone();
+        model.doc = doc;
+        model.doc.version = profile_xml::CURRENT_VERSION;
+        model.check_startup_mode();
+        for mut input in inputs {
+            normalize_input(&mut input);
+            let key = InputKey::of(&input);
+            for binding in &input.bindings {
+                if let Ok(behavior) = InputType::from_name(&binding.behavior) {
+                    let root = binding.root_action.clone();
+                    model.bind_behavior(&root, behavior, &key.descriptor());
+                }
+            }
+            model.group_mut(&input.device_id).push(input);
+        }
+        model.warn_unlisted_modes();
+        model.sync();
+        let text = model.xml_text();
+        model.set_saved(text);
+        Ok(model)
+    }
+
+    /// Ids for new actions come from `source` (tests: fixed ids).
+    pub fn set_id_source(&mut self, source: impl FnMut() -> String + Send + 'static) {
+        self.new_id = Box::new(source);
+    }
+
+    /// Files the profile's Save also writes (Logical Device, OSC, Device Bindings layouts)
+    /// have unsaved changes (Python `_logical_unsaved`).
+    pub fn set_other_unsaved(&mut self, check: Option<Box<dyn Fn() -> bool + Send>>) {
+        self.other_unsaved = check;
+    }
+
+    /// Options > Action > Macro > Default delay, written while the profile follows it.
+    pub fn set_options_macro_delay(&mut self, delay: f64) {
+        self.options_macro_delay = delay;
+        self.sync();
+    }
+
+    /// The document the wiring builds from.
+    pub fn document(&self) -> &Profile {
+        &self.doc
+    }
+
+    /// Unique per model (with [`edit_count`](Self::edit_count), says whether anything
+    /// changed since a recovery tick).
+    pub fn id(&self) -> u64 {
+        self.id
+    }
+
+    pub fn edit_count(&self) -> u64 {
+        self.edits
+    }
+
+    /// Something this profile saves changed where no edit operation sees it.
+    pub fn note_edit(&mut self) {
+        self.edits += 1;
+    }
+
+    pub fn fpath(&self) -> Option<&Path> {
+        self.fpath.as_deref()
+    }
+
+    pub fn set_fpath(&mut self, fpath: Option<PathBuf>) {
+        self.fpath = fpath;
+    }
+
+    /// What to tell the user after the load.
+    pub fn load_warnings(&self) -> &[String] {
+        &self.load_warnings
+    }
+
+    /// Action types in the file this program doesn't have.
+    pub fn unknown_types(&self) -> &[String] {
+        &self.unknown_types
+    }
+
+    // ---- saved state -------------------------------------------------------------
+
+    /// The profile as Python's `_xml_text` writes it: only the actions inputs use.
+    pub fn xml_text(&self) -> String {
+        let used = self.in_use();
+        let mut doc = self.doc.clone();
+        doc.library
+            .retain(|a| a.attribute("id").is_some_and(|id| used.contains(id)));
+        profile_xml::write(&doc)
+    }
+
+    /// The text as saved or opened (None: never saved, a new profile).
+    pub fn saved_snapshot(&self) -> Option<&str> {
+        self.saved_snapshot.as_deref()
+    }
+
+    fn set_saved(&mut self, text: String) {
+        self.saved_snapshot = Some(text);
+        self.unsaved_seen = Some((self.edits, false));
+    }
+
+    /// A new, untouched profile has nothing to lose: only later edits count.
+    pub fn mark_clean(&mut self) {
+        let text = self.xml_text();
+        self.set_saved(text);
+    }
+
+    fn other_files_unsaved(&self) -> bool {
+        self.other_unsaved.as_ref().is_some_and(|check| check())
+    }
+
+    /// Compares the profile with its saved snapshot (always; the Save, Discard and quit
+    /// questions use this).
+    pub fn has_unsaved_changes(&mut self) -> bool {
+        let result = match &self.saved_snapshot {
+            None => true,
+            Some(_) if self.other_files_unsaved() => true,
+            Some(saved) => self.xml_text() != *saved,
+        };
+        self.unsaved_seen = Some((self.edits, result));
+        result
+    }
+
+    /// The title's "*": the last answer again while no edit was noted since (04 Q19).
+    pub fn looks_unsaved(&mut self) -> bool {
+        if self.other_files_unsaved() {
+            return true;
+        }
+        match self.unsaved_seen {
+            Some((count, answer)) if count == self.edits => answer,
+            _ => self.has_unsaved_changes(),
+        }
+    }
+
+    /// Writes the profile (Python `Profile.to_xml`): device names of the profile's inputs
+    /// are filled in first (`name_of` gives a connected device's name), then `write` gets
+    /// the file's bytes (UTF-8 with a byte order mark), then the profile counts as saved.
+    pub fn save(
+        &mut self,
+        path: &Path,
+        name_of: impl Fn(&str) -> Option<String>,
+        write: impl FnOnce(&Path, &[u8]) -> Result<()>,
+    ) -> Result<Saved> {
+        self.update_device_names(name_of);
+        let text = self.xml_text();
+        let mut bytes = "\u{feff}".as_bytes().to_vec();
+        bytes.extend_from_slice(text.as_bytes());
+        write(path, &bytes)?;
+        let before = self.saved_snapshot.clone();
+        self.fpath = Some(path.to_path_buf());
+        self.set_saved(text.clone());
+        Ok(Saved { before, text })
+    }
+
+    // ---- settings ----------------------------------------------------------------
+
+    pub fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
+    /// Changes the settings; counted as an edit.
+    pub fn edit_settings(&mut self, change: impl FnOnce(&mut Settings)) {
+        change(&mut self.settings);
+        self.note_edit();
+        self.sync();
+    }
+
+    /// A Startup Mode that is neither a mode nor Last Active is Last Active (GL-039).
+    fn check_startup_mode(&mut self) {
+        let name = self.settings.startup_mode.clone();
+        if name == LAST_ACTIVE || self.mode_exists(&name) {
+            return;
+        }
+        log::warn!(
+            target: "system",
+            "Startup Mode '{name}' isn't a mode of this profile; Last Active is used instead."
+        );
+        self.settings.startup_mode = LAST_ACTIVE.to_owned();
+    }
+
+    fn warn_unlisted_modes(&mut self) {
+        let mut counts: std::collections::BTreeMap<String, usize> = Default::default();
+        for input in self.groups.iter().flat_map(|(_, items)| items) {
+            if !input.bindings.is_empty() && !self.mode_exists(&input.mode) {
+                *counts.entry(input.mode.clone()).or_default() += 1;
+            }
+        }
+        if counts.is_empty() {
+            return;
+        }
+        let listed: Vec<String> = counts
+            .iter()
+            .map(|(mode, n)| format!("{mode} ({n} input{})", if *n == 1 { "" } else { "s" }))
+            .collect();
+        self.load_warnings.push(format!(
+            "Some bindings are in modes this profile doesn't list, so they don't show or run: \
+             {}.",
+            listed.join(", ")
+        ));
+    }
+
+    // ---- keeping the document in step --------------------------------------------
+
+    fn sync(&mut self) {
+        self.doc.inputs = self
+            .groups
+            .iter()
+            .flat_map(|(_, items)| items.iter().cloned())
+            .collect();
+        self.doc.settings = self.settings.to_element(self.options_macro_delay);
+    }
+
+    fn group_mut(&mut self, device: &str) -> &mut Vec<Input> {
+        let at = match self.groups.iter().position(|(d, _)| d == device) {
+            Some(i) => i,
+            None => {
+                self.groups.push((device.to_owned(), Vec::new()));
+                self.groups.len() - 1
+            }
+        };
+        &mut self.groups[at].1
+    }
+
+    // ---- inputs and bindings -----------------------------------------------------
+
+    /// Every input, per device in Python's order.
+    pub fn inputs(&self) -> impl Iterator<Item = &Input> {
+        self.groups.iter().flat_map(|(_, items)| items)
+    }
+
+    /// The device ids in Python's `inputs` order (a device whose inputs all left stays).
+    pub fn device_order(&self) -> Vec<&str> {
+        self.groups.iter().map(|(d, _)| d.as_str()).collect()
+    }
+
+    /// Python `get_input_item` without creating.
+    pub fn input(&self, key: &InputKey) -> Option<&Input> {
+        self.inputs().find(|i| key.matches(i))
+    }
+
+    fn input_mut(&mut self, key: &InputKey) -> Option<&mut Input> {
+        self.groups
+            .iter_mut()
+            .flat_map(|(_, items)| items.iter_mut())
+            .find(|i| key.matches(i))
+    }
+
+    /// Python `get_input_item(..., create_if_missing=True)`: an empty input is added at
+    /// the end of its device's inputs.
+    pub fn get_or_create_input(&mut self, key: &InputKey) -> &Input {
+        if self.input(key).is_none() {
+            let input = Input {
+                device_id: key.device_id.clone(),
+                input_type: key.input_type.name().to_owned(),
+                mode: key.mode.clone(),
+                input_id: key.input_id.to_string(),
+                osc_uid: None,
+                bindings: Vec::new(),
+                action_name: String::new(),
+            };
+            self.group_mut(&key.device_id).push(input);
+            self.sync();
+        }
+        self.inputs()
+            .find(|i| key.matches(i))
+            .unwrap_or_else(|| unreachable!("the input was just added"))
+    }
+
+    /// The user's name for an input (05 Q15).
+    pub fn set_action_name(&mut self, key: &InputKey, name: &str) -> Result<()> {
+        let input = self
+            .input_mut(key)
+            .ok_or_else(|| profile_error(format!("No input {}", key.descriptor())))?;
+        input.action_name = name.to_owned();
+        self.note_edit();
+        self.sync();
+        Ok(())
+    }
+
+    /// Python `InputItem.add_item_binding`: a new binding with a new Root, the input's own
+    /// type as behaviour. Returns the root's id.
+    pub fn add_binding(&mut self, key: &InputKey) -> String {
+        self.get_or_create_input(key);
+        let id = (self.new_id)();
+        self.doc.library.push(actions::new_root(&id));
+        let behavior = key.input_type.name().to_owned();
+        if let Some(input) = self.input_mut(key) {
+            input.bindings.push(Binding {
+                root_action: id.clone(),
+                behavior,
+                virtual_button: None,
+            });
+        }
+        self.note_edit();
+        self.sync();
+        id
+    }
+
+    /// Python `InputItem.remove_item_binding`. Its actions stay in the library (Undo) but
+    /// are no longer saved.
+    pub fn remove_binding(&mut self, key: &InputKey, index: usize) -> Result<()> {
+        let input = self
+            .input_mut(key)
+            .ok_or_else(|| profile_error(format!("No input {}", key.descriptor())))?;
+        if index >= input.bindings.len() {
+            return Err(profile_error(format!(
+                "{} has no binding {index}",
+                key.descriptor()
+            )));
+        }
+        input.bindings.remove(index);
+        self.note_edit();
+        self.sync();
+        Ok(())
+    }
+
+    /// The binding header's behaviour change (Python `InputItemBindingModel._set_behavior`):
+    /// a new virtual button when one is needed, and the root's actions removed.
+    pub fn set_behavior(
+        &mut self,
+        key: &InputKey,
+        index: usize,
+        behavior: InputType,
+    ) -> Result<()> {
+        let input = self
+            .input_mut(key)
+            .ok_or_else(|| profile_error(format!("No input {}", key.descriptor())))?;
+        let binding = input
+            .bindings
+            .get_mut(index)
+            .ok_or_else(|| profile_error(format!("{} has no binding {index}", key.descriptor())))?;
+        if InputType::from_name(&binding.behavior).ok() == Some(behavior) {
+            return Ok(());
+        }
+        binding.behavior = behavior.name().to_owned();
+        binding.virtual_button = if needs_virtual_button(key.input_type, behavior) {
+            default_virtual_button(key.input_type)
+        } else {
+            None
+        };
+        let root = binding.root_action.clone();
+        let removed = self
+            .doc
+            .library
+            .iter_mut()
+            .find(|a| a.attribute("id") == Some(root.as_str()))
+            .map(actions::clear_containers)
+            .unwrap_or_default();
+        self.release(&removed);
+        self.note_edit();
+        self.sync();
+        Ok(())
+    }
+
+    /// Replaces a binding's virtual button (the Virtual Button editor).
+    pub fn set_virtual_button(
+        &mut self,
+        key: &InputKey,
+        index: usize,
+        button: Element,
+    ) -> Result<()> {
+        let binding = self
+            .input_mut(key)
+            .and_then(|i| i.bindings.get_mut(index))
+            .ok_or_else(|| profile_error(format!("{} has no binding {index}", key.descriptor())))?;
+        binding.virtual_button = Some(button);
+        self.note_edit();
+        self.sync();
+        Ok(())
+    }
+
+    /// The root actions of every binding of these inputs (Python `roots_of`).
+    fn roots_of<'a>(inputs: impl IntoIterator<Item = &'a Input>) -> Vec<String> {
+        inputs
+            .into_iter()
+            .flat_map(|i| i.bindings.iter().map(|b| b.root_action.clone()))
+            .collect()
+    }
+
+    /// Ids of every action an input uses, with every action inside them.
+    pub fn in_use(&self) -> HashSet<String> {
+        let roots = Self::roots_of(self.inputs());
+        actions::reachable(&self.doc.library, &roots)
+            .into_iter()
+            .map(str::to_owned)
+            .collect()
+    }
+
+    /// The inputs that use this action (directly or inside another).
+    pub fn users_of(&self, id: &str) -> Vec<InputKey> {
+        self.inputs()
+            .filter(|i| actions::reachable(&self.doc.library, &Self::roots_of([*i])).contains(&id))
+            .map(InputKey::of)
+            .collect()
+    }
+
+    /// The one removal rule (Python `Library.release`): these actions and everything in
+    /// them leave the library unless an input uses them.
+    pub fn release(&mut self, roots: &[String]) {
+        let keep = self.in_use();
+        let gone: HashSet<String> = actions::reachable(&self.doc.library, roots)
+            .into_iter()
+            .filter(|id| !keep.contains(*id))
+            .map(str::to_owned)
+            .collect();
+        self.doc
+            .library
+            .retain(|a| a.attribute("id").is_none_or(|id| !gone.contains(id)));
+        self.note_edit();
+    }
+
+    /// Removes these inputs of a device and the actions only they used.
+    pub fn drop_inputs(&mut self, device_id: &str, doomed: &[InputKey]) {
+        let device_id = normalize_uuid(device_id);
+        let mut removed = Vec::new();
+        if let Some((_, items)) = self.groups.iter_mut().find(|(d, _)| *d == device_id) {
+            let (gone, kept): (Vec<Input>, Vec<Input>) = std::mem::take(items)
+                .into_iter()
+                .partition(|i| doomed.iter().any(|k| k.matches(i)));
+            *items = kept;
+            removed = gone;
+        }
+        let roots = Self::roots_of(&removed);
+        self.sync();
+        self.release(&roots);
+    }
+
+    /// Records a device's name in the profile's device list.
+    pub fn remember_device(&mut self, device_id: &str, name: &str) {
+        let device_id = normalize_uuid(device_id);
+        match self
+            .doc
+            .devices
+            .iter_mut()
+            .find(|d| d.device_id == device_id)
+        {
+            Some(d) => d.device_name = name.to_owned(),
+            None => self.doc.devices.push(Device {
+                device_id,
+                device_name: name.to_owned(),
+            }),
+        }
+        self.note_edit();
+    }
+
+    /// Python `DeviceDatabase.update_for_uuids(self.inputs)`, at a save only (GL-153).
+    pub fn update_device_names(&mut self, name_of: impl Fn(&str) -> Option<String>) {
+        let order: Vec<String> = self.groups.iter().map(|(d, _)| d.clone()).collect();
+        for device in order {
+            if let Some(name) = name_of(&device) {
+                match self.doc.devices.iter_mut().find(|d| d.device_id == device) {
+                    Some(d) => d.device_name = name,
+                    None => self.doc.devices.push(Device {
+                        device_id: device,
+                        device_name: name,
+                    }),
+                }
+            }
+        }
+    }
+
+    /// Moves these inputs of `source` to `target` (Python `move_inputs`). Returns how many
+    /// of them have actions.
+    pub fn move_inputs(&mut self, keys: &[InputKey], source: &str, target: &str) -> usize {
+        let (source, target) = (normalize_uuid(source), normalize_uuid(target));
+        let items = std::mem::take(self.group_mut(&source));
+        let (mut moving, kept): (Vec<Input>, Vec<Input>) = items
+            .into_iter()
+            .partition(|i| keys.iter().any(|k| k.matches(i)));
+        *self.group_mut(&source) = kept;
+        for item in &mut moving {
+            item.device_id = target.clone();
+        }
+        let with_actions = moving.iter().filter(|i| !i.bindings.is_empty()).count();
+        self.group_mut(&target).extend(moving);
+        self.note_edit();
+        self.sync();
+        with_actions
+    }
+
+    /// Every input of one device moves to the other and back (Swap Devices, 04 S77, S78).
+    /// Returns how many moved inputs have actions.
+    pub fn swap_device_inputs(&mut self, first: &str, second: &str) -> Result<usize> {
+        let (first, second) = (normalize_uuid(first), normalize_uuid(second));
+        self.note_edit();
+        if first == second {
+            return Err(GremlinError::Gremlin(
+                "A device can't be swapped with itself.".into(),
+            ));
+        }
+        let take = |groups: &mut Vec<(String, Vec<Input>)>, d: &str| {
+            groups
+                .iter_mut()
+                .find(|(g, _)| g == d)
+                .map(|(_, items)| std::mem::take(items))
+                .unwrap_or_default()
+        };
+        let mut first_items = take(&mut self.groups, &first);
+        let mut second_items = take(&mut self.groups, &second);
+        let mut moved = 0;
+        for item in &mut first_items {
+            item.device_id = second.clone();
+            moved += usize::from(!item.bindings.is_empty());
+        }
+        for item in &mut second_items {
+            item.device_id = first.clone();
+            moved += usize::from(!item.bindings.is_empty());
+        }
+        *self.group_mut(&second) = first_items;
+        *self.group_mut(&first) = second_items;
+        self.sync();
+        Ok(moved)
+    }
+
+    /// Python `swap_devices.swap_devices`: actions, inputs and script variables of one
+    /// stick move to the other and back. `limits` (each stick's controls): an input for a
+    /// control one of them lacks stays (10 S27). The caller checks both are sticks.
+    pub fn swap_devices(
+        &mut self,
+        source: &str,
+        target: &str,
+        limits: Option<(&Controls, &Controls)>,
+    ) -> Result<SwapResult> {
+        let (source, target) = (normalize_uuid(source), normalize_uuid(target));
+        if source == target {
+            return Err(GremlinError::Gremlin(format!(
+                "Device {source} can't be swapped with itself"
+            )));
+        }
+        let middle = (self.new_id)();
+        let swap_all = |elements: &mut [Element], old: &str, new: &str| {
+            elements
+                .iter_mut()
+                .map(|e| actions::swap_uuid_values(e, old, new))
+                .filter(|changed| *changed)
+                .count()
+        };
+        let mut action_swaps = swap_all(&mut self.doc.library, &source, &middle);
+        action_swaps += swap_all(&mut self.doc.library, &target, &source);
+        swap_all(&mut self.doc.library, &middle, &target);
+
+        let input_swaps = match limits {
+            None => self.swap_device_inputs(&source, &target)?,
+            Some((first_has, second_has)) => {
+                let stays = |i: &Input| {
+                    let key = InputKey::of(i);
+                    let kind = match key.input_type {
+                        InputType::JoystickButton => "button",
+                        InputType::JoystickAxis => "axis",
+                        InputType::JoystickHat => "hat",
+                        _ => return false,
+                    };
+                    let has = |c: &Controls| c.get(kind).is_some_and(|s| s.contains(&key.input_id));
+                    !has(first_has) || !has(second_has)
+                };
+                let keys_of = |groups: &Vec<(String, Vec<Input>)>, d: &str| -> Vec<InputKey> {
+                    groups
+                        .iter()
+                        .filter(|(g, _)| g == d)
+                        .flat_map(|(_, items)| items.iter().filter(|i| stays(i)).map(InputKey::of))
+                        .collect()
+                };
+                let first_stay = keys_of(&self.groups, &source);
+                let second_stay = keys_of(&self.groups, &target);
+                let mut moved = self.swap_device_inputs(&source, &target)?;
+                for (stay, home, away) in [
+                    (first_stay, &source, &target),
+                    (second_stay, &target, &source),
+                ] {
+                    if stay.is_empty() {
+                        continue;
+                    }
+                    let moved_keys: Vec<InputKey> = stay
+                        .into_iter()
+                        .map(|mut k| {
+                            k.device_id = away.clone();
+                            k
+                        })
+                        .collect();
+                    moved -= self.move_inputs(&moved_keys, away, home);
+                }
+                moved
+            }
+        };
+
+        let middle = (self.new_id)();
+        let scripts: &mut Vec<Node> = &mut self.doc.scripts.children;
+        let mut user_script_swaps = 0;
+        for pass in [(&source, &middle), (&target, &source)] {
+            for node in scripts.iter_mut() {
+                if let Node::Element(script) = node {
+                    user_script_swaps +=
+                        usize::from(actions::swap_uuid_values(script, pass.0, pass.1));
+                }
+            }
+        }
+        for node in scripts.iter_mut() {
+            if let Node::Element(script) = node {
+                actions::swap_uuid_values(script, &middle, &target);
+            }
+        }
+        self.note_edit();
+        self.sync();
+        Ok(SwapResult {
+            action_swaps,
+            input_swaps,
+            user_script_swaps,
+        })
+    }
+
+    // ---- library -----------------------------------------------------------------
+
+    /// The library action with this id (used or not).
+    pub fn action(&self, id: &str) -> Option<&Element> {
+        self.doc.action(id)
+    }
+
+    /// Every library action, in the saved file's order.
+    pub fn library(&self) -> &[Element] {
+        &self.doc.library
+    }
+
+    /// Changes one action in place; counted as an edit.
+    pub fn edit_action<T>(
+        &mut self,
+        id: &str,
+        change: impl FnOnce(&mut Element) -> T,
+    ) -> Option<T> {
+        let action = self
+            .doc
+            .library
+            .iter_mut()
+            .find(|a| a.attribute("id") == Some(id))?;
+        let out = change(action);
+        self.note_edit();
+        Some(out)
+    }
+
+    /// Stores an action made elsewhere (Python `Library.add_action`): one with the same id
+    /// is replaced in its place, with a warning.
+    pub fn add_action(&mut self, action: Element) {
+        let id = action.attribute("id").unwrap_or_default().to_owned();
+        match self
+            .doc
+            .library
+            .iter_mut()
+            .find(|a| a.attribute("id") == Some(id.as_str()))
+        {
+            Some(slot) => {
+                log::warn!(target: "system", "Action with id {id} already exists, skipping.");
+                *slot = action;
+            }
+            None => self.doc.library.push(action),
+        }
+        self.note_edit();
+    }
+
+    /// A new empty Root action (Python `Library.create("Root", ...)`); returns its id.
+    pub fn create_root(&mut self) -> String {
+        let id = (self.new_id)();
+        self.add_action(actions::new_root(&id));
+        id
+    }
+
+    /// Deletes an action, used or not (Python `Library.delete_action`).
+    pub fn delete_action(&mut self, id: &str) {
+        let before = self.doc.library.len();
+        self.doc.library.retain(|a| a.attribute("id") != Some(id));
+        if before == self.doc.library.len() {
+            log::warn!(target: "system", "Attempting to remove non-existent action with id {id}.");
+        }
+        self.note_edit();
+    }
+
+    /// Puts `child` into `parent`'s container `selector` (its XML tag, e.g. `actions`,
+    /// `true-actions`) at `index` (None: the end; Python `insert_action`).
+    pub fn insert_action(
+        &mut self,
+        parent: &str,
+        selector: &str,
+        index: Option<usize>,
+        child: &str,
+    ) -> Result<()> {
+        if self.action(child).is_none() {
+            return Err(profile_error(format!(
+                "Invalid key for library action: {child}"
+            )));
+        }
+        let entry = Element::with_text("action-id", child);
+        self.with_container(parent, selector, |container| {
+            let ids: Vec<usize> = container
+                .children
+                .iter()
+                .enumerate()
+                .filter(|(_, n)| matches!(n, Node::Element(_)))
+                .map(|(i, _)| i)
+                .collect();
+            let at = match index {
+                Some(i) if i < ids.len() => ids[i],
+                _ => container.children.len(),
+            };
+            container.children.insert(at, Node::Element(entry));
+            container.children.retain(|n| matches!(n, Node::Element(_)));
+            Ok(())
+        })
+    }
+
+    /// Takes the action at `index` out of `parent`'s container (Python `remove_action`);
+    /// returns its id. The action stays in the library ([`release`](Self::release) removes).
+    pub fn remove_action(&mut self, parent: &str, selector: &str, index: usize) -> Result<String> {
+        self.with_container(parent, selector, |container| {
+            container.children.retain(|n| matches!(n, Node::Element(_)));
+            if index >= container.children.len() {
+                return Err(profile_error(format!(
+                    "{parent}: attempting to remove action with invalid index ({index}) from \
+                     container '{selector}'"
+                )));
+            }
+            match container.children.remove(index) {
+                Node::Element(e) => Ok(e.text().unwrap_or_default().trim().to_owned()),
+                Node::Text(t) => Ok(t),
+            }
+        })
+    }
+
+    /// Moves an action inside one container (a drag in the action tree).
+    pub fn move_action(
+        &mut self,
+        parent: &str,
+        selector: &str,
+        from: usize,
+        to: usize,
+    ) -> Result<()> {
+        let id = self.remove_action(parent, selector, from)?;
+        self.insert_action(parent, selector, Some(to), &id)
+    }
+
+    /// The ids in one container of an action.
+    pub fn container(&self, parent: &str, selector: &str) -> Option<Vec<String>> {
+        self.action(parent)
+            .and_then(|a| actions::container_ids(a, selector))
+    }
+
+    fn with_container<T>(
+        &mut self,
+        parent: &str,
+        selector: &str,
+        change: impl FnOnce(&mut Element) -> Result<T>,
+    ) -> Result<T> {
+        let action = self
+            .doc
+            .library
+            .iter_mut()
+            .find(|a| a.attribute("id") == Some(parent))
+            .ok_or_else(|| profile_error(format!("Invalid key for library action: {parent}")))?;
+        let container = actions::container_mut(action, selector)
+            .ok_or_else(|| profile_error(format!("{parent}: no container '{selector}'")))?;
+        let out = change(container)?;
+        self.note_edit();
+        Ok(out)
+    }
+
+    /// Python `Library.bind_behavior` (05 S164): the root and its actions take the
+    /// binding's behaviour, a container's actions the type it declares; an action two
+    /// bindings of different types share keeps the first and is logged once.
+    pub fn bind_behavior(&mut self, root: &str, behavior: InputType, place: &str) {
+        let Some(root_el) = self.doc.action(root) else {
+            return;
+        };
+        let root_type = root_el.attribute("type").unwrap_or_default().to_owned();
+        self.bound_types.insert(root.to_owned(), behavior);
+        let mut seen: HashSet<String> = HashSet::from([root.to_owned()]);
+        let inner = actions::child_behavior(&root_type, behavior);
+        let mut todo: Vec<(String, InputType)> = actions::child_ids(root_el)
+            .into_iter()
+            .map(|c| (c, inner))
+            .collect();
+        while let Some((id, mut wanted)) = todo.pop() {
+            if !seen.insert(id.clone()) {
+                continue;
+            }
+            let Some(action) = self.doc.action(&id) else {
+                continue;
+            };
+            let first = *self.bound_types.entry(id.clone()).or_insert(wanted);
+            if first != wanted {
+                if self.clash_logged.insert(id.clone()) {
+                    let label = action_label(action);
+                    log::warn!(
+                        target: "system",
+                        "Action '{label}' is used by inputs of different types; at {place} it \
+                         keeps working as {}.",
+                        first.name()
+                    );
+                }
+                wanted = first;
+            }
+            let inner =
+                actions::child_behavior(action.attribute("type").unwrap_or_default(), wanted);
+            todo.extend(actions::child_ids(action).into_iter().map(|c| (c, inner)));
+        }
+    }
+
+    /// The input type a loaded action works as (None: not under a binding read so far).
+    pub fn behavior_of(&self, id: &str) -> Option<InputType> {
+        self.bound_types.get(id).copied()
+    }
+
+    // ---- snapshots, Device Pack and History --------------------------------------
+
+    /// An input and its actions as XML (Python `input_snapshot`); None without actions.
+    pub fn input_snapshot(&self, key: &InputKey) -> Option<InputSnapshot> {
+        let input = self.input(key)?;
+        if input.bindings.is_empty() {
+            return None;
+        }
+        let tree = actions::reachable(&self.doc.library, &Self::roots_of([input]));
+        Some(InputSnapshot {
+            input: actions::et_tostring(&input_element(input)),
+            actions: tree
+                .iter()
+                .filter_map(|id| self.doc.action(id))
+                .map(actions::et_tostring)
+                .collect(),
+        })
+    }
+
+    /// Replaces an input's actions with a snapshot (None: no actions; Python
+    /// `put_input` / `Library.restore`). A snapshot that can't be read changes nothing.
+    /// An action still in the library keeps its place and takes the kept settings, so a
+    /// shared action is restored for every input using it (decision A2).
+    pub fn put_input(
+        &mut self,
+        key: &InputKey,
+        snapshot: Option<&InputSnapshot>,
+        check_only: bool,
+    ) -> Result<()> {
+        self.note_edit();
+        let parsed = match snapshot {
+            Some(snap) => {
+                if !self.mode_exists(&key.mode) {
+                    return Err(profile_error(format!(
+                        "The mode '{}' isn't in the profile.",
+                        key.mode
+                    )));
+                }
+                Some(check_snapshot(snap)?)
+            }
+            None => None,
+        };
+        if check_only {
+            return Ok(());
+        }
+        let device = key.device_id.clone();
+        let mut old_roots = Vec::new();
+        if let Some((_, items)) = self.groups.iter_mut().find(|(d, _)| *d == device) {
+            items.retain(|i| {
+                let same = key.matches(i);
+                if same {
+                    old_roots.extend(i.bindings.iter().map(|b| b.root_action.clone()));
+                }
+                !same
+            });
+        }
+        let old_actions: Vec<String> = actions::reachable(&self.doc.library, &old_roots)
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        if let Some((library, mut input)) = parsed {
+            for fresh in library {
+                let id = fresh.attribute("id").unwrap_or_default().to_owned();
+                match self
+                    .doc
+                    .library
+                    .iter_mut()
+                    .find(|a| a.attribute("id") == Some(id.as_str()))
+                {
+                    Some(slot) => *slot = fresh,
+                    None => self.doc.library.push(fresh),
+                }
+            }
+            input.device_id = device.clone();
+            if input.mode.is_empty() {
+                input.mode = "Default".into();
+            }
+            self.group_mut(&device).push(input);
+        }
+        self.sync();
+        self.release(&old_actions);
+        Ok(())
+    }
+
+    /// Adds inputs, and the actions they use, given as XML (a Device Pack, a History
+    /// entry; Python `add_inputs`). All or nothing. `remap`: ids the library already has
+    /// get new ones (the same actions added twice must not clash).
+    pub fn add_inputs(
+        &mut self,
+        device_id: &str,
+        input_xml: &[String],
+        action_xml: &[String],
+        remap: bool,
+    ) -> Result<Vec<InputKey>> {
+        self.note_edit();
+        let device = normalize_uuid(device_id);
+        let (action_xml, input_xml) = if remap {
+            self.remap_action_ids(action_xml, input_xml)
+        } else {
+            (action_xml.to_vec(), input_xml.to_vec())
+        };
+        let mut library = self.doc.library.clone();
+        let mut added_ids: Vec<String> = Vec::new();
+        let mut new_actions = Vec::new();
+        for block in &action_xml {
+            let action = parse_element(block)?;
+            let (Some(id), Some(_)) = (action.attribute("id"), action.attribute("type")) else {
+                return Err(profile_error("Incomplete library action specification"));
+            };
+            if added_ids.iter().any(|a| a == id) {
+                return Err(profile_error(format!(
+                    "Duplicate library action entry with id '{id}'"
+                )));
+            }
+            added_ids.push(id.to_owned());
+            new_actions.push(action);
+        }
+        // Python `Library.from_xml`: actions already here stay first, the file's in order.
+        library.retain(|a| {
+            a.attribute("id")
+                .is_none_or(|id| !added_ids.iter().any(|x| x == id))
+        });
+        library.extend(new_actions);
+        let mut items = Vec::new();
+        for block in &input_xml {
+            let node = parse_element(block)?;
+            let mut input = parse_input(&node, |id| {
+                library.iter().any(|a| a.attribute("id") == Some(id))
+            })?;
+            input.device_id = device.clone();
+            if input.mode.is_empty() {
+                input.mode = "Default".into();
+            }
+            items.push(input);
+        }
+        self.doc.library = library;
+        let keys = items.iter().map(InputKey::of).collect();
+        self.group_mut(&device).extend(items);
+        self.sync();
+        Ok(keys)
+    }
+
+    fn remap_action_ids(
+        &mut self,
+        action_xml: &[String],
+        input_xml: &[String],
+    ) -> (Vec<String>, Vec<String>) {
+        let mut mapping: Vec<(String, String)> = Vec::new();
+        for block in action_xml {
+            for found in uuids_in(block) {
+                let taken = self.doc.library.iter().any(|a| {
+                    a.attribute("id")
+                        .is_some_and(|id| id.eq_ignore_ascii_case(&found))
+                });
+                if taken && !mapping.iter().any(|(old, _)| *old == found) {
+                    let new = (self.new_id)();
+                    mapping.push((found, new));
+                }
+            }
+        }
+        let swap = |text: &String| {
+            mapping.iter().fold(text.clone(), |t, (old, new)| {
+                replace_ignore_case(&t, old, new)
+            })
+        };
+        (
+            action_xml.iter().map(swap).collect(),
+            input_xml.iter().map(swap).collect(),
+        )
+    }
+}
+
+fn action_label(action: &Element) -> String {
+    action
+        .elements()
+        .find(|p| {
+            p.tag == "property"
+                && p.child("name").and_then(Element::text).as_deref() == Some("action-label")
+        })
+        .and_then(|p| p.child("value"))
+        .and_then(Element::text)
+        .filter(|t| !t.is_empty())
+        .unwrap_or_else(|| action.attribute("type").unwrap_or_default().to_owned())
+}
+
+/// Python `_check_snapshot`: the snapshot's actions and input read back on their own.
+fn check_snapshot(snapshot: &InputSnapshot) -> Result<(Vec<Element>, Input)> {
+    let wrap = |e: GremlinError| match e {
+        GremlinError::Profile(_) => e,
+        other => profile_error(format!("The kept copy of the input can't be read: {other}")),
+    };
+    let mut library: Vec<Element> = Vec::new();
+    for block in &snapshot.actions {
+        let action = parse_element(block)
+            .map_err(|e| profile_error(format!("The kept copy of the input can't be read: {e}")))?;
+        let Some(id) = action.attribute("id") else {
+            return Err(profile_error("Incomplete library action specification"));
+        };
+        if library.iter().any(|a| a.attribute("id") == Some(id)) {
+            return Err(profile_error(format!(
+                "Duplicate library action entry with id '{id}'"
+            )));
+        }
+        library.push(action);
+    }
+    let node = parse_element(&snapshot.input)
+        .map_err(|e| profile_error(format!("The kept copy of the input can't be read: {e}")))?;
+    let input = parse_input(&node, |id| {
+        library.iter().any(|a| a.attribute("id") == Some(id))
+    })
+    .map_err(wrap)?;
+    Ok((library, input))
+}
+
+/// Python `ModeHierarchy.from_xml`'s warnings (04 Q9).
+fn mode_warnings(root: &Element) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut names: Vec<String> = Vec::new();
+    for modes in root.elements().filter(|e| e.tag == "modes") {
+        for node in modes.elements().filter(|e| e.tag == "mode") {
+            let name = node.text().unwrap_or_default();
+            if name.split_whitespace().next().is_none() {
+                out.push("A mode with no name was left out.".to_owned());
+            } else if names.contains(&name) {
+                out.push(format!(
+                    "The mode '{name}' is listed more than once; it is kept once."
+                ));
+            } else {
+                names.push(name);
+            }
+        }
+    }
+    if names.is_empty() {
+        out.push("This profile has no modes; the mode Default was added.".to_owned());
+    }
+    out
+}

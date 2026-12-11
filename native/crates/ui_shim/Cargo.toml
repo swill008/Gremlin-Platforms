@@ -1,0 +1,32 @@
+[package]
+name = "gremlin_ui_shim"
+description = "C++ helpers for the Qt calls cxx-qt-lib does not bind (feature `qt`). The Qt FFI lives here."
+links = "gremlin_ui_shim"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The cxx bridge to C++ is unsafe code by the lint's count (`unsafe extern "C++"`), as in
+# os_win and drivers; the rest of the workspace lints apply.
+[lints.rust]
+unsafe_code = "allow"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+disallowed_methods = "warn"
+
+[features]
+# Off by default: without it the crate builds no C++ and needs no Qt.
+qt = ["dep:cxx", "dep:cxx-qt", "dep:cxx-qt-build"]
+
+[dependencies]
+cxx = { workspace = true, optional = true }
+cxx-qt = { workspace = true, optional = true }
+
+[build-dependencies]
+cxx-qt-build = { workspace = true, optional = true }

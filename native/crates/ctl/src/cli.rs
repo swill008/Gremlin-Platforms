@@ -1,0 +1,775 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! gremlin-ctl: argument parsing, calls and printing; the twin of
+//! `gremlin_ctl/cli.py`. Each command makes one call
+//! (claude/plans/control-api-contract.md). Readable text by default, --json
+//! for scripts. Exit codes (S11): 0 done, 1 the call failed (also when the
+//! program stopped answering during it), 2 the command was typed wrong (usage
+//! text on stderr), 3 protocol version mismatch, 4 the program isn't running
+//! or control from other programs is off.
+//!
+//! The parser is argparse's behaviour for this one command line, by hand: no
+//! parser dependency, and the same words in the errors.
+
+use std::io::Write;
+use std::path::{Component, Path, PathBuf};
+
+use serde_json::{Map, Value};
+
+use crate::client::{self, Client, ClientError, DEFAULT_CALL_TIMEOUT_S};
+use crate::format::{g, json_pretty, py_repr, result_text};
+use crate::help::{SUB_HELP, TOP_HELP};
+
+pub const EXIT_OK: i32 = 0;
+pub const EXIT_CALL_ERROR: i32 = 1;
+pub const EXIT_USAGE: i32 = 2;
+pub const EXIT_VERSION: i32 = 3;
+pub const EXIT_NOT_RUNNING: i32 = 4;
+
+pub const LOG_LINES_MAX: i64 = 2000;
+
+/// (command, its one-line help), the order of `gremlin-ctl help`.
+pub const COMMANDS: [(&str, &str); 14] = [
+    (
+        "state",
+        "program version, profile, mode, tracing, Health, Screen Saver Mode",
+    ),
+    ("devices", "devices, plugged in or not"),
+    ("run", "start or stop the profile"),
+    ("profile", "load or save the profile"),
+    ("commands", "menu command ids and names"),
+    ("run-command", "run a menu command by its id"),
+    ("option", "read or change an Options setting"),
+    ("options", "list the Options settings"),
+    ("trace", "turn tracing on or off, or show it"),
+    ("log", "the last lines of the system or trace log"),
+    ("windows", "the program's windows"),
+    (
+        "window",
+        "open, close, read, screenshot, press or type in a window",
+    ),
+    ("call", "make any call by name (args as a JSON object)"),
+    ("help", "this help: the commands and what they do"),
+];
+
+const TOP_USAGE: &str = "usage: gremlin-ctl [-h] [--json] [--timeout TIMEOUT] COMMAND ...\n";
+
+/// Positional arguments of each command: (name, choices, required, many).
+type Pos = (&'static str, &'static [&'static str], bool, bool);
+
+fn positionals(command: &str) -> &'static [Pos] {
+    match command {
+        "run" => &[("action", &["start", "stop"], true, false)],
+        "profile" => &[
+            ("action", &["load", "save"], true, false),
+            ("file", &[], false, false),
+        ],
+        "run-command" => &[("id", &[], true, false)],
+        "option" => &[
+            ("action", &["get", "set"], true, false),
+            ("key", &[], true, false),
+            ("value", &[], false, false),
+        ],
+        "options" => &[("action", &["list"], false, false)],
+        "trace" => &[
+            ("action", &["on", "off", "status"], true, false),
+            ("category", &[], false, false),
+        ],
+        "log" => &[("which", &["system", "trace"], false, false)],
+        "window" => &[
+            (
+                "action",
+                &["open", "close", "read", "screenshot", "press", "type"],
+                true,
+                false,
+            ),
+            ("target", &[], true, false),
+            ("rest", &[], false, true),
+        ],
+        "call" => &[("name", &[], true, false), ("args", &[], false, false)],
+        _ => &[],
+    }
+}
+
+/// The parsed command line.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Args {
+    pub json: bool,
+    pub timeout: f64,
+    /// None: no command typed (the help is shown).
+    pub command: Option<String>,
+    /// The command's positionals, in order (`rest` flattened at the end).
+    pub values: Vec<String>,
+    pub lines: i64,
+}
+
+/// What a command line parsed to.
+enum Parsed {
+    Run(Args),
+    /// -h / --help: the text for stdout.
+    Help(&'static str),
+}
+
+/// A mistyped command line: the usage text of the parser that refused it.
+struct ArgumentError {
+    usage: String,
+    message: String,
+}
+
+fn usage_of(help: &str) -> String {
+    let end = help.find("\n\n").map_or(help.len(), |i| i + 1);
+    help[..end].to_string()
+}
+
+fn sub_help(command: &str) -> &'static str {
+    SUB_HELP
+        .iter()
+        .find(|(n, _)| *n == command)
+        .map_or(TOP_HELP, |(_, h)| h)
+}
+
+fn arg_error(usage: &str, message: impl Into<String>) -> ArgumentError {
+    ArgumentError {
+        usage: usage.to_string(),
+        message: message.into(),
+    }
+}
+
+fn is_negative_number(text: &str) -> bool {
+    let Some(rest) = text.strip_prefix('-') else {
+        return false;
+    };
+    let (int, frac) = rest
+        .split_once('.')
+        .map_or((rest, None), |(a, b)| (a, Some(b)));
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    match frac {
+        None => digits(int),
+        Some(f) => (int.is_empty() || digits(int)) && digits(f),
+    }
+}
+
+/// A word that argparse would take as an option string.
+fn looks_like_option(word: &str) -> bool {
+    word.len() > 1 && word.starts_with('-') && !is_negative_number(word) && !word.contains(' ')
+}
+
+/// The long option `word` names (`--tim` is `--timeout` when unique), with
+/// an attached `=value`.
+fn match_long<'a>(
+    word: &'a str,
+    longs: &[&'static str],
+) -> Option<(&'static str, Option<&'a str>)> {
+    let (name, value) = match word.split_once('=') {
+        Some((n, v)) => (n, Some(v)),
+        None => (word, None),
+    };
+    if !name.starts_with("--") {
+        return None;
+    }
+    if let Some(exact) = longs.iter().find(|l| **l == name) {
+        return Some((exact, value));
+    }
+    let hits: Vec<&&str> = longs.iter().filter(|l| l.starts_with(name)).collect();
+    if let [one] = hits.as_slice() {
+        return Some((one, value));
+    }
+    None
+}
+
+fn positive_float(text: &str) -> Result<f64, String> {
+    let value: f64 = text
+        .trim()
+        .parse()
+        .map_err(|_| format!("not a number: {}", py_repr(text)))?;
+    if value > 0.0 {
+        Ok(value)
+    } else {
+        Err(format!("must be more than 0: {}", py_repr(text)))
+    }
+}
+
+fn log_lines(text: &str) -> Result<i64, String> {
+    let t = text.trim();
+    let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(format!("not a whole number: {}", py_repr(text)));
+    }
+    match t.parse::<i64>() {
+        Ok(v) if (1..=LOG_LINES_MAX).contains(&v) => Ok(v),
+        _ => Err(format!("must be 1-{LOG_LINES_MAX}: {}", py_repr(text))),
+    }
+}
+
+/// Parses the words (already with --json first).
+fn parse(words: &[String]) -> Result<Parsed, ArgumentError> {
+    let mut args = Args {
+        timeout: DEFAULT_CALL_TIMEOUT_S,
+        lines: 50,
+        ..Args::default()
+    };
+    let mut extras: Vec<String> = Vec::new();
+    let top_longs = ["--help", "--json", "--timeout"];
+    let mut i = 0;
+    while i < words.len() {
+        let word = words[i].as_str();
+        if word == "--" {
+            i += 1;
+            break;
+        }
+        if !looks_like_option(word) {
+            break;
+        }
+        if word == "-h" {
+            return Ok(Parsed::Help(TOP_HELP));
+        }
+        match match_long(word, &top_longs) {
+            Some(("--help", None)) => return Ok(Parsed::Help(TOP_HELP)),
+            Some(("--json", None)) => args.json = true,
+            Some(("--timeout", attached)) => {
+                let value = match attached {
+                    Some(v) => v.to_string(),
+                    None => match words.get(i + 1) {
+                        Some(next) if !looks_like_option(next) && next != "--" => {
+                            i += 1;
+                            next.clone()
+                        }
+                        _ => {
+                            return Err(arg_error(
+                                TOP_USAGE,
+                                "argument --timeout: expected one argument",
+                            ));
+                        }
+                    },
+                };
+                args.timeout = positive_float(&value)
+                    .map_err(|m| arg_error(TOP_USAGE, format!("argument --timeout: {m}")))?;
+            }
+            Some((name, Some(_))) if name != "--timeout" => {
+                return Err(arg_error(
+                    TOP_USAGE,
+                    format!(
+                        "argument {name}: ignored explicit argument {}",
+                        py_repr(word.split_once('=').map_or("", |(_, v)| v))
+                    ),
+                ));
+            }
+            _ => extras.push(word.to_string()),
+        }
+        i += 1;
+    }
+    let mut rest = &words[i.min(words.len())..];
+    if let Some((first, tail)) = rest.split_first() {
+        let known: Vec<&str> = COMMANDS.iter().map(|(n, _)| *n).collect();
+        if !known.contains(&first.as_str()) {
+            let choices: Vec<String> = known.iter().map(|n| format!("'{n}'")).collect();
+            return Err(arg_error(
+                TOP_USAGE,
+                format!(
+                    "argument COMMAND: invalid choice: {} (choose from {})",
+                    py_repr(first),
+                    choices.join(", ")
+                ),
+            ));
+        }
+        args.command = Some(first.clone());
+        rest = tail;
+    }
+    if let Some(command) = args.command.clone() {
+        if let Some(help) = parse_sub(&command, rest, &mut args, &mut extras)? {
+            return Ok(Parsed::Help(help));
+        }
+    }
+    if !extras.is_empty() {
+        return Err(arg_error(
+            TOP_USAGE,
+            format!("unrecognized arguments: {}", extras.join(" ")),
+        ));
+    }
+    Ok(Parsed::Run(args))
+}
+
+/// The command's own words. `Some(help)` for -h.
+fn parse_sub(
+    command: &str,
+    words: &[String],
+    args: &mut Args,
+    extras: &mut Vec<String>,
+) -> Result<Option<&'static str>, ArgumentError> {
+    let help = sub_help(command);
+    let usage = usage_of(help);
+    let spec = positionals(command);
+    let sub_longs: &[&'static str] = if command == "log" {
+        &["--help", "--lines"]
+    } else {
+        &["--help"]
+    };
+    let mut given: Vec<String> = Vec::new();
+    let mut only_positional = false;
+    let mut i = 0;
+    while i < words.len() {
+        let word = words[i].as_str();
+        i += 1;
+        if !only_positional && word == "--" {
+            only_positional = true;
+            continue;
+        }
+        if !only_positional && looks_like_option(word) {
+            if word == "-h" {
+                return Ok(Some(help));
+            }
+            let lines_option = command == "log" && word.starts_with("-n");
+            if lines_option && !word.starts_with("--") {
+                let value = if word.len() > 2 {
+                    word[2..].to_string()
+                } else {
+                    match words.get(i) {
+                        Some(next) if !looks_like_option(next) && next != "--" => {
+                            i += 1;
+                            next.clone()
+                        }
+                        _ => {
+                            return Err(arg_error(
+                                &usage,
+                                "argument -n/--lines: expected one argument",
+                            ));
+                        }
+                    }
+                };
+                args.lines = log_lines(&value)
+                    .map_err(|m| arg_error(&usage, format!("argument -n/--lines: {m}")))?;
+                continue;
+            }
+            match match_long(word, sub_longs) {
+                Some(("--help", None)) => return Ok(Some(help)),
+                Some(("--lines", attached)) => {
+                    let value = match attached {
+                        Some(v) => v.to_string(),
+                        None => match words.get(i) {
+                            Some(next) if !looks_like_option(next) && next != "--" => {
+                                i += 1;
+                                next.clone()
+                            }
+                            _ => {
+                                return Err(arg_error(
+                                    &usage,
+                                    "argument -n/--lines: expected one argument",
+                                ));
+                            }
+                        },
+                    };
+                    args.lines = log_lines(&value)
+                        .map_err(|m| arg_error(&usage, format!("argument -n/--lines: {m}")))?;
+                }
+                _ => extras.push(word.to_string()),
+            }
+            continue;
+        }
+        // A positional: filled in order; the ones left over are extras.
+        let slot = if given.len() < spec.len() {
+            Some(spec[given.len()])
+        } else {
+            spec.last().copied().filter(|p| p.3)
+        };
+        match slot {
+            Some((name, choices, _, _)) => {
+                if !choices.is_empty() && !choices.contains(&word) {
+                    let list: Vec<String> = choices.iter().map(|c| format!("'{c}'")).collect();
+                    return Err(arg_error(
+                        &usage,
+                        format!(
+                            "argument {name}: invalid choice: {} (choose from {})",
+                            py_repr(word),
+                            list.join(", ")
+                        ),
+                    ));
+                }
+                given.push(word.to_string());
+            }
+            None => extras.push(word.to_string()),
+        }
+    }
+    let missing: Vec<&str> = spec
+        .iter()
+        .enumerate()
+        .filter(|(n, p)| p.2 && *n >= given.len())
+        .map(|(_, p)| p.0)
+        .collect();
+    if !missing.is_empty() {
+        return Err(arg_error(
+            &usage,
+            format!(
+                "the following arguments are required: {}",
+                missing.join(", ")
+            ),
+        ));
+    }
+    args.values = given;
+    Ok(None)
+}
+
+// Requests -------------------------------------------------------------------
+
+/// (call name, args), built from the parsed command line.
+pub type Request = (String, Map<String, Value>);
+
+/// A mistake found after parsing (missing or bad argument).
+struct UsageError(String);
+
+/// Option set values: JSON when it reads as JSON (true, 5, 0.5, [..]),
+/// otherwise the text as it is.
+fn parse_value(text: &str) -> Value {
+    serde_json::from_str(text).unwrap_or_else(|_| Value::String(text.to_string()))
+}
+
+/// Python `str(Path(p).resolve())`: absolute and normalised, symlinks
+/// resolved when the path exists.
+fn resolve(path: &str) -> String {
+    if let Ok(real) = std::fs::canonicalize(path) {
+        let text = real.to_string_lossy().into_owned();
+        if let Some(unc) = text.strip_prefix(r"\\?\UNC\") {
+            return format!(r"\\{unc}");
+        }
+        return text
+            .strip_prefix(r"\\?\")
+            .map_or(text.clone(), str::to_string);
+    }
+    let base: PathBuf = if Path::new(path).is_absolute() {
+        PathBuf::new()
+    } else {
+        std::env::current_dir().unwrap_or_default()
+    };
+    let mut out = base;
+    for part in Path::new(path).components() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other.as_os_str()),
+        }
+    }
+    out.to_string_lossy().into_owned()
+}
+
+fn obj(pairs: &[(&str, Value)]) -> Map<String, Value> {
+    pairs
+        .iter()
+        .map(|(k, v)| ((*k).to_string(), v.clone()))
+        .collect()
+}
+
+fn build_request(args: &Args) -> Result<Request, UsageError> {
+    let command = args.command.as_deref().unwrap_or("");
+    let v = &args.values;
+    let get = |n: usize| v.get(n).map(String::as_str);
+    let text = |s: &str| Value::String(s.to_string());
+    Ok(match command {
+        "state" => ("state".into(), Map::new()),
+        "devices" => ("devices".into(), Map::new()),
+        "run" => (format!("run.{}", get(0).unwrap_or("")), Map::new()),
+        "profile" => {
+            if get(0) == Some("save") {
+                ("profile.save".into(), Map::new())
+            } else {
+                let Some(file) = get(1).filter(|f| !f.is_empty()) else {
+                    return Err(UsageError("profile load needs a file".into()));
+                };
+                (
+                    "profile.load".into(),
+                    obj(&[("path", Value::String(resolve(file)))]),
+                )
+            }
+        }
+        "commands" => ("commands".into(), Map::new()),
+        "run-command" => (
+            "command.run".into(),
+            obj(&[("id", text(get(0).unwrap_or("")))]),
+        ),
+        "option" => {
+            let key = text(get(1).unwrap_or(""));
+            if get(0) == Some("get") {
+                ("option.get".into(), obj(&[("key", key)]))
+            } else {
+                let Some(value) = get(2) else {
+                    return Err(UsageError("option set needs a value".into()));
+                };
+                (
+                    "option.set".into(),
+                    obj(&[("key", key), ("value", parse_value(value))]),
+                )
+            }
+        }
+        "options" => ("options.list".into(), Map::new()),
+        "trace" => {
+            let action = get(0).unwrap_or("");
+            let category = get(1).filter(|c| !c.is_empty());
+            if action == "status" {
+                if category.is_some() {
+                    return Err(UsageError("trace status takes no category".into()));
+                }
+                ("trace.status".into(), Map::new())
+            } else {
+                let args = category.map_or_else(Map::new, |c| obj(&[("category", text(c))]));
+                (format!("trace.{action}"), args)
+            }
+        }
+        "log" => (
+            "log".into(),
+            obj(&[
+                ("which", text(get(0).unwrap_or("system"))),
+                ("lines", Value::from(args.lines)),
+            ]),
+        ),
+        "windows" => ("window.list".into(), Map::new()),
+        "window" => {
+            let action = get(0).unwrap_or("");
+            let target = get(1).unwrap_or("");
+            let rest = &v[v.len().min(2)..];
+            let need = match action {
+                "screenshot" | "press" => 1,
+                "type" => 2,
+                _ => 0,
+            };
+            if rest.len() != need {
+                return Err(UsageError(format!(
+                    "window {action} takes {} argument(s)",
+                    need + 1
+                )));
+            }
+            if action == "open" {
+                return Ok(("window.open".into(), obj(&[("id", text(target))])));
+            }
+            let mut call_args = obj(&[("window", text(target))]);
+            match action {
+                "screenshot" => {
+                    call_args.insert("path".into(), Value::String(resolve(&rest[0])));
+                }
+                "press" => {
+                    call_args.insert("button".into(), text(&rest[0]));
+                }
+                "type" => {
+                    call_args.insert("field".into(), text(&rest[0]));
+                    call_args.insert("text".into(), text(&rest[1]));
+                }
+                _ => {}
+            }
+            (format!("window.{action}"), call_args)
+        }
+        "call" => {
+            let name = get(0).unwrap_or("").to_string();
+            let Some(raw) = get(1).filter(|a| !a.is_empty()) else {
+                return Ok((name, Map::new()));
+            };
+            match serde_json::from_str::<Value>(raw) {
+                Err(e) => {
+                    return Err(UsageError(format!("call args must be a JSON object: {e}")));
+                }
+                Ok(Value::Object(map)) => (name, map),
+                Ok(_) => {
+                    return Err(UsageError(
+                        "call args must be a JSON object, e.g. {\"lines\": 5}".into(),
+                    ));
+                }
+            }
+        }
+        _ => (String::new(), Map::new()),
+    })
+}
+
+// Entry ----------------------------------------------------------------------
+
+/// --json may follow the command too (`gremlin-ctl state --json`): moved to
+/// the front. Words after a lone "--" are kept as they are.
+pub fn json_first(argv: &[String]) -> Vec<String> {
+    let end = argv.iter().position(|w| w == "--").unwrap_or(argv.len());
+    let flags = argv[..end].iter().filter(|w| *w == "--json").cloned();
+    let rest = argv[..end].iter().filter(|w| *w != "--json").cloned();
+    flags
+        .chain(rest)
+        .chain(argv[end..].iter().cloned())
+        .collect()
+}
+
+/// Ends main() with an exit code, a readable line for stderr and the error
+/// code for --json.
+struct Fail {
+    exit_code: i32,
+    text: String,
+    code: String,
+    usage: String,
+    /// --json gives the error's own text (the readable line may add the call).
+    error: String,
+}
+
+impl Fail {
+    fn new(exit_code: i32, text: &str, code: &str) -> Self {
+        Self {
+            exit_code,
+            text: text.into(),
+            code: code.into(),
+            usage: String::new(),
+            error: text.into(),
+        }
+    }
+}
+
+/// The readable error line: the call's name in front unless the text
+/// already starts with it.
+fn call_line(call: &str, text: &str) -> String {
+    if text.starts_with(call) {
+        text.to_string()
+    } else {
+        format!("{call}: {text}")
+    }
+}
+
+/// Python `json.dumps(obj)` of a flat object of strings and ints
+/// (`", "` and `": "` separators, non-ASCII kept).
+fn error_json(fail: &Fail) -> String {
+    let s = |t: &str| serde_json::to_string(t).unwrap_or_default();
+    format!(
+        "{{\"ok\": false, \"code\": {}, \"error\": {}, \"exit\": {}}}",
+        s(&fail.code),
+        s(&fail.error),
+        fail.exit_code
+    )
+}
+
+/// Opens the connection for a command (tests pass their own).
+pub type Opener<'a> = &'a dyn Fn() -> Result<Client, ClientError>;
+
+/// The program's own opener: the default endpoint, 5 s.
+pub fn default_opener() -> Result<Client, ClientError> {
+    client::connect(client::CONNECT_TIMEOUT_S, None)
+}
+
+/// Runs one command; the exit code (0-4 only, S11).
+pub fn main_with(
+    argv: &[String],
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+    open_client: Opener<'_>,
+) -> i32 {
+    main_with_interrupt(argv, out, err, open_client, never)
+}
+
+fn never() -> bool {
+    false
+}
+
+/// `main_with`, ending with "Stopped. The call may have run." (exit 1) when
+/// `interrupted` turns true while connecting or waiting for the answer.
+pub fn main_with_interrupt(
+    argv: &[String],
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+    open_client: Opener<'_>,
+    interrupted: fn() -> bool,
+) -> i32 {
+    let words = json_first(argv);
+    let as_json = words.first().is_some_and(|w| w == "--json");
+    match run(&words, out, open_client, interrupted) {
+        Ok(code) => code,
+        Err(fail) => {
+            let typed_wrong = fail.exit_code == EXIT_USAGE;
+            let prefix = if typed_wrong {
+                "gremlin-ctl: error: "
+            } else {
+                "gremlin-ctl: "
+            };
+            let _ = err.write_all(fail.usage.as_bytes());
+            let _ = writeln!(err, "{prefix}{}", fail.text);
+            if as_json {
+                let _ = writeln!(out, "{}", error_json(&fail));
+            }
+            fail.exit_code
+        }
+    }
+}
+
+fn run(
+    words: &[String],
+    stdout: &mut dyn Write,
+    open_client: Opener<'_>,
+    interrupted: fn() -> bool,
+) -> Result<i32, Fail> {
+    let args = match parse(words) {
+        Ok(Parsed::Run(args)) => args,
+        Ok(Parsed::Help(text)) => {
+            let _ = stdout.write_all(text.as_bytes());
+            return Ok(EXIT_OK);
+        }
+        Err(e) => {
+            return Err(Fail {
+                usage: e.usage,
+                ..Fail::new(EXIT_USAGE, &e.message, "bad_args")
+            });
+        }
+    };
+    let Some(command) = args.command.as_deref() else {
+        let _ = stdout.write_all(TOP_HELP.as_bytes());
+        return Ok(EXIT_OK);
+    };
+    if command == "help" {
+        if args.json {
+            let list: Vec<Value> = COMMANDS
+                .iter()
+                .map(|(c, h)| {
+                    Value::Object(obj(&[("command", (*c).into()), ("help", (*h).into())]))
+                })
+                .collect();
+            let _ = writeln!(stdout, "{}", json_pretty(&Value::Array(list)));
+        } else {
+            let _ = stdout.write_all(TOP_HELP.as_bytes());
+        }
+        return Ok(EXIT_OK);
+    }
+    let (call, call_args) = build_request(&args).map_err(|UsageError(text)| Fail {
+        usage: usage_of(sub_help(command)),
+        ..Fail::new(EXIT_USAGE, &text, "bad_args")
+    })?;
+    let result = open_client().and_then(|mut conn| {
+        conn.call_timeout_s = args.timeout;
+        conn.interrupted = Some(interrupted);
+        conn.call(&call, call_args)
+    });
+    // Python's KeyboardInterrupt covers connecting too.
+    let result = match result {
+        Err(_) if interrupted() => Err(ClientError::Interrupted),
+        other => other,
+    };
+    let result = match result {
+        Ok(v) => v,
+        Err(ClientError::Interrupted) => {
+            return Err(Fail::new(
+                EXIT_CALL_ERROR,
+                client::INTERRUPTED_TEXT,
+                "stopped_answering",
+            ));
+        }
+        Err(e @ ClientError::VersionMismatch(_)) => {
+            return Err(Fail::new(EXIT_VERSION, e.text(), e.code()));
+        }
+        Err(e @ (ClientError::NotRunning(_) | ClientError::Off(_))) => {
+            return Err(Fail::new(EXIT_NOT_RUNNING, e.text(), e.code()));
+        }
+        Err(e) => {
+            return Err(Fail {
+                error: e.text().to_string(),
+                ..Fail::new(EXIT_CALL_ERROR, &call_line(&call, e.text()), e.code())
+            });
+        }
+    };
+    if args.json {
+        let _ = writeln!(stdout, "{}", json_pretty(&result));
+    } else {
+        let _ = stdout.write_all(result_text(&call, &result).as_bytes());
+    }
+    Ok(EXIT_OK)
+}
+
+/// `%(default)g` of the timeout, as the help shows it.
+pub fn default_timeout_text() -> String {
+    g(DEFAULT_CALL_TIMEOUT_S)
+}

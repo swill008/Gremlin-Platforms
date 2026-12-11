@@ -11,16 +11,17 @@
 //!
 //! Single-threaded: a [`Wiring`] lives on the input thread (06 S100).
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
+use crate::clock::Clock;
 use crate::error::{GremlinError, Result};
 use crate::event::{
     normalize_guid, AxisButtonDirection, Event, HatDirection, InputId, InputKey, InputType,
-    InputValue, ModeType, Value, UUID_VIRTUAL,
+    InputValue, ModeType, Value, UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_VIRTUAL,
 };
 use crate::log::panic_text;
 use crate::output::Outputs;
@@ -43,6 +44,8 @@ pub struct ActionContext<'a> {
     dispatch: &'a mut Dispatch,
     /// False for the timers fired at Stop: input is cut, their sends are dropped.
     live: bool,
+    /// What the parents pass down (Python's `properties` argument).
+    properties: Vec<ActionProperty>,
 }
 
 impl<'a> ActionContext<'a> {
@@ -51,7 +54,66 @@ impl<'a> ActionContext<'a> {
             outputs,
             dispatch,
             live,
+            properties: Vec::new(),
         }
+    }
+
+    /// The Run's clock (the input thread's; a `VirtualClock` in tests).
+    pub fn clock(&self) -> Arc<dyn Clock> {
+        self.dispatch.run_scope.clock()
+    }
+
+    /// Python `clock.monotonic()` on the Run's clock.
+    pub fn monotonic(&self) -> Duration {
+        self.clock().monotonic()
+    }
+
+    /// Python `clock.now()` on the Run's clock.
+    pub fn now(&self) -> SystemTime {
+        self.clock().now()
+    }
+
+    /// The properties the parents passed down; a binding starts with none, so does a timer
+    /// (Python passes `[]` there).
+    pub fn properties(&self) -> &[ActionProperty] {
+        &self.properties
+    }
+
+    pub fn has_property(&self, property: ActionProperty) -> bool {
+        self.properties.contains(&property)
+    }
+
+    /// Runs `f` (the children) with `property` added to what is passed down
+    /// (`properties + [property]`, e.g. Smart Toggle's DisableAutoRelease).
+    pub fn with_property<R>(
+        &mut self,
+        property: ActionProperty,
+        f: impl FnOnce(&mut ActionContext<'_>) -> R,
+    ) -> R {
+        let len = self.properties.len();
+        self.properties.push(property);
+        let result = f(self);
+        self.properties.truncate(len);
+        result
+    }
+
+    /// Calls `f` at every mode change of this Run until it returns true (Python
+    /// `ModeChangeActions.register`; 06 S88). A key already watched gets the new `f` in its
+    /// place. Run start and Stop forget every watch; Stop's own mode change calls none.
+    pub fn watch_mode_change<F>(&mut self, key: ModeWatchKey, f: F)
+    where
+        F: FnMut(&ModeChange<'_>) -> bool + Send + 'static,
+    {
+        let watchers = &mut self.dispatch.mode_watchers;
+        match watchers.iter_mut().find(|(k, _)| *k == key) {
+            Some(entry) => entry.1 = Box::new(f),
+            None => watchers.push((key, Box::new(f))),
+        }
+    }
+
+    /// `ModeChangeActions.unregister`.
+    pub fn unwatch_mode_change(&mut self, key: &ModeWatchKey) {
+        self.dispatch.mode_watchers.retain(|(k, _)| k != key);
     }
 
     /// Calls `f` on the input thread after `delay` (Python `run_scope.timer`); Stop cancels
@@ -65,6 +127,12 @@ impl<'a> ActionContext<'a> {
 
     pub fn run_scope(&self) -> &RunScope {
         &self.dispatch.run_scope
+    }
+
+    /// Other inputs' and outputs' state now (Condition's checks); a Logical Device control
+    /// reads from the Run's Logical Device.
+    pub fn inputs(&self) -> &dyn InputState {
+        &self.dispatch.inputs
     }
 
     /// A mode or pause request, applied once the binding returns, or before its next
@@ -83,6 +151,405 @@ impl<'a> ActionContext<'a> {
         }
         event.synthetic = true;
         self.dispatch.send_logical(self.outputs, event);
+    }
+}
+
+/// What an action passes down to its children (Python `ActionProperty`, gremlin/types.py:542).
+/// Only the ones read at Run time are here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ActionProperty {
+    /// The outputs below do not hold the binding pending for their release (Smart Toggle;
+    /// Map to vJoy and Map to Logical Device read it).
+    DisableAutoRelease,
+}
+
+/// What a mode-change watch is kept under (Python's `Hashable` key): an owner (the action's
+/// id) and an input.
+pub type ModeWatchKey = (String, InputKey);
+
+type ModeWatcher = Box<dyn FnMut(&ModeChange<'_>) -> bool + Send>;
+
+/// A mode change as a watch sees it (`ModeChangeCallback(old_mode, new_mode)`).
+pub struct ModeChange<'a> {
+    pub old_mode: &'a str,
+    pub new_mode: &'a str,
+    lookup: &'a Table,
+}
+
+impl ModeChange<'_> {
+    /// Whether both modes route `key` to the same binding (06 S88, `is_same_binding`).
+    pub fn is_same_binding(&self, key: &InputKey, old_mode: &str, new_mode: &str) -> bool {
+        same_binding(self.lookup, key, old_mode, new_mode)
+    }
+}
+
+/// `EventHandler.is_same_binding` (gremlin/event_handler.py:689): an inheriting mode shares
+/// its parent's list; no binding in either mode is not the same binding.
+fn same_binding(lookup: &Table, key: &InputKey, old_mode: &str, new_mode: &str) -> bool {
+    let list = |mode: &str| lookup.get(mode).and_then(|t| t.get(key)).copied();
+    matches!((list(old_mode), list(new_mode)), (Some(a), Some(b)) if a == b)
+}
+
+// ---- What actions read: other inputs, vJoy outputs, the Logical Device -------------------
+
+/// An input's id on its device as a profile names it for a read: a number, or a UUID (a
+/// Logical Device control's uid; `inputs.axis_value(guid, id)` takes either).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum ControlId {
+    Index(u32),
+    Uuid(String),
+}
+
+/// The state of inputs and outputs other than the event's own, as Condition reads it
+/// (`gremlin/modules/inputs.py`, `modules/hardware.device_connected`, `output.vjoy_value`).
+/// The app implements it over the input cache and the output modules: an input or output
+/// the module does not allow reads neutral there, as in Python.
+pub trait InputState: Send {
+    fn axis_value(&self, device_guid: &str, axis: &ControlId) -> f64;
+    fn button_pressed(&self, device_guid: &str, button: &ControlId) -> bool;
+    /// The button's "Switched on" (02 S41a); off for inputs without one.
+    fn button_switched_on(&self, device_guid: &str, button: &ControlId) -> bool;
+    fn hat_direction(&self, device_guid: &str, hat: &ControlId) -> HatDirection;
+    fn key_pressed(&self, scan_code: u32, extended: bool) -> bool;
+    fn key_switched_on(&self, scan_code: u32, extended: bool) -> bool;
+    /// The device is plugged in now (`hardware.device_connected`).
+    fn device_connected(&self, device_guid: &str) -> bool;
+    /// A vJoy output's axis (-1..1), button or hat now; asked only for those three types.
+    fn vjoy_value(&self, vjoy_id: u32, input_type: InputType, id: u32) -> InputValue;
+}
+
+/// Reads everything as neutral and every device as unplugged (the default before the app
+/// sets the real state).
+pub struct NoInputState;
+
+impl InputState for NoInputState {
+    fn axis_value(&self, _: &str, _: &ControlId) -> f64 {
+        0.0
+    }
+    fn button_pressed(&self, _: &str, _: &ControlId) -> bool {
+        false
+    }
+    fn button_switched_on(&self, _: &str, _: &ControlId) -> bool {
+        false
+    }
+    fn hat_direction(&self, _: &str, _: &ControlId) -> HatDirection {
+        HatDirection::Center
+    }
+    fn key_pressed(&self, _: u32, _: bool) -> bool {
+        false
+    }
+    fn key_switched_on(&self, _: u32, _: bool) -> bool {
+        false
+    }
+    fn device_connected(&self, _: &str) -> bool {
+        false
+    }
+    fn vjoy_value(&self, _: u32, input_type: InputType, _: u32) -> InputValue {
+        neutral(input_type)
+    }
+}
+
+/// A shared table of input and output states that implements [`InputState`]: clones see
+/// the same table. Tests fill it; an app may fill it from the input events it receives.
+#[derive(Clone, Default)]
+pub struct InputStateTable(Arc<Mutex<StateTable>>);
+
+#[derive(Default)]
+struct StateTable {
+    inputs: HashMap<InputKey, InputValue>,
+    switched: HashSet<InputKey>,
+    connected: HashSet<String>,
+    vjoy: HashMap<(u32, InputType, u32), InputValue>,
+}
+
+impl InputStateTable {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Takes the event's value as its input's state; its device counts as plugged in.
+    pub fn set(&self, event: &Event) {
+        let mut table = lock(&self.0);
+        table.connected.insert(event.device_guid.clone());
+        table.inputs.insert(event.key(), event.value);
+    }
+
+    pub fn set_switched(&self, key: InputKey, on: bool) {
+        let mut table = lock(&self.0);
+        if on {
+            table.switched.insert(key);
+        } else {
+            table.switched.remove(&key);
+        }
+    }
+
+    pub fn set_connected(&self, device_guid: &str, connected: bool) {
+        let guid = normalize_guid(device_guid);
+        let mut table = lock(&self.0);
+        if connected {
+            table.connected.insert(guid);
+        } else {
+            table.connected.remove(&guid);
+        }
+    }
+
+    pub fn set_vjoy(&self, vjoy_id: u32, input_type: InputType, id: u32, value: InputValue) {
+        lock(&self.0).vjoy.insert((vjoy_id, input_type, id), value);
+    }
+
+    /// A numbered input's state; the table holds no UUID ids (read as neutral).
+    fn read(
+        &self,
+        device_guid: &str,
+        input_type: InputType,
+        identifier: &ControlId,
+    ) -> Option<InputValue> {
+        let ControlId::Index(index) = identifier else {
+            return None;
+        };
+        let key = InputKey {
+            device_guid: normalize_guid(device_guid),
+            input_type,
+            identifier: InputId::Index(*index),
+        };
+        lock(&self.0).inputs.get(&key).copied()
+    }
+
+    fn key(scan_code: u32, extended: bool) -> InputKey {
+        InputKey {
+            device_guid: UUID_KEYBOARD.to_owned(),
+            input_type: InputType::Keyboard,
+            identifier: InputId::Key {
+                scan_code,
+                extended,
+            },
+        }
+    }
+}
+
+impl InputState for InputStateTable {
+    fn axis_value(&self, device_guid: &str, axis: &ControlId) -> f64 {
+        match self.read(device_guid, InputType::JoystickAxis, axis) {
+            Some(InputValue::Axis(v)) => v,
+            _ => 0.0,
+        }
+    }
+
+    fn button_pressed(&self, device_guid: &str, button: &ControlId) -> bool {
+        matches!(
+            self.read(device_guid, InputType::JoystickButton, button),
+            Some(InputValue::Button(true))
+        )
+    }
+
+    fn button_switched_on(&self, device_guid: &str, button: &ControlId) -> bool {
+        let ControlId::Index(button) = button else {
+            return false;
+        };
+        let key = InputKey {
+            device_guid: normalize_guid(device_guid),
+            input_type: InputType::JoystickButton,
+            identifier: InputId::Index(*button),
+        };
+        lock(&self.0).switched.contains(&key)
+    }
+
+    fn hat_direction(&self, device_guid: &str, hat: &ControlId) -> HatDirection {
+        match self.read(device_guid, InputType::JoystickHat, hat) {
+            Some(InputValue::Hat(d)) => d,
+            _ => HatDirection::Center,
+        }
+    }
+
+    fn key_pressed(&self, scan_code: u32, extended: bool) -> bool {
+        let key = Self::key(scan_code, extended);
+        matches!(
+            lock(&self.0).inputs.get(&key),
+            Some(InputValue::Button(true))
+        )
+    }
+
+    fn key_switched_on(&self, scan_code: u32, extended: bool) -> bool {
+        lock(&self.0)
+            .switched
+            .contains(&Self::key(scan_code, extended))
+    }
+
+    fn device_connected(&self, device_guid: &str) -> bool {
+        lock(&self.0)
+            .connected
+            .contains(&normalize_guid(device_guid))
+    }
+
+    fn vjoy_value(&self, vjoy_id: u32, input_type: InputType, id: u32) -> InputValue {
+        lock(&self.0)
+            .vjoy
+            .get(&(vjoy_id, input_type, id))
+            .copied()
+            .unwrap_or(neutral(input_type))
+    }
+}
+
+/// The rest value of an input type: axis 0, button up, hat centre.
+pub fn neutral(input_type: InputType) -> InputValue {
+    match input_type {
+        InputType::JoystickAxis => InputValue::Axis(0.0),
+        InputType::JoystickHat => InputValue::Hat(HatDirection::Center),
+        _ => InputValue::Button(false),
+    }
+}
+
+/// What actions read: the Logical Device's controls from the Run's [`LogicalDevice`] (in
+/// Python it is one more device of the input cache), everything else from the app's state.
+struct Inputs {
+    app: Box<dyn InputState>,
+    logical: LogicalDevice,
+}
+
+impl Inputs {
+    /// A Logical Device control's value (neutral when it has no such control); None for
+    /// any other device.
+    fn logical(
+        &self,
+        device_guid: &str,
+        input_type: InputType,
+        id: &ControlId,
+    ) -> Option<InputValue> {
+        if normalize_guid(device_guid) != UUID_LOGICAL_DEVICE {
+            return None;
+        }
+        let control = match id {
+            ControlId::Index(index) => Some((input_type, *index)),
+            ControlId::Uuid(uid) => {
+                let uid = normalize_guid(uid);
+                self.logical
+                    .controls()
+                    .iter()
+                    .find(|c| normalize_guid(&c.uid) == uid)
+                    .map(|c| (c.input_type, c.id))
+            }
+        };
+        Some(
+            control
+                .filter(|(t, _)| *t == input_type)
+                .and_then(|(t, n)| self.logical.value(t, n))
+                .unwrap_or(neutral(input_type)),
+        )
+    }
+}
+
+impl InputState for Inputs {
+    fn axis_value(&self, device_guid: &str, axis: &ControlId) -> f64 {
+        match self.logical(device_guid, InputType::JoystickAxis, axis) {
+            Some(InputValue::Axis(v)) => v,
+            Some(_) => 0.0,
+            None => self.app.axis_value(device_guid, axis),
+        }
+    }
+    fn button_pressed(&self, device_guid: &str, button: &ControlId) -> bool {
+        match self.logical(device_guid, InputType::JoystickButton, button) {
+            Some(value) => value == InputValue::Button(true),
+            None => self.app.button_pressed(device_guid, button),
+        }
+    }
+    /// A Logical Device button has no "Switched on" (`inputs.button_switched_on`).
+    fn button_switched_on(&self, device_guid: &str, button: &ControlId) -> bool {
+        if normalize_guid(device_guid) == UUID_LOGICAL_DEVICE {
+            return false;
+        }
+        self.app.button_switched_on(device_guid, button)
+    }
+    fn hat_direction(&self, device_guid: &str, hat: &ControlId) -> HatDirection {
+        match self.logical(device_guid, InputType::JoystickHat, hat) {
+            Some(InputValue::Hat(d)) => d,
+            Some(_) => HatDirection::Center,
+            None => self.app.hat_direction(device_guid, hat),
+        }
+    }
+    fn key_pressed(&self, scan_code: u32, extended: bool) -> bool {
+        self.app.key_pressed(scan_code, extended)
+    }
+    fn key_switched_on(&self, scan_code: u32, extended: bool) -> bool {
+        self.app.key_switched_on(scan_code, extended)
+    }
+    fn device_connected(&self, device_guid: &str) -> bool {
+        self.app.device_connected(device_guid)
+    }
+    fn vjoy_value(&self, vjoy_id: u32, input_type: InputType, id: u32) -> InputValue {
+        self.app.vjoy_value(vjoy_id, input_type, id)
+    }
+}
+
+/// One Logical Device control (`LogicalRows.Input`): its type, number and permanent uid.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LogicalControl {
+    pub input_type: InputType,
+    pub id: u32,
+    pub uid: String,
+}
+
+/// The Logical Device's controls and their values (`gremlin/logical_device.py`
+/// `LogicalDevice`). A shared handle: clones see the same values, so Map to Logical
+/// Device's writes are what Condition reads. The app hands in the controls of the
+/// Logical Device module file (D-04-LD-FILE).
+#[derive(Clone, Default)]
+pub struct LogicalDevice {
+    controls: Arc<Vec<LogicalControl>>,
+    values: Arc<Mutex<HashMap<(InputType, u32), InputValue>>>,
+}
+
+impl LogicalDevice {
+    pub fn new(controls: Vec<LogicalControl>) -> Self {
+        Self {
+            controls: Arc::new(controls),
+            values: Arc::default(),
+        }
+    }
+
+    pub fn controls(&self) -> &[LogicalControl] {
+        &self.controls
+    }
+
+    pub fn exists(&self, input_type: InputType, id: u32) -> bool {
+        self.controls
+            .iter()
+            .any(|c| c.input_type == input_type && c.id == id)
+    }
+
+    /// `resolve_logical_reference`: a uid wins, and one the device lacks is missing (never
+    /// re-targeted by number); no uid, the type and number when such a control exists.
+    pub fn resolve(&self, uid: &str, input_type: InputType, id: u32) -> Option<(InputType, u32)> {
+        if !uid.is_empty() {
+            return self
+                .controls
+                .iter()
+                .find(|c| c.uid == uid)
+                .map(|c| (c.input_type, c.id));
+        }
+        self.exists(input_type, id).then_some((input_type, id))
+    }
+
+    /// The control's value now (neutral until written); None when there is no such control.
+    pub fn value(&self, input_type: InputType, id: u32) -> Option<InputValue> {
+        if !self.exists(input_type, id) {
+            return None;
+        }
+        Some(
+            lock(&self.values)
+                .get(&(input_type, id))
+                .copied()
+                .unwrap_or(neutral(input_type)),
+        )
+    }
+
+    /// `Input.update`.
+    pub fn update(&self, input_type: InputType, id: u32, value: InputValue) {
+        lock(&self.values).insert((input_type, id), value);
+    }
+
+    /// Every control back to rest, at Stop (`reset_values`, decision R1, 06 S85).
+    pub fn reset_values(&self) {
+        lock(&self.values).clear();
     }
 }
 
@@ -341,13 +808,36 @@ pub struct BuildContext<'a> {
     profile: &'a Profile,
     factory: &'a ActionFactory,
     requests: Requests,
+    logical: &'a LogicalDevice,
+    next_virtual: &'a Cell<u32>,
     place: String,
     depth: Cell<usize>,
+    /// The input type the action under construction works as: the binding's behaviour, or
+    /// what a container such as Axis Delta sets for its children (05 S164).
+    behavior: Cell<InputType>,
+    /// The type each library action was first built as, across the whole Wiring build:
+    /// a later binding of another type keeps the first (`Library._bound_types`).
+    bound: &'a RefCell<HashMap<String, InputType>>,
+    /// The ids already logged for a type clash (once each).
+    clash_logged: &'a RefCell<HashSet<String>>,
 }
 
 impl BuildContext<'_> {
     pub fn profile(&self) -> &Profile {
         self.profile
+    }
+
+    /// The Logical Device the Run uses (a shared handle: clone it to keep it).
+    pub fn logical_device(&self) -> &LogicalDevice {
+        self.logical
+    }
+
+    /// A new identifier for a virtual button (`CallbackObject.c_next_virtual_identifier`,
+    /// shared with the axis and hat buttons of the bindings).
+    pub fn next_virtual_id(&self) -> u32 {
+        let id = self.next_virtual.get();
+        self.next_virtual.set(id + 1);
+        id
     }
 
     /// A handle for asking the wiring to change mode or pause (Change Mode, Pause / Resume).
@@ -385,8 +875,59 @@ impl BuildContext<'_> {
         Ok(built)
     }
 
-    /// Builds the library action with this id.
+    /// The input type the action being built works as (`data.behavior_type`, 05 S164): the
+    /// binding's behaviour, or the one a container gave its children.
+    pub fn behavior(&self) -> InputType {
+        self.behavior.get()
+    }
+
+    /// Builds these library actions in order as `behavior`, then puts the previous
+    /// behaviour back (`child_behavior`: Axis Delta and Hat Buttons hold button actions).
+    pub fn build_ids_as(
+        &self,
+        ids: &[String],
+        behavior: InputType,
+    ) -> Result<Vec<Box<dyn Action>>> {
+        let before = self.behavior.replace(behavior);
+        let built = self.build_ids(ids);
+        self.behavior.set(before);
+        built
+    }
+
+    /// Builds the library action with this id as the current behaviour; an action an
+    /// earlier binding built as another type keeps that type and is logged once
+    /// (`Library.bind_behavior`).
     pub fn build_id(&self, id: &str) -> Result<Option<Box<dyn Action>>> {
+        let wanted = self.behavior.get();
+        let first = *self
+            .bound
+            .borrow_mut()
+            .entry(id.to_owned())
+            .or_insert(wanted);
+        if first == wanted {
+            return self.build_id_unbound(id);
+        }
+        if self.clash_logged.borrow_mut().insert(id.to_owned()) {
+            log::warn!(
+                target: "system",
+                "Action '{id}' is used by inputs of different types; at {} it keeps working as {}.",
+                self.place,
+                first.name()
+            );
+        }
+        let before = self.behavior.replace(first);
+        let built = self.build_id_unbound(id);
+        self.behavior.set(before);
+        built
+    }
+
+    /// A binding's root action: not entered in the first-type map (Python binds the root
+    /// itself without it).
+    fn build_binding_root(&self, id: &str) -> Result<Option<Box<dyn Action>>> {
+        self.build_id_unbound(id)
+    }
+
+    fn build_id_unbound(&self, id: &str) -> Result<Option<Box<dyn Action>>> {
         let element = self.profile.action(id).ok_or_else(|| {
             GremlinError::Profile(format!("{}: no library action {id}", self.place))
         })?;
@@ -417,10 +958,17 @@ pub enum Request {
     /// The end of a Temporary change: unwinds only while the current mode is this one and
     /// temporary (`ChangeModeFunctor._release_temporary_mode`).
     ReleaseTemporary(String),
+    /// A cycle through these modes from the current one (a one-off sequence).
     CycleModes(Vec<String>),
+    /// A Cycle change through the action's own sequence (`ModeManager.cycle(sequence)`).
+    Cycle(SharedModeSequence),
     Pause,
     Resume,
     ToggleActive,
+    /// Load Profile: Stop, open this profile file and Run it, on the main thread
+    /// (`load_profile._load_on_main`, 06 S16, S105). The wiring only keeps it for the app
+    /// ([`Wiring::take_profile_loads`]); a Stop before then drops it.
+    LoadProfile(String),
 }
 
 /// A shared queue of [`Request`]s, cloned into actions at build time.
@@ -454,6 +1002,73 @@ impl Mode {
             previous: previous.map(str::to_owned),
             is_temporary: false,
         }
+    }
+}
+
+/// A Cycle action's modes and its position in them (`mode_manager.ModeSequence`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ModeSequence {
+    pub modes: Vec<String>,
+    current_index: Option<usize>,
+}
+
+impl ModeSequence {
+    pub fn new(modes: Vec<String>) -> Self {
+        Self {
+            modes,
+            current_index: None,
+        }
+    }
+
+    /// `ModeSequence.next(current, known)`: with `current`, the mode after it (the first
+    /// when it is not in the list); without, the sequence's own next. Modes not in `known`
+    /// (deleted since) are stepped over; an empty `known` checks nothing. None for an
+    /// empty sequence.
+    pub fn next(&mut self, current: Option<&str>, known: &HashSet<String>) -> Option<String> {
+        let len = self.modes.len();
+        if len == 0 {
+            return None;
+        }
+        let mut idx = match current {
+            Some(current) => self
+                .modes
+                .iter()
+                .position(|m| m == current)
+                .map_or(0, |i| (i + 1) % len),
+            None => self.current_index.map_or(0, |i| (i + 1) % len),
+        };
+        if !known.is_empty() {
+            for _ in 0..len {
+                if known.contains(&self.modes[idx]) {
+                    break;
+                }
+                idx = (idx + 1) % len;
+            }
+        }
+        self.current_index = Some(idx);
+        Some(self.modes[idx].clone())
+    }
+
+    /// Where the sequence is (`_current_index`; None before the first step).
+    pub fn position(&self) -> Option<usize> {
+        self.current_index
+    }
+}
+
+/// A [`ModeSequence`] an action keeps and hands to the wiring in [`Request::Cycle`];
+/// clones share it, equal when they are the same one.
+#[derive(Clone, Debug, Default)]
+pub struct SharedModeSequence(pub Arc<Mutex<ModeSequence>>);
+
+impl SharedModeSequence {
+    pub fn new(modes: Vec<String>) -> Self {
+        Self(Arc::new(Mutex::new(ModeSequence::new(modes))))
+    }
+}
+
+impl PartialEq for SharedModeSequence {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
     }
 }
 
@@ -512,11 +1127,16 @@ impl ModeStack {
     }
 
     pub fn cycle(&mut self, modes: &[String]) -> bool {
-        if modes.is_empty() {
-            return false;
-        }
+        self.cycle_sequence(&mut ModeSequence::new(modes.to_vec()))
+    }
+
+    /// `ModeManager.cycle(sequence)` (gremlin/mode_manager.py:429): the sequence steps on
+    /// from the current mode; only the current mode left to go to, nothing changes.
+    pub fn cycle_sequence(&mut self, sequence: &mut ModeSequence) -> bool {
         let current = self.current().to_owned();
-        let target = next_in_cycle(modes, &current, &self.known);
+        let Some(target) = sequence.next(Some(&current), &self.known) else {
+            return false;
+        };
         if target == current {
             return false;
         }
@@ -594,25 +1214,6 @@ impl ModeStack {
         mode.is_temporary = true;
         self.switch_to(mode)
     }
-}
-
-/// `ModeSequence.next(current, known)`: the mode after `current` (the first when it is not
-/// in the list), stepping over modes the profile no longer has.
-fn next_in_cycle(modes: &[String], current: &str, known: &HashSet<String>) -> String {
-    let len = modes.len();
-    let mut idx = modes
-        .iter()
-        .position(|m| m == current)
-        .map_or(0, |i| (i + 1) % len);
-    if !known.is_empty() {
-        for _ in 0..len {
-            if known.contains(&modes[idx]) {
-                break;
-            }
-            idx = (idx + 1) % len;
-        }
-    }
-    modes[idx].clone()
 }
 
 // ---- Buttons made from an axis range or hat directions -----------------------------------
@@ -871,17 +1472,34 @@ struct Dispatch {
     ld_depth: usize,
     ld_loop_told: bool,
     reentered: Vec<Reentry>,
+    inputs: Inputs,
+    logical: LogicalDevice,
+    /// `ModeChangeActions`: called at each mode change, in the order they were made.
+    mode_watchers: Vec<(ModeWatchKey, ModeWatcher)>,
+    /// Load Profile requests the app has not taken yet.
+    profile_loads: Vec<String>,
 }
 
 impl Wiring {
     /// Builds every binding of `profile` (`CodeRunner._setup_profile`) and the lookup with
     /// mode inheritance (`EventHandler.build_event_lookup`).
     pub fn build(profile: &Profile, factory: &ActionFactory) -> Result<Self> {
+        Self::build_with_logical_device(profile, factory, LogicalDevice::default())
+    }
+
+    /// [`Wiring::build`] with the Logical Device's controls (the app's module file).
+    pub fn build_with_logical_device(
+        profile: &Profile,
+        factory: &ActionFactory,
+        logical: LogicalDevice,
+    ) -> Result<Self> {
         let requests = Requests::default();
         let mut callbacks = Vec::new();
         let mut lists: Vec<Vec<usize>> = Vec::new();
         let mut own: Table = HashMap::new();
-        let mut next_virtual = 1u32;
+        let next_virtual = Cell::new(1u32);
+        let bound = RefCell::new(HashMap::new());
+        let clash_logged = RefCell::new(HashSet::new());
         let mut add = |callbacks: &mut Vec<Callback>, mode: &str, key: InputKey, cb: Callback| {
             callbacks.push(cb);
             let index = callbacks.len() - 1;
@@ -911,18 +1529,24 @@ impl Wiring {
                     profile,
                     factory,
                     requests: requests.clone(),
+                    logical: &logical,
+                    next_virtual: &next_virtual,
                     place: place.clone(),
                     depth: Cell::new(0),
+                    behavior: Cell::new(
+                        InputType::from_name(&binding.behavior).unwrap_or(input_type),
+                    ),
+                    bound: &bound,
+                    clash_logged: &clash_logged,
                 };
                 let root = ctx
-                    .build_id(&binding.root_action)?
+                    .build_binding_root(&binding.root_action)?
                     .unwrap_or_else(|| Box::new(ActionSequence::default()));
                 let always_execute = root.always_execute();
                 match &binding.virtual_button {
                     Some(element) => {
                         let button = VirtualButton::from_element(input_type, element)?;
-                        let identifier = InputId::Index(next_virtual);
-                        next_virtual += 1;
+                        let identifier = InputId::Index(ctx.next_virtual_id());
                         let mut template = Event::new(
                             InputType::VirtualButton,
                             identifier,
@@ -990,6 +1614,13 @@ impl Wiring {
                 ld_depth: 0,
                 ld_loop_told: false,
                 reentered: Vec::new(),
+                inputs: Inputs {
+                    app: Box::new(NoInputState),
+                    logical: logical.clone(),
+                },
+                logical,
+                mode_watchers: Vec::new(),
+                profile_loads: Vec::new(),
             },
             outputs: Outputs::default(),
         })
@@ -1001,7 +1632,9 @@ impl Wiring {
         d.pending.clear();
         d.reentered.clear();
         d.requests.take();
+        d.profile_loads.clear();
         d.ld_loop_told = false;
+        d.mode_watchers.clear();
         d.run_scope.begin();
         self.outputs.set_running(true);
         if d.modes.start_run(mode) {
@@ -1016,6 +1649,8 @@ impl Wiring {
     pub fn stop(&mut self) {
         let d = &mut self.dispatch;
         d.pending.clear();
+        // The listener goes before Stop's own mode change (`ModeChangeActions().reset()`).
+        d.mode_watchers.clear();
         for f in d.run_scope.stop() {
             d.run_timer(&mut self.outputs, f, false);
         }
@@ -1028,6 +1663,8 @@ impl Wiring {
         }
         self.outputs.release_held();
         self.outputs.set_running(false);
+        d.profile_loads.clear();
+        d.logical.reset_values();
         if d.modes.end_run() {
             d.mode_changes.push(d.modes.current().to_owned());
         }
@@ -1040,6 +1677,22 @@ impl Wiring {
 
     pub fn outputs(&self) -> &Outputs {
         &self.outputs
+    }
+
+    /// What actions read of other inputs and outputs (the app sets the real one).
+    pub fn set_input_state(&mut self, inputs: Box<dyn InputState>) {
+        self.dispatch.inputs.app = inputs;
+    }
+
+    pub fn logical_device(&self) -> &LogicalDevice {
+        &self.dispatch.logical
+    }
+
+    /// The profile files Load Profile asked for since the last call, in order. The app
+    /// hands the first to the main thread (Stop, open, Run: `profile_switch.run_profile`);
+    /// that Stop ends this Run, so Python drops the rest (`run_scope.alive`).
+    pub fn take_profile_loads(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.dispatch.profile_loads)
     }
 
     /// The Run's timers; the app sets its host and runner.
@@ -1091,9 +1744,7 @@ impl Wiring {
 
     /// Whether both modes route `key` to the same binding (06 S88, `is_same_binding`).
     pub fn is_same_binding(&self, key: &InputKey, old_mode: &str, new_mode: &str) -> bool {
-        let lookup = &self.dispatch.lookup;
-        let list = |mode: &str| lookup.get(mode).and_then(|t| t.get(key)).copied();
-        matches!((list(old_mode), list(new_mode)), (Some(a), Some(b)) if a == b)
+        same_binding(&self.dispatch.lookup, key, old_mode, new_mode)
     }
 
     /// Applies one request now (as an action's request is after its binding runs).
@@ -1152,6 +1803,7 @@ impl Dispatch {
             Request::UnwindMode => self.modes.unwind(),
             Request::ReleaseTemporary(name) => self.modes.release_temporary(&name),
             Request::CycleModes(modes) => self.modes.cycle(&modes),
+            Request::Cycle(sequence) => self.modes.cycle_sequence(&mut lock(&sequence.0)),
             Request::Pause => {
                 self.active = false;
                 false
@@ -1164,10 +1816,44 @@ impl Dispatch {
                 self.active = !self.active;
                 false
             }
+            Request::LoadProfile(path) => {
+                self.profile_loads.push(path);
+                false
+            }
         };
         if changed {
-            self.mode_changes.push(self.modes.current().to_owned());
+            let new = self.modes.current().to_owned();
+            self.fire_mode_watchers(&current, &new);
+            self.mode_changes.push(new);
         }
+    }
+
+    /// `ModeChangeActions.fire`: each watch in turn; one that returns true (or panics,
+    /// logged) is done and goes.
+    fn fire_mode_watchers(&mut self, old_mode: &str, new_mode: &str) {
+        if self.mode_watchers.is_empty() {
+            return;
+        }
+        let change = ModeChange {
+            old_mode,
+            new_mode,
+            lookup: &self.lookup,
+        };
+        self.mode_watchers.retain_mut(|(key, watcher)| {
+            match panic::catch_unwind(AssertUnwindSafe(|| watcher(&change))) {
+                Ok(done) => !done,
+                Err(payload) => {
+                    let text = panic_text(&*payload);
+                    log::error!(
+                        target: "system",
+                        "Mode change callback for {} {} failed: {text}",
+                        key.0,
+                        key.1.identifier
+                    );
+                    false
+                }
+            }
+        });
     }
 
     fn apply_requests(&mut self) {
@@ -2366,5 +3052,500 @@ mod tests {
         assert_eq!(clock.step(Duration::from_millis(20)).fired, 0);
         assert!(scope.take_due().is_empty());
         assert!(t.stop(LONG).unwrap());
+    }
+
+    /// Reads other inputs through the context into SEEN.
+    struct Reader;
+
+    impl Action for Reader {
+        fn process(&mut self, _: &Event, _: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+            let i = ctx.inputs();
+            let line = format!(
+                "{} {} {} {}",
+                i.button_pressed(STICK, &ControlId::Index(2)),
+                i.axis_value(STICK, &ControlId::Index(1)),
+                i.hat_direction(STICK, &ControlId::Index(1)).name(),
+                i.key_pressed(30, false)
+            );
+            SEEN.with(|s| s.borrow_mut().push(line));
+            true
+        }
+    }
+
+    fn build_reader(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(Reader)))
+    }
+
+    #[test]
+    fn actions_read_other_inputs_through_the_context() {
+        let p = profile(
+            &[("button", "Default", "1", "r1", "")],
+            &[root("r1", &["a"]), action("a", "reader", &[])],
+            MODES,
+        );
+        let mut f = factory();
+        f.register("reader", build_reader);
+        let mut w = Wiring::build(&p, &f).unwrap();
+        w.start("Default");
+        // Before the app sets the state everything reads neutral.
+        w.process_event(button(1, true));
+        assert_eq!(seen(), ["false 0 center false"]);
+        let table = InputStateTable::new();
+        w.set_input_state(Box::new(table.clone()));
+        table.set(&button(2, true));
+        table.set(&axis(1, 0.5));
+        table.set(&hat(1, HatDirection::East));
+        table.set(&Event::new(
+            InputType::Keyboard,
+            InputId::Key {
+                scan_code: 30,
+                extended: false,
+            },
+            UUID_KEYBOARD,
+            InputValue::Button(true),
+        ));
+        w.process_event(button(1, true));
+        assert_eq!(seen(), ["true 0.5 east true"]);
+        assert!(table.device_connected(&STICK.to_uppercase()));
+        table.set_connected(STICK, false);
+        assert!(!table.device_connected(STICK));
+        assert_eq!(
+            table.vjoy_value(1, InputType::JoystickHat, 1),
+            InputValue::Hat(HatDirection::Center)
+        );
+    }
+
+    #[test]
+    fn logical_device_resolves_by_uid_then_number_and_resets_at_stop() {
+        let ld = LogicalDevice::new(vec![
+            LogicalControl {
+                input_type: InputType::JoystickButton,
+                id: 1,
+                uid: "u1".into(),
+            },
+            LogicalControl {
+                input_type: InputType::JoystickAxis,
+                id: 2,
+                uid: "u2".into(),
+            },
+        ]);
+        // A uid wins over the number; one the device lacks is missing (D-04-LD-FILE).
+        assert_eq!(
+            ld.resolve("u2", InputType::JoystickButton, 1),
+            Some((InputType::JoystickAxis, 2))
+        );
+        assert_eq!(ld.resolve("gone", InputType::JoystickButton, 1), None);
+        assert_eq!(
+            ld.resolve("", InputType::JoystickButton, 1),
+            Some((InputType::JoystickButton, 1))
+        );
+        assert_eq!(ld.resolve("", InputType::JoystickButton, 9), None);
+        assert_eq!(
+            ld.value(InputType::JoystickAxis, 2),
+            Some(InputValue::Axis(0.0))
+        );
+        assert_eq!(ld.value(InputType::JoystickHat, 1), None);
+
+        let p = two_mode_profile();
+        let mut w = Wiring::build_with_logical_device(&p, &factory(), ld.clone()).unwrap();
+        w.start("Default");
+        w.logical_device()
+            .update(InputType::JoystickAxis, 2, InputValue::Axis(0.7));
+        assert_eq!(
+            ld.value(InputType::JoystickAxis, 2),
+            Some(InputValue::Axis(0.7))
+        );
+        w.stop();
+        assert_eq!(
+            ld.value(InputType::JoystickAxis, 2),
+            Some(InputValue::Axis(0.0))
+        );
+    }
+
+    #[test]
+    fn a_load_profile_request_waits_for_the_app_and_stop_drops_it() {
+        let mut w = wiring(&two_mode_profile(), "Default");
+        // Applied after the binding that asked (here any binding).
+        w.requests().push(Request::LoadProfile("b.xml".into()));
+        w.process_event(button(1, true));
+        seen();
+        assert_eq!(w.take_profile_loads(), ["b.xml"]);
+        assert!(w.take_profile_loads().is_empty());
+        w.apply(Request::LoadProfile("c.xml".into()));
+        w.stop();
+        assert!(w.take_profile_loads().is_empty());
+    }
+
+    /// On a press, watches mode changes under its label and records each; done on "Other".
+    /// A release stops the watch.
+    struct Watcher {
+        label: String,
+    }
+
+    impl Action for Watcher {
+        fn process(
+            &mut self,
+            event: &Event,
+            value: &mut Value,
+            ctx: &mut ActionContext<'_>,
+        ) -> bool {
+            let key = (self.label.clone(), event.key());
+            if value.current != InputValue::Button(true) {
+                ctx.unwatch_mode_change(&key);
+                return false;
+            }
+            let label = self.label.clone();
+            let input = event.key();
+            let started_in = event.mode.clone();
+            ctx.watch_mode_change(key, move |change| {
+                let same = change.is_same_binding(&input, &started_in, change.new_mode);
+                let line = format!("{label} {}>{} {same}", change.old_mode, change.new_mode);
+                SEEN.with(|s| s.borrow_mut().push(line));
+                change.new_mode == "Other"
+            });
+            true
+        }
+    }
+
+    fn build_watcher(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(Watcher {
+            label: property_text(e, "label").unwrap_or_default(),
+        })))
+    }
+
+    fn watcher_wiring() -> Wiring {
+        let p = profile(
+            &[("button", "Default", "1", "r1", "")],
+            &[
+                root("r1", &["a"]),
+                action("a", "watcher", &[("label", "w")]),
+            ],
+            MODES,
+        );
+        let mut f = factory();
+        f.register("watcher", build_watcher);
+        let mut w = Wiring::build(&p, &f).unwrap();
+        w.start("Default");
+        w
+    }
+
+    /// 06 S88, `ModeChangeActions`: a watch sees each change, with the binding test, until
+    /// it is done; a repeated press replaces it rather than adding one.
+    #[test]
+    fn mode_watches_run_at_each_change_until_done() {
+        let mut w = watcher_wiring();
+        w.process_event(button(1, true));
+        w.process_event(button(1, true));
+        w.apply(Request::SwitchMode("Child".into()));
+        w.apply(Request::SwitchMode("Other".into()));
+        w.apply(Request::SwitchMode("Default".into()));
+        assert_eq!(seen(), ["w Default>Child true", "w Child>Other false"]);
+    }
+
+    #[test]
+    fn a_mode_watch_can_be_dropped() {
+        let mut w = watcher_wiring();
+        w.process_event(button(1, true));
+        w.process_event(button(1, false));
+        w.apply(Request::SwitchMode("Child".into()));
+        assert!(seen().is_empty());
+    }
+
+    /// `ModeChangeActions().reset()` at Stop and start: Stop's own mode change calls none.
+    #[test]
+    fn stop_and_start_forget_the_mode_watches() {
+        let mut w = watcher_wiring();
+        w.process_event(button(1, true));
+        w.apply(Request::TemporaryMode("Child".into()));
+        assert_eq!(seen(), ["w Default>Child true"]);
+        w.stop();
+        assert!(w.drain_mode_changes().contains(&"Default".to_owned()));
+        w.start("Default");
+        w.apply(Request::SwitchMode("Child".into()));
+        assert!(seen().is_empty());
+    }
+
+    /// Records whether DisableAutoRelease reached it.
+    struct PropertyProbe;
+
+    impl Action for PropertyProbe {
+        fn process(&mut self, _: &Event, _: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+            let line = format!(
+                "{} {}",
+                ctx.has_property(ActionProperty::DisableAutoRelease),
+                ctx.properties().len()
+            );
+            SEEN.with(|s| s.borrow_mut().push(line));
+            true
+        }
+    }
+
+    /// Runs its children with DisableAutoRelease added (as Smart Toggle does).
+    struct Holder(ActionSequence);
+
+    impl Action for Holder {
+        fn process(
+            &mut self,
+            event: &Event,
+            value: &mut Value,
+            ctx: &mut ActionContext<'_>,
+        ) -> bool {
+            ctx.with_property(ActionProperty::DisableAutoRelease, |ctx| {
+                self.0.process(event, value, ctx)
+            })
+        }
+    }
+
+    fn build_probe(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(PropertyProbe)))
+    }
+
+    fn build_holder(e: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        let ids = e.child("actions").map(action_ids).unwrap_or_default();
+        Ok(Some(Box::new(Holder(ActionSequence::new(
+            ctx.build_ids(&ids)?,
+        )))))
+    }
+
+    /// Python's `properties` argument: what a parent adds reaches every action below it,
+    /// nested parents add up, and the actions after the parent see none of it.
+    #[test]
+    fn properties_pass_down_to_the_children_only() {
+        let holder = |id: &str, children: &str| {
+            format!(
+                "<action id=\"{id}\" type=\"holder\"><actions>{children}</actions>{}</action>",
+                prop("activation-mode", "disallowed")
+            )
+        };
+        let p = profile(
+            &[("button", "Default", "1", "r1", "")],
+            &[
+                root("r1", &["h", "p3"]),
+                holder("h", "<action-id>p1</action-id><action-id>h2</action-id>"),
+                holder("h2", "<action-id>p2</action-id>"),
+                action("p1", "probe", &[]),
+                action("p2", "probe", &[]),
+                action("p3", "probe", &[]),
+            ],
+            MODES,
+        );
+        let mut f = factory();
+        f.register("probe", build_probe);
+        f.register("holder", build_holder);
+        let mut w = Wiring::build(&p, &f).unwrap();
+        w.start("Default");
+        w.process_event(button(1, true));
+        assert_eq!(seen(), ["true 1", "true 2", "false 0"]);
+    }
+
+    /// Reads Logical Device controls by uid and by number through the context.
+    struct LogicalReader;
+
+    const LD_AXIS_UID: &str = "aaaaaaaa-0000-4000-8000-000000000001";
+    const LD_BUTTON_UID: &str = "aaaaaaaa-0000-4000-8000-000000000002";
+
+    impl Action for LogicalReader {
+        fn process(&mut self, _: &Event, _: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+            let i = ctx.inputs();
+            let ld = UUID_LOGICAL_DEVICE;
+            let braced = format!("{{{}}}", LD_AXIS_UID.to_uppercase());
+            let line = format!(
+                "{} {} {} {} {} {}",
+                i.axis_value(ld, &ControlId::Uuid(braced)),
+                i.axis_value(ld, &ControlId::Index(1)),
+                i.button_pressed(ld, &ControlId::Uuid(LD_BUTTON_UID.into())),
+                i.button_switched_on(ld, &ControlId::Index(1)),
+                i.hat_direction(ld, &ControlId::Index(1)).name(),
+                i.axis_value(ld, &ControlId::Uuid(LD_BUTTON_UID.into())),
+            );
+            SEEN.with(|s| s.borrow_mut().push(line));
+            true
+        }
+    }
+
+    fn build_logical_reader(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(LogicalReader)))
+    }
+
+    /// `inputs.axis_value(guid, id)` takes a number or a UUID; a Logical Device control
+    /// reads the Run's Logical Device (it read centred before); a uid of another type reads
+    /// neutral; a Logical Device button has no "Switched on".
+    #[test]
+    fn logical_device_controls_read_by_uid_or_number() {
+        let p = profile(
+            &[("button", "Default", "1", "r1", "")],
+            &[root("r1", &["a"]), action("a", "ld-reader", &[])],
+            MODES,
+        );
+        let mut f = factory();
+        f.register("ld-reader", build_logical_reader);
+        let ld = LogicalDevice::new(vec![
+            LogicalControl {
+                input_type: InputType::JoystickAxis,
+                id: 1,
+                uid: LD_AXIS_UID.into(),
+            },
+            LogicalControl {
+                input_type: InputType::JoystickButton,
+                id: 1,
+                uid: LD_BUTTON_UID.into(),
+            },
+            LogicalControl {
+                input_type: InputType::JoystickHat,
+                id: 1,
+                uid: "aaaaaaaa-0000-4000-8000-000000000003".into(),
+            },
+        ]);
+        let mut w = Wiring::build_with_logical_device(&p, &f, ld.clone()).unwrap();
+        w.set_input_state(Box::new(InputStateTable::new()));
+        w.start("Default");
+        ld.update(InputType::JoystickAxis, 1, InputValue::Axis(0.25));
+        ld.update(InputType::JoystickButton, 1, InputValue::Button(true));
+        ld.update(
+            InputType::JoystickHat,
+            1,
+            InputValue::Hat(HatDirection::North),
+        );
+        w.process_event(button(1, true));
+        assert_eq!(seen(), ["0.25 0.25 true false north 0"]);
+    }
+
+    /// `ModeSequence.next`: from the current mode (the first when it is not in the list),
+    /// else from its own position; deleted modes are stepped over.
+    #[test]
+    fn mode_sequence_steps_as_python() {
+        let names = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let known: HashSet<String> = names(&["A", "C"]).into_iter().collect();
+        let mut seq = ModeSequence::new(names(&["A", "B", "C"]));
+        assert_eq!(seq.position(), None);
+        assert_eq!(seq.next(None, &HashSet::new()).as_deref(), Some("A"));
+        assert_eq!(seq.next(None, &HashSet::new()).as_deref(), Some("B"));
+        assert_eq!(seq.next(Some("A"), &known).as_deref(), Some("C"));
+        assert_eq!(seq.position(), Some(2));
+        assert_eq!(seq.next(Some("X"), &known).as_deref(), Some("A"));
+        assert_eq!(seq.next(None, &known).as_deref(), Some("C"));
+        assert_eq!(ModeSequence::new(Vec::new()).next(Some("A"), &known), None);
+    }
+
+    /// `ModeManager.cycle(sequence)` through a [`Request::Cycle`]: the action's sequence
+    /// keeps its position; a cycle left with only the current mode stays put.
+    #[test]
+    fn a_cycle_request_steps_the_actions_own_sequence() {
+        let mut w = wiring(&two_mode_profile(), "Default");
+        let seq = SharedModeSequence::new(vec!["Child".into(), "Other".into()]);
+        w.apply(Request::Cycle(seq.clone()));
+        assert_eq!(w.current_mode(), "Child");
+        assert_eq!(lock(&seq.0).position(), Some(0));
+        w.apply(Request::Cycle(seq.clone()));
+        assert_eq!(w.current_mode(), "Other");
+        assert_eq!(lock(&seq.0).position(), Some(1));
+        let one = SharedModeSequence::new(vec!["Other".into()]);
+        w.drain_mode_changes();
+        w.apply(Request::Cycle(one.clone()));
+        assert!(w.drain_mode_changes().is_empty());
+        assert_eq!(Request::Cycle(one.clone()), Request::Cycle(one));
+        assert_ne!(
+            Request::Cycle(seq.clone()),
+            Request::Cycle(SharedModeSequence::default())
+        );
+    }
+
+    thread_local! {
+        static BUILT: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// Records "<id>:<behaviour>" as it is built, then builds its own `<actions>`.
+    fn build_typed(e: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        let id = e.attribute("id").unwrap_or("?");
+        BUILT.with(|b| {
+            b.borrow_mut()
+                .push(format!("{id}:{}", ctx.behavior().name()))
+        });
+        let ids = e.child("actions").map(action_ids).unwrap_or_default();
+        Ok(Some(Box::new(ActionSequence::new(ctx.build_ids(&ids)?))))
+    }
+
+    /// Like `build_typed`, but its children are buttons (`child_behavior`).
+    fn build_button_holder(e: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        let id = e.attribute("id").unwrap_or("?");
+        BUILT.with(|b| {
+            b.borrow_mut()
+                .push(format!("{id}:{}", ctx.behavior().name()))
+        });
+        let ids = e.child("actions").map(action_ids).unwrap_or_default();
+        let kids = ctx.build_ids_as(&ids, InputType::JoystickButton)?;
+        BUILT.with(|b| {
+            b.borrow_mut()
+                .push(format!("after {id}:{}", ctx.behavior().name()))
+        });
+        Ok(Some(Box::new(ActionSequence::new(kids))))
+    }
+
+    fn typed_wiring(inputs: &[In<'_>], library: &[String]) -> Vec<String> {
+        BUILT.with(|b| b.borrow_mut().clear());
+        let p = profile(inputs, library, MODES);
+        let mut f = factory();
+        f.register("typed", build_typed);
+        f.register("holder", build_button_holder);
+        Wiring::build(&p, &f).unwrap();
+        BUILT.with(|b| b.borrow().clone())
+    }
+
+    fn typed(id: &str, children: &[&str]) -> String {
+        let ids: String = children
+            .iter()
+            .map(|c| format!("<action-id>{c}</action-id>"))
+            .collect();
+        format!("<action id=\"{id}\" type=\"typed\"><actions>{ids}</actions></action>")
+    }
+
+    fn holder(id: &str, children: &[&str]) -> String {
+        typed(id, children).replace("type=\"typed\"", "type=\"holder\"")
+    }
+
+    /// 05 S164: the binding's behaviour reaches the root's children, and a container's
+    /// `build_ids_as` gives its children another type and restores this one.
+    #[test]
+    fn actions_are_built_as_their_bindings_behavior() {
+        let built = typed_wiring(
+            &[("axis", "Default", "1", "r", "")],
+            &[
+                root("r", &["h", "t"]),
+                holder("h", &["k"]),
+                typed("k", &[]),
+                typed("t", &[]),
+            ],
+        );
+        assert_eq!(built, ["h:axis", "k:button", "after h:axis", "t:axis"]);
+    }
+
+    /// An action two bindings of different types share keeps the first type
+    /// (`Library.bind_behavior`), also for what it holds.
+    #[test]
+    fn a_shared_action_keeps_the_first_bindings_type() {
+        let built = typed_wiring(
+            &[
+                ("axis", "Default", "1", "r1", ""),
+                ("hat", "Default", "1", "r2", ""),
+            ],
+            &[
+                root("r1", &["t"]),
+                root("r2", &["t"]),
+                typed("t", &["k"]),
+                typed("k", &[]),
+            ],
+        );
+        assert_eq!(built, ["t:axis", "k:axis", "t:axis", "k:axis"]);
+    }
+
+    /// A virtual-button binding on an axis works as a button.
+    #[test]
+    fn a_virtual_button_binding_builds_its_actions_as_buttons() {
+        let vb = "<virtual-button><lower-limit>0.2</lower-limit><upper-limit>1.0</upper-limit>                  <axis-button-direction>anywhere</axis-button-direction></virtual-button>";
+        let built = typed_wiring(
+            &[("axis", "Default", "1", "r", vb)],
+            &[root("r", &["t"]), typed("t", &[])],
+        );
+        assert_eq!(built, ["t:button"]);
     }
 }

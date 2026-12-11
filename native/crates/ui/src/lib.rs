@@ -1,3 +1,56 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! cxx-qt backend objects (later stage).
+//! cxx-qt backend objects for the QML UI. The Qt parts are behind the `qt` feature; without
+//! it only the Qt-free logic builds (the start-up guard's comparison, the What's New version
+//! choice, the release-notes renderer) and its tests need no Qt.
+//!
+//! Building the Python module (dev flow, CI and the installer):
+//! `python tools/build_ui.py` runs `cargo build --release -p gremlin_ui --features qt`
+//! (`QMAKE` names the Qt to compile against, the same version as PySide6; `PYO3_PYTHON` is
+//! the running Python) and copies `target/release/gremlin_ui.dll` to
+//! `gremlin/gremlin_ui.pyd`. Python imports it as `gremlin.gremlin_ui` through
+//! `gremlin/rust_ui.py` (`load()`), the app at start-up and the tests alike; PyInstaller
+//! finds it as an extension module of the `gremlin` package. `gremlin/gremlin_ui.pyi` is
+//! its typed interface. Feature tests (`cargo test -p gremlin_ui --features qt`) need the
+//! Qt `bin` folder on `PATH`.
+//!
+//! Stage H runs these objects inside the PySide6 process: this crate is also the `gremlin_ui`
+//! Python extension module (`python.rs`). Python adds PySide6's folder with
+//! `os.add_dll_directory` before importing it, so it binds to PySide6's Qt DLLs, then calls
+//! `check_qt` (the start-up guard) and `init_qml` before any QML engine loads.
+//!
+//! QML module naming plan:
+//! - cxx-qt-build 0.10 builds one QML module per crate (`CxxQtBuilder` holds a single
+//!   `qml_module`), so every Rust QML type registers under one URI, [`QML_URI`]
+//!   (`Gremlin.Backend` 1.0), from this crate.
+//! - Python's URIs (`Gremlin.UI`, `.Device`, `.Config`, `.Profile`, `.Script`, `.Tools`,
+//!   `.Util`, `Gremlin.ActionPlugins`) stay Python's while both run. A Rust type never
+//!   registers into a URI that Python also registers into (a static qmldir module and
+//!   `qmlRegisterType` sharing one URI is untested).
+//! - A moved type keeps its Python class name. Its screen's QML adds
+//!   `import Gremlin.Backend 1.0` and the Python registration of that name goes in the same
+//!   step, so each name lives in one URI only.
+//! - One Rust module per moved Python file, named after it (`whats_new_model.py` becomes
+//!   `whats_new_model.rs`), listed in `build.rs` `files`.
+//! - Whether to split into one crate per URI is decided when PySide6 leaves (stage I/J).
+
+pub mod notes;
+pub mod option_models;
+pub mod qt_guard;
+pub mod whats_new;
+pub mod xbox_setup;
+
+#[cfg(feature = "qt")]
+pub mod option_models_model;
+
+#[cfg(feature = "qt")]
+pub mod whats_new_model;
+
+#[cfg(feature = "qt")]
+pub mod xbox_setup_model;
+
+#[cfg(feature = "qt")]
+mod python;
+
+/// URI of the QML module this crate registers (must match `build.rs`).
+pub const QML_URI: &str = "Gremlin.Backend";

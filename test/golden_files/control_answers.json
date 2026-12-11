@@ -1,0 +1,1760 @@
+{
+ "protocol_version": 2,
+ "program_version": "golden-1.2.3",
+ "max_request_bytes": 1048576,
+ "off_text": "Control from other programs is off in Options › General.",
+ "calls": [
+  {
+   "name": "hello",
+   "summary": "The API and program versions.",
+   "args": {}
+  },
+  {
+   "name": "help",
+   "summary": "Every call with its arguments.",
+   "args": {}
+  },
+  {
+   "name": "t.echo",
+   "summary": "Echoes its checked arguments.",
+   "args": {
+    "s": {
+     "type": "str",
+     "required": true,
+     "help": "Some text.",
+     "min": null,
+     "max": null,
+     "choices": null
+    },
+    "e": {
+     "type": "str",
+     "required": false,
+     "help": "Text that may be empty.",
+     "min": null,
+     "max": null,
+     "choices": null
+    },
+    "n": {
+     "type": "int",
+     "required": false,
+     "help": "A count.",
+     "min": 1,
+     "max": 10,
+     "choices": null
+    },
+    "f": {
+     "type": "float",
+     "required": false,
+     "help": "A ratio.",
+     "min": 0.5,
+     "max": 2.5,
+     "choices": null
+    },
+    "lo": {
+     "type": "int",
+     "required": false,
+     "help": "At least.",
+     "min": 3,
+     "max": null,
+     "choices": null
+    },
+    "hi": {
+     "type": "float",
+     "required": false,
+     "help": "At most.",
+     "min": null,
+     "max": 7.5,
+     "choices": null
+    },
+    "b": {
+     "type": "bool",
+     "required": false,
+     "help": "A flag.",
+     "min": null,
+     "max": null,
+     "choices": null
+    },
+    "o": {
+     "type": "object",
+     "required": false,
+     "help": "An object.",
+     "min": null,
+     "max": null,
+     "choices": null
+    },
+    "l": {
+     "type": "list",
+     "required": false,
+     "help": "A list.",
+     "min": null,
+     "max": null,
+     "choices": null
+    },
+    "a": {
+     "type": "any",
+     "required": false,
+     "help": "Anything.",
+     "min": null,
+     "max": null,
+     "choices": null
+    },
+    "c": {
+     "type": "str",
+     "required": false,
+     "help": "A choice.",
+     "min": null,
+     "max": null,
+     "choices": [
+      "x",
+      "y"
+     ]
+    }
+   }
+  },
+  {
+   "name": "t.fail",
+   "summary": "Always fails with {code}.",
+   "args": {
+    "code": {
+     "type": "str",
+     "required": false,
+     "help": "The error code.",
+     "min": null,
+     "max": null,
+     "choices": null
+    }
+   }
+  },
+  {
+   "name": "t.noargs",
+   "summary": "Takes nothing.",
+   "args": {}
+  },
+  {
+   "name": "t.req",
+   "summary": "Two required arguments.",
+   "args": {
+    "a": {
+     "type": "int",
+     "required": true,
+     "help": "",
+     "min": null,
+     "max": null,
+     "choices": null
+    },
+    "b": {
+     "type": "str",
+     "required": true,
+     "help": "",
+     "min": null,
+     "max": null,
+     "choices": null
+    }
+   }
+  },
+  {
+   "name": "t.text",
+   "summary": "Plain text.",
+   "args": {}
+  }
+ ],
+ "cases": [
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "hello"
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "version": 2,
+     "program_version": "golden-1.2.3"
+    }
+   },
+   "log": []
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "hello",
+    "args": null
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "version": 2,
+     "program_version": "golden-1.2.3"
+    }
+   },
+   "log": []
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "help"
+   },
+   "answer": {
+    "ok": true,
+    "result": [
+     {
+      "name": "hello",
+      "summary": "The API and program versions.",
+      "args": {}
+     },
+     {
+      "name": "help",
+      "summary": "Every call with its arguments.",
+      "args": {}
+     },
+     {
+      "name": "t.echo",
+      "summary": "Echoes its checked arguments.",
+      "args": {
+       "s": {
+        "type": "str",
+        "required": true,
+        "help": "Some text.",
+        "min": null,
+        "max": null,
+        "choices": null
+       },
+       "e": {
+        "type": "str",
+        "required": false,
+        "help": "Text that may be empty.",
+        "min": null,
+        "max": null,
+        "choices": null
+       },
+       "n": {
+        "type": "int",
+        "required": false,
+        "help": "A count.",
+        "min": 1,
+        "max": 10,
+        "choices": null
+       },
+       "f": {
+        "type": "float",
+        "required": false,
+        "help": "A ratio.",
+        "min": 0.5,
+        "max": 2.5,
+        "choices": null
+       },
+       "lo": {
+        "type": "int",
+        "required": false,
+        "help": "At least.",
+        "min": 3,
+        "max": null,
+        "choices": null
+       },
+       "hi": {
+        "type": "float",
+        "required": false,
+        "help": "At most.",
+        "min": null,
+        "max": 7.5,
+        "choices": null
+       },
+       "b": {
+        "type": "bool",
+        "required": false,
+        "help": "A flag.",
+        "min": null,
+        "max": null,
+        "choices": null
+       },
+       "o": {
+        "type": "object",
+        "required": false,
+        "help": "An object.",
+        "min": null,
+        "max": null,
+        "choices": null
+       },
+       "l": {
+        "type": "list",
+        "required": false,
+        "help": "A list.",
+        "min": null,
+        "max": null,
+        "choices": null
+       },
+       "a": {
+        "type": "any",
+        "required": false,
+        "help": "Anything.",
+        "min": null,
+        "max": null,
+        "choices": null
+       },
+       "c": {
+        "type": "str",
+        "required": false,
+        "help": "A choice.",
+        "min": null,
+        "max": null,
+        "choices": [
+         "x",
+         "y"
+        ]
+       }
+      }
+     },
+     {
+      "name": "t.fail",
+      "summary": "Always fails with {code}.",
+      "args": {
+       "code": {
+        "type": "str",
+        "required": false,
+        "help": "The error code.",
+        "min": null,
+        "max": null,
+        "choices": null
+       }
+      }
+     },
+     {
+      "name": "t.noargs",
+      "summary": "Takes nothing.",
+      "args": {}
+     },
+     {
+      "name": "t.req",
+      "summary": "Two required arguments.",
+      "args": {
+       "a": {
+        "type": "int",
+        "required": true,
+        "help": "",
+        "min": null,
+        "max": null,
+        "choices": null
+       },
+       "b": {
+        "type": "str",
+        "required": true,
+        "help": "",
+        "min": null,
+        "max": null,
+        "choices": null
+       }
+      }
+     },
+     {
+      "name": "t.text",
+      "summary": "Plain text.",
+      "args": {}
+     }
+    ]
+   },
+   "log": [
+    "API: help -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.noargs"
+   },
+   "answer": {
+    "ok": true,
+    "result": [
+     1,
+     2,
+     "three"
+    ]
+   },
+   "log": [
+    "API: t.noargs -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.noargs",
+    "args": {}
+   },
+   "answer": {
+    "ok": true,
+    "result": [
+     1,
+     2,
+     "three"
+    ]
+   },
+   "log": [
+    "API: t.noargs -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.noargs",
+    "args": {
+     "x": 1
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.noargs takes no arguments ('x' given).",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.noargs {\"x\": 1} -> error: t.noargs takes no arguments ('x' given)."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.text"
+   },
+   "answer": {
+    "ok": true,
+    "result": "plain"
+   },
+   "log": [
+    "API: t.text -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "nope"
+   },
+   "answer": {
+    "ok": false,
+    "error": "No call 'nope' (the call 'help' lists them).",
+    "code": "unknown_call"
+   },
+   "log": [
+    "API: nope -> error: No call 'nope' (the call 'help' lists them)."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "nope",
+    "args": {
+     "a": 1
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "No call 'nope' (the call 'help' lists them).",
+    "code": "unknown_call"
+   },
+   "log": [
+    "API: nope {\"a\": 1} -> error: No call 'nope' (the call 'help' lists them)."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": false,
+   "request": {
+    "call": "hello"
+   },
+   "answer": {
+    "ok": false,
+    "error": "Control from other programs is off in Options › General.",
+    "code": "refused"
+   },
+   "log": [
+    "API: hello -> error: Control from other programs is off in Options › General."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": false,
+   "request": {
+    "call": "nope"
+   },
+   "answer": {
+    "ok": false,
+    "error": "Control from other programs is off in Options › General.",
+    "code": "refused"
+   },
+   "log": [
+    "API: nope -> error: Control from other programs is off in Options › General."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": false,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "a"
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "Control from other programs is off in Options › General.",
+    "code": "refused"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"a\"} -> error: Control from other programs is off in Options › General."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": []
+   },
+   "answer": {
+    "ok": false,
+    "error": "The request's args is an object.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo -> error: The request's args is an object."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": "text"
+   },
+   "answer": {
+    "ok": false,
+    "error": "The request's args is an object.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo \"text\" -> error: The request's args is an object."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": [
+    "call"
+   ],
+   "answer": {
+    "ok": false,
+    "error": "A request is {\"call\": name, \"args\": {}}.",
+    "code": "bad_args"
+   },
+   "log": []
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": "call",
+   "answer": {
+    "ok": false,
+    "error": "A request is {\"call\": name, \"args\": {}}.",
+    "code": "bad_args"
+   },
+   "log": []
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": null,
+   "answer": {
+    "ok": false,
+    "error": "A request is {\"call\": name, \"args\": {}}.",
+    "code": "bad_args"
+   },
+   "log": []
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": 5
+   },
+   "answer": {
+    "ok": false,
+    "error": "A request is {\"call\": name, \"args\": {}}.",
+    "code": "bad_args"
+   },
+   "log": []
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "args": {}
+   },
+   "answer": {
+    "ok": false,
+    "error": "A request is {\"call\": name, \"args\": {}}.",
+    "code": "bad_args"
+   },
+   "log": []
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo"
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo needs s (it takes: s, e, n, f, lo, hi, b, o, l, a, c).",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo -> error: t.echo needs s (it takes: s, e, n, f, lo, hi, b, o, l, a, c)."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": null
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo needs s (it takes: s, e, n, f, lo, hi, b, o, l, a, c).",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": null} -> error: t.echo needs s (it takes: s, e, n, f, lo, hi, b, o, l, a, c)."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": ""
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo needs s (it takes: s, e, n, f, lo, hi, b, o, l, a, c).",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"\"} -> error: t.echo needs s (it takes: s, e, n, f, lo, hi, b, o, l, a, c)."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "e": ""
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok",
+      "e": ""
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"e\": \"\"} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "zz": 1
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo has no argument 'zz' (it takes: s, e, n, f, lo, hi, b, o, l, a, c).",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"zz\": 1} -> error: t.echo has no argument 'zz' (it takes: s, e, n, f, lo, hi, b, o, l, a, c)."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": 5
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 's' is text.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": 5} -> error: t.echo: 's' is text."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": true
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 's' is text.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": true} -> error: t.echo: 's' is text."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok"
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok"
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\"} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "n": 5
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok",
+      "n": 5
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"n\": 5} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "n": 5.0
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok",
+      "n": 5
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"n\": 5.0} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "n": 5.5
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'n' is a whole number.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"n\": 5.5} -> error: t.echo: 'n' is a whole number."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "n": "5"
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'n' is a whole number.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"n\": \"5\"} -> error: t.echo: 'n' is a whole number."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "n": true
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'n' is a whole number.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"n\": true} -> error: t.echo: 'n' is a whole number."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "n": 0
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'n' is 1 to 10.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"n\": 0} -> error: t.echo: 'n' is 1 to 10."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "n": 11
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'n' is 1 to 10.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"n\": 11} -> error: t.echo: 'n' is 1 to 10."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "n": 1
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok",
+      "n": 1
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"n\": 1} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "n": 10
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok",
+      "n": 10
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"n\": 10} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "f": 1
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok",
+      "f": 1.0
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"f\": 1} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "f": 1.25
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok",
+      "f": 1.25
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"f\": 1.25} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "f": 0.25
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'f' is 0.5 to 2.5.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"f\": 0.25} -> error: t.echo: 'f' is 0.5 to 2.5."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "f": 2.75
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'f' is 0.5 to 2.5.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"f\": 2.75} -> error: t.echo: 'f' is 0.5 to 2.5."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "f": [
+      1
+     ]
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'f' is a number.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"f\": [1]} -> error: t.echo: 'f' is a number."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "lo": 2
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'lo' is at least 3.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"lo\": 2} -> error: t.echo: 'lo' is at least 3."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "lo": 3
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok",
+      "lo": 3
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"lo\": 3} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "hi": 7.6
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'hi' is at most 7.5.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"hi\": 7.6} -> error: t.echo: 'hi' is at most 7.5."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "hi": 7.5
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok",
+      "hi": 7.5
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"hi\": 7.5} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "b": true
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok",
+      "b": true
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"b\": true} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "b": 1
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'b' is true or false.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"b\": 1} -> error: t.echo: 'b' is true or false."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "b": "true"
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'b' is true or false.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"b\": \"true\"} -> error: t.echo: 'b' is true or false."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "o": {
+      "k": [
+       1,
+       2.5,
+       null
+      ]
+     }
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok",
+      "o": {
+       "k": [
+        1,
+        2.5,
+        null
+       ]
+      }
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"o\": {\"k\": [1, 2.5, null]}} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "o": []
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'o' is an object.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"o\": []} -> error: t.echo: 'o' is an object."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "l": [
+      1,
+      "two"
+     ]
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok",
+      "l": [
+       1,
+       "two"
+      ]
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"l\": [1, \"two\"]} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "l": {}
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'l' is a list.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"l\": {}} -> error: t.echo: 'l' is a list."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "a": {
+      "deep": [
+       true,
+       null
+      ]
+     }
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok",
+      "a": {
+       "deep": [
+        true,
+        null
+       ]
+      }
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"a\": {\"deep\": [true, null]}} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "a": 0
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok",
+      "a": 0
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"a\": 0} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "c": "x"
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "ok",
+      "c": "x"
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"c\": \"x\"} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "c": "z"
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'c' is one of: x, y.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"c\": \"z\"} -> error: t.echo: 'c' is one of: x, y."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "ok",
+     "c": 1
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.echo: 'c' is text.",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.echo {\"s\": \"ok\", \"c\": 1} -> error: t.echo: 'c' is text."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.echo",
+    "args": {
+     "s": "café ☃",
+     "a": "ü"
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "café ☃",
+      "a": "ü"
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"café ☃\", \"a\": \"ü\"} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.req",
+    "args": {
+     "a": 1
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.req needs b (it takes: a, b).",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.req {\"a\": 1} -> error: t.req needs b (it takes: a, b)."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.req",
+    "args": {
+     "b": "x"
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "t.req needs a (it takes: a, b).",
+    "code": "bad_args"
+   },
+   "log": [
+    "API: t.req {\"b\": \"x\"} -> error: t.req needs a (it takes: a, b)."
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.req",
+    "args": {
+     "a": 1,
+     "b": "x"
+    }
+   },
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "a": 1,
+      "b": "x"
+     }
+    }
+   },
+   "log": [
+    "API: t.req {\"a\": 1, \"b\": \"x\"} -> ok"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.fail"
+   },
+   "answer": {
+    "ok": false,
+    "error": "it broke",
+    "code": "failed"
+   },
+   "log": [
+    "API: t.fail -> error: it broke"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.fail",
+    "args": {
+     "code": "not_found"
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "it broke",
+    "code": "not_found"
+   },
+   "log": [
+    "API: t.fail {\"code\": \"not_found\"} -> error: it broke"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.fail",
+    "args": {
+     "code": "refused"
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "it broke",
+    "code": "refused"
+   },
+   "log": [
+    "API: t.fail {\"code\": \"refused\"} -> error: it broke"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.fail",
+    "args": {
+     "code": "not_ready"
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "it broke",
+    "code": "not_ready"
+   },
+   "log": [
+    "API: t.fail {\"code\": \"not_ready\"} -> error: it broke"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.fail",
+    "args": {
+     "code": "busy"
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "it broke",
+    "code": "busy"
+   },
+   "log": [
+    "API: t.fail {\"code\": \"busy\"} -> error: it broke"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.fail",
+    "args": {
+     "code": "timeout"
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "it broke",
+    "code": "timeout"
+   },
+   "log": [
+    "API: t.fail {\"code\": \"timeout\"} -> error: it broke"
+   ]
+  },
+  {
+   "kind": "request",
+   "switch": true,
+   "request": {
+    "call": "t.fail",
+    "args": {
+     "code": "bogus"
+    }
+   },
+   "answer": {
+    "ok": false,
+    "error": "it broke",
+    "code": "failed"
+   },
+   "log": [
+    "API: t.fail {\"code\": \"bogus\"} -> error: it broke"
+   ]
+  },
+  {
+   "kind": "bytes",
+   "switch": true,
+   "text": "{\"call\": \"t.text\"}",
+   "answer": {
+    "ok": true,
+    "result": "plain"
+   },
+   "log": [
+    "API: t.text -> ok"
+   ]
+  },
+  {
+   "kind": "bytes",
+   "switch": true,
+   "text": "{\"call\":\"t.echo\",\"args\":{\"s\":\"a\",\"n\":3}}",
+   "answer": {
+    "ok": true,
+    "result": {
+     "args": {
+      "s": "a",
+      "n": 3
+     }
+    }
+   },
+   "log": [
+    "API: t.echo {\"s\": \"a\", \"n\": 3} -> ok"
+   ]
+  },
+  {
+   "kind": "bytes",
+   "switch": true,
+   "text": "not json",
+   "answer": {
+    "ok": false,
+    "error": "The request isn't JSON.",
+    "code": "bad_args"
+   },
+   "log": []
+  },
+  {
+   "kind": "bytes",
+   "switch": true,
+   "text": "",
+   "answer": {
+    "ok": false,
+    "error": "The request isn't JSON.",
+    "code": "bad_args"
+   },
+   "log": []
+  },
+  {
+   "kind": "bytes",
+   "switch": true,
+   "text": "[1, 2]",
+   "answer": {
+    "ok": false,
+    "error": "A request is {\"call\": name, \"args\": {}}.",
+    "code": "bad_args"
+   },
+   "log": []
+  },
+  {
+   "kind": "bytes",
+   "switch": true,
+   "text": "{\"call\": \"t.text\", \"args\": NaN}",
+   "answer": {
+    "ok": false,
+    "error": "The request isn't JSON.",
+    "code": "bad_args"
+   },
+   "log": []
+  },
+  {
+   "kind": "bytes",
+   "switch": true,
+   "text": "{\"call\": \"t.text\", \"args\": {\"x\": Infinity}}",
+   "answer": {
+    "ok": false,
+    "error": "The request isn't JSON.",
+    "code": "bad_args"
+   },
+   "log": []
+  },
+  {
+   "kind": "bytes",
+   "switch": true,
+   "text": "{\"call\": \"t.text\", \"args\": {\"x\": -Infinity}}",
+   "answer": {
+    "ok": false,
+    "error": "The request isn't JSON.",
+    "code": "bad_args"
+   },
+   "log": []
+  },
+  {
+   "kind": "bytes",
+   "switch": false,
+   "text": "{\"call\": \"t.text\"}",
+   "answer": {
+    "ok": false,
+    "error": "Control from other programs is off in Options › General.",
+    "code": "refused"
+   },
+   "log": [
+    "API: t.text -> error: Control from other programs is off in Options › General."
+   ]
+  },
+  {
+   "kind": "bytes_size",
+   "switch": true,
+   "size": 1048576,
+   "answer": {
+    "ok": true,
+    "result": "plain"
+   },
+   "log": [
+    "API: t.text -> ok"
+   ]
+  },
+  {
+   "kind": "bytes_size",
+   "switch": true,
+   "size": 1048577,
+   "answer": {
+    "ok": false,
+    "error": "The request is over 1 MB.",
+    "code": "too_large"
+   },
+   "log": [
+    "API: a request over 1 MB was refused"
+   ]
+  },
+  {
+   "kind": "bytes_hex",
+   "switch": true,
+   "hex": "fffe7b",
+   "answer": {
+    "ok": false,
+    "error": "The request isn't JSON.",
+    "code": "bad_args"
+   },
+   "log": []
+  }
+ ]
+}

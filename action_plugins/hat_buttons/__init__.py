@@ -266,6 +266,11 @@ class HatButtonsData(AbstractActionData):
         return self.direction[selector]
 
     @override
+    def child_behavior(self, behavior: InputType) -> InputType:
+        # Its actions are button actions, as the editor makes them (05 S164).
+        return InputType.JoystickButton
+
+    @override
     def _handle_behavior_change(
         self, old_behavior: InputType, new_behavior: InputType
     ) -> None:

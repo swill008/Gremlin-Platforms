@@ -1,0 +1,11 @@
+usage: gremlin-ctl option [-h] {get,set} key [value]
+
+read or change an Options setting
+
+positional arguments:
+  {get,set}
+  key         section/group/name
+  value       new value (set): JSON or text
+
+options:
+  -h, --help  show this help message and exit

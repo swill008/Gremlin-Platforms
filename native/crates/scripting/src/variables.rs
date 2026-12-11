@@ -1,0 +1,1067 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The 11 script variable classes of `gremlin.user_script`, as Rust classes.
+//!
+//! They mirror `gremlin/user_script.py` for what scripts read and set: the constructor
+//! arguments, `name`, `description`, `is_optional`, `is_set`, `value` and the type's own
+//! properties. Not here (the program reads them, scripts do not): `from_xml`, `to_xml`,
+//! `swap_uuid`, `is_valid`, `valid_types`, `device_guid`.
+//!
+//! Each class reads its saved value (`ScriptServices::saved_values`, by variable name) when
+//! it is constructed, so top-level code sees it, as Python's `_initialize_from_registry`
+//! does. Decorators bind a callback to the variable: a physical input to its device input,
+//! a keyboard variable to its key (no key: a no-op), a Logical Device or OSC variable to its
+//! `uid` (the app resolves it; a variable with no `uid` is listed with `uid: None`, unbound).
+
+use pyo3::exceptions::{PyIndexError, PyRuntimeError, PyValueError};
+use pyo3::prelude::*;
+use pyo3::pyclass::PyClass;
+use pyo3::pyclass_init::PyClassInitializer;
+use pyo3::types::{PyList, PyTuple};
+
+use crate::key::Key;
+use crate::services::saved_value as saved;
+
+/// Python's `AbstractVariable`: the fields every variable has.
+#[pyclass(subclass, module = "gremlin.user_script", name = "AbstractVariable")]
+pub struct AbstractVariable {
+    #[pyo3(get, set)]
+    name: Option<String>,
+    #[pyo3(get, set)]
+    description: String,
+    #[pyo3(get, set)]
+    is_optional: bool,
+    #[pyo3(get, set)]
+    is_set: bool,
+}
+
+impl AbstractVariable {
+    fn make(name: Option<String>, description: String, is_optional: bool) -> Self {
+        Self {
+            name,
+            description,
+            is_optional,
+            is_set: false,
+        }
+    }
+}
+
+#[pymethods]
+impl AbstractVariable {
+    #[new]
+    #[pyo3(signature = (name=None, description=String::new(), is_optional=true))]
+    fn new(name: Option<String>, description: String, is_optional: bool) -> Self {
+        Self::make(name, description, is_optional)
+    }
+
+    /// Abstract: every concrete variable class has its own `value`.
+    #[getter]
+    fn value(&self) -> PyResult<Py<PyAny>> {
+        Err(pyo3::exceptions::PyNotImplementedError::new_err(
+            "AbstractVariable has no value",
+        ))
+    }
+
+    #[setter]
+    fn set_value(&self, _value: Bound<'_, PyAny>) -> PyResult<()> {
+        Err(pyo3::exceptions::PyNotImplementedError::new_err(
+            "AbstractVariable has no value",
+        ))
+    }
+
+    #[classattr]
+    fn xml_tag() -> &'static str {
+        "abstract"
+    }
+}
+
+fn sub<T: PyClass<BaseType = AbstractVariable>>(
+    sub: T,
+    base: AbstractVariable,
+) -> PyClassInitializer<T> {
+    PyClassInitializer::from(base).add_subclass(sub)
+}
+
+/// `gremlin.user_script.clamp_value`.
+#[pyfunction]
+pub fn clamp_value(value: f64, min_val: f64, max_val: f64) -> f64 {
+    let (lo, hi) = if min_val > max_val {
+        (max_val, min_val)
+    } else {
+        (min_val, max_val)
+    };
+    hi.min(lo.max(value))
+}
+
+/// `@variable.decorator(mode)` for a variable with nothing to bind.
+#[pyclass(frozen)]
+struct NoDecorator;
+
+#[pymethods]
+impl NoDecorator {
+    fn __call__(&self, callback: Py<PyAny>) -> Py<PyAny> {
+        callback
+    }
+}
+
+/// The decorator of an input variable: hands the callback, the variable and its mode
+/// variable to the host's registry. The host reads the variable's input and mode when the
+/// callbacks are listed, so values applied after the script loaded are what it sees.
+#[pyclass(frozen)]
+struct BindDecorator {
+    register: Py<PyAny>,
+    variable: Py<PyAny>,
+    mode: Py<PyAny>,
+}
+
+#[pymethods]
+impl BindDecorator {
+    fn __call__(&self, py: Python<'_>, callback: Py<PyAny>) -> PyResult<Py<PyAny>> {
+        self.register.call1(
+            py,
+            (
+                callback.clone_ref(py),
+                self.variable.clone_ref(py),
+                self.mode.clone_ref(py),
+            ),
+        )?;
+        Ok(callback)
+    }
+}
+
+fn bind_decorator(variable: &Bound<'_, PyAny>, mode: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
+    let py = variable.py();
+    let register = py.import("gremlin.user_script")?.getattr("_register")?;
+    if register.is_none() || !register.call_method0("active")?.is_truthy()? {
+        return Err(PyRuntimeError::new_err(
+            "a decorator only works while the script loads",
+        ));
+    }
+    let decorator = BindDecorator {
+        register: register.unbind(),
+        variable: variable.clone().unbind(),
+        mode: mode.clone().unbind(),
+    };
+    Ok(Py::new(py, decorator)?.into_any())
+}
+
+fn no_decorator(py: Python<'_>) -> PyResult<Py<PyAny>> {
+    Ok(Py::new(py, NoDecorator)?.into_any())
+}
+
+/// The `InputType` members a variable accepts, in the order given.
+fn valid_type_list(valid_types: &Bound<'_, PyAny>) -> PyResult<Vec<Py<PyAny>>> {
+    let types: Vec<Py<PyAny>> = valid_types.extract()?;
+    if types.is_empty() {
+        return Err(PyIndexError::new_err("valid_types is empty"));
+    }
+    Ok(types)
+}
+
+#[pyclass(extends=AbstractVariable, module="gremlin.user_script", name="BoolVariable")]
+pub struct BoolVariable {
+    #[pyo3(get, set)]
+    value: bool,
+}
+
+#[pymethods]
+impl BoolVariable {
+    #[new]
+    fn new(
+        name: String,
+        description: String,
+        is_optional: bool,
+        initial_value: bool,
+    ) -> PyClassInitializer<Self> {
+        let value = match saved(&name) {
+            Some(ScriptValue::Bool(v)) => v,
+            _ => initial_value,
+        };
+        sub(
+            Self { value },
+            AbstractVariable::make(Some(name), description, is_optional),
+        )
+    }
+
+    #[classattr]
+    fn xml_tag() -> &'static str {
+        "bool"
+    }
+}
+
+#[pyclass(extends=AbstractVariable, module="gremlin.user_script", name="FloatVariable")]
+pub struct FloatVariable {
+    value: f64,
+    min_value: f64,
+    max_value: f64,
+}
+
+#[pymethods]
+impl FloatVariable {
+    #[new]
+    fn new(
+        name: String,
+        description: String,
+        is_optional: bool,
+        initial_value: f64,
+        min_value: f64,
+        max_value: f64,
+    ) -> PyClassInitializer<Self> {
+        let mut var = Self {
+            value: initial_value,
+            min_value,
+            max_value,
+        };
+        match saved(&name) {
+            Some(ScriptValue::Float(v)) => var.set_value(v),
+            Some(ScriptValue::Int(v)) => var.set_value(v as f64),
+            _ => {}
+        }
+        sub(
+            var,
+            AbstractVariable::make(Some(name), description, is_optional),
+        )
+    }
+
+    #[getter]
+    fn value(&self) -> f64 {
+        self.value
+    }
+
+    #[setter]
+    fn set_value(&mut self, value: f64) {
+        self.value = clamp_value(value, self.min_value, self.max_value);
+    }
+
+    #[getter]
+    fn min_value(&self) -> f64 {
+        self.min_value
+    }
+
+    #[getter]
+    fn max_value(&self) -> f64 {
+        self.max_value
+    }
+
+    #[classattr]
+    fn xml_tag() -> &'static str {
+        "float"
+    }
+}
+
+#[pyclass(extends=AbstractVariable, module="gremlin.user_script", name="IntegerVariable")]
+pub struct IntegerVariable {
+    value: i64,
+    min_value: i64,
+    max_value: i64,
+}
+
+#[pymethods]
+impl IntegerVariable {
+    #[new]
+    fn new(
+        name: String,
+        description: String,
+        is_optional: bool,
+        initial_value: i64,
+        min_value: i64,
+        max_value: i64,
+    ) -> PyClassInitializer<Self> {
+        let mut var = Self {
+            value: initial_value,
+            min_value,
+            max_value,
+        };
+        if let Some(ScriptValue::Int(v)) = saved(&name) {
+            var.set_value(v);
+        }
+        sub(
+            var,
+            AbstractVariable::make(Some(name), description, is_optional),
+        )
+    }
+
+    #[getter]
+    fn value(&self) -> i64 {
+        self.value
+    }
+
+    #[setter]
+    fn set_value(&mut self, value: i64) {
+        let (lo, hi) = if self.min_value > self.max_value {
+            (self.max_value, self.min_value)
+        } else {
+            (self.min_value, self.max_value)
+        };
+        self.value = value.clamp(lo, hi);
+    }
+
+    #[getter]
+    fn min_value(&self) -> i64 {
+        self.min_value
+    }
+
+    #[getter]
+    fn max_value(&self) -> i64 {
+        self.max_value
+    }
+
+    #[classattr]
+    fn xml_tag() -> &'static str {
+        "integer"
+    }
+}
+
+#[pyclass(extends=AbstractVariable, module="gremlin.user_script", name="StringVariable")]
+pub struct StringVariable {
+    #[pyo3(get, set)]
+    value: String,
+}
+
+#[pymethods]
+impl StringVariable {
+    #[new]
+    fn new(
+        name: String,
+        description: String,
+        is_optional: bool,
+        initial_value: String,
+    ) -> PyClassInitializer<Self> {
+        let value = match saved(&name) {
+            Some(ScriptValue::Text(v)) => v,
+            _ => initial_value,
+        };
+        sub(
+            Self { value },
+            AbstractVariable::make(Some(name), description, is_optional),
+        )
+    }
+
+    #[classattr]
+    fn xml_tag() -> &'static str {
+        "string"
+    }
+}
+
+#[pyclass(extends=AbstractVariable, module="gremlin.user_script", name="SelectionVariable")]
+pub struct SelectionVariable {
+    options: Vec<String>,
+    index: usize,
+}
+
+#[pymethods]
+impl SelectionVariable {
+    #[new]
+    #[pyo3(signature = (name, description, is_optional, option_list, default_index=0))]
+    fn new(
+        name: String,
+        description: String,
+        is_optional: bool,
+        option_list: Vec<String>,
+        default_index: i64,
+    ) -> PyResult<PyClassInitializer<Self>> {
+        let mut index = usize::try_from(default_index)
+            .ok()
+            .filter(|i| *i < option_list.len())
+            .ok_or_else(|| {
+                PyValueError::new_err(format!(
+                    "Default index {default_index} is out of range for option list of length {} \
+                     for selection variable '{name}'",
+                    option_list.len()
+                ))
+            })?;
+        if let Some(ScriptValue::Selection(v)) = saved(&name) {
+            index = option_list.iter().position(|o| *o == v).unwrap_or(index);
+        }
+        Ok(sub(
+            Self {
+                options: option_list,
+                index,
+            },
+            AbstractVariable::make(Some(name), description, is_optional),
+        ))
+    }
+
+    #[getter]
+    fn options(&self) -> Vec<String> {
+        self.options.clone()
+    }
+
+    #[getter]
+    fn value(&self) -> String {
+        self.options[self.index].clone()
+    }
+
+    #[setter]
+    fn set_value(&mut self, value: &str) -> PyResult<()> {
+        self.index = self
+            .options
+            .iter()
+            .position(|o| o == value)
+            .ok_or_else(|| PyValueError::new_err(format!("{value:?} is not in the option list")))?;
+        Ok(())
+    }
+
+    #[classattr]
+    fn xml_tag() -> &'static str {
+        "selection"
+    }
+}
+
+#[pyclass(extends=AbstractVariable, module="gremlin.user_script", name="ModeVariable")]
+pub struct ModeVariable {
+    mode: String,
+}
+
+#[pymethods]
+impl ModeVariable {
+    #[new]
+    fn new(name: String, description: String, is_optional: bool) -> PyClassInitializer<Self> {
+        let mode = match saved(&name) {
+            Some(ScriptValue::Mode(v)) => v,
+            _ => "Default".into(),
+        };
+        sub(
+            Self { mode },
+            AbstractVariable::make(Some(name), description, is_optional),
+        )
+    }
+
+    #[getter]
+    fn value(&self) -> String {
+        self.mode.clone()
+    }
+
+    #[setter]
+    fn set_value(&mut self, value: String) {
+        self.mode = value;
+    }
+
+    #[classattr]
+    fn xml_tag() -> &'static str {
+        "mode"
+    }
+}
+
+/// The `Key` a saved keyboard value stands for.
+fn key_object(py: Python<'_>, value: &ScriptValue) -> Option<Py<PyAny>> {
+    let ScriptValue::Keyboard {
+        name,
+        scan_code,
+        is_extended,
+        virtual_code,
+    } = value
+    else {
+        return None;
+    };
+    let key = Key::new(name.clone(), *scan_code, *is_extended, *virtual_code);
+    Py::new(py, key).ok().map(Py::into_any)
+}
+
+#[pyclass(extends=AbstractVariable, module="gremlin.user_script", name="KeyboardVariable")]
+pub struct KeyboardVariable {
+    #[pyo3(get, set)]
+    value: Option<Py<PyAny>>,
+}
+
+#[pymethods]
+impl KeyboardVariable {
+    #[new]
+    fn new(
+        py: Python<'_>,
+        name: String,
+        description: String,
+        is_optional: bool,
+    ) -> PyClassInitializer<Self> {
+        let value = saved(&name).and_then(|v| key_object(py, &v));
+        sub(
+            Self { value },
+            AbstractVariable::make(Some(name), description, is_optional),
+        )
+    }
+
+    /// With a key: `keyboard(key, mode)`; without one, a no-op.
+    fn decorator(&self, py: Python<'_>, mode: PyRef<'_, ModeVariable>) -> PyResult<Py<PyAny>> {
+        match &self.value {
+            None => no_decorator(py),
+            Some(key) => Ok(py
+                .import("gremlin.user_script")?
+                .getattr("keyboard")?
+                .call1((key.bind(py), mode.mode.as_str()))?
+                .unbind()),
+        }
+    }
+
+    #[classattr]
+    fn xml_tag() -> &'static str {
+        "keyboard"
+    }
+}
+
+#[pyclass(extends=AbstractVariable, module="gremlin.user_script", name="LogicalDeviceVariable")]
+pub struct LogicalDeviceVariable {
+    #[pyo3(get, set)]
+    uid: Option<String>,
+    #[pyo3(get, set)]
+    value: Option<Py<PyAny>>,
+    /// The first of `valid_types`: the type the control has until the app resolves `uid`.
+    input_type: Py<PyAny>,
+}
+
+#[pymethods]
+impl LogicalDeviceVariable {
+    #[new]
+    fn new(
+        py: Python<'_>,
+        name: String,
+        description: String,
+        is_optional: bool,
+        valid_types: &Bound<'_, PyAny>,
+    ) -> PyResult<PyClassInitializer<Self>> {
+        let valid_types = valid_type_list(valid_types)?;
+        let uid = match saved(&name) {
+            Some(ScriptValue::Uid(uid)) => Some(uid).filter(|u| !u.is_empty()),
+            _ => None,
+        };
+        Ok(sub(
+            Self {
+                uid,
+                value: None,
+                input_type: valid_types[0].clone_ref(py),
+            },
+            AbstractVariable::make(Some(name), description, is_optional),
+        ))
+    }
+
+    fn is_missing(&self) -> bool {
+        false
+    }
+
+    /// Binds the callback to the control `uid` names (button, axis or hat).
+    fn decorator(slf: &Bound<'_, Self>, mode: &Bound<'_, ModeVariable>) -> PyResult<Py<PyAny>> {
+        let type_name: String = slf
+            .borrow()
+            .input_type
+            .bind(slf.py())
+            .getattr("name")?
+            .extract()?;
+        check_bindable(&type_name)?;
+        bind_decorator(slf.as_any(), mode.as_any())
+    }
+
+    #[classattr]
+    fn xml_tag() -> &'static str {
+        "logical-device"
+    }
+}
+
+#[pyclass(extends=AbstractVariable, module="gremlin.user_script", name="OscInputVariable")]
+pub struct OscInputVariable {
+    #[pyo3(get, set)]
+    uid: Option<String>,
+    #[pyo3(get, set)]
+    value: Option<Py<PyAny>>,
+    /// The first of `valid_types`: the type the input has until the app resolves `uid`.
+    input_type: Py<PyAny>,
+}
+
+#[pymethods]
+impl OscInputVariable {
+    #[new]
+    #[pyo3(signature = (name, description, is_optional, valid_types=None))]
+    fn new(
+        py: Python<'_>,
+        name: String,
+        description: String,
+        is_optional: bool,
+        valid_types: Option<&Bound<'_, PyAny>>,
+    ) -> PyResult<PyClassInitializer<Self>> {
+        let input_type = match valid_types {
+            Some(types) => valid_type_list(types)?[0].clone_ref(py),
+            // Python's default is [JoystickAxis, JoystickButton].
+            None => input_type_member(py, "JoystickAxis")?.unbind(),
+        };
+        let uid = match saved(&name) {
+            Some(ScriptValue::Uid(uid)) => Some(uid).filter(|u| !u.is_empty()),
+            _ => None,
+        };
+        Ok(sub(
+            Self {
+                uid,
+                value: None,
+                input_type,
+            },
+            AbstractVariable::make(Some(name), description, is_optional),
+        ))
+    }
+
+    fn choices(&self, py: Python<'_>) -> PyResult<Py<PyList>> {
+        Ok(PyList::empty(py).unbind())
+    }
+
+    fn is_missing(&self) -> bool {
+        false
+    }
+
+    /// Binds the callback to the OSC input `uid` names; with none chosen the callback is
+    /// listed unbound (`uid` `None`), as Python returns a no-op decorator.
+    fn decorator(slf: &Bound<'_, Self>, mode: &Bound<'_, ModeVariable>) -> PyResult<Py<PyAny>> {
+        bind_decorator(slf.as_any(), mode.as_any())
+    }
+
+    #[classattr]
+    fn xml_tag() -> &'static str {
+        "osc-input"
+    }
+}
+
+fn check_bindable(type_name: &str) -> PyResult<()> {
+    if matches!(type_name, "JoystickButton" | "JoystickAxis" | "JoystickHat") {
+        Ok(())
+    } else {
+        Err(PyValueError::new_err(format!(
+            "Received invalid input type '{type_name}'"
+        )))
+    }
+}
+
+#[pyclass(extends=AbstractVariable, module="gremlin.user_script", name="PhysicalInputVariable")]
+pub struct PhysicalInputVariable {
+    device_guid: Option<Py<PyAny>>,
+    input_type: Py<PyAny>,
+    input_id: i64,
+}
+
+#[pymethods]
+impl PhysicalInputVariable {
+    #[new]
+    fn new(
+        py: Python<'_>,
+        name: String,
+        description: String,
+        is_optional: bool,
+        valid_types: &Bound<'_, PyAny>,
+    ) -> PyResult<PyClassInitializer<Self>> {
+        let valid_types = valid_type_list(valid_types)?;
+        let mut var = Self {
+            device_guid: None,
+            input_type: valid_types[0].clone_ref(py),
+            input_id: 1,
+        };
+        if let Some(ScriptValue::Physical {
+            device_guid,
+            input_type,
+            input_id,
+        }) = saved(&name)
+        {
+            if let Ok((guid, kind)) = physical_parts(py, &device_guid, &input_type) {
+                var.device_guid = Some(guid);
+                var.input_type = kind;
+                var.input_id = input_id;
+            }
+        }
+        Ok(sub(
+            var,
+            AbstractVariable::make(Some(name), description, is_optional),
+        ))
+    }
+
+    #[getter]
+    fn input_type(&self, py: Python<'_>) -> Py<PyAny> {
+        self.input_type.clone_ref(py)
+    }
+
+    #[getter]
+    fn input_id(&self) -> i64 {
+        self.input_id
+    }
+
+    /// `(device_guid, input_type, input_id)`.
+    #[getter]
+    fn value<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        let guid = match &self.device_guid {
+            Some(g) => g.clone_ref(py),
+            None => py.None(),
+        };
+        PyTuple::new(
+            py,
+            [
+                guid,
+                self.input_type.clone_ref(py),
+                self.input_id.into_pyobject(py)?.into_any().unbind(),
+            ],
+        )
+    }
+
+    #[setter]
+    fn set_value(&mut self, value: (Py<PyAny>, Py<PyAny>, i64)) {
+        self.device_guid = Some(value.0);
+        self.input_type = value.1;
+        self.input_id = value.2;
+    }
+
+    fn decorator(slf: &Bound<'_, Self>, mode: &Bound<'_, ModeVariable>) -> PyResult<Py<PyAny>> {
+        let py = slf.py();
+        let type_name: String = slf
+            .borrow()
+            .input_type
+            .bind(py)
+            .getattr("name")?
+            .extract()?;
+        check_bindable(&type_name)?;
+        bind_decorator(slf.as_any(), mode.as_any())
+    }
+
+    /// The device the input is on, once a value has been set.
+    #[getter]
+    fn device_guid(&self, py: Python<'_>) -> Py<PyAny> {
+        match &self.device_guid {
+            Some(g) => g.clone_ref(py),
+            None => py.None(),
+        }
+    }
+
+    #[classattr]
+    fn xml_tag() -> &'static str {
+        "physical-input"
+    }
+}
+
+#[pyclass(extends=AbstractVariable, module="gremlin.user_script", name="VirtualInputVariable")]
+pub struct VirtualInputVariable {
+    input_type: Py<PyAny>,
+    #[pyo3(get)]
+    vjoy_id: i64,
+    #[pyo3(get)]
+    input_id: i64,
+}
+
+#[pymethods]
+impl VirtualInputVariable {
+    #[new]
+    fn new(
+        py: Python<'_>,
+        name: String,
+        description: String,
+        is_optional: bool,
+        valid_types: &Bound<'_, PyAny>,
+    ) -> PyResult<PyClassInitializer<Self>> {
+        let valid_types = valid_type_list(valid_types)?;
+        let mut var = Self {
+            input_type: valid_types[0].clone_ref(py),
+            vjoy_id: 1,
+            input_id: 1,
+        };
+        if let Some(ScriptValue::VJoy {
+            vjoy_id,
+            input_type,
+            input_id,
+        }) = saved(&name)
+        {
+            if let Ok(kind) = input_type_member(py, &input_type) {
+                var.vjoy_id = vjoy_id;
+                var.input_type = kind.unbind();
+                var.input_id = input_id;
+            }
+        }
+        Ok(sub(
+            var,
+            AbstractVariable::make(Some(name), description, is_optional),
+        ))
+    }
+
+    #[getter]
+    fn input_type(&self, py: Python<'_>) -> Py<PyAny> {
+        self.input_type.clone_ref(py)
+    }
+
+    /// Nothing to read or set: a vJoy variable names an output.
+    #[getter]
+    fn value(&self) -> Option<bool> {
+        None
+    }
+
+    #[setter]
+    fn set_value(&self, _value: Bound<'_, PyAny>) {}
+
+    /// Writes `value` to the vJoy output this variable names, through the host's `ScriptIo`
+    /// (the host puts the `vjoy` object in `gremlin.user_script._vjoy` during a callback).
+    fn remap(&self, py: Python<'_>, value: &Bound<'_, PyAny>) -> PyResult<()> {
+        let target = py.import("gremlin.user_script")?.getattr("_vjoy")?;
+        if target.is_none() {
+            return Err(PyRuntimeError::new_err("no vJoy output is connected"));
+        }
+        let type_name: String = self.input_type.bind(py).getattr("name")?.extract()?;
+        let device = target.get_item(self.vjoy_id)?;
+        match type_name.as_str() {
+            "JoystickButton" => device
+                .call_method1("button", (self.input_id,))?
+                .setattr("is_pressed", value.is_truthy()?),
+            "JoystickAxis" => device
+                .call_method1("axis", (self.input_id,))?
+                .setattr("value", value),
+            "JoystickHat" => device
+                .call_method1("hat", (self.input_id,))?
+                .setattr("direction", value),
+            _ => Err(PyValueError::new_err(format!(
+                "Received invalid input type '{type_name}'"
+            ))),
+        }
+    }
+
+    #[classattr]
+    fn xml_tag() -> &'static str {
+        "vjoy"
+    }
+}
+
+/// A saved value for one script variable, as the profile holds it (Python reads these in
+/// `Script._apply_saved`). The variant must fit the variable's class.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ScriptValue {
+    /// `BoolVariable`.
+    Bool(bool),
+    /// `IntegerVariable`, or a `FloatVariable` (Python reads a float or an int for it).
+    Int(i64),
+    /// `FloatVariable`.
+    Float(f64),
+    /// `StringVariable`.
+    Text(String),
+    /// `SelectionVariable`.
+    Selection(String),
+    /// `ModeVariable`.
+    Mode(String),
+    /// `PhysicalInputVariable`: the device's GUID text, an `InputType` member name, the id.
+    Physical {
+        device_guid: String,
+        input_type: String,
+        input_id: i64,
+    },
+    /// `VirtualInputVariable`: the vJoy device, an `InputType` member name, the id.
+    VJoy {
+        vjoy_id: i64,
+        input_type: String,
+        input_id: i64,
+    },
+    /// `LogicalDeviceVariable` or `OscInputVariable`: the saved input's uid.
+    Uid(String),
+    /// `KeyboardVariable`: the saved key (the app looks it up from the saved scan code).
+    Keyboard {
+        name: String,
+        scan_code: i64,
+        is_extended: bool,
+        virtual_code: i64,
+    },
+}
+
+impl ScriptValue {
+    fn tag(&self) -> &'static str {
+        match self {
+            Self::Bool(_) => "bool",
+            Self::Int(_) => "int",
+            Self::Float(_) => "float",
+            Self::Text(_) => "string",
+            Self::Selection(_) => "selection",
+            Self::Mode(_) => "mode",
+            Self::Physical { .. } => "physical-input",
+            Self::VJoy { .. } => "vjoy",
+            Self::Uid(_) => "logical-device or osc-input",
+            Self::Keyboard { .. } => "keyboard",
+        }
+    }
+}
+
+fn input_type_member<'py>(py: Python<'py>, name: &str) -> PyResult<Bound<'py, PyAny>> {
+    py.import("gremlin.types")?
+        .getattr("InputType")?
+        .get_item(name)
+}
+
+/// A device GUID and an `InputType` member from their text.
+fn physical_parts(
+    py: Python<'_>,
+    device_guid: &str,
+    input_type: &str,
+) -> PyResult<(Py<PyAny>, Py<PyAny>)> {
+    let guid = py.import("uuid")?.getattr("UUID")?.call1((device_guid,))?;
+    Ok((guid.unbind(), input_type_member(py, input_type)?.unbind()))
+}
+
+/// The variable's `name`, or `None` when `var` is no script variable.
+pub fn variable_name(var: &Bound<'_, PyAny>) -> Option<String> {
+    let base = var.cast::<AbstractVariable>().ok()?;
+    base.borrow().name.clone()
+}
+
+/// What a bound input variable names, for the callback list.
+pub struct InputSource {
+    pub kind: InputKind,
+    /// `InputType` member name (for Logical Device and OSC: the first valid type).
+    pub input_type: String,
+    pub input_id: i64,
+    pub device_guid: Option<String>,
+    pub uid: Option<String>,
+}
+
+/// Which variable class a callback was bound from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InputKind {
+    Physical,
+    LogicalDevice,
+    Osc,
+}
+
+/// Reads the input an input variable (`PhysicalInputVariable`, `LogicalDeviceVariable` or
+/// `OscInputVariable`) names now.
+pub fn input_source(var: &Bound<'_, PyAny>) -> PyResult<InputSource> {
+    let py = var.py();
+    let type_name = |t: &Py<PyAny>| -> PyResult<String> { t.bind(py).getattr("name")?.extract() };
+    if let Ok(physical) = var.cast::<PhysicalInputVariable>() {
+        let p = physical.borrow();
+        return Ok(InputSource {
+            kind: InputKind::Physical,
+            input_type: type_name(&p.input_type)?,
+            input_id: p.input_id,
+            device_guid: match &p.device_guid {
+                Some(g) => Some(g.bind(py).str()?.to_string()),
+                None => None,
+            },
+            uid: None,
+        });
+    }
+    if let Ok(logical) = var.cast::<LogicalDeviceVariable>() {
+        let l = logical.borrow();
+        return Ok(InputSource {
+            kind: InputKind::LogicalDevice,
+            input_type: type_name(&l.input_type)?,
+            input_id: 0,
+            device_guid: None,
+            uid: l.uid.clone(),
+        });
+    }
+    if let Ok(osc) = var.cast::<OscInputVariable>() {
+        let o = osc.borrow();
+        return Ok(InputSource {
+            kind: InputKind::Osc,
+            input_type: type_name(&o.input_type)?,
+            input_id: 0,
+            device_guid: None,
+            uid: o.uid.clone(),
+        });
+    }
+    Err(PyValueError::new_err("not an input variable"))
+}
+
+/// Gives the variable `var` the saved `value`.
+pub fn apply(var: &Bound<'_, PyAny>, value: &ScriptValue) -> PyResult<()> {
+    let py = var.py();
+    let mismatch = || {
+        let expects: String = var
+            .getattr("xml_tag")
+            .and_then(|t| t.extract())
+            .unwrap_or_default();
+        PyValueError::new_err(format!(
+            "Type mismatch, profile contains '{}' while script expects '{expects}'",
+            value.tag()
+        ))
+    };
+    match value {
+        ScriptValue::Bool(v) => {
+            var.cast::<BoolVariable>()
+                .map_err(|_| mismatch())?
+                .borrow_mut()
+                .value = *v;
+        }
+        ScriptValue::Int(v) => {
+            if let Ok(int) = var.cast::<IntegerVariable>() {
+                int.borrow_mut().set_value(*v);
+            } else if let Ok(float) = var.cast::<FloatVariable>() {
+                float.borrow_mut().set_value(*v as f64);
+            } else {
+                return Err(mismatch());
+            }
+        }
+        ScriptValue::Float(v) => {
+            var.cast::<FloatVariable>()
+                .map_err(|_| mismatch())?
+                .borrow_mut()
+                .set_value(*v);
+        }
+        ScriptValue::Text(v) => {
+            var.cast::<StringVariable>()
+                .map_err(|_| mismatch())?
+                .borrow_mut()
+                .value = v.clone();
+        }
+        ScriptValue::Selection(v) => {
+            var.cast::<SelectionVariable>()
+                .map_err(|_| mismatch())?
+                .borrow_mut()
+                .set_value(v)?;
+        }
+        ScriptValue::Mode(v) => {
+            var.cast::<ModeVariable>()
+                .map_err(|_| mismatch())?
+                .borrow_mut()
+                .mode = v.clone();
+        }
+        ScriptValue::Physical {
+            device_guid,
+            input_type,
+            input_id,
+        } => {
+            let target = var
+                .cast::<PhysicalInputVariable>()
+                .map_err(|_| mismatch())?;
+            let (guid, kind) = physical_parts(py, device_guid, input_type)?;
+            let mut target = target.borrow_mut();
+            target.device_guid = Some(guid);
+            target.input_type = kind;
+            target.input_id = *input_id;
+        }
+        ScriptValue::VJoy {
+            vjoy_id,
+            input_type,
+            input_id,
+        } => {
+            let target = var.cast::<VirtualInputVariable>().map_err(|_| mismatch())?;
+            let kind = input_type_member(py, input_type)?;
+            let mut target = target.borrow_mut();
+            target.vjoy_id = *vjoy_id;
+            target.input_type = kind.unbind();
+            target.input_id = *input_id;
+        }
+        ScriptValue::Keyboard { .. } => {
+            let keyboard = var.cast::<KeyboardVariable>().map_err(|_| mismatch())?;
+            keyboard.borrow_mut().value = key_object(py, value);
+        }
+        ScriptValue::Uid(uid) => {
+            if let Ok(logical) = var.cast::<LogicalDeviceVariable>() {
+                logical.borrow_mut().uid = Some(uid.clone());
+            } else if let Ok(osc) = var.cast::<OscInputVariable>() {
+                osc.borrow_mut().uid = Some(uid.clone());
+            } else {
+                return Err(mismatch());
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Adds the variable classes and `clamp_value` to the module `gremlin.user_script`.
+pub fn add_to(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<AbstractVariable>()?;
+    module.add_class::<BoolVariable>()?;
+    module.add_class::<FloatVariable>()?;
+    module.add_class::<IntegerVariable>()?;
+    module.add_class::<StringVariable>()?;
+    module.add_class::<SelectionVariable>()?;
+    module.add_class::<ModeVariable>()?;
+    module.add_class::<KeyboardVariable>()?;
+    module.add_class::<LogicalDeviceVariable>()?;
+    module.add_class::<OscInputVariable>()?;
+    module.add_class::<PhysicalInputVariable>()?;
+    module.add_class::<VirtualInputVariable>()?;
+    module.add_function(wrap_pyfunction!(clamp_value, module)?)?;
+    Ok(())
+}

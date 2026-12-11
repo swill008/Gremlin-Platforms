@@ -1,0 +1,10 @@
+usage: gremlin-ctl call [-h] name [args]
+
+make any call by name (args as a JSON object)
+
+positional arguments:
+  name        the call's name, e.g. log
+  args        a JSON object, e.g. "{\"lines\": 5}"
+
+options:
+  -h, --help  show this help message and exit

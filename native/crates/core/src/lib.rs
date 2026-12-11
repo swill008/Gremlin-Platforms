@@ -6,16 +6,30 @@
 pub const NAME: &str = "gremlin_core";
 
 pub mod clock;
+pub mod config;
+pub mod control;
+pub mod device_helper_protocol;
 pub mod error;
 pub mod event;
 pub mod fingerprint;
+pub mod history;
 pub mod input_thread;
+pub mod keys;
+pub mod library;
 pub mod log;
+pub mod modules;
+pub mod osc;
 pub mod output;
+pub mod profile_model;
 pub mod profile_xml;
+pub mod recovery;
 pub mod run_scope;
+pub mod screen_saver;
+pub mod stores;
 pub mod sync;
 pub mod threads;
+pub mod trace;
+pub mod updater;
 pub mod wire;
 pub mod wiring;
 

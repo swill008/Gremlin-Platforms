@@ -5,14 +5,9 @@ from __future__ import annotations
 
 from PySide6 import QtCore
 
-import gremlin.ui.type_aliases as ta
 from gremlin.config import Configuration
 from gremlin.types import PropertyType
-from gremlin.ui import ui_scale_option
 from gremlin.ui.option import BaseMetaConfigOptionWidget, MetaConfigOption
-
-QML_IMPORT_NAME = "Gremlin.Config"
-QML_IMPORT_MAJOR_VERSION = 1
 
 SECTION = "ui"
 GROUP = "general"
@@ -40,33 +35,18 @@ def saved_disabled() -> bool:
     return str(raw).strip().lower() in ("1", "true", "yes")
 
 
-@ta.QmlElement
-class WindowsScaleModel(QtCore.QObject, BaseMetaConfigOptionWidget):
-    disabledChanged = QtCore.Signal()
+def set_disabled(value: object) -> None:
+    """Saves the choice. The Rust WindowsScaleModel (native/crates/ui) calls
+    this through rust_install."""
+    disabled = bool(value)
+    cfg = Configuration()
+    if disabled != saved_disabled() or not cfg.exists(SECTION, GROUP, NAME):
+        cfg.set(SECTION, GROUP, NAME, disabled)
 
-    def __init__(self, parent: ta.OQO = None) -> None:
-        QtCore.QObject.__init__(self, parent)
-        BaseMetaConfigOptionWidget.__init__(self)
-        self._config = Configuration()
 
-    def _get_disabled(self) -> bool:
-        return saved_disabled()
-
-    def _set_disabled(self, value: bool) -> None:
-        disabled = bool(value)
-        if disabled != saved_disabled() or not self._config.exists(SECTION, GROUP, NAME):
-            self._config.set(SECTION, GROUP, NAME, disabled)
-        self.disabledChanged.emit()
-
-    @QtCore.Slot(bool)
-    def setDisabled(self, value: bool) -> None:
-        self._set_disabled(value)
-
-    def _get_running_disabled(self) -> bool:
-        return not ui_scale_option.windows_scaling_active()
-
-    disabled = QtCore.Property(bool, fget=_get_disabled, fset=_set_disabled, notify=disabledChanged)
-    runningDisabled = QtCore.Property(bool, fget=_get_running_disabled, constant=True)
+class WindowsScaleModel(BaseMetaConfigOptionWidget):
+    """The Options row's page; its model is the Rust WindowsScaleModel
+    (Gremlin.Backend)."""
 
     def _qml_path(self) -> str:
         return "file:///" + QtCore.QFile("qml:OptionWindowsScale.qml").fileName()

@@ -1,0 +1,9 @@
+usage: gremlin-ctl run-command [-h] id
+
+run a menu command by its id
+
+positional arguments:
+  id          a command id from 'gremlin-ctl commands'
+
+options:
+  -h, --help  show this help message and exit

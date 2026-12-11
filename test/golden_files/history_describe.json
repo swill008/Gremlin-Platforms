@@ -1,0 +1,3173 @@
+{
+ "about": "Made by make_history_describe.py from today's Python; see its docstring.",
+ "now": 1780100000.0,
+ "offsets": [
+  [
+   0.0,
+   -21600
+  ],
+  [
+   1.0,
+   -21600
+  ],
+  [
+   216000.0,
+   -21600
+  ],
+  [
+   1779927200.0,
+   -18000
+  ],
+  [
+   1780000000.0,
+   -18000
+  ],
+  [
+   1780013600.0,
+   -18000
+  ],
+  [
+   1780050000.0,
+   -18000
+  ],
+  [
+   1780096000.0,
+   -18000
+  ],
+  [
+   1780096400.0,
+   -18000
+  ],
+  [
+   1780097000.0,
+   -18000
+  ],
+  [
+   1780097500.0,
+   -18000
+  ],
+  [
+   1780098000.0,
+   -18000
+  ],
+  [
+   1780099900.0,
+   -18000
+  ],
+  [
+   1780099940.0,
+   -18000
+  ],
+  [
+   1780099950.0,
+   -18000
+  ],
+  [
+   1780099980.0,
+   -18000
+  ],
+  [
+   1780099990.0,
+   -18000
+  ],
+  [
+   1780099992.0,
+   -18000
+  ],
+  [
+   1780099995.0,
+   -18000
+  ],
+  [
+   1780100000.0,
+   -18000
+  ],
+  [
+   1780186400.0,
+   -18000
+  ]
+ ],
+ "host": {
+  "moduleText": [
+   {
+    "doc": {
+     "claim": {
+      "buttons": [
+       1,
+       2
+      ]
+     },
+     "names": {
+      "axes": {
+       "1": "Roll"
+      }
+     },
+     "pictures": []
+    },
+    "shown": null,
+    "out": "Checked controls:\nButton 1\nButton 2\n\nOther settings:\nnames\npictures"
+   },
+   {
+    "doc": {
+     "claim": {
+      "axes": [
+       1
+      ]
+     },
+     "names": {
+      "axes": {
+       "1": "Roll"
+      }
+     },
+     "pictures": []
+    },
+    "shown": null,
+    "out": "Checked controls:\nAxis 1\n\nOther settings:\nnames\npictures"
+   },
+   {
+    "doc": {
+     "claim": {
+      "buttons": [
+       1,
+       2
+      ]
+     },
+     "names": {
+      "axes": {
+       "1": "Roll"
+      }
+     },
+     "pictures": []
+    },
+    "shown": [
+     "names"
+    ],
+    "out": "Other settings:\nnames"
+   },
+   {
+    "doc": {
+     "claim": {
+      "buttons": [
+       1,
+       2
+      ]
+     },
+     "names": {
+      "axes": {
+       "1": "Roll"
+      }
+     },
+     "pictures": []
+    },
+    "shown": [],
+    "out": "Checked controls:\nButton 1\nButton 2\n\nOther settings:\nnames\npictures"
+   },
+   {
+    "doc": {},
+    "shown": null,
+    "out": ""
+   }
+  ],
+  "entryTitle": [
+   {
+    "name": "ui-scale",
+    "key": "global/ui/ui-scale",
+    "out": "UI scale"
+   },
+   {
+    "name": "01-chip-text",
+    "key": "global/ui/01-chip-text",
+    "out": "Chip text"
+   },
+   {
+    "name": "disable-logs",
+    "key": "global/logging/disable-logs",
+    "out": "Disable logs"
+   },
+   {
+    "name": "bare",
+    "key": "bare",
+    "out": "Bare"
+   },
+   {
+    "name": "b",
+    "key": "a/b",
+    "out": "B"
+   },
+   {
+    "name": "c",
+    "key": "a/b/c",
+    "out": "C"
+   },
+   {
+    "name": "d",
+    "key": "a/b/c/d",
+    "out": "D"
+   }
+  ],
+  "shownChoice": [
+   {
+    "key": [
+     "global",
+     "ui",
+     "ui-scale"
+    ],
+    "value": 1.0,
+    "out": "1.0"
+   },
+   {
+    "key": [
+     "global",
+     "ui",
+     "01-chip-text"
+    ],
+    "value": true,
+    "out": "True"
+   },
+   {
+    "key": [
+     "global",
+     "ui",
+     "ui-scale"
+    ],
+    "value": 1.25,
+    "out": "1.25"
+   },
+   {
+    "key": [
+     "global",
+     "ui",
+     "01-chip-text"
+    ],
+    "value": false,
+    "out": "False"
+   },
+   {
+    "key": [
+     "global",
+     "logging",
+     "disable-logs"
+    ],
+    "value": "Disable",
+    "out": "Disable"
+   },
+   {
+    "key": [
+     "global",
+     "logging",
+     "disable-logs"
+    ],
+    "value": "Enable",
+    "out": "Enable"
+   },
+   {
+    "key": [
+     "a",
+     "b",
+     "c"
+    ],
+    "value": null,
+    "out": "None"
+   },
+   {
+    "key": [
+     "global",
+     "ui",
+     "ui-scale"
+    ],
+    "value": 1,
+    "out": "1"
+   },
+   {
+    "key": [
+     "global",
+     "ui",
+     "ui-scale"
+    ],
+    "value": 2,
+    "out": "2"
+   },
+   {
+    "key": [
+     "a",
+     "b",
+     "c"
+    ],
+    "value": 1,
+    "out": "1"
+   },
+   {
+    "key": [
+     "a",
+     "b",
+     "c"
+    ],
+    "value": 2,
+    "out": "2"
+   }
+  ],
+  "settingsTitle": [
+   {
+    "keys": [
+     "global/ui/ui-scale",
+     "global/ui/01-chip-text"
+    ],
+    "out": "Changed ui-scale, 01-chip-text"
+   },
+   {
+    "keys": [
+     "global/logging/disable-logs"
+    ],
+    "out": "Changed disable-logs"
+   },
+   {
+    "keys": [
+     "global/ui/ui-scale"
+    ],
+    "out": "Changed ui-scale"
+   }
+  ],
+  "libraryText": [
+   {
+    "side": {
+     "text": "{\"devices\": [{\"name\": \"EVO  OT\\tL\", \"setups\": [{\"name\": \"Takeoff\"}, {\"name\": \"\"}]}, {\"ownName\": \"Own\", \"setups\": []}, \"junk\", {}]}",
+     "files": [
+      {
+       "file": "a.json",
+       "exists": true
+      },
+      {
+       "file": "b.json",
+       "exists": false
+      }
+     ]
+    },
+    "out": "EVO OT L\n    Takeoff\n    ?\nOwn\n?\nFile a.json\nFile b.json (not there)"
+   },
+   {
+    "side": {
+     "text": null,
+     "files": []
+    },
+    "out": "No Device Library list."
+   },
+   {
+    "side": {
+     "text": "nope"
+    },
+    "out": "The Device Library list can't be read."
+   },
+   {
+    "side": {
+     "text": "[1]"
+    },
+    "out": "The Device Library list can't be read."
+   },
+   {
+    "side": {
+     "text": "{\"devices\": []}"
+    },
+    "out": "No devices."
+   },
+   {
+    "side": null,
+    "out": "Not there."
+   },
+   {
+    "side": {},
+    "out": "Not there."
+   },
+   {
+    "side": {
+     "text": "{\"devices\": [{\"name\": \"EVO  OT\\tL\", \"setups\": [{\"name\": \"Takeoff\"}, {\"name\": \"\"}]}, {\"ownName\": \"Own\", \"setups\": []}, \"junk\", {}]}",
+     "files": []
+    },
+    "out": "EVO OT L\n    Takeoff\n    ?\nOwn\n?"
+   }
+  ],
+  "pluginName": [
+   {
+    "tag": "map-to-vjoy",
+    "out": "Map to vJoy"
+   },
+   {
+    "tag": "description",
+    "out": "Description"
+   },
+   {
+    "tag": "no-such-plugin",
+    "out": "no-such-plugin"
+   }
+  ]
+ },
+ "restoreWords": {
+  "before": "Restored",
+  "after": "Reapplied",
+  "": "Restored",
+  "other": "Restored"
+ },
+ "cases": [
+  {
+   "name": "profile_save",
+   "entry": {
+    "area": "profile",
+    "kind": "save",
+    "title": "Saved Foo.xml",
+    "subject": {
+     "profile": "foo.xml",
+     "profileName": "Foo"
+    },
+    "before": {
+     "packed": "eNqzKSjKT8vMSbWrGAWjYBSMglEwIoGNPqwmAADYJtck"
+    },
+    "after": {
+     "packed": "eNqzKSjKT8vMSbWrHAWjYBSMglEwCkbBKBgFIwrY6MNaggCHIcFC"
+    },
+    "id": "e0",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "Saved Foo.xml",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "The whole profile (2 KB).",
+    "after": "The whole profile (3 KB).",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "closesPanes": false,
+    "effect": "Writes Foo as it was before this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed.",
+    "effectAfter": "Writes Foo as it was after this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed."
+   },
+   "originalTitle": "Saved Foo.xml",
+   "restoreTitleBefore": "Restored: Saved Foo.xml",
+   "restoreTitleAfter": "Reapplied: Saved Foo.xml",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "profile_save_small_and_missing",
+   "entry": {
+    "area": "profile",
+    "kind": "save",
+    "subject": {
+     "profile": "foo.xml"
+    },
+    "before": {
+     "packed": null
+    },
+    "after": {
+     "packed": "eNqzKdC3AwAC4AEa"
+    },
+    "id": "e1",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not kept.",
+    "after": "The whole profile (0 KB).",
+    "canRestoreBefore": false,
+    "canRestoreAfter": true,
+    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "profile_save_no_before_key",
+   "entry": {
+    "area": "profile",
+    "kind": "save",
+    "subject": {},
+    "after": {
+     "packed": "eNqzKSjKT8vMSbWrGAWjYBSMglEwIoGNPqwmAADYJtck"
+    },
+    "id": "e2",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not kept.",
+    "after": "The whole profile (2 KB).",
+    "canRestoreBefore": false,
+    "canRestoreAfter": true,
+    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "profile_save_damaged_packed",
+   "entry": {
+    "area": "profile",
+    "kind": "save",
+    "before": {
+     "packed": "!!!not base64"
+    },
+    "after": {
+     "packed": 42
+    },
+    "id": "e3",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not kept.",
+    "after": "Not kept.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "There is no version from after this change to put back."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "profile_save_plain_string_sides",
+   "entry": {
+    "area": "profile",
+    "kind": "save",
+    "before": "plain text",
+    "after": [
+     "a",
+     "list"
+    ],
+    "id": "e4",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not kept.",
+    "after": "Not kept.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "There is no version from after this change to put back."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "profile_save_bad_zlib",
+   "entry": {
+    "area": "profile",
+    "kind": "save",
+    "before": {
+     "packed": "aGVsbG8="
+    },
+    "after": {
+     "packed": ""
+    },
+    "id": "e5",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not kept.",
+    "after": "Not kept.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "There is no version from after this change to put back."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "profile_input",
+   "entry": {
+    "area": "profile",
+    "kind": "input",
+    "title": "Changed input",
+    "subject": {
+     "profileName": "Foo",
+     "deviceId": "{ABC}",
+     "inputType": "button"
+    },
+    "before": {
+     "input": "<input><action-configuration><root-action>11111111-1111-1111-1111-111111111111</root-action></action-configuration></input>",
+     "actions": [
+      "<action id=\"11111111-1111-1111-1111-111111111111\" type=\"map-to-vjoy\"><property><name>vjoy-id</name><value>1</value></property><property><name>action-label</name><value>skip</value></property><property><name>axis-mode</name><value>absolute</value></property><child>22222222-2222-2222-2222-222222222222</child><other>33333333-3333-3333-3333-333333333333</other></action>",
+      "<action id=\"22222222-2222-2222-2222-222222222222\" type=\"description\"><property><name>text</name><value> hello </value></property></action>",
+      "<action id=\"33333333-3333-3333-3333-333333333333\" type=\"no-such-plugin\"/>"
+     ]
+    },
+    "after": {
+     "input": "<input><action-configuration><root-action>11111111-1111-1111-1111-111111111111</root-action></action-configuration></input>",
+     "actions": []
+    },
+    "id": "e6",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "Changed input",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Map to vJoy (vjoy id 1, axis mode absolute)\n  Description (text hello)\n  no-such-plugin",
+    "after": "No actions.",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Goes back into the open profile, unsaved.",
+    "closesPanes": true,
+    "effect": "Puts this input's actions in Foo back as it was before this change, into the open profile. Save the profile to keep it.",
+    "effectAfter": "Puts this input's actions in Foo back as it was after this change, into the open profile. Save the profile to keep it."
+   },
+   "originalTitle": "Changed input",
+   "restoreTitleBefore": "Restored: Changed input",
+   "restoreTitleAfter": "Reapplied: Changed input",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "profile_input_no_profile_name",
+   "entry": {
+    "area": "profile",
+    "kind": "input",
+    "subject": {},
+    "before": null,
+    "after": {
+     "input": "<input><action-configuration><root-action>99999999-9999-9999-9999-999999999999</root-action></action-configuration></input>",
+     "actions": [
+      "<action id=\"11111111-1111-1111-1111-111111111111\" type=\"map-to-vjoy\"><property><name>vjoy-id</name><value>1</value></property><property><name>action-label</name><value>skip</value></property><property><name>axis-mode</name><value>absolute</value></property><child>22222222-2222-2222-2222-222222222222</child><other>33333333-3333-3333-3333-333333333333</other></action>",
+      "<action id=\"22222222-2222-2222-2222-222222222222\" type=\"description\"><property><name>text</name><value> hello </value></property></action>",
+      "<action id=\"33333333-3333-3333-3333-333333333333\" type=\"no-such-plugin\"/>"
+     ]
+    },
+    "id": "e7",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "No actions.",
+    "after": "No actions.",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Goes back into the open profile, unsaved.",
+    "closesPanes": true,
+    "effect": "Puts this input's actions in the profile back as it was before this change, into the open profile. Save the profile to keep it.",
+    "effectAfter": "Puts this input's actions in the profile back as it was after this change, into the open profile. Save the profile to keep it."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "profile_input_damaged",
+   "entry": {
+    "area": "profile",
+    "kind": "input",
+    "before": {
+     "input": "<not xml",
+     "actions": []
+    },
+    "after": {
+     "input": "<input><action-configuration><root-action>11111111-1111-1111-1111-111111111111</root-action></action-configuration></input>",
+     "actions": "text"
+    },
+    "id": "e8",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Can't be read.",
+    "after": "Can't be read.",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Goes back into the open profile, unsaved.",
+    "closesPanes": true,
+    "effect": "Puts this input's actions in the profile back as it was before this change, into the open profile. Save the profile to keep it.",
+    "effectAfter": "Puts this input's actions in the profile back as it was after this change, into the open profile. Save the profile to keep it."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "profile_input_other_types",
+   "entry": {
+    "area": "profile",
+    "kind": "input",
+    "before": "a string",
+    "after": {},
+    "id": "e9",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Can't be read.",
+    "after": "No actions.",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Goes back into the open profile, unsaved.",
+    "closesPanes": true,
+    "effect": "Puts this input's actions in the profile back as it was before this change, into the open profile. Save the profile to keep it.",
+    "effectAfter": "Puts this input's actions in the profile back as it was after this change, into the open profile. Save the profile to keep it."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "profile_input_bad_action_block",
+   "entry": {
+    "area": "profile",
+    "kind": "input",
+    "before": {
+     "input": "<input><action-configuration><root-action>11111111-1111-1111-1111-111111111111</root-action></action-configuration></input>",
+     "actions": [
+      "<broken"
+     ]
+    },
+    "after": {
+     "input": "<input><action-configuration><root-action>11111111-1111-1111-1111-111111111111</root-action></action-configuration></input>"
+    },
+    "id": "e10",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Can't be read.",
+    "after": "No actions.",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Goes back into the open profile, unsaved.",
+    "closesPanes": true,
+    "effect": "Puts this input's actions in the profile back as it was before this change, into the open profile. Save the profile to keep it.",
+    "effectAfter": "Puts this input's actions in the profile back as it was after this change, into the open profile. Save the profile to keep it."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "profile_input_missing_input_key",
+   "entry": {
+    "area": "profile",
+    "kind": "input",
+    "before": {
+     "actions": [
+      "<action id=\"11111111-1111-1111-1111-111111111111\" type=\"map-to-vjoy\"><property><name>vjoy-id</name><value>1</value></property><property><name>action-label</name><value>skip</value></property><property><name>axis-mode</name><value>absolute</value></property><child>22222222-2222-2222-2222-222222222222</child><other>33333333-3333-3333-3333-333333333333</other></action>",
+      "<action id=\"22222222-2222-2222-2222-222222222222\" type=\"description\"><property><name>text</name><value> hello </value></property></action>",
+      "<action id=\"33333333-3333-3333-3333-333333333333\" type=\"no-such-plugin\"/>"
+     ]
+    },
+    "after": {
+     "x": 1
+    },
+    "id": "e11",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Can't be read.",
+    "after": "Can't be read.",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Goes back into the open profile, unsaved.",
+    "closesPanes": true,
+    "effect": "Puts this input's actions in the profile back as it was before this change, into the open profile. Save the profile to keep it.",
+    "effectAfter": "Puts this input's actions in the profile back as it was after this change, into the open profile. Save the profile to keep it."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "profile_section",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "title": "Changed modes",
+    "subject": {
+     "profile": "foo.xml"
+    },
+    "before": "<modes>old</modes>",
+    "after": null,
+    "id": "e12",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "Changed modes",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "<modes>old</modes>",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "Changed modes",
+   "restoreTitleBefore": "Restored: Changed modes",
+   "restoreTitleAfter": "Reapplied: Changed modes",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "profile_section_empty",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "before": "",
+    "after": "",
+    "id": "e13",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "settings_two_keys",
+   "entry": {
+    "area": "settings",
+    "kind": "settings",
+    "title": "Changed (old title)",
+    "subject": {
+     "keys": [
+      "global/ui/ui-scale",
+      "global/ui/01-chip-text"
+     ]
+    },
+    "before": {
+     "global/ui/ui-scale": 1.0,
+     "global/ui/01-chip-text": true
+    },
+    "after": {
+     "global/ui/ui-scale": 1.25,
+     "global/ui/01-chip-text": false
+    },
+    "id": "e14",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "Changed ui-scale, 01-chip-text",
+    "when": "2026-05-29 18:13",
+    "area": "Settings",
+    "danger": false,
+    "before": "UI scale: 1.0\nChip text: True",
+    "after": "UI scale: 1.25\nChip text: False",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Saved at once.",
+    "closesPanes": false,
+    "effect": "Sets the settings UI scale, Chip text back as it was before this change. Saved at once.",
+    "effectAfter": "Sets the settings UI scale, Chip text back as it was after this change. Saved at once."
+   },
+   "originalTitle": "Changed (old title)",
+   "restoreTitleBefore": "Restored: Changed (old title)",
+   "restoreTitleAfter": "Reapplied: Changed (old title)",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "settings_real_options",
+   "entry": {
+    "area": "settings",
+    "kind": "settings",
+    "subject": {
+     "keys": [
+      "global/logging/disable-logs"
+     ]
+    },
+    "before": {
+     "global/logging/disable-logs": "Disable",
+     "bare": 3,
+     "a/b": "x/y"
+    },
+    "after": {
+     "global/logging/disable-logs": "Enable"
+    },
+    "id": "e15",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "Changed disable-logs",
+    "when": "2026-05-29 18:13",
+    "area": "Settings",
+    "danger": false,
+    "before": "Disable logs: Disable\nBare: 3\nB: x/y",
+    "after": "Disable logs: Enable",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Saved at once.",
+    "closesPanes": false,
+    "effect": "Sets the setting Disable logs back as it was before this change. Saved at once.",
+    "effectAfter": "Sets the setting Disable logs back as it was after this change. Saved at once."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "settings_no_keys",
+   "entry": {
+    "area": "settings",
+    "kind": "settings",
+    "title": "Plain",
+    "subject": {},
+    "before": null,
+    "after": {},
+    "id": "e16",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "Plain",
+    "when": "2026-05-29 18:13",
+    "area": "Settings",
+    "danger": false,
+    "before": "",
+    "after": "",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Saved at once.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "There is no version from after this change to put back."
+   },
+   "originalTitle": "Plain",
+   "restoreTitleBefore": "Restored: Plain",
+   "restoreTitleAfter": "Reapplied: Plain",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "settings_empty_keys_list",
+   "entry": {
+    "area": "settings",
+    "kind": "settings",
+    "title": "Kept title",
+    "subject": {
+     "keys": []
+    },
+    "before": {
+     "a/b/c": null
+    },
+    "after": "string side",
+    "id": "e17",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "Kept title",
+    "when": "2026-05-29 18:13",
+    "area": "Settings",
+    "danger": false,
+    "before": "C: None",
+    "after": "",
+    "canRestoreBefore": true,
+    "canRestoreAfter": false,
+    "note": "Saved at once.",
+    "closesPanes": false,
+    "effect": "Sets these settings back as it was before this change. Saved at once.",
+    "effectAfter": "There is no version from after this change to put back."
+   },
+   "originalTitle": "Kept title",
+   "restoreTitleBefore": "Restored: Kept title",
+   "restoreTitleAfter": "Reapplied: Kept title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "settings_keys_not_list",
+   "entry": {
+    "area": "settings",
+    "kind": "settings",
+    "subject": {
+     "keys": "x"
+    },
+    "before": {
+     "a/b/c/d": 1
+    },
+    "after": {},
+    "id": "e18",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Settings",
+    "danger": false,
+    "before": "D: 1",
+    "after": "",
+    "canRestoreBefore": true,
+    "canRestoreAfter": false,
+    "note": "Saved at once.",
+    "closesPanes": false,
+    "effect": "Sets these settings back as it was before this change. Saved at once.",
+    "effectAfter": "There is no version from after this change to put back."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "settings_one_key",
+   "entry": {
+    "area": "settings",
+    "kind": "settings",
+    "subject": {
+     "keys": [
+      "global/ui/ui-scale"
+     ]
+    },
+    "before": {
+     "global/ui/ui-scale": 1
+    },
+    "after": {
+     "global/ui/ui-scale": 2
+    },
+    "id": "e19",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "Changed ui-scale",
+    "when": "2026-05-29 18:13",
+    "area": "Settings",
+    "danger": false,
+    "before": "UI scale: 1",
+    "after": "UI scale: 2",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Saved at once.",
+    "closesPanes": false,
+    "effect": "Sets the setting UI scale back as it was before this change. Saved at once.",
+    "effectAfter": "Sets the setting UI scale back as it was after this change. Saved at once."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "module",
+   "entry": {
+    "area": "modules",
+    "kind": "module",
+    "title": "Saved Evo.json",
+    "subject": {
+     "device": "EVO  OT L",
+     "deviceId": "{G}",
+     "fileName": "evo.json"
+    },
+    "before": {
+     "text": "{\"claim\": {\"buttons\": [1, 2]}, \"names\": {\"axes\": {\"1\": \"Roll\"}}, \"pictures\": []}",
+     "pictures": [
+      {
+       "keptFile": "x.png"
+      }
+     ]
+    },
+    "after": {
+     "text": "{\"claim\": {\"axes\": [1]}, \"names\": {\"axes\": {\"1\": \"Roll\"}}, \"pictures\": []}"
+    },
+    "id": "e20",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "Saved Evo.json",
+    "when": "2026-05-29 18:13",
+    "area": "Module files",
+    "danger": false,
+    "before": "Checked controls:\nButton 1\nButton 2\n\nOther settings:\nnames\npictures",
+    "after": "Checked controls:\nAxis 1\n\nOther settings:\nnames\npictures",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Saved at once, with its pictures.",
+    "closesPanes": false,
+    "effect": "Puts EVO OT L's module file back as it was before this change, with its pictures. Saved at once.",
+    "effectAfter": "Puts EVO OT L's module file back as it was after this change, with its pictures. Saved at once."
+   },
+   "originalTitle": "Saved Evo.json",
+   "restoreTitleBefore": "Restored: Saved Evo.json",
+   "restoreTitleAfter": "Reapplied: Saved Evo.json",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "module_parts",
+   "entry": {
+    "area": "device-mapping-editor",
+    "kind": "module",
+    "subject": {
+     "fileName": "C:/x/Evo.json",
+     "parts": [
+      "names",
+      "nothere"
+     ]
+    },
+    "before": {
+     "text": "{\"claim\": {\"buttons\": [1, 2]}, \"names\": {\"axes\": {\"1\": \"Roll\"}}, \"pictures\": []}",
+     "pictures": [
+      {
+       "keptFile": "x.png"
+      }
+     ]
+    },
+    "after": {
+     "text": "{\"claim\": {\"buttons\": [1, 2]}, \"names\": {\"axes\": {\"1\": \"Roll\"}}, \"pictures\": []}",
+     "pictures": [
+      {
+       "keptFile": "x.png"
+      }
+     ]
+    },
+    "id": "e21",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Device Mapping Editor",
+    "danger": false,
+    "before": "Other settings:\nnames",
+    "after": "Other settings:\nnames",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Saved at once, with its pictures.",
+    "closesPanes": false,
+    "effect": "Puts Evo's module file back as it was before this change, with its pictures. Saved at once.",
+    "effectAfter": "Puts Evo's module file back as it was after this change, with its pictures. Saved at once."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "module_parts_none_shown",
+   "entry": {
+    "area": "modules",
+    "kind": "module",
+    "subject": {
+     "parts": [
+      "nothere"
+     ]
+    },
+    "before": {
+     "text": "{\"claim\": {\"buttons\": [1, 2]}, \"names\": {\"axes\": {\"1\": \"Roll\"}}, \"pictures\": []}",
+     "pictures": [
+      {
+       "keptFile": "x.png"
+      }
+     ]
+    },
+    "after": null,
+    "id": "e22",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Module files",
+    "danger": false,
+    "before": "Checked controls:\nButton 1\nButton 2\n\nOther settings:\nnames\npictures",
+    "after": "No file.",
+    "canRestoreBefore": true,
+    "canRestoreAfter": false,
+    "note": "Saved at once, with its pictures.",
+    "closesPanes": false,
+    "effect": "Puts the module file back as it was before this change, with its pictures. Saved at once.",
+    "effectAfter": "There is no version from after this change to put back."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "module_parts_not_list",
+   "entry": {
+    "area": "modules",
+    "kind": "module",
+    "subject": {
+     "parts": "names"
+    },
+    "before": null,
+    "after": {
+     "text": "{\"claim\": {\"buttons\": [1, 2]}, \"names\": {\"axes\": {\"1\": \"Roll\"}}, \"pictures\": []}",
+     "pictures": [
+      {
+       "keptFile": "x.png"
+      }
+     ]
+    },
+    "id": "e23",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Module files",
+    "danger": false,
+    "before": "No file.",
+    "after": "Checked controls:\nButton 1\nButton 2\n\nOther settings:\nnames\npictures",
+    "canRestoreBefore": false,
+    "canRestoreAfter": true,
+    "note": "Saved at once, with its pictures.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "Puts the module file back as it was after this change, with its pictures. Saved at once."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "module_damaged",
+   "entry": {
+    "area": "modules",
+    "kind": "module",
+    "before": {
+     "text": "{not json"
+    },
+    "after": {
+     "text": "[1, 2]"
+    },
+    "id": "e24",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Module files",
+    "danger": false,
+    "before": "Can't be read.",
+    "after": "Can't be read.",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Saved at once, with its pictures.",
+    "closesPanes": false,
+    "effect": "Puts the module file back as it was before this change, with its pictures. Saved at once.",
+    "effectAfter": "Puts the module file back as it was after this change, with its pictures. Saved at once."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "module_text_null_and_empty_doc",
+   "entry": {
+    "area": "modules",
+    "kind": "module",
+    "before": {
+     "text": null
+    },
+    "after": {
+     "text": "{}"
+    },
+    "id": "e25",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Module files",
+    "danger": false,
+    "before": "No file.",
+    "after": "Not set.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": true,
+    "note": "Saved at once, with its pictures.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "Puts the module file back as it was after this change, with its pictures. Saved at once."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "module_plain_string_sides",
+   "entry": {
+    "area": "modules",
+    "kind": "module",
+    "before": "a file",
+    "after": 5,
+    "id": "e26",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Module files",
+    "danger": false,
+    "before": "No file.",
+    "after": "No file.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Saved at once, with its pictures.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "There is no version from after this change to put back."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "module_no_subject",
+   "entry": {
+    "area": "modules",
+    "kind": "module",
+    "subject": null,
+    "before": {},
+    "after": {
+     "text": "{}"
+    },
+    "id": "e27",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Module files",
+    "danger": false,
+    "before": "No file.",
+    "after": "Not set.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": true,
+    "note": "Saved at once, with its pictures.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "Puts the module file back as it was after this change, with its pictures. Saved at once."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "library",
+   "entry": {
+    "area": "modules",
+    "kind": "library",
+    "title": "Device Library",
+    "subject": {
+     "devices": [
+      {
+       "guid": "G",
+       "name": "Evo"
+      }
+     ]
+    },
+    "before": {
+     "text": "{\"devices\": [{\"name\": \"EVO  OT\\tL\", \"setups\": [{\"name\": \"Takeoff\"}, {\"name\": \"\"}]}, {\"ownName\": \"Own\", \"setups\": []}, \"junk\", {}]}",
+     "files": [
+      {
+       "file": "a.json",
+       "exists": true
+      },
+      {
+       "file": "b.json",
+       "exists": false
+      }
+     ]
+    },
+    "after": {
+     "text": null,
+     "files": []
+    },
+    "id": "e28",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "Device Library",
+    "when": "2026-05-29 18:13",
+    "area": "Device Library",
+    "danger": false,
+    "before": "EVO OT L\n    Takeoff\n    ?\nOwn\n?\nFile a.json\nFile b.json (not there)",
+    "after": "No Device Library list.",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Restoring puts back the Device Library's list and its saved setups together.",
+    "closesPanes": false,
+    "effect": "Puts the Device Library's setups and files this change touched back as it was before this change. Later changes stay. Saved at once.",
+    "effectAfter": "Puts the Device Library's setups and files this change touched back as it was after this change. Later changes stay. Saved at once."
+   },
+   "originalTitle": "Device Library",
+   "restoreTitleBefore": "Restored: Device Library",
+   "restoreTitleAfter": "Reapplied: Device Library",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "library_damaged",
+   "entry": {
+    "area": "device-mapping-editor",
+    "kind": "library",
+    "before": {
+     "text": "nope"
+    },
+    "after": {
+     "text": "[1]"
+    },
+    "id": "e29",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Device Library",
+    "danger": false,
+    "before": "The Device Library list can't be read.",
+    "after": "The Device Library list can't be read.",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Restoring puts back the Device Library's list and its saved setups together.",
+    "closesPanes": false,
+    "effect": "Puts the Device Library's setups and files this change touched back as it was before this change. Later changes stay. Saved at once.",
+    "effectAfter": "Puts the Device Library's setups and files this change touched back as it was after this change. Later changes stay. Saved at once."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "library_empty_and_missing",
+   "entry": {
+    "area": "modules",
+    "kind": "library",
+    "before": {
+     "text": "{\"devices\": []}"
+    },
+    "after": null,
+    "id": "e30",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Device Library",
+    "danger": false,
+    "before": "No devices.",
+    "after": "Not there.",
+    "canRestoreBefore": true,
+    "canRestoreAfter": false,
+    "note": "Restoring puts back the Device Library's list and its saved setups together.",
+    "closesPanes": false,
+    "effect": "Puts the Device Library's setups and files this change touched back as it was before this change. Later changes stay. Saved at once.",
+    "effectAfter": "There is no version from after this change to put back."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "library_string_side",
+   "entry": {
+    "area": "modules",
+    "kind": "library",
+    "before": "x",
+    "after": {},
+    "id": "e31",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Device Library",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": true,
+    "note": "Restoring puts back the Device Library's list and its saved setups together.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "Puts the Device Library's setups and files this change touched back as it was after this change. Later changes stay. Saved at once."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "cleared",
+   "entry": {
+    "area": "history",
+    "kind": "cleared",
+    "title": "History cleared",
+    "subject": {
+     "entries": 1,
+     "bytes": 5
+    },
+    "before": null,
+    "after": null,
+    "id": "e32",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "History cleared",
+    "when": "2026-05-29 18:13",
+    "area": "History",
+    "danger": true,
+    "before": "1 change and 5 bytes of kept copies deleted.",
+    "after": "1 change and 5 bytes of kept copies deleted.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Everything in History before this point was deleted. Nothing before it can be restored or undone.",
+    "closesPanes": false,
+    "effect": "Nothing to restore: History before this point was deleted.",
+    "effectAfter": "Nothing to restore: History before this point was deleted."
+   },
+   "originalTitle": "History cleared",
+   "restoreTitleBefore": "Restored: History cleared",
+   "restoreTitleAfter": "Reapplied: History cleared",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "cleared_sizes",
+   "entry": {
+    "area": "history",
+    "kind": "cleared",
+    "subject": {
+     "entries": 12,
+     "bytes": 3845728
+    },
+    "id": "e33",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "History",
+    "danger": true,
+    "before": "12 changes and 4 MB of kept copies deleted.",
+    "after": "12 changes and 4 MB of kept copies deleted.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Everything in History before this point was deleted. Nothing before it can be restored or undone.",
+    "closesPanes": false,
+    "effect": "Nothing to restore: History before this point was deleted.",
+    "effectAfter": "Nothing to restore: History before this point was deleted."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "cleared_kb_and_halves",
+   "entry": {
+    "area": "history",
+    "kind": "cleared",
+    "subject": {
+     "entries": 0,
+     "bytes": 2560
+    },
+    "id": "e34",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "History",
+    "danger": true,
+    "before": "0 changes and 2 KB of kept copies deleted.",
+    "after": "0 changes and 2 KB of kept copies deleted.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Everything in History before this point was deleted. Nothing before it can be restored or undone.",
+    "closesPanes": false,
+    "effect": "Nothing to restore: History before this point was deleted.",
+    "effectAfter": "Nothing to restore: History before this point was deleted."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "cleared_no_subject",
+   "entry": {
+    "area": "history",
+    "kind": "cleared",
+    "subject": null,
+    "id": "e35",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "History",
+    "danger": true,
+    "before": "0 changes and 0 bytes of kept copies deleted.",
+    "after": "0 changes and 0 bytes of kept copies deleted.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Everything in History before this point was deleted. Nothing before it can be restored or undone.",
+    "closesPanes": false,
+    "effect": "Nothing to restore: History before this point was deleted.",
+    "effectAfter": "Nothing to restore: History before this point was deleted."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "cleared_float_counts",
+   "entry": {
+    "area": "history",
+    "kind": "cleared",
+    "subject": {
+     "entries": 2.7,
+     "bytes": 1536.5
+    },
+    "id": "e36",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "History",
+    "danger": true,
+    "before": "2 changes and 2 KB of kept copies deleted.",
+    "after": "2 changes and 2 KB of kept copies deleted.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Everything in History before this point was deleted. Nothing before it can be restored or undone.",
+    "closesPanes": false,
+    "effect": "Nothing to restore: History before this point was deleted.",
+    "effectAfter": "Nothing to restore: History before this point was deleted."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "cleared_bad_counts",
+   "entry": {
+    "area": "history",
+    "kind": "cleared",
+    "subject": {
+     "entries": "3",
+     "bytes": null
+    },
+    "id": "e37",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "History",
+    "danger": true,
+    "before": "3 changes and 0 bytes of kept copies deleted.",
+    "after": "3 changes and 0 bytes of kept copies deleted.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Everything in History before this point was deleted. Nothing before it can be restored or undone.",
+    "closesPanes": false,
+    "effect": "Nothing to restore: History before this point was deleted.",
+    "effectAfter": "Nothing to restore: History before this point was deleted."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "restore_entry",
+   "entry": {
+    "area": "modules",
+    "kind": "restore",
+    "title": "Restored: Saved Evo.json",
+    "of": "abc",
+    "restore": "before",
+    "subject": {
+     "device": "Evo"
+    },
+    "before": {
+     "text": "{\"claim\": {\"buttons\": [1, 2]}, \"names\": {\"axes\": {\"1\": \"Roll\"}}, \"pictures\": []}",
+     "pictures": [
+      {
+       "keptFile": "x.png"
+      }
+     ]
+    },
+    "after": {
+     "text": "{\"claim\": {\"buttons\": [1, 2]}, \"names\": {\"axes\": {\"1\": \"Roll\"}}, \"pictures\": []}",
+     "pictures": [
+      {
+       "keptFile": "x.png"
+      }
+     ]
+    },
+    "id": "e38",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "Restored: Saved Evo.json",
+    "when": "2026-05-29 18:13",
+    "area": "Module files",
+    "danger": false,
+    "before": "Checked controls:\nButton 1\nButton 2\n\nOther settings:\nnames\npictures",
+    "after": "Checked controls:\nButton 1\nButton 2\n\nOther settings:\nnames\npictures",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Saved at once, with its pictures.",
+    "closesPanes": false,
+    "effect": "Puts Evo's module file back as it was before this change, with its pictures. Saved at once.",
+    "effectAfter": "Puts Evo's module file back as it was after this change, with its pictures. Saved at once."
+   },
+   "originalTitle": "Saved Evo.json",
+   "restoreTitleBefore": "Restored: Saved Evo.json",
+   "restoreTitleAfter": "Reapplied: Saved Evo.json",
+   "isRestore": true,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "api_mark_title",
+   "entry": {
+    "area": "profile",
+    "kind": "save",
+    "title": "Saved Foo.xml (by API)",
+    "by": "api",
+    "before": {
+     "packed": "eNqzKSjKT8vMSbWrGAWjYBSMglEwIoGNPqwmAADYJtck"
+    },
+    "after": {
+     "packed": "eNqzKSjKT8vMSbWrGAWjYBSMglEwIoGNPqwmAADYJtck"
+    },
+    "id": "e39",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "Saved Foo.xml (by API)",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "The whole profile (2 KB).",
+    "after": "The whole profile (2 KB).",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "closesPanes": false,
+    "effect": "Writes the profile as it was before this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed.",
+    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed."
+   },
+   "originalTitle": "Saved Foo.xml",
+   "restoreTitleBefore": "Restored: Saved Foo.xml",
+   "restoreTitleAfter": "Reapplied: Saved Foo.xml",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "by_other_title",
+   "entry": {
+    "area": "settings",
+    "kind": "settings",
+    "title": "X (by tool)",
+    "by": "tool",
+    "id": "e40",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "X (by tool)",
+    "when": "2026-05-29 18:13",
+    "area": "Settings",
+    "danger": false,
+    "before": "",
+    "after": "",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Saved at once.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "There is no version from after this change to put back."
+   },
+   "originalTitle": "X (by tool)",
+   "restoreTitleBefore": "Restored: X (by tool)",
+   "restoreTitleAfter": "Reapplied: X (by tool)",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "restored_stacked_title",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "title": "Reapplied: Restored: Restored: Changed (by API)",
+    "by": "api",
+    "of": "zz",
+    "id": "e41",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "Reapplied: Restored: Restored: Changed (by API)",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "Changed",
+   "restoreTitleBefore": "Restored: Changed",
+   "restoreTitleAfter": "Reapplied: Changed",
+   "isRestore": true,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "title_missing",
+   "entry": {
+    "id": "t",
+    "at": 1780100000.0,
+    "area": "profile",
+    "kind": "section"
+   },
+   "describe": {
+    "title": "",
+    "when": "2026-05-29 19:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "",
+   "restoreTitleBefore": "Restored: ",
+   "restoreTitleAfter": "Reapplied: ",
+   "isRestore": false,
+   "when": "2026-05-29 19:13",
+   "time": "19:13",
+   "day": "Today"
+  },
+  {
+   "name": "title_none",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "title": null,
+    "id": "e43",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "None",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "",
+   "restoreTitleBefore": "Restored: ",
+   "restoreTitleAfter": "Reapplied: ",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "title_number",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "title": 12,
+    "id": "e44",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "12",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "12",
+   "restoreTitleBefore": "Restored: 12",
+   "restoreTitleAfter": "Reapplied: 12",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "area_unknown",
+   "entry": {
+    "area": "weird",
+    "kind": "module",
+    "before": null,
+    "after": null,
+    "id": "e45",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "weird",
+    "danger": false,
+    "before": "No file.",
+    "after": "No file.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Saved at once, with its pictures.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "There is no version from after this change to put back."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "area_none",
+   "entry": {
+    "id": "n",
+    "at": 1780100000.0,
+    "kind": "module"
+   },
+   "describe": {
+    "title": "",
+    "when": "2026-05-29 19:13",
+    "area": "",
+    "danger": false,
+    "before": "No file.",
+    "after": "No file.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Saved at once, with its pictures.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "There is no version from after this change to put back."
+   },
+   "originalTitle": "",
+   "restoreTitleBefore": "Restored: ",
+   "restoreTitleAfter": "Reapplied: ",
+   "isRestore": false,
+   "when": "2026-05-29 19:13",
+   "time": "19:13",
+   "day": "Today"
+  },
+  {
+   "name": "kind_none_profile_area",
+   "entry": {
+    "area": "profile",
+    "kind": null,
+    "before": {
+     "packed": "eNqzKSjKT8vMSbWrGAWjYBSMglEwIoGNPqwmAADYJtck"
+    },
+    "after": {
+     "packed": "eNqzKSjKT8vMSbWrGAWjYBSMglEwIoGNPqwmAADYJtck"
+    },
+    "id": "e47",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "The whole profile (2 KB).",
+    "after": "The whole profile (2 KB).",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Written as a copy next to the profile, to open with File > Load Profile.",
+    "closesPanes": false,
+    "effect": "Writes the profile as it was before this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed.",
+    "effectAfter": "Writes the profile as it was after this change as a copy next to it, to open with File > Load Profile. The profile itself is not changed."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "group",
+   "entry": {
+    "area": "profile",
+    "kind": "group",
+    "title": "Several steps",
+    "subject": {},
+    "before": [
+     {
+      "area": "profile",
+      "kind": "input",
+      "title": "Input A",
+      "subject": {
+       "profileName": "Foo"
+      },
+      "side": {
+       "input": "<input><action-configuration><root-action>11111111-1111-1111-1111-111111111111</root-action></action-configuration></input>",
+       "actions": [
+        "<action id=\"11111111-1111-1111-1111-111111111111\" type=\"map-to-vjoy\"><property><name>vjoy-id</name><value>1</value></property><property><name>action-label</name><value>skip</value></property><property><name>axis-mode</name><value>absolute</value></property><child>22222222-2222-2222-2222-222222222222</child><other>33333333-3333-3333-3333-333333333333</other></action>",
+        "<action id=\"22222222-2222-2222-2222-222222222222\" type=\"description\"><property><name>text</name><value> hello </value></property></action>",
+        "<action id=\"33333333-3333-3333-3333-333333333333\" type=\"no-such-plugin\"/>"
+       ]
+      }
+     },
+     {
+      "area": "modules",
+      "kind": "module",
+      "title": "Module B",
+      "subject": {
+       "device": "Evo",
+       "fileName": "evo.json"
+      },
+      "side": {
+       "text": "{\"claim\": {\"buttons\": [1, 2]}, \"names\": {\"axes\": {\"1\": \"Roll\"}}, \"pictures\": []}",
+       "pictures": [
+        {
+         "keptFile": "x.png"
+        }
+       ]
+      }
+     },
+     {
+      "area": "profile",
+      "kind": "section",
+      "title": "Sec C",
+      "subject": {},
+      "side": "<s/>"
+     },
+     "junk"
+    ],
+    "after": [
+     {
+      "area": "profile",
+      "kind": "input",
+      "title": "Input A",
+      "subject": {
+       "profileName": "Foo"
+      },
+      "side": {
+       "input": "<input><action-configuration><root-action>11111111-1111-1111-1111-111111111111</root-action></action-configuration></input>",
+       "actions": []
+      }
+     },
+     {
+      "area": "modules",
+      "kind": "module",
+      "title": "Module B",
+      "subject": {
+       "device": "Evo",
+       "fileName": "evo.json"
+      },
+      "side": null
+     },
+     {
+      "area": "profile",
+      "kind": "section",
+      "title": "Sec C",
+      "subject": {},
+      "side": null
+     },
+     {
+      "area": "x"
+     }
+    ],
+    "id": "e48",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "Several steps",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Input A\nMap to vJoy (vjoy id 1, axis mode absolute)\n  Description (text hello)\n  no-such-plugin\n\nModule B\nChecked controls:\nButton 1\nButton 2\n\nOther settings:\nnames\npictures\n\nSec C\n<s/>",
+    "after": "Input A\nNo actions.\n\nModule B\nNo file.\n\nSec C\nNot there.",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Puts back every part of it at once.",
+    "closesPanes": true,
+    "effect": "Puts back all 3 parts of this change, as it was before this change, at once.",
+    "effectAfter": "Puts back all 3 parts of this change, as it was after this change, at once."
+   },
+   "originalTitle": "Several steps",
+   "restoreTitleBefore": "Restored: Several steps",
+   "restoreTitleAfter": "Reapplied: Several steps",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "group_library",
+   "entry": {
+    "area": "modules",
+    "kind": "group",
+    "title": "Library change",
+    "before": [
+     {
+      "area": "modules",
+      "kind": "library",
+      "title": "Lib",
+      "subject": {},
+      "side": {
+       "text": "{\"devices\": [{\"name\": \"EVO  OT\\tL\", \"setups\": [{\"name\": \"Takeoff\"}, {\"name\": \"\"}]}, {\"ownName\": \"Own\", \"setups\": []}, \"junk\", {}]}",
+       "files": []
+      }
+     }
+    ],
+    "after": [
+     {
+      "area": "modules",
+      "kind": "library",
+      "title": "Lib",
+      "subject": {},
+      "side": null
+     }
+    ],
+    "id": "e49",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "Library change",
+    "when": "2026-05-29 18:13",
+    "area": "Device Library",
+    "danger": false,
+    "before": "Lib\nEVO OT L\n    Takeoff\n    ?\nOwn\n?",
+    "after": "Lib\nNot there.",
+    "canRestoreBefore": true,
+    "canRestoreAfter": false,
+    "note": "Restoring puts back the Device Library's list and its saved setups together.",
+    "closesPanes": false,
+    "effect": "Puts back all 1 parts of this change, as it was before this change, at once.",
+    "effectAfter": "There is no version from after this change to put back."
+   },
+   "originalTitle": "Library change",
+   "restoreTitleBefore": "Restored: Library change",
+   "restoreTitleAfter": "Reapplied: Library change",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "group_empty",
+   "entry": {
+    "area": "profile",
+    "kind": "group",
+    "before": [],
+    "after": [],
+    "id": "e50",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "",
+    "after": "",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Puts back every part of it at once.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "There is no version from after this change to put back."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "group_not_lists",
+   "entry": {
+    "area": "profile",
+    "kind": "group",
+    "before": "x",
+    "after": null,
+    "id": "e51",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "",
+    "after": "",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Puts back every part of it at once.",
+    "closesPanes": false,
+    "effect": "There is no version from before this change to put back.",
+    "effectAfter": "There is no version from after this change to put back."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "group_uneven",
+   "entry": {
+    "area": "modules",
+    "kind": "group",
+    "before": [
+     {
+      "area": "profile",
+      "kind": "input",
+      "title": "Input A",
+      "subject": {
+       "profileName": "Foo"
+      },
+      "side": {
+       "input": "<input><action-configuration><root-action>11111111-1111-1111-1111-111111111111</root-action></action-configuration></input>",
+       "actions": [
+        "<action id=\"11111111-1111-1111-1111-111111111111\" type=\"map-to-vjoy\"><property><name>vjoy-id</name><value>1</value></property><property><name>action-label</name><value>skip</value></property><property><name>axis-mode</name><value>absolute</value></property><child>22222222-2222-2222-2222-222222222222</child><other>33333333-3333-3333-3333-333333333333</other></action>",
+        "<action id=\"22222222-2222-2222-2222-222222222222\" type=\"description\"><property><name>text</name><value> hello </value></property></action>",
+        "<action id=\"33333333-3333-3333-3333-333333333333\" type=\"no-such-plugin\"/>"
+       ]
+      }
+     },
+     {
+      "area": "modules",
+      "kind": "module",
+      "title": "Module B",
+      "subject": {
+       "device": "Evo",
+       "fileName": "evo.json"
+      },
+      "side": {
+       "text": "{\"claim\": {\"buttons\": [1, 2]}, \"names\": {\"axes\": {\"1\": \"Roll\"}}, \"pictures\": []}",
+       "pictures": [
+        {
+         "keptFile": "x.png"
+        }
+       ]
+      }
+     }
+    ],
+    "after": [
+     {
+      "area": "profile",
+      "kind": "input",
+      "title": "Input A",
+      "subject": {
+       "profileName": "Foo"
+      },
+      "side": {
+       "input": "<input><action-configuration><root-action>11111111-1111-1111-1111-111111111111</root-action></action-configuration></input>",
+       "actions": []
+      }
+     }
+    ],
+    "id": "e52",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Module files",
+    "danger": false,
+    "before": "Input A\nMap to vJoy (vjoy id 1, axis mode absolute)\n  Description (text hello)\n  no-such-plugin",
+    "after": "Input A\nNo actions.",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Puts back every part of it at once.",
+    "closesPanes": true,
+    "effect": "Puts back all 1 parts of this change, as it was before this change, at once.",
+    "effectAfter": "Puts back all 1 parts of this change, as it was after this change, at once."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "group_part_title_none",
+   "entry": {
+    "area": "modules",
+    "kind": "group",
+    "before": [
+     {
+      "area": "settings",
+      "kind": "settings",
+      "side": {
+       "a/b/c": 1
+      }
+     }
+    ],
+    "after": [
+     {
+      "area": "settings",
+      "kind": "settings",
+      "side": {
+       "a/b/c": 2
+      }
+     }
+    ],
+    "id": "e53",
+    "at": 1780096400.0,
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 18:13",
+    "area": "Module files",
+    "danger": false,
+    "before": "None\nC: 1",
+    "after": "None\nC: 2",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Puts back every part of it at once.",
+    "closesPanes": false,
+    "effect": "Puts back all 1 parts of this change, as it was before this change, at once.",
+    "effectAfter": "Puts back all 1 parts of this change, as it was after this change, at once."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "group_settings_parts",
+   "entry": {
+    "area": "settings",
+    "kind": "group",
+    "title": "Settings group",
+    "before": [
+     {
+      "area": "settings",
+      "kind": "settings",
+      "title": "Changed x",
+      "subject": {
+       "keys": [
+        "global/ui/ui-scale"
+       ]
+      },
+      "side": {
+       "global/ui/ui-scale": 1
+      }
+     }
+    ],
+    "after": [
+     {
+      "area": "settings",
+      "kind": "settings",
+      "title": "Changed x",
+      "subject": {
+       "keys": [
+        "global/ui/ui-scale"
+       ]
+      },
+      "side": {
+       "global/ui/ui-scale": 2
+      }
+     }
+    ],
+    "id": "e54",
+    "at": 1780096400.0
+   },
+   "describe": {
+    "title": "Settings group",
+    "when": "2026-05-29 18:13",
+    "area": "Settings",
+    "danger": false,
+    "before": "Changed ui-scale\nUI scale: 1",
+    "after": "Changed ui-scale\nUI scale: 2",
+    "canRestoreBefore": true,
+    "canRestoreAfter": true,
+    "note": "Puts back every part of it at once.",
+    "closesPanes": false,
+    "effect": "Puts back all 1 parts of this change, as it was before this change, at once.",
+    "effectAfter": "Puts back all 1 parts of this change, as it was after this change, at once."
+   },
+   "originalTitle": "Settings group",
+   "restoreTitleBefore": "Restored: Settings group",
+   "restoreTitleAfter": "Reapplied: Settings group",
+   "isRestore": false,
+   "when": "2026-05-29 18:13",
+   "time": "18:13",
+   "day": "Today"
+  },
+  {
+   "name": "at_now",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "at": 1780100000.0,
+    "id": "e55",
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 19:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 19:13",
+   "time": "19:13",
+   "day": "Today"
+  },
+  {
+   "name": "at_yesterday",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "at": 1780013600.0,
+    "id": "e56",
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-28 19:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-28 19:13",
+   "time": "19:13",
+   "day": "Yesterday"
+  },
+  {
+   "name": "at_two_days",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "at": 1779927200.0,
+    "id": "e57",
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-27 19:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-27 19:13",
+   "time": "19:13",
+   "day": "2026-05-27"
+  },
+  {
+   "name": "at_future_tomorrow",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "at": 1780186400.0,
+    "id": "e58",
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-30 19:13",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-30 19:13",
+   "time": "19:13",
+   "day": "2026-05-30"
+  },
+  {
+   "name": "at_string_number",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "at": "1780000000",
+    "id": "e59",
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-28 15:26",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-28 15:26",
+   "time": "15:26",
+   "day": "Yesterday"
+  },
+  {
+   "name": "at_bad_string",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "at": "abc",
+    "id": "e60",
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "",
+   "time": "",
+   "day": ""
+  },
+  {
+   "name": "at_none",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "at": null,
+    "id": "e61",
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "",
+   "time": "",
+   "day": ""
+  },
+  {
+   "name": "at_missing",
+   "entry": {
+    "id": "m",
+    "area": "profile",
+    "kind": "section",
+    "title": "T"
+   },
+   "describe": {
+    "title": "T",
+    "when": "1969-12-31 18:00",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "T",
+   "restoreTitleBefore": "Restored: T",
+   "restoreTitleAfter": "Reapplied: T",
+   "isRestore": false,
+   "when": "1969-12-31 18:00",
+   "time": "18:00",
+   "day": "1969-12-31"
+  },
+  {
+   "name": "at_huge",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "at": 1e+30,
+    "id": "e63",
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "",
+   "time": "",
+   "day": ""
+  },
+  {
+   "name": "at_epoch",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "at": 216000.0,
+    "id": "e64",
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "1970-01-03 06:00",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "1970-01-03 06:00",
+   "time": "06:00",
+   "day": "1970-01-03"
+  },
+  {
+   "name": "at_int",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "at": 1780050000,
+    "id": "e65",
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "2026-05-29 05:20",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "2026-05-29 05:20",
+   "time": "05:20",
+   "day": "Today"
+  },
+  {
+   "name": "at_bool",
+   "entry": {
+    "area": "profile",
+    "kind": "section",
+    "at": true,
+    "id": "e66",
+    "title": "A title"
+   },
+   "describe": {
+    "title": "A title",
+    "when": "1969-12-31 18:00",
+    "area": "Profile",
+    "danger": false,
+    "before": "Not there.",
+    "after": "Not there.",
+    "canRestoreBefore": false,
+    "canRestoreAfter": false,
+    "note": "Put this back with Restore on the profile's save, below it in the list.",
+    "closesPanes": false,
+    "effect": "This part can't be restored on its own. Restore the profile's save below it in the list.",
+    "effectAfter": "This part can't be restored on its own. Restore the profile's save below it in the list."
+   },
+   "originalTitle": "A title",
+   "restoreTitleBefore": "Restored: A title",
+   "restoreTitleAfter": "Reapplied: A title",
+   "isRestore": false,
+   "when": "1969-12-31 18:00",
+   "time": "18:00",
+   "day": "1969-12-31"
+  }
+ ],
+ "tagLists": {
+  "basic": {
+   "entries": [
+    {
+     "id": "r1780097000.0e1",
+     "at": 1780097000.0,
+     "kind": "restore",
+     "of": "e1",
+     "restore": "before"
+    },
+    {
+     "id": "r1780098000.0e1",
+     "at": 1780098000.0,
+     "kind": "restore",
+     "of": "e1",
+     "restore": "after"
+    },
+    {
+     "id": "r1780096000.0e2",
+     "at": 1780096000.0,
+     "kind": "restore",
+     "of": "e2",
+     "restore": "after"
+    },
+    {
+     "id": "r1780097500.0e3",
+     "at": 1780097500.0,
+     "kind": "restore",
+     "of": "e3",
+     "restore": "weird"
+    },
+    {
+     "id": "plain",
+     "at": 1780100000.0,
+     "kind": "module"
+    }
+   ],
+   "tags": {
+    "e1": "Reapplied · 18:40",
+    "e2": "Reapplied · 18:06",
+    "e3": "Restored · 18:31"
+   }
+  },
+  "of_all_and_missing_restore_word": {
+   "entries": [
+    {
+     "id": "r1780099990.0e4",
+     "at": 1780099990.0,
+     "kind": "restore",
+     "of": "e4",
+     "restore": "after",
+     "ofAll": [
+      "e5",
+      "e6"
+     ]
+    },
+    {
+     "id": "r1780099980.0e5",
+     "at": 1780099980.0,
+     "kind": "restore",
+     "of": "e5",
+     "restore": "before",
+     "ofAll": [
+      "e5"
+     ]
+    },
+    {
+     "id": "x",
+     "at": 1780099995.0,
+     "of": "e7"
+    },
+    {
+     "id": "r1780099992.0e8",
+     "at": 1780099992.0,
+     "kind": "restore",
+     "of": "e8",
+     "restore": "before",
+     "ofAll": "notalist"
+    }
+   ],
+   "tags": {
+    "e5": "Reapplied · 19:13",
+    "e6": "Reapplied · 19:13",
+    "e4": "Reapplied · 19:13",
+    "e7": "Restored · 19:13",
+    "e8": "Restored · 19:13"
+   }
+  },
+  "equal_times_and_bad_at": {
+   "entries": [
+    {
+     "id": "r1780099900.0e9",
+     "at": 1780099900.0,
+     "kind": "restore",
+     "of": "e9",
+     "restore": "before"
+    },
+    {
+     "id": "r1780099900.0e9",
+     "at": 1780099900.0,
+     "kind": "restore",
+     "of": "e9",
+     "restore": "after"
+    },
+    {
+     "id": "y",
+     "at": null,
+     "of": "e10",
+     "restore": "after"
+    },
+    {
+     "id": "z",
+     "of": "e11"
+    }
+   ],
+   "tags": {
+    "e9": "Restored · 19:11",
+    "e10": "Reapplied · 18:00",
+    "e11": "Restored · 18:00"
+   }
+  },
+  "numeric_ids": {
+   "entries": [
+    {
+     "id": "n1",
+     "at": 1780099950.0,
+     "of": 5,
+     "restore": "before"
+    },
+    {
+     "id": "n2",
+     "at": 1780099940.0,
+     "of": "e13",
+     "restore": "after",
+     "ofAll": [
+      7,
+      null
+     ]
+    }
+   ],
+   "tags": {
+    "5": "Restored · 19:12",
+    "7": "Reapplied · 19:12",
+    "None": "Reapplied · 19:12",
+    "e13": "Reapplied · 19:12"
+   }
+  }
+ }
+}

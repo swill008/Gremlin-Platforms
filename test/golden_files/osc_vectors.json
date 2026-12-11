@@ -1,0 +1,2059 @@
+{
+ "about": "made by test/golden_files/make_osc_vectors.py from python-osc, gremlin.osc_pattern and gremlin.osc",
+ "now": 1700000000.25,
+ "messages": [
+  {
+   "name": "no args",
+   "address": "/a",
+   "args": [],
+   "hex": "2f6100002c000000"
+  },
+  {
+   "name": "one int",
+   "address": "/1/fader",
+   "args": [
+    {
+     "t": "i",
+     "v": 3
+    }
+   ],
+   "hex": "2f312f6661646572000000002c69000000000003"
+  },
+  {
+   "name": "negative int",
+   "address": "/n",
+   "args": [
+    {
+     "t": "i",
+     "v": -2147483648
+    }
+   ],
+   "hex": "2f6e00002c69000080000000"
+  },
+  {
+   "name": "float",
+   "address": "/axis",
+   "args": [
+    {
+     "t": "f",
+     "v": 0.5
+    }
+   ],
+   "hex": "2f617869730000002c6600003f000000"
+  },
+  {
+   "name": "float third",
+   "address": "/axis",
+   "args": [
+    {
+     "t": "f",
+     "v": 0.3333333432674408
+    }
+   ],
+   "hex": "2f617869730000002c6600003eaaaaab"
+  },
+  {
+   "name": "double",
+   "address": "/dbl",
+   "args": [
+    {
+     "t": "d",
+     "v": 0.1
+    }
+   ],
+   "hex": "2f64626c000000002c6400003fb999999999999a"
+  },
+  {
+   "name": "int64",
+   "address": "/big",
+   "args": [
+    {
+     "t": "h",
+     "v": 1099511627776
+    }
+   ],
+   "hex": "2f626967000000002c6800000000010000000000"
+  },
+  {
+   "name": "int64 negative",
+   "address": "/big",
+   "args": [
+    {
+     "t": "h",
+     "v": -4611686018427387904
+    }
+   ],
+   "hex": "2f626967000000002c680000c000000000000000"
+  },
+  {
+   "name": "string",
+   "address": "/s",
+   "args": [
+    {
+     "t": "s",
+     "v": "hello"
+    }
+   ],
+   "hex": "2f7300002c73000068656c6c6f000000"
+  },
+  {
+   "name": "string pad exact",
+   "address": "/s",
+   "args": [
+    {
+     "t": "s",
+     "v": "abc"
+    }
+   ],
+   "hex": "2f7300002c73000061626300"
+  },
+  {
+   "name": "string multiple of 4",
+   "address": "/s",
+   "args": [
+    {
+     "t": "s",
+     "v": "abcd"
+    }
+   ],
+   "hex": "2f7300002c7300006162636400000000"
+  },
+  {
+   "name": "string empty",
+   "address": "/s",
+   "args": [
+    {
+     "t": "s",
+     "v": ""
+    }
+   ],
+   "hex": "2f7300002c73000000000000"
+  },
+  {
+   "name": "string utf8",
+   "address": "/s",
+   "args": [
+    {
+     "t": "s",
+     "v": "café €"
+    }
+   ],
+   "hex": "2f7300002c730000636166c3a920e282ac000000"
+  },
+  {
+   "name": "blob",
+   "address": "/b",
+   "args": [
+    {
+     "t": "b",
+     "v": "010203"
+    }
+   ],
+   "hex": "2f6200002c6200000000000301020300"
+  },
+  {
+   "name": "blob aligned",
+   "address": "/b",
+   "args": [
+    {
+     "t": "b",
+     "v": "01020304"
+    }
+   ],
+   "hex": "2f6200002c6200000000000401020304"
+  },
+  {
+   "name": "rgba",
+   "address": "/c",
+   "args": [
+    {
+     "t": "r",
+     "v": 4286578943
+    }
+   ],
+   "hex": "2f6300002c720000ff8000ff"
+  },
+  {
+   "name": "midi",
+   "address": "/mi",
+   "args": [
+    {
+     "t": "m",
+     "v": [
+      1,
+      144,
+      60,
+      127
+     ]
+    }
+   ],
+   "hex": "2f6d69002c6d000001903c7f"
+  },
+  {
+   "name": "true false nil",
+   "address": "/flags",
+   "args": [
+    {
+     "t": "T"
+    },
+    {
+     "t": "F"
+    },
+    {
+     "t": "N"
+    }
+   ],
+   "hex": "2f666c61677300002c54464e00000000"
+  },
+  {
+   "name": "mixed",
+   "address": "/mix",
+   "args": [
+    {
+     "t": "f",
+     "v": 0.25
+    },
+    {
+     "t": "i",
+     "v": 7
+    },
+    {
+     "t": "s",
+     "v": "x"
+    },
+    {
+     "t": "T"
+    },
+    {
+     "t": "N"
+    },
+    {
+     "t": "b",
+     "v": "ff"
+    }
+   ],
+   "hex": "2f6d6978000000002c666973544e62003e800000000000077800000000000001ff000000"
+  },
+  {
+   "name": "array",
+   "address": "/arr",
+   "args": [
+    {
+     "t": "[",
+     "v": [
+      {
+       "t": "i",
+       "v": 1
+      },
+      {
+       "t": "f",
+       "v": 2.5
+      }
+     ]
+    },
+    {
+     "t": "s",
+     "v": "end"
+    }
+   ],
+   "hex": "2f617272000000002c5b69665d7300000000000140200000656e6400"
+  },
+  {
+   "name": "nested array",
+   "address": "/arr2",
+   "args": [
+    {
+     "t": "[",
+     "v": [
+      {
+       "t": "i",
+       "v": 1
+      },
+      {
+       "t": "[",
+       "v": [
+        {
+         "t": "s",
+         "v": "a"
+        },
+        {
+         "t": "T"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "hex": "2f617272320000002c5b695b73545d5d000000000000000161000000"
+  },
+  {
+   "name": "empty array",
+   "address": "/arr3",
+   "args": [
+    {
+     "t": "[",
+     "v": []
+    }
+   ],
+   "hex": "2f617272330000002c5b5d00"
+  },
+  {
+   "name": "mixed case address",
+   "address": "/Mixed/Case/ADDRESS",
+   "args": [
+    {
+     "t": "i",
+     "v": 1
+    }
+   ],
+   "hex": "2f4d697865642f436173652f41444452455353002c69000000000001"
+  },
+  {
+   "name": "long address",
+   "address": "/a/very/long/address/with/many/parts/1/2/3",
+   "args": [
+    {
+     "t": "f",
+     "v": 1.0
+    }
+   ],
+   "hex": "2f612f766572792f6c6f6e672f616464726573732f776974682f6d616e792f70617274732f312f322f3300002c6600003f800000"
+  }
+ ],
+ "decode_only": [
+  {
+   "name": "address only, no type tag",
+   "address": "/x",
+   "args": [],
+   "hex": "2f780000"
+  },
+  {
+   "name": "empty type tag",
+   "address": "/x",
+   "args": [],
+   "hex": "2f7800002c000000"
+  },
+  {
+   "name": "trailing bytes ignored",
+   "address": "/x",
+   "args": [
+    {
+     "t": "i",
+     "v": 5
+    }
+   ],
+   "hex": "2f7800002c690000000000057a7a"
+  },
+  {
+   "name": "unknown tag skipped",
+   "address": "/x",
+   "args": [
+    {
+     "t": "i",
+     "v": 1
+    },
+    {
+     "t": "i",
+     "v": 2
+    }
+   ],
+   "hex": "2f7800002c697869000000000000000100000002"
+  },
+  {
+   "name": "float cut short is zero padded",
+   "address": "/x",
+   "args": [
+    {
+     "t": "f",
+     "v": 0.5
+    }
+   ],
+   "hex": "2f7800002c6600003f"
+  },
+  {
+   "name": "timetag value",
+   "address": "/x",
+   "args": [
+    {
+     "t": "t",
+     "v": [
+      5,
+      99
+     ]
+    }
+   ],
+   "hex": "2f7800002c7400000000000500000063"
+  },
+  {
+   "name": "T F N take no bytes",
+   "address": "/x",
+   "args": [
+    {
+     "t": "T"
+    },
+    {
+     "t": "F"
+    },
+    {
+     "t": "N"
+    },
+    {
+     "t": "i",
+     "v": 9
+    }
+   ],
+   "hex": "2f7800002c54464e6900000000000009"
+  },
+  {
+   "name": "blob zero length",
+   "address": "/x",
+   "args": [
+    {
+     "t": "b",
+     "v": ""
+    }
+   ],
+   "hex": "2f7800002c62000000000000"
+  },
+  {
+   "name": "address with no leading slash still parses",
+   "address": "x",
+   "args": [
+    {
+     "t": "i",
+     "v": 4
+    }
+   ],
+   "hex": "780000002c69000000000004"
+  }
+ ],
+ "decode_errors": [
+  {
+   "name": "type tag without comma",
+   "hex": "2f7800006900000000000001"
+  },
+  {
+   "name": "string never ends",
+   "hex": "2f616263"
+  },
+  {
+   "name": "string padding cut",
+   "hex": "2f61626300"
+  },
+  {
+   "name": "int cut short",
+   "hex": "2f7800002c6900000000"
+  },
+  {
+   "name": "int64 cut short",
+   "hex": "2f7800002c68000000000000000000"
+  },
+  {
+   "name": "double cut short",
+   "hex": "2f7800002c64000000000000000000"
+  },
+  {
+   "name": "rgba cut short",
+   "hex": "2f7800002c720000000000"
+  },
+  {
+   "name": "midi cut short",
+   "hex": "2f7800002c6d0000000000"
+  },
+  {
+   "name": "timetag cut short",
+   "hex": "2f7800002c74000000000000000000"
+  },
+  {
+   "name": "blob longer than packet",
+   "hex": "2f7800002c620000000000326162"
+  },
+  {
+   "name": "closing bracket without opening",
+   "hex": "2f7800002c5d0000"
+  },
+  {
+   "name": "bracket never closed",
+   "hex": "2f7800002c5b690000000001"
+  },
+  {
+   "name": "type tag string never ends",
+   "hex": "2f7800002c69"
+  },
+  {
+   "name": "invalid utf-8 in address",
+   "hex": "2ffffe00"
+  }
+ ],
+ "packets": [
+  {
+   "name": "single message",
+   "hex": "2f6f6e65000000002c69000000000001",
+   "now": 1700000000.25,
+   "messages": [
+    {
+     "time": 1700000000.25,
+     "address": "/one",
+     "args": [
+      {
+       "t": "i",
+       "v": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "immediately",
+   "hex": "2362756e646c65000000000000000001000000102f6f6e65000000002c69000000000001000000142f74776f000000002c6673003f00000078000000",
+   "now": 1700000000.25,
+   "messages": [
+    {
+     "time": 1700000000.25,
+     "address": "/one",
+     "args": [
+      {
+       "t": "i",
+       "v": 1
+      }
+     ]
+    },
+    {
+     "time": 1700000000.25,
+     "address": "/two",
+     "args": [
+      {
+       "t": "f",
+       "v": 0.5
+      },
+      {
+       "t": "s",
+       "v": "x"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "future time kept",
+   "hex": "2362756e646c6500e8fe6fe4c0000000000000102f6f6e65000000002c69000000000001",
+   "now": 1700000000.25,
+   "messages": [
+    {
+     "time": 1700000100.75,
+     "address": "/one",
+     "args": [
+      {
+       "t": "i",
+       "v": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "past time becomes now",
+   "hex": "2362756e646c6500e8fe6f4e00000000000000102f6f6e65000000002c69000000000001000000142f74776f000000002c6673003f00000078000000",
+   "now": 1700000000.25,
+   "messages": [
+    {
+     "time": 1700000000.25,
+     "address": "/one",
+     "args": [
+      {
+       "t": "i",
+       "v": 1
+      }
+     ]
+    },
+    {
+     "time": 1700000000.25,
+     "address": "/two",
+     "args": [
+      {
+       "t": "f",
+       "v": 0.5
+      },
+      {
+       "t": "s",
+       "v": "x"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "messages sorted by time (nested)",
+   "hex": "2362756e646c6500e8fe6fe4c0000000000000102f6f6e65000000002c69000000000001000000282362756e646c65000000000000000001000000142f74776f000000002c6673003f00000078000000000000202362756e646c6500e8fe6f8a400000000000000c2f746872656500002c000000",
+   "now": 1700000000.25,
+   "messages": [
+    {
+     "time": 1700000000.25,
+     "address": "/two",
+     "args": [
+      {
+       "t": "f",
+       "v": 0.5
+      },
+      {
+       "t": "s",
+       "v": "x"
+      }
+     ]
+    },
+    {
+     "time": 1700000010.25,
+     "address": "/three",
+     "args": []
+    },
+    {
+     "time": 1700000100.75,
+     "address": "/one",
+     "args": [
+      {
+       "t": "i",
+       "v": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "empty bundle",
+   "hex": "2362756e646c65000000000000000001",
+   "now": 1700000000.25,
+   "messages": []
+  },
+  {
+   "name": "zero timetag is not immediately",
+   "hex": "2362756e646c65000000000000000000000000102f6f6e65000000002c69000000000001",
+   "now": 1700000000.25,
+   "messages": [
+    {
+     "time": 1700000000.25,
+     "address": "/one",
+     "args": [
+      {
+       "t": "i",
+       "v": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "unknown element skipped",
+   "hex": "2362756e646c65000000000000000001000000047a7a7a7a000000102f6f6e65000000002c69000000000001",
+   "now": 1700000000.25,
+   "messages": [
+    {
+     "time": 1700000000.25,
+     "address": "/one",
+     "args": [
+      {
+       "t": "i",
+       "v": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "packet_errors": [
+  {
+   "name": "element cut short at the end",
+   "hex": "2362756e646c65000000000000000001000000102f6f6e65000000002c69000000"
+  },
+  {
+   "name": "empty",
+   "hex": ""
+  },
+  {
+   "name": "not osc",
+   "hex": "68656c6c6f"
+  },
+  {
+   "name": "bundle without time",
+   "hex": "2362756e646c6500"
+  },
+  {
+   "name": "bundle time cut short",
+   "hex": "2362756e646c6500000000"
+  },
+  {
+   "name": "bundle element size cut short",
+   "hex": "2362756e646c650000000000000000010000"
+  },
+  {
+   "name": "bundle element bad message",
+   "hex": "2362756e646c65000000000000000001000000082f78000069000000"
+  }
+ ],
+ "bundle_encode": [
+  {
+   "name": "immediately",
+   "timestamp": null,
+   "elements": [
+    "2f6f6e65000000002c69000000000001",
+    "2f74776f000000002c6673003f00000078000000"
+   ],
+   "hex": "2362756e646c65000000000000000001000000102f6f6e65000000002c69000000000001000000142f74776f000000002c6673003f00000078000000"
+  },
+  {
+   "name": "future",
+   "timestamp": 1700000100.75,
+   "elements": [
+    "2f6f6e65000000002c69000000000001"
+   ],
+   "hex": "2362756e646c6500e8fe6fe4c0000000000000102f6f6e65000000002c69000000000001"
+  },
+  {
+   "name": "empty",
+   "timestamp": null,
+   "elements": [],
+   "hex": "2362756e646c65000000000000000001"
+  },
+  {
+   "name": "nested",
+   "timestamp": 1700000003.75,
+   "elements": [
+    "2f6f6e65000000002c69000000000001",
+    "2362756e646c65000000000000000001000000142f74776f000000002c6673003f00000078000000"
+   ],
+   "hex": "2362756e646c6500e8fe6f83c0000000000000102f6f6e65000000002c69000000000001000000282362756e646c65000000000000000001000000142f74776f000000002c6673003f00000078000000"
+  }
+ ],
+ "patterns": [
+  {
+   "pattern": "/a/b",
+   "address": "/a/b",
+   "matches": true
+  },
+  {
+   "pattern": "/a/b",
+   "address": "/A/B",
+   "matches": true
+  },
+  {
+   "pattern": "/A/B",
+   "address": "/a/b",
+   "matches": true
+  },
+  {
+   "pattern": "/a/b",
+   "address": "/a/c",
+   "matches": false
+  },
+  {
+   "pattern": "/a/*",
+   "address": "/a/xyz",
+   "matches": true
+  },
+  {
+   "pattern": "/a/*",
+   "address": "/a/",
+   "matches": true
+  },
+  {
+   "pattern": "/a/*",
+   "address": "/a/x/y",
+   "matches": false
+  },
+  {
+   "pattern": "/*",
+   "address": "/a/b",
+   "matches": false
+  },
+  {
+   "pattern": "/a*b",
+   "address": "/ab",
+   "matches": true
+  },
+  {
+   "pattern": "/a*b",
+   "address": "/axxb",
+   "matches": true
+  },
+  {
+   "pattern": "/a*b",
+   "address": "/axxbc",
+   "matches": false
+  },
+  {
+   "pattern": "/*/x",
+   "address": "/q/x",
+   "matches": true
+  },
+  {
+   "pattern": "/a?c",
+   "address": "/abc",
+   "matches": true
+  },
+  {
+   "pattern": "/a?c",
+   "address": "/ac",
+   "matches": false
+  },
+  {
+   "pattern": "/a?c",
+   "address": "/a/c",
+   "matches": false
+  },
+  {
+   "pattern": "/a?c",
+   "address": "/abbc",
+   "matches": false
+  },
+  {
+   "pattern": "/a[bc]d",
+   "address": "/abd",
+   "matches": true
+  },
+  {
+   "pattern": "/a[bc]d",
+   "address": "/acd",
+   "matches": true
+  },
+  {
+   "pattern": "/a[bc]d",
+   "address": "/aed",
+   "matches": false
+  },
+  {
+   "pattern": "/a[b-d]",
+   "address": "/ac",
+   "matches": true
+  },
+  {
+   "pattern": "/a[b-d]",
+   "address": "/ae",
+   "matches": false
+  },
+  {
+   "pattern": "/a[!b-d]",
+   "address": "/ae",
+   "matches": true
+  },
+  {
+   "pattern": "/a[!b-d]",
+   "address": "/ac",
+   "matches": false
+  },
+  {
+   "pattern": "/a[!b]",
+   "address": "/a/",
+   "matches": false
+  },
+  {
+   "pattern": "/a[-b]",
+   "address": "/a-",
+   "matches": true
+  },
+  {
+   "pattern": "/a[b-]",
+   "address": "/a-",
+   "matches": true
+  },
+  {
+   "pattern": "/a[b-]",
+   "address": "/ab",
+   "matches": true
+  },
+  {
+   "pattern": "/a[!-]",
+   "address": "/ab",
+   "matches": true
+  },
+  {
+   "pattern": "/a[!-]",
+   "address": "/a-",
+   "matches": false
+  },
+  {
+   "pattern": "/a[]x]",
+   "address": "/ax",
+   "error": "A [..] can't be empty."
+  },
+  {
+   "pattern": "/a[^b]",
+   "address": "/a^",
+   "matches": true
+  },
+  {
+   "pattern": "/a[^b]",
+   "address": "/ac",
+   "matches": false
+  },
+  {
+   "pattern": "/a{x,y}",
+   "address": "/ax",
+   "matches": true
+  },
+  {
+   "pattern": "/a{x,y}",
+   "address": "/ay",
+   "matches": true
+  },
+  {
+   "pattern": "/a{x,y}",
+   "address": "/az",
+   "matches": false
+  },
+  {
+   "pattern": "/a{x,yy}z",
+   "address": "/ayyz",
+   "matches": true
+  },
+  {
+   "pattern": "/a{x,}z",
+   "address": "/az",
+   "matches": true
+  },
+  {
+   "pattern": "/a{x,}z",
+   "address": "/axz",
+   "matches": true
+  },
+  {
+   "pattern": "/{a,b}/{c,d}",
+   "address": "/b/c",
+   "matches": true
+  },
+  {
+   "pattern": "/{ab,a}b",
+   "address": "/ab",
+   "matches": true
+  },
+  {
+   "pattern": "/{ab,a}b",
+   "address": "/abb",
+   "matches": true
+  },
+  {
+   "pattern": "/a.b",
+   "address": "/a.b",
+   "matches": true
+  },
+  {
+   "pattern": "/a.b",
+   "address": "/axb",
+   "matches": false
+  },
+  {
+   "pattern": "/a+b",
+   "address": "/a+b",
+   "matches": true
+  },
+  {
+   "pattern": "/(a)",
+   "address": "/(a)",
+   "matches": true
+  },
+  {
+   "pattern": "/a\\b",
+   "address": "/a\\b",
+   "matches": true
+  },
+  {
+   "pattern": "/Ä*",
+   "address": "/äx",
+   "matches": true
+  },
+  {
+   "pattern": "/*",
+   "address": "/Ä",
+   "matches": true
+  },
+  {
+   "pattern": "/a?",
+   "address": "/aé",
+   "matches": true
+  },
+  {
+   "pattern": "/a*/b*",
+   "address": "/ax/by",
+   "matches": true
+  },
+  {
+   "pattern": "/**",
+   "address": "/abc",
+   "matches": true
+  },
+  {
+   "pattern": "/a*?b",
+   "address": "/axb",
+   "matches": true
+  },
+  {
+   "pattern": "/a*?b",
+   "address": "/ab",
+   "matches": false
+  },
+  {
+   "pattern": "/*[0-9]",
+   "address": "/fader7",
+   "matches": true
+  },
+  {
+   "pattern": "/*[0-9]",
+   "address": "/fadera",
+   "matches": false
+  },
+  {
+   "pattern": "/1/fader[1-4]",
+   "address": "/1/fader3",
+   "matches": true
+  },
+  {
+   "pattern": "/1/fader[1-4]",
+   "address": "/1/fader5",
+   "matches": false
+  },
+  {
+   "pattern": "/a/b",
+   "address": "/a/b/",
+   "matches": false
+  },
+  {
+   "pattern": "/a/b/",
+   "address": "/a/b",
+   "matches": false
+  },
+  {
+   "pattern": "a",
+   "address": "a",
+   "matches": true
+  },
+  {
+   "pattern": "/a b",
+   "address": "/a b",
+   "matches": true
+  },
+  {
+   "pattern": "/a[b",
+   "address": "/ab",
+   "error": "\"[\" at position 3 is never closed."
+  },
+  {
+   "pattern": "/a{b",
+   "address": "/ab",
+   "error": "\"{\" at position 3 is never closed."
+  },
+  {
+   "pattern": "/a]b",
+   "address": "/ab",
+   "error": "\"]\" at position 3 has no \"[\" before it."
+  },
+  {
+   "pattern": "/a}b",
+   "address": "/ab",
+   "error": "\"}\" at position 3 has no \"{\" before it."
+  },
+  {
+   "pattern": "/a[]",
+   "address": "/a",
+   "error": "A [..] can't be empty."
+  },
+  {
+   "pattern": "/a[!]",
+   "address": "/a",
+   "error": "A [..] can't be empty."
+  },
+  {
+   "pattern": "/a[/]",
+   "address": "/a",
+   "error": "A [..] can't hold a \"/\"."
+  },
+  {
+   "pattern": "/a[d-b]",
+   "address": "/ab",
+   "error": "The range \"d-b\" runs backwards."
+  },
+  {
+   "pattern": "/a{}",
+   "address": "/a",
+   "error": "A {..} can't be empty."
+  },
+  {
+   "pattern": "/a{b{c}}",
+   "address": "/a",
+   "error": "A {..} can't hold another {."
+  },
+  {
+   "pattern": "/a{b/c}",
+   "address": "/a",
+   "error": "A {..} can't hold a \"/\"."
+  },
+  {
+   "pattern": "/a[b-a]",
+   "address": "/a",
+   "error": "The range \"b-a\" runs backwards."
+  },
+  {
+   "pattern": "/[",
+   "address": "/a",
+   "error": "\"[\" at position 2 is never closed."
+  },
+  {
+   "pattern": "/{",
+   "address": "/a",
+   "error": "\"{\" at position 2 is never closed."
+  },
+  {
+   "pattern": "/*[",
+   "address": "/a",
+   "error": "\"[\" at position 3 is never closed."
+  },
+  {
+   "pattern": "/}",
+   "address": "/a",
+   "error": "\"}\" at position 2 has no \"{\" before it."
+  },
+  {
+   "pattern": "/]",
+   "address": "/a",
+   "error": "\"]\" at position 2 has no \"[\" before it."
+  },
+  {
+   "pattern": "/a{b,{c}",
+   "address": "/a",
+   "error": "A {..} can't hold another {."
+  }
+ ],
+ "checks": [
+  {
+   "text": "",
+   "allow_pattern": true,
+   "result": "Enter an address."
+  },
+  {
+   "text": "",
+   "allow_pattern": false,
+   "result": "Enter an address."
+  },
+  {
+   "text": "   ",
+   "allow_pattern": true,
+   "result": "Enter an address."
+  },
+  {
+   "text": "   ",
+   "allow_pattern": false,
+   "result": "Enter an address."
+  },
+  {
+   "text": "a",
+   "allow_pattern": true,
+   "result": "An OSC address starts with /."
+  },
+  {
+   "text": "a",
+   "allow_pattern": false,
+   "result": "An OSC address starts with /."
+  },
+  {
+   "text": "/",
+   "allow_pattern": true,
+   "result": ""
+  },
+  {
+   "text": "/",
+   "allow_pattern": false,
+   "result": ""
+  },
+  {
+   "text": "/a",
+   "allow_pattern": true,
+   "result": ""
+  },
+  {
+   "text": "/a",
+   "allow_pattern": false,
+   "result": ""
+  },
+  {
+   "text": "/a b",
+   "allow_pattern": true,
+   "result": "An OSC address can't contain a space."
+  },
+  {
+   "text": "/a b",
+   "allow_pattern": false,
+   "result": "An OSC address can't contain a space."
+  },
+  {
+   "text": "/a#b",
+   "allow_pattern": true,
+   "result": "An OSC address can't contain #."
+  },
+  {
+   "text": "/a#b",
+   "allow_pattern": false,
+   "result": "An OSC address can't contain #."
+  },
+  {
+   "text": "/a*",
+   "allow_pattern": true,
+   "result": ""
+  },
+  {
+   "text": "/a*",
+   "allow_pattern": false,
+   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+  },
+  {
+   "text": "/a?",
+   "allow_pattern": true,
+   "result": ""
+  },
+  {
+   "text": "/a?",
+   "allow_pattern": false,
+   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+  },
+  {
+   "text": "/a[b",
+   "allow_pattern": true,
+   "result": "\"[\" at position 3 is never closed."
+  },
+  {
+   "text": "/a[b",
+   "allow_pattern": false,
+   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+  },
+  {
+   "text": "/a[b]",
+   "allow_pattern": true,
+   "result": ""
+  },
+  {
+   "text": "/a[b]",
+   "allow_pattern": false,
+   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+  },
+  {
+   "text": "/a{b,c}",
+   "allow_pattern": true,
+   "result": ""
+  },
+  {
+   "text": "/a{b,c}",
+   "allow_pattern": false,
+   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+  },
+  {
+   "text": "/a{b",
+   "allow_pattern": true,
+   "result": "\"{\" at position 3 is never closed."
+  },
+  {
+   "text": "/a{b",
+   "allow_pattern": false,
+   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+  },
+  {
+   "text": "/a]",
+   "allow_pattern": true,
+   "result": "\"]\" at position 3 has no \"[\" before it."
+  },
+  {
+   "text": "/a]",
+   "allow_pattern": false,
+   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+  },
+  {
+   "text": "/a}",
+   "allow_pattern": true,
+   "result": "\"}\" at position 3 has no \"{\" before it."
+  },
+  {
+   "text": "/a}",
+   "allow_pattern": false,
+   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+  },
+  {
+   "text": "/a[]",
+   "allow_pattern": true,
+   "result": "A [..] can't be empty."
+  },
+  {
+   "text": "/a[]",
+   "allow_pattern": false,
+   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+  },
+  {
+   "text": "/a[d-b]",
+   "allow_pattern": true,
+   "result": "The range \"d-b\" runs backwards."
+  },
+  {
+   "text": "/a[d-b]",
+   "allow_pattern": false,
+   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+  },
+  {
+   "text": "/a/b/c",
+   "allow_pattern": true,
+   "result": ""
+  },
+  {
+   "text": "/a/b/c",
+   "allow_pattern": false,
+   "result": ""
+  },
+  {
+   "text": "/A*",
+   "allow_pattern": true,
+   "result": ""
+  },
+  {
+   "text": "/A*",
+   "allow_pattern": false,
+   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+  },
+  {
+   "text": " /a",
+   "allow_pattern": true,
+   "result": "An OSC address starts with /."
+  },
+  {
+   "text": " /a",
+   "allow_pattern": false,
+   "result": "An OSC address starts with /."
+  },
+  {
+   "text": "/a ",
+   "allow_pattern": true,
+   "result": "An OSC address can't contain a space."
+  },
+  {
+   "text": "/a ",
+   "allow_pattern": false,
+   "result": "An OSC address can't contain a space."
+  },
+  {
+   "text": "//",
+   "allow_pattern": true,
+   "result": ""
+  },
+  {
+   "text": "//",
+   "allow_pattern": false,
+   "result": ""
+  },
+  {
+   "text": "/a{}",
+   "allow_pattern": true,
+   "result": "A {..} can't be empty."
+  },
+  {
+   "text": "/a{}",
+   "allow_pattern": false,
+   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+  },
+  {
+   "text": "/a{b/c}",
+   "allow_pattern": true,
+   "result": "A {..} can't hold a \"/\"."
+  },
+  {
+   "text": "/a{b/c}",
+   "allow_pattern": false,
+   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+  },
+  {
+   "text": "/a[b/c]",
+   "allow_pattern": true,
+   "result": "A [..] can't hold a \"/\"."
+  },
+  {
+   "text": "/a[b/c]",
+   "allow_pattern": false,
+   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+  },
+  {
+   "text": "/é?",
+   "allow_pattern": true,
+   "result": ""
+  },
+  {
+   "text": "/é?",
+   "allow_pattern": false,
+   "result": "An address sent out can't be a pattern (* ? [ ] { })."
+  },
+  {
+   "text": "\t/a",
+   "allow_pattern": true,
+   "result": "An OSC address starts with /."
+  },
+  {
+   "text": "\t/a",
+   "allow_pattern": false,
+   "result": "An OSC address starts with /."
+  },
+  {
+   "text": "/a\tb",
+   "allow_pattern": true,
+   "result": ""
+  },
+  {
+   "text": "/a\tb",
+   "allow_pattern": false,
+   "result": ""
+  }
+ ],
+ "is_pattern": [
+  {
+   "text": "",
+   "result": false
+  },
+  {
+   "text": "   ",
+   "result": false
+  },
+  {
+   "text": "a",
+   "result": false
+  },
+  {
+   "text": "/",
+   "result": false
+  },
+  {
+   "text": "/a",
+   "result": false
+  },
+  {
+   "text": "/a b",
+   "result": false
+  },
+  {
+   "text": "/a#b",
+   "result": false
+  },
+  {
+   "text": "/a*",
+   "result": true
+  },
+  {
+   "text": "/a?",
+   "result": true
+  },
+  {
+   "text": "/a[b",
+   "result": true
+  },
+  {
+   "text": "/a[b]",
+   "result": true
+  },
+  {
+   "text": "/a{b,c}",
+   "result": true
+  },
+  {
+   "text": "/a{b",
+   "result": true
+  },
+  {
+   "text": "/a]",
+   "result": true
+  },
+  {
+   "text": "/a}",
+   "result": true
+  },
+  {
+   "text": "/a[]",
+   "result": true
+  },
+  {
+   "text": "/a[d-b]",
+   "result": true
+  },
+  {
+   "text": "/a/b/c",
+   "result": false
+  },
+  {
+   "text": "/A*",
+   "result": true
+  },
+  {
+   "text": " /a",
+   "result": false
+  },
+  {
+   "text": "/a ",
+   "result": false
+  },
+  {
+   "text": "//",
+   "result": false
+  },
+  {
+   "text": "/a{}",
+   "result": true
+  },
+  {
+   "text": "/a{b/c}",
+   "result": true
+  },
+  {
+   "text": "/a[b/c]",
+   "result": true
+  },
+  {
+   "text": "/é?",
+   "result": true
+  },
+  {
+   "text": "\t/a",
+   "result": false
+  },
+  {
+   "text": "/a\tb",
+   "result": false
+  }
+ ],
+ "values": [
+  {
+   "args": [],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "i",
+     "v": 0
+    }
+   ],
+   "is_pressed": false,
+   "guess": "button",
+   "number_first": 0.0
+  },
+  {
+   "args": [
+    {
+     "t": "i",
+     "v": 1
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": 1.0
+  },
+  {
+   "args": [
+    {
+     "t": "i",
+     "v": 2
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": 2.0
+  },
+  {
+   "args": [
+    {
+     "t": "i",
+     "v": -1
+    }
+   ],
+   "is_pressed": true,
+   "guess": "axis",
+   "number_first": -1.0
+  },
+  {
+   "args": [
+    {
+     "t": "f",
+     "v": 0.0
+    }
+   ],
+   "is_pressed": false,
+   "guess": "button",
+   "number_first": 0.0
+  },
+  {
+   "args": [
+    {
+     "t": "f",
+     "v": 1.0
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": 1.0
+  },
+  {
+   "args": [
+    {
+     "t": "f",
+     "v": 0.5
+    }
+   ],
+   "is_pressed": true,
+   "guess": "axis",
+   "number_first": 0.5
+  },
+  {
+   "args": [
+    {
+     "t": "f",
+     "v": -0.5
+    }
+   ],
+   "is_pressed": true,
+   "guess": "axis",
+   "number_first": -0.5
+  },
+  {
+   "args": [
+    {
+     "t": "f",
+     "v": 1.5
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": 1.5
+  },
+  {
+   "args": [
+    {
+     "t": "f",
+     "v": -1.0
+    }
+   ],
+   "is_pressed": true,
+   "guess": "axis",
+   "number_first": -1.0
+  },
+  {
+   "args": [
+    {
+     "t": "d",
+     "v": 0.0
+    }
+   ],
+   "is_pressed": false,
+   "guess": "button",
+   "number_first": 0.0
+  },
+  {
+   "args": [
+    {
+     "t": "d",
+     "v": 0.25
+    }
+   ],
+   "is_pressed": true,
+   "guess": "axis",
+   "number_first": 0.25
+  },
+  {
+   "args": [
+    {
+     "t": "d",
+     "v": 1e-09
+    }
+   ],
+   "is_pressed": true,
+   "guess": "axis",
+   "number_first": 1e-09
+  },
+  {
+   "args": [
+    {
+     "t": "h",
+     "v": 0
+    }
+   ],
+   "is_pressed": false,
+   "guess": "button",
+   "number_first": 0.0
+  },
+  {
+   "args": [
+    {
+     "t": "h",
+     "v": 1099511627776
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": 1099511627776.0
+  },
+  {
+   "args": [
+    {
+     "t": "r",
+     "v": 0
+    }
+   ],
+   "is_pressed": false,
+   "guess": "button",
+   "number_first": 0.0
+  },
+  {
+   "args": [
+    {
+     "t": "r",
+     "v": 5
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": 5.0
+  },
+  {
+   "args": [
+    {
+     "t": "T"
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": 1.0
+  },
+  {
+   "args": [
+    {
+     "t": "F"
+    }
+   ],
+   "is_pressed": false,
+   "guess": "button",
+   "number_first": 0.0
+  },
+  {
+   "args": [
+    {
+     "t": "N"
+    }
+   ],
+   "is_pressed": false,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "s",
+     "v": ""
+    }
+   ],
+   "is_pressed": false,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "s",
+     "v": "0"
+    }
+   ],
+   "is_pressed": false,
+   "guess": "button",
+   "number_first": 0.0
+  },
+  {
+   "args": [
+    {
+     "t": "s",
+     "v": "1"
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": 1.0
+  },
+  {
+   "args": [
+    {
+     "t": "s",
+     "v": "0.5"
+    }
+   ],
+   "is_pressed": true,
+   "guess": "axis",
+   "number_first": 0.5
+  },
+  {
+   "args": [
+    {
+     "t": "s",
+     "v": " 2.5 "
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": 2.5
+  },
+  {
+   "args": [
+    {
+     "t": "s",
+     "v": "abc"
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "s",
+     "v": "nan"
+    }
+   ],
+   "is_pressed": true,
+   "guess": "axis",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "s",
+     "v": "inf"
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "s",
+     "v": "-inf"
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "s",
+     "v": "1e3"
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": 1000.0
+  },
+  {
+   "args": [
+    {
+     "t": "s",
+     "v": ".5"
+    }
+   ],
+   "is_pressed": true,
+   "guess": "axis",
+   "number_first": 0.5
+  },
+  {
+   "args": [
+    {
+     "t": "s",
+     "v": "1."
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": 1.0
+  },
+  {
+   "args": [
+    {
+     "t": "s",
+     "v": "+3"
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": 3.0
+  },
+  {
+   "args": [
+    {
+     "t": "s",
+     "v": "0x1"
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "b",
+     "v": ""
+    }
+   ],
+   "is_pressed": false,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "b",
+     "v": "00"
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "b",
+     "v": "312e35"
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": 1.5
+  },
+  {
+   "args": [
+    {
+     "t": "b",
+     "v": "3000"
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "m",
+     "v": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "m",
+     "v": [
+      1,
+      144,
+      60,
+      127
+     ]
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "t",
+     "v": [
+      5,
+      99
+     ]
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "[",
+     "v": []
+    }
+   ],
+   "is_pressed": false,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "[",
+     "v": [
+      {
+       "t": "i",
+       "v": 1
+      }
+     ]
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "f",
+     "v": 0.5
+    },
+    {
+     "t": "i",
+     "v": 7
+    }
+   ],
+   "is_pressed": true,
+   "guess": "axis",
+   "number_first": 0.5
+  },
+  {
+   "args": [
+    {
+     "t": "N"
+    },
+    {
+     "t": "i",
+     "v": 1
+    }
+   ],
+   "is_pressed": false,
+   "guess": "button",
+   "number_first": null
+  },
+  {
+   "args": [
+    {
+     "t": "s",
+     "v": "abc"
+    },
+    {
+     "t": "f",
+     "v": 0.5
+    }
+   ],
+   "is_pressed": true,
+   "guess": "button",
+   "number_first": null
+  }
+ ]
+}

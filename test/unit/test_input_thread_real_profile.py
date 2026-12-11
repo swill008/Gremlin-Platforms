@@ -34,6 +34,7 @@ from gremlin import (
     code_runner,
     config,
     event_handler,
+    input_cache,
     input_thread,
     mode_manager,
     profile,
@@ -345,6 +346,8 @@ def rig(
             run_scope._reset_for_tests()
             MacroManager().stop()
             code_runner.release_runtime_objects()
+            # The Run's presses switch buttons on in the process-wide cache.
+            input_cache.reset_switched()
 
 
 # 1 ---------------------------------------------------------------------------

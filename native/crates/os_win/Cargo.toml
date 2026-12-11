@@ -20,7 +20,7 @@ disallowed_methods = "warn"
 [dependencies]
 gremlin_core = { path = "../core" }
 getrandom.workspace = true
+log.workspace = true
+serde_json.workspace = true
 windows.workspace = true
 
-[dev-dependencies]
-serde_json.workspace = true

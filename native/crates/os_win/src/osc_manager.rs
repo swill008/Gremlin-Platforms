@@ -1,0 +1,1489 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The OSC manager above the sockets (Python `gremlin/osc.py` `OscRuntime`).
+//!
+//! It decides when the port is open: the program is open ([`OscManager::open_always`] until
+//! [`OscManager::close_always`]), a Run whose profile uses OSC inputs, a Listen, or a holder
+//! such as the Monitor ([`OscManager::hold_open`]); [`OscManager::needs_port`] is `_needs_port`.
+//! It binds an [`OscListener`] from the module file's server settings, names who needs the
+//! port in the trace ([`OscManager::who`]), reports a bind failure with
+//! `bind_error_detail`, and turns each received message into input rows: Listen capture,
+//! then the rows the host matches, then [`OscHost::apply`] for each (the host turns a row's
+//! value into a button or axis event; that is the app's side). Every host call is made with no
+//! manager lock held, so a host may call back into the manager.
+//!
+//! Differences from Python: there is no main-thread / input-thread split. One pump thread
+//! ([`OscManager::start_pump`], started through `gremlin_core::threads`) or the caller's
+//! [`OscManager::poll`] drains the listener's queue and dispatches in order, so Trace reads
+//! receive, match, event. The sender allow-list is applied by the listener itself. Python's
+//! `_note_live`, recorders and `osc_traffic` taps are the host's, through [`OscHost`].
+
+use std::collections::BTreeSet;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use gremlin_core::osc::{self, Value};
+use gremlin_core::sync::{lock, Event};
+use gremlin_core::threads::{self, ThreadHandle};
+use gremlin_core::trace::{self, OscArea, OscOpts, Tracer};
+
+use crate::osc_net::{
+    args_text, bind_address, bind_error_detail, bind_error_reason, trace_received,
+    trace_settings_read, LimitedLog, OscListener, OscRoutes, OscServerSettings, OscShared,
+    Received,
+};
+
+/// The hold token recorders keep the port open with (`RECORDER_TOKEN`).
+pub const RECORDER_TOKEN: &str = "osc-recorder";
+/// Longest wait of one pump turn; a stop request ends the thread within this.
+pub const PUMP_POLL: Duration = Duration::from_millis(20);
+/// How long a listener may take to end (and so free its port).
+const STOP_WAIT: Duration = Duration::from_secs(2);
+
+/// One OSC input row, as the manager and its trace lines need it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct OscRow {
+    pub uid: String,
+    /// `osc.input_name`, e.g. "OSC Axis 3".
+    pub name: String,
+    pub is_axis: bool,
+    pub is_encoder: bool,
+    pub is_pattern: bool,
+    /// The row's address or pattern.
+    pub label: String,
+    /// What the row's data wants, shown when data does not match (`' '.join(row.data)`).
+    pub wants: String,
+}
+
+impl OscRow {
+    /// The Monitor's name for a match (`osc.match_name`): a pattern input names its pattern.
+    pub fn match_name(&self) -> String {
+        if self.is_pattern {
+            format!("{} ({})", self.name, self.label)
+        } else {
+            self.name.clone()
+        }
+    }
+}
+
+/// The app's side: OSC's rows, the profile and the window. Every method may be called from
+/// the pump thread or the caller's; none is called with a manager lock held.
+pub trait OscHost: Send + Sync {
+    /// OSC's server settings now (`osc.server_settings`).
+    fn settings(&self) -> OscServerSettings;
+    /// The open profile has a binding or Assign Hardware link on an OSC input
+    /// (`osc.profile_uses_osc`).
+    fn profile_uses_osc(&self) -> bool;
+    /// The inputs whose address (and data) a message reaches (`OscRows.matches`).
+    fn matches(&self, address: &str, args: &[Value]) -> Vec<OscRow>;
+    /// The inputs that answer an address whatever the data (`OscRows.answered_by`).
+    fn answered_by(&self, address: &str) -> Vec<OscRow>;
+    /// The current mode's name (`ModeManager().current.name`).
+    fn current_mode(&self) -> String;
+    /// One matched row: make its event (`OscRuntime._apply`).
+    fn apply(&self, row: &OscRow, args: &[Value], mode: &str, address: &str);
+    /// A row was matched by `address`: live value and last address (`_note_live`).
+    fn note_matched(&self, _row: &OscRow, _args: &[Value], _address: &str) {}
+    /// Feedback's sync address: answered there, true when it was one (`osc_feedback`).
+    fn handle_sync(&self, _address: &str, _args: &[Value], _peer: &str, _running: bool) -> bool {
+        false
+    }
+    /// A macro recording or similar wants every event even with no Run.
+    fn recording(&self) -> bool {
+        false
+    }
+    /// Held buttons now (the Stop line counts them).
+    fn held_count(&self) -> usize {
+        0
+    }
+    /// Stop: every held button gets its release (`release_held`).
+    fn release_held(&self) {}
+    /// Stop: the Run's last values are dropped (`_osc_state("clear")`).
+    fn run_stopped(&self) {}
+    /// A Listen captured a message (`learned` signal).
+    fn learned(&self, _address: &str, _args: &[Value]) {}
+    /// `listenChanged`.
+    fn listen_changed(&self) {}
+    /// The port's state changed (the Home OSC card).
+    fn port_changed(&self, _info: &ListenInfo) {}
+    /// An error to show (`showError`).
+    fn show_error(&self, _title: &str, _detail: &str) {}
+}
+
+/// The port's state for the Home OSC card (`listenInfo`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ListenState {
+    Listening,
+    Failed,
+    Closed,
+}
+
+/// `listenInfo()`: state, host, port and why ("off" when OSC is Off; for a failure, the reason).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ListenInfo {
+    pub state: ListenState,
+    pub host: String,
+    pub port: u16,
+    pub reason: String,
+}
+
+/// The listener with the host and port it was asked for (the port may be 0: the OS picks).
+struct Bound {
+    listener: OscListener,
+    host: String,
+    port: u16,
+}
+
+enum Note {
+    ListenChanged,
+    PortChanged(ListenInfo),
+    ShowError(String, String),
+}
+
+#[derive(Default)]
+struct State {
+    bound: Option<Bound>,
+    always: bool,
+    running: bool,
+    uses_osc: bool,
+    learn: bool,
+    hold_learn: bool,
+    learn_owner: Option<u64>,
+    settings: OscServerSettings,
+    bind_failure: Option<(String, u16, String)>,
+    info_sent: Option<ListenInfo>,
+    holders: BTreeSet<String>,
+    notes: Vec<Note>,
+}
+
+struct Inner {
+    host: Arc<dyn OscHost>,
+    tracer: Tracer,
+    shared: OscShared,
+    test_mode: bool,
+    limiter: LimitedLog,
+    state: Mutex<State>,
+    stop: Arc<Event>,
+    pump: Mutex<Option<ThreadHandle>>,
+}
+
+/// The OSC runtime singleton's logic; clones share one state.
+#[derive(Clone)]
+pub struct OscManager {
+    inner: Arc<Inner>,
+}
+
+/// A hold token as the trace names it (`_holder_name`).
+fn holder_name(token: &str) -> &'static str {
+    if token == RECORDER_TOKEN {
+        "recording"
+    } else {
+        "Monitor"
+    }
+}
+
+fn peer_host(received: &Received) -> String {
+    received.peer.ip().to_string()
+}
+
+impl OscManager {
+    /// `test_mode`: nothing listens on the network (13 S32). `tracer`: where the lines go.
+    pub fn new(host: Arc<dyn OscHost>, tracer: Tracer, test_mode: bool) -> Self {
+        let settings = host.settings();
+        Self {
+            inner: Arc::new(Inner {
+                host,
+                tracer,
+                shared: OscShared::new(),
+                test_mode,
+                limiter: LimitedLog::default(),
+                state: Mutex::new(State {
+                    settings,
+                    ..State::default()
+                }),
+                stop: Arc::new(Event::new()),
+                pump: Mutex::new(None),
+            }),
+        }
+    }
+
+    /// What the listener and a sender share (the last sender, the types received).
+    pub fn shared(&self) -> &OscShared {
+        &self.inner.shared
+    }
+
+    /// The output routes from the settings now.
+    pub fn routes_of(module: &gremlin_core::stores::ModuleFile) -> OscRoutes {
+        OscRoutes::from_module(module)
+    }
+
+    fn osc(&self, area: OscArea, text: &str, opts: OscOpts<'_>) {
+        self.inner.tracer.osc(area, text, opts);
+    }
+
+    fn on(&self, area: OscArea) -> bool {
+        self.inner.tracer.osc_on(area)
+    }
+
+    /// Hands the queued notifications to the host, with no lock held.
+    fn flush(&self) {
+        let notes = std::mem::take(&mut lock(&self.inner.state).notes);
+        for note in notes {
+            match note {
+                Note::ListenChanged => self.inner.host.listen_changed(),
+                Note::PortChanged(info) => self.inner.host.port_changed(&info),
+                Note::ShowError(title, detail) => self.inner.host.show_error(&title, &detail),
+            }
+        }
+    }
+
+    // -- state ------------------------------------------------------------------------
+
+    pub fn is_listening(&self) -> bool {
+        lock(&self.inner.state).learn
+    }
+
+    /// True when `owner` started the current Listen (or nobody did).
+    pub fn listens_for(&self, owner: u64) -> bool {
+        lock(&self.inner.state)
+            .learn_owner
+            .is_none_or(|held| held == owner)
+    }
+
+    pub fn is_open(&self) -> bool {
+        lock(&self.inner.state).bound.is_some()
+    }
+
+    /// The port the OS gave the open listener (tests bind port 0).
+    pub fn bound_addr(&self) -> Option<std::net::SocketAddr> {
+        lock(&self.inner.state)
+            .bound
+            .as_ref()
+            .map(|b| b.listener.local_addr())
+    }
+
+    pub fn is_running(&self) -> bool {
+        lock(&self.inner.state).running
+    }
+
+    /// `_needs_port`: with `always`, `bind` itself closes the port when OSC is Off.
+    fn needs_port(s: &State) -> bool {
+        s.always || s.learn || !s.holders.is_empty() || (s.running && s.uses_osc)
+    }
+
+    /// `_who`: who needs the port now.
+    pub fn who(&self) -> String {
+        Self::who_of(&lock(&self.inner.state))
+    }
+
+    fn who_of(s: &State) -> String {
+        let mut who: Vec<String> = Vec::new();
+        if s.running && s.uses_osc {
+            who.push("Run".to_owned());
+        }
+        if s.learn {
+            who.push("Listen".to_owned());
+        }
+        let names: BTreeSet<&str> = s.holders.iter().map(|t| holder_name(t)).collect();
+        who.extend(names.into_iter().map(str::to_owned));
+        if s.always {
+            who.push("always listening".to_owned());
+        }
+        if who.is_empty() {
+            "nobody".to_owned()
+        } else {
+            who.join(", ")
+        }
+    }
+
+    /// `listenInfo()`.
+    pub fn listen_info(&self) -> ListenInfo {
+        let settings = self.inner.host.settings();
+        Self::info_of(&lock(&self.inner.state), &settings)
+    }
+
+    fn info_of(s: &State, saved: &OscServerSettings) -> ListenInfo {
+        if let Some(b) = &s.bound {
+            return ListenInfo {
+                state: ListenState::Listening,
+                host: b.host.clone(),
+                port: b.listener.local_addr().port(),
+                reason: String::new(),
+            };
+        }
+        if let Some((host, port, reason)) = &s.bind_failure {
+            return ListenInfo {
+                state: ListenState::Failed,
+                host: host.clone(),
+                port: *port,
+                reason: reason.clone(),
+            };
+        }
+        ListenInfo {
+            state: ListenState::Closed,
+            host: bind_address(&saved.host),
+            port: saved.port,
+            reason: if saved.enabled { "" } else { "off" }.to_owned(),
+        }
+    }
+
+    /// `_port_changed`: tells the host only when `listenInfo` differs from what it was told.
+    fn port_changed(&self, s: &mut State) {
+        let saved = self.inner.host.settings();
+        let info = Self::info_of(s, &saved);
+        if s.info_sent.as_ref() != Some(&info) {
+            s.info_sent = Some(info.clone());
+            s.notes.push(Note::PortChanged(info));
+        }
+    }
+
+    // -- the port -------------------------------------------------------------------
+
+    /// Program start-up: listen while "Listen for OSC messages" is on, Run or not.
+    pub fn open_always(&self) {
+        {
+            let mut s = lock(&self.inner.state);
+            s.always = true;
+            self.bind(&mut s, true);
+        }
+        self.flush();
+    }
+
+    /// Quit: the port closes unless something else still holds it.
+    pub fn close_always(&self) {
+        {
+            let mut s = lock(&self.inner.state);
+            if self.on(OscArea::Setup) {
+                self.osc(
+                    OscArea::Setup,
+                    "Quit: always listening ended",
+                    OscOpts::default(),
+                );
+            }
+            s.always = false;
+            self.close_if_idle(&mut s);
+        }
+        self.flush();
+    }
+
+    fn close_if_idle(&self, s: &mut State) {
+        if !Self::needs_port(s) {
+            s.bind_failure = None;
+            self.unbind(s, true);
+            self.port_changed(s);
+        }
+    }
+
+    /// Keeps the port open for `token` (the Monitor) until [`release_open`](Self::release_open);
+    /// false when it can't bind.
+    pub fn hold_open(&self, token: &str) -> bool {
+        let open = {
+            let mut s = lock(&self.inner.state);
+            s.holders.insert(token.to_owned());
+            self.bind(&mut s, true);
+            if self.on(OscArea::Setup) {
+                if s.bound.is_some() {
+                    self.osc(
+                        OscArea::Setup,
+                        &format!("{} holds the port", holder_name(token)),
+                        OscOpts::default(),
+                    );
+                } else {
+                    self.osc(
+                        OscArea::Setup,
+                        &format!("{} could not open the port", holder_name(token)),
+                        OscOpts {
+                            blocked: true,
+                            warning: true,
+                            key: Some(&format!("hold {token}")),
+                            ..OscOpts::default()
+                        },
+                    );
+                }
+            }
+            s.bound.is_some()
+        };
+        self.flush();
+        open
+    }
+
+    /// `token` no longer needs the port; it closes when nothing else does.
+    pub fn release_open(&self, token: &str) {
+        {
+            let mut s = lock(&self.inner.state);
+            if s.holders.contains(token) && self.on(OscArea::Setup) {
+                self.osc(
+                    OscArea::Setup,
+                    &format!("{} released the port", holder_name(token)),
+                    OscOpts::default(),
+                );
+            }
+            s.holders.remove(token);
+            self.close_if_idle(&mut s);
+        }
+        self.flush();
+    }
+
+    /// Listen for the next message (every message with `hold`). `owner` is the page asking.
+    /// False when the port can't open (the host is shown the error).
+    pub fn listen_once(&self, hold: bool, owner: Option<u64>) -> bool {
+        let ok = {
+            let mut s = lock(&self.inner.state);
+            s.hold_learn = hold;
+            s.learn_owner = owner;
+            let failure = self.bind(&mut s, false);
+            if s.bound.is_none() {
+                s.learn = false;
+                s.hold_learn = false;
+                s.learn_owner = None;
+                s.notes.push(Note::ListenChanged);
+                let detail = match failure {
+                    Some((title, detail)) => format!("{title} {detail}"),
+                    None => "Turn OSC on and check its host and port in OSC \u{203a} Module Setup."
+                        .to_owned(),
+                };
+                s.notes.push(Note::ShowError(
+                    "Could not start OSC listener.".to_owned(),
+                    detail,
+                ));
+                false
+            } else {
+                s.learn = true;
+                s.notes.push(Note::ListenChanged);
+                log::info!(target: "system", "OSC listen-once waiting for next packet hold={}",
+                    if hold { "True" } else { "False" });
+                if self.on(OscArea::Setup) {
+                    let what = if hold { "Bulk capture" } else { "one message" };
+                    self.osc(
+                        OscArea::Setup,
+                        &format!("Listen started ({what})"),
+                        OscOpts::default(),
+                    );
+                }
+                true
+            }
+        };
+        self.flush();
+        ok
+    }
+
+    pub fn listen_bulk(&self, owner: Option<u64>) -> bool {
+        self.listen_once(true, owner)
+    }
+
+    /// Stop listening. With `owner`, only a Listen it started (or one nobody owns) stops.
+    pub fn cancel_listen(&self, owner: Option<u64>) {
+        {
+            let mut s = lock(&self.inner.state);
+            if let Some(owner) = owner {
+                if s.learn_owner.is_some_and(|held| held != owner) {
+                    if self.on(OscArea::Setup) {
+                        self.osc(
+                            OscArea::Setup,
+                            "Listen Cancel from another window ignored (it didn't start it)",
+                            OscOpts {
+                                blocked: true,
+                                key: Some("listen-cancel"),
+                                ..OscOpts::default()
+                            },
+                        );
+                    }
+                    return;
+                }
+            }
+            s.learn_owner = None;
+            s.hold_learn = false;
+            let was = s.learn;
+            s.learn = false;
+            self.close_if_idle(&mut s);
+            if was {
+                s.notes.push(Note::ListenChanged);
+                log::info!(target: "system", "OSC listen-once cancelled");
+                if self.on(OscArea::Setup) {
+                    self.osc(OscArea::Setup, "Listen cancelled", OscOpts::default());
+                }
+            }
+        }
+        self.flush();
+    }
+
+    /// `_bind`: opens the port with the current settings (rebinds when they differ). A failure
+    /// is logged and returned as (title, detail), and shown only with `report`.
+    fn bind(&self, s: &mut State, report: bool) -> Option<(String, String)> {
+        if self.inner.test_mode {
+            s.bind_failure = None;
+            self.unbind(s, true);
+            self.port_changed(s);
+            log::info!(target: "system",
+                "OSC listener off in test mode (nothing listens on the network)");
+            return None;
+        }
+        let settings = self.inner.host.settings();
+        s.settings = settings.clone();
+        let host = bind_address(&settings.host);
+        let port = settings.port;
+        if !settings.enabled {
+            s.bind_failure = None;
+            self.unbind(s, true);
+            self.port_changed(s);
+            log::info!(target: "system", "OSC listener off in OSC's settings");
+            if self.on(OscArea::Receive) {
+                self.osc(
+                    OscArea::Receive,
+                    &format!(
+                        "port not opened: OSC is Off in OSC Setup ({})",
+                        Self::who_of(s)
+                    ),
+                    OscOpts {
+                        blocked: true,
+                        key: Some("off"),
+                        ..OscOpts::default()
+                    },
+                );
+            }
+            return None;
+        }
+        if let Some(b) = &s.bound {
+            if b.host == host && b.port == port {
+                b.listener.set_allow_senders(&settings.allow_senders);
+                return None;
+            }
+        }
+        self.unbind(s, false); // a rebind isn't a "closed" in between
+        match OscListener::start_traced(
+            &host,
+            port,
+            self.inner.shared.clone(),
+            &settings.allow_senders,
+            self.inner.tracer.clone(),
+        ) {
+            Ok(listener) => {
+                let bound_port = listener.local_addr().port();
+                s.bound = Some(Bound {
+                    listener,
+                    host: host.clone(),
+                    port,
+                });
+                s.bind_failure = None;
+                self.port_changed(s);
+                if self.on(OscArea::Receive) {
+                    self.osc(
+                        OscArea::Receive,
+                        &format!("port {host}:{bound_port} open ({})", Self::who_of(s)),
+                        OscOpts::default(),
+                    );
+                }
+                None
+            }
+            Err(error) => {
+                let failure = (
+                    format!("Could not bind OSC on {host}:{port}."),
+                    bind_error_detail(port, &error),
+                );
+                s.bind_failure = Some((host.clone(), port, bind_error_reason(&host, port, &error)));
+                // Logged as well as shown (OX3): the user log and the program log.
+                log::error!(target: "user", "OSC: {} {}", failure.0, failure.1);
+                log::error!(target: "system", "OSC: {} {}", failure.0, failure.1);
+                if self.on(OscArea::Receive) {
+                    self.osc(
+                        OscArea::Receive,
+                        &format!("{} {} ({})", failure.0, failure.1, Self::who_of(s)),
+                        OscOpts {
+                            warning: true,
+                            key: Some(&format!("bind {host}:{port}")),
+                            ..OscOpts::default()
+                        },
+                    );
+                }
+                self.port_changed(s);
+                if report {
+                    s.notes
+                        .push(Note::ShowError(failure.0.clone(), failure.1.clone()));
+                }
+                Some(failure)
+            }
+        }
+    }
+
+    fn unbind(&self, s: &mut State, notify: bool) {
+        let Some(bound) = s.bound.take() else {
+            return;
+        };
+        bound.listener.stop(STOP_WAIT);
+        if self.on(OscArea::Receive) {
+            self.osc(OscArea::Receive, "port closed", OscOpts::default());
+        }
+        if notify {
+            self.port_changed(s);
+        }
+    }
+
+    /// Settings changed: apply them at once while a profile runs or a Listen is open (turning
+    /// OSC on binds; a failed bind tries again).
+    pub fn sync_bind(&self) {
+        {
+            let mut s = lock(&self.inner.state);
+            if !Self::needs_port(&s) {
+                s.settings = self.inner.host.settings();
+                self.port_changed(&mut s);
+            } else {
+                self.bind(&mut s, true);
+                if s.bound.is_none() && s.learn {
+                    s.learn = false;
+                    s.hold_learn = false;
+                    s.notes.push(Note::ListenChanged);
+                }
+            }
+        }
+        self.flush();
+    }
+
+    // -- Run ------------------------------------------------------------------------
+
+    /// A profile starts running: listen until [`stop`](Self::stop) when it uses OSC inputs
+    /// (`start` and `_start_here`).
+    pub fn start(&self) {
+        let uses = self.inner.host.profile_uses_osc();
+        self.inner.limiter.reset();
+        {
+            let mut s = lock(&self.inner.state);
+            s.running = true;
+            s.uses_osc = uses;
+            if let Some(b) = &s.bound {
+                b.listener.new_run();
+            }
+            if self.on(OscArea::Setup) {
+                let text = if uses {
+                    "Run: the profile uses OSC inputs"
+                } else if s.always {
+                    "Run: the profile has no OSC inputs"
+                } else {
+                    "Run: the profile has no OSC inputs (port not opened for it)"
+                };
+                self.osc(OscArea::Setup, text, OscOpts::default());
+            }
+            if Self::needs_port(&s) {
+                let before = s.bound.as_ref().map(|b| (b.host.clone(), b.port));
+                let was_open = s.bound.is_some();
+                // Always listening: a port that couldn't open showed its error at start-up;
+                // a Run shows it again only when it uses OSC inputs.
+                let report = uses || !s.always;
+                self.bind(&mut s, report);
+                if uses && was_open && self.on(OscArea::Receive) {
+                    let same = s.bound.as_ref().map(|b| (b.host.clone(), b.port)) == before;
+                    if let (true, Some(b)) = (same, &s.bound) {
+                        let text = format!(
+                            "port {}:{} already open; now used by {}",
+                            b.host,
+                            b.listener.local_addr().port(),
+                            Self::who_of(&s)
+                        );
+                        self.osc(OscArea::Receive, &text, OscOpts::default());
+                    }
+                }
+            } else {
+                s.settings = self.inner.host.settings();
+                log::info!(target: "system", "OSC port not opened: the profile has no OSC inputs");
+            }
+        }
+        self.flush();
+    }
+
+    /// The profile stopped: held buttons released, port closed.
+    pub fn stop(&self) {
+        if self.on(OscArea::Setup) {
+            let held = self.inner.host.held_count();
+            self.osc(
+                OscArea::Setup,
+                &format!("Stop: {held} held inputs released"),
+                OscOpts::default(),
+            );
+        }
+        // Released while still running: the host's events only reach the profile then.
+        self.inner.host.release_held();
+        {
+            let mut s = lock(&self.inner.state);
+            s.running = false;
+        }
+        self.inner.host.run_stopped();
+        {
+            let mut s = lock(&self.inner.state);
+            s.uses_osc = false;
+            s.hold_learn = false;
+            s.learn = false;
+            s.notes.push(Note::ListenChanged);
+            self.close_if_idle(&mut s);
+        }
+        self.flush();
+    }
+
+    // -- receiving ------------------------------------------------------------------
+
+    /// Dispatches every message waiting; returns how many. Bounded by the queue's size.
+    pub fn poll(&self) -> usize {
+        let mut count = 0;
+        loop {
+            let next = {
+                let s = lock(&self.inner.state);
+                s.bound.as_ref().and_then(|b| b.listener.try_recv())
+            };
+            let Some(received) = next else {
+                return count;
+            };
+            self.dispatch(&received);
+            count += 1;
+        }
+    }
+
+    /// The pump: a thread that calls [`poll`](Self::poll) until [`shutdown`](Self::shutdown).
+    pub fn start_pump(&self) -> std::io::Result<()> {
+        let mut pump = lock(&self.inner.pump);
+        if pump.is_some() {
+            return Ok(());
+        }
+        let me = self.clone();
+        let stop = Arc::clone(&self.inner.stop);
+        stop.clear();
+        let handle = threads::start(
+            "OSC manager",
+            move || {
+                while !me.inner.stop.is_set() {
+                    if me.poll() == 0 {
+                        me.inner.stop.wait_timeout(PUMP_POLL);
+                    }
+                }
+            },
+            Some(threads::stop_on(&self.inner.stop)),
+        )
+        .map_err(|e| std::io::Error::other(e.to_string()))?;
+        *pump = Some(handle);
+        Ok(())
+    }
+
+    /// Ends the pump and closes the port; waits at most `timeout` for the pump.
+    pub fn shutdown(&self, timeout: Duration) -> bool {
+        self.inner.stop.set();
+        let handle = lock(&self.inner.pump).take();
+        let ended = handle.is_none_or(|h| h.wait(timeout));
+        {
+            let mut s = lock(&self.inner.state);
+            s.always = false;
+            s.holders.clear();
+            s.learn = false;
+            s.running = false;
+            self.close_if_idle(&mut s);
+        }
+        self.flush();
+        ended
+    }
+
+    /// One received message to its rows (`_on_main`, `_handle` and `_on_input`, in that order
+    /// of checks). The sender allow-list was applied by the listener.
+    pub fn dispatch(&self, received: &Received) {
+        let host = &self.inner.host;
+        let address = received.address.as_str();
+        let args = received.args.as_slice();
+        let peer = peer_host(received);
+        trace_received(&self.inner.tracer, received);
+        let (running, pad_args) = {
+            let s = lock(&self.inner.state);
+            (s.running, s.settings.pad_args)
+        };
+        // Feedback's sync address is answered there and reaches no input.
+        if host.handle_sync(address, args, &peer, running) {
+            if self.on(OscArea::Receive) {
+                let text = if running {
+                    format!("sync {address} \u{2192} resend")
+                } else {
+                    format!("sync {address} (not running: no resend)")
+                };
+                self.osc(
+                    OscArea::Receive,
+                    &text,
+                    OscOpts {
+                        rate: true,
+                        key: Some(&format!("sync {address}")),
+                        ..OscOpts::default()
+                    },
+                );
+            }
+            return;
+        }
+        self.listen_capture(address, args);
+        if osc::is_pattern(address) {
+            let why = osc::check(address, true);
+            if !why.is_empty() {
+                self.bad_pattern(address, &why, &peer);
+                return;
+            }
+        }
+        let rows = host.matches(address, args);
+        for row in &rows {
+            host.note_matched(row, args, address);
+        }
+        let mut refused = false;
+        if rows.is_empty() && osc::is_pattern(address) && self.on(OscArea::Receive) {
+            // A good incoming pattern reaches exact inputs only (S148).
+            refused = true;
+            self.osc(
+                OscArea::Receive,
+                &format!("wildcard address {address} from {peer} (inputs need exact addresses)"),
+                OscOpts {
+                    blocked: true,
+                    warning: true,
+                    key: Some(&format!("wildcard {peer}")),
+                    ..OscOpts::default()
+                },
+            );
+        }
+        if !refused && self.on(OscArea::Inputs) {
+            self.trace_match(address, &rows);
+        }
+        if !running && !host.recording() {
+            for row in &rows {
+                self.refused_inputs(&format!("{}: not running (no event)", row.name), &row.uid);
+            }
+            return;
+        }
+        if rows.is_empty() {
+            return;
+        }
+        let padded;
+        let payload: &[Value] = if args.is_empty() && pad_args {
+            if self.on(OscArea::Inputs) {
+                self.osc(
+                    OscArea::Inputs,
+                    &format!("{address}: no values; Pad arguments adds 1.0"),
+                    OscOpts {
+                        rate: true,
+                        key: Some(&format!("{address} pad")),
+                        ..OscOpts::default()
+                    },
+                );
+            }
+            padded = [Value::Double(1.0)];
+            &padded
+        } else {
+            args
+        };
+        let mode = host.current_mode();
+        for row in &rows {
+            host.apply(row, payload, &mode, address);
+        }
+    }
+
+    /// `_handle`'s Listen step: the capture, then a single Listen ends and the port closes
+    /// when nothing else needs it.
+    fn listen_capture(&self, address: &str, args: &[Value]) {
+        let (owner, hold) = {
+            let mut s = lock(&self.inner.state);
+            if !s.learn {
+                return;
+            }
+            let (owner, hold) = (s.learn_owner, s.hold_learn);
+            if !hold {
+                s.learn = false;
+                s.notes.push(Note::ListenChanged);
+            }
+            (owner, hold)
+        };
+        self.flush();
+        // Trace only (E6): Bulk capture filled the log otherwise.
+        if self.on(OscArea::Setup) {
+            let suffix = if hold { " (Bulk capture)" } else { "" };
+            self.osc(
+                OscArea::Setup,
+                &format!("Listen captured {address} {}{suffix}", args_text(args)),
+                OscOpts {
+                    rate: true,
+                    key: Some(&format!("listen {address}")),
+                    ..OscOpts::default()
+                },
+            );
+        }
+        self.inner.host.learned(address, args);
+        {
+            let mut s = lock(&self.inner.state);
+            // A single Listen is over (unless a handler started a new one).
+            if !s.learn && s.learn_owner == owner {
+                s.learn_owner = None;
+            }
+            self.close_if_idle(&mut s);
+        }
+        self.flush();
+    }
+
+    /// An incoming address that is a bad pattern reaches nothing, quietly (E3): no error, at
+    /// most 10 log lines per sender per Run, one Receive line.
+    fn bad_pattern(&self, address: &str, why: &str, peer: &str) {
+        self.inner.limiter.log(
+            "system",
+            &format!("osc-wildcard {peer}"),
+            log::Level::Warn,
+            &format!("OSC: a message from {peer} with the address {address} was ignored ({why})"),
+        );
+        if self.on(OscArea::Receive) {
+            self.osc(
+                OscArea::Receive,
+                &format!("wildcard address {address} from {peer} ({why})"),
+                OscOpts {
+                    blocked: true,
+                    warning: true,
+                    key: Some(&format!("wildcard {peer}")),
+                    ..OscOpts::default()
+                },
+            );
+        }
+    }
+
+    fn refused_inputs(&self, text: &str, uid: &str) {
+        if self.on(OscArea::Inputs) {
+            self.osc(
+                OscArea::Inputs,
+                text,
+                OscOpts {
+                    blocked: true,
+                    key: Some(uid),
+                    ..OscOpts::default()
+                },
+            );
+        }
+    }
+
+    /// `_trace_match`: the inputs one message reaches and how, or why none does.
+    fn trace_match(&self, address: &str, rows: &[OscRow]) {
+        if !rows.is_empty() {
+            let incoming_pattern = osc::is_pattern(address);
+            for row in rows {
+                let mut kind = if row.is_axis { "axis" } else { "button" }.to_owned();
+                if row.is_encoder {
+                    kind = format!("encoder, {kind}");
+                }
+                let how = if incoming_pattern {
+                    " from an incoming pattern".to_owned()
+                } else if row.is_pattern {
+                    format!(" by pattern {}", row.label)
+                } else {
+                    String::new()
+                };
+                self.osc(
+                    OscArea::Inputs,
+                    &format!("{address} \u{2192} {} ({kind}){how}", row.name),
+                    OscOpts {
+                        rate: true,
+                        key: Some(&format!("{} {address}", row.uid)),
+                        ..OscOpts::default()
+                    },
+                );
+            }
+            if !incoming_pattern && !rows[0].is_pattern {
+                let hidden: Vec<String> = self
+                    .inner
+                    .host
+                    .answered_by(address)
+                    .iter()
+                    .filter(|r| r.is_pattern)
+                    .map(OscRow::match_name)
+                    .collect();
+                if !hidden.is_empty() {
+                    self.osc(
+                        OscArea::Inputs,
+                        &format!(
+                            "{address}: the exact input wins; not sent to {}",
+                            hidden.join(", ")
+                        ),
+                        OscOpts {
+                            rate: true,
+                            key: Some(&format!("{address} hidden")),
+                            ..OscOpts::default()
+                        },
+                    );
+                }
+            }
+            return;
+        }
+        let answering = self.inner.host.answered_by(address);
+        let blocked = |text: &str| {
+            self.osc(
+                OscArea::Inputs,
+                text,
+                OscOpts {
+                    blocked: true,
+                    key: Some(address),
+                    ..OscOpts::default()
+                },
+            );
+        };
+        if answering.is_empty() {
+            blocked(&format!("{address}: no input answers"));
+        } else {
+            let wants: Vec<String> = answering
+                .iter()
+                .map(|r| format!("{} wants {}", r.name, r.wants))
+                .collect();
+            blocked(&format!(
+                "{address}: data doesn't match ({})",
+                wants.join(", ")
+            ));
+        }
+    }
+
+    /// The settings line written where a Run reads the module file.
+    pub fn trace_settings(&self, routes: &OscRoutes) {
+        trace_settings_read(&self.inner.tracer, routes);
+    }
+
+    /// The program's own tracer, for hosts that have none of their own.
+    pub fn global_tracer() -> &'static Tracer {
+        trace::global()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
+    use std::net::UdpSocket;
+    use std::time::UNIX_EPOCH;
+
+    const WAIT: Duration = Duration::from_secs(5);
+
+    /// One applied OSC message: (unit id, args, mode, address).
+    type Applied = (String, Vec<Value>, String, String);
+
+    #[derive(Default)]
+    struct Fake {
+        settings: Mutex<OscServerSettings>,
+        uses_osc: Mutex<bool>,
+        rows: Mutex<Vec<(String, OscRow)>>,
+        applied: Mutex<Vec<Applied>>,
+        learned: Mutex<Vec<String>>,
+        errors: Mutex<Vec<(String, String)>>,
+        infos: Mutex<Vec<ListenInfo>>,
+        changes: Mutex<u32>,
+        held: Mutex<usize>,
+        released: Mutex<u32>,
+    }
+
+    impl OscHost for Fake {
+        fn settings(&self) -> OscServerSettings {
+            lock(&self.settings).clone()
+        }
+        fn profile_uses_osc(&self) -> bool {
+            *lock(&self.uses_osc)
+        }
+        fn matches(&self, address: &str, _args: &[Value]) -> Vec<OscRow> {
+            lock(&self.rows)
+                .iter()
+                .filter(|(a, _)| a == address)
+                .map(|(_, r)| r.clone())
+                .collect()
+        }
+        fn answered_by(&self, address: &str) -> Vec<OscRow> {
+            self.matches(address, &[])
+        }
+        fn current_mode(&self) -> String {
+            "Default".to_owned()
+        }
+        fn apply(&self, row: &OscRow, args: &[Value], mode: &str, address: &str) {
+            lock(&self.applied).push((
+                row.uid.clone(),
+                args.to_vec(),
+                mode.to_owned(),
+                address.to_owned(),
+            ));
+        }
+        fn held_count(&self) -> usize {
+            *lock(&self.held)
+        }
+        fn release_held(&self) {
+            *lock(&self.released) += 1;
+        }
+        fn learned(&self, address: &str, _args: &[Value]) {
+            lock(&self.learned).push(address.to_owned());
+        }
+        fn listen_changed(&self) {
+            *lock(&self.changes) += 1;
+        }
+        fn port_changed(&self, info: &ListenInfo) {
+            lock(&self.infos).push(info.clone());
+        }
+        fn show_error(&self, title: &str, detail: &str) {
+            lock(&self.errors).push((title.to_owned(), detail.to_owned()));
+        }
+    }
+
+    fn tracer(name: &str) -> Tracer {
+        let clock = VirtualClock::new(
+            UNIX_EPOCH + Duration::from_secs(1_700_000_000),
+            Duration::from_secs(1000),
+        );
+        let dir =
+            std::env::temp_dir().join(format!("gremlin_osc_mgr_{name}_{}", std::process::id()));
+        let tracer = Tracer::new(Arc::new(clock), Some(dir));
+        tracer.set_enabled(true);
+        tracer.set_osc_all(true);
+        tracer
+    }
+
+    fn fake_with_port0() -> Arc<Fake> {
+        let fake = Arc::new(Fake::default());
+        *lock(&fake.settings) = OscServerSettings {
+            host: "127.0.0.1".to_owned(),
+            port: 0,
+            ..OscServerSettings::default()
+        };
+        fake
+    }
+
+    fn manager(name: &str, fake: &Arc<Fake>) -> (OscManager, Tracer) {
+        let tr = tracer(name);
+        let host: Arc<dyn OscHost> = fake.clone();
+        (OscManager::new(host, tr.clone(), false), tr)
+    }
+
+    fn details(tracer: &Tracer, area: &str) -> Vec<String> {
+        tracer
+            .lines()
+            .into_iter()
+            .filter(|l| l.control == format!("OSC {area}"))
+            .map(|l| l.detail)
+            .collect()
+    }
+
+    fn send(to: std::net::SocketAddr, address: &str, args: Vec<Value>) {
+        let bytes = osc::encode_message(&osc::Message {
+            address: address.to_owned(),
+            args,
+        })
+        .expect("encode");
+        let socket = UdpSocket::bind("127.0.0.1:0").expect("socket");
+        socket.send_to(&bytes, to).expect("send");
+    }
+
+    fn wait_until(mut done: impl FnMut() -> bool) -> bool {
+        let deadline = SystemClock.monotonic() + WAIT;
+        while !done() && SystemClock.monotonic() < deadline {
+            SystemClock.sleep(Duration::from_millis(10));
+        }
+        done()
+    }
+
+    /// Polls until one message was dispatched.
+    fn wait_polled(m: &OscManager) -> bool {
+        let mut got = 0;
+        wait_until(|| {
+            got += m.poll();
+            got > 0
+        })
+    }
+
+    fn row(uid: &str, name: &str) -> OscRow {
+        OscRow {
+            uid: uid.to_owned(),
+            name: name.to_owned(),
+            label: "/a".to_owned(),
+            ..OscRow::default()
+        }
+    }
+
+    #[test]
+    fn hold_and_release_open_and_close_the_port() {
+        let fake = fake_with_port0();
+        let (m, tr) = manager("hold", &fake);
+        assert!(!m.is_open());
+        assert!(m.hold_open("monitor"));
+        assert!(m.is_open());
+        assert_eq!(m.who(), "Monitor");
+        assert!(m.hold_open(RECORDER_TOKEN));
+        assert_eq!(m.who(), "Monitor, recording");
+        m.release_open("monitor");
+        assert!(m.is_open(), "the recorder still holds it");
+        m.release_open(RECORDER_TOKEN);
+        assert!(!m.is_open());
+        assert_eq!(m.who(), "nobody");
+        let setup = details(&tr, "Setup and files");
+        assert!(setup.contains(&"Monitor holds the port".to_owned()));
+        assert!(setup.contains(&"recording holds the port".to_owned()));
+        assert!(setup.contains(&"Monitor released the port".to_owned()));
+        let receive = details(&tr, "Receive");
+        assert!(receive
+            .iter()
+            .any(|d| d.starts_with("port 127.0.0.1:") && d.ends_with(" open (Monitor)")));
+        assert!(receive.contains(&"port closed".to_owned()));
+    }
+
+    #[test]
+    fn open_always_stays_open_until_close_always() {
+        let fake = fake_with_port0();
+        let (m, tr) = manager("always", &fake);
+        m.open_always();
+        assert!(m.is_open());
+        assert_eq!(m.who(), "always listening");
+        assert_eq!(m.listen_info().state, ListenState::Listening);
+        m.hold_open("monitor");
+        m.release_open("monitor");
+        assert!(m.is_open());
+        m.close_always();
+        assert!(!m.is_open());
+        assert!(
+            details(&tr, "Setup and files").contains(&"Quit: always listening ended".to_owned())
+        );
+        let infos = lock(&fake.infos).clone();
+        assert_eq!(infos.first().map(|i| i.state), Some(ListenState::Listening));
+        assert_eq!(infos.last().map(|i| i.state), Some(ListenState::Closed));
+    }
+
+    #[test]
+    fn osc_off_does_not_open_the_port() {
+        let fake = fake_with_port0();
+        lock(&fake.settings).enabled = false;
+        let (m, tr) = manager("off", &fake);
+        m.open_always();
+        assert!(!m.is_open());
+        let info = m.listen_info();
+        assert_eq!(
+            (info.state, info.reason.as_str()),
+            (ListenState::Closed, "off")
+        );
+        assert!(details(&tr, "Receive")
+            .contains(&"port not opened: OSC is Off in OSC Setup (always listening)".to_owned()));
+    }
+
+    #[test]
+    fn test_mode_never_binds() {
+        let fake = fake_with_port0();
+        let tr = tracer("testmode");
+        let host: Arc<dyn OscHost> = fake.clone();
+        let m = OscManager::new(host, tr, true);
+        m.open_always();
+        assert!(!m.is_open());
+    }
+
+    #[test]
+    fn run_opens_the_port_only_for_a_profile_with_osc_inputs() {
+        let fake = fake_with_port0();
+        let (m, tr) = manager("run", &fake);
+        m.start();
+        assert!(!m.is_open());
+        m.stop();
+        *lock(&fake.uses_osc) = true;
+        *lock(&fake.held) = 2;
+        m.start();
+        assert!(m.is_open());
+        assert_eq!(m.who(), "Run");
+        m.stop();
+        assert!(!m.is_open());
+        assert_eq!(*lock(&fake.released), 2);
+        let setup = details(&tr, "Setup and files");
+        assert!(setup
+            .contains(&"Run: the profile has no OSC inputs (port not opened for it)".to_owned()));
+        assert!(setup.contains(&"Run: the profile uses OSC inputs".to_owned()));
+        assert!(setup.contains(&"Stop: 2 held inputs released".to_owned()));
+        assert!(details(&tr, "Receive")
+            .iter()
+            .any(|d| d.ends_with(" open (Run)")));
+    }
+
+    #[test]
+    fn run_with_a_monitor_open_says_it_is_already_open() {
+        let fake = fake_with_port0();
+        *lock(&fake.uses_osc) = true;
+        let (m, tr) = manager("already", &fake);
+        m.hold_open("monitor");
+        m.start();
+        assert_eq!(m.who(), "Run, Monitor");
+        assert!(details(&tr, "Receive")
+            .iter()
+            .any(|d| d.contains("already open; now used by Run, Monitor")));
+        m.stop();
+        assert!(m.is_open(), "the Monitor still holds it");
+        m.release_open("monitor");
+        assert!(!m.is_open());
+    }
+
+    #[test]
+    fn a_message_reaches_its_row_through_the_pump() {
+        let fake = fake_with_port0();
+        *lock(&fake.uses_osc) = true;
+        lock(&fake.rows).push(("/a".to_owned(), row("u1", "OSC Button 1")));
+        lock(&fake.rows).push(("/b".to_owned(), row("u2", "OSC Button 2")));
+        let (m, tr) = manager("dispatch", &fake);
+        m.start();
+        m.start_pump().expect("pump");
+        let addr = m.bound_addr().expect("open");
+        send(addr, "/A", vec![Value::Int(1)]);
+        assert!(wait_until(|| !lock(&fake.applied).is_empty()));
+        let applied = lock(&fake.applied).clone();
+        assert_eq!(applied.len(), 1);
+        assert_eq!(applied[0].0, "u1");
+        assert_eq!(applied[0].1, vec![Value::Int(1)]);
+        assert_eq!(applied[0].2, "Default");
+        assert_eq!(applied[0].3, "/a");
+        assert!(m.shutdown(WAIT));
+        let receive = details(&tr, "Receive");
+        assert!(receive
+            .iter()
+            .any(|d| d.starts_with("in 127.0.0.1:") && d.ends_with(" /a ,i 1")));
+        let inputs = details(&tr, "Inputs");
+        assert!(inputs.contains(&"/a \u{2192} OSC Button 1 (button)".to_owned()));
+    }
+
+    #[test]
+    fn no_run_means_no_event_and_the_trace_says_so() {
+        let fake = fake_with_port0();
+        lock(&fake.rows).push(("/a".to_owned(), row("u1", "OSC Button 1")));
+        let (m, tr) = manager("norun", &fake);
+        m.hold_open("monitor");
+        send(m.bound_addr().expect("open"), "/a", vec![Value::Int(1)]);
+        assert!(wait_until(
+            || m.poll() > 0 || !details(&tr, "Inputs").is_empty()
+        ));
+        assert!(lock(&fake.applied).is_empty());
+        assert!(details(&tr, "Inputs").contains(&"OSC Button 1: not running (no event)".to_owned()));
+        m.release_open("monitor");
+    }
+
+    #[test]
+    fn no_input_and_data_mismatch_lines() {
+        let fake = fake_with_port0();
+        let (m, tr) = manager("nomatch", &fake);
+        m.hold_open("monitor");
+        let addr = m.bound_addr().expect("open");
+        send(addr, "/zzz", vec![]);
+        assert!(wait_polled(&m));
+        let inputs = details(&tr, "Inputs");
+        assert!(inputs.contains(&"/zzz: no input answers".to_owned()));
+        let receive = details(&tr, "Receive");
+        assert!(receive.iter().any(|d| d.ends_with(" /zzz (no values)")));
+        m.release_open("monitor");
+    }
+
+    #[test]
+    fn listen_captures_the_next_message_and_closes_the_port() {
+        let fake = fake_with_port0();
+        let (m, tr) = manager("listen", &fake);
+        assert!(m.listen_once(false, Some(7)));
+        assert!(m.is_listening());
+        assert!(m.listens_for(7));
+        assert!(!m.listens_for(8));
+        m.cancel_listen(Some(8));
+        assert!(m.is_listening(), "another window's Cancel is ignored");
+        send(
+            m.bound_addr().expect("open"),
+            "/learn",
+            vec![Value::Float(0.5)],
+        );
+        assert!(wait_polled(&m));
+        assert_eq!(lock(&fake.learned).clone(), vec!["/learn".to_owned()]);
+        assert!(!m.is_listening());
+        assert!(!m.is_open(), "a single Listen ends and the port closes");
+        let setup = details(&tr, "Setup and files");
+        assert!(setup.contains(&"Listen started (one message)".to_owned()));
+        assert!(setup.contains(&"Listen captured /learn ,f 0.5".to_owned()));
+        assert!(setup
+            .iter()
+            .any(|d| d.starts_with("Listen Cancel from another window ignored")));
+    }
+
+    #[test]
+    fn bulk_listen_keeps_capturing_until_cancelled() {
+        let fake = fake_with_port0();
+        let (m, tr) = manager("bulk", &fake);
+        assert!(m.listen_bulk(None));
+        let addr = m.bound_addr().expect("open");
+        send(addr, "/one", vec![]);
+        assert!(wait_polled(&m));
+        send(addr, "/two", vec![]);
+        assert!(wait_polled(&m));
+        assert_eq!(lock(&fake.learned).len(), 2);
+        assert!(m.is_listening());
+        m.cancel_listen(None);
+        assert!(!m.is_open());
+        let setup = details(&tr, "Setup and files");
+        assert!(setup.contains(&"Listen started (Bulk capture)".to_owned()));
+        assert!(setup.contains(&"Listen captured /one (no values) (Bulk capture)".to_owned()));
+        assert!(setup.contains(&"Listen cancelled".to_owned()));
+    }
+
+    #[test]
+    fn listen_with_osc_off_shows_where_to_turn_it_on() {
+        let fake = fake_with_port0();
+        lock(&fake.settings).enabled = false;
+        let (m, _tr) = manager("listenoff", &fake);
+        assert!(!m.listen_once(false, None));
+        let errors = lock(&fake.errors).clone();
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0].0, "Could not start OSC listener.");
+        assert!(errors[0]
+            .1
+            .starts_with("Turn OSC on and check its host and port"));
+    }
+
+    #[test]
+    fn a_port_already_bound_is_reported_with_its_reason() {
+        let taken = UdpSocket::bind("127.0.0.1:0").expect("socket");
+        let port = taken.local_addr().expect("addr").port();
+        let fake = fake_with_port0();
+        lock(&fake.settings).port = port;
+        let (m, tr) = manager("inuse", &fake);
+        m.open_always();
+        assert!(!m.is_open());
+        let info = m.listen_info();
+        assert_eq!(info.state, ListenState::Failed);
+        assert_eq!(info.reason, format!("port {port} is in use"));
+        let errors = lock(&fake.errors).clone();
+        assert_eq!(
+            errors[0].0,
+            format!("Could not bind OSC on 127.0.0.1:{port}.")
+        );
+        assert!(errors[0].1.contains(&format!("Port {port} is in use")));
+        assert!(details(&tr, "Receive").iter().any(|d| d
+            .starts_with(&format!("Could not bind OSC on 127.0.0.1:{port}."))
+            && d.ends_with("(always listening)")));
+    }
+
+    #[test]
+    fn sync_bind_rebinds_when_the_settings_change() {
+        let taken = UdpSocket::bind("127.0.0.1:0").expect("socket");
+        let port = taken.local_addr().expect("addr").port();
+        let fake = fake_with_port0();
+        let (m, _tr) = manager("sync", &fake);
+        m.open_always();
+        assert!(m.is_open());
+        lock(&fake.settings).port = port;
+        m.sync_bind();
+        assert!(!m.is_open(), "the new port is taken");
+        assert_eq!(m.listen_info().state, ListenState::Failed);
+        lock(&fake.settings).port = 0;
+        m.sync_bind();
+        assert!(m.is_open());
+    }
+
+    #[test]
+    fn pad_args_adds_a_value_to_an_empty_message() {
+        let fake = fake_with_port0();
+        lock(&fake.settings).pad_args = true;
+        *lock(&fake.uses_osc) = true;
+        lock(&fake.rows).push(("/a".to_owned(), row("u1", "OSC Button 1")));
+        let (m, tr) = manager("pad", &fake);
+        m.start();
+        send(m.bound_addr().expect("open"), "/a", vec![]);
+        assert!(wait_polled(&m));
+        assert_eq!(lock(&fake.applied)[0].1, vec![Value::Double(1.0)]);
+        assert!(
+            details(&tr, "Inputs").contains(&"/a: no values; Pad arguments adds 1.0".to_owned())
+        );
+        m.stop();
+    }
+
+    #[test]
+    fn settings_line_text() {
+        let fake = fake_with_port0();
+        let (m, tr) = manager("settings", &fake);
+        m.trace_settings(&OscRoutes::default());
+        assert!(details(&tr, "Setup and files")
+            .iter()
+            .any(|d| d.starts_with("settings read from OSC/module.json (")));
+    }
+}

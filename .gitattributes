@@ -1,0 +1,3 @@
+# Expected outputs compared byte for byte: keep them exactly as written.
+native/crates/core/src/profile_model/testdata/** -text
+native/crates/ctl/tests/fixtures/** -text

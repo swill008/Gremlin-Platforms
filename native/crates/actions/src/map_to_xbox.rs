@@ -1,0 +1,468 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Map to Xbox: buttons, sticks, triggers (full or upper half), the D-pad, and a hat on a
+//! stick, passed to the Xbox output (no claims, 05 S54). Python
+//! `action_plugins/map_to_xbox/__init__.py`.
+
+use gremlin_core::error::Result;
+use gremlin_core::event::{Event, HatDirection, InputValue, Value};
+use gremlin_core::output::{XboxTarget, XboxValue};
+use gremlin_core::profile_xml::Element;
+use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, BuildContext};
+
+use crate::math::clamp;
+use crate::props::{hat_pressed, read_bool, read_int, read_string};
+
+/// What a control needs (`XboxTarget.kind`, vigem/xbox.py:61).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Stick,
+    Trigger,
+    Hat,
+    Button,
+}
+
+fn kind_of(target: XboxTarget) -> Kind {
+    match target {
+        XboxTarget::LeftStickX
+        | XboxTarget::LeftStickY
+        | XboxTarget::RightStickX
+        | XboxTarget::RightStickY => Kind::Stick,
+        XboxTarget::LeftTrigger | XboxTarget::RightTrigger => Kind::Trigger,
+        XboxTarget::Dpad => Kind::Hat,
+        _ => Kind::Button,
+    }
+}
+
+const ALL_TARGETS: [XboxTarget; 22] = [
+    XboxTarget::LeftStickX,
+    XboxTarget::LeftStickY,
+    XboxTarget::RightStickX,
+    XboxTarget::RightStickY,
+    XboxTarget::LeftTrigger,
+    XboxTarget::RightTrigger,
+    XboxTarget::A,
+    XboxTarget::B,
+    XboxTarget::X,
+    XboxTarget::Y,
+    XboxTarget::LeftShoulder,
+    XboxTarget::RightShoulder,
+    XboxTarget::LeftThumb,
+    XboxTarget::RightThumb,
+    XboxTarget::Start,
+    XboxTarget::Back,
+    XboxTarget::Guide,
+    XboxTarget::DpadUp,
+    XboxTarget::DpadDown,
+    XboxTarget::DpadLeft,
+    XboxTarget::DpadRight,
+    XboxTarget::Dpad,
+];
+
+/// `XboxTarget.from_string` (vigem/xbox.py:70): trimmed, lower case, "-" as "_".
+fn target_from_string(text: &str) -> Option<XboxTarget> {
+    let key = text.trim().to_lowercase().replace('-', "_");
+    ALL_TARGETS.iter().copied().find(|t| t.name() == key)
+}
+
+/// `_default_target`, by what the binding's input is (the profile's behaviour); an action
+/// built from the library does not know it, so a missing target takes the button default
+/// A, as `MapToXboxData` does when its behaviour is a button.
+const DEFAULT_TARGET: XboxTarget = XboxTarget::A;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TriggerRange {
+    Full,
+    Upper,
+}
+
+/// `_trigger_value` (:60-68): a button, key or hat is a full pull or none; an axis in the
+/// upper half rests at 0 and pulls fully at +1.
+fn trigger_value(current: InputValue, range: TriggerRange) -> f64 {
+    match current {
+        InputValue::Button(_) | InputValue::Hat(_) => {
+            if hat_pressed(current) {
+                1.0
+            } else {
+                -1.0
+            }
+        }
+        InputValue::Axis(v) => {
+            if range == TriggerRange::Upper {
+                clamp(v, 0.0, 1.0) * 2.0 - 1.0
+            } else {
+                v
+            }
+        }
+    }
+}
+
+/// `_stick_value` (:71-79): a hat moves the stick with its x (X targets) or y (Y targets).
+fn stick_value(current: InputValue, target: XboxTarget) -> f64 {
+    match current {
+        InputValue::Hat(direction) => {
+            let (x, y) = direction.xy();
+            let is_y = matches!(target, XboxTarget::LeftStickY | XboxTarget::RightStickY);
+            f64::from(if is_y { y } else { x })
+        }
+        InputValue::Axis(v) => v,
+        InputValue::Button(pressed) => f64::from(u8::from(pressed)),
+    }
+}
+
+/// `MapToXboxFunctor`.
+struct MapToXbox {
+    pad_id: u32,
+    target: XboxTarget,
+    inverted: bool,
+    trigger_range: TriggerRange,
+    activation: Activation,
+}
+
+impl Action for MapToXbox {
+    fn process(&mut self, _event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        if !self.activation.should_execute(value, false) {
+            return false;
+        }
+        let current = value.current;
+        let (target, pad) = (self.target, self.pad_id);
+        match kind_of(target) {
+            Kind::Button => {
+                let pressed = hat_pressed(current) != self.inverted;
+                ctx.outputs
+                    .write_xbox(pad, target, XboxValue::Button(pressed));
+            }
+            Kind::Trigger => {
+                let raw = trigger_value(current, self.trigger_range);
+                ctx.outputs.write_xbox(pad, target, XboxValue::Axis(raw));
+            }
+            Kind::Stick => {
+                ctx.outputs
+                    .write_xbox(pad, target, XboxValue::Axis(stick_value(current, target)));
+            }
+            Kind::Hat => {
+                // `_as_hat` (vigem/xbox.py:163): a pressed button is North, anything
+                // else not a hat is Center.
+                let direction = match current {
+                    InputValue::Hat(d) => d,
+                    InputValue::Button(true) => HatDirection::North,
+                    _ => HatDirection::Center,
+                };
+                ctx.outputs
+                    .write_xbox(pad, target, XboxValue::Hat(direction));
+            }
+        }
+        true
+    }
+
+    fn waits_for_end(&self) -> bool {
+        self.activation.awaiting_end()
+    }
+}
+
+/// `_read_xml_property`: a missing or unreadable property quietly takes its default.
+fn quiet<T>(read: Result<T>, default: T) -> T {
+    read.unwrap_or(default)
+}
+
+/// `MapToXboxData._from_xml` (:184-209): "xbox-device-id" (1..4), "xbox-target",
+/// "button-inverted" and "trigger-range" ("upper" or anything else full).
+fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    let activation = Activation::from_element(element)?;
+    let pad = quiet(read_int(element, "xbox-device-id"), 1).clamp(1, 4);
+    let target = read_string(element, "xbox-target")
+        .ok()
+        .and_then(|t| target_from_string(&t))
+        .unwrap_or(DEFAULT_TARGET);
+    let inverted = quiet(read_bool(element, "button-inverted"), false);
+    let range = if quiet(read_string(element, "trigger-range"), String::new()) == "upper" {
+        TriggerRange::Upper
+    } else {
+        TriggerRange::Full
+    };
+    Ok(Some(Box::new(MapToXbox {
+        pad_id: u32::try_from(pad).unwrap_or(1),
+        target,
+        inverted,
+        trigger_range: range,
+        activation,
+    })))
+}
+
+pub fn register(factory: &mut ActionFactory) {
+    factory.register("map-to-xbox", build);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::props::testkit::{action, axis, button, hat, profile, recorded, root, single};
+    use gremlin_core::output::{Recorder, Write};
+
+    fn one(
+        kind: &str,
+        target: &str,
+        extra: &[(&str, &str, &str)],
+    ) -> gremlin_core::profile_xml::Profile {
+        let mut props = vec![
+            ("xbox-device-id", "int", "1"),
+            ("xbox-target", "string", target),
+        ];
+        props.extend_from_slice(extra);
+        single(kind, "1", "map-to-xbox", &props)
+    }
+
+    fn written(rec: &Recorder) -> Vec<(XboxTarget, XboxValue)> {
+        rec.take()
+            .into_iter()
+            .map(|w| match w {
+                Write::Xbox(1, t, v) => (t, v),
+                other => panic!("{other:?}"),
+            })
+            .collect()
+    }
+
+    /// Mirrors test_map_to_xbox.py `test_button_presses_and_releases_its_bit` and
+    /// `test_other_buttons`.
+    #[test]
+    fn button_presses_and_releases() {
+        for (name, target) in [
+            ("a", XboxTarget::A),
+            ("left_shoulder", XboxTarget::LeftShoulder),
+            ("start", XboxTarget::Start),
+            ("right_thumb", XboxTarget::RightThumb),
+        ] {
+            let (mut w, rec) = recorded(&one("button", name, &[]), register);
+            w.process_event(button(1, true));
+            w.process_event(button(1, false));
+            assert_eq!(
+                written(&rec),
+                [
+                    (target, XboxValue::Button(true)),
+                    (target, XboxValue::Button(false))
+                ]
+            );
+        }
+    }
+
+    /// Mirrors `test_a_button_can_press_a_dpad_direction`.
+    #[test]
+    fn a_button_can_press_a_dpad_direction() {
+        let (mut w, rec) = recorded(&one("button", "dpad_up", &[]), register);
+        w.process_event(button(1, true));
+        w.process_event(button(1, false));
+        assert_eq!(
+            written(&rec),
+            [
+                (XboxTarget::DpadUp, XboxValue::Button(true)),
+                (XboxTarget::DpadUp, XboxValue::Button(false))
+            ]
+        );
+    }
+
+    /// Mirrors `test_inverted_button_is_down_until_pressed`.
+    #[test]
+    fn inverted_button_is_down_until_pressed() {
+        let p = one("button", "b", &[("button-inverted", "bool", "True")]);
+        let (mut w, rec) = recorded(&p, register);
+        w.process_event(button(1, true));
+        w.process_event(button(1, false));
+        assert_eq!(
+            written(&rec),
+            [
+                (XboxTarget::B, XboxValue::Button(false)),
+                (XboxTarget::B, XboxValue::Button(true))
+            ]
+        );
+    }
+
+    /// Mirrors `test_stick_axes`: the value goes through as is (-1..1).
+    #[test]
+    fn stick_axes() {
+        for (name, target) in [
+            ("left_stick_x", XboxTarget::LeftStickX),
+            ("left_stick_y", XboxTarget::LeftStickY),
+            ("right_stick_x", XboxTarget::RightStickX),
+            ("right_stick_y", XboxTarget::RightStickY),
+        ] {
+            let (mut w, rec) = recorded(&one("axis", name, &[]), register);
+            for v in [1.0, -1.0, 0.0] {
+                w.process_event(axis(1, v));
+            }
+            assert_eq!(
+                written(&rec),
+                [
+                    (target, XboxValue::Axis(1.0)),
+                    (target, XboxValue::Axis(-1.0)),
+                    (target, XboxValue::Axis(0.0))
+                ]
+            );
+        }
+    }
+
+    /// Mirrors `test_trigger_full_range`.
+    #[test]
+    fn trigger_full_range() {
+        let (mut w, rec) = recorded(&one("axis", "left_trigger", &[]), register);
+        w.process_event(axis(1, 1.0));
+        w.process_event(axis(1, -1.0));
+        assert_eq!(
+            written(&rec),
+            [
+                (XboxTarget::LeftTrigger, XboxValue::Axis(1.0)),
+                (XboxTarget::LeftTrigger, XboxValue::Axis(-1.0))
+            ]
+        );
+    }
+
+    /// Mirrors `test_trigger_upper_half_range`: at rest (0) and below is no pull.
+    #[test]
+    fn trigger_upper_half_range() {
+        let p = one(
+            "axis",
+            "right_trigger",
+            &[("trigger-range", "string", "upper")],
+        );
+        let (mut w, rec) = recorded(&p, register);
+        for v in [1.0, -0.5, 0.0, 0.5] {
+            w.process_event(axis(1, v));
+        }
+        let got: Vec<XboxValue> = written(&rec).into_iter().map(|(_, v)| v).collect();
+        assert_eq!(
+            got,
+            [
+                XboxValue::Axis(1.0),
+                XboxValue::Axis(-1.0),
+                XboxValue::Axis(-1.0),
+                XboxValue::Axis(0.0)
+            ]
+        );
+    }
+
+    /// Mirrors `test_button_pulls_a_trigger_fully` (05 S84).
+    #[test]
+    fn button_pulls_a_trigger_fully() {
+        let (mut w, rec) = recorded(&one("button", "left_trigger", &[]), register);
+        w.process_event(button(1, true));
+        w.process_event(button(1, false));
+        assert_eq!(
+            written(&rec),
+            [
+                (XboxTarget::LeftTrigger, XboxValue::Axis(1.0)),
+                (XboxTarget::LeftTrigger, XboxValue::Axis(-1.0))
+            ]
+        );
+    }
+
+    /// Mirrors `test_hat_drives_the_dpad`.
+    #[test]
+    fn hat_drives_the_dpad() {
+        let (mut w, rec) = recorded(&one("hat", "dpad", &[]), register);
+        let dirs = [
+            HatDirection::North,
+            HatDirection::NorthEast,
+            HatDirection::SouthWest,
+            HatDirection::East,
+            HatDirection::Center,
+        ];
+        for d in dirs {
+            w.process_event(hat(1, d));
+        }
+        let got: Vec<XboxValue> = written(&rec).into_iter().map(|(_, v)| v).collect();
+        let want: Vec<XboxValue> = dirs.iter().map(|d| XboxValue::Hat(*d)).collect();
+        assert_eq!(got, want);
+    }
+
+    /// Mirrors `test_hat_moves_a_stick_in_its_direction` (05 S84): x on an X target; on a
+    /// Y target up is +1.
+    #[test]
+    fn hat_moves_a_stick_in_its_direction() {
+        let (mut w, rec) = recorded(&one("hat", "right_stick_x", &[]), register);
+        w.process_event(hat(1, HatDirection::East));
+        w.process_event(hat(1, HatDirection::West));
+        w.process_event(hat(1, HatDirection::Center));
+        let got: Vec<XboxValue> = written(&rec).into_iter().map(|(_, v)| v).collect();
+        assert_eq!(
+            got,
+            [
+                XboxValue::Axis(1.0),
+                XboxValue::Axis(-1.0),
+                XboxValue::Axis(0.0)
+            ]
+        );
+        let (mut w, rec) = recorded(&one("hat", "left_stick_y", &[]), register);
+        w.process_event(hat(1, HatDirection::North));
+        w.process_event(hat(1, HatDirection::South));
+        let got: Vec<XboxValue> = written(&rec).into_iter().map(|(_, v)| v).collect();
+        assert_eq!(got, [XboxValue::Axis(1.0), XboxValue::Axis(-1.0)]);
+    }
+
+    /// A hat on a button target: pressed when off centre (`_is_pressed`).
+    #[test]
+    fn a_hat_on_a_button_is_pressed_off_centre() {
+        let (mut w, rec) = recorded(&one("hat", "x", &[]), register);
+        w.process_event(hat(1, HatDirection::East));
+        w.process_event(hat(1, HatDirection::Center));
+        assert_eq!(
+            written(&rec),
+            [
+                (XboxTarget::X, XboxValue::Button(true)),
+                (XboxTarget::X, XboxValue::Button(false))
+            ]
+        );
+    }
+
+    /// The pad id is clamped to 1..4 (:191); a missing or unknown target is quiet.
+    #[test]
+    fn pad_and_defaults_are_read_quietly() {
+        let p = single(
+            "button",
+            "1",
+            "map-to-xbox",
+            &[
+                ("xbox-device-id", "int", "9"),
+                ("xbox-target", "string", "Nope"),
+            ],
+        );
+        let (mut w, rec) = recorded(&p, register);
+        w.process_event(button(1, true));
+        assert_eq!(
+            rec.take(),
+            [Write::Xbox(4, XboxTarget::A, XboxValue::Button(true))]
+        );
+        let (mut w, rec) = recorded(&single("button", "1", "map-to-xbox", &[]), register);
+        w.process_event(button(1, true));
+        assert_eq!(
+            rec.take(),
+            [Write::Xbox(1, XboxTarget::A, XboxValue::Button(true))]
+        );
+    }
+
+    /// Two inputs, one stick each, do not disturb each other.
+    #[test]
+    fn two_bindings_write_their_own_controls() {
+        let p = profile(
+            &[("axis", "1", "r1"), ("button", "1", "r2")],
+            &[
+                root("r1", "a1"),
+                root("r2", "a2"),
+                action(
+                    "a1",
+                    "map-to-xbox",
+                    &[("xbox-target", "string", "left_stick_x")],
+                ),
+                action("a2", "map-to-xbox", &[("xbox-target", "string", "a")]),
+            ],
+        );
+        let (mut w, rec) = recorded(&p, register);
+        w.process_event(button(1, true));
+        w.process_event(axis(1, 0.5));
+        assert_eq!(
+            written(&rec),
+            [
+                (XboxTarget::A, XboxValue::Button(true)),
+                (XboxTarget::LeftStickX, XboxValue::Axis(0.5))
+            ]
+        );
+    }
+}

@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Config
 import Gremlin.Style
 import Gremlin.UI
@@ -14,8 +15,8 @@ Item {
     implicitHeight: _row.implicitHeight
     implicitWidth: Style.dp(480)
 
-    // Made by ModelFactory (PYSIDE-1407); it lives as long as this row.
-    readonly property UiScaleModel _model: ModelFactory.create("UiScaleModel", _root)
+    // The Rust UiScaleModel (Gremlin.Backend); it lives as long as this row.
+    readonly property UiScaleModel _model: UiScaleModel {}
 
     RowLayout {
         id: _row

@@ -1,0 +1,6 @@
+usage: gremlin-ctl commands [-h]
+
+menu command ids and names
+
+options:
+  -h, --help  show this help message and exit

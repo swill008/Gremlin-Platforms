@@ -11,7 +11,7 @@ from collections.abc import Iterator
 import pytest
 from PySide6 import QtCore
 
-from gremlin import shared_state
+from gremlin import input_cache, shared_state
 from gremlin.logical_device import LogicalDevice
 from test.unit.action_matrix.harness import (  # pyright: ignore[reportMissingImports]
     Case,
@@ -54,3 +54,6 @@ def matrix(tmp_path: pathlib.Path) -> Iterator[Matrix]:
     m.close()
     shared_state.current_profile = kept
     LogicalDevice().reset()
+    # A case's Run presses keys (Map to Keyboard's own output comes back
+    # through the fake keyboard) and switches them on (02 S41a).
+    input_cache.reset_switched()

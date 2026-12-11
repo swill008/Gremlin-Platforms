@@ -1,0 +1,203 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The help texts, as argparse prints them at 80 columns in `gremlin_ctl/cli.py`.
+//! `tests/help_vs_python.rs` compares them with output captured from the Python CLI.
+
+pub const TOP_HELP: &str = r#"usage: gremlin-ctl [-h] [--json] [--timeout TIMEOUT] COMMAND ...
+
+Read and control a running Gremlin-Platforms. Needs Options › General ›
+Control › Allow control from other programs.
+
+positional arguments:
+  COMMAND
+    state            program version, profile, mode, tracing, Health, Screen
+                     Saver Mode
+    devices          devices, plugged in or not
+    run              start or stop the profile
+    profile          load or save the profile
+    commands         menu command ids and names
+    run-command      run a menu command by its id
+    option           read or change an Options setting
+    options          list the Options settings
+    trace            turn tracing on or off, or show it
+    log              the last lines of the system or trace log
+    windows          the program's windows
+    window           open, close, read, screenshot, press or type in a window
+    call             make any call by name (args as a JSON object)
+    help             this help: the commands and what they do
+
+options:
+  -h, --help         show this help message and exit
+  --json             print raw JSON
+  --timeout TIMEOUT  seconds to wait for an answer (default 40)
+
+Exit codes: 0 done, 1 the call failed (or the program stopped answering), 2
+command typed wrong, 3 version mismatch, 4 not running or control off.
+"#;
+
+pub const HELP_STATE: &str = r#"usage: gremlin-ctl state [-h]
+
+program version, profile, mode, tracing, Health, Screen Saver Mode
+
+options:
+  -h, --help  show this help message and exit
+"#;
+
+pub const HELP_DEVICES: &str = r#"usage: gremlin-ctl devices [-h]
+
+devices, plugged in or not
+
+options:
+  -h, --help  show this help message and exit
+"#;
+
+pub const HELP_RUN: &str = r#"usage: gremlin-ctl run [-h] {start,stop}
+
+start or stop the profile
+
+positional arguments:
+  {start,stop}
+
+options:
+  -h, --help    show this help message and exit
+"#;
+
+pub const HELP_PROFILE: &str = r#"usage: gremlin-ctl profile [-h] {load,save} [file]
+
+load or save the profile
+
+positional arguments:
+  {load,save}
+  file         profile file (load)
+
+options:
+  -h, --help   show this help message and exit
+"#;
+
+pub const HELP_COMMANDS: &str = r#"usage: gremlin-ctl commands [-h]
+
+menu command ids and names
+
+options:
+  -h, --help  show this help message and exit
+"#;
+
+pub const HELP_RUN_COMMAND: &str = r#"usage: gremlin-ctl run-command [-h] id
+
+run a menu command by its id
+
+positional arguments:
+  id          a command id from 'gremlin-ctl commands'
+
+options:
+  -h, --help  show this help message and exit
+"#;
+
+pub const HELP_OPTION: &str = r#"usage: gremlin-ctl option [-h] {get,set} key [value]
+
+read or change an Options setting
+
+positional arguments:
+  {get,set}
+  key         section/group/name
+  value       new value (set): JSON or text
+
+options:
+  -h, --help  show this help message and exit
+"#;
+
+pub const HELP_OPTIONS: &str = r#"usage: gremlin-ctl options [-h] [{list}]
+
+list the Options settings
+
+positional arguments:
+  {list}
+
+options:
+  -h, --help  show this help message and exit
+"#;
+
+pub const HELP_TRACE: &str = r#"usage: gremlin-ctl trace [-h] {on,off,status} [category]
+
+turn tracing on or off, or show it
+
+positional arguments:
+  {on,off,status}
+  category         on/off only: a category from 'trace status'
+
+options:
+  -h, --help       show this help message and exit
+"#;
+
+pub const HELP_LOG: &str = r#"usage: gremlin-ctl log [-h] [-n LINES] [{system,trace}]
+
+the last lines of the system or trace log
+
+positional arguments:
+  {system,trace}     which log (default system)
+
+options:
+  -h, --help         show this help message and exit
+  -n, --lines LINES  lines from the end, 1-2000 (default 50)
+"#;
+
+pub const HELP_WINDOWS: &str = r#"usage: gremlin-ctl windows [-h]
+
+the program's windows
+
+options:
+  -h, --help  show this help message and exit
+"#;
+
+pub const HELP_WINDOW: &str = r#"usage: gremlin-ctl window [-h]
+                          {open,close,read,screenshot,press,type} target
+                          [rest ...]
+
+open, close, read, screenshot, press or type in a window
+
+positional arguments:
+  {open,close,read,screenshot,press,type}
+  target                command id (open) or window title
+  rest                  screenshot: FILE.png; press: BUTTON; type: FIELD TEXT
+
+options:
+  -h, --help            show this help message and exit
+"#;
+
+pub const HELP_CALL: &str = r#"usage: gremlin-ctl call [-h] name [args]
+
+make any call by name (args as a JSON object)
+
+positional arguments:
+  name        the call's name, e.g. log
+  args        a JSON object, e.g. "{\"lines\": 5}"
+
+options:
+  -h, --help  show this help message and exit
+"#;
+
+pub const HELP_HELP: &str = r#"usage: gremlin-ctl help [-h]
+
+this help: the commands and what they do
+
+options:
+  -h, --help  show this help message and exit
+"#;
+
+/// (command, its help text), in the order of the Python parser.
+pub const SUB_HELP: [(&str, &str); 14] = [
+    ("state", HELP_STATE),
+    ("devices", HELP_DEVICES),
+    ("run", HELP_RUN),
+    ("profile", HELP_PROFILE),
+    ("commands", HELP_COMMANDS),
+    ("run-command", HELP_RUN_COMMAND),
+    ("option", HELP_OPTION),
+    ("options", HELP_OPTIONS),
+    ("trace", HELP_TRACE),
+    ("log", HELP_LOG),
+    ("windows", HELP_WINDOWS),
+    ("window", HELP_WINDOW),
+    ("call", HELP_CALL),
+    ("help", HELP_HELP),
+];

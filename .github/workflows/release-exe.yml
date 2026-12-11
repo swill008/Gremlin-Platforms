@@ -35,6 +35,19 @@ jobs:
       - name: Install dependencies
         run: poetry sync --no-interaction
 
+      # The Rust UI module (gremlin/gremlin_ui.pyd), built against PySide6's Qt.
+      - name: Install the Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.1"
+          targets: x86_64-pc-windows-msvc
+
+      - name: Get Qt (to compile the Rust UI module against)
+        run: python tools/qt_fetch.py --version 6.11.2 --out C:/Qt
+
+      - name: Build the Rust UI module
+        run: poetry run python tools/build_ui.py
+
       # What this exe is built from, on the run's summary page.
       - name: Record the package versions
         shell: bash
@@ -73,7 +86,7 @@ jobs:
       - name: Check all three programs were built
         shell: pwsh
         run: |
-          foreach ($exe in "gremlin_platforms.exe", "Gremlin Input Tester.exe", "Gremlin Device Helper.exe") {
+          foreach ($exe in "gremlin_platforms.exe", "Gremlin Input Tester.exe", "Gremlin Device Helper.exe", "gremlin-ctl.exe") {
             if (-not (Test-Path (Join-Path "dist\gremlin_platforms" $exe))) {
               throw "dist\gremlin_platforms\$exe is missing"
             }

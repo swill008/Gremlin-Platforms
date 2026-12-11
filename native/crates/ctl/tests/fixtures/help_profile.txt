@@ -1,0 +1,10 @@
+usage: gremlin-ctl profile [-h] {load,save} [file]
+
+load or save the profile
+
+positional arguments:
+  {load,save}
+  file         profile file (load)
+
+options:
+  -h, --help   show this help message and exit

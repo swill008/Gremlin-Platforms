@@ -14,6 +14,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 
 import joystick_gremlin
 from gremlin import (
@@ -25,7 +26,7 @@ from gremlin import (
     log_level,
     settings_layout,
 )
-from gremlin.ui import log_option
+from gremlin.ui import log_option  # noqa: F401  (registers the setting)
 
 _KEY = "global/general/log-level"
 
@@ -91,7 +92,7 @@ def test_diagnostic_logs_from_options_is_saved_but_not_in_history(
 ) -> None:
     """User 2026-11-20: troubleshooting settings are never in History. An
     older entry that has the key can still be put back."""
-    log_option.LogLevelModel().setLevel("Error")
+    rust_models.Made("LogLevelModel").call("setLevel('Error')")
     cfg.save_now()
     assert not [e for e in _settle() if e["area"] == "settings"]
     assert cfg.value("global", "general", "log-level") == "Error"

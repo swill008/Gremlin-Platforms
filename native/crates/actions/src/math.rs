@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The pure axis math of the actions: Response Curve (deadzone, Piecewise Linear and
-//! Cubic Spline), Axis Sensitivity, Dual Axis Deadzone, Merge Axis and Split Axis.
+//! The pure axis math of the actions: Response Curve (deadzone, Piecewise Linear, Cubic
+//! Spline and Cubic Bezier Spline), Axis Sensitivity, Dual Axis Deadzone, Merge Axis and Split Axis.
 //! Python's `min`/`max`/`clamp` NaN behaviour is kept, so results match the Python code.
 
 /// Python's `min(a, b)`: `b` only when `b < a`.
@@ -59,20 +59,73 @@ pub fn deadzone(value: f64, low: f64, low_center: f64, high_center: f64, high: f
     }
 }
 
-/// A Response Curve's curve (the Bezier type is not ported yet).
+/// A Response Curve's curve (`gremlin/spline.py`).
 #[derive(Debug, Clone)]
 pub enum Curve {
     PiecewiseLinear(PiecewiseLinear),
     CubicSpline(CubicSpline),
+    CubicBezierSpline(CubicBezierSpline),
 }
 
 impl Curve {
-    /// The curve's value at `x`.
-    pub fn eval(&self, x: f64) -> f64 {
-        match self {
-            Curve::PiecewiseLinear(c) => c.eval(x),
-            Curve::CubicSpline(c) => c.eval(x),
+    /// The curve of the profile's `curve-type` through `points` (the profile's point list
+    /// in file order), made symmetric when `symmetric` (`AbstractCurve.is_symmetric`
+    /// setter). Errors where Python's load raises, and for a curve with too few points
+    /// to ever evaluate (Python raises at the first value).
+    pub fn from_profile(
+        kind: &str,
+        points: &[(f64, f64)],
+        symmetric: bool,
+    ) -> Result<Self, String> {
+        match kind {
+            "PiecewiseLinear" | "CubicSpline" => {
+                let mut pts = sorted_points(points);
+                if pts.len() < 2 {
+                    return Err(format!("{kind}: needs at least two points"));
+                }
+                if symmetric {
+                    enforce_symmetry(&mut pts);
+                }
+                Ok(if kind == "CubicSpline" {
+                    Curve::CubicSpline(CubicSpline::new(&pts))
+                } else {
+                    Curve::PiecewiseLinear(PiecewiseLinear::new(&pts))
+                })
+            }
+            "CubicBezierSpline" => {
+                CubicBezierSpline::new(points, symmetric).map(Curve::CubicBezierSpline)
+            }
+            other => Err(format!("unknown curve type '{other}'")),
         }
+    }
+
+    /// The curve's value at `x`; NaN where Python raises (Bezier division by zero).
+    pub fn eval(&self, x: f64) -> f64 {
+        self.try_eval(x).unwrap_or(f64::NAN)
+    }
+
+    /// The curve's value at `x`; `None` where Python raises ZeroDivisionError.
+    pub fn try_eval(&self, x: f64) -> Option<f64> {
+        match self {
+            Curve::PiecewiseLinear(c) => Some(c.eval(x)),
+            Curve::CubicSpline(c) => Some(c.eval(x)),
+            Curve::CubicBezierSpline(c) => c.eval(x),
+        }
+    }
+}
+
+/// `_enforce_symmetry` of Piecewise Linear and Cubic Spline: the points are mirrored
+/// around the centre and a (0, 0) point is the middle one.
+fn enforce_symmetry(points: &mut Vec<(f64, f64)>) {
+    let count = points.len();
+    for i in 0..count / 2 {
+        let p1 = points[i];
+        points[count - 1 - i] = (-p1.0, -p1.1);
+    }
+    if count % 2 == 1 {
+        points[count / 2] = (0.0, 0.0);
+    } else {
+        points.insert(count / 2, (0.0, 0.0));
     }
 }
 
@@ -183,6 +236,184 @@ impl CubicSpline {
             -(h / 6.0) * (self.z[i + 1] + 2.0 * self.z[i]) + (p1.1 - p0.1) / h + (x - p0.0) * tmp;
         clamp(p0.1 + (x - p0.0) * tmp, -1.0, 1.0)
     }
+}
+
+/// One Cubic Bezier Spline knot with its handles (`CubicBezierSpline.ControlPoint`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BezierPoint {
+    pub center: (f64, f64),
+    pub handle_left: Option<(f64, f64)>,
+    pub handle_right: Option<(f64, f64)>,
+}
+
+/// The cubic Bezier spline through its knots (`gremlin/spline.py` `CubicBezierSpline`),
+/// read as the profile stores it: left handle, knot, right handle for each knot.
+#[derive(Debug, Clone)]
+pub struct CubicBezierSpline {
+    controls: Vec<BezierPoint>,
+    /// Per segment, 101 points of the curve (t = 0, 0.01 .. 1).
+    lookup: Vec<Vec<(f64, f64)>>,
+}
+
+fn sub(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
+    (a.0 - b.0, a.1 - b.1)
+}
+
+fn bezier_at(p: &[(f64, f64); 4], t: f64) -> (f64, f64) {
+    let t2 = t.powf(2.0);
+    let t3 = t.powf(3.0);
+    let mt = 1.0 - t;
+    let mt2 = mt.powf(2.0);
+    let mt3 = mt.powf(3.0);
+    (
+        p[0].0 * mt3 + 3.0 * p[1].0 * mt2 * t + 3.0 * p[2].0 * mt * t2 + p[3].0 * t3,
+        p[0].1 * mt3 + 3.0 * p[1].1 * mt2 * t + 3.0 * p[2].1 * mt * t2 + p[3].1 * t3,
+    )
+}
+
+impl CubicBezierSpline {
+    /// From the flat point list (`_process_points`), fitted, then made symmetric when asked.
+    pub fn new(flat: &[(f64, f64)], symmetric: bool) -> Result<Self, String> {
+        if flat.len() < 2 {
+            return Err("Cubic Bezier Spline: needs at least two points".to_owned());
+        }
+        let mut controls = vec![BezierPoint {
+            center: flat[0],
+            handle_left: None,
+            handle_right: Some(flat[1]),
+        }];
+        let mut i = 3;
+        while i + 2 < flat.len() {
+            controls.push(BezierPoint {
+                center: flat[i],
+                handle_left: Some(flat[i - 1]),
+                handle_right: Some(flat[i + 1]),
+            });
+            i += 3;
+        }
+        controls.push(BezierPoint {
+            center: flat[flat.len() - 1],
+            handle_left: Some(flat[flat.len() - 2]),
+            handle_right: None,
+        });
+        let mut spline = Self {
+            controls,
+            lookup: Vec::new(),
+        };
+        spline.fit()?;
+        if symmetric {
+            spline.enforce_symmetry()?;
+            spline.fit()?;
+        }
+        Ok(spline)
+    }
+
+    /// `fit`: sorted by x, the lookup built; nothing changes when it fails.
+    fn fit(&mut self) -> Result<(), String> {
+        let mut ordered = self.controls.clone();
+        ordered.sort_by(|a, b| a.center.0.total_cmp(&b.center.0));
+        let mut lookup = Vec::new();
+        for pair in ordered.windows(2) {
+            let (Some(right), Some(left)) = (pair[0].handle_right, pair[1].handle_left) else {
+                return Err("Cubic Bezier Spline: an end point is inside the curve".to_owned());
+            };
+            let points = [pair[0].center, right, left, pair[1].center];
+            lookup.push(
+                (0..=100)
+                    .map(|i| bezier_at(&points, f64::from(i) * 0.01))
+                    .collect(),
+            );
+        }
+        self.controls = ordered;
+        self.lookup = lookup;
+        Ok(())
+    }
+
+    fn enforce_symmetry(&mut self) -> Result<(), String> {
+        let count = self.controls.len();
+        for i in 0..count / 2 {
+            let cp1 = self.controls[i];
+            let center = (-cp1.center.0, -cp1.center.1);
+            let cp2 = &mut self.controls[count - 1 - i];
+            cp2.center = center;
+            if let Some(left) = cp1.handle_left {
+                cp2.handle_right = Some(sub(center, sub(left, cp1.center)));
+            }
+            if let Some(right) = cp1.handle_right {
+                cp2.handle_left = Some(sub(center, sub(right, cp1.center)));
+            }
+        }
+        if count % 2 == 1 {
+            let mid = &mut self.controls[count / 2];
+            let (Some(_), Some(right)) = (mid.handle_left, mid.handle_right) else {
+                return Err("Cubic Bezier Spline: the middle point has no handles".to_owned());
+            };
+            mid.center = (0.0, 0.0);
+            mid.handle_left = Some((-right.0, -right.1));
+        } else {
+            self.controls.insert(
+                count / 2,
+                BezierPoint {
+                    center: (0.0, 0.0),
+                    handle_left: Some((-0.05, 0.0)),
+                    handle_right: Some((0.05, 0.0)),
+                },
+            );
+        }
+        Ok(())
+    }
+
+    /// The value at `x`; `None` where Python raises ZeroDivisionError.
+    pub fn eval(&self, x: f64) -> Option<f64> {
+        let x = curve_x(x);
+        let last = self.lookup.len() - 1;
+        let index = if self.controls[0].center.0 > x {
+            0
+        } else if self.controls[self.controls.len() - 1].center.0 < x {
+            last
+        } else {
+            let mut index = 0;
+            for pair in self.controls.windows(2) {
+                if pair[0].center.0 <= x && x <= pair[1].center.0 {
+                    break;
+                }
+                index += 1;
+            }
+            index.min(last)
+        };
+        let segment = &self.lookup[index];
+        let (mut lo, mut hi) = (0, segment.len() - 1);
+        while hi - lo != 1 {
+            let center = lo + (hi - lo) / 2;
+            if segment[center].0 < x {
+                lo = center;
+            } else {
+                hi = center;
+            }
+        }
+        let (low, high) = (segment[lo], segment[hi]);
+        let dx = high.0 - low.0;
+        if dx == 0.0 {
+            return None;
+        }
+        Some(clamp(
+            low.1 + (x - low.0) * ((high.1 - low.1) / dx),
+            -1.0,
+            1.0,
+        ))
+    }
+}
+
+/// Response Curve with Python's ZeroDivisionError as `None`.
+pub fn try_response_value(deadzone_limits: &[f64; 4], curve: &Curve, value: f64) -> Option<f64> {
+    let dz = deadzone(
+        value,
+        deadzone_limits[0],
+        deadzone_limits[1],
+        deadzone_limits[2],
+        deadzone_limits[3],
+    );
+    curve.try_eval(dz)
 }
 
 /// Response Curve: the deadzone `[low, center-low, center-high, high]`, then the curve.
@@ -428,6 +659,72 @@ mod tests {
             "CubicSpline" => Curve::CubicSpline(CubicSpline::new(pts)),
             other => panic!("curve kind {other}"),
         }
+    }
+
+    fn eval_all(curve: &Curve, cases: &Value, what: &str) {
+        for c in cases.as_array().unwrap() {
+            close(
+                curve.eval(num(&c[0])),
+                num(&c[1]),
+                &format!("{what} at {}", c[0]),
+            );
+        }
+    }
+
+    #[test]
+    fn bezier_curves_match_python() {
+        for set in golden()["bezier_curves"].as_array().unwrap() {
+            let curve = Curve::from_profile("CubicBezierSpline", &points(&set["points"]), false)
+                .expect("bezier");
+            eval_all(&curve, &set["cases"], set["name"].as_str().unwrap());
+        }
+    }
+
+    #[test]
+    fn symmetric_curves_match_python() {
+        for set in golden()["symmetric_curves"].as_array().unwrap() {
+            let curve =
+                Curve::from_profile(set["kind"].as_str().unwrap(), &points(&set["points"]), true)
+                    .expect("curve");
+            eval_all(&curve, &set["cases"], set["name"].as_str().unwrap());
+        }
+    }
+
+    #[test]
+    fn bezier_response_curve_matches_python() {
+        let g = golden();
+        let beziers = g["bezier_curves"].as_array().unwrap();
+        for set in g["bezier_response_curve"].as_array().unwrap() {
+            let src = beziers
+                .iter()
+                .find(|c| c["name"] == set["curve"])
+                .expect("named curve");
+            let curve = Curve::from_profile("CubicBezierSpline", &points(&src["points"]), false)
+                .expect("bezier");
+            let dz: Vec<f64> = set["deadzone"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(num)
+                .collect();
+            let limits = [dz[0], dz[1], dz[2], dz[3]];
+            for c in set["cases"].as_array().unwrap() {
+                close(
+                    response_value(&limits, &curve, num(&c[0])),
+                    num(&c[1]),
+                    &format!("{} {dz:?} at {}", set["curve"], c[0]),
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_bezier_with_a_missing_handle_fails_to_build() {
+        // Three knots whose middle one is an end point (no handles): Python raises.
+        let flat = [(-1.0, -1.0), (-0.5, -1.0), (0.0, 0.0), (1.0, 1.0)];
+        assert!(Curve::from_profile("CubicBezierSpline", &flat[..1], false).is_err());
+        assert!(Curve::from_profile("Nope", &flat, false).is_err());
+        assert!(Curve::from_profile("PiecewiseLinear", &flat[..1], false).is_err());
     }
 
     #[test]

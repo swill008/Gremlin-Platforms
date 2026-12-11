@@ -77,14 +77,23 @@ def server_mac(key: bytes, link: str, server_nonce_hex: str,
 
 
 def encode_frame(obj: dict) -> bytes:
-    body = json.dumps(obj, separators=(",", ":"), ensure_ascii=False)
+    try:
+        body = json.dumps(obj, allow_nan=False, separators=(",", ":"),
+                          ensure_ascii=False)
+    except ValueError:
+        raise PipeError("bad_frame",
+                        "a frame can't hold NaN or Infinity") from None
     data = body.encode("utf-8")
     return struct.pack(">I", len(data)) + data
 
 
+def _refuse_constant(name: str) -> None:
+    raise ValueError(f"{name} is not valid JSON")
+
+
 def _decode_body(body: bytes) -> dict:
     try:
-        obj = json.loads(body.decode("utf-8"))
+        obj = json.loads(body.decode("utf-8"), parse_constant=_refuse_constant)
     except (UnicodeDecodeError, ValueError) as e:
         raise PipeError("bad_frame", f"frame is not JSON: {e}") from None
     if not isinstance(obj, dict):

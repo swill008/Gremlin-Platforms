@@ -1,0 +1,6 @@
+usage: gremlin-ctl state [-h]
+
+program version, profile, mode, tracing, Health, Screen Saver Mode
+
+options:
+  -h, --help  show this help message and exit

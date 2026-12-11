@@ -1,0 +1,3954 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The Device Library's operations, without a window (Python
+//! `gremlin/device_library.py`, `gremlin/library_undo.py`; spec
+//! `claude/program-map/10-device-library.md`).
+//!
+//! Built here: the list (`library.json`, kept whole through
+//! [`LibraryFile`]) and every change of it that needs no profile: the rows of
+//! the Library joined with the sticks set up and plugged in (S6), device
+//! matching and keys (the recipes of [`crate::fingerprint`]), names and
+//! descriptions (S7, S13), keeping saved setups and autosaves with the
+//! autosave limit (S16-S20, S19), delete / Remove from Library / Delete Saved
+//! Setups / Keep (S15, S49, S52), Tidy (S38), search (S5), the library size
+//! (S4), when sticks were seen (S8), the settings (S36), the last change
+//! Undo uses (S41) and the Undo / Redo steps (S53).
+//!
+//! Not built here (they work on profiles and module files, a later batch):
+//! building a `.gmap` for a stick, Copy, Swap, Change vJoy Output, Restore,
+//! import / export of packs, and the History hooks (`_action`, `_finish`,
+//! `restore_history`). Every result carries `titles`, what Python passes to
+//! `_name_action`, so the caller can record the one History entry.
+//!
+//! Files are reached through [`LibraryFs`] (a folder; atomic writes), what the
+//! program knows about sticks through [`LibraryEnv`], so tests use a temporary
+//! folder and a fake environment.
+
+use std::collections::{HashMap, HashSet};
+use std::io;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use serde_json::{json, Map, Value};
+use sha1::{Digest, Sha1};
+use time::macros::format_description;
+use time::{Duration as TimeDuration, OffsetDateTime, PrimitiveDateTime, UtcOffset};
+
+use crate::clock::Clock;
+use crate::fingerprint::{library_device_key, stored_guid_key};
+use crate::stores::{DevicePack, LibraryFile};
+use crate::sync::lock;
+
+/// The parts a saved setup can hold, in the order Copy and Swap list them.
+pub const PARTS: [&str; 5] = [
+    "setup",
+    "device_map",
+    "appearance",
+    "calibration",
+    "bindings",
+];
+/// A damaged module file kept as it was (S20a).
+pub const DAMAGED_PART: &str = "setup_damaged";
+/// The order holds are listed in.
+pub const HOLDS: [&str; 6] = [
+    "setup",
+    DAMAGED_PART,
+    "device_map",
+    "appearance",
+    "calibration",
+    "bindings",
+];
+/// What Copy and Swap tick to start (S23, S36).
+pub const DEFAULT_PARTS: [&str; 4] = ["setup", "device_map", "appearance", "bindings"];
+/// The reasons an autosave is kept.
+pub const TRIGGERS: [&str; 6] = ["deleted", "module_file", "copy", "swap", "output", "pack"];
+/// Autosaves kept per stick by default (S19).
+pub const DEFAULT_KEEP: i64 = 10;
+/// The list's file name.
+pub const LIST_NAME: &str = "library.json";
+/// A saved setup's file extension.
+pub const GMAP_EXT: &str = ".gmap";
+/// The longest folder or file name the Library makes from a name (S57).
+pub const NAME_MAX: usize = 80;
+const FORMAT: i64 = 1;
+const GONE: &str = "That is no longer in the Device Library.";
+
+// ---- helpers ---------------------------------------------------------------
+
+/// Whitespace collapsed to single spaces, trimmed, lower-cased (`_collapsed`).
+fn collapsed(value: &str) -> String {
+    value
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+/// Whitespace collapsed, case kept (`_clean`).
+pub fn clean(value: &str) -> String {
+    value.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// A device name as a file name: characters files can't hold become spaces
+/// (`store.pack_file_name`).
+fn pack_file_name(name: &str) -> String {
+    let raw = clean(name);
+    let raw = if raw.is_empty() {
+        "device".to_owned()
+    } else {
+        raw
+    };
+    let cleaned: String = raw
+        .chars()
+        .map(|c| {
+            if "<>:\"/\\|?*".contains(c) || (c as u32) < 32 {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect();
+    let name = clean(&cleaned);
+    let name = name.trim_matches(|c| c == ' ' || c == '.').to_owned();
+    if name.is_empty() {
+        "device".to_owned()
+    } else {
+        name
+    }
+}
+
+/// A folder or file name the Library builds from `text`, cut to 80
+/// characters (`_file_name`, S57).
+pub fn file_name(text: &str) -> String {
+    let name: String = pack_file_name(text).chars().take(NAME_MAX).collect();
+    let name = name.trim_end_matches([' ', '.']).to_owned();
+    if name.is_empty() {
+        "device".to_owned()
+    } else {
+        name
+    }
+}
+
+/// A few characters of a device id, to tell twins apart (`short_id`).
+pub fn short_id(guid: &str) -> String {
+    guid.chars()
+        .filter(|c| c.is_alphanumeric())
+        .take(8)
+        .collect::<String>()
+        .to_uppercase()
+}
+
+/// Python truthiness of a JSON value.
+fn truthy(v: Option<&Value>) -> bool {
+    match v {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(b)) => *b,
+        Some(Value::Number(n)) => n.as_f64().is_some_and(|f| f != 0.0),
+        Some(Value::String(s)) => !s.is_empty(),
+        Some(Value::Array(a)) => !a.is_empty(),
+        Some(Value::Object(o)) => !o.is_empty(),
+    }
+}
+
+/// A string field, "" when absent or not a string.
+fn st(v: &Value, key: &str) -> String {
+    v.get(key).and_then(Value::as_str).unwrap_or("").to_owned()
+}
+
+/// `rec.get(key) or fallback` for a string field.
+fn st_or(rec: Option<&Value>, key: &str, fallback: &str) -> String {
+    match rec.and_then(|r| r.get(key)).and_then(Value::as_str) {
+        Some(s) if !s.is_empty() => s.to_owned(),
+        _ => fallback.to_owned(),
+    }
+}
+
+fn is_list_or_falsy(v: Option<&Value>) -> bool {
+    !truthy(v) || v.is_some_and(Value::is_array)
+}
+
+fn is_dict_or_falsy(v: Option<&Value>) -> bool {
+    !truthy(v) || v.is_some_and(Value::is_object)
+}
+
+// ---- the file system and the program, as the Library sees them -------------
+
+/// A folder the Library keeps its files in; paths are relative to it, with
+/// `/` as the separator.
+pub trait LibraryFs: Send + Sync {
+    /// The file's bytes, `None` when there is no such file.
+    fn read(&self, rel: &str) -> io::Result<Option<Vec<u8>>>;
+    /// Writes the whole file safely (a temporary file, then a swap).
+    fn write(&self, rel: &str, data: &[u8]) -> io::Result<()>;
+    fn remove_file(&self, rel: &str) -> io::Result<()>;
+    fn exists(&self, rel: &str) -> bool;
+    /// A file's size in bytes, 0 when it can't be read.
+    fn size(&self, rel: &str) -> u64;
+    /// The folders directly in the library folder (names).
+    fn dirs(&self) -> Vec<String>;
+    /// Every file below a folder, as paths relative to the library folder.
+    fn files_below(&self, dir: &str) -> Vec<String>;
+    /// Removes a folder when it is empty; anything else is left.
+    fn remove_dir_if_empty(&self, dir: &str);
+    /// The full path of a file, for display.
+    fn display(&self, rel: &str) -> String;
+}
+
+/// [`LibraryFs`] over a real folder.
+#[derive(Debug, Clone)]
+pub struct DiskFs {
+    root: PathBuf,
+}
+
+impl DiskFs {
+    pub fn new(root: impl Into<PathBuf>) -> DiskFs {
+        DiskFs { root: root.into() }
+    }
+
+    fn path(&self, rel: &str) -> PathBuf {
+        let mut p = self.root.clone();
+        for part in rel.split('/').filter(|s| !s.is_empty()) {
+            p.push(part);
+        }
+        p
+    }
+}
+
+impl LibraryFs for DiskFs {
+    fn read(&self, rel: &str) -> io::Result<Option<Vec<u8>>> {
+        match std::fs::read(self.path(rel)) {
+            Ok(b) => Ok(Some(b)),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
+    fn write(&self, rel: &str, data: &[u8]) -> io::Result<()> {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static N: AtomicU64 = AtomicU64::new(0);
+        let path = self.path(rel);
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        let mut name = path.as_os_str().to_owned();
+        name.push(format!(
+            ".{}-{}.tmp",
+            std::process::id(),
+            N.fetch_add(1, Ordering::SeqCst)
+        ));
+        let tmp = PathBuf::from(name);
+        let done = std::fs::write(&tmp, data).and_then(|()| std::fs::rename(&tmp, &path));
+        if done.is_err() {
+            let _ = std::fs::remove_file(&tmp);
+        }
+        done
+    }
+
+    fn remove_file(&self, rel: &str) -> io::Result<()> {
+        std::fs::remove_file(self.path(rel))
+    }
+
+    fn exists(&self, rel: &str) -> bool {
+        self.path(rel).exists()
+    }
+
+    fn size(&self, rel: &str) -> u64 {
+        std::fs::metadata(self.path(rel)).map_or(0, |m| m.len())
+    }
+
+    fn dirs(&self) -> Vec<String> {
+        let Ok(rd) = std::fs::read_dir(&self.root) else {
+            return Vec::new();
+        };
+        let mut out: Vec<String> = rd
+            .filter_map(|e| e.ok())
+            .filter(|e| e.path().is_dir())
+            .filter_map(|e| e.file_name().into_string().ok())
+            .collect();
+        out.sort();
+        out
+    }
+
+    fn files_below(&self, dir: &str) -> Vec<String> {
+        fn walk(base: &PathBuf, cur: &PathBuf, out: &mut Vec<String>) {
+            let Ok(rd) = std::fs::read_dir(cur) else {
+                return;
+            };
+            for entry in rd.filter_map(|e| e.ok()) {
+                let p = entry.path();
+                if p.is_dir() {
+                    walk(base, &p, out);
+                } else if let Ok(rel) = p.strip_prefix(base) {
+                    let parts: Vec<String> = rel
+                        .components()
+                        .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                        .collect();
+                    out.push(parts.join("/"));
+                }
+            }
+        }
+        let mut out = Vec::new();
+        walk(&self.root, &self.path(dir), &mut out);
+        out.sort();
+        out
+    }
+
+    fn remove_dir_if_empty(&self, dir: &str) {
+        let _ = std::fs::remove_dir(self.path(dir));
+    }
+
+    fn display(&self, rel: &str) -> String {
+        self.path(rel).to_string_lossy().into_owned()
+    }
+}
+
+/// A stick set up here: one input module file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SetUp {
+    pub name: String,
+    pub guid: String,
+    pub slug: String,
+    pub built_in: bool,
+}
+
+/// One of the program's own inputs (Keyboard, OSC, the Logical Device).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InternalInput {
+    pub guid: String,
+    pub name: String,
+    pub kind: String,
+}
+
+/// What the Library asks the rest of the program (the module store, the
+/// device list, the Home cards' names).
+pub trait LibraryEnv: Send + Sync {
+    /// `(name, guid)` of each stick plugged in now (`_connected`).
+    fn connected(&self) -> Vec<(String, String)>;
+    /// Each input module file here, built-in inputs too (`_modules`).
+    fn set_up(&self) -> Vec<SetUp>;
+    /// True for the device id of a built-in input (`is_built_in_guid`).
+    fn is_built_in_guid(&self, guid: &str) -> bool;
+    /// The internal inputs always listed, those the Library lists only
+    /// (`device_class.INTERNAL_INPUTS` filtered by `can("library_builtin")`).
+    fn internal_inputs(&self) -> Vec<InternalInput>;
+    /// The kind of a device (`device_class.device_kind`).
+    fn device_kind(&self, guid: &str, own_name: &str) -> String;
+    /// The name the Home card shows (`_alias`).
+    fn alias(&self, guid: &str, default: &str) -> String;
+    /// Sets the Home card's name; "" when done, else why it was refused.
+    fn set_alias(&self, guid: &str, name: &str) -> String;
+    /// Removes the device's folder whole; "" when done or it has none, else
+    /// why not (`_remove_folder`).
+    fn remove_device_folder(&self, name: &str, guid: &str) -> String;
+}
+
+// ---- results and rows -------------------------------------------------------
+
+/// What an operation answers (Python `_result`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct LibResult {
+    pub ok: bool,
+    pub error: String,
+    pub warnings: Vec<String>,
+    pub notes: Vec<String>,
+    /// What Python names the action (`_name_action`): the caller's History
+    /// entry title, the last one being the most specific.
+    pub titles: Vec<String>,
+    pub keys: Vec<String>,
+    pub device: String,
+    pub paths: Vec<String>,
+    pub removed: Vec<String>,
+    pub refused: Vec<(String, String)>,
+    /// Remove from Library: the device still has a module file here.
+    pub module_file: bool,
+    pub setups: Vec<SetupRow>,
+    pub removal: Option<RemovalPlan>,
+}
+
+impl LibResult {
+    fn good() -> LibResult {
+        LibResult {
+            ok: true,
+            ..LibResult::default()
+        }
+    }
+
+    fn bad(error: impl Into<String>) -> LibResult {
+        LibResult {
+            ok: false,
+            error: error.into(),
+            ..LibResult::default()
+        }
+    }
+}
+
+/// What Remove from Library… would remove (`removal_plan`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RemovalPlan {
+    pub name: String,
+    pub shown: String,
+    pub setups: usize,
+    pub module_file: bool,
+    pub connected: bool,
+}
+
+/// A saved setup as the list shows it (`_setup_out`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SetupRow {
+    pub key: String,
+    pub device: String,
+    pub name: String,
+    pub description: String,
+    pub created: String,
+    pub origin: String,
+    pub own: bool,
+    pub reason: String,
+    pub holds: Vec<String>,
+    pub profiles: Vec<Value>,
+    pub vjoys: Map<String, Value>,
+    pub pack: String,
+    pub history: Vec<Value>,
+    pub covers: Option<Vec<String>>,
+    pub module_file: String,
+}
+
+/// A device row (`_view`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct DeviceRow {
+    pub key: String,
+    pub name: String,
+    pub description: String,
+    /// "connected", "not_connected", "deleted" or "builtin".
+    pub state: String,
+    pub guid: String,
+    /// The module file's slug, "" when the stick has none here.
+    pub module: String,
+    pub built_in: bool,
+    pub own_name: String,
+    pub seen: String,
+    pub setups: Vec<SetupRow>,
+}
+
+/// A saved setup to keep: what `_keep` builds for one profile. `pack` is the
+/// `.gmap` already built; the caller works out `holds`, `profiles` and
+/// `vjoys` from it as `_contents` does.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SetupDraft {
+    /// The saved setup's name (the title `_keep` works out).
+    pub name: String,
+    /// "user" or "autosave".
+    pub origin: String,
+    pub own: bool,
+    pub reason: String,
+    pub holds: Vec<String>,
+    pub profiles: Vec<Value>,
+    pub vjoys: Map<String, Value>,
+    /// An autosave: the parts it was asked to keep and the module file kept
+    /// exactly ("damaged", a file name, or "").
+    pub covers: Option<Vec<String>>,
+    pub module_file: String,
+    pub pack: Vec<u8>,
+}
+
+/// The list's settings (S36).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Settings {
+    pub keep: i64,
+    pub default_parts: Vec<String>,
+}
+
+enum Fail {
+    /// `library.json` exists but can't be read: never written over.
+    Damaged(String),
+    Io(String),
+}
+
+fn fail_text(f: &Fail) -> String {
+    match f {
+        Fail::Damaged(s) | Fail::Io(s) => s.clone(),
+    }
+}
+
+fn empty_doc() -> Map<String, Value> {
+    let mut doc = Map::new();
+    doc.insert("format".into(), json!(FORMAT));
+    doc.insert(
+        "settings".into(),
+        json!({"keep": DEFAULT_KEEP, "default_parts": DEFAULT_PARTS}),
+    );
+    doc.insert("devices".into(), json!([]));
+    doc.insert("lastChange".into(), Value::Null);
+    doc
+}
+
+fn devices_of(doc: &Map<String, Value>) -> &[Value] {
+    doc.get("devices")
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice)
+}
+
+fn devices_mut(doc: &mut Map<String, Value>) -> &mut Vec<Value> {
+    if !doc.get("devices").is_some_and(Value::is_array) {
+        doc.insert("devices".into(), json!([]));
+    }
+    match doc.get_mut("devices") {
+        Some(Value::Array(a)) => a,
+        _ => unreachable!("devices was just made a list"),
+    }
+}
+
+fn setups_of(rec: &Value) -> &[Value] {
+    rec.get("setups")
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice)
+}
+
+fn setups_mut(rec: &mut Value) -> &mut Vec<Value> {
+    if !rec.get("setups").is_some_and(Value::is_array) {
+        if let Some(o) = rec.as_object_mut() {
+            o.insert("setups".into(), json!([]));
+        }
+    }
+    match rec.get_mut("setups") {
+        Some(Value::Array(a)) => a,
+        _ => unreachable!("setups was just made a list"),
+    }
+}
+
+/// `_find_setup`: `(device index, setup index)`.
+fn find_setup(doc: &Map<String, Value>, key: &str) -> Option<(usize, usize)> {
+    for (d, rec) in devices_of(doc).iter().enumerate() {
+        for (s, setup) in setups_of(rec).iter().enumerate() {
+            if setup.get("key").and_then(Value::as_str) == Some(key) {
+                return Some((d, s));
+            }
+        }
+    }
+    None
+}
+
+/// `_find_record`: the device's index.
+fn find_record(doc: &Map<String, Value>, key: &str) -> Option<usize> {
+    devices_of(doc)
+        .iter()
+        .position(|r| r.get("key").and_then(Value::as_str) == Some(key))
+}
+
+/// `_match`: the record for a device by id, else by name (S7).
+fn match_record(records: &[Value], name: &str, guid: &str) -> Option<usize> {
+    let want = stored_guid_key(guid);
+    if !want.is_empty() {
+        for (i, rec) in records.iter().enumerate() {
+            if rec.is_object() && stored_guid_key(&st(rec, "guid")) == want {
+                return Some(i);
+            }
+        }
+    }
+    let named = collapsed(name);
+    if named.is_empty() {
+        return None;
+    }
+    for (i, rec) in records.iter().enumerate() {
+        if !rec.is_object() {
+            continue;
+        }
+        let rg = st(rec, "guid");
+        if !want.is_empty() && !rg.is_empty() && stored_guid_key(&rg) != want {
+            continue;
+        }
+        if collapsed(&st(rec, "name")) == named || collapsed(&st(rec, "ownName")) == named {
+            return Some(i);
+        }
+    }
+    None
+}
+
+fn readable_setup(setup: &Value) -> bool {
+    let Some(o) = setup.as_object() else {
+        return false;
+    };
+    let key_ok = o
+        .get("key")
+        .and_then(Value::as_str)
+        .is_some_and(|k| !k.is_empty());
+    let file_ok = o.get("file").is_none_or(Value::is_string);
+    key_ok
+        && file_ok
+        && ["holds", "profiles", "history", "covers"]
+            .iter()
+            .all(|k| is_list_or_falsy(o.get(*k)))
+        && is_dict_or_falsy(o.get("vjoys"))
+}
+
+fn readable_record(rec: &Value) -> bool {
+    let Some(o) = rec.as_object() else {
+        return false;
+    };
+    o.get("key")
+        .and_then(Value::as_str)
+        .is_some_and(|k| !k.is_empty())
+        && ["name", "ownName", "guid", "description", "seen", "kind"]
+            .iter()
+            .all(|k| !truthy(o.get(*k)) || o.get(*k).is_some_and(Value::is_string))
+}
+
+/// `_newest_first`: newest first; kept in the same second, the later one first.
+fn newest_first(setups: &[Value]) -> Vec<&Value> {
+    let mut order: Vec<(usize, &Value)> = setups.iter().enumerate().collect();
+    order.sort_by_key(|a| (st(a.1, "created"), a.0));
+    order.into_iter().rev().map(|(_, s)| s).collect()
+}
+
+fn setup_out(fs: &dyn LibraryFs, device_key: &str, setup: &Value) -> SetupRow {
+    let holds_set: Vec<&str> = setup
+        .get("holds")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    let list = |k: &str| -> Vec<Value> {
+        setup
+            .get(k)
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default()
+    };
+    let has_covers = setup.get("covers").is_some();
+    SetupRow {
+        key: st(setup, "key"),
+        device: device_key.to_owned(),
+        name: st(setup, "name"),
+        description: st(setup, "description"),
+        created: st(setup, "created"),
+        origin: st_or(Some(setup), "origin", "user"),
+        own: truthy(setup.get("own")),
+        reason: st(setup, "reason"),
+        holds: HOLDS
+            .iter()
+            .filter(|p| holds_set.contains(p))
+            .map(|p| (*p).to_owned())
+            .collect(),
+        profiles: list("profiles"),
+        vjoys: setup
+            .get("vjoys")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default(),
+        pack: fs.display(&st(setup, "file")),
+        history: list("history"),
+        covers: has_covers.then(|| {
+            list("covers")
+                .iter()
+                .filter_map(|v| v.as_str().map(str::to_owned))
+                .collect()
+        }),
+        module_file: if has_covers {
+            st(setup, "moduleFile")
+        } else {
+            String::new()
+        },
+    }
+}
+
+/// Parses a stored date ("2026-12-11T10:30:00", fractions and a zone cut).
+fn parse_iso(text: &str) -> Option<PrimitiveDateTime> {
+    let head: Vec<char> = text.chars().take(19).collect();
+    if head.len() != 19 {
+        return None;
+    }
+    let num = |from: usize, to: usize, sep: Option<(usize, char)>| -> Option<i32> {
+        if let Some((at, c)) = sep {
+            if head[at] != c {
+                return None;
+            }
+        }
+        let t: String = head[from..to].iter().collect();
+        if t.chars().all(|c| c.is_ascii_digit()) {
+            t.parse().ok()
+        } else {
+            None
+        }
+    };
+    let year = num(0, 4, None)?;
+    let month = num(5, 7, Some((4, '-')))?;
+    let day = num(8, 10, Some((7, '-')))?;
+    let hour = num(11, 13, Some((10, 'T')))?;
+    let minute = num(14, 16, Some((13, ':')))?;
+    let second = num(17, 19, Some((16, ':')))?;
+    let date = time::Date::from_calendar_date(
+        year,
+        time::Month::try_from(u8::try_from(month).ok()?).ok()?,
+        u8::try_from(day).ok()?,
+    )
+    .ok()?;
+    let at = time::Time::from_hms(
+        u8::try_from(hour).ok()?,
+        u8::try_from(minute).ok()?,
+        u8::try_from(second).ok()?,
+    )
+    .ok()?;
+    Some(PrimitiveDateTime::new(date, at))
+}
+
+// ---- the library ------------------------------------------------------------
+
+/// The Device Library over a folder.
+pub struct Library {
+    fs: Box<dyn LibraryFs>,
+    env: Box<dyn LibraryEnv>,
+    clock: Arc<dyn Clock>,
+    offset: UtcOffset,
+    new_key: Box<dyn Fn(&str) -> String + Send + Sync>,
+    lock: Mutex<()>,
+}
+
+impl Library {
+    /// A library over `fs`; times in the local zone, keys from the clock.
+    pub fn new(fs: Box<dyn LibraryFs>, env: Box<dyn LibraryEnv>, clock: Arc<dyn Clock>) -> Library {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static N: AtomicU64 = AtomicU64::new(0);
+        let seed_clock = Arc::clone(&clock);
+        Library {
+            fs,
+            env,
+            clock,
+            offset: UtcOffset::current_local_offset().unwrap_or(UtcOffset::UTC),
+            new_key: Box::new(move |prefix| {
+                let nanos = seed_clock
+                    .now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |d| d.as_nanos());
+                let n = N.fetch_add(1, Ordering::SeqCst);
+                let mut h = Sha1::new();
+                h.update(nanos.to_le_bytes());
+                h.update(n.to_le_bytes());
+                h.update(std::process::id().to_le_bytes());
+                let mut hex = hex::encode(h.finalize());
+                hex.truncate(8);
+                format!("{prefix}-{hex}")
+            }),
+            lock: Mutex::new(()),
+        }
+    }
+
+    /// Tests: the zone times are written in.
+    pub fn with_offset(mut self, offset: UtcOffset) -> Library {
+        self.offset = offset;
+        self
+    }
+
+    /// Tests: where new keys come from (`prefix` is "set" or "dev").
+    pub fn with_keys(mut self, keys: impl Fn(&str) -> String + Send + Sync + 'static) -> Library {
+        self.new_key = Box::new(keys);
+        self
+    }
+
+    fn local_now(&self) -> PrimitiveDateTime {
+        let t = OffsetDateTime::from(self.clock.now()).to_offset(self.offset);
+        PrimitiveDateTime::new(t.date(), t.time())
+    }
+
+    /// `_iso`: now as "YYYY-MM-DDTHH:MM:SS".
+    pub fn iso(&self) -> String {
+        self.local_now()
+            .format(format_description!(
+                "[year]-[month]-[day]T[hour]:[minute]:[second]"
+            ))
+            .unwrap_or_default()
+    }
+
+    fn stamp(&self) -> String {
+        self.local_now()
+            .format(format_description!(
+                "[year]-[month]-[day] [hour][minute][second]"
+            ))
+            .unwrap_or_default()
+    }
+
+    // ---- reading and writing the list ----
+
+    /// `_load`: the list, an empty one when there is none; `Damaged` when it
+    /// can't be read.
+    fn load(&self) -> Result<Map<String, Value>, Fail> {
+        let bytes = match self.fs.read(LIST_NAME) {
+            Ok(Some(b)) => b,
+            Ok(None) => return Ok(empty_doc()),
+            Err(e) => return Err(Fail::Damaged(format!("{LIST_NAME} could not be read: {e}"))),
+        };
+        let text = String::from_utf8(bytes)
+            .map_err(|e| Fail::Damaged(format!("{LIST_NAME} could not be read: {e}")))?;
+        let file = LibraryFile::read(&text)
+            .map_err(|e| Fail::Damaged(format!("{LIST_NAME} could not be read: {e}")))?;
+        if file.doc.get("devices").is_some_and(|d| !d.is_array()) {
+            return Err(Fail::Damaged(format!("{LIST_NAME} is not a library list.")));
+        }
+        let mut base = empty_doc();
+        for (k, v) in file.doc {
+            base.insert(k, v);
+        }
+        if !base.get("settings").is_some_and(Value::is_object) {
+            base.insert("settings".into(), empty_doc()["settings"].clone());
+        }
+        Ok(base)
+    }
+
+    /// `_read`: the list, an empty one when it can't be read (logged).
+    fn read(&self) -> Map<String, Value> {
+        self.load().unwrap_or_else(|f| {
+            log::warn!("Device Library: {}", fail_text(&f));
+            empty_doc()
+        })
+    }
+
+    fn save(&self, doc: &Map<String, Value>) -> Result<(), Fail> {
+        let text = LibraryFile { doc: doc.clone() }.write();
+        self.fs
+            .write(LIST_NAME, text.as_bytes())
+            .map_err(|e| Fail::Io(e.to_string()))
+    }
+
+    /// `_editing`: the list to change under the lock, written when `f`
+    /// answers Ok.
+    fn editing<T>(
+        &self,
+        f: impl FnOnce(&mut Map<String, Value>) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let _guard = lock(&self.lock);
+        let mut doc = self.load().map_err(|e| fail_text(&e))?;
+        let out = f(&mut doc)?;
+        self.save(&doc).map_err(|e| {
+            format!(
+                "The Device Library list could not be written ({}).",
+                fail_text(&e)
+            )
+        })?;
+        Ok(out)
+    }
+
+    fn gone() -> LibResult {
+        LibResult::bad(GONE)
+    }
+
+    // ---- settings (S36) ----
+
+    /// `settings()`: the number of autosaves kept and what Copy and Swap tick.
+    pub fn settings(&self) -> Settings {
+        let doc = self.read();
+        let stored = doc.get("settings").and_then(Value::as_object);
+        let keep = stored
+            .and_then(|s| s.get("keep"))
+            .map_or(Some(DEFAULT_KEEP), py_int)
+            .map_or(DEFAULT_KEEP, |k| k.max(1));
+        let parts = match stored.and_then(|s| s.get("default_parts")) {
+            Some(Value::Array(a)) => a
+                .iter()
+                .filter_map(Value::as_str)
+                .filter(|p| PARTS.contains(p))
+                .map(str::to_owned)
+                .collect(),
+            _ => DEFAULT_PARTS.iter().map(|p| (*p).to_owned()).collect(),
+        };
+        Settings {
+            keep,
+            default_parts: parts,
+        }
+    }
+
+    /// `set_settings` for keep and default_parts (the folder move is the
+    /// caller's). The autosaves the new limit drops are taken out of the
+    /// list and, once it is written, their files are removed too (S19).
+    pub fn set_settings(&self, keep: Option<i64>, default_parts: Option<&[String]>) -> LibResult {
+        let titles = vec!["Changed the Device Library's settings".to_owned()];
+        let r = self.editing(|doc| {
+            if !doc.get("settings").is_some_and(Value::is_object) {
+                doc.insert("settings".into(), json!({}));
+            }
+            if let Some(Value::Object(s)) = doc.get_mut("settings") {
+                if let Some(k) = keep {
+                    s.insert("keep".into(), json!(k.max(1)));
+                }
+                if let Some(p) = default_parts {
+                    let kept: Vec<&str> = PARTS
+                        .iter()
+                        .copied()
+                        .filter(|x| p.iter().any(|y| y == x))
+                        .collect();
+                    s.insert("default_parts".into(), json!(kept));
+                }
+            }
+            Ok(self.apply_limits(doc, None))
+        });
+        match r {
+            Ok(removed) => {
+                self.remove_files(&removed);
+                LibResult {
+                    titles,
+                    ..LibResult::good()
+                }
+            }
+            Err(e) => LibResult::bad(e),
+        }
+    }
+
+    // ---- the rows ----
+
+    /// `devices()`: every device (S6, S9).
+    pub fn devices(&self) -> Vec<DeviceRow> {
+        let _guard = lock(&self.lock);
+        self.view(&self.read())
+    }
+
+    /// `device(key)`.
+    pub fn device(&self, key: &str) -> Option<DeviceRow> {
+        self.devices().into_iter().find(|r| r.key == key)
+    }
+
+    /// `find_device`: by id, else by name.
+    pub fn find_device(&self, name: &str, guid: &str) -> Option<DeviceRow> {
+        let rows = self.devices();
+        let want = stored_guid_key(guid);
+        if !want.is_empty() {
+            if let Some(r) = rows.iter().find(|r| stored_guid_key(&r.guid) == want) {
+                return Some(r.clone());
+            }
+        }
+        let named = collapsed(name);
+        rows.into_iter().find(|r| {
+            if !want.is_empty() && !r.guid.is_empty() && stored_guid_key(&r.guid) != want {
+                return false;
+            }
+            !named.is_empty() && collapsed(&r.name) == named
+        })
+    }
+
+    /// `_view`: the list's records joined with the sticks set up here and the
+    /// ones plugged in now.
+    fn view(&self, doc: &Map<String, Value>) -> Vec<DeviceRow> {
+        struct Build {
+            row: DeviceRow,
+            rec: Option<usize>,
+        }
+        let mut records: Vec<&Value> = Vec::new();
+        for (index, rec) in devices_of(doc).iter().enumerate() {
+            if readable_record(rec) {
+                records.push(rec);
+            } else {
+                log::warn!(
+                    "Device Library: device row {} of {LIST_NAME} can't be read and is left out.",
+                    index + 1
+                );
+            }
+        }
+        let owned: Vec<Value> = records.iter().map(|r| (*r).clone()).collect();
+        let mut rows: Vec<Build> = Vec::new();
+        let mut by_key: HashMap<String, usize> = HashMap::new();
+
+        let row_for = |rows: &mut Vec<Build>,
+                       by_key: &mut HashMap<String, usize>,
+                       rec: Option<usize>,
+                       name: &str,
+                       guid: &str|
+         -> usize {
+            let rec_val = rec.map(|i| &owned[i]);
+            let key = rec_val
+                .map(|r| st(r, "key"))
+                .unwrap_or_else(|| library_device_key(name, guid));
+            let at = if let Some(&i) = by_key.get(&key) {
+                i
+            } else {
+                let row = DeviceRow {
+                    key: key.clone(),
+                    name: st_or(rec_val, "name", name),
+                    description: st_or(rec_val, "description", ""),
+                    state: String::new(),
+                    guid: st_or(rec_val, "guid", guid),
+                    module: String::new(),
+                    built_in: false,
+                    own_name: {
+                        let own = st_or(rec_val, "ownName", "");
+                        if own.is_empty() {
+                            st_or(rec_val, "name", name)
+                        } else {
+                            own
+                        }
+                    },
+                    seen: st_or(rec_val, "seen", ""),
+                    setups: Vec::new(),
+                };
+                rows.push(Build { row, rec });
+                by_key.insert(key, rows.len() - 1);
+                rows.len() - 1
+            };
+            if !guid.is_empty() && rows[at].row.guid.is_empty() {
+                rows[at].row.guid = guid.to_owned();
+            }
+            at
+        };
+
+        for m in self.env.set_up() {
+            let i = row_for(
+                &mut rows,
+                &mut by_key,
+                match_record(&owned, &m.name, &m.guid),
+                &m.name,
+                &m.guid,
+            );
+            let row = &mut rows[i].row;
+            row.module = m.slug.clone();
+            row.own_name = m.name.clone();
+            row.name = self.env.alias(&row.guid, &m.name);
+            row.built_in = row.built_in || m.built_in;
+            row.state = if row.built_in {
+                "builtin".to_owned()
+            } else if row.state.is_empty() {
+                "not_connected".to_owned()
+            } else {
+                row.state.clone()
+            };
+        }
+        for (name, guid) in self.env.connected() {
+            let want = stored_guid_key(&guid);
+            let found = rows
+                .iter()
+                .position(|b| stored_guid_key(&b.row.guid) == want);
+            let i = found.unwrap_or_else(|| {
+                row_for(
+                    &mut rows,
+                    &mut by_key,
+                    match_record(&owned, "", &guid),
+                    &name,
+                    &guid,
+                )
+            });
+            let row = &mut rows[i].row;
+            if row.module.is_empty() {
+                row.own_name = name.clone();
+                row.name = self.env.alias(&guid, &name);
+            }
+            row.state = "connected".to_owned();
+            row.seen = "now".to_owned();
+        }
+        for (ri, rec) in owned.iter().enumerate() {
+            let i = row_for(
+                &mut rows,
+                &mut by_key,
+                Some(ri),
+                &st(rec, "name"),
+                &st(rec, "guid"),
+            );
+            let row = &mut rows[i].row;
+            if self.env.is_built_in_guid(&row.guid) {
+                row.built_in = true;
+                row.state = "builtin".to_owned();
+            }
+            if row.state.is_empty() {
+                row.state = if st(rec, "kind") == "deleted" {
+                    "deleted".to_owned()
+                } else {
+                    "not_connected".to_owned()
+                };
+            }
+        }
+        // _add_empty_built_ins: always listed, display only.
+        let listed: HashSet<String> = rows
+            .iter()
+            .filter(|b| b.row.built_in)
+            .map(|b| self.env.device_kind(&b.row.guid, &b.row.own_name))
+            .collect();
+        for input in self.env.internal_inputs() {
+            if listed.contains(&input.kind) {
+                continue;
+            }
+            let text = format!("{{{}}}", input.guid.to_uppercase());
+            let i = row_for(&mut rows, &mut by_key, None, &input.name, &text);
+            let row = &mut rows[i].row;
+            row.name = self.env.alias(&text, &input.name);
+            row.built_in = true;
+            row.state = "builtin".to_owned();
+        }
+        let seen_map = doc.get("seen").and_then(Value::as_object);
+        let mut out = Vec::new();
+        for b in rows {
+            let mut row = b.row;
+            let noted = if row.guid.is_empty() {
+                String::new()
+            } else {
+                seen_map
+                    .and_then(|m| m.get(&stored_guid_key(&row.guid)))
+                    .map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_owned))
+                    .unwrap_or_default()
+            };
+            if row.seen != "now" && noted > row.seen {
+                row.seen = noted;
+            }
+            let held: Vec<Value> = match b.rec.map(|i| &owned[i]) {
+                Some(rec) => match rec.get("setups") {
+                    None | Some(Value::Null) => Vec::new(),
+                    Some(Value::Array(a)) => a.clone(),
+                    Some(_) => {
+                        log::warn!(
+                            "Device Library: the saved setups of {} can't be read and are left out.",
+                            row.name
+                        );
+                        Vec::new()
+                    }
+                },
+                None => Vec::new(),
+            };
+            let mut ok_setups: Vec<Value> = Vec::new();
+            for setup in held {
+                if readable_setup(&setup) {
+                    ok_setups.push(setup);
+                } else {
+                    let label = setup.get("key").and_then(Value::as_str).unwrap_or("");
+                    log::warn!(
+                        "Device Library: saved setup {} of {} can't be read and is left out.",
+                        if label.is_empty() { "(no key)" } else { label },
+                        row.name
+                    );
+                }
+            }
+            row.setups = newest_first(&ok_setups)
+                .into_iter()
+                .map(|s| setup_out(self.fs.as_ref(), &row.key, s))
+                .collect();
+            out.push(row);
+        }
+        out.sort_by_key(|a| (a.built_in, collapsed(&a.name)));
+        out
+    }
+
+    /// `_record`: the list's record for a device, made when there is none.
+    /// Returns its index in `devices`.
+    fn record(&self, doc: &mut Map<String, Value>, name: &str, guid: &str) -> usize {
+        let at = match_record(devices_of(doc), name, guid);
+        let at = at.unwrap_or_else(|| {
+            let mut key = library_device_key(name, guid);
+            if devices_of(doc).iter().any(|r| st(r, "key") == key) {
+                key = (self.new_key)("dev");
+            }
+            let rec = json!({
+                "key": key,
+                "name": clean(name),
+                "ownName": clean(name),
+                "description": "",
+                "guid": guid,
+                "kind": "setup",
+                "seen": "",
+                "setups": [],
+            });
+            let list = devices_mut(doc);
+            list.push(rec);
+            list.len() - 1
+        });
+        if !guid.is_empty() {
+            let rec = &mut devices_mut(doc)[at];
+            if !truthy(rec.get("guid")) {
+                if let Some(o) = rec.as_object_mut() {
+                    o.insert("guid".into(), json!(guid));
+                }
+            }
+        }
+        at
+    }
+
+    /// `_pack_record`: a Not connected device for a pack whose device isn't in
+    /// the Library (S35), a record of its own.
+    pub fn pack_record(&self, doc: &mut Map<String, Value>, name: &str) -> usize {
+        let existing = devices_of(doc).iter().position(|r| {
+            st(r, "kind") == "pack"
+                && !truthy(r.get("guid"))
+                && collapsed(&st(r, "name")) == collapsed(name)
+        });
+        if let Some(i) = existing {
+            return i;
+        }
+        let mut taken: HashSet<String> = devices_of(doc).iter().map(|r| st(r, "key")).collect();
+        taken.extend(self.view(doc).into_iter().map(|r| r.key));
+        let key = library_device_key(name, "");
+        let key = if taken.contains(&key) {
+            (self.new_key)("dev")
+        } else {
+            key
+        };
+        let rec = json!({
+            "key": key,
+            "name": clean(name),
+            "ownName": clean(name),
+            "description": "",
+            "guid": "",
+            "kind": "pack",
+            "seen": "",
+            "setups": [],
+        });
+        let list = devices_mut(doc);
+        list.push(rec);
+        list.len() - 1
+    }
+
+    // ---- names ----
+
+    /// `own_name`: the device's own name, which finds its module file.
+    pub fn own_name(&self, name: &str, guid: &str) -> String {
+        let name = clean(name);
+        let want = stored_guid_key(guid);
+        if want.is_empty() {
+            return name;
+        }
+        for m in self.env.set_up() {
+            if !m.name.is_empty() && stored_guid_key(&m.guid) == want {
+                return clean(&m.name);
+            }
+        }
+        for (own, plugged) in self.env.connected() {
+            if !own.is_empty() && stored_guid_key(&plugged) == want {
+                return own;
+            }
+        }
+        for rec in devices_of(&self.read()) {
+            if rec.is_object() && stored_guid_key(&st(rec, "guid")) == want {
+                let own = clean(&st_or(
+                    Some(rec),
+                    "ownName",
+                    &st_or(Some(rec), "name", &name),
+                ));
+                return if own.is_empty() { name } else { own };
+            }
+        }
+        name
+    }
+
+    /// `shown`: the name the user reads for a device in autosave names, Undo
+    /// labels and messages (S7, S17, S41); a twin with its short id.
+    pub fn shown(&self, name: &str, guid: &str) -> String {
+        let want = stored_guid_key(guid);
+        let label = clean(name);
+        if want.is_empty() {
+            return label;
+        }
+        let rows = self.view(&self.read());
+        let label = match rows.iter().find(|r| stored_guid_key(&r.guid) == want) {
+            Some(r) if !r.name.is_empty() => clean(&r.name),
+            _ => {
+                let own = self.own_name(name, guid);
+                let base = if own.is_empty() { label.clone() } else { own };
+                let alias = self.env.alias(guid, &base);
+                if alias.is_empty() {
+                    label
+                } else {
+                    alias
+                }
+            }
+        };
+        let others: HashSet<String> = rows
+            .iter()
+            .filter(|r| collapsed(&r.name) == collapsed(&label))
+            .map(|r| stored_guid_key(&r.guid))
+            .filter(|g| *g != want && !g.is_empty())
+            .collect();
+        if !others.is_empty() && !short_id(guid).is_empty() {
+            format!("{label} [{}]", short_id(guid))
+        } else {
+            label
+        }
+    }
+
+    /// `rename` (S7, S13): a device or a saved setup. Renaming an autosave
+    /// makes it the user's own.
+    pub fn rename(&self, key: &str, name: &str) -> LibResult {
+        let name = clean(name);
+        if name.is_empty() {
+            return LibResult::bad("Type a name.");
+        }
+        let _guard = lock(&self.lock);
+        let before = match self.load() {
+            Ok(d) => d,
+            Err(e) => return LibResult::bad(fail_text(&e)),
+        };
+        if find_setup(&before, key).is_none() {
+            let rows = self.view(&before);
+            let Some(row) = rows.iter().find(|r| r.key == key) else {
+                return Self::gone();
+            };
+            if (row.state == "connected" || !row.module.is_empty()) && !row.guid.is_empty() {
+                let refused = self.env.set_alias(&row.guid, &name);
+                if !refused.is_empty() {
+                    return LibResult::bad(refused);
+                }
+            }
+        }
+        let mut titles = Vec::new();
+        let done = self.editing_unlocked(|doc| {
+            if let Some((d, s)) = find_setup(doc, key) {
+                let setup = &mut setups_mut(&mut devices_mut(doc)[d])[s];
+                titles.push(format!(
+                    "Renamed saved setup {} to {name}",
+                    clean(&st(setup, "name"))
+                ));
+                if let Some(o) = setup.as_object_mut() {
+                    o.insert("name".into(), json!(name));
+                    o.insert("own".into(), json!(true));
+                }
+                self.history_line(setup, &format!("Renamed to {name}"));
+                return Ok(());
+            }
+            let rows = self.view(doc);
+            let Some(row) = rows.iter().find(|r| r.key == key) else {
+                return Err(GONE.to_owned());
+            };
+            titles.push(format!(
+                "Renamed {} to {name} in the Device Library",
+                row.name
+            ));
+            let at = self.record(doc, &row.name, &row.guid);
+            if let Some(o) = devices_mut(doc)[at].as_object_mut() {
+                o.insert("name".into(), json!(name));
+            }
+            Ok(())
+        });
+        match done {
+            Ok(()) => LibResult {
+                titles,
+                ..LibResult::good()
+            },
+            Err(e) => LibResult::bad(e),
+        }
+    }
+
+    /// `describe`: a description for a device or a saved setup.
+    pub fn describe(&self, key: &str, text: &str) -> LibResult {
+        let text = text.trim().to_owned();
+        let mut titles = Vec::new();
+        let done = self.editing(|doc| {
+            if let Some((d, s)) = find_setup(doc, key) {
+                let setup = &mut setups_mut(&mut devices_mut(doc)[d])[s];
+                titles.push(format!(
+                    "Edited the description of saved setup {}",
+                    clean(&st(setup, "name"))
+                ));
+                if let Some(o) = setup.as_object_mut() {
+                    o.insert("description".into(), json!(text));
+                    o.insert("own".into(), json!(true));
+                }
+                self.history_line(setup, "Description edited");
+                return Ok(());
+            }
+            let rows = self.view(doc);
+            let Some(row) = rows.iter().find(|r| r.key == key) else {
+                return Err(GONE.to_owned());
+            };
+            titles.push(format!("Edited the description of {}", row.name));
+            let at = self.record(doc, &row.name, &row.guid);
+            if let Some(o) = devices_mut(doc)[at].as_object_mut() {
+                o.insert("description".into(), json!(text));
+            }
+            Ok(())
+        });
+        match done {
+            Ok(()) => LibResult {
+                titles,
+                ..LibResult::good()
+            },
+            Err(e) => LibResult::bad(e),
+        }
+    }
+
+    /// `keep` (S49): an autosave becomes the user's own.
+    pub fn keep(&self, setup_key: &str) -> LibResult {
+        let mut titles = Vec::new();
+        let done = self.editing(|doc| {
+            let Some((d, s)) = find_setup(doc, setup_key) else {
+                return Err(GONE.to_owned());
+            };
+            let setup = &mut setups_mut(&mut devices_mut(doc)[d])[s];
+            if st(setup, "origin") != "autosave" {
+                return Err("Only an autosave can be kept this way.".to_owned());
+            }
+            if !truthy(setup.get("own")) {
+                titles.push(format!(
+                    "Kept autosave {} as your own",
+                    clean(&st(setup, "name"))
+                ));
+                if let Some(o) = setup.as_object_mut() {
+                    o.insert("own".into(), json!(true));
+                }
+                self.history_line(setup, "Kept as your own");
+            }
+            Ok(())
+        });
+        match done {
+            Ok(()) => LibResult {
+                titles,
+                ..LibResult::good()
+            },
+            Err(e) => LibResult::bad(e),
+        }
+    }
+
+    /// `add_history`: a line in a saved setup's own log (no History entry).
+    pub fn add_history(&self, setup_key: &str, text: &str) -> LibResult {
+        let r = self.editing(|doc| {
+            if let Some((d, s)) = find_setup(doc, setup_key) {
+                self.history_line(&mut setups_mut(&mut devices_mut(doc)[d])[s], text);
+            }
+            Ok(())
+        });
+        r.map_or_else(LibResult::bad, |()| LibResult::good())
+    }
+
+    fn history_line(&self, setup: &mut Value, text: &str) {
+        let entry = json!({"at": self.iso(), "text": text});
+        if let Some(o) = setup.as_object_mut() {
+            match o.get_mut("history") {
+                Some(Value::Array(a)) => a.push(entry),
+                _ => {
+                    o.insert("history".into(), json!([entry]));
+                }
+            }
+        }
+    }
+
+    /// `editing` for a caller that already holds the lock.
+    fn editing_unlocked<T>(
+        &self,
+        f: impl FnOnce(&mut Map<String, Value>) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let mut doc = self.load().map_err(|e| fail_text(&e))?;
+        let out = f(&mut doc)?;
+        self.save(&doc).map_err(|e| {
+            format!(
+                "The Device Library list could not be written ({}).",
+                fail_text(&e)
+            )
+        })?;
+        Ok(out)
+    }
+
+    // ---- when sticks were seen (S8) and the last change (S41) ----
+
+    /// `note_seen`: the sticks plugged in now (and just unplugged) were seen
+    /// now, kept by device id; no device is added to the list.
+    pub fn note_seen(&self, guids: &[String]) {
+        let mut keys: Vec<String> = guids
+            .iter()
+            .map(|g| stored_guid_key(g))
+            .filter(|g| !g.is_empty())
+            .collect();
+        keys.sort();
+        keys.dedup();
+        if keys.is_empty() {
+            return;
+        }
+        let r = self.editing(|doc| {
+            let mut seen = match doc.get("seen") {
+                Some(Value::Object(o)) => o.clone(),
+                _ => Map::new(),
+            };
+            let now = self.iso();
+            for k in &keys {
+                seen.insert(k.clone(), json!(now));
+            }
+            doc.insert("seen".into(), Value::Object(seen));
+            Ok(())
+        });
+        if let Err(e) = r {
+            log::warn!("Device Library: when sticks were seen not kept ({e})");
+        }
+    }
+
+    /// `set_last_change`: what Undo puts back.
+    pub fn set_last_change(
+        &self,
+        op: &str,
+        autosave_keys: &[String],
+        label: &str,
+        detail: Option<Value>,
+        undone: bool,
+    ) -> LibResult {
+        let r = self.editing(|doc| {
+            let mut last = Map::new();
+            last.insert("op".into(), json!(op));
+            last.insert("autosaves".into(), json!(autosave_keys));
+            last.insert("label".into(), json!(label));
+            last.insert("at".into(), json!(self.iso()));
+            last.insert("undone".into(), json!(undone));
+            if let Some(d) = detail.filter(|d| truthy(Some(d))) {
+                last.insert("detail".into(), d);
+            }
+            doc.insert("lastChange".into(), Value::Object(last));
+            Ok(())
+        });
+        r.map_or_else(LibResult::bad, |()| LibResult::good())
+    }
+
+    /// `last_change`.
+    pub fn last_change(&self) -> Option<Map<String, Value>> {
+        self.read()
+            .get("lastChange")
+            .and_then(Value::as_object)
+            .cloned()
+    }
+
+    // ---- keeping saved setups (S12, S16-S20) ----
+
+    /// `_unique_pack`: a new file in the device's Library folder, relative.
+    fn unique_pack(&self, device_name: &str, setup_name: &str) -> String {
+        let base = file_name(device_name);
+        let stem = format!("{} {}", file_name(setup_name), self.stamp());
+        let mut dest = format!("{base}/{stem}{GMAP_EXT}");
+        let mut n = 2;
+        while self.fs.exists(&dest) {
+            dest = format!("{base}/{stem} {n}{GMAP_EXT}");
+            n += 1;
+        }
+        dest
+    }
+
+    /// `_write_pack`: writes the pack and reads it back; "" or why it failed.
+    fn write_pack(&self, rel: &str, data: &[u8]) -> String {
+        let leaf = rel.rsplit('/').next().unwrap_or(rel);
+        if let Err(e) = self.fs.write(rel, data) {
+            return format!("{leaf} could not be written ({e}).");
+        }
+        let back = self.fs.read(rel).ok().flatten();
+        if back
+            .as_deref()
+            .map(DevicePack::read)
+            .is_none_or(|r| r.is_err())
+        {
+            let _ = self.fs.remove_file(rel);
+            return format!("{leaf} was written but could not be read back.");
+        }
+        String::new()
+    }
+
+    fn remove_files(&self, rels: &[String]) {
+        for rel in rels {
+            let _ = self.fs.remove_file(rel);
+        }
+    }
+
+    /// The second half of `_keep`: writes each draft's `.gmap` into the
+    /// device's folder, reads it back, lists the saved setups, then applies
+    /// the autosave limit. Nothing is kept when one fails (S20).
+    /// `mark_deleted`: the device becomes Deleted (a "stick deleted" or
+    /// "module file deleted" autosave). `title` is the History entry title
+    /// (`Autosave: <reason>` or `Saved <device> to the Device Library`).
+    pub fn keep_setups(
+        &self,
+        device_name: &str,
+        guid: &str,
+        drafts: &[SetupDraft],
+        mark_deleted: bool,
+        title: &str,
+    ) -> LibResult {
+        let device_name = self.own_name(device_name, guid);
+        if device_name.is_empty() {
+            return LibResult::bad("Choose a device.");
+        }
+        let _guard = lock(&self.lock);
+        let mut doc = match self.load() {
+            Ok(d) => d,
+            Err(e) => {
+                return LibResult::bad(format!(
+                    "The Device Library list can't be read: {}",
+                    fail_text(&e)
+                ))
+            }
+        };
+        let mut written: Vec<String> = Vec::new();
+        let mut made: Vec<Value> = Vec::new();
+        for draft in drafts {
+            let dest = self.unique_pack(
+                &device_name,
+                if draft.origin == "autosave" {
+                    "Autosave"
+                } else {
+                    &draft.name
+                },
+            );
+            let failed = self.write_pack(&dest, &draft.pack);
+            if !failed.is_empty() {
+                self.remove_files(&written);
+                return LibResult::bad(failed);
+            }
+            written.push(dest.clone());
+            let created = self.iso();
+            let mut setup = Map::new();
+            setup.insert("key".into(), json!((self.new_key)("set")));
+            setup.insert("name".into(), json!(draft.name));
+            setup.insert("description".into(), json!(""));
+            setup.insert("created".into(), json!(created));
+            setup.insert("origin".into(), json!(draft.origin));
+            setup.insert("own".into(), json!(draft.own));
+            setup.insert(
+                "reason".into(),
+                json!(if draft.own { "" } else { draft.reason.as_str() }),
+            );
+            setup.insert("holds".into(), json!(draft.holds));
+            setup.insert("profiles".into(), Value::Array(draft.profiles.clone()));
+            setup.insert("vjoys".into(), Value::Object(draft.vjoys.clone()));
+            setup.insert("file".into(), json!(dest));
+            setup.insert(
+                "history".into(),
+                json!([{"at": created, "text": if draft.reason.is_empty() { "Saved" } else { draft.reason.as_str() }}]),
+            );
+            if let Some(covers) = &draft.covers {
+                setup.insert("covers".into(), json!(covers));
+                setup.insert("moduleFile".into(), json!(draft.module_file));
+            }
+            made.push(Value::Object(setup));
+        }
+        let at = self.record(&mut doc, &device_name, guid);
+        {
+            let rec = &mut devices_mut(&mut doc)[at];
+            if !rec.as_object().is_some_and(|o| o.contains_key("ownName")) {
+                if let Some(o) = rec.as_object_mut() {
+                    o.insert("ownName".into(), json!(device_name));
+                }
+            }
+            if mark_deleted {
+                let current = st_or(Some(rec), "name", &device_name);
+                let new_name = self.env.alias(&st(rec, "guid"), &current);
+                if let Some(o) = rec.as_object_mut() {
+                    o.insert("kind".into(), json!("deleted"));
+                    o.insert("name".into(), json!(new_name));
+                }
+            }
+            if let Some(o) = rec.as_object_mut() {
+                o.insert("seen".into(), json!(self.iso()));
+            }
+            setups_mut(rec).extend(made.iter().cloned());
+        }
+        if let Err(e) = self.save(&doc) {
+            self.remove_files(&written);
+            return LibResult::bad(format!(
+                "The Device Library list could not be written ({}).",
+                fail_text(&e)
+            ));
+        }
+        let saved = self.read();
+        let keys: Vec<String> = made.iter().map(|s| st(s, "key")).collect();
+        let found: Vec<(usize, usize)> =
+            keys.iter().filter_map(|k| find_setup(&saved, k)).collect();
+        if found.len() != keys.len() {
+            return LibResult::bad("The Device Library list could not be read back.");
+        }
+        let rows: Vec<SetupRow> = found
+            .iter()
+            .map(|&(d, s)| {
+                let rec = &devices_of(&saved)[d];
+                setup_out(self.fs.as_ref(), &st(rec, "key"), &setups_of(rec)[s])
+            })
+            .collect();
+        let device_key = st(&devices_of(&doc)[at], "key");
+        let mut warnings = Vec::new();
+        // The limit only now, after the new ones are written and read back.
+        let removed = match self.load() {
+            Ok(mut again) => {
+                let keep_keys: HashSet<String> = keys.iter().cloned().collect();
+                let gone = self.apply_limits(&mut again, Some(&keep_keys));
+                match self.save(&again) {
+                    Ok(()) => gone,
+                    Err(e) => {
+                        warnings.push(format!(
+                            "Old autosaves were not removed ({}).",
+                            fail_text(&e)
+                        ));
+                        Vec::new()
+                    }
+                }
+            }
+            Err(e) => {
+                warnings.push(format!(
+                    "Old autosaves were not removed ({}).",
+                    fail_text(&e)
+                ));
+                Vec::new()
+            }
+        };
+        self.remove_files(&removed);
+        LibResult {
+            warnings,
+            titles: vec![title.to_owned()],
+            keys,
+            device: device_key,
+            paths: written.iter().map(|w| self.fs.display(w)).collect(),
+            setups: rows,
+            ..LibResult::good()
+        }
+    }
+
+    /// `autosave`'s checks (S16-S20): the trigger must be known; returns the
+    /// parts to keep (`["setup"]` for a module file deleted, else all), the
+    /// cleaned reason, whether profiles are used, and whether the device is
+    /// marked deleted.
+    pub fn autosave_plan(trigger: &str, reason: &str) -> Result<AutosavePlan, String> {
+        if !TRIGGERS.contains(&trigger) {
+            return Err(format!("Unknown autosave trigger {trigger:?}."));
+        }
+        let reason = clean(reason);
+        Ok(AutosavePlan {
+            parts: (trigger == "module_file").then(|| vec!["setup".to_owned()]),
+            reason: if reason.is_empty() {
+                "Autosave".to_owned()
+            } else {
+                reason
+            },
+            with_profiles: trigger != "module_file",
+            mark_deleted: trigger == "deleted" || trigger == "module_file",
+        })
+    }
+
+    /// `_apply_limits`: keeps the newest N autosaves per stick (S19); the
+    /// user's own saved setups, `keep_keys` and the last change's autosaves
+    /// stay. The removed setups' files (relative).
+    fn apply_limits(
+        &self,
+        doc: &mut Map<String, Value>,
+        keep_keys: Option<&HashSet<String>>,
+    ) -> Vec<String> {
+        let keep = match doc.get("settings").and_then(|s| s.get("keep")) {
+            None => DEFAULT_KEEP,
+            Some(v) => py_int(v).map_or(DEFAULT_KEEP, |k| k.max(1)),
+        };
+        let keep = usize::try_from(keep).unwrap_or(1);
+        let mut kept: HashSet<String> = keep_keys.cloned().unwrap_or_default();
+        if let Some(Value::Object(last)) = doc.get("lastChange") {
+            if let Some(Value::Array(a)) = last.get("autosaves") {
+                kept.extend(
+                    a.iter()
+                        .map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_owned)),
+                );
+            }
+        }
+        let mut gone = Vec::new();
+        let Some(Value::Array(devs)) = doc.get_mut("devices") else {
+            return gone;
+        };
+        for rec in devs.iter_mut() {
+            let setups: Vec<Value> = setups_of(rec).to_vec();
+            let autos: Vec<Value> = setups
+                .iter()
+                .filter(|s| st(s, "origin") == "autosave" && !truthy(s.get("own")))
+                .cloned()
+                .collect();
+            let ordered = newest_first(&autos);
+            let drop: Vec<String> = ordered
+                .iter()
+                .skip(keep)
+                .map(|s| st(s, "key"))
+                .filter(|k| !kept.contains(k))
+                .collect();
+            if drop.is_empty() {
+                continue;
+            }
+            let mut left = Vec::new();
+            for setup in setups {
+                let is_auto = st(&setup, "origin") == "autosave" && !truthy(setup.get("own"));
+                if is_auto && drop.contains(&st(&setup, "key")) {
+                    gone.push(st(&setup, "file"));
+                } else {
+                    left.push(setup);
+                }
+            }
+            if let Some(o) = rec.as_object_mut() {
+                o.insert("setups".into(), Value::Array(left));
+            }
+        }
+        gone
+    }
+
+    // ---- delete (S15), remove (S52), tidy (S38) ----
+
+    /// `delete`: a saved setup, or a device's saved setups. A connected
+    /// device is refused; a set-up device that isn't plugged in stays.
+    pub fn delete(&self, key: &str) -> LibResult {
+        self.delete_inner(key, false)
+    }
+
+    fn drop_empty_folders(&self, gone: &HashSet<String>) {
+        let list = self
+            .fs
+            .read(LIST_NAME)
+            .ok()
+            .flatten()
+            .and_then(|b| String::from_utf8(b).ok())
+            .and_then(|t| LibraryFile::read(&t).ok())
+            .map(|f| f.doc)
+            .unwrap_or_default();
+        let mut mine = own_dirs(&list);
+        mine.extend(gone.iter().map(|g| g.to_lowercase()));
+        for dir in self.fs.dirs() {
+            if mine.contains(&dir.to_lowercase()) {
+                self.fs.remove_dir_if_empty(&dir);
+            }
+        }
+    }
+
+    fn delete_inner(&self, key: &str, setups_only: bool) -> LibResult {
+        let _guard = lock(&self.lock);
+        let mut doc = match self.load() {
+            Ok(d) => d,
+            Err(e) => return LibResult::bad(fail_text(&e)),
+        };
+        let mut files: Vec<String> = Vec::new();
+        let mut notes = Vec::new();
+        let mut titles = Vec::new();
+        if let Some((d, s)) = find_setup(&doc, key) {
+            let rec = &mut devices_mut(&mut doc)[d];
+            let setup = setups_mut(rec).remove(s);
+            files.push(st(&setup, "file"));
+            titles.push(format!(
+                "Deleted saved setup {}",
+                clean(&st(&setup, "name"))
+            ));
+        } else {
+            let rows = self.view(&doc);
+            let Some(row) = rows.iter().find(|r| r.key == key) else {
+                return Self::gone();
+            };
+            if row.built_in {
+                return LibResult::bad(built_in_refusal(
+                    &row.name,
+                    if setups_only {
+                        "Delete Saved Setups"
+                    } else {
+                        "Remove from Library"
+                    },
+                ));
+            }
+            if row.state == "connected" && !setups_only {
+                return LibResult::bad(plugged_in(&row.name));
+            }
+            let label = {
+                let s = self.shown(&row.name, &row.guid);
+                if s.is_empty() {
+                    row.name.clone()
+                } else {
+                    s
+                }
+            };
+            titles.push(if setups_only || !row.module.is_empty() {
+                format!("Deleted the saved setups of {label}")
+            } else {
+                format!("Removed {label} from the Device Library")
+            });
+            if let Some(at) = find_record(&doc, key) {
+                files.extend(
+                    setups_of(&devices_of(&doc)[at])
+                        .iter()
+                        .map(|s| st(s, "file")),
+                );
+                if setups_only {
+                    setups_mut(&mut devices_mut(&mut doc)[at]).clear();
+                } else if !row.module.is_empty() {
+                    setups_mut(&mut devices_mut(&mut doc)[at]).clear();
+                    notes.push(format!(
+                        "{} stays: it is set up here (Delete Device removes it). \
+                         Its saved setups were removed.",
+                        row.name
+                    ));
+                } else {
+                    devices_mut(&mut doc).remove(at);
+                }
+            }
+        }
+        if let Err(e) = self.save(&doc) {
+            return LibResult::bad(format!(
+                "The Device Library list could not be written ({}).",
+                fail_text(&e)
+            ));
+        }
+        self.remove_files(&files);
+        let gone: HashSet<String> = files
+            .iter()
+            .filter_map(|f| {
+                let parts: Vec<&str> = f.split(['/', '\\']).filter(|p| !p.is_empty()).collect();
+                (parts.len() > 1).then(|| parts[0].to_owned())
+            })
+            .collect();
+        self.drop_empty_folders(&gone);
+        LibResult {
+            notes,
+            titles,
+            ..LibResult::good()
+        }
+    }
+
+    /// `removal_plan`: what Remove from Library… would remove (S15, S47).
+    pub fn removal_plan(&self, key: &str) -> LibResult {
+        let Some(row) = self.device(key) else {
+            return LibResult::bad("That device is no longer in the Device Library.");
+        };
+        if row.built_in {
+            return LibResult::bad(built_in_refusal(&row.name, "Remove from Library"));
+        }
+        LibResult {
+            removal: Some(RemovalPlan {
+                shown: self.shown(&row.name, &row.guid),
+                name: row.name.clone(),
+                setups: row.setups.len(),
+                module_file: !row.module.is_empty(),
+                connected: row.state == "connected",
+            }),
+            ..LibResult::good()
+        }
+    }
+
+    /// `remove_device` (S15, S52): a device that isn't plugged in, with all its
+    /// saved setups. Refused while plugged in, and while it still has a
+    /// module file here (`module_file`: Delete Device runs first).
+    pub fn remove_device(&self, key: &str) -> LibResult {
+        let plan = self.removal_plan(key);
+        let Some(p) = plan.removal.clone() else {
+            return plan;
+        };
+        if p.connected {
+            return LibResult::bad(plugged_in(&p.shown));
+        }
+        if p.module_file {
+            return LibResult {
+                module_file: true,
+                ..LibResult::bad(format!(
+                    "{} still has a module file here: Delete Device removes it first.",
+                    p.shown
+                ))
+            };
+        }
+        let gone = self.remove_folder(key);
+        if !gone.is_empty() {
+            return LibResult::bad(gone);
+        }
+        self.delete_inner(key, false)
+    }
+
+    /// `_remove_folder`: the device's folder, removed whole; "" when done.
+    fn remove_folder(&self, key: &str) -> String {
+        let Some(row) = self.device(key) else {
+            return String::new();
+        };
+        let name = if row.own_name.is_empty() {
+            row.name.clone()
+        } else {
+            row.own_name.clone()
+        };
+        if name.is_empty() && row.guid.is_empty() {
+            return String::new();
+        }
+        self.env.remove_device_folder(&name, &row.guid)
+    }
+
+    /// `delete_saved_setups` (S15): every saved setup of a device plugged in
+    /// (or set up here) goes; the device and its settings stay.
+    pub fn delete_saved_setups(&self, key: &str) -> LibResult {
+        let Some(row) = self.device(key) else {
+            return LibResult::bad("That device is no longer in the Device Library.");
+        };
+        if row.built_in {
+            return LibResult::bad(built_in_refusal(&row.name, "Delete Saved Setups"));
+        }
+        if row.state != "connected" && row.module.is_empty() {
+            return LibResult::bad(format!(
+                "{} isn't plugged in: use Remove from Library… instead.",
+                row.name
+            ));
+        }
+        self.delete_inner(key, true)
+    }
+
+    /// `delete_many` (S50): each by the rules of delete (a saved setup) or
+    /// remove_device (a device); saved setups first.
+    pub fn delete_many(&self, keys: &[String]) -> LibResult {
+        let mut wanted: Vec<String> = Vec::new();
+        for k in keys {
+            if !wanted.contains(k) {
+                wanted.push(k.clone());
+            }
+        }
+        let doc = self.read();
+        let (setups, devs): (Vec<String>, Vec<String>) = wanted
+            .iter()
+            .cloned()
+            .partition(|k| find_setup(&doc, k).is_some());
+        let mut removed = Vec::new();
+        let mut refused: Vec<(String, String)> = Vec::new();
+        let mut titles = Vec::new();
+        for key in setups.iter().chain(devs.iter()) {
+            let out = if setups.contains(key) {
+                self.delete(key)
+            } else {
+                self.remove_device(key)
+            };
+            if out.ok {
+                removed.push(key.clone());
+                titles.extend(out.titles);
+            } else {
+                refused.push((key.clone(), out.error));
+            }
+        }
+        let warnings: Vec<String> = refused.iter().map(|(_, e)| e.clone()).collect();
+        if removed.is_empty() {
+            let text = warnings.join(" ");
+            return LibResult {
+                removed,
+                refused,
+                ..LibResult::bad(if text.is_empty() {
+                    "Nothing was chosen.".to_owned()
+                } else {
+                    text
+                })
+            };
+        }
+        LibResult {
+            warnings,
+            removed,
+            refused,
+            titles,
+            ..LibResult::good()
+        }
+    }
+
+    /// `tidy_preview` (S38): autosaves older than `months`, and deleted
+    /// devices with no saved setups: `(key, label, bytes)`.
+    pub fn tidy_preview(&self, months: u32) -> Vec<(String, String, u64)> {
+        let cutoff =
+            self.local_now() - TimeDuration::seconds_f64(30.44 * f64::from(months) * 86_400.0);
+        let mut rows = Vec::new();
+        for row in self.devices() {
+            for setup in &row.setups {
+                if setup.origin != "autosave" || setup.own {
+                    continue;
+                }
+                if parse_iso(&setup.created).is_some_and(|made| made < cutoff) {
+                    let rel = devices_of(&self.read())
+                        .iter()
+                        .flat_map(|r| setups_of(r).iter())
+                        .find(|s| st(s, "key") == setup.key)
+                        .map(|s| st(s, "file"))
+                        .unwrap_or_default();
+                    rows.push((
+                        setup.key.clone(),
+                        format!(
+                            "{} › {} ({})",
+                            row.name,
+                            setup.name,
+                            setup.created.chars().take(10).collect::<String>()
+                        ),
+                        self.fs.size(&rel),
+                    ));
+                }
+            }
+            if row.state == "deleted" && row.setups.is_empty() {
+                rows.push((row.key.clone(), format!("{} (deleted)", row.name), 0));
+            }
+        }
+        rows
+    }
+
+    /// `tidy`: removes what `tidy_preview` listed and the user confirmed:
+    /// autosaves and deleted devices without saved setups only.
+    pub fn tidy(&self, keys: &[String]) -> LibResult {
+        let rows = self.devices();
+        let mut warnings = Vec::new();
+        let mut removed = 0usize;
+        let mut wanted: Vec<&String> = Vec::new();
+        for k in keys {
+            if !wanted.contains(&k) {
+                wanted.push(k);
+            }
+        }
+        for key in wanted {
+            let setup = rows
+                .iter()
+                .flat_map(|r| r.setups.iter())
+                .find(|s| &s.key == key);
+            let device = rows.iter().find(|r| &r.key == key);
+            let allowed = setup.is_some_and(|s| s.origin == "autosave" && !s.own)
+                || (setup.is_none()
+                    && device.is_some_and(|d| d.state == "deleted" && d.setups.is_empty()));
+            if !allowed {
+                warnings.push(format!(
+                    "{key} was left: Tidy removes only old autosaves and empty deleted devices."
+                ));
+                continue;
+            }
+            let out = self.delete(key);
+            if out.ok {
+                removed += 1;
+            } else {
+                warnings.push(out.error);
+            }
+        }
+        LibResult {
+            warnings,
+            titles: vec!["Tidied the Device Library".to_owned()],
+            notes: vec![removed.to_string()],
+            ..LibResult::good()
+        }
+    }
+
+    /// `size_bytes` (S4): the library folder's size on disk, its own files
+    /// only.
+    pub fn size_bytes(&self) -> u64 {
+        let doc = self.read();
+        let mine = own_dirs(&doc);
+        let mut total = if self.fs.exists(LIST_NAME) {
+            self.fs.size(LIST_NAME)
+        } else {
+            0
+        };
+        for dir in self.fs.dirs() {
+            if mine.contains(&dir.to_lowercase()) {
+                total += self
+                    .fs
+                    .files_below(&dir)
+                    .iter()
+                    .map(|f| self.fs.size(f))
+                    .sum::<u64>();
+            }
+        }
+        total
+    }
+
+    /// `search` (S5): keys of devices and saved setups that match; a saved
+    /// setup's device is listed too.
+    pub fn search(&self, text: &str) -> Vec<String> {
+        let want = collapsed(text);
+        if want.is_empty() {
+            return Vec::new();
+        }
+        let mut hits = Vec::new();
+        for row in self.devices() {
+            let device_hit =
+                collapsed(&format!("{} {}", row.name, row.description)).contains(&want);
+            let mut setup_hits = Vec::new();
+            for setup in &row.setups {
+                let mut words = vec![
+                    setup.name.clone(),
+                    setup.description.clone(),
+                    setup.reason.clone(),
+                ];
+                words.extend(setup.holds.iter().map(|h| part_label(h).to_owned()));
+                for profile in &setup.profiles {
+                    words.push(st(profile, "name"));
+                    if let Some(Value::Array(modes)) = profile.get("modes") {
+                        words.extend(
+                            modes
+                                .iter()
+                                .map(|m| m.as_str().map_or_else(|| m.to_string(), str::to_owned)),
+                        );
+                    }
+                }
+                words.extend(setup.vjoys.keys().map(|n| format!("vJoy {n}")));
+                if collapsed(&words.join(" | ")).contains(&want) {
+                    setup_hits.push(setup.key.clone());
+                }
+            }
+            if device_hit || !setup_hits.is_empty() {
+                hits.push(row.key.clone());
+                hits.extend(setup_hits);
+            }
+        }
+        hits
+    }
+
+    /// `pack_path`: a saved setup's file, `None` when it is gone.
+    pub fn pack_path(&self, setup_key: &str) -> Option<String> {
+        let doc = self.read();
+        let (d, s) = find_setup(&doc, setup_key)?;
+        Some(
+            self.fs
+                .display(&st(&setups_of(&devices_of(&doc)[d])[s], "file")),
+        )
+    }
+}
+
+/// What `autosave` works out from its trigger.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AutosavePlan {
+    /// The parts to keep: `Some(["setup"])` for a module file deleted, `None`
+    /// for every part.
+    pub parts: Option<Vec<String>>,
+    pub reason: String,
+    /// The bindings of the profiles are kept too (not for module_file).
+    pub with_profiles: bool,
+    pub mark_deleted: bool,
+}
+
+/// Python `int(value)` of a JSON value (numbers cut toward zero, numeric
+/// text).
+fn py_int(v: &Value) -> Option<i64> {
+    match v {
+        Value::Number(n) => n.as_i64().or_else(|| {
+            n.as_f64()
+                .filter(|f| f.is_finite())
+                .map(|f| f.trunc() as i64)
+        }),
+        Value::String(s) => s.trim().parse().ok(),
+        Value::Bool(b) => Some(i64::from(*b)),
+        _ => None,
+    }
+}
+
+/// Why an action isn't offered for a built-in input (S6).
+pub fn built_in_refusal(name: &str, what: &str) -> String {
+    let who = if name.is_empty() { "This" } else { name };
+    format!("{who} is a built-in input: {what} isn't offered for it.")
+}
+
+fn plugged_in(name: &str) -> String {
+    format!("{name} is plugged in: use Clear Setup… or Delete Saved Setups… instead.")
+}
+
+/// What a part is called (`PART_LABELS`).
+pub fn part_label(part: &str) -> &'static str {
+    match part {
+        DAMAGED_PART => "Setup (damaged file, kept as is)",
+        "setup" => "Setup",
+        "device_map" => "Device Map",
+        "appearance" => "Appearance",
+        "calibration" => "Calibration",
+        "bindings" => "Bindings",
+        _ => "",
+    }
+}
+
+/// `_own_dirs`: the device folders the Library made, lower case.
+fn own_dirs(doc: &Map<String, Value>) -> HashSet<String> {
+    let mut found = HashSet::new();
+    for rec in devices_of(doc) {
+        if !rec.is_object() {
+            continue;
+        }
+        found.insert(file_name(&st(rec, "name")).to_lowercase());
+        for setup in setups_of(rec) {
+            let file = st(setup, "file");
+            let parts: Vec<&str> = file.split(['/', '\\']).filter(|p| !p.is_empty()).collect();
+            if parts.len() > 1 {
+                found.insert(parts[0].to_lowercase());
+            }
+        }
+    }
+    found.remove("");
+    found
+}
+
+// ---- History restore of the list (`_merge`) ---------------------------------
+
+/// The marker for "not there" in a merge (Python `_GONE`).
+type Slot = Option<Value>;
+
+fn keyed(v: &Value) -> bool {
+    matches!(v, Value::Array(a) if a.iter().all(|i| i.is_object() && truthy(i.get("key"))))
+}
+
+fn keyed_slot(v: Option<&Value>) -> bool {
+    v.is_some_and(keyed)
+}
+
+fn key_of(v: &Value) -> String {
+    v.get("key")
+        .map(|k| k.as_str().map_or_else(|| k.to_string(), str::to_owned))
+        .unwrap_or_default()
+}
+
+/// `_merge`: `now` with the change `was` to `to` applied; `None` is "not
+/// there". A value changed since (neither `was` nor `to`) stays as it is now.
+fn merge(now: &Slot, was: &Slot, to: &Slot) -> Slot {
+    if was == to {
+        return now.clone();
+    }
+    if now == was {
+        return to.clone();
+    }
+    if now.is_none() {
+        if let Some(Value::Object(t)) = to {
+            if keyed_slot(t.get("setups")) {
+                let old: Slot = match was {
+                    Some(Value::Object(w)) if keyed_slot(w.get("setups")) => {
+                        w.get("setups").cloned()
+                    }
+                    _ => Some(json!([])),
+                };
+                let back = merge(&Some(json!([])), &old, &t.get("setups").cloned());
+                return match back {
+                    Some(Value::Array(a)) if !a.is_empty() => {
+                        let mut out = t.clone();
+                        out.insert("setups".into(), Value::Array(a));
+                        Some(Value::Object(out))
+                    }
+                    _ => None,
+                };
+            }
+        }
+        return None;
+    }
+    match (now, was, to) {
+        (Some(Value::Object(n)), Some(Value::Object(w)), Some(Value::Object(t))) => {
+            let mut out = n.clone();
+            let mut names: Vec<&String> = w.keys().collect();
+            names.extend(t.keys().filter(|k| !w.contains_key(*k)));
+            for key in names {
+                let got = merge(
+                    &n.get(key).cloned(),
+                    &w.get(key).cloned(),
+                    &t.get(key).cloned(),
+                );
+                match got {
+                    None => {
+                        out.shift_remove(key);
+                    }
+                    Some(v) => {
+                        out.insert(key.clone(), v);
+                    }
+                }
+            }
+            return Some(Value::Object(out));
+        }
+        (Some(n), Some(w), Some(t)) if keyed(n) && keyed(w) && keyed(t) => {
+            let (Value::Array(n), Value::Array(w), Value::Array(t)) = (n, w, t) else {
+                return now.clone();
+            };
+            return Some(Value::Array(merge_keyed(n, w, t)));
+        }
+        (Some(Value::Object(n)), Some(Value::Object(w)), None) => {
+            if keyed_slot(n.get("setups")) && keyed_slot(w.get("setups")) {
+                let mine: HashSet<String> = setups_of(&Value::Object(w.clone()))
+                    .iter()
+                    .map(key_of)
+                    .collect();
+                let left: Vec<Value> = setups_of(&Value::Object(n.clone()))
+                    .iter()
+                    .filter(|s| !mine.contains(&key_of(s)))
+                    .cloned()
+                    .collect();
+                if left.is_empty() {
+                    return None;
+                }
+                let mut out = n.clone();
+                out.insert("setups".into(), Value::Array(left));
+                return Some(Value::Object(out));
+            }
+            return None;
+        }
+        _ => {}
+    }
+    now.clone()
+}
+
+fn merge_keyed(now: &[Value], was: &[Value], to: &[Value]) -> Vec<Value> {
+    let was_by: HashMap<String, &Value> = was.iter().map(|v| (key_of(v), v)).collect();
+    let to_by: HashMap<String, &Value> = to.iter().map(|v| (key_of(v), v)).collect();
+    let mut out: Vec<Value> = Vec::new();
+    for item in now {
+        let key = key_of(item);
+        if !was_by.contains_key(&key) && !to_by.contains_key(&key) {
+            out.push(item.clone());
+            continue;
+        }
+        let got = merge(
+            &Some(item.clone()),
+            &was_by.get(&key).map(|v| (*v).clone()),
+            &to_by.get(&key).map(|v| (*v).clone()),
+        );
+        if let Some(v) = got {
+            out.push(v);
+        }
+    }
+    let mut have: HashSet<String> = now.iter().map(key_of).collect();
+    for (index, item) in to.iter().enumerate() {
+        let key = key_of(item);
+        if have.contains(&key) {
+            continue;
+        }
+        let got = merge(
+            &None,
+            &was_by.get(&key).map(|v| (*v).clone()),
+            &Some(item.clone()),
+        );
+        let Some(got) = got else { continue };
+        let mut at = 0;
+        for prev in to[..index].iter().rev() {
+            let pk = key_of(prev);
+            if let Some(spot) = out.iter().position(|v| key_of(v) == pk) {
+                at = spot + 1;
+                break;
+            }
+        }
+        out.insert(at, got);
+        have.insert(key);
+    }
+    out
+}
+
+/// `_merged_list`: `library.json` as it is now with the change of an entry
+/// (the list `was_text` becoming `to_text`; `None` is "no list") applied. The
+/// outer `None` means the list is to be removed. `Err` when a side or the
+/// list now can't be read.
+pub fn merged_list(
+    now_text: Option<&str>,
+    was_text: Option<&str>,
+    to_text: Option<&str>,
+) -> Result<Option<String>, String> {
+    let doc_of = |t: Option<&str>| -> Option<Map<String, Value>> {
+        match t {
+            None => Some(empty_doc()),
+            Some(text) => match serde_json::from_str::<Value>(text) {
+                Ok(Value::Object(o)) => Some(o),
+                _ => None,
+            },
+        }
+    };
+    let (Some(was), Some(to)) = (doc_of(was_text), doc_of(to_text)) else {
+        return Err("that version of the list can't be read".to_owned());
+    };
+    let now = match now_text {
+        None => empty_doc(),
+        Some(t) => match serde_json::from_str::<Value>(t) {
+            Ok(Value::Object(o)) if o.get("devices").is_none_or(Value::is_array) => {
+                let mut base = empty_doc();
+                for (k, v) in o {
+                    base.insert(k, v);
+                }
+                base
+            }
+            _ => return Err(format!("{LIST_NAME} could not be read")),
+        },
+    };
+    if to_text.is_none() && (now_text.is_none() || now == was) {
+        return Ok(None);
+    }
+    let merged = merge(
+        &Some(Value::Object(now)),
+        &Some(Value::Object(was)),
+        &Some(Value::Object(to)),
+    );
+    let Some(Value::Object(doc)) = merged else {
+        return Ok(None);
+    };
+    Ok(Some(LibraryFile { doc }.write()))
+}
+
+// ---- Undo and Redo steps (S53; library_undo.py) -----------------------------
+
+/// A History entry as the steps need it: its id and the kind that names it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HistoryRef {
+    pub id: String,
+    pub kind: String,
+    pub title: String,
+    /// When it was recorded (clock seconds).
+    pub at: f64,
+}
+
+/// History as the steps use it.
+pub trait HistoryPort: Send + Sync {
+    /// The entries recorded from `since` on, newest first.
+    fn recorded_since(&self, since: f64) -> Vec<HistoryRef>;
+    /// History's own Restore of one entry (`which` is "before" or "after");
+    /// `Ok(note)` ("" for none) or `Err(message)`.
+    fn restore(&self, id: &str, which: &str) -> Result<String, String>;
+}
+
+/// A step's own Undo or Redo (Copy, Swap, Change vJoy Output, Restore).
+pub type StepFn = Box<dyn Fn() -> LibResult + Send + Sync>;
+
+struct Step {
+    ids: Vec<String>,
+    title: String,
+    undo: Option<StepFn>,
+    redo: Option<StepFn>,
+}
+
+/// Done steps and undone steps, newest last.
+type StepLists = (Vec<Arc<Step>>, Vec<Arc<Step>>);
+
+/// One session's Undo and Redo steps (`library_undo.Steps`).
+pub struct Steps {
+    history: Arc<dyn HistoryPort>,
+    state: Mutex<StepLists>,
+}
+
+impl Steps {
+    pub fn new(history: Arc<dyn HistoryPort>) -> Steps {
+        Steps {
+            history,
+            state: Mutex::new((Vec::new(), Vec::new())),
+        }
+    }
+
+    /// No Undo or Redo any more: History was cleared.
+    pub fn clear(&self) {
+        let mut s = lock(&self.state);
+        s.0.clear();
+        s.1.clear();
+    }
+
+    /// The action that started at `since` has ended. What History recorded
+    /// since then is one step; `undo` / `redo` replace History's Restore
+    /// (Copy, Swap, Change vJoy Output, Restore). Nothing recorded and no
+    /// undo: no step. A step clears Redo.
+    pub fn note(
+        &self,
+        since: f64,
+        title: &str,
+        undo: Option<StepFn>,
+        redo: Option<StepFn>,
+    ) -> bool {
+        let found = self.history.recorded_since(since);
+        if found.is_empty() && undo.is_none() {
+            return false;
+        }
+        let mut title = title.to_owned();
+        if title.is_empty() {
+            if let Some(named) = found
+                .iter()
+                .find(|e| e.kind == "group" || e.kind == "library")
+                .or_else(|| found.first())
+            {
+                title = named.title.clone();
+            }
+        }
+        let step = Arc::new(Step {
+            ids: found.iter().map(|e| e.id.clone()).collect(),
+            title: clean(&title),
+            undo,
+            redo,
+        });
+        let mut s = lock(&self.state);
+        s.0.push(step);
+        s.1.clear();
+        true
+    }
+
+    fn text(word: &str, steps: &[Arc<Step>]) -> String {
+        match steps.last() {
+            None => String::new(),
+            Some(s) if s.title.is_empty() => word.to_owned(),
+            Some(s) => format!("{word} {}", s.title),
+        }
+    }
+
+    /// Edit › Undo: "Undo <title>" ("" when there is nothing).
+    pub fn undo_text(&self) -> String {
+        Self::text("Undo", &lock(&self.state).0)
+    }
+
+    /// Edit › Redo: "Redo <title>" ("" when there is nothing).
+    pub fn redo_text(&self) -> String {
+        Self::text("Redo", &lock(&self.state).1)
+    }
+
+    fn run(&self, step: &Step, which: &str) -> LibResult {
+        let own = if which == "before" {
+            &step.undo
+        } else {
+            &step.redo
+        };
+        if let Some(f) = own {
+            return f();
+        }
+        if step.ids.is_empty() {
+            return LibResult::bad("That change can't be put back.");
+        }
+        // "before": newest first as recorded; "after": oldest first.
+        let order: Vec<&String> = if which == "before" {
+            step.ids.iter().collect()
+        } else {
+            step.ids.iter().rev().collect()
+        };
+        let mut notes = Vec::new();
+        for id in order {
+            match self.history.restore(id, which) {
+                Ok(note) => {
+                    if !note.is_empty() {
+                        notes.push(note);
+                    }
+                }
+                Err(message) => return LibResult::bad(message),
+            }
+        }
+        LibResult {
+            notes,
+            ..LibResult::good()
+        }
+    }
+
+    /// The newest step's "before"; it moves to Redo.
+    pub fn undo(&self) -> LibResult {
+        let step = lock(&self.state).0.last().cloned();
+        let Some(step) = step else {
+            return LibResult::bad("There is nothing to undo.");
+        };
+        let out = self.run(&step, "before");
+        if out.ok {
+            let mut s = lock(&self.state);
+            if s.0.last().is_some_and(|l| Arc::ptr_eq(l, &step)) {
+                if let Some(done) = s.0.pop() {
+                    s.1.push(done);
+                }
+            }
+        }
+        out
+    }
+
+    /// The last undone step's "after"; it moves back to Undo.
+    pub fn redo(&self) -> LibResult {
+        let step = lock(&self.state).1.last().cloned();
+        let Some(step) = step else {
+            return LibResult::bad("There is nothing to redo.");
+        };
+        let out = self.run(&step, "after");
+        if out.ok {
+            let mut s = lock(&self.state);
+            if s.1.last().is_some_and(|l| Arc::ptr_eq(l, &step)) {
+                if let Some(undone) = s.1.pop() {
+                    s.0.push(undone);
+                }
+            }
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::clock::VirtualClock;
+    use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+    use std::time::{Duration, UNIX_EPOCH};
+
+    const GMAP: &[u8] =
+        include_bytes!("../../../../test/golden_files/stores/samples/library/setup1.gmap");
+    const GOLDEN_LIST: &str =
+        include_str!("../../../../test/golden_files/stores/samples/library/library.json");
+    /// 2026-12-11 10:30:00 UTC, the moment the golden list was made at.
+    const START: u64 = 1_796_985_000;
+    const NAME: &str = "Stick A";
+    const GUID: &str = "{AAAAAAAA-1111-2222-3333-444455556666}";
+    const TWIN_1: &str = "{EEEEEEEE-0001-2222-3333-444455556666}";
+    const TWIN_2: &str = "{EEEEEEEE-0006-2222-3333-444455556666}";
+
+    static COUNTER: AtomicU32 = AtomicU32::new(0);
+
+    /// A fresh temporary folder, removed at the end of the test.
+    struct Dir(PathBuf);
+
+    impl Dir {
+        fn new() -> Dir {
+            let n = COUNTER.fetch_add(1, Ordering::SeqCst);
+            let p = std::env::temp_dir()
+                .join(format!("gremlin-library-test-{}-{n}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&p);
+            std::fs::create_dir_all(&p).unwrap();
+            Dir(p)
+        }
+    }
+
+    impl Drop for Dir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[derive(Default)]
+    struct EnvState {
+        connected: Vec<(String, String)>,
+        set_up: Vec<SetUp>,
+        internal: Vec<InternalInput>,
+        built_in: Vec<String>,
+        aliases: HashMap<String, String>,
+        removed_folders: Vec<String>,
+        folder_refusal: String,
+        alias_refusal: String,
+    }
+
+    struct FakeEnv(Arc<Mutex<EnvState>>);
+
+    impl LibraryEnv for FakeEnv {
+        fn connected(&self) -> Vec<(String, String)> {
+            lock(&self.0).connected.clone()
+        }
+        fn set_up(&self) -> Vec<SetUp> {
+            lock(&self.0).set_up.clone()
+        }
+        fn is_built_in_guid(&self, guid: &str) -> bool {
+            let want = stored_guid_key(guid);
+            !want.is_empty()
+                && lock(&self.0)
+                    .built_in
+                    .iter()
+                    .any(|g| stored_guid_key(g) == want)
+        }
+        fn internal_inputs(&self) -> Vec<InternalInput> {
+            lock(&self.0).internal.clone()
+        }
+        fn device_kind(&self, guid: &str, _own_name: &str) -> String {
+            lock(&self.0)
+                .internal
+                .iter()
+                .find(|i| stored_guid_key(&i.guid) == stored_guid_key(guid))
+                .map(|i| i.kind.clone())
+                .unwrap_or_default()
+        }
+        fn alias(&self, guid: &str, default: &str) -> String {
+            lock(&self.0)
+                .aliases
+                .get(&stored_guid_key(guid))
+                .cloned()
+                .unwrap_or_else(|| default.to_owned())
+        }
+        fn set_alias(&self, guid: &str, name: &str) -> String {
+            let mut s = lock(&self.0);
+            if !s.alias_refusal.is_empty() {
+                return s.alias_refusal.clone();
+            }
+            s.aliases.insert(stored_guid_key(guid), name.to_owned());
+            String::new()
+        }
+        fn remove_device_folder(&self, name: &str, _guid: &str) -> String {
+            let mut s = lock(&self.0);
+            if !s.folder_refusal.is_empty() {
+                return s.folder_refusal.clone();
+            }
+            s.removed_folders.push(name.to_owned());
+            String::new()
+        }
+    }
+
+    /// Writes of `.gmap` files fail (a full disk) or are garbled (can't be
+    /// read back), as the tests ask.
+    struct FlakyFs {
+        inner: DiskFs,
+        fail: Arc<AtomicBool>,
+        garble: Arc<AtomicBool>,
+    }
+
+    impl LibraryFs for FlakyFs {
+        fn read(&self, rel: &str) -> io::Result<Option<Vec<u8>>> {
+            self.inner.read(rel)
+        }
+        fn write(&self, rel: &str, data: &[u8]) -> io::Result<()> {
+            if rel.ends_with(GMAP_EXT) {
+                if self.fail.load(Ordering::SeqCst) {
+                    return Err(io::Error::other("No space left on device"));
+                }
+                if self.garble.load(Ordering::SeqCst) {
+                    return self.inner.write(rel, b"not a zip");
+                }
+            }
+            self.inner.write(rel, data)
+        }
+        fn remove_file(&self, rel: &str) -> io::Result<()> {
+            self.inner.remove_file(rel)
+        }
+        fn exists(&self, rel: &str) -> bool {
+            self.inner.exists(rel)
+        }
+        fn size(&self, rel: &str) -> u64 {
+            self.inner.size(rel)
+        }
+        fn dirs(&self) -> Vec<String> {
+            self.inner.dirs()
+        }
+        fn files_below(&self, dir: &str) -> Vec<String> {
+            self.inner.files_below(dir)
+        }
+        fn remove_dir_if_empty(&self, dir: &str) {
+            self.inner.remove_dir_if_empty(dir);
+        }
+        fn display(&self, rel: &str) -> String {
+            self.inner.display(rel)
+        }
+    }
+
+    struct Fx {
+        lib: Library,
+        _dir: Dir,
+        env: Arc<Mutex<EnvState>>,
+        clock: Arc<VirtualClock>,
+        fail: Arc<AtomicBool>,
+        garble: Arc<AtomicBool>,
+    }
+
+    fn fx() -> Fx {
+        let dir = Dir::new();
+        let env = Arc::new(Mutex::new(EnvState::default()));
+        let clock = Arc::new(VirtualClock::new(
+            UNIX_EPOCH + Duration::from_secs(START),
+            Duration::ZERO,
+        ));
+        let fail = Arc::new(AtomicBool::new(false));
+        let garble = Arc::new(AtomicBool::new(false));
+        let counter = Arc::new(AtomicU32::new(1));
+        let lib = Library::new(
+            Box::new(FlakyFs {
+                inner: DiskFs::new(dir.0.clone()),
+                fail: Arc::clone(&fail),
+                garble: Arc::clone(&garble),
+            }),
+            Box::new(FakeEnv(Arc::clone(&env))),
+            Arc::clone(&clock) as Arc<dyn Clock>,
+        )
+        .with_offset(UtcOffset::UTC)
+        .with_keys(move |prefix| {
+            format!("{prefix}-{:08x}", counter.fetch_add(1, Ordering::SeqCst))
+        });
+        Fx {
+            lib,
+            _dir: dir,
+            env,
+            clock,
+            fail,
+            garble,
+        }
+    }
+
+    impl Fx {
+        fn module(&self, name: &str, guid: &str) {
+            lock(&self.env).set_up.push(SetUp {
+                name: name.to_owned(),
+                guid: guid.to_owned(),
+                slug: name.to_owned(),
+                built_in: false,
+            });
+        }
+        fn plug(&self, name: &str, guid: &str) {
+            lock(&self.env)
+                .connected
+                .push((name.to_owned(), guid.to_owned()));
+        }
+        fn unplug_all(&self) {
+            lock(&self.env).connected.clear();
+        }
+        fn row(&self, key: &str) -> DeviceRow {
+            self.lib.device(key).expect("device row")
+        }
+        fn first(&self) -> DeviceRow {
+            self.lib
+                .devices()
+                .into_iter()
+                .find(|r| !r.built_in)
+                .expect("a device")
+        }
+        fn write_list(&self, text: &str) {
+            self.lib.fs.write(LIST_NAME, text.as_bytes()).unwrap();
+        }
+        fn gmaps(&self) -> usize {
+            self.lib
+                .fs
+                .dirs()
+                .iter()
+                .flat_map(|d| self.lib.fs.files_below(d))
+                .filter(|f| f.ends_with(GMAP_EXT))
+                .count()
+        }
+        fn add_records(&self, records: Vec<Value>) {
+            let mut doc = self.lib.read();
+            devices_mut(&mut doc).extend(records);
+            self.lib.save(&doc).ok().unwrap();
+        }
+    }
+
+    fn draft(name: &str, origin: &str, own: bool, reason: &str) -> SetupDraft {
+        SetupDraft {
+            name: name.to_owned(),
+            origin: origin.to_owned(),
+            own,
+            reason: reason.to_owned(),
+            holds: vec!["setup".to_owned(), "calibration".to_owned()],
+            profiles: Vec::new(),
+            vjoys: Map::new(),
+            covers: (origin == "autosave").then(|| vec!["setup".to_owned(), "bindings".to_owned()]),
+            module_file: if origin == "autosave" {
+                "module.json".to_owned()
+            } else {
+                String::new()
+            },
+            pack: GMAP.to_vec(),
+        }
+    }
+
+    fn autosave(fx: &Fx, reason: &str) -> LibResult {
+        fx.lib.keep_setups(
+            NAME,
+            GUID,
+            &[draft(reason, "autosave", false, reason)],
+            false,
+            &format!("Autosave: {reason}"),
+        )
+    }
+
+    fn save(fx: &Fx, name: &str) -> LibResult {
+        fx.lib
+            .keep_setups(NAME, GUID, &[draft(name, "user", true, "")], false, "Saved")
+    }
+
+    // ---- keys and names (fingerprint recipes) ----
+
+    #[test]
+    fn keys_follow_the_fingerprint_recipes() {
+        // test_golden_stores.py "FINGERPRINTS": the golden list's key is the
+        // recipe's key for its device.
+        let list = LibraryFile::read(GOLDEN_LIST).unwrap();
+        let rec = &list.devices()[0];
+        assert_eq!(
+            st(rec, "key"),
+            library_device_key(&st(rec, "name"), &st(rec, "guid"))
+        );
+        assert_eq!(st(rec, "key"), "dev-6d30b8b5");
+        // A device the list doesn't hold gets that key from record().
+        let f = fx();
+        let mut doc = empty_doc();
+        let at = f.lib.record(&mut doc, "  Some   Stick ", "");
+        assert_eq!(
+            st(&devices_of(&doc)[at], "key"),
+            library_device_key("Some Stick", "")
+        );
+        let at = f.lib.record(&mut doc, NAME, GUID);
+        assert_eq!(
+            st(&devices_of(&doc)[at], "key"),
+            library_device_key(NAME, GUID)
+        );
+        // Asked again, by name or by id, the same record.
+        assert_eq!(f.lib.record(&mut doc, "stick  a", ""), at);
+        assert_eq!(f.lib.record(&mut doc, "other", GUID), at);
+        assert_eq!(devices_of(&doc).len(), 2);
+    }
+
+    #[test]
+    fn a_taken_key_gets_a_new_dev_key() {
+        let f = fx();
+        let mut doc = empty_doc();
+        let key = library_device_key("Stick A", "");
+        devices_mut(&mut doc).push(json!({"key": key, "name": "Elsewhere", "guid": ""}));
+        let at = f.lib.record(&mut doc, "Stick A", "");
+        assert_ne!(st(&devices_of(&doc)[at], "key"), key);
+        assert!(st(&devices_of(&doc)[at], "key").starts_with("dev-"));
+    }
+
+    #[test]
+    fn file_names_are_cut_to_80_characters() {
+        // test_store_folders.py::test_folder_name_is_cut_to_80_characters
+        let long = "x".repeat(200);
+        assert_eq!(file_name(&long).chars().count(), 80);
+        assert_eq!(file_name("A<B>:C"), "A B C");
+        assert_eq!(file_name("  . "), "device");
+        assert_eq!(file_name(&format!("{} .", "y".repeat(79))), "y".repeat(79));
+    }
+
+    #[test]
+    fn short_id_tells_twins_apart() {
+        assert_eq!(short_id(TWIN_2), "EEEEEEEE");
+        assert_eq!(short_id("{ab-12}"), "AB12");
+    }
+
+    // ---- the list on disk ----
+
+    #[test]
+    fn the_golden_list_reads_into_rows_newest_first() {
+        // test_device_library_LS_store.py::test_set_up_connected_and_deleted_devices_are_listed
+        let f = fx();
+        f.write_list(GOLDEN_LIST);
+        let rows = f.lib.devices();
+        let row = rows.iter().find(|r| !r.built_in).unwrap();
+        assert_eq!(row.key, "dev-6d30b8b5");
+        assert_eq!(row.state, "not_connected");
+        assert_eq!(row.seen, "2026-12-11T10:30:00");
+        // Both were made in the same second: the later one first.
+        let keys: Vec<&str> = row.setups.iter().map(|s| s.key.as_str()).collect();
+        assert_eq!(keys, ["set-00000002", "set-00000001"]);
+        let auto = &row.setups[0];
+        assert_eq!(auto.origin, "autosave");
+        assert_eq!(auto.covers.as_ref().unwrap().len(), 5);
+        assert_eq!(auto.module_file, "module.json");
+        assert_eq!(row.setups[1].holds, ["setup", "device_map", "calibration"]);
+        assert!(row.setups[1].covers.is_none());
+        assert!(row.setups[1].pack.ends_with("2026-12-11 103000.gmap"));
+        // Reading and writing the list again keeps its meaning.
+        let doc = f.lib.load().ok().unwrap();
+        let again = LibraryFile::read(&LibraryFile { doc }.write()).unwrap();
+        assert_eq!(
+            crate::stores::same_json(
+                &serde_json::from_str(GOLDEN_LIST).unwrap(),
+                &Value::Object(again.doc)
+            ),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn a_damaged_list_is_never_written_over() {
+        // test_device_library_LS_store.py::test_a_damaged_library_list_is_never_written_over
+        let f = fx();
+        f.module(NAME, GUID);
+        f.write_list("{ broken");
+        let out = autosave(&f, "before Copy");
+        assert!(!out.ok);
+        assert!(out.error.contains("can't be read"), "{}", out.error);
+        assert_eq!(
+            f.lib.fs.read(LIST_NAME).unwrap().unwrap(),
+            b"{ broken".to_vec()
+        );
+        assert_eq!(f.gmaps(), 0);
+        assert!(!f.lib.rename("x", "Name").ok);
+    }
+
+    #[test]
+    fn rows_that_cant_be_read_are_left_out_and_kept() {
+        // S57: an unreadable library.json row is left out, kept in the file.
+        let f = fx();
+        f.write_list(
+            r#"{"format":1,"devices":[
+                {"key":"dev-ok","name":"Fine","guid":"","kind":"setup","setups":[
+                    {"key":"set-1","file":"x/a.gmap"},
+                    {"key":"","file":"x/b.gmap"},
+                    {"key":"set-3","holds":"nope"}]},
+                {"key":"","name":"No key"},
+                {"key":"dev-bad","name":["list"]},
+                "not an object"]}"#,
+        );
+        let rows = f.lib.devices();
+        let rows: Vec<&DeviceRow> = rows.iter().filter(|r| !r.built_in).collect();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].setups.len(), 1);
+        assert_eq!(rows[0].setups[0].key, "set-1");
+        assert_eq!(f.lib.read()["devices"].as_array().unwrap().len(), 4);
+    }
+
+    // ---- states (test_library_plugged_in.py, test_device_library_DD_delete.py) ----
+
+    #[test]
+    fn twin_sticks_one_unplugged_only_the_plugged_one_is_connected() {
+        let f = fx();
+        f.plug("Twin Stick", TWIN_1);
+        f.add_records(vec![json!({
+            "key": "dev-twin2", "name": "Twin Stick", "ownName": "Twin Stick",
+            "guid": TWIN_2, "kind": "setup", "seen": "", "setups": []})]);
+        let rows = f.lib.devices();
+        let by = |g: &str| {
+            rows.iter()
+                .find(|r| stored_guid_key(&r.guid) == stored_guid_key(g))
+                .unwrap()
+                .clone()
+        };
+        assert_eq!(by(TWIN_1).state, "connected");
+        assert_eq!(by(TWIN_1).seen, "now");
+        let gone = by(TWIN_2);
+        assert_eq!(gone.state, "not_connected");
+        // Remove is refused only for the plugged-in twin.
+        let refused = f.lib.remove_device(&by(TWIN_1).key);
+        assert!(
+            !refused.ok && refused.error.contains("plugged in"),
+            "{}",
+            refused.error
+        );
+        assert!(!f.lib.removal_plan(&gone.key).removal.unwrap().connected);
+        assert!(f.lib.remove_device(&gone.key).ok);
+        assert!(f
+            .lib
+            .devices()
+            .iter()
+            .all(|r| stored_guid_key(&r.guid) != stored_guid_key(TWIN_2)));
+        // A twin with another id: the short id tells them apart in names.
+        f.add_records(vec![
+            json!({"key": "dev-twin3", "name": "Twin Stick", "guid": TWIN_2, "kind": "setup"}),
+        ]);
+        assert_eq!(f.lib.shown("Twin Stick", TWIN_1), "Twin Stick [EEEEEEEE]");
+        assert_eq!(f.lib.shown("Stick A", ""), "Stick A");
+    }
+
+    #[test]
+    fn a_name_with_double_spaces_is_connected_by_its_id() {
+        let f = fx();
+        f.module("Saitek  X52  Pro", GUID);
+        f.plug("Saitek  X52  Pro", GUID);
+        let row = f.first();
+        assert_eq!(row.state, "connected");
+        assert_eq!(row.module, "Saitek  X52  Pro");
+        assert!(f.lib.removal_plan(&row.key).removal.unwrap().connected);
+        // Unplugged: Not connected, same name.
+        f.unplug_all();
+        assert_eq!(f.first().state, "not_connected");
+    }
+
+    #[test]
+    fn a_pack_device_not_on_this_pc_stays_not_connected() {
+        let f = fx();
+        f.plug("Twin Stick", TWIN_1);
+        f.add_records(vec![
+            json!({"key": "dev-pack", "name": "Twin Stick", "ownName": "Twin Stick",
+                   "guid": "", "kind": "pack", "seen": "", "setups": []}),
+            json!({"key": "dev-foreign", "name": "Twin Stick", "ownName": "Twin Stick",
+                   "guid": "{FFFFFFFF-0000-0000-0000-000000000000}", "kind": "pack",
+                   "seen": "", "setups": []}),
+        ]);
+        let rows = f.lib.devices();
+        let state = |k: &str| rows.iter().find(|r| r.key == k).unwrap().state.clone();
+        assert_eq!(state("dev-pack"), "not_connected");
+        assert_eq!(state("dev-foreign"), "not_connected");
+        let plugged = rows
+            .iter()
+            .find(|r| stored_guid_key(&r.guid) == stored_guid_key(TWIN_1))
+            .unwrap();
+        assert_eq!(plugged.state, "connected");
+        assert!(plugged.key != "dev-pack" && plugged.key != "dev-foreign");
+        assert!(!f.lib.removal_plan("dev-pack").removal.unwrap().connected);
+    }
+
+    #[test]
+    fn a_deleted_stick_shows_as_deleted() {
+        let f = fx();
+        f.module(NAME, GUID);
+        let out = f.lib.keep_setups(
+            NAME,
+            GUID,
+            &[draft("stick deleted", "autosave", false, "stick deleted")],
+            true,
+            "Autosave: stick deleted",
+        );
+        assert!(out.ok, "{}", out.error);
+        // Its module file goes: the list says Deleted.
+        lock(&f.env).set_up.clear();
+        let row = f.first();
+        assert_eq!(row.state, "deleted");
+        assert_eq!(row.setups.len(), 1);
+        assert_eq!(row.setups[0].reason, "stick deleted");
+    }
+
+    #[test]
+    fn internal_inputs_are_always_listed_after_the_devices() {
+        let f = fx();
+        {
+            let mut s = lock(&f.env);
+            s.internal = vec![InternalInput {
+                guid: "kbd-guid".into(),
+                name: "Keyboard".into(),
+                kind: "keyboard".into(),
+            }];
+            s.built_in = vec!["{KBD-GUID}".into()];
+        }
+        f.plug("Stick A", GUID);
+        let rows = f.lib.devices();
+        assert_eq!(rows.len(), 2);
+        assert!(!rows[0].built_in && rows[1].built_in);
+        assert_eq!(rows[1].state, "builtin");
+        assert_eq!(rows[1].name, "Keyboard");
+        assert_eq!(rows[1].guid, "{KBD-GUID}");
+        // Listing is display only: nothing was written.
+        assert!(f.lib.fs.read(LIST_NAME).unwrap().is_none());
+        // Never offered Remove from Library.
+        let out = f.lib.remove_device(&rows[1].key);
+        assert!(
+            !out.ok && out.error.contains("built-in input"),
+            "{}",
+            out.error
+        );
+        assert_eq!(
+            built_in_refusal("", "X"),
+            "This is a built-in input: X isn't offered for it."
+        );
+    }
+
+    // ---- keeping saved setups and autosaves ----
+
+    #[test]
+    fn keeping_writes_the_pack_and_lists_it() {
+        let f = fx();
+        f.module(NAME, GUID);
+        let out = save(&f, "My setup");
+        assert!(out.ok, "{}", out.error);
+        assert_eq!(out.keys, ["set-00000001"]);
+        assert_eq!(out.titles, ["Saved"]);
+        let row = f.first();
+        assert_eq!(out.device, row.key);
+        assert_eq!(row.key, library_device_key(NAME, GUID));
+        let setup = &row.setups[0];
+        assert_eq!(setup.name, "My setup");
+        assert!(setup.own);
+        assert_eq!(setup.history[0]["text"], "Saved");
+        assert_eq!(setup.created, "2026-12-11T10:30:00");
+        // "<device folder>/<name> <time>.gmap", written whole and readable.
+        let rel = "Stick A/My setup 2026-12-11 103000.gmap";
+        assert_eq!(f.lib.fs.read(rel).unwrap().unwrap(), GMAP);
+        assert!(out.paths[0].ends_with("My setup 2026-12-11 103000.gmap"));
+        // Saved in the same second again: numbered, never overwritten.
+        assert!(save(&f, "My setup").ok);
+        assert!(f.lib.fs.exists("Stick A/My setup 2026-12-11 103000 2.gmap"));
+    }
+
+    #[test]
+    fn an_autosave_file_is_named_autosave_and_keeps_its_covers() {
+        let f = fx();
+        f.module(NAME, GUID);
+        let out = autosave(&f, &"a very long reason ".repeat(20));
+        assert!(out.ok, "{}", out.error);
+        assert!(out.paths[0].ends_with("Autosave 2026-12-11 103000.gmap"));
+        let setup = &f.first().setups[0];
+        assert_eq!(setup.origin, "autosave");
+        assert!(!setup.own);
+        assert_eq!(setup.reason, setup.name);
+        assert_eq!(setup.covers.as_ref().unwrap(), &["setup", "bindings"]);
+        assert_eq!(setup.module_file, "module.json");
+    }
+
+    #[test]
+    fn the_limit_keeps_the_newest_autosaves_and_never_the_users_own() {
+        // test_device_library_LS_store.py::test_the_limit_keeps_the_newest_autosaves_and_never_the_users_own
+        let f = fx();
+        f.module(NAME, GUID);
+        let own = save(&f, "Mine").keys[0].clone();
+        let mut keys = Vec::new();
+        for n in 0..12 {
+            f.clock.step(Duration::from_secs(1));
+            let out = autosave(&f, &format!("Autosave: {n}"));
+            assert!(out.ok, "{}", out.error);
+            keys.push(out.keys[0].clone());
+        }
+        let setups = f.first().setups;
+        let autos: Vec<&str> = setups
+            .iter()
+            .filter(|s| s.origin == "autosave")
+            .map(|s| s.key.as_str())
+            .collect();
+        let want: Vec<&str> = keys.iter().rev().take(10).map(String::as_str).collect();
+        assert_eq!(autos, want);
+        assert!(setups.iter().any(|s| s.key == own));
+        // The removed autosaves' packs are gone from the folder too.
+        assert_eq!(f.gmaps(), 11);
+    }
+
+    #[test]
+    fn lowering_the_limit_removes_the_dropped_autosaves_files() {
+        let f = fx();
+        f.module(NAME, GUID);
+        assert!(f.lib.set_settings(Some(3), None).ok);
+        for n in 0..3 {
+            autosave(&f, &format!("a{n}"));
+            f.clock.step(Duration::from_secs(1));
+        }
+        let before = f.gmaps();
+        assert!(f.lib.set_settings(Some(1), None).ok);
+        assert_eq!(
+            f.first()
+                .setups
+                .iter()
+                .filter(|s| s.origin == "autosave")
+                .count(),
+            1
+        );
+        assert_eq!(f.gmaps(), before - 2);
+    }
+
+    #[test]
+    fn the_last_changes_autosaves_survive_the_limit() {
+        let f = fx();
+        f.module(NAME, GUID);
+        assert!(f.lib.set_settings(Some(1), None).ok);
+        let first = autosave(&f, "one").keys[0].clone();
+        f.lib
+            .set_last_change("copy", std::slice::from_ref(&first), "Copy x", None, false);
+        f.clock.step(Duration::from_secs(1));
+        let second = autosave(&f, "two").keys[0].clone();
+        f.clock.step(Duration::from_secs(1));
+        let third = autosave(&f, "three").keys[0].clone();
+        let keys: Vec<String> = f.first().setups.iter().map(|s| s.key.clone()).collect();
+        assert_eq!(keys, [third, first]);
+        assert!(!keys.contains(&second));
+    }
+
+    #[test]
+    fn a_renamed_or_described_autosave_becomes_own_and_stays() {
+        // test_device_library_LS_store.py::test_a_renamed_or_described_autosave_becomes_own_and_stays
+        let f = fx();
+        f.module(NAME, GUID);
+        assert!(f.lib.set_settings(Some(2), None).ok);
+        let first = autosave(&f, "before Swap").keys[0].clone();
+        f.clock.step(Duration::from_secs(1));
+        let second = autosave(&f, "before Swap").keys[0].clone();
+        let renamed = f.lib.rename(&first, "Good bindings");
+        assert!(renamed.ok, "{}", renamed.error);
+        assert!(renamed.titles[0].starts_with("Renamed saved setup "));
+        assert!(f.lib.describe(&second, "Before the trip").ok);
+        for n in 0..3 {
+            f.clock.step(Duration::from_secs(1));
+            autosave(&f, &format!("before Change {n}"));
+        }
+        let setups = f.first().setups;
+        let by = |k: &str| setups.iter().find(|s| s.key == k).unwrap();
+        assert!(by(&first).own);
+        assert_eq!(by(&first).name, "Good bindings");
+        assert_eq!(by(&second).description, "Before the trip");
+        assert_eq!(setups.iter().filter(|s| !s.own).count(), 2);
+        let history: Vec<String> = by(&second).history.iter().map(|h| st(h, "text")).collect();
+        assert!(history.contains(&"Description edited".to_owned()));
+        // Keep This Autosave: one step; a user's own setup is refused.
+        let third = setups.iter().find(|s| !s.own).unwrap().key.clone();
+        assert!(f.lib.keep(&third).ok);
+        assert!(
+            f.first()
+                .setups
+                .iter()
+                .find(|s| s.key == third)
+                .unwrap()
+                .own
+        );
+        let own_row = f.lib.keep(&save(&f, "Plain").keys[0]);
+        assert!(!own_row.ok && own_row.error.contains("Only an autosave"));
+        assert!(!f.lib.keep("set-nope").ok);
+    }
+
+    #[test]
+    fn a_failed_write_refuses_the_autosave() {
+        // test_a_failed_write_refuses_the_autosave
+        let f = fx();
+        f.module(NAME, GUID);
+        f.fail.store(true, Ordering::SeqCst);
+        let out = autosave(&f, "stick deleted");
+        assert!(!out.ok);
+        assert!(out.error.contains("could not be written"), "{}", out.error);
+        assert!(f.lib.devices().iter().all(|r| r.setups.is_empty()));
+        assert_eq!(f.gmaps(), 0);
+    }
+
+    #[test]
+    fn a_pack_that_cant_be_read_back_refuses_the_autosave() {
+        // test_a_pack_that_cant_be_read_back_refuses_the_autosave
+        let f = fx();
+        f.module(NAME, GUID);
+        f.garble.store(true, Ordering::SeqCst);
+        let out = autosave(&f, "before Copy");
+        assert!(!out.ok);
+        assert!(
+            out.error.contains("could not be read back"),
+            "{}",
+            out.error
+        );
+        assert!(f.first().setups.is_empty());
+        assert_eq!(f.gmaps(), 0);
+        // The second of two profiles failing leaves none of the first.
+        f.garble.store(false, Ordering::SeqCst);
+        let good = draft("a", "user", true, "");
+        let mut bad = draft("b", "user", true, "");
+        bad.pack = b"not a zip".to_vec();
+        let out = f.lib.keep_setups(NAME, GUID, &[good, bad], false, "Saved");
+        assert!(!out.ok);
+        assert_eq!(f.gmaps(), 0);
+    }
+
+    #[test]
+    fn an_unknown_trigger_is_refused_and_the_plan_follows_the_trigger() {
+        // test_an_unknown_trigger_is_refused, S16, S20a
+        assert!(Library::autosave_plan("nonsense", "x").is_err());
+        let plan = Library::autosave_plan("module_file", "  ").unwrap();
+        assert_eq!(plan.parts.as_deref(), Some(&["setup".to_owned()][..]));
+        assert_eq!(plan.reason, "Autosave");
+        assert!(!plan.with_profiles && plan.mark_deleted);
+        let plan = Library::autosave_plan("copy", "Autosave:  before   Copy").unwrap();
+        assert!(plan.parts.is_none() && plan.with_profiles && !plan.mark_deleted);
+        assert_eq!(plan.reason, "Autosave: before Copy");
+    }
+
+    // ---- names (S7) ----
+
+    #[test]
+    fn renaming_a_set_up_device_renames_its_home_card() {
+        // test_renaming_a_set_up_device_renames_its_home_card
+        let f = fx();
+        f.module(NAME, GUID);
+        let key = f.first().key;
+        assert!(f.lib.rename(&key, "Left Stick").ok);
+        assert_eq!(
+            lock(&f.env).aliases.get(&stored_guid_key(GUID)).unwrap(),
+            "Left Stick"
+        );
+        assert_eq!(f.row(&key).name, "Left Stick");
+        assert!(f.lib.describe(&key, "  The old one ").ok);
+        assert_eq!(f.row(&key).description, "The old one");
+        // A refused alias changes nothing.
+        lock(&f.env).alias_refusal = "A file is open elsewhere.".into();
+        let out = f.lib.rename(&key, "Other");
+        assert_eq!(
+            (out.ok, out.error.as_str()),
+            (false, "A file is open elsewhere.")
+        );
+        assert_eq!(f.row(&key).name, "Left Stick");
+    }
+
+    #[test]
+    fn an_empty_name_is_refused() {
+        // test_an_empty_name_is_refused
+        let f = fx();
+        f.module(NAME, GUID);
+        let out = f.lib.rename(&f.first().key, "  ");
+        assert_eq!((out.ok, out.error.as_str()), (false, "Type a name."));
+    }
+
+    #[test]
+    fn renaming_a_device_with_no_card_changes_its_record() {
+        let f = fx();
+        f.write_list(GOLDEN_LIST);
+        let key = f.first().key;
+        let out = f.lib.rename(&key, "  Big   Stick ");
+        assert!(out.ok, "{}", out.error);
+        assert_eq!(f.row(&key).name, "Big Stick");
+        assert!(lock(&f.env).aliases.is_empty());
+        assert_eq!(
+            out.titles,
+            ["Renamed Stick Größe 日本 to Big Stick in the Device Library"]
+        );
+        let gone = f.lib.rename("dev-nope", "X");
+        assert!(!gone.ok);
+        assert_eq!(gone.error, "That is no longer in the Device Library.");
+    }
+
+    #[test]
+    fn own_name_finds_the_module_files_name_by_id() {
+        let f = fx();
+        assert_eq!(f.lib.own_name("  Home   Name ", ""), "Home Name");
+        assert_eq!(f.lib.own_name("Alias", GUID), "Alias");
+        f.write_list(GOLDEN_LIST);
+        let golden = "{6C3D1E20-1111-2222-3333-444455556666}";
+        assert_eq!(f.lib.own_name("Alias", golden), "Stick Größe 日本");
+        f.plug("Plugged Name", GUID);
+        assert_eq!(f.lib.own_name("Alias", GUID), "Plugged Name");
+        f.module("Module Name", GUID);
+        assert_eq!(f.lib.own_name("Alias", GUID), "Module Name");
+    }
+
+    // ---- delete and remove (S15, S52) ----
+
+    #[test]
+    fn delete_keeps_a_set_up_device_and_removes_its_setups() {
+        // test_delete_keeps_a_set_up_device_and_removes_its_setups
+        let f = fx();
+        f.module(NAME, GUID);
+        save(&f, "One");
+        let key = f.first().key;
+        let out = f.lib.delete(&key);
+        assert!(out.ok && !out.notes.is_empty(), "{}", out.error);
+        assert!(f.lib.device(&key).is_some());
+        assert!(f.row(&key).setups.is_empty());
+        assert_eq!(f.gmaps(), 0);
+        // Its folder, left empty, is dropped too.
+        assert!(f.lib.fs.dirs().is_empty());
+    }
+
+    #[test]
+    fn delete_removes_a_deleted_device_and_a_single_setup() {
+        // test_delete_removes_a_deleted_device_and_a_single_setup
+        let f = fx();
+        f.module(NAME, GUID);
+        let mk = |n: &str| {
+            f.lib.keep_setups(
+                NAME,
+                GUID,
+                &[draft(n, "autosave", false, "stick deleted")],
+                true,
+                "t",
+            )
+        };
+        let one = mk("x");
+        f.clock.step(Duration::from_secs(1));
+        let two = mk("y");
+        lock(&f.env).set_up.clear();
+        let out = f.lib.delete(&one.keys[0]);
+        assert!(out.ok);
+        assert_eq!(out.titles, ["Deleted saved setup x"]);
+        let setups: Vec<String> = f.first().setups.iter().map(|s| s.key.clone()).collect();
+        assert_eq!(setups, two.keys);
+        // A deleted device goes with its record and its folder.
+        let key = f.first().key;
+        let out = f.lib.delete(&key);
+        assert!(out.ok);
+        assert!(out.titles[0].starts_with("Removed "), "{:?}", out.titles);
+        assert!(f.lib.devices().iter().all(|r| r.built_in));
+        assert!(f.lib.fs.dirs().is_empty());
+    }
+
+    #[test]
+    fn a_connected_device_is_refused_and_delete_saved_setups_works_for_it() {
+        let f = fx();
+        f.module(NAME, GUID);
+        f.plug(NAME, GUID);
+        save(&f, "One");
+        save(&f, "Two");
+        let key = f.first().key;
+        let refused = f.lib.delete(&key);
+        assert!(!refused.ok && refused.error.contains("plugged in"));
+        let out = f.lib.delete_saved_setups(&key);
+        assert!(out.ok, "{}", out.error);
+        assert_eq!(out.titles, ["Deleted the saved setups of Stick A"]);
+        assert!(f.row(&key).setups.is_empty());
+        assert_eq!(f.row(&key).state, "connected");
+        // Not plugged in and not set up: Remove from Library is the way.
+        let f = fx();
+        f.write_list(GOLDEN_LIST);
+        let out = f.lib.delete_saved_setups(&f.first().key);
+        assert!(
+            !out.ok && out.error.contains("Remove from Library"),
+            "{}",
+            out.error
+        );
+    }
+
+    #[test]
+    fn remove_device_waits_for_delete_device_and_removes_the_folder() {
+        // test_library_device_folders.py::test_remove_from_library_waits_for_delete_device
+        let f = fx();
+        f.module(NAME, GUID);
+        save(&f, "One");
+        let key = f.first().key;
+        let out = f.lib.remove_device(&key);
+        assert!(!out.ok && out.module_file);
+        assert!(out.error.contains("Delete Device removes it first"));
+        // The module file is gone (Delete Device ran): the folder goes first.
+        lock(&f.env).set_up.clear();
+        lock(&f.env).folder_refusal = "Stick A's folder could not be removed (in use).".into();
+        let out = f.lib.remove_device(&key);
+        assert!(
+            !out.ok && out.error.contains("could not be removed"),
+            "{}",
+            out.error
+        );
+        assert_eq!(f.row(&key).setups.len(), 1);
+        lock(&f.env).folder_refusal.clear();
+        let out = f.lib.remove_device(&key);
+        assert!(out.ok, "{}", out.error);
+        assert_eq!(lock(&f.env).removed_folders, ["Stick A"]);
+        assert!(f.lib.devices().iter().all(|r| r.built_in));
+        assert_eq!(f.gmaps(), 0);
+    }
+
+    #[test]
+    fn delete_many_takes_setups_first_and_names_the_refused() {
+        let f = fx();
+        f.module(NAME, GUID);
+        f.plug(NAME, GUID);
+        let a = save(&f, "A").keys[0].clone();
+        f.add_records(vec![
+            json!({"key": "dev-gone", "name": "Gone", "guid": "", "kind": "deleted", "setups": []}),
+        ]);
+        let device = f
+            .lib
+            .devices()
+            .into_iter()
+            .find(|r| r.state == "connected")
+            .unwrap()
+            .key;
+        let out = f
+            .lib
+            .delete_many(&[device.clone(), "dev-gone".into(), a.clone(), a.clone()]);
+        assert!(out.ok);
+        assert_eq!(out.removed, [a, "dev-gone".to_owned()]);
+        assert_eq!(out.refused.len(), 1);
+        assert_eq!(out.refused[0].0, device);
+        assert_eq!(out.warnings.len(), 1);
+        let none = f.lib.delete_many(&[device]);
+        assert!(!none.ok && none.error.contains("plugged in"));
+        assert_eq!(f.lib.delete_many(&[]).error, "Nothing was chosen.");
+    }
+
+    // ---- search, tidy, size, settings, seen, last change ----
+
+    #[test]
+    fn search_matches_names_contents_profiles_modes_vjoy_and_reasons() {
+        // test_device_library_LS_store.py::test_search_matches_names_contents_profiles_modes_vjoy_and_reasons
+        let f = fx();
+        f.module(NAME, GUID);
+        let mut saved = draft("Flight", "user", true, "");
+        saved.holds = vec!["setup".into(), "bindings".into(), "calibration".into()];
+        saved.profiles =
+            vec![json!({"name": "Default", "path": "p.xml", "modes": ["Combat"], "actions": 3})];
+        saved.vjoys = serde_json::from_str(r#"{"2": 5}"#).unwrap();
+        let saved = f.lib.keep_setups(NAME, GUID, &[saved], false, "Saved");
+        f.clock.step(Duration::from_secs(1));
+        let auto = f.lib.keep_setups(
+            NAME,
+            GUID,
+            &[draft(
+                "Autosave: before Swap with Bob",
+                "autosave",
+                false,
+                "Autosave: before Swap with Bob",
+            )],
+            false,
+            "t",
+        );
+        let device = f.first().key;
+        let (s, a) = (saved.keys[0].clone(), auto.keys[0].clone());
+        assert_eq!(f.lib.search("stick a"), std::slice::from_ref(&device));
+        assert_eq!(f.lib.search("flight"), [device.clone(), s.clone()]);
+        assert_eq!(f.lib.search("vjoy 2"), [device.clone(), s.clone()]);
+        assert_eq!(f.lib.search("default"), [device.clone(), s.clone()]);
+        assert_eq!(f.lib.search("combat"), [device.clone(), s.clone()]);
+        // The autosave is newest, so it lists first.
+        assert_eq!(
+            f.lib.search("calibration"),
+            [device.clone(), a.clone(), s.clone()]
+        );
+        assert_eq!(f.lib.search("swap with bob"), [device, a]);
+        assert!(f.lib.search("nothing like it").is_empty());
+        assert!(f.lib.search("   ").is_empty());
+    }
+
+    #[test]
+    fn tidy_lists_old_autosaves_and_empty_deleted_devices() {
+        // test_device_library_LS_store.py::test_tidy_lists_old_autosaves_and_empty_deleted_devices
+        let f = fx();
+        f.module(NAME, GUID);
+        let old = autosave(&f, "before Copy");
+        let own = save(&f, "Mine");
+        // Six months later.
+        f.clock.step(Duration::from_secs(183 * 86_400));
+        let new = autosave(&f, "before Copy");
+        let preview = f.lib.tidy_preview(3);
+        assert_eq!(preview.len(), 1);
+        assert_eq!(preview[0].0, old.keys[0]);
+        assert_eq!(preview[0].1, "Stick A › before Copy (2026-12-11)");
+        assert_eq!(preview[0].2, u64::try_from(GMAP.len()).unwrap());
+        assert!(f.lib.tidy_preview(12).is_empty());
+        // The user's own setup is never tidied.
+        let out = f.lib.tidy(&[old.keys[0].clone(), own.keys[0].clone()]);
+        assert!(!out.warnings.is_empty());
+        let keys: Vec<String> = f.first().setups.iter().map(|s| s.key.clone()).collect();
+        assert_eq!(keys, [new.keys[0].clone(), own.keys[0].clone()]);
+        // A deleted device with no saved setups is listed too.
+        lock(&f.env).set_up.clear();
+        f.lib.delete(&new.keys[0]);
+        f.lib.delete(&own.keys[0]);
+        let mut doc = f.lib.read();
+        devices_mut(&mut doc)[0]["kind"] = json!("deleted");
+        f.lib.save(&doc).ok().unwrap();
+        let preview = f.lib.tidy_preview(3);
+        assert_eq!(preview.len(), 1);
+        assert_eq!(preview[0].0, f.first().key);
+        let out = f.lib.tidy(&[preview[0].0.clone()]);
+        assert_eq!(out.notes, ["1"]);
+        assert!(f.lib.devices().iter().all(|r| r.built_in));
+    }
+
+    #[test]
+    fn size_counts_only_the_librarys_own_files() {
+        // test_size_counts_the_library_folder
+        let f = fx();
+        assert_eq!(f.lib.size_bytes(), 0);
+        f.module(NAME, GUID);
+        save(&f, "One");
+        // Something else in the folder is not counted (Move… into Documents).
+        f.lib
+            .fs
+            .write("Other things/notes.txt", b"hello hello")
+            .unwrap();
+        let own: u64 =
+            f.lib.fs.size(LIST_NAME) + f.lib.fs.size("Stick A/One 2026-12-11 103000.gmap");
+        assert!(own > u64::try_from(GMAP.len()).unwrap());
+        assert_eq!(f.lib.size_bytes(), own);
+    }
+
+    #[test]
+    fn settings_default_and_change() {
+        // test_settings_default_and_change
+        let f = fx();
+        let s = f.lib.settings();
+        assert_eq!(s.keep, 10);
+        assert_eq!(
+            s.default_parts,
+            ["setup", "device_map", "appearance", "bindings"]
+        );
+        let parts = vec![
+            "bindings".to_owned(),
+            "calibration".to_owned(),
+            "nonsense".to_owned(),
+        ];
+        assert!(f.lib.set_settings(Some(4), Some(&parts)).ok);
+        let s = f.lib.settings();
+        assert_eq!(s.keep, 4);
+        assert_eq!(s.default_parts, ["calibration", "bindings"]);
+        assert!(f.lib.set_settings(Some(0), None).ok);
+        assert_eq!(f.lib.settings().keep, 1);
+        // A stored text number or a bad value reads as Python's int() does.
+        f.write_list(r#"{"settings": {"keep": "7"}, "devices": []}"#);
+        assert_eq!(f.lib.settings().keep, 7);
+        f.write_list(r#"{"settings": {"keep": "x", "default_parts": "no"}, "devices": []}"#);
+        assert_eq!(f.lib.settings().keep, DEFAULT_KEEP);
+        assert_eq!(f.lib.settings().default_parts.len(), 4);
+    }
+
+    #[test]
+    fn last_change_survives_a_reload() {
+        // test_last_change_survives_a_reload
+        let f = fx();
+        assert!(f.lib.last_change().is_none());
+        let keys = vec!["set-1".to_owned(), "set-2".to_owned()];
+        f.lib.set_last_change(
+            "swap",
+            &keys,
+            "Swap Stick A and Stick B",
+            Some(json!({"a": [1, 2]})),
+            false,
+        );
+        let doc: Value =
+            serde_json::from_slice(&f.lib.fs.read(LIST_NAME).unwrap().unwrap()).unwrap();
+        assert_eq!(doc["lastChange"]["autosaves"], json!(["set-1", "set-2"]));
+        let change = f.lib.last_change().unwrap();
+        assert_eq!(change["op"], "swap");
+        assert_eq!(change["label"], "Swap Stick A and Stick B");
+        assert_eq!(change["at"], "2026-12-11T10:30:00");
+        assert_eq!(change["undone"], false);
+        assert_eq!(change["detail"], json!({"a": [1, 2]}));
+    }
+
+    #[test]
+    fn note_seen_keeps_when_without_adding_a_device() {
+        let f = fx();
+        f.lib.note_seen(&[
+            "{aaaa-bbbb}".to_owned(),
+            "AAAABBBB".to_owned(),
+            String::new(),
+        ]);
+        let doc = f.lib.read();
+        assert_eq!(doc["seen"], json!({"AAAABBBB": "2026-12-11T10:30:00"}));
+        assert!(devices_of(&doc).is_empty());
+        f.clock.step(Duration::from_secs(60));
+        // A stick unplugged now: a record with that id shows when it was seen.
+        f.add_records(vec![
+            json!({"key": "dev-1", "name": "S", "guid": "{AAAABBBB}",
+            "kind": "setup", "seen": "2020-01-01T00:00:00"}),
+        ]);
+        assert_eq!(f.row("dev-1").seen, "2026-12-11T10:30:00");
+    }
+
+    // ---- restoring one change of the list (_merge) ----
+
+    fn list_with(setups: &[&str]) -> String {
+        let setups: Vec<Value> = setups
+            .iter()
+            .map(|k| json!({"key": k, "file": format!("D/{k}.gmap")}))
+            .collect();
+        let mut doc = empty_doc();
+        doc.insert(
+            "devices".into(),
+            json!([{"key": "dev-1", "name": "D", "setups": setups}]),
+        );
+        LibraryFile { doc }.write()
+    }
+
+    fn keys_of(text: &str) -> Vec<String> {
+        let doc: Value = serde_json::from_str(text).unwrap();
+        doc["devices"][0]["setups"]
+            .as_array()
+            .map(|a| a.iter().map(key_of).collect())
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn restoring_an_older_delete_brings_back_only_that_setup() {
+        // test_library_restore_one_change.py: test1 then test2 deleted;
+        // restoring the first delete ("before" = to -> was reversed) brings
+        // back test1 only.
+        let both = list_with(&["test1", "test2"]);
+        let only2 = list_with(&["test2"]);
+        let none = list_with(&[]);
+        let merged = merged_list(Some(&none), Some(&only2), Some(&both))
+            .unwrap()
+            .unwrap();
+        assert_eq!(keys_of(&merged), ["test1"]);
+    }
+
+    #[test]
+    fn a_later_save_stays_when_an_older_delete_is_restored() {
+        let before = list_with(&["test1"]);
+        let after = list_with(&[]);
+        let now = list_with(&["test3"]);
+        let merged = merged_list(Some(&now), Some(&after), Some(&before))
+            .unwrap()
+            .unwrap();
+        assert_eq!(keys_of(&merged), ["test1", "test3"]);
+    }
+
+    #[test]
+    fn reapply_deletes_only_that_setup_again() {
+        let before = list_with(&["test1", "test2"]);
+        let after = list_with(&["test2"]);
+        let merged = merged_list(Some(&before), Some(&before), Some(&after))
+            .unwrap()
+            .unwrap();
+        assert_eq!(keys_of(&merged), ["test2"]);
+        // A test3 saved since stays.
+        let now = list_with(&["test1", "test2", "test3"]);
+        let merged = merged_list(Some(&now), Some(&before), Some(&after))
+            .unwrap()
+            .unwrap();
+        assert_eq!(keys_of(&merged), ["test2", "test3"]);
+    }
+
+    #[test]
+    fn a_removed_device_comes_back_with_only_the_restored_setup() {
+        let was = list_with(&["test1", "test2"]);
+        let to = list_with(&["test2"]);
+        // Later the device went too.
+        let mut gone = empty_doc();
+        gone.insert("devices".into(), json!([]));
+        let now = LibraryFile { doc: gone }.write();
+        let merged = merged_list(Some(&now), Some(&to), Some(&was))
+            .unwrap()
+            .unwrap();
+        assert_eq!(keys_of(&merged), ["test1"]);
+    }
+
+    #[test]
+    fn a_list_the_entry_made_goes_when_nothing_changed_since() {
+        let first = list_with(&["a"]);
+        assert_eq!(merged_list(Some(&first), Some(&first), None).unwrap(), None);
+        assert!(merged_list(Some("{ no"), Some(&first), Some(&first)).is_err());
+        assert!(merged_list(Some(&first), Some("[1]"), Some(&first)).is_err());
+    }
+
+    // ---- Undo and Redo steps ----
+
+    struct FakeHistory {
+        entries: Mutex<Vec<HistoryRef>>,
+        restored: Mutex<Vec<(String, String)>>,
+        fail_on: Mutex<Option<String>>,
+    }
+
+    impl HistoryPort for FakeHistory {
+        fn recorded_since(&self, since: f64) -> Vec<HistoryRef> {
+            let mut v: Vec<HistoryRef> = lock(&self.entries)
+                .iter()
+                .filter(|e| e.at >= since)
+                .cloned()
+                .collect();
+            v.reverse();
+            v
+        }
+        fn restore(&self, id: &str, which: &str) -> Result<String, String> {
+            if lock(&self.fail_on).as_deref() == Some(id) {
+                return Err("It can't be put back.".to_owned());
+            }
+            lock(&self.restored).push((id.to_owned(), which.to_owned()));
+            Ok(String::new())
+        }
+    }
+
+    fn history() -> Arc<FakeHistory> {
+        Arc::new(FakeHistory {
+            entries: Mutex::new(Vec::new()),
+            restored: Mutex::new(Vec::new()),
+            fail_on: Mutex::new(None),
+        })
+    }
+
+    fn record_entry(h: &FakeHistory, id: &str, kind: &str, title: &str, at: f64) {
+        lock(&h.entries).push(HistoryRef {
+            id: id.into(),
+            kind: kind.into(),
+            title: title.into(),
+            at,
+        });
+    }
+
+    #[test]
+    fn steps_alone() {
+        // test_steps_alone
+        let steps = Steps::new(history());
+        assert_eq!(steps.undo_text(), "");
+        assert!(!steps.undo().ok);
+        assert!(!steps.redo().ok);
+        assert!(
+            !steps.note(0.0, "", None, None),
+            "nothing recorded: no step"
+        );
+    }
+
+    #[test]
+    fn several_steps_undo_redo_and_titles() {
+        // test_library_undo_redo.py::test_several_steps_undo_redo_and_titles
+        let h = history();
+        let steps = Steps::new(h.clone());
+        record_entry(
+            &h,
+            "e1",
+            "library",
+            "Saved Stick A to the Device Library",
+            1.0,
+        );
+        assert!(steps.note(1.0, "", None, None));
+        record_entry(&h, "e2", "library", "Deleted saved setup X", 2.0);
+        record_entry(&h, "e3", "files", "A file", 2.0);
+        assert!(steps.note(2.0, "", None, None));
+        assert_eq!(steps.undo_text(), "Undo Deleted saved setup X");
+        assert_eq!(steps.redo_text(), "");
+        // Undo: History's Restore of "before", newest entry first.
+        assert!(steps.undo().ok);
+        assert_eq!(
+            *lock(&h.restored),
+            [
+                ("e3".into(), "before".into()),
+                ("e2".into(), "before".into())
+            ]
+        );
+        assert_eq!(steps.redo_text(), "Redo Deleted saved setup X");
+        assert_eq!(
+            steps.undo_text(),
+            "Undo Saved Stick A to the Device Library"
+        );
+        // Redo: "after", oldest first.
+        lock(&h.restored).clear();
+        assert!(steps.redo().ok);
+        assert_eq!(
+            *lock(&h.restored),
+            [("e2".into(), "after".into()), ("e3".into(), "after".into())]
+        );
+        assert_eq!(steps.redo_text(), "");
+        // Walk back through both, then nothing.
+        assert!(steps.undo().ok && steps.undo().ok);
+        assert_eq!(steps.undo_text(), "");
+        assert!(!steps.undo().ok);
+        // A new action clears Redo.
+        record_entry(&h, "e4", "library", "Saved again", 4.0);
+        assert!(steps.note(4.0, "", None, None));
+        assert_eq!(steps.redo_text(), "");
+        steps.clear();
+        assert_eq!(steps.undo_text(), "");
+    }
+
+    #[test]
+    fn a_step_with_its_own_undo_and_a_failed_restore_stays_put() {
+        let h = history();
+        let steps = Steps::new(h.clone());
+        let ran = Arc::new(Mutex::new(Vec::<&'static str>::new()));
+        let (u, r) = (Arc::clone(&ran), Arc::clone(&ran));
+        assert!(steps.note(
+            0.0,
+            "Copy A to B",
+            Some(Box::new(move || {
+                lock(&u).push("undo");
+                LibResult::good()
+            })),
+            Some(Box::new(move || {
+                lock(&r).push("redo");
+                LibResult::good()
+            })),
+        ));
+        assert_eq!(steps.undo_text(), "Undo Copy A to B");
+        assert!(steps.undo().ok && steps.redo().ok);
+        assert_eq!(*lock(&ran), ["undo", "redo"]);
+        assert!(lock(&h.restored).is_empty());
+        // A restore that fails leaves the step where it was.
+        record_entry(&h, "e1", "library", "Deleted", 5.0);
+        steps.note(5.0, "", None, None);
+        *lock(&h.fail_on) = Some("e1".into());
+        let out = steps.undo();
+        assert!(!out.ok);
+        assert_eq!(out.error, "It can't be put back.");
+        assert_eq!(steps.undo_text(), "Undo Deleted");
+        // A step with an undo but no entries can't be redone.
+        let empty = Steps::new(history());
+        empty.note(0.0, "x", Some(Box::new(LibResult::good)), None);
+        assert!(empty.undo().ok);
+        assert_eq!(empty.redo_text(), "Redo x");
+        assert_eq!(empty.redo().error, "That change can't be put back.");
+    }
+}

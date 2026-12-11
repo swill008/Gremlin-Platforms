@@ -340,7 +340,9 @@ def _short(args: dict) -> str:
 
 
 def _json_safe(value: Any) -> Any:  # noqa: ANN401 - any result
-    return json.loads(json.dumps(value, default=str))
+    # allow_nan=False: NaN/Infinity can't travel the pipe; the call answers an
+    # error (the ValueError reaches _error_answer) instead of a bad frame.
+    return json.loads(json.dumps(value, default=str, allow_nan=False))
 
 
 def dispatch(call: str, args: dict | None = None) -> dict:
@@ -422,7 +424,10 @@ def handle_bytes(data: bytes) -> bytes:
         reply: dict = _too_large()
     else:
         try:
-            request = json.loads(bytes(data).decode("utf-8"))
+            request = json.loads(
+                bytes(data).decode("utf-8"),
+                parse_constant=pipe_wire._refuse_constant,
+            )
         except (UnicodeDecodeError, ValueError):
             reply = _not_json()
         else:

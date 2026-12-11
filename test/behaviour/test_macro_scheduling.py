@@ -18,8 +18,6 @@ from __future__ import annotations
 
 import time
 
-import pytest
-
 from .harness import Gremlin
 from .timed import watch
 
@@ -215,24 +213,18 @@ def test_macro_runs_twice_when_triggered_while_running(gremlin: Gremlin) -> None
     _runs_back_to_back(gremlin, 23)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Not expressible: the macro only presses vJoy button 29 (no release "
-        "step), so its restart is a second press of a button already down; "
-        "test.read_outputs answers the state, not the events, so the second "
-        "press can't be seen."
-    ),
-    run=False,
-)
 def test_count_macro_restarts_after_finishing(gremlin: Gremlin) -> None:
     gremlin.load("macro_scheduling.xml")
     gremlin.tap(COUNT)
     assert gremlin.buttons() == [29]
+    assert gremlin.presses(29) == 1
 
-    # No repeat delay after the last count (S147): it runs again soon.
+    # No repeat delay after the last count (S147): it runs again soon. The
+    # button is still down, so only the history shows the second press.
     gremlin.tap(COUNT)
     gremlin.step(SOON_MS)
     assert gremlin.buttons() == [29]
+    assert gremlin.presses(29) == 2
 
 
 def test_macro_waits_for_exclusive_macro_after_preemptive_macro_ends(

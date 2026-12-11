@@ -226,6 +226,87 @@ def split_vectors() -> list:
     return out
 
 
+BEZIERS = {
+    # Flat point lists as the profile stores them: handle, knot, handle, ...
+    "bz_straight": [(-1.0, -1.0), (-0.6, -0.6), (0.6, 0.6), (1.0, 1.0)],
+    "bz_three_knots": [
+        (-1.0, -1.0), (-0.7, -1.0), (-0.3, -0.2), (0.0, 0.0), (0.3, 0.2),
+        (0.7, 1.0), (1.0, 1.0),
+    ],
+    "bz_irregular": [
+        (-1.0, -1.0), (-0.8, 0.2), (-0.6, -0.5), (-0.3, 0.1), (0.0, 0.4),
+        (0.2, -0.4), (0.5, 0.9), (1.0, 0.0),
+    ],
+    "bz_two_points": [(-1.0, -1.0), (1.0, 1.0)],
+    "bz_default": [(-1.0, -1.0), (-0.95, -0.95), (0.95, 0.95), (1.0, 1.0)],
+}  # fmt: skip
+
+SYMMETRIC = {
+    "sym_pl_even": ("PiecewiseLinear", [(-1.0, -0.8), (-0.3, -0.1), (0.4, 0.5),
+                                        (1.0, 0.2)]),  # fmt: skip
+    "sym_pl_odd": ("PiecewiseLinear", [(-1.0, -1.0), (0.1, 0.9), (0.6, 0.3)]),
+    "sym_cs_even": ("CubicSpline", [(-1.0, -1.0), (-0.4, -0.2), (0.3, 0.6),
+                                    (1.0, 1.0)]),  # fmt: skip
+    "sym_cs_odd": ("CubicSpline", [(-1.0, -1.0), (-0.4, 0.3), (0.2, 0.4),
+                                   (0.6, 0.2), (1.0, 0.9)]),  # fmt: skip
+    "sym_bz": ("CubicBezierSpline", BEZIERS["bz_three_knots"]),
+    "sym_bz_even": ("CubicBezierSpline", BEZIERS["bz_straight"]),
+}
+
+
+def bezier_vectors() -> list:
+    out = []
+    for name, flat in BEZIERS.items():
+        curve = spline.CubicBezierSpline([list(p) for p in flat])
+        xs = sorted(set(GRID + [p[0] for p in flat]))
+        out.append(
+            {
+                "name": name,
+                "points": [list(p) for p in flat],
+                "cases": [[x, curve(x)] for x in xs],
+            }
+        )
+    return out
+
+
+def symmetric_vectors() -> list:
+    out = []
+    cls = {
+        "PiecewiseLinear": spline.PiecewiseLinear,
+        "CubicSpline": spline.CubicSpline,
+        "CubicBezierSpline": spline.CubicBezierSpline,
+    }
+    for name, (kind, points) in SYMMETRIC.items():
+        curve = cls[kind]([list(p) for p in points])
+        curve.is_symmetric = True
+        out.append(
+            {
+                "name": name,
+                "kind": kind,
+                "points": [list(p) for p in points],
+                "cases": [[x, curve(x)] for x in GRID],
+            }
+        )
+    return out
+
+
+def bezier_response_vectors() -> list:
+    out = []
+    for name in ("bz_three_knots", "bz_irregular"):
+        for dz in DEADZONES:
+            data = ResponseCurveData()
+            data.deadzone = list(dz)
+            data.curve = spline.CubicBezierSpline([list(p) for p in BEZIERS[name]])
+            out.append(
+                {
+                    "curve": name,
+                    "deadzone": dz,
+                    "cases": [[x, response_value(data, x)] for x in GRID],
+                }
+            )
+    return out
+
+
 def main() -> None:
     doc = {
         "deadzone": [
@@ -238,6 +319,10 @@ def main() -> None:
         "dual_axis_deadzone": dual_axis_vectors(),
         "merge_axis": merge_vectors(),
         "split_axis": split_vectors(),
+        # Added for the Rust port (RUST-BEZIER): the Cubic Bezier Spline and symmetry.
+        "bezier_curves": bezier_vectors(),
+        "symmetric_curves": symmetric_vectors(),
+        "bezier_response_curve": bezier_response_vectors(),
     }
     out = ROOT / "test" / "golden_files" / "axis_math.json"
     # One line per top-level key keeps the file diffable without 28k lines.

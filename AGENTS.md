@@ -530,7 +530,9 @@ and `Spec:` lines as Python code (a pure move uses `Spec: none (no behaviour cha
 
 ### unsafe, DLLs and drivers
 
-- `unsafe` only in `os_win` and `drivers`. Every other crate has `#![deny(unsafe_code)]`.
+- `unsafe` only in `os_win`, `drivers` and the C++ shim crate `ui_shim`. Every other crate
+  has `#![deny(unsafe_code)]`; a cxx-qt bridge file in `ui` may carry a file-level
+  `#![allow(unsafe_code)]` for the generated code only, with no hand-written `unsafe`.
   Every `unsafe` block has a `// SAFETY:` line saying why it holds.
 - Load DLLs with `libloading` only, in one `dll` module per driver. The vJoy loader
   refuses `vJoyInterface.dll` unless `GREMLIN_REAL_VJOY=1`.

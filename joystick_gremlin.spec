@@ -30,6 +30,8 @@ binaries = [
 ]
 
 hidden_imports = [
+    # The Rust UI module (tools/build_ui.py), imported in gremlin/rust_ui.py load().
+    "gremlin.gremlin_ui",
     # Device Mapping Editor File > Print (imported where it is used).
     "PySide6.QtPrintSupport",
     "action_plugins",

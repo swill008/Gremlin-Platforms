@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Config
 import Gremlin.Style
 import Gremlin.UI
@@ -14,9 +15,8 @@ Item {
     implicitHeight: _row.implicitHeight
     implicitWidth: Style.dp(420)
 
-    // Made by ModelFactory (PYSIDE-1407); it lives as long as this row.
-    readonly property WindowsScaleModel _model:
-        ModelFactory.create("WindowsScaleModel", _root)
+    // The Rust WindowsScaleModel (Gremlin.Backend); it lives as long as this row.
+    readonly property WindowsScaleModel _model: WindowsScaleModel {}
 
     // Saved value before the last click, restored by Cancel.
     property bool _before: false

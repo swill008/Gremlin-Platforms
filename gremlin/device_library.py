@@ -622,6 +622,7 @@ def set_settings(values: dict) -> None:
         _move_to(Path(target))
     if not values:
         return
+    removed: list[Path] = []
     with _editing("Changed the Device Library's settings") as doc:
         stored = doc.setdefault("settings", {})
         if "keep" in values:
@@ -630,7 +631,9 @@ def set_settings(values: dict) -> None:
             stored["default_parts"] = [
                 p for p in PARTS if p in list(values["default_parts"] or [])
             ]
-        _apply_limits(doc)
+        removed = _apply_limits(doc)
+    # Only once the list without them is written (S19).
+    _remove_files(removed)
 
 
 _T = TypeVar("_T")

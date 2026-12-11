@@ -1250,6 +1250,18 @@ class JoystickGremlinApp(QtWidgets.QApplication):
 
         self.title_bars = window_titles.install(self)
 
+        # The Rust UI module (stage H) on PySide6's own Qt, registered before
+        # any QML loads; the program refuses to start otherwise.
+        from gremlin import rust_ui
+        from gremlin.ui import rust_install
+
+        try:
+            rust_ui.load()
+        except rust_ui.RustUiError as e:
+            raise StartupError(
+                "The program's Rust UI module could not be loaded.", str(e)
+            ) from e
+
         self.engine = QtQml.QQmlApplicationEngine(parent=self)
         self.engine.addImportPath(gremlin.util.resource_path("theme"))
         QtQml.qmlRegisterSingletonType(
@@ -1282,10 +1294,10 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         memory_release.expose(self.engine)
         # What's New (01 S183): made before UpdateModel, which records the
         # version that ran, so it can still see the previous one.
-        from gremlin.ui.whats_new_model import WhatsNewModel
-
-        self.whats_new = WhatsNewModel(self)
+        self.whats_new = rust_install.new_whats_new_model(self)
         self.engine.rootContext().setContextProperty("whatsNew", self.whats_new)
+        # Xbox Setup (06): the Rust model reads the pad count from the output module.
+        rust_install.install_xbox_setup()
         self.updater = gremlin.ui.update_model.UpdateModel(self)
         self.engine.rootContext().setContextProperty("updater", self.updater)
         # The Device Library window's model (10); it follows device changes.
