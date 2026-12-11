@@ -1740,3 +1740,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | CI failure hunt: leak probe over 59 unit-3 files in CI order | test | 5-8 min (rough guess) | 5 min (04:34-04:39) | named test_snapshot_hold_now as the test leaving the tracker attached |
 | 2026-12-11 | Tracker isolation fix (test/isolation.py, conftest fixture, guard test 3) | fix | 3-8 min (agent fix) | 3 min (05:06-05:09) | lead |
 | 2026-12-11 | Replay of CI run (seed 43112, --parts 3) with the fix | test | 20-30 min | 20 min (05:07-05:27) | only the 5 known golden failures (to-do 156) |
+| 2026-12-11 | CI 48773293501 (push 23a1a322: index, Steam/grok, to-do audit, gap audit, tracker fix) | ci | ~25 min | 24 min (05:27-05:51) | success |
