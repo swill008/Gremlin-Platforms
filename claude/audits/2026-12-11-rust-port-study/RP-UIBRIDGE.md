@@ -1,0 +1,88 @@
+# RP-UIBRIDGE: the Python-to-QML bridge, as it would look under cxx-qt
+
+Agent RP-UIBRIDGE, 2026-12-11. Started 09:53 and finished 10:01. This was a read-only study: nothing was built or run.
+Sources: the code (counted with Grep), the cxx-qt book page "extern RustQt"
+(https://kdab.github.io/cxx-qt/book/bridge/extern_rustqt.html) and the type list for cxx-qt-lib 0.10.0
+(https://docs.rs/cxx-qt-lib/latest/cxx_qt_lib/). The locked versions are PySide6 6.11.2 (`poetry.lock:897`), so Qt is 6.11.2.
+
+## Verdict
+
+The bridge can be ported with cxx-qt. Almost all of it uses patterns that cxx-qt supports directly: QObject types with
+properties, invokables and signals; QML element, singleton and uncreatable registration; and `QAbstractListModel` models.
+Nothing found is a hard blocker for the built-in screens. However, the plan is missing four things:
+
+1. **User action plugins.** The approved spec has user action plugins: Python classes from the user plugin folder, each
+   registered as a QML type at run time. Under the approved scope this feature has no home. This is the biggest gap.
+2. **A C++ shim layer.** About a dozen Qt classes that the bridge uses have no cxx-qt-lib binding. Examples are
+   `QJSValue`, `QQmlComponent`, `QQuickWindow`, `QQuickItem`, `QQuickTextDocument`, `QLineSeries`, the native event
+   filter and the network manager. The port therefore needs a small hand-written C++ (or cxx) layer, not Rust alone.
+3. **QML module layout.** The Python code registers types under 8 module names (import URIs). cxx-qt declares QML modules
+   at build time in `build.rs`. The layout of crates and modules has to be decided before any screen moves (see finding 5).
+4. **PySide6 and cxx-qt in one process.** This looks feasible in principle, but it is unverified. If it works, the port
+   could move one screen at a time instead of in one cut-over, so it deserves a short spike before the plan is fixed.
+
+## Findings
+
+| # | Finding | Evidence (file:line) | Impact on the port | Severity | What the plan must add |
+|---|---|---|---|---|---|
+| 1 | User action plugins are Python classes. Each has a QObject model, and that model is registered as a QML type at run time into `Gremlin.ActionPlugins`. The spec keeps this feature: 01 S13 says "a broken user plugin should be left out", and there is a user plugin folder option. The approved scope keeps only *user scripts* in Python and moves "the 29 actions" to Rust. It says nothing about third-party action plugins. A Python QObject subclass cannot be registered into a cxx-qt (pure C++) QML engine unless PySide6 is in the process. | `gremlin/plugin_manager.py:210` (`qmlRegisterType(action.model, ...)`), `:271`; `joystick_gremlin.py:1273` (`user_plugins` search path); spec `01-app-shell.md:368` (S13), `05-actions-editors.md:13,135`; `04-profile-modes.md:328` (Q7) | Under the current scope this feature cannot carry over. There are three options. (a) Drop user action plugins; this is a spec change that needs the user's decision. (b) Keep PySide6 inside the embedded Python only for plugins, which needs finding 14. (c) Offer a new plugin API in Rust or QML only. | blocker (spec decision) | A scope line about user action plugins, with the spec pages 01 S13, 05 and 04 Q7 named for change control. |
+| 2 | `ModelFactory.create(type, parent, {props})` reads a JavaScript object literal as a `QJSValue` (walked with `QJSValueIterator` so the key order is kept). It also calls `qmlEngine(self).throwError` and `setObjectOwnership`. QML calls it 116 times. The whole factory exists only to work around a PySide6 leak (PYSIDE-1407). | `gremlin/ui/model_factory.py:178,197-216,219-240`; `claude/plans/memory-qml-factory.md`; QML: 116 `ModelFactory.` uses | cxx-qt-lib 0.10 has no `QJSValue` binding. The factory also looks up types by name at run time, but the cxx-qt registry is fixed at build time. Once the leak is gone, QML can create cxx-qt types directly. The cleanest design is to drop the factory and change the 116 call sites to plain `TypeName { parent: ...; prop: ... }`. The alternative is to keep it with a C++ shim that takes `QVariantMap`, but `QVariantMap` sorts its keys and loses the literal's order. | major | A task to retire ModelFactory: rewrite the 116 QML call sites, and remove the `FACTORY_ONLY`/uncreatable list in `type_aliases.py:40`. Check whether any spec statement names the factory. |
+| 3 | `Backend.setCommandBridge(list_fn, run_fn)` stores two JavaScript *functions* (`QJSValue`) and later calls them from Python with `.call([...])`. | `gremlin/ui/backend.py:419-420,765-817` | cxx-qt has no `QJSValue`, so Rust cannot call a stored JavaScript function directly. One fix is a C++ shim that holds and calls the `QJSValue`. The cleaner fix is to invert the design: Rust emits a signal, or QML registers a QObject with invokables. | major | Redesign the command bridge (QML-owned commands): a signal or request object instead of JavaScript callbacks. |
+| 4 | Python code walks and drives live QML items. It reads children, text, kinds and spin boxes, clicks items, reads properties by name (`QQmlProperty`), grabs window images (`grabWindow`), creates a `QQmlComponent` and sets its object ownership, and installs application-wide event filters (for leaving a text field, title bars, and device map options). | `gremlin/ui/control_windows.py:83-405` (`_walk`, `_click`, `grabWindow`); `debug_mode.py:91-122`; `window_trace.py:216,351`; `leave_text.py:36-187`; `window_titles.py:62`; `device_map_options.py:852`; `hardware_profile.py:953-966` (`shiboken6.wrapInstance` to reach a `QQuickWindow`) | cxx-qt-lib does not bind `QQuickItem`, `QQuickWindow`, `QQmlComponent`, `QQmlProperty` or `QObject::installEventFilter` overrides. Each needs C++ code through cxx, or the logic has to move into QML. The control API (gremlin-ctl window read, press, type and screenshot) depends on `control_windows.py`. | major | A "C++ shim" work item with its own estimate. Decide per file: move into QML, or keep in C++. Name the control API window tools as depending on it. |
+| 5 | Python registers types under 8 import URIs: `Gremlin.UI`, `Gremlin.Device` (36 files), `Gremlin.Config`, `Gremlin.Profile`, `Gremlin.Script`, `Gremlin.Tools`, `Gremlin.Util` and `Gremlin.ActionPlugins`. There are 112 `@ta.QmlElement` classes across 64 files, plus the plugin models. 111 QML files import at least one of these modules. | the `QML_IMPORT_NAME` lines (counted); `gremlin/ui/type_aliases.py:26-62` | cxx-qt declares each QML module in `build.rs`. My reading is one QML module per `CxxQtBuilder`, so one per crate (unverified). Keeping 8 URIs would then mean 8 crates. Merging them into one URI means editing the imports in 111 QML files. Either way, the type-name collision check (`QML_AMBIGUOUS`) becomes a compile-time concern. | major | Decide the crate and URI layout before the screen work starts. |
+| 6 | 40 `QAbstractListModel` subclasses (no table or tree models, and no proxy models found). | Grep of `class X(QAbstractListModel)` in `gremlin/` and `action_plugins/` | Supported: the book shows `#[base = QAbstractListModel]` with `#[inherit]` for the base methods. This is mechanical but verbose: `roleNames`, `data` and the begin/end-insert calls are each written by hand. | minor | Nothing new; include the count in the estimate. |
+| 7 | Property, slot and signal counts: 751 `Property(`, 921 `Slot(` and 423 `Signal(` in the bridge and core code. These are well above the plan's "~580". Property types include 92 `list` and 5 `dict` (both become `QVariantList`/`QVariantMap`), 6 `QObject`, 21 nested model types, 1 `enum.Enum` and 4 `QPointF`. Slot arguments include 28 `"QVariantMap"`, 22 `"QVariant"`, 55 `list`, 8 `dict` and 9 `QObject`. 19 signals carry `object`. | Grep counts (see the pattern table) | Python lists of mixed types become `QList<QVariant>`. cxx-qt-lib has `QVariant`, `QList` and `QMap<QString,QVariant>`, but each element needs an explicit conversion. The 19 signals that carry `object` hold arbitrary Python values, so each needs a concrete type chosen. The book page does not cover QObject-pointer properties; `QObjectMutPtr` exists in the library. | major (size) | Correct the plan's count to about 750 properties, 920 slots and 420 signals. Add a type-mapping pass for every `list`/`dict`/`object` signature. |
+| 8 | Slots that take Qt types with no cxx-qt-lib binding: `QQuickTextDocument` (the Debug view adds rows straight into the text document), `QtCharts.QLineSeries` (`Device.updateSeries`), and `QImage` (supported). | `gremlin/ui/live_debug.py:427`; `gremlin/ui/device.py:652`; `hardware_profile.py:978,1041` | Each of the first two needs a C++ shim. QtCharts is deprecated in Qt 6 in favour of QtGraphs; `qml/AxesStateSeries.qml` and `ResponseCurveAction.qml` import QtCharts. | minor | Shim entries for these two. Optionally note "QtCharts to QtGraphs" as a separate, later choice (not part of the port). |
+| 9 | Context properties: `backend`, `uiState`, `signal` (the global signal hub), `windowTrace`, `memoryRelease`, `whatsNew`, `updater`, `deviceLibrary`, `devicePhotoMaker` and one more at `:1150`. There are 10 `setContextProperty` calls in total. | `joystick_gremlin.py:1150,1280-1311`; `gremlin/ui/window_trace.py:371`; `memory_release.py:96` | cxx-qt-lib binds `QQmlApplicationEngine`, but I did not find a `rootContext().setContextProperty` binding (unverified). The Qt 6 way is `#[qml_singleton]`, which cxx-qt supports. Moving the 10 context properties to singletons changes every QML use of `backend.` and the others (41 distinct `backend.` members alone). | minor | A decision: singletons (cleaner, and QML imports change) or a C++ context-property shim. |
+| 10 | `qmlRegisterSingletonType(QUrl("qml/Style.qml"), "Gremlin.Style", ...)` registers a QML file singleton from Python. The theme (`theme/Gremlin/{Base,Compact,Menus}`, `theme/GremlinStyle/*.qml`) is pure QML and is found through `addImportPath`. | `joystick_gremlin.py:1263-1267`; `input_tester.py:44` | The theme moves as it is. The Style singleton can be declared in a `qmldir` file or registered by a C++ call. This is easy. | minor | One line in the plan. |
+| 11 | Native, window and application pieces: a `QAbstractNativeEventFilter` for the system tray, `QNetworkAccessManager` for update checks, `QFontDatabase.addApplicationFont`, `QDesktopServices` in 8 files, `QScreen` and `QWindow` in 7 files, and a `QtWidgets.QApplication` subclass. | `gremlin/ui/system_tray.py:157,241`; `update_model.py:91`; `joystick_gremlin.py:1054,1251` | None of these is in cxx-qt-lib (`QGuiApplication` is). The network calls can move to a Rust HTTP crate; the rest need shims. The app is a `QApplication` (widgets), but cxx-qt-lib binds only `QGuiApplication`. Check whether widgets are still needed; QtCharts needs `QApplication`. | minor | Add these to the shim list. |
+| 12 | Object lifetime and validity checks: `shiboken6.isValid` and `wrapInstance` (3 files), `isValid(` (29 files), and `deleteLater` (14 files). Thread hops use `QueuedConnection` (22 files) and `moveToThread` (6 files). | `gremlin/gc_guard.py:28-66`; `device_photo.py:36-66`; `hardware_profile.py:953` | Each Python guard against "the C++ object is already deleted" becomes Rust ownership plus `QPointer`-style checks. cxx-qt has a thread-safe `CxxQtThread::queue` for work from other threads, which replaces the queued hops. `gc_guard.py` disappears. | minor | Map each `QueuedConnection` and `moveToThread` use to `CxxQtThread::queue` in the design. |
+| 13 | `Qt.callLater` appears 101 times in QML. JavaScript passes object literals and arrays to Python slots (the 28 `QVariantMap` and 55 `list` slot arguments). `hardware_profile.py:374` accepts either a JavaScript array (`QJSValue.toVariant`) or a list. | `qml/`, `action_plugins/` (QML); `gremlin/ui/hardware_profile.py:374` | `Qt.callLater` is pure QML and is not affected. JavaScript arrays and objects reach `Q_INVOKABLE` methods as `QVariantList`/`QVariantMap` when the parameter is typed that way. Any slot typed `QJSValue` or untyped needs retyping. | minor | Covered by the type-mapping pass in finding 7. |
+| 14 | PySide6 and cxx-qt in one process. Qt type registration (`qmlRegisterType`) is per process, and Windows loads `Qt6Core.dll` and the other Qt DLLs only once per process by name. A cxx-qt library built against exactly Qt 6.11.2 with the same MSVC build (for example installed with aqtinstall) could therefore register its types into the engine that PySide6 created, or the reverse. PySide6's own wheels show the pattern: separately built Shiboken modules share one Qt. | Reasoning from the Qt and Windows loader model; PySide6 6.11.2 (`poetry.lock:897`) | If it works, the UI could move one screen or model at a time with PySide6 still loading the QML, instead of one cut-over. It would also give user action plugins (finding 1) a way to stay in Python. Risks: the PySide6 wheel ships no Qt headers or import libraries, so the build must use a separately installed, matching Qt. Two copies of the Qt DLLs on the path would crash the program. Every PySide6 upgrade must be matched. | major (opportunity) | A spike of about one session before the plan fixes "one cut-over": a cxx-qt `#[qml_element]` loaded from a PyO3 extension into the PySide6 engine, built against the same Qt 6.11.2. |
+| 15 | The QML side has no translations (`QTranslator` and `retranslate` are absent), no image providers, no `QQuickItem` or `QQuickPaintedItem` subclasses, no `QQmlListProperty`, and no `QEnum`. | Grep returned 0 hits | Fewer risks: none of these patterns has to be ported. | n/a | Nothing. |
+
+## Pattern counts
+
+| Pattern | Count | cxx-qt status |
+|---|---|---|
+| `@ta.QmlElement` types (build-time registration) | 112 classes in 64 files | Supported (`#[qml_element]`) |
+| Uncreatable (`FACTORY_ONLY`) | list in `model_factory.py` | Supported (`#[qml_uncreatable]`) |
+| `@QmlSingleton` (ModelFactory, others via QtQml) | at least 1 Python singleton, 1 QML-file singleton (Style) | Supported (`#[qml_singleton]`); the QML-file singleton goes in `qmldir` |
+| Run-time `qmlRegisterType` (action plugins, built-in and user) | 29 built-in plus any user plugins, `plugin_manager.py:210` | Built-in: static. User Python plugins: **not possible** without PySide6 |
+| QML module URIs registered from Python | 8 | One module per crate builder (unverified) |
+| QML files importing those modules | 111 of 208 in `qml/`, plus the action_plugins QML | Imports change only if URIs merge |
+| Context properties | 10 | Prefer singletons; context-property binding unverified |
+| `QAbstractListModel` subclasses | 40 | Supported (`#[base = QAbstractListModel]`) |
+| Other model bases (table, tree, proxy) | 0 | n/a |
+| Image providers / `QQuickItem` or painted-item subclasses | 0 / 0 | n/a |
+| `Property(` / `Slot(` / `Signal(` | 751 / 921 / 423 | Supported; a type mapping is needed |
+| `list`/`dict` property types | 92 / 5 | `QVariantList` / `QVariantMap` |
+| Signals carrying `object` | 19 | Need concrete types |
+| `QJSValue` uses | 3 files (`backend.py`, `model_factory.py`, `hardware_profile.py`) | **No binding**: C++ shim or redesign |
+| Python walking or creating QML items (`QQuickItem`, `QQmlComponent`, `QQmlProperty`, `grabWindow`, event filters) | 10 files | **No binding**: C++ shim or move into QML |
+| Slots with unbound Qt types (`QQuickTextDocument`, `QLineSeries`) | 2 | C++ shim |
+| `ModelFactory.` calls in QML | 116 | Retire the factory (finding 2) |
+| `Qt.callLater` in QML | 101 | Unaffected |
+| `QueuedConnection` / `moveToThread` | 22 files / 6 files | `CxxQtThread::queue` |
+| Translations | 0 | n/a |
+
+## Not in the plan yet
+
+- A decision about user action plugins: drop them (spec change to 01 S13, 05 and 04 Q7), keep them through PySide6, or give them a new API. The plan's scope sentence does not cover them.
+- A C++ shim layer (cxx), estimated as its own work. It covers `QJSValue`, `QQuickItem`/`QQuickWindow` walking and grabbing (for the control API window tools), `QQmlComponent`, `QQmlProperty`, event filters, the native event filter, `QQuickTextDocument`, `QLineSeries`, `QApplication` (widgets), `QFontDatabase` and `QDesktopServices`.
+- Retiring ModelFactory: it exists only because of the PySide6 leak, and its 116 QML call sites need rewriting.
+- The QML module URI and crate layout, decided before the screen work starts.
+- The corrected counts: about 750 properties, 920 slots and 420 signals, not "~580 properties/slots".
+- A type-mapping pass for the `list`, `dict`, `object` and `QJSValue` signatures.
+- The command bridge redesign (`backend.setCommandBridge` with JavaScript functions).
+- A short spike on sharing PySide6 and cxx-qt in one process, before "one cut-over" is fixed.
+- Spec implications: retiring ModelFactory and moving context properties to singletons are not behaviour changes. Dropping user action plugins is a behaviour change and must go to the user first.
+
+## Unverified
+
+- Whether cxx-qt allows more than one QML module URI per crate. My reading of `CxxQtBuilder` is one module per builder, but this was not confirmed in the docs.
+- Whether cxx-qt-lib or cxx-qt can call `QQmlContext::setContextProperty`. It is not in the 0.10.0 type list (only `QQmlEngine` and `QQmlApplicationEngine`).
+- Whether a QObject-pointer `#[qproperty]` works directly. The book page does not say; `QObjectMutPtr` exists.
+- Whether cxx-qt 0.10 builds and is tested against Qt 6.11.
+- Whether PySide6 6.11.2 and a cxx-qt library can share one process and one QML engine (finding 14). This is reasoning only; nothing was built.
+- Whether widgets (`QApplication`) are still needed apart from QtCharts.

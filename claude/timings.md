@@ -1741,3 +1741,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | Tracker isolation fix (test/isolation.py, conftest fixture, guard test 3) | fix | 3-8 min (agent fix) | 3 min (05:06-05:09) | lead |
 | 2026-12-11 | Replay of CI run (seed 43112, --parts 3) with the fix | test | 20-30 min | 20 min (05:07-05:27) | only the 5 known golden failures (to-do 156) |
 | 2026-12-11 | CI 48773293501 (push 23a1a322: index, Steam/grok, to-do audit, gap audit, tracker fix) | ci | ~25 min | 24 min (05:27-05:51) | success |
+| 2026-12-11 | Rust port gap study (10 read-only agents, RP-*) | research | 5-10 min | 5 min | 09:52-09:57 (shell clock); combined report by the lead ~5 min |

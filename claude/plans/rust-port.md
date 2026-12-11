@@ -73,3 +73,21 @@ parked (`sensitivity-on-cards-and-disconnected-cards.md`).
 1. The main reason for Rust: a) speed and hang-proofing, b) a smaller installer
    with no Python, c) maintainability and type safety, d) learning or
    preference. With b or c, stage 6 and a full move become the goal.
+
+## Scope decided (user, 2026-12-11)
+"drivers and scriptimg should not be rust but the rest should"; then "approved" (1a, 2a):
+- Stays Python: user scripts (`gremlin/user_script.py` and what it loads), run by Python
+  embedded in the Rust program (PyO3). The core is offered back to scripts through PyO3
+  bindings (a permanent second interface).
+- "Drivers" means the drivers and their DLLs (vJoy, ViGEmBus, HidHide, `dill.dll`,
+  `vJoyInterface.dll`, `ViGEmClient.dll`): unchanged. Our wrappers (`vjoy/`, `vigem/`,
+  `dill/`, ~1,900 lines) move to Rust, so outputs never cross into Python.
+- QML screens stay (73,400 lines); the Python behind them (`gremlin/ui/`, ~41,500 lines,
+  ~580 Qt properties/slots, action editor models) moves to Rust via cxx-qt. The UI-backend
+  switch is one cut-over (PySide6 and cxx-qt in one process: probably impractical, unverified).
+- Everything else, the 29 actions included, moves to Rust. Windows calls made through
+  `ctypes` today become `windows` crate calls.
+- Tests: behaviour tests may stay Python through the script bindings or the control API;
+  unit tests of moved code are rewritten in Rust.
+- Rough guess (no timing data): 2-4 months of daily sessions, test rewrite about half.
+- Before the port starts: a gap study (claude/audits/2026-12-11-rust-port-study/).
