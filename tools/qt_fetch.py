@@ -31,7 +31,7 @@ import xml.etree.ElementTree as ET
 
 REPOSITORY = "https://download.qt.io/online/qtsdkrepository"
 # Add-ons besides the base package (qtbase, qtdeclarative and the rest).
-DEFAULT_ADDONS = ["qtcharts", "qtspeech", "qtwebengine.qtpdf", "qtshadertools"]
+DEFAULT_ADDONS = ["qtcharts", "qtspeech", "qtshadertools"]
 
 
 def get(url: str) -> bytes:
@@ -88,8 +88,13 @@ def main() -> int:
     for name in wanted:
         package = packages.get(name)
         if package is None:
-            print(f"qt_fetch: not in the repository: {name}", file=sys.stderr)
-            return 1
+            # The base package must be there; an add-on that this Qt version
+            # doesn't publish under that name is skipped (not needed to build).
+            if ".addons." not in name:
+                print(f"qt_fetch: not in the repository: {name}", file=sys.stderr)
+                return 1
+            print(f"qt_fetch: skipped, not in the repository: {name}", file=sys.stderr)
+            continue
         version = package.findtext("Version") or ""
         archives = (package.findtext("DownloadableArchives") or "").split(",")
         for archive in filter(None, (a.strip() for a in archives)):
