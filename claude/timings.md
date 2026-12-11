@@ -1724,3 +1724,9 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-06 | CI on push 71e41607 | ci | ~30 min | 22 min (16:48-17:10) | failure: 5 test_search_window (smoke script stopped partway: KeyError nothing/columns/guid/logical; no Search code changed since 1.1.2) -> rerun failed job |
 | 2026-12-06 | CI re-run of failed job (71e41607) | ci | ~25 min | 30 min (17:11-17:41) | success; Search tests passed |
 | 2026-12-06 | Release workflow 1.1.3 (build + publish) | release | ~5 min | 5 min (17:41-17:46) | published |
+| 2026-12-06 | Local replay of CI (seed 13784, part limit 2400 s) + to-do 158 | test | ~20 min | ~20 min | after the release; 5 known golden failures + 1 order-dependent e2e |
+| 2026-12-11 | Planning answer: Sensitivity from the card + disconnected cards (spec, upstream, questions) | lead | not quoted | ~5 min | 2026-12-08, lead |
+| 2026-12-11 | Docs check: guard tests + map line-count script | lead | not quoted | ~4 min | 03:43-03:47 (guards 2 min 16 s) |
+| 2026-12-11 | Plan file, to-do renumber (156-158) and 159-160, plans README | lead | ~3 min | ~3 min | 03:47-03:53 incl. log window |
+| 2026-12-11 | Map audit: 9 parallel agents (MAP01, 02, 03, 05, 06, 0408, 0710, 091213, HELP) + 2 follow-ups | review | 5-10 min (review, parallel) | 4 min (03:51-03:55) | every agent 2-3 min; Opus on 01/03/05/06, Sonnet the rest |
+| 2026-12-11 | README counts + audit note (lead) | docs | ~3 min | ~2 min | 03:55-03:57 |

@@ -596,6 +596,8 @@ function topics() {
                     "<b>Invert Curve</b> flips the curve.",
                     "<b>Symmetric</b> mirrors your edits around the center: drag a point on either side and its mirror moves too.",
                     "Hold <b>Shift</b> while you drag a point or handle to scale the whole curve toward the center line, so you can bring the output down to 10 % or 1 %. Undo brings it back.",
+                    "The end points drag up or down through the full range, from −1 to +1; they stay at the two ends of the travel sideways.",
+                    "Hold the pointer still over a point, an end point, a handle, the live dot or empty chart to read a one-line hint.",
                     "A dot on the curve shows where the axis is now and what the curve gives for it, with the profile running or not. Only axes ticked in <b>Module Setup…</b> show a dot.",
                     "Right-click the grid for <b>Add Point Here</b> (a point at the spot you clicked, as a double-click does) and <b>Delete Point</b> (the chosen point, as the Delete key). <b>Reset to Default</b> loads the default curve of the current Curve type. Symmetric and the deadzone stay, and Undo brings your curve back. In the Sensitivity window the window's own items follow."
                 ])
