@@ -1735,3 +1735,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | Repo tidy: merge + delete feature/steam-controller, remove 43 worktrees and 44 local branches (all work already in main) | lead | not quoted | ~5 min | 04:07-04:12 |
 | 2026-12-11 | To-do audit: 6 Opus agents (TODO-A..F, verdict + proof per item) + GUARD2 test | review | 10-15 min (review, parallel, proof per item) | 5 min (04:17-04:22) | 187 entries; TODO-F ran 3 targeted tests |
 | 2026-12-11 | To-do audit: lead proof check (13 valid + sample), rebuild todo.md (36 kept), map lines, archive | lead | ~10 min | 2 min (04:22-04:24) | one proof's line numbers corrected (item 55) |
+| 2026-12-11 | Map gap audit: 10 Opus agents (GAP01..GAP12), 201 open gaps, verdict + proof each, + 9 follow-ups | review | 5-10 min (review, parallel) | 8 min (04:28-04:36) incl. follow-ups | first reports 2-5 min each |
+| 2026-12-11 | CI 48759917639 (push 7b68107d) | ci | ~25 min | 29 min (04:03-04:32) | failure: 33 failed + 22 errors, all test_sensitivity_window_e2e (controller_activity is_virtual on stand-in devices), order-dependent |

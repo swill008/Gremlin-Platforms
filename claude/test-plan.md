@@ -226,7 +226,7 @@ Profile Settings, 7 Options, 8 Device Mapping Editor, 9 Viewers, 10 Calibration 
 - [ ] BM-F01 [A] File > device list switches device; asks to save if dirty.
 - [ ] BM-F02..04 [A] Edit Mapping, Save (read-back message), Cancel (asks if dirty).
 - [ ] BM-F05..06 [A] Reset layout (Keep map / Reset, undoable) and Fit to photo frame.
-- [ ] BM-F07..08 [A][D] Photo → Choose Photo… and Clear Photo (while editing only): Clear Photo removes the photo; Undo puts the previous photo back; Cancel puts back the photo the edit started with. (Rewritten 2026-10-06, GL-225.)
+- ~~BM-F07..08~~ Superseded (2026-12-11 gap audit, 07 G23): the background planes (07 G26, D-07-BACKGROUND-PLANES) removed the Photo menu; Photo → Choose Photo… and Clear Photo no longer exist, and the device's photo is the bottom background picture. Was: [A][D] Photo → Choose Photo… and Clear Photo (while editing only): Clear Photo removes the photo; Undo puts the previous photo back; Cancel puts back the photo the edit started with. (Rewritten 2026-10-06, GL-225.)
 - [ ] BM-F09..11 [A] Export PDF / PNG / JPG (tested today; recheck).
 - [ ] BM-F12 [A] Close with and without unsaved changes.
 - [ ] BM-E01..05 [A] Undo, Redo (Ctrl+Z / Ctrl+Y), Duplicate, Copy, Paste.

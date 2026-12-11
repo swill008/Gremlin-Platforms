@@ -258,7 +258,7 @@ works on files and the profile through their owners.
 Built 2026-10-08/09 (S1-S56). Swap Devices (04 S77-S83), Delete Device's
 "Save a copy" and the deleted devices folder are gone. Open:
 
-- D-04-LD-FILE (2026-10-09): the Logical Device under Built-in inputs (S6, S6a), built 2026-10-09 (000e35d0; tests `test_ld_lib.py` (7), `test_ld_pack.py` (4)).
+- ~~D-04-LD-FILE (2026-10-09): the Logical Device under Built-in inputs (S6, S6a)~~, built 2026-10-09 (000e35d0; tests `test_ld_lib.py` (7), `test_ld_pack.py` (4)). Closed 2026-12-11 (gap audit): built; both tests are in `test/unit/`, and every built-in is listed by `test_library_builtin_always_listed.py` (LIB-BUILTINS).
 - Closed: Restore refused for built-ins (fixed 2026-10-09, IMG-restore). Restore of every Built-in inputs row (Keyboard, OSC, Logical Device) said "isn't plugged in" because `library_copy.restore_to_stick` used the stick checks; built-ins now go to `_restore_built_in`, and the Logical Device's layout and picture come back (`device_pack.apply_zip` carries the `logical-device` key). Tests `test_ld_restore_builtin.py`, `test_ld_card_image_carry.py` (7), `test_lib_builtin_actions.py`, `test_lib_restore_builtin_e2e.py`.
 - AUD-DRIVEN (to-do 100; fixed 2026-10-11, 07b8d891: Library Swap and Change vJoy Output announce their edit through `bindingsChanged`; [test: test_owner_notices_e2e.py, test_owner_notices_senders.py]) S58: Swap and Change vJoy Output edit the open profile with no notice at all (`library_profiles.Batch._apply_open`; code only). Home side: 03 gap 36.
 - AUD-DEVNAMES (to-do 102; fixed 2026-10-11, 07b8d891: `device_aliases` sends `deviceNamesChanged`; Home cards and the Device Bindings page title show the user's name; [test: test_owner_notices_e2e.py, test_owner_notices_senders.py]) S7, S59: a rename isn't followed by this window, the viewer device lists or the editors' input names; `device_aliases.forget()` saves without telling anyone; Home cards and the Device Bindings page title show the device's own name (code only). Device side: 02 gaps.
@@ -275,10 +275,13 @@ Built 2026-10-08/09 (S1-S56). Swap Devices (04 S77-S83), Delete Device's
 - Closed 2026-10-10 (F1, SHAKE-DAMAGE-03): one bad Library entry no longer hides the whole list; a deeply nested list reads as damaged (`test_library_pack_robust.py`).
 - ~~Restore of one Library entry~~ Closed 2026-10-11 (built; test_library_restore_one_change.py, test_library_part_id_once.py). Was: (D-TESTLIST-1, S51) Restoring an older Library entry from Tools › History puts back the whole Library as it was then; it should put back only that entry's change, merged into today's `library.json`, titled "Restored: <original title>" (was "Put back from History: …", `device_library.py`, `library_undo.py`). The Library safety copy should be logged with its real full path. Fixed in `gremlin/device_library.py`, `gremlin/library_undo.py`, `gremlin/library_part_id_once.py` and `gremlin/ui/hardware_profile.py` (the autosave trace).
 - ~~LIB-BUILTINS~~ (closed 2026-10-12, built, batch G, G-LIB; to-do 61, D-10-LIB-BUILTINS, tracker T-lib-builtin-no-file-row; [test: test_library_builtin_always_listed.py]). Was: S6: a built-in with no module file and no saved setups got no row (`device_library._modules` listed only built-ins with a file or a setup).
-- LONG-PATH (open, 2026-10-12, found by G-SWAP, to-do 104 done): Swap and the other autosaves now work on long user folders (short `Autosave <time>.gmap` names, the temporary file in the Windows extended-length form), but a final path over 260 characters (a user folder of about 155 characters or more) is still limited, as module files are. [test: test_library_long_path.py]
-- Tests (to-do 47, 50): `test_device_library_FX2_fixes::test_a_twins_pack_lands_under_that_twin`
+- LONG-PATH (open, 2026-10-12, found by G-SWAP, to-do 104 done): Swap and the other autosaves now work on long user folders (short `Autosave <time>.gmap` names, the temporary file in the Windows extended-length form), but a final path over 260 characters (a user folder of about 155 characters or more) is still limited, as module files are. [test: test_library_long_path.py] (checked 2026-12-11, gap audit: still open; proof `gremlin/modules/module_file.py:75` puts only the temporary file in the extended-length form (`_long`, `:90-97`), and the final `os.replace(temporary, path)` (`:110`) uses the plain path.)
+- ~~Tests (to-do 47, 50): `test_device_library_FX2_fixes::test_a_twins_pack_lands_under_that_twin`
   fails only after some other tests (order); one full run died silently at
-  `test_device_library_GC_guide.py` (passes alone).
+  `test_device_library_GC_guide.py` (passes alone).~~ Closed 2026-12-11 (gap
+  audit), no evidence today: both to-dos were closed as stale in today's to-do
+  audit, and there is no recurrence in the last 30 continuous integration (CI)
+  runs; reopen as a gap with proof if seen.
 
 ## 11. Size and test coverage
 
