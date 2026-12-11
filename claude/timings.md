@@ -12,6 +12,8 @@ a time to the user.
 | Refactor | 12 | about 1/2 | 5-10 min per agent |
 | Review / read-only study | 3 | about 1/10 | 5-10 min with parallel agents |
 | Full test run + lint | 14 (+ 2026-11 rows) | on target | 8-10 min from 2026-11 (~10,000 tests; parts near the 10-min part limit, use GREMLIN_TEST_PART_LIMIT=2400); was 5-6 min |
+| Rust port agent (one module + tests, cargo fmt/clippy/test) | 8 (2026-12-11: E-CORE, E-WIRE, R-DRIVERS, R-FINGER, R-INPUT, R-PROFILE, R-HOUSE, R-DENY) | about 1/5 of the 20-40 min guesses | 5-10 min per agent |
+| Stage F Python split (pure move + test re-points) | 9 (2026-12-11, W-* agents) | on target to 2x | 5-10 min small, 10-25 min for 2 splits or 50+ test files |
 | CI on a push | 3 (2026-10-09); 2026-11-23 runs 23-26 min | on target | ~25 min (3 parts, 2026-11-23) |
 
 End to end, a batch is: agents (~10 min) + lead checks and map (~5 min) +
@@ -1787,3 +1789,40 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | E-CORE: Rust threads, clock (virtual), log, panic hook, errors (28 tests) | agent feature | rough guess 20-40 min | 6 min | 13:09-13:15 |
 | 2026-12-11 | E-WIRE: Rust gremlin-pipe twin (core::wire, os_win::pipe), golden + interop both ways | agent feature | rough guess 20-40 min | 10 min | 13:09-13:19 |
 | 2026-12-11 | Quick tests (--changed, 8,200 tests + behaviour + rust), fixes for 3 | test | ~10 min | 10 min + 6 min fixes | 13:12-13:28; 5 known rig_editor_golden only |
+| 2026-12-11 | B-TIDY: remove redundant behaviour workarounds | agent fix | 3-8 min | 1 min | 13:25-13:26 |
+| 2026-12-11 | R-HOUSE: Rust licences, app panic hook, pipe DACL readback, partial-frame test | agent fix | 3-8 min | 1 min | 13:25-13:26 |
+| 2026-12-11 | W-GUARD: guard test against core-to-UI imports (allow-list 59 pairs) | agent feature | 3-8 min | 1 min | 13:34-13:35 |
+| 2026-12-11 | W-NAMES: S3 shown_name to device_aliases, S15 OSC label inversion | refactor | 10-20 min | 2 min | 13:34-13:35 (test runs; started ~13:31) |
+| 2026-12-11 | W-SUMMARY: S2 binding_summary split | refactor | 5-10 min | ~10 min | ~13:28-13:38 |
+| 2026-12-11 | W-TESTER: S8 trace_targets, S14 Qt objects out of core | refactor | 10-20 min | ~8 min | ~13:30-13:38 |
+| 2026-12-11 | W-LOG: S1 activity_log, S6 log_level, S5 window_state, S7 write_failure | refactor | 20-40 min | ~10 min | ~13:30-13:40 (no clock logged) |
+| 2026-12-11 | W-MAP: map entries for wave 1 splits | agent docs | 5-10 min | 1 min | 13:40-13:41 |
+| 2026-12-11 | W-PAIR: S4 pairing to core | refactor | 5-10 min | 8 min | 13:35-13:43 |
+| 2026-12-11 | W-OPTS: S12 settings_layout, S11 control API registrars | refactor | 10-20 min | 25 min | 13:40-14:05 |
+| 2026-12-11 | W-HIDE: S9 hidhide_setup to core | refactor | rough guess 20-30 min | ~15 min | ~13:40-13:55 |
+| 2026-12-11 | W-MAP2: map entries for wave 2 splits | agent docs | 5-10 min | ~5 min | ~13:51-13:56 |
+| 2026-12-11 | CI run 48857844135 on b167d75b (first on rust-port): failed (cargo-deny Linux-only; DACL alias LA; OSC; metaobject) | ci | ~25 min | 27 min | 13:24-13:51 |
+| 2026-12-11 | CF-DACL: SID comparison by value in pipe DACL tests | agent fix | 3-8 min | 1 min | 13:52-13:53 |
+| 2026-12-11 | R-FINGER: Rust fingerprint recipes (5 golden values) | agent feature | 3-8 min | 4 min | 13:50-13:54 |
+| 2026-12-11 | cargo install cargo-deny + first local deny check | install | ~5 min | ~5 min | 13:55-14:00 |
+| 2026-12-11 | R-DRIVERS: Rust driver structs, declarations, loaders (golden ABI) | agent feature | rough guess 20-40 min | 5 min | 13:49-13:54 |
+| 2026-12-11 | R-SID: Rust canonical_sid, DACL tests by SID value | agent fix | 3-8 min | 2 min | 13:53-13:55 |
+| 2026-12-11 | CF-OSC: OSC runtime leak from a test (test_test_mode_start) | agent fix | ~20 min | 3 min | 13:52-13:55 |
+| 2026-12-11 | R-DENY: chrono to time, deny wildcard paths; cargo deny passes | agent fix | 3-8 min | 1 min | 13:55-13:56 |
+| 2026-12-11 | W-MAP3: page 14 entries (drivers, fingerprints, SID) | agent docs | 3-8 min | 1 min | 14:01-14:02 |
+| 2026-12-11 | R-INPUT: Rust input thread (15 tests) | agent feature | rough guess 20-40 min | 5 min | 14:01-14:06 |
+| 2026-12-11 | R-PROFILE: Rust profile XML read/write, golden same-meaning (15 tests) | agent feature | rough guess 20-40 min | 5 min | 14:02-14:07 |
+| 2026-12-11 | R-FAKES: Rust driver traits, dill callback queue, fakes (18 tests) | agent feature | 5-10 min (Rust rule) | 7 min | 14:01-14:08 |
+| 2026-12-11 | A-MODELS: S16 part 1 (action_models registry, profile_switch, 2 actions, contract) | agent feature | rough guess 30-60 min | 21 min | 13:49-14:10 |
+| 2026-12-11 | R-ERR: GremlinError Timeout/NotRunning in input thread | Rust port agent | 5-10 min | 1 min | 14:12-14:13 |
+| 2026-12-11 | M-B: S16 group B (10 action models) | stage F Python split | 10-25 min | 4 min | 14:11-14:15 |
+| 2026-12-11 | W-MAP4: map entries S13, S16 part 1, Rust input/profile/fakes | agent docs | 5-10 min | 2 min | 14:12-14:14 |
+| 2026-12-11 | M-A: S16 group A (10 action models) | stage F Python split | 10-25 min | 4 min | 14:11-14:15 |
+| 2026-12-11 | M-C: S16 group C (3 actions + axis_pair split) | stage F Python split | 10-25 min | 5 min | 14:11-14:16 |
+| 2026-12-11 | CF-META: test-order leaks (HardwareProfile hook, input cache) | agent fix | ~20 min | 29 min | 13:52-14:21 |
+| 2026-12-11 | W-HIST: S10 history_restore to core, apply-now registry | stage F Python split | 10-25 min | 9 min | 14:12-14:21 |
+| 2026-12-11 | M-D2: S16 Response Curve + Macro editors split, fallback removed | agent feature | rough guess 30-60 min | 10 min | 14:12-14:22 |
+| 2026-12-11 | M-D1: S16 Condition editor split, plain run-time data | agent feature | rough guess 30-60 min | 15 min | 14:11-14:26 |
+| 2026-12-11 | W-MAP5: final map pass for stage F | agent docs | 5-10 min | 1 min | 14:27-14:28 |
+| 2026-12-11 | Quick tests (--changed, ~8,300 tests + behaviour + rust) for stage F batch | test | ~10 min | 9 min | 14:27-14:36; 5 known rig_editor_golden only |
+| 2026-12-11 | Lint fixes + baseline update (moved errors) + build/install/live test | build | ~10 min | 8 min | 14:36-14:44 |

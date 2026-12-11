@@ -169,7 +169,7 @@ def heard_text(event: Any) -> tuple[str, str]:  # noqa: ANN401
         label = str(ident)
     if kind == InputType.Keyboard:
         return label, f"key:{_quoted(label)}"
-    from gremlin.ui.input_pairing import device_label
+    from gremlin.pairing import device_label
 
     device = device_label(str(getattr(event, "device_guid", "") or ""))
     return f"{device} {label}", f"device:{_quoted(device)} {_quoted(label)}"

@@ -252,7 +252,7 @@ def test_library_entries_match_show_in_history_for_their_device_only(
 ) -> None:
     """S56: Save, Delete and Remove each land in History naming the device,
     so its ofDevice filter finds them; a twin (same name, other id) not."""
-    from gremlin.ui import history_model
+    from gremlin import history_restore
 
     own_file = f"{registry.plain_slug(NAME)}.json"
     mine = {"ofDevice": {"fileName": own_file, "guid": GUID, "name": NAME}}
@@ -279,5 +279,5 @@ def test_library_entries_match_show_in_history_for_their_device_only(
     monkeypatch.setattr(library, "_modules", lambda: [])
     removed = new_entry(lambda: library.remove_device(saved["device"]))
     for entry in (second, deleted, removed):
-        assert history_model._matches(entry, mine), entry["title"]
-        assert not history_model._matches(entry, twin), entry["title"]
+        assert history_restore._matches(entry, mine), entry["title"]
+        assert not history_restore._matches(entry, twin), entry["title"]

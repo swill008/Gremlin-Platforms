@@ -18,9 +18,9 @@ sys.path.append(".")
 
 import pytest
 
-from gremlin import config, history
+from gremlin import config, history, history_restore
 from gremlin.modules import module_file
-from gremlin.ui import backend, history_model
+from gremlin.ui import backend
 
 
 def test_a_failed_safe_write_leaves_the_file_whole(
@@ -108,7 +108,7 @@ def test_a_list_setting_is_put_back() -> None:
     key = ("action", "general", "action-priorities")
     before = cfg.value(*key)
     try:
-        ok, _message = history_model._restore_settings(
+        ok, _message = history_restore._restore_settings(
             {"/".join(key): [["Map to vJoy", True]]}
         )
         assert ok and cfg.value(*key) == [["Map to vJoy", True]]
@@ -125,9 +125,9 @@ def test_restored_profile_copies_never_overwrite(tmp_path: Path) -> None:
         "before": {"packed": history_profile.pack_text("<profile>B</profile>")},
         "after": {"packed": history_profile.pack_text("<profile>A</profile>")},
     }
-    history_model._restore_profile(entry, entry["before"], "before")
-    history_model._restore_profile(entry, entry["after"], "after")
-    history_model._restore_profile(entry, entry["after"], "after")
+    history_restore._restore_profile(entry, entry["before"], "before")
+    history_restore._restore_profile(entry, entry["after"], "after")
+    history_restore._restore_profile(entry, entry["after"], "after")
     texts = sorted(
         p.read_text(encoding="utf-8-sig") for p in tmp_path.glob("My (history*")
     )

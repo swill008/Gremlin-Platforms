@@ -41,10 +41,15 @@ import joystick_gremlin  # noqa: E402
 app = joystick_gremlin.JoystickGremlinApp([sys.argv[0]])
 win = app.main_window
 
-from gremlin import clock, device_initialization, shared_state, util  # noqa: E402
+from gremlin import (  # noqa: E402
+    clock,
+    device_initialization,
+    device_pack,  # noqa: E402
+    shared_state,
+    util,
+)
 from gremlin.modules import module_file, store  # noqa: E402
 from gremlin.profile import DeviceInfo  # noqa: E402
-from gremlin.ui import device_pack  # noqa: E402
 
 WAIT_MS = 10000
 out: dict = {}

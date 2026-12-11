@@ -188,7 +188,7 @@ def shown_name(device_guid: object) -> str:
     """The one name a screen shows for a device before any alias: the
     device name (twin name for a second identical stick) and, for a vJoy
     device, its number ("vJoy Device 2"). Aliases on top of it:
-    gremlin.ui.device_names.display_name."""
+    gremlin.device_aliases.display_name."""
     uid = cast(uuid.UUID, getattr(device_guid, "uuid", device_guid))
     dev = _joystick_devices.get(uid)
     if dev is None:
@@ -537,15 +537,15 @@ def _forget_unplugged(seen: list[dill.DeviceSummary]) -> None:
 
     def forget_settings() -> None:
         try:
-            from gremlin.ui import device_names
+            from gremlin import device_aliases
 
-            device_names.forget(device_gone)
+            device_aliases.forget(device_gone)
         except Exception:
             logging.getLogger("system").exception("Aliases not cleaned up")
         try:
-            from gremlin.ui import hidhide
+            from gremlin import hidhide_setup
 
-            hidhide.forget_devices(label_gone)
+            hidhide_setup.forget_devices(label_gone)
         except Exception:
             logging.getLogger("system").exception("HidHide photos not cleaned up")
 

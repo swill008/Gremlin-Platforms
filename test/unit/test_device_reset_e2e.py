@@ -271,7 +271,13 @@ def _main() -> None:  # noqa: C901, PLR0915
     import shiboken6
     from PySide6 import QtCore, QtQuick, QtTest
 
-    from gremlin import device_reset, hidhide_driver, process_paths, trace
+    from gremlin import (
+        device_reset,
+        hidhide_driver,
+        hidhide_setup,
+        process_paths,
+        trace,
+    )
     from gremlin import input_tester_link as link
     from gremlin.ui import hidhide as hh
 
@@ -343,7 +349,7 @@ def _main() -> None:  # noqa: C901, PLR0915
         "_gremlin_exe": lambda: r"C:\Gremlin\joystick_gremlin.exe",
     }
     for name, fake in fakes.items():
-        for mod in (hidhide_driver, hh):
+        for mod in (hidhide_driver, hh, hidhide_setup):
             if hasattr(mod, name):
                 setattr(mod, name, fake)
 
@@ -380,10 +386,10 @@ def _main() -> None:  # noqa: C901, PLR0915
     link.tester_path = lambda: work / "new" / TESTER_NAME  # type: ignore[assignment]
     link.running = lambda: True  # type: ignore[assignment]
 
-    hh._ensure_options()
-    hh._save_games([{"name": "Star Citizen", "path": LIVE}])
-    hh._mark_managed()
-    hh._save_list_mode(True)
+    hidhide_setup.ensure_options()
+    hidhide_setup.save_games([{"name": "Star Citizen", "path": LIVE}])
+    hidhide_setup.mark_managed()
+    hidhide_setup.save_list_mode(True)
 
     # system.log lines, as the "system" logger gets them.
     syslog: list[dict] = []

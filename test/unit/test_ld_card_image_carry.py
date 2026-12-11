@@ -21,10 +21,10 @@ import pytest
 from PySide6 import QtCore
 
 from gremlin import device_library as library
-from gremlin import history, library_copy, logical_device_file
+from gremlin import history, history_restore, library_copy, logical_device_file
 from gremlin.logical_device import LogicalDevice
 from gremlin.modules import ids, module_file, store
-from gremlin.ui import history_model, module_model
+from gremlin.ui import module_model
 from test.unit.test_stage1_modules import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     folder,
     settle_history,
@@ -266,7 +266,7 @@ def test_history_restore_brings_the_picture_back_on_the_card(
     from gremlin.signal import signal
 
     signal.logicalDeviceReloaded.connect(lambda: reloaded.append(True))
-    result = history_model.restore(removal["id"], "before")
+    result = history_restore.restore(removal["id"], "before")
     assert result["ok"], result
     assert _image_key() == "pictures/photo.png"
     assert _photo_path().read_bytes() == PNG

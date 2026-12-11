@@ -24,9 +24,9 @@ from pathlib import Path
 import pytest
 from PySide6 import QtCore
 
-from gremlin import threads
+from gremlin import device_pack, threads
 from gremlin.modules import store
-from gremlin.ui import device_pack, hardware_profile
+from gremlin.ui import hardware_profile
 from test.unit import test_stage1_modules
 from test.unit._device_folders import put_picture
 from test.unit.test_stage1_history_pack import _url, new_profile

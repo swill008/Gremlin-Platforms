@@ -12,42 +12,42 @@ from PySide6 import QtCore, QtGui
 
 import gremlin.ui.type_aliases as ta
 from gremlin import (
+    axis_names,
     clock,
     config,
     device_initialization,
     event_handler,
     input_thread,
+    shared_state,
     threads,
 )
-from gremlin import axis_names, shared_state
-from gremlin.shared_state import runtime_active
-from gremlin.signal import signal
-from gremlin.types import Event, InputType, PropertyType
 from gremlin import keyboard as gremlin_keyboard
-from gremlin.ui.live_debug import trace
-from gremlin.modules.ids import guid_key
-from gremlin.modules import ids, module_file, store
+from gremlin.activity_log import trace
+from gremlin.modules import hardware, ids, module_file, store
 from gremlin.modules.claim import (
     claim_friendly,
     key_id,
     kind_of,
     read_claim,
 )
+from gremlin.modules.ids import guid_key
 from gremlin.modules.registry import (
     is_gremlin_xbox_name,
     is_output_name,
     read_doc,
     vjoy_id_from_name,
 )
+from gremlin.shared_state import runtime_active
+from gremlin.signal import signal
+from gremlin.types import Event, InputType, PropertyType
 from gremlin.ui.hardware_profile import (
     PAGE_SIZE,
     HardwareProfile,
-    delete_module_file,
     delete_device,
+    delete_module_file,
     delete_preview,
     persist_log,
 )
-from gremlin.modules import hardware
 
 QML_IMPORT_NAME = "Gremlin.Device"
 QML_IMPORT_MAJOR_VERSION = 1
@@ -227,7 +227,7 @@ def _profile_wire_maps() -> list[tuple[str, str, int]]:
     Map to Xbox in the open profile: one gremlin.usages walk."""
     try:
         from gremlin import shared_state, usages
-        from gremlin.ui.input_pairing import map_refs
+        from gremlin.pairing import map_refs
 
         profile = getattr(shared_state, "current_profile", None)
         if profile is None:
@@ -1037,7 +1037,7 @@ class ModuleListModel(QtCore.QAbstractListModel):
         signal.profileChanged.connect(self._schedule_reload)
         signal.profileChanged.connect(self._forget_steps_on_switch)
         signal.configChanged.connect(self._schedule_refresh)
-        # "Driven by" follows the bindings' owner, input_pairing: one notice
+        # "Driven by" follows the bindings' owner, pairing: one notice
         # per burst of edits, undo and Delete Mode included
         # (D-01-OWNER-NOTICES 1a).
         signal.bindingsChanged.connect(self._follow_bindings)

@@ -172,7 +172,7 @@ def test_a_restored_module_file_goes_back_to_its_devices_folder() -> None:
     """08 Q14 (GL-081), D-03-DEVICE-FOLDERS: History Restore writes the file
     into the folder holding the device's id (dir_of_id of boundGuidLocal),
     even for an old entry named by a file name of the old layout."""
-    from gremlin.ui import history_model
+    from gremlin import history_restore
 
     device_initialization._joystick_devices.clear()
     device_initialization.joystick_devices_initialization()
@@ -185,7 +185,7 @@ def test_a_restored_module_file_goes_back_to_its_devices_folder() -> None:
         "claim": {"buttons": [5], "axes": [], "hats": [], "keys": []},
     }
     try:
-        ok, _message = history_model._restore_module(
+        ok, _message = history_restore._restore_module(
             {"subject": {"fileName": "my_setup.json", "device": "pJoy Pro"}},
             {"text": json.dumps(doc, indent=2), "pictures": []},
         )

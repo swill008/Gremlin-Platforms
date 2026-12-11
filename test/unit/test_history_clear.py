@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from gremlin import history, library_undo, run_scope
+from gremlin import history, history_restore, library_undo, run_scope
 from gremlin.ui import history_model
 
 
@@ -166,7 +166,7 @@ def test_window_shows_cleared_red_and_library_as_device_library(
     assert model.data(index, roles["danger"]) is True
     shown = json.loads(model.detail(model.data(index, roles["entryId"])))
     assert shown["danger"] is True
-    assert shown["note"] == history_model.CLEARED_NOTE
+    assert shown["note"] == history_restore.CLEARED_NOTE
     assert not shown["canRestoreBefore"] and not shown["canRestoreAfter"]
 
     history.record("modules", "Removed Stick from the Library", {}, {}, {}, "library")
@@ -185,10 +185,10 @@ def test_window_shows_cleared_red_and_library_as_device_library(
     names = [model.data(model.index(r, 0), roles["areaName"]) for r in range(2)]
     assert names == ["Device Library", "Device Library"]
     for entry in history.entries()[:2]:
-        shown = history_model.describe(entry)
+        shown = history_restore.describe(entry)
         assert shown["area"] == "Device Library"
-        assert shown["note"] == history_model.LIBRARY_NOTE
-    plain = history_model.describe(
+        assert shown["note"] == history_restore.LIBRARY_NOTE
+    plain = history_restore.describe(
         history._make("modules", "Saved Stick", {}, {"text": "{}"}, None, "save")
     )
     assert plain["area"] == "Module files"

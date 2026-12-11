@@ -54,7 +54,7 @@ def test_an_outside_folder_is_asked_about_with_write_here_in_red(run: dict) -> N
     ask = run["ask"]
     assert ask["visible"] is True
     assert ask["title"] == "Restore?"
-    # Glossary line 45, worded by history_model.restore.
+    # Glossary line 45, worded by history_restore.restore.
     assert ask["message"] == (
         f"Write the restored profile to {run['outside']}? It is outside your "
         "profiles folder and the profile's own folder."

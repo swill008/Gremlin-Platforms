@@ -29,12 +29,17 @@ from xml.etree import ElementTree
 
 import pytest
 
-from gremlin import device_initialization, plugin_manager, shared_state, util
+from gremlin import (
+    device_initialization,
+    device_pack,
+    plugin_manager,
+    shared_state,
+    util,
+)
 from gremlin.modules import module_file, registry
 from gremlin.modules import store as module_store
 from gremlin.profile import DeviceInfo, Profile
 from gremlin.types import InputType
-from gremlin.ui import device_pack
 from test.unit._device_folders import ensure_dir, put_module
 from test.unit._gmap_files import write_gmap
 

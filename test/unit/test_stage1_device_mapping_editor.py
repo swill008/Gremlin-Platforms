@@ -47,9 +47,10 @@ import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
 import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
 
+from gremlin import pairing
 from gremlin.modules import store
 from gremlin.types import InputType
-from gremlin.ui import hardware_profile, input_pairing
+from gremlin.ui import hardware_profile
 from test.unit._device_folders import put_module
 
 _ROOT = pathlib.Path(__file__).parents[2]
@@ -494,7 +495,7 @@ def test_pool_of_an_unplugged_device_comes_from_the_profile(
     # The profile's inputs for this device (a stand-in profile would upset
     # the shared one; a new Profile object wipes global rows, GL-074).
     monkeypatch.setattr(
-        input_pairing, "_items_for_guid", lambda g: items if g == guid else [])
+        pairing, "_items_for_guid", lambda g: items if g == guid else [])
     rows = hardware_profile.chips_for_guid(guid)
     assert [(r["kind"], r["hwId"]) for r in rows] == [
         ("btn", 2), ("btn", 4), ("axis", 3), ("hat", 1),
@@ -506,7 +507,7 @@ def test_pool_takes_claims_first_then_what_the_device_reports(
 ) -> None:
     # S46: claimed controls; with no claims, what the device reports.
     guid = str(uuid.uuid4())
-    monkeypatch.setattr(input_pairing, "_device_name", lambda g: "Test Stick")
+    monkeypatch.setattr(pairing, "_device_name", lambda g: "Test Stick")
     monkeypatch.setattr(
         hardware_profile, "_device_input_ids", lambda g: ([1, 2, 3], [1, 2], [1]))
     monkeypatch.setattr(

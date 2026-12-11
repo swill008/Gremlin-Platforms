@@ -184,3 +184,55 @@ def test_swap_uuid(xml_dir: pathlib.Path) -> None:
     assert a.conditions[0]._states[1].device_uuid == _INPUT_2_DEVICE_UUID
     assert a.conditions[1]._states[0].device_uuid == new_device_uuid
     assert a.conditions[2]._states[0].device_uuid == new_device_uuid
+
+
+# --- S16: the run-time tests and their editors (model.py) --------------------
+
+
+def test_run_time_condition_code_imports_no_qt() -> None:
+    folder = pathlib.Path(__file__).parents[2] / "action_plugins" / "condition"
+    for name in ("__init__.py", "condition.py", "comparator.py"):
+        source = (folder / name).read_text(encoding="utf-8")
+        assert "PySide6" not in source, name
+        assert "gremlin.ui" not in source, name
+
+
+def test_editor_follows_a_change_made_on_the_condition(qapp: object) -> None:
+    from action_plugins.condition.condition import CurrentInputCondition
+    from action_plugins.condition.model import condition_model
+
+    cond = CurrentInputCondition()
+    cond.set_input_type(InputType.JoystickButton)
+    editor = condition_model(cond)
+    assert editor.comparator.typeName == "pressed"
+    seen: list[str] = []
+    editor.comparatorChanged.connect(lambda: seen.append("comparator"))
+    # As a change of the binding's input kind does (_handle_behavior_change).
+    cond.set_input_type(InputType.JoystickAxis)
+    assert seen == ["comparator"]
+    assert editor.comparator.typeName == "range"
+    assert editor.comparator.data is cond._comparator
+
+
+def test_a_closed_editor_is_no_longer_told(qapp: object) -> None:
+    import gc
+    import weakref
+
+    import shiboken6
+    from PySide6 import QtCore
+
+    from action_plugins.condition.condition import JoystickCondition
+    from action_plugins.condition.model import condition_model
+
+    cond = JoystickCondition()
+    editor = condition_model(cond)
+    gone = weakref.ref(editor)
+    del editor
+    gc.collect()
+    assert gone() is None
+    parent = QtCore.QObject()
+    orphan = condition_model(cond, parent)
+    shiboken6.delete(parent)  # its Qt half is gone, the Python half isn't
+    assert not shiboken6.isValid(orphan)
+    cond._changed("states")  # no error
+    assert len(cond._watchers) == 1

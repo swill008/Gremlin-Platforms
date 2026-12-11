@@ -101,14 +101,14 @@ class Ref(NamedTuple):
 
 def _action_text(action: object) -> tuple[str, str]:
     """(name, "name: destination") as the Bindings list shows an action."""
-    from gremlin.ui.binding_catalog import summarize_action
+    from gremlin.binding_summary import summarize_action
 
     label, dest = summarize_action(action)
     return label, f"{label}: {dest}" if dest and dest != label else label
 
 
 def _binding_text(root: object) -> str:
-    from gremlin.ui.binding_catalog import collect_leaves
+    from gremlin.binding_summary import collect_leaves
 
     leaves = [
         f"{label}: {dest}" if dest and dest != label else label

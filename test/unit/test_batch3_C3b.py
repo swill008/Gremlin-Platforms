@@ -178,15 +178,16 @@ def test_a_refused_hidhide_tick_shows_the_driver_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from gremlin import hidhide_driver as drv
+    from gremlin import hidhide_setup
     from gremlin.ui import hidhide as hh
 
     page = SimpleNamespace(
         _present=True, _devices=[], _last_error="", reload=lambda: None
     )
     monkeypatch.setattr(drv, "_ioctl_error", "HidHide driver call failed (5).")
-    monkeypatch.setattr(hh, "_hidhide_managed", lambda: True)
-    monkeypatch.setattr(hh, "_saved_hidden", lambda: [])
-    monkeypatch.setattr(hh, "_save_hidden", lambda ids: None)
+    monkeypatch.setattr(hidhide_setup, "hidhide_managed", lambda: True)
+    monkeypatch.setattr(hidhide_setup, "saved_hidden", lambda: [])
+    monkeypatch.setattr(hidhide_setup, "save_hidden", lambda ids: None)
     monkeypatch.setattr(hh, "set_blacklist", lambda ids: False)
     assert hh.HidHideModel.setDeviceHidden(page, r"HID\VID_1&PID_2\1", True) is False
     assert page._last_error == "HidHide driver call failed (5)."
@@ -212,18 +213,17 @@ def test_an_event_can_be_marked_as_made_by_the_program() -> None:
 def test_input_monitor_and_pairing_show_the_shown_name(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gremlin import input_monitor
-    from gremlin.ui import device_names, input_pairing
+    from gremlin import device_aliases, input_monitor, pairing
 
     uid = uuid.UUID(int=0x51)
     monkeypatch.setattr(
-        device_names, "shown_name", lambda g: "My Stick" if g == uid else ""
+        device_aliases, "shown_name", lambda g: "My Stick" if g == uid else ""
     )
     assert input_monitor.device_name(uid) == "My Stick"
-    assert input_pairing.device_label(str(uid)) == "My Stick"
+    assert pairing.device_label(str(uid)) == "My Stick"
     # Built-in devices keep their own names.
     assert input_monitor.device_name(dill.UUID_Keyboard) == "Keyboard"
-    assert input_pairing.device_label(str(dill.UUID_LogicalDevice)) == "Logical Device"
+    assert pairing.device_label(str(dill.UUID_LogicalDevice)) == "Logical Device"
     # Unknown: as before.
     other = uuid.UUID(int=0x52)
     assert input_monitor.device_name(other) == "Unknown device"

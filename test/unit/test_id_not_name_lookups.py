@@ -17,9 +17,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from gremlin import auto_mapping_tool, device_initialization, profile
+from gremlin import auto_mapping_tool, device_initialization, device_pack, profile
 from gremlin.modules import device_zip, store
-from gremlin.ui import device_pack
 from test.unit import test_stage1_modules
 from test.unit._device_folders import put_module
 

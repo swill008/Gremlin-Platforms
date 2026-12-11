@@ -242,7 +242,7 @@ def aliases() -> Iterator[None]:
 def test_one_shown_name_twin_vjoy_number_and_alias(
     monkeypatch: pytest.MonkeyPatch, scan: None, aliases: None
 ) -> None:
-    from gremlin.ui import device_names
+    from gremlin import device_aliases
 
     twin = _extra_device(monkeypatch, b"pJoy Pro", 0x7F000003)
     di.joystick_devices_initialization()
@@ -251,11 +251,11 @@ def test_one_shown_name_twin_vjoy_number_and_alias(
     assert di.shown_name(twin_id) == "pJoy Pro (2)"
     assert di.shown_name(vjoy_dev.device_guid) == f"vJoy Device {vjoy_dev.vjoy_id}"
     # An alias saved by the Home list ({ID} form) is found by any id form.
-    device_names.set_alias(str(twin_id), "Left Stick")
-    assert device_names.shown_name(twin_id.uuid) == "Left Stick"
-    assert device_names.display_name(str(twin_id.uuid).lower(), "x") == "Left Stick"
-    device_names.set_alias(str(twin_id.uuid), "")
-    assert device_names.shown_name(twin_id) == "pJoy Pro (2)"
+    device_aliases.set_alias(str(twin_id), "Left Stick")
+    assert device_aliases.shown_name(twin_id.uuid) == "Left Stick"
+    assert device_aliases.display_name(str(twin_id.uuid).lower(), "x") == "Left Stick"
+    device_aliases.set_alias(str(twin_id.uuid), "")
+    assert device_aliases.shown_name(twin_id) == "pJoy Pro (2)"
 
 
 def test_the_device_list_model_names_come_from_the_one_owner(
@@ -310,23 +310,24 @@ def test_device_information_lists_left_out_vjoy_and_own_xbox_pads(
 
 
 def test_a_hidhide_tick_the_driver_refuses_is_not_saved() -> None:
+    from gremlin import hidhide_setup
     from gremlin.ui import hidhide as hh
 
     page = SimpleNamespace(
         _present=True, _devices=[], _last_error="", reload=lambda: None
     )
     saved: list[list[str]] = []
-    with mock.patch.object(hh, "_hidhide_managed", return_value=True), \
-            mock.patch.object(hh, "_saved_hidden", return_value=[]), \
-            mock.patch.object(hh, "_save_hidden", side_effect=saved.append), \
+    with mock.patch.object(hidhide_setup, "hidhide_managed", return_value=True), \
+            mock.patch.object(hidhide_setup, "saved_hidden", return_value=[]), \
+            mock.patch.object(hidhide_setup, "save_hidden", side_effect=saved.append), \
             mock.patch.object(hh, "set_blacklist", return_value=False):
         ok = hh.HidHideModel.setDeviceHidden(page, r"HID\VID_1&PID_2\1", True)
     assert ok is False and saved == []
     assert page._last_error
 
-    with mock.patch.object(hh, "_hidhide_managed", return_value=True), \
-            mock.patch.object(hh, "_saved_hidden", return_value=[]), \
-            mock.patch.object(hh, "_save_hidden", side_effect=saved.append), \
+    with mock.patch.object(hidhide_setup, "hidhide_managed", return_value=True), \
+            mock.patch.object(hidhide_setup, "saved_hidden", return_value=[]), \
+            mock.patch.object(hidhide_setup, "save_hidden", side_effect=saved.append), \
             mock.patch.object(hh, "set_blacklist", return_value=True):
         ok = hh.HidHideModel.setDeviceHidden(page, r"HID\VID_1&PID_2\1", True)
     assert ok is True and saved == [[r"HID\VID_1&PID_2\1"]]

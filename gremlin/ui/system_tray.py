@@ -83,17 +83,17 @@ def _extract_screen_coordinates(wparam: int) -> tuple[int, int]:
 def _note(text: str) -> None:
     """A Window trace step; tracing can never break the tray."""
     with contextlib.suppress(Exception):
-        from gremlin.ui import window_trace
+        from gremlin import window_state
 
-        window_trace.note(_MAIN_WINDOW, text)
+        window_state.note(_MAIN_WINDOW, text)
 
 
 def _warn(text: str) -> None:
     """A "Window:" warning in system.log (01 S175)."""
     with contextlib.suppress(Exception):
-        from gremlin.ui import window_trace
+        from gremlin import window_state
 
-        window_trace.warn(text)
+        window_state.warn(text)
 
 
 _display_notify_warned = False
@@ -241,9 +241,9 @@ class SystemTrayIcon(QtCore.QObject):
         self._window.installEventFilter(self)
         self._install_native_filter()
         with contextlib.suppress(Exception):
-            from gremlin.ui import window_trace
+            from gremlin import window_state
 
-            window_trace.set_tray_state_reader(lambda: self._trayed)
+            window_state.set_tray_state_reader(lambda: self._trayed)
         self._window_mode_changed_cb(self._window.visibility())
 
     def eventFilter(self, watched: QtCore.QObject, event: QtCore.QEvent) -> bool:

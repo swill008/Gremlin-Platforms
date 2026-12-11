@@ -503,9 +503,10 @@ def test_an_input_label_uses_the_shown_device_name(
 ) -> None:
     import uuid
 
-    from gremlin.ui import device, device_names
+    from gremlin import device_aliases
+    from gremlin.ui import device
 
-    monkeypatch.setattr(device_names, "shown_name", lambda _guid: "My Stick")
+    monkeypatch.setattr(device_aliases, "shown_name", lambda _guid: "My Stick")
     ident = device.InputIdentifier()
     try:
         ident.device_guid = uuid.UUID("00000001-0000-0000-0000-000000000000")

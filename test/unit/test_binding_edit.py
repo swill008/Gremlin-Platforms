@@ -194,9 +194,9 @@ def test_a_gone_binding_says_so(profile: object) -> None:
 def test_running_profile_refuses_edits(
     profile: object, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui import binding_catalog
+    from gremlin import binding_summary
 
-    monkeypatch.setattr(binding_catalog, "editing_locked", lambda: True)
+    monkeypatch.setattr(binding_summary, "editing_locked", lambda: True)
     before = profile._xml_text()  # type: ignore[attr-defined]
     with pytest.raises(binding_edit.EditError, match="running"):
         binding_edit.remove_binding(_row(profile, 2, 3, 1))

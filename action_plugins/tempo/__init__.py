@@ -16,8 +16,6 @@ from typing import (
 )
 from xml.etree import ElementTree
 
-from PySide6 import QtCore
-
 from gremlin import (
     fsm,
     references,
@@ -32,7 +30,6 @@ from gremlin.base_classes import (
 )
 from gremlin.config import Configuration
 from gremlin.error import (
-    GremlinError,
     ProfileError,
 )
 from gremlin.profile import Library
@@ -43,13 +40,9 @@ from gremlin.types import (
     ModeType,
     PropertyType,
 )
-from gremlin.ui.action_model import (
-    ActionModel,
-    SequenceIndex,
-)
 
 if TYPE_CHECKING:
-    from gremlin.ui.profile import InputItemBindingModel
+    pass
 
 
 class TempoFunctor(AbstractFunctor):
@@ -122,36 +115,26 @@ class TempoFunctor(AbstractFunctor):
     def _create_fsm(self) -> fsm.FiniteStateMachine:
         T = fsm.Transition
 
-        def short_pulse(
-            _e: Event, _v: Value, p: List[ActionProperty]
-        ) -> None:
+        def short_pulse(_e: Event, _v: Value, p: List[ActionProperty]) -> None:
             return self._short_pulse(p)
 
-        def short_press(
-            _e: Event, _v: Value, p: List[ActionProperty]
-        ) -> None:
+        def short_press(_e: Event, _v: Value, p: List[ActionProperty]) -> None:
             self._process_event(
                 self.functors["short"], self.event_press, self.value_press, p
             )
 
-        def short_release(
-            e: Event, v: Value, p: List[ActionProperty]
-        ) -> None:
+        def short_release(e: Event, v: Value, p: List[ActionProperty]) -> None:
             if self.fsm.current_state == "short":
                 self.last_press = "short"
             self._process_event(self.functors["short"], e, v, p)
 
-        def long_press(
-            _e: Event, _v: Value, p: List[ActionProperty]
-        ) -> None:
+        def long_press(_e: Event, _v: Value, p: List[ActionProperty]) -> None:
             self.last_press = "long"
             self._process_event(
                 self.functors["long"], self.event_press, self.value_press, p
             )
 
-        def long_release(
-            e: Event, v: Value, p: List[ActionProperty]
-        ) -> None:
+        def long_release(e: Event, v: Value, p: List[ActionProperty]) -> None:
             self._process_event(self.functors["long"], e, v, [])
 
         def noop(*args: Any) -> None:  # noqa: ANN401
@@ -184,9 +167,7 @@ class TempoFunctor(AbstractFunctor):
     def _start_timer(self, *args: Any) -> None:  # noqa: ANN401
         if self.timer:
             self.timer.cancel()
-        self.timer = run_scope.timer(
-            "tempo", self.data.threshold, self._timeout
-        )
+        self.timer = run_scope.timer("tempo", self.data.threshold, self._timeout)
 
     def _short_pulse(self, properties: List[ActionProperty]) -> None:
         self.last_press = "short"
@@ -206,53 +187,6 @@ class TempoFunctor(AbstractFunctor):
             )
 
 
-class TempoModel(ActionModel):
-    actionsChanged = QtCore.Signal()
-    activateOnChanged = QtCore.Signal()
-    thresholdChanged = QtCore.Signal()
-
-    def __init__(
-        self,
-        data: AbstractActionData,
-        binding_model: InputItemBindingModel,
-        action_index: SequenceIndex,
-        parent_index: SequenceIndex,
-        parent: QtCore.QObject,
-    ) -> None:
-        super().__init__(data, binding_model, action_index, parent_index, parent)
-
-    def _qml_path_impl(self) -> str:
-        return (
-            "file:///" + QtCore.QFile("core_plugins:tempo/TempoAction.qml").fileName()
-        )
-
-    def _action_behavior(self) -> str:
-        return self._binding_model.get_action_model_by_sidx(
-            self._parent_sequence_index.index
-        ).actionBehavior
-
-    def _set_threshold(self, value: float) -> None:
-        if self._data.threshold != value:
-            self._data.threshold = value
-            self.thresholdChanged.emit()
-
-    @QtCore.Property(float, fset=_set_threshold, notify=thresholdChanged)
-    def threshold(self) -> float:
-        return self._data.threshold
-
-    def _set_activate_on(self, value: str) -> None:
-        if value not in ["press", "release"]:
-            raise GremlinError(f"Received invalid activateOn value {value}")
-
-        if self._data.activate_on != value:
-            self._data.activate_on = value
-            self.activateOnChanged.emit()
-
-    @QtCore.Property(str, fset=_set_activate_on, notify=activateOnChanged)
-    def activateOn(self) -> str:
-        return self._data.activate_on
-
-
 class TempoData(AbstractActionData):
     """A container with two actions which are triggered based on the duration
     of the activation.
@@ -267,7 +201,6 @@ class TempoData(AbstractActionData):
     icon = "\uf580"
 
     functor = TempoFunctor
-    model = TempoModel
 
     properties = [ActionProperty.ActivateDisabled]
     input_types = [InputType.JoystickButton, InputType.Keyboard]

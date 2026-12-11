@@ -37,12 +37,18 @@ from xml.etree import ElementTree
 import pytest
 
 from gremlin import device_library as library
-from gremlin import history, history_profile, library_copy, shared_state
+from gremlin import (
+    device_pack,
+    history,
+    history_profile,
+    history_restore,
+    library_copy,
+    shared_state,
+)
 from gremlin.base_classes import AbstractActionData
 from gremlin.modules import output
 from gremlin.profile import DeviceInfo, Profile, reachable
 from gremlin.types import InputType
-from gremlin.ui import device_pack, history_model
 from test.unit.test_device_library_LC_copy import (  # noqa: F401 - the fixture
     _ALL,
     _REAL,
@@ -325,7 +331,7 @@ def _history(env: dict, monkeypatch: pytest.MonkeyPatch) -> Profile:
     ]
     assert entries, history.entries()
     for entry in entries:
-        out = history_model.restore(str(entry["id"]), "before")
+        out = history_restore.restore(str(entry["id"]), "before")
         assert out["ok"], out
     return target
 

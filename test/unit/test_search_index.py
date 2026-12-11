@@ -256,9 +256,8 @@ def test_status_while_building_and_change_callback(folder: pathlib.Path) -> None
 def test_device_library_setups(
     monkeypatch: pytest.MonkeyPatch, folder: pathlib.Path
 ) -> None:
-    from gremlin import device_library
+    from gremlin import device_library, device_pack
     from gremlin.profile import Profile
-    from gremlin.ui import device_pack
 
     made = Profile()
     made.from_xml(folder / "a.xml")

@@ -169,9 +169,8 @@ def load_profile(
     monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[tuple[object, types.SimpleNamespace, list]]:
     from action_plugins.load_profile import LoadProfileFunctor
-    from gremlin import plugin_manager
+    from gremlin import plugin_manager, profile_switch
     from gremlin.signal import signal
-    from gremlin.ui import backend
 
     calls: list = []
     fake = types.SimpleNamespace(
@@ -180,7 +179,10 @@ def load_profile(
         activate_gremlin=lambda on: calls.append(("active", on)),
         run_profile=lambda path: calls.append(("run", path)),
     )
-    monkeypatch.setattr(backend, "Backend", lambda: fake)
+    monkeypatch.setattr(
+        profile_switch, "_has_unsaved", lambda: fake.profile.has_unsaved_changes()
+    )
+    monkeypatch.setattr(profile_switch, "_run_profile", lambda p: fake.run_profile(p))
     monkeypatch.setattr(shared_state, "current_profile", Profile())
     data = plugin_manager.PluginManager().create_instance(
         "Load Profile", InputType.JoystickButton
@@ -210,8 +212,9 @@ def test_load_profile_loads_and_restarts_the_run(
     target.write_text("<profile/>")
     functor.data.profile_filename = str(target)  # type: ignore[attr-defined]
     # GL-057: not from inside the event. Pressing hands the load to a Run
-    # timer; once Qt events run, Backend.run_profile stops, opens the
-    # profile and runs it again (its own tests are in test_audit3_run_stop).
+    # timer; once Qt events run, the program's run_profile (profile_switch)
+    # stops, opens the profile and runs it again (its own tests are in
+    # test_audit3_run_stop).
     from gremlin import run_scope
 
     run_scope.stop()

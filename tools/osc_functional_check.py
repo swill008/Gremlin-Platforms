@@ -93,10 +93,10 @@ def _listener_singleton() -> _Listener:
 _listener_singleton.instance = _LISTENER  # type: ignore[attr-defined]  (ModeManager reads it)
 event_handler.EventListener = _listener_singleton  # type: ignore[assignment,misc]
 
-from gremlin import osc_bulk  # noqa: E402,F401  (patches the page model)
 from gremlin.osc import OSC_DEVICE_UUID, OscDevice, OscRuntime  # noqa: E402
 from gremlin.profile import InputItem, Profile  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
+from gremlin.ui import osc_bulk  # noqa: E402,F401  (patches the page model)
 from gremlin.ui.osc_device_model import OscDeviceManagementModel  # noqa: E402
 
 AXIS = InputType.JoystickAxis

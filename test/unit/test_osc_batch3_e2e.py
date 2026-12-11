@@ -84,7 +84,7 @@ _ALLOW = _has("gremlin/osc.py", "def sender_allowed", "BLOCKED") and _has(
 _SHAPE = _has("gremlin/osc.py", "axis_shaping.shape(") and _has(
     "gremlin/osc_rows.py", "invert", "deadzone"
 )
-_COND = _has("action_plugins/condition/condition.py", "def setOscInput") and _has(
+_COND = _has("action_plugins/condition/condition.py", "def set_osc_input") and _has(
     "gremlin/osc.py", "osc_state"
 )
 _ACCEL = _has("gremlin/osc.py", "def _accel", "ENC_ACCEL_FACTORS")
@@ -398,7 +398,7 @@ def _part_condition(j: Journey) -> None:
         "Condition", InputType.JoystickButton
     )
     cond = cond_mod.JoystickCondition()
-    cond.setOscInput(_osc_row(GATE).uid)
+    cond.set_osc_input(_osc_row(GATE).uid)
     action.conditions.append(cond)
     action.insert_action(_vjoy_action("button", 7), "true")
     _bind(j, page, FIRE, action)
@@ -704,7 +704,7 @@ def test_an_inverted_axis_with_a_deadzone_reaches_vjoy_shaped(run_a: dict) -> No
     assert _step(run_a, "2:readings") == [-1.0, 0.0, -0.5, 1.0]
 
 
-@_needs(_COND, "OSC conditions (JoystickCondition.setOscInput, osc_state)")
+@_needs(_COND, "OSC conditions (JoystickCondition.set_osc_input, osc_state)")
 def test_a_condition_on_an_osc_button_gates_a_map_to_vjoy(run_a: dict) -> None:
     assert _step(run_a, "3:added") == [True, True]
     assert _step(run_a, "3:gate-up-held") == []

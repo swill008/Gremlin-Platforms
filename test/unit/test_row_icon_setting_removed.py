@@ -15,8 +15,8 @@ sys.path.append(".")
 
 import gremlin.ui.device as device  # noqa: E402
 import gremlin.ui.module_inputs as module_inputs  # noqa: E402
-import gremlin.ui.option as option  # noqa: E402
 import gremlin.ui.osc_device_model as osc_device_model  # noqa: E402
+from gremlin import settings_layout
 from gremlin.config import Configuration  # noqa: E402
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -28,12 +28,12 @@ def test_the_setting_is_not_registered_or_laid_out() -> None:
     assert not Configuration().exists(*_KEY)
     laid_out = [
         key
-        for _section, groups in option._LAYOUT
+        for _section, groups in settings_layout.LAYOUT
         for _group, keys in groups
         for key in keys
     ]
     assert _KEY not in laid_out
-    assert _KEY[2] not in option._ENTRY_TITLES
+    assert _KEY[2] not in settings_layout.ENTRY_TITLES
     source = (_ROOT / "gremlin" / "ui" / "device.py").read_text(encoding="utf-8")
     assert "action-sequence-information" not in source
 

@@ -1,3 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Driver wrappers (dill, vJoy, ViGEm, HidHide) over libloading. Unsafe code lives here.
+//!
+//! The structures the DLLs exchange ([`abi`]), the function declarations and a loader per
+//! DLL ([`dill`], [`vjoy`], [`vigem`]); `test/golden_files/driver_abi.json` is the
+//! reference for every layout and declaration. The driver edges are traits
+//! ([`source::JoystickSource`], [`vjoy_output::VJoyOutput`], [`xbox_output::XboxOutput`])
+//! with a DLL implementation and a test-mode fake ([`fakes`]); dill's callbacks only fill
+//! the bounded queue in [`events`].
+
+#[macro_use]
+mod dll;
+
+pub mod abi;
+pub mod dill;
+pub mod events;
+pub mod fakes;
+pub mod hat;
+pub mod source;
+pub mod vigem;
+pub mod vjoy;
+pub mod vjoy_output;
+pub mod xbox_output;
+
+pub use dll::DllError;
+
+#[cfg(test)]
+mod golden_tests;

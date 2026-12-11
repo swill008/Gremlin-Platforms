@@ -25,11 +25,11 @@ from action_plugins.map_to_xbox import (
     TRIGGER_UPPER,
     MapToXboxData,
     MapToXboxFunctor,
-    MapToXboxModel,
     _stick_value,
     _trigger_value,
     targets_for,
 )
+from action_plugins.map_to_xbox.model import MapToXboxModel
 from gremlin.types import HatDirection, InputType
 from vigem.xbox import XboxTarget
 

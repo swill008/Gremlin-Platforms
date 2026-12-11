@@ -8,3 +8,7 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+gremlin_core = { path = "../core" }
+log.workspace = true

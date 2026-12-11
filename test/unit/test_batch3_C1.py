@@ -45,7 +45,6 @@ def _book(qapp: QtCore.QCoreApplication) -> None:
 # | GL-202: the Options topic follows the Options window's layout.
 
 def test_options_help_names_every_section_and_group() -> None:
-    from gremlin.ui import option
 
     # The Options topic names the sections and links one topic per section;
     # the groups are named there (the options-profile chapter).
@@ -53,8 +52,10 @@ def test_options_help_names_every_section_and_group() -> None:
         t["title"] + "\n" + help_book.text(t["body"])
         for t in help_book.chapter_topics("options-profile")
     )
+    from gremlin import settings_layout
+
     missing = []
-    for section, groups in option._LAYOUT:
+    for section, groups in settings_layout.LAYOUT:
         if section not in text:
             missing.append(section)
         for group, _keys in groups:
@@ -259,10 +260,11 @@ def test_options_text_and_pickers_use_the_glossary() -> None:
 # | GL-233: the Windows scaling box says what its title says.
 
 def test_windows_scaling_box_matches_its_title() -> None:
-    from gremlin.ui import option
 
     box = _read("qml/OptionWindowsScale.qml")
-    title = option.entry_title("disable-windows-scaling")
+    from gremlin import settings_layout
+
+    title = settings_layout.entry_title("disable-windows-scaling")
     assert title == "Ignore Windows display scaling"
     assert f'text: "{title}"' in box
     assert "Gremlin-Platforms starts" not in box  # "the program" in sentences

@@ -31,7 +31,7 @@ def _fresh(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[
 def _tab(monkeypatch: pytest.MonkeyPatch):  # noqa: ANN202
     from gremlin.ui import trace_model
 
-    monkeypatch.setattr(trace_model, "_devices", lambda: [])
+    monkeypatch.setattr(trace_model, "connected_devices", lambda: [])
     return trace_model.TraceView()
 
 

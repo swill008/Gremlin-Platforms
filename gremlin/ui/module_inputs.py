@@ -8,10 +8,10 @@ from PySide6 import QtCore
 import gremlin.ui.type_aliases as ta
 from gremlin import common, event_handler, shared_state
 from gremlin.input_cache import DeviceDatabase
+from gremlin.modules import hardware, store
+from gremlin.modules.claim import claim_friendly, claim_ids, read_claim, type_of
 from gremlin.signal import signal
 from gremlin.ui.device import _description_from_item
-from gremlin.modules.claim import claim_friendly, claim_ids, read_claim, type_of
-from gremlin.modules import hardware, store
 
 QML_IMPORT_NAME = "Gremlin.Device"
 QML_IMPORT_MAJOR_VERSION = 1

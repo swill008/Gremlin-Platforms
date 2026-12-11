@@ -98,6 +98,16 @@ def display_name(key: str, default: str) -> str:
     return _alias_or(key, default)
 
 
+def shown_name(device_guid: object) -> str:
+    """The name every screen shows for a device: the user's alias, else the
+    device's own name (device_initialization.shown_name: twin name, vJoy
+    number)."""
+    from gremlin import device_initialization
+
+    uid = getattr(device_guid, "uuid", device_guid)
+    return display_name(str(uid), device_initialization.shown_name(uid))
+
+
 def _alias_or(key: str, default: str) -> str:
     names = _load()
     stored = _stored_key(names, key)

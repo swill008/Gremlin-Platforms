@@ -56,8 +56,7 @@ def _pad(guid: uuid.UUID, name: str) -> SimpleNamespace:
 def twins(monkeypatch: pytest.MonkeyPatch) -> list[SimpleNamespace]:
     """Pad A (hidden path PA) and pad B (PB, not on the list); DirectInput
     answers each GUID with its own path; no HidHide window links."""
-    from gremlin import device_initialization, input_monitor
-    from gremlin.ui import hidhide as hh
+    from gremlin import device_initialization, hidhide_setup, input_monitor
 
     pads = [_pad(GA, NAME), _pad(GB, TWIN)]
     monkeypatch.setattr(device_initialization, "physical_devices", lambda: pads)
@@ -71,7 +70,7 @@ def twins(monkeypatch: pytest.MonkeyPatch) -> list[SimpleNamespace]:
     )
     paths = {GA: PA, GB: PB}
     monkeypatch.setattr(device_paths, "hid_instance", lambda guid: paths.get(guid, ""))
-    monkeypatch.setattr(hh, "_load_links", lambda: {})
+    monkeypatch.setattr(hidhide_setup, "load_links", lambda: {})
     names = {GA: NAME, GB: TWIN}
     monkeypatch.setattr(input_monitor, "device_name", lambda uid: names[uid])
     return pads

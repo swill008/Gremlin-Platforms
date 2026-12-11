@@ -43,7 +43,7 @@ def _pick(number: int) -> InputIdentifier:
 
 
 def _step_model() -> tuple[object, object]:
-    from action_plugins.macro import LogicalDeviceActionModel
+    from action_plugins.macro.model import LogicalDeviceActionModel
     from gremlin import macro
 
     action = macro.LogicalDeviceAction(B, None, False)

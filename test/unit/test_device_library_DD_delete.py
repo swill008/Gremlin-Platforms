@@ -20,10 +20,10 @@ import pathlib
 import pytest
 
 from gremlin import device_library as library
-from gremlin import shared_state, util
+from gremlin import settings_layout, shared_state, util
 from gremlin.modules import registry, store
 from gremlin.profile import Profile
-from gremlin.ui import hardware_profile, option
+from gremlin.ui import hardware_profile
 from test.unit._device_folders import put_module
 
 
@@ -222,7 +222,7 @@ def test_options_folders_do_not_list_deleted_devices() -> None:
     # 01 S124, 10 S37.
     keys = [
         key
-        for section, groups in option.main_layout()
+        for section, groups in settings_layout.main_layout()
         if section == "Folders"
         for _title, entries in groups
         for key in entries

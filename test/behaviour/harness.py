@@ -109,9 +109,6 @@ class Program:
         self.client: ctl.Client | None = None
         self._tree: Any = None
         self._log: Any = None
-        # What the tests moved: put back at rest before the next profile.
-        self._down: set[int] = set()
-        self._moved: set[tuple[str, int]] = set()
 
     def start(self) -> None:
         sys.path.insert(0, str(ROOT / "test"))
@@ -172,21 +169,6 @@ class Program:
             "test.send_input", device=STICK, kind=kind, id=number, value=value
         )
         assert answer["handled"] is True, answer
-        if kind == "button":
-            (self._down.add if value else self._down.discard)(number)
-        else:
-            self._moved.add((kind, number))
-
-    def rest_stick(self) -> None:
-        """The Test Stick back at rest while the Run is stopped: the axes and
-        hats tests moved centred, the buttons they left down released. test.reset
-        rests the outputs only; the program keeps the stick's last inputs,
-        which a later test's Run would otherwise start from."""
-        for kind, number in sorted(self._moved):
-            self.send(kind, number, 0.0 if kind == "axis" else [0, 0])
-        for number in sorted(self._down):
-            self.send("button", number, False)
-        self._moved.clear()
 
     def stop(self) -> None:
         if self.client is not None:
@@ -246,7 +228,6 @@ class Gremlin:
             path = self.folder / source.name
             shutil.copyfile(source, path)
         self.program.call("run.stop")
-        self.program.rest_stick()
         self.program.call("profile.load", path=str(path))
         self.program.call("test.reset")
         answer = self.program.call("run.start")

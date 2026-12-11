@@ -32,10 +32,10 @@ sys.path.append(".")
 
 import pytest
 
-from gremlin import config, history, history_modules, util
+from gremlin import config, history, history_modules, history_restore, util
 from gremlin.modules import module_file
 from gremlin.modules import store as module_store
-from gremlin.ui import backend, history_model, update_model
+from gremlin.ui import backend, update_model
 from test.unit._device_folders import ensure_dir
 
 _ROOT = pathlib.Path(__file__).parents[2]
@@ -86,7 +86,7 @@ def test_a_deleted_device_keeps_its_photo_through_the_first_clean_up(
     photo.unlink()
     entry = _settle()[0]
     assert entry["title"] == "Deleted the module file of Gone Stick"
-    result = history_model.restore(entry["id"], "before")
+    result = history_restore.restore(entry["id"], "before")
     assert result["ok"], result
     assert result["message"] == "Put back Gone Stick/module.json."
     assert photo.read_bytes() == b"the new photo"
@@ -107,7 +107,7 @@ def test_restore_names_the_pictures_it_could_not_put_back(store: Path) -> None:
         "text": '{"device": "Lost Stick"}',
         "pictures": [{"ref": "pictures/photo.png", "keptFile": "missing.png"}],
     }
-    ok, message = history_model._restore_module(entry, side)
+    ok, message = history_restore._restore_module(entry, side)
     assert ok
     assert "pictures/photo.png" in message
     assert (modules / "Lost Stick" / "module.json").is_file()
@@ -129,7 +129,7 @@ def test_restore_writes_into_the_modules_folder_of_today(
             "device": "Moved Stick",
         }
     }
-    ok, _ = history_model._restore_module(entry, {"text": "{}", "pictures": []})
+    ok, _ = history_restore._restore_module(entry, {"text": "{}", "pictures": []})
     assert ok
     assert (moved / "Moved Stick" / "module.json").is_file()
     assert not old.exists()

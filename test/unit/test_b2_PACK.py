@@ -24,9 +24,8 @@ from pathlib import Path
 
 import pytest
 
-from gremlin import shared_state
+from gremlin import device_pack, shared_state
 from gremlin.modules import store as module_store
-from gremlin.ui import device_pack
 from gremlin.ui.hardware_profile import HardwareProfile
 from test.unit.test_device_pack_import import _targets, pack  # noqa: F401
 

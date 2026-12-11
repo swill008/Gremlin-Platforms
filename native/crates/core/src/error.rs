@@ -34,6 +34,12 @@ pub enum GremlinError {
     /// `PluginError`.
     #[error("{0}")]
     Plugin(String),
+    /// A bounded wait ran out.
+    #[error("{0}")]
+    Timeout(String),
+    /// A call or event was refused: the thread is not running, is stopping, or its queue is full.
+    #[error("{0}")]
+    NotRunning(String),
     /// The operating system refused a new thread.
     #[error("Could not start thread {name}: {source}")]
     ThreadStart {
@@ -82,6 +88,17 @@ mod tests {
     fn vjoy_family() {
         assert!(GremlinError::VJoyBusy("held".into()).is_vjoy());
         assert!(!GremlinError::Mouse("m".into()).is_vjoy());
+    }
+
+    #[test]
+    fn timeout_and_not_running_show_their_text() {
+        assert_eq!(GremlinError::Timeout("slow".into()).to_string(), "slow");
+        assert_eq!(
+            GremlinError::NotRunning("stopped".into()).to_string(),
+            "stopped"
+        );
+        assert!(!GremlinError::Timeout("slow".into()).is_vjoy());
+        assert!(!GremlinError::NotRunning("stopped".into()).is_vjoy());
     }
 
     #[test]

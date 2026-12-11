@@ -20,14 +20,10 @@ from PySide6 import QtCore, QtGui
 
 import gremlin.ui.type_aliases as ta
 from gremlin.config import Configuration
+from gremlin.settings_layout import entry_title, group_title
 from gremlin.signal import signal
 from gremlin.types import PropertyType
-from gremlin.ui.option import (
-    BaseMetaConfigOptionWidget,
-    MetaConfigOption,
-    entry_title,
-    group_title,
-)
+from gremlin.ui.option import BaseMetaConfigOptionWidget, MetaConfigOption
 
 QML_IMPORT_NAME = "Gremlin.Device"
 QML_IMPORT_MAJOR_VERSION = 1

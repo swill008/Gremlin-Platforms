@@ -32,11 +32,16 @@ from pathlib import Path
 import pytest
 
 from gremlin import device_library as library
-from gremlin import library_copy, osc_device_file, plugin_manager, shared_state
+from gremlin import (
+    history_restore,
+    library_copy,
+    osc_device_file,
+    plugin_manager,
+    shared_state,
+)
 from gremlin.osc import OSC_DEVICE_UUID, OscDevice
 from gremlin.profile import DeviceInfo, Profile
 from gremlin.types import InputType
-from gremlin.ui import history_model
 from test.unit import (
     test_osc_features_carry as _carry,  # pyright: ignore[reportMissingImports]
 )
@@ -196,7 +201,7 @@ def profile() -> Iterator[Profile]:
     made = _osc_profile()
     shared_state.current_profile = made
     yield made
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     device_pack.drop_import_undo()
     shared_state.current_profile = old
@@ -209,7 +214,7 @@ def _osc_profile() -> Profile:
 
 
 def _pack(profile: Profile, tmp_path: Path, name: str = "osc.zip") -> Path:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     built = device_pack.assemble(
         "OSC", lambda stored: None, None, {}, profile, str(OSC_DEVICE_UUID)
@@ -223,7 +228,7 @@ def _pack(profile: Profile, tmp_path: Path, name: str = "osc.zip") -> Path:
 def test_device_pack_carries_osc_json_whole(
     state_a: dict, rows: object, profile: Profile, tmp_path: Path
 ) -> None:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     path = _pack(profile, tmp_path)
     packed = _osc_doc_in(path)
@@ -267,7 +272,7 @@ def test_history_restore_brings_back_pattern_or_feedback_rows(
     assert len(entries) == 1, entries
     before = json.loads((entries[0].get("before") or {}).get("text") or "{}")
     _assert_carries(before, state_a)
-    out = history_model.restore(str(entries[0]["id"]), "before")
+    out = history_restore.restore(str(entries[0]["id"]), "before")
     assert out["ok"], out
     _assert_state_a(state_a)
 
@@ -326,7 +331,7 @@ def wired(state_a: dict, profile: Profile, tmp_path: Path) -> dict:
 
 
 def _import_wires(path: Path) -> dict:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     return device_pack.apply_zip(
         path,
@@ -384,7 +389,7 @@ def test_pack_wires_without_osc_json_leave_the_target_s_rows(
 ) -> None:
     """Wires only (no "OSC addresses and server"): the rows already in the
     target's osc.json belong to the action that kept the id; untouched."""
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     target = _osc_profile()
     clash = copy.copy(_smart_toggle(ACT))

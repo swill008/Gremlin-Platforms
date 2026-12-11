@@ -187,8 +187,12 @@ jobs:
       - name: Tests
         run: cargo test --workspace --locked
 
-      - name: Licences, advisories and sources
-        uses: EmbarkStudios/cargo-deny-action@v2
+      # cargo-deny-action is a container action (Linux runners only), so the
+      # tool is installed and run directly on this Windows runner.
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@v2
         with:
-          manifest-path: native/Cargo.toml
-          command: check licenses advisories bans sources
+          tool: cargo-deny
+
+      - name: Licences, advisories and sources
+        run: cargo deny --manifest-path native/Cargo.toml --all-features check licenses advisories bans sources

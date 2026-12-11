@@ -3,7 +3,7 @@
 """An action of a type this program doesn't have (a profile from a newer or
 other version of the program). The profile still opens: the action is kept
 exactly as the file had it, saved back with the profile, and does nothing at
-Run (04 Q7)."""
+Run (04 Q7). Its editor is gremlin.ui.unknown_action_model."""
 
 from __future__ import annotations
 
@@ -11,12 +11,9 @@ import copy
 from typing import TYPE_CHECKING, override
 from xml.etree import ElementTree
 
-from PySide6 import QtCore
-
 from gremlin import util
 from gremlin.base_classes import AbstractActionData, AbstractFunctor, UserFeedback
 from gremlin.types import ActionProperty, InputType
-from gremlin.ui.action_model import ActionModel
 
 if TYPE_CHECKING:
     from gremlin.base_classes import Value
@@ -42,24 +39,6 @@ class UnknownFunctor(AbstractFunctor):
         pass
 
 
-class UnknownActionModel(ActionModel):
-    """Editor of an unknown action: a note, nothing to edit."""
-
-    def _qml_path_impl(self) -> str:
-        return "file:///" + QtCore.QFile("qml:UnknownAction.qml").fileName()
-
-    def _action_behavior(self) -> str:
-        parent = self._binding_model.get_action_model_by_sidx(
-            self._parent_sequence_index.index
-        )
-        return str(getattr(parent, "actionBehavior"))
-
-    def _get_note(self) -> str:
-        return unknown_note(str(getattr(self._data, "tag", "")))
-
-    note = QtCore.Property(str, fget=_get_note, constant=True)
-
-
 class UnknownActionData(AbstractActionData):
     """Keeps an action of an unknown type as its XML, with its children."""
 
@@ -69,7 +48,6 @@ class UnknownActionData(AbstractActionData):
     icon = ""
 
     functor = UnknownFunctor
-    model = UnknownActionModel
 
     properties = (ActionProperty.ActivateDisabled,)
     input_types = (

@@ -17,10 +17,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from gremlin import device_initialization, shared_state
+from gremlin import device_initialization, device_pack, shared_state
 from gremlin.modules import store
 from gremlin.profile import DeviceInfo, Profile
-from gremlin.ui import device_pack, hardware_profile
+from gremlin.ui import hardware_profile
 from test.unit import test_stage1_modules
 from test.unit._device_folders import put_module
 from test.unit.test_id_not_name_lookups import FIRST, SECOND, TWIN

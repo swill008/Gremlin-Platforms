@@ -31,6 +31,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import ssm_ui_fakes  # noqa: E402
 
+from gremlin import settings_layout
+
 _HERE = pathlib.Path(__file__).resolve().parent
 _ROOT = _HERE.parents[1]
 _SMOKE = _HERE / "ssm_ui_smoke.py"
@@ -177,7 +179,6 @@ def test_history_names_them_as_the_window_does_and_options_leaves_them_out(
     qapp: object,
 ) -> None:
     from gremlin.config import settings_history_title
-    from gremlin.ui import option
 
     keys = [
         f"global/screen-saver-mode/{n}"
@@ -200,7 +201,8 @@ def test_history_names_them_as_the_window_does_and_options_leaves_them_out(
         "Hold off during full-screen programs, "
         "Hold off while a game controller is in use, Movement needed, Hold for"
     ), title
-    shown = {k for _s, groups in option.main_layout() for _g, ks in groups for k in ks}
+    layout = settings_layout.main_layout()
+    shown = {k for _s, groups in layout for _g, ks in groups for k in ks}
     assert not any(k[1] == "screen-saver-mode" for k in shown)
     # Titles still read well for older entries; new changes are not recorded
     # at all (test_history_not_recorded.py).
@@ -246,9 +248,8 @@ def test_s27_the_saved_list_is_hidden_in_options_and_named_in_history(
     qapp: object,
 ) -> None:
     from gremlin.config import settings_history_title
-    from gremlin.ui import option
 
-    assert ("global", "screen-saver-mode", "devices") in option._HIDDEN  # noqa: SLF001
+    assert ("global", "screen-saver-mode", "devices") in settings_layout.HIDDEN  # noqa: SLF001
     title = settings_history_title(["global/screen-saver-mode/devices"])
     assert title == "Changed Saved Devices list", title
 
@@ -1105,9 +1106,8 @@ def test_s28_wake_pc_list_is_hidden_in_options_and_named_in_history(
     qapp: object,
 ) -> None:
     from gremlin.config import settings_history_title
-    from gremlin.ui import option
 
-    assert ("global", "screen-saver-mode", "wake-pc") in option._HIDDEN  # noqa: SLF001
+    assert ("global", "screen-saver-mode", "wake-pc") in settings_layout.HIDDEN  # noqa: SLF001
     title = settings_history_title(["global/screen-saver-mode/wake-pc"])
     assert title == "Changed Wake PC list", title
 

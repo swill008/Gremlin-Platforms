@@ -16,8 +16,8 @@ from typing import Any, cast
 
 from PySide6 import QtCore
 
-import gremlin.osc_bulk as osc_bulk
 import gremlin.osc_persist  # noqa: F401  OSC labels on InputIdentifier
+import gremlin.ui.osc_bulk as osc_bulk
 import gremlin.ui.type_aliases as ta
 from gremlin import osc_pattern, shared_state, trace
 from gremlin.error import GremlinError, quiet

@@ -708,7 +708,7 @@ def part_flows(app: joystick_gremlin.JoystickGremlinApp, out: dict) -> None:
 
 
 def part_outside(app: joystick_gremlin.JoystickGremlinApp, out: dict) -> None:
-    from gremlin.ui import history_model
+    from gremlin import history_restore
 
     make_picture(PICS / "photo.png", "#204060")
     setup_photo = make_picture(_HOME / "pictures" / "setup photo.jpg", "#30a030")
@@ -725,7 +725,7 @@ def part_outside(app: joystick_gremlin.JoystickGremlinApp, out: dict) -> None:
         e for e in history.entries()
         if (e.get("subject") or {}).get("fileName") == HISTORY_FILE
     )
-    done = history_model.restore(entry["id"], "before")
+    done = history_restore.restore(entry["id"], "before")
     restored_fx = file_fx(1)
     follows = wait_for(lambda: w.chip_fx(1) == restored_fx, 5.0)
     out["history-restore"] = {

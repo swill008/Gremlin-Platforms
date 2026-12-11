@@ -440,8 +440,8 @@ def test_map_to_keyboard_puts_modifiers_first_and_releases_in_reverse(
     from action_plugins.map_to_keyboard import (
         MapToKeyboardData,
         MapToKeyboardFunctor,
-        MapToKeyboardModel,
     )
+    from action_plugins.map_to_keyboard.model import MapToKeyboardModel
 
     m = keyboard.key_from_name("m")
     shift = keyboard.key_from_name("leftshift")

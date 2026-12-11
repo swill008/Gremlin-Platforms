@@ -130,7 +130,7 @@ def test_told_once_then_again_only_when_it_changes(
 
 
 def test_logs_off_still_keeps_errors_in_system_log() -> None:
-    from gremlin.ui.log_option import apply_log_level
+    from gremlin.log_level import apply_log_level
 
     try:
         apply_log_level("Off")

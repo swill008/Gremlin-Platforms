@@ -684,9 +684,11 @@ def _keyboard(out: pathlib.Path) -> None:
     import gremlin.ui.util  # noqa: F401
     from gremlin import plugin_manager, shared_state
     from gremlin.profile import Profile
+    from gremlin.ui import action_models
     from gremlin.ui.backend import UIState
 
-    plugin_manager.PluginManager()  # the action editors' QML types (the pane)
+    plugin_manager.PluginManager()
+    action_models.register_all()  # the action editors' QML types (the pane)
     shared_state.current_profile = Profile()
     backend_cls, _ = _fakes()
     backend = backend_cls()
@@ -750,10 +752,11 @@ def _options(out: pathlib.Path) -> None:
     from PySide6 import QtCore
 
     app, engine, warnings = _engine(out)  # noqa: F841
+    from gremlin import settings_layout
     from gremlin.ui import option
 
     # A group's settings, under "Other" and under their own title.
-    section, groups = option.main_layout()[0]
+    section, groups = settings_layout.main_layout()[0]
     title, keys = groups[0]
     other = option.ConfigEntryModel(keys[0][0], keys[0][1], keys=keys[:1])
     titled = option.ConfigEntryModel(keys[0][0], keys[0][1], keys=keys[:1])

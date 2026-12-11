@@ -5,7 +5,8 @@ import typing
 
 import pytest
 
-from gremlin.ui import system_tray, window_trace
+from gremlin import window_state
+from gremlin.ui import system_tray
 
 
 class _Register:
@@ -25,7 +26,7 @@ class _User32:
 def warnings(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     seen: list[str] = []
     monkeypatch.setattr(system_tray, "_display_notify_warned", False, raising=False)
-    monkeypatch.setattr(window_trace, "warn", seen.append)
+    monkeypatch.setattr(window_state, "warn", seen.append)
     monkeypatch.setattr(ctypes, "get_last_error", lambda: 1234)
     return seen
 

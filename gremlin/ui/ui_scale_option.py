@@ -8,11 +8,12 @@ import os
 
 from PySide6 import QtCore
 
+import gremlin.ui.type_aliases as ta
 from gremlin.config import Configuration
+from gremlin.history_restore import register_apply_now
 from gremlin.signal import signal
 from gremlin.types import PropertyType
 from gremlin.ui.option import BaseMetaConfigOptionWidget, MetaConfigOption
-import gremlin.ui.type_aliases as ta
 
 QML_IMPORT_NAME = "Gremlin.Config"
 QML_IMPORT_MAJOR_VERSION = 1
@@ -115,3 +116,16 @@ class UiScaleModel(QtCore.QObject, BaseMetaConfigOptionWidget):
 MetaConfigOption().register(
     SCALE_SECTION, SCALE_GROUP, SCALE_NAME, DESCRIPTION, UiScaleModel
 )
+
+
+def _put_back(value: object) -> bool:
+    """History's Restore of the scale applies it as Options does."""
+    try:
+        scale = int(str(value))
+    except ValueError:
+        return False
+    UiScaleModel().setScale(scale)
+    return True
+
+
+register_apply_now((SCALE_SECTION, SCALE_GROUP, SCALE_NAME), _put_back)

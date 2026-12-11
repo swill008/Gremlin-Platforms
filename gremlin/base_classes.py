@@ -138,13 +138,12 @@ class AbstractActionData(EditNoted, ABC):
 
     # Fields expected to be present in every action plugin. These define
     # information required by the plugin manager as well as UI and behavior
-    # logic.
+    # logic. The editor is the UI's (gremlin.ui.action_models).
     version: int
     name: str
     tag: str
     icon: str
     functor: type[AbstractFunctor]
-    model = None
     properties: tuple[ActionProperty, ...] = ()
     input_types: tuple[InputType, ...] = ()
 

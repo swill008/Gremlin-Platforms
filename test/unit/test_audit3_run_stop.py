@@ -668,15 +668,16 @@ def load_action(
     scope: Any,  # noqa: ANN401
 ) -> Iterator[tuple[Any, list, Any]]:
     from action_plugins.load_profile import LoadProfileFunctor
-    from gremlin import plugin_manager
-    from gremlin.ui import backend
+    from gremlin import plugin_manager, profile_switch
 
     monkeypatch.setattr(shared_state, "current_profile", Profile())
     calls: list = []
     fake = mock.MagicMock()
     fake.profile.has_unsaved_changes.return_value = False
     fake.run_profile.side_effect = lambda path: calls.append(("run", path))
-    monkeypatch.setattr(backend, "Backend", lambda: fake)
+    unsaved = fake.profile.has_unsaved_changes
+    monkeypatch.setattr(profile_switch, "_has_unsaved", unsaved)
+    monkeypatch.setattr(profile_switch, "_run_profile", fake.run_profile)
     data = plugin_manager.PluginManager().create_instance(
         "Load Profile", InputType.JoystickButton
     )

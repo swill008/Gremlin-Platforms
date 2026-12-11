@@ -82,7 +82,7 @@ def test_known_devices_looks_up_connected_sticks_by_id(plugged: list[str]) -> No
 
 
 def test_export_import_window_list_does_not_warn(plugged: list[str]) -> None:
-    from gremlin.ui.device_pack import pack_devices
+    from gremlin.device_pack import pack_devices
 
     rows = [r for r in pack_devices() if r["name"] in STICKS]
     assert [r["canExport"] for r in rows] == [True, True]

@@ -28,9 +28,9 @@ from gremlin.config import Configuration
 from gremlin.error import GremlinError
 from gremlin.input_cache import DeviceDatabase
 from gremlin.logical_device import LogicalDevice
-from gremlin.profile import InputItem
-from gremlin.ui.hardware_profile import persist_log
+from gremlin.modules import hardware
 from gremlin.modules.calibration import curve_problem, values_for_module, write_axis
+from gremlin.profile import InputItem
 from gremlin.signal import signal
 from gremlin.types import (
     Event,
@@ -38,7 +38,7 @@ from gremlin.types import (
     PropertyType,
     ScanCode,
 )
-from gremlin.modules import hardware
+from gremlin.ui.hardware_profile import persist_log
 
 QML_IMPORT_NAME = "Gremlin.Device"
 QML_IMPORT_MAJOR_VERSION = 1
@@ -77,13 +77,18 @@ class InputIdentifier(QtCore.QObject):
     @QtCore.Property(str, notify=changed)
     def label(self) -> str:
         if self.isValid:
+            from gremlin import osc_persist
+            from gremlin.osc import OSC_DEVICE_UUID
+
+            if self.device_guid == OSC_DEVICE_UUID:
+                return osc_persist.osc_label(self.input_type, int(self.input_id))
             if self.device_guid == dill.UUID_LogicalDevice:
                 dev_name = "Logical Device"
             elif self.device_guid == dill.UUID_Keyboard:
                 dev_name = "Keyboard"
             else:
                 # The one shown name (alias, twin name, vJoy number; GL-124).
-                from gremlin.ui.device_names import shown_name
+                from gremlin.device_aliases import shown_name
 
                 dev_name = shown_name(self.device_guid)
             # The one input naming (02 S10, D-05-UPSTREAM-B2).
@@ -116,6 +121,12 @@ class InputIdentifier(QtCore.QObject):
         """
         if not self.isValid:
             raise GremlinError("Cannot compute linear index of invalid input")
+
+        from gremlin import osc_persist
+        from gremlin.osc import OSC_DEVICE_UUID
+
+        if self.device_guid == OSC_DEVICE_UUID:
+            return osc_persist.osc_linear_index(self.input_id)
 
         device_info = hardware.device_info(self.device_guid)
         match self.input_type:

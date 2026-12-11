@@ -175,7 +175,7 @@ def _bind(j: Journey, uid: Any, input_type: Any, input_id: Any, actions: list) -
 
 
 def _targets(actions: list) -> list[str]:
-    from gremlin.ui.binding_catalog import summarize_action
+    from gremlin.binding_summary import summarize_action
 
     return [summarize_action(a)[1] for a in actions]
 

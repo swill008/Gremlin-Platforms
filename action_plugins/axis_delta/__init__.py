@@ -6,13 +6,10 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from typing import (
-    TYPE_CHECKING,
     List,
     override,
 )
 from xml.etree import ElementTree
-
-from PySide6 import QtCore
 
 from gremlin import (
     references,
@@ -33,13 +30,6 @@ from gremlin.types import (
     InputType,
     PropertyType,
 )
-from gremlin.ui.action_model import (
-    ActionModel,
-    SequenceIndex,
-)
-
-if TYPE_CHECKING:
-    from gremlin.ui.profile import InputItemBindingModel
 
 
 class AxisDeltaFunctor(AbstractFunctor):
@@ -87,40 +77,6 @@ class AxisDeltaFunctor(AbstractFunctor):
             self._accumulated = 0.0
 
 
-class AxisDeltaModel(ActionModel):
-    changed = QtCore.Signal()
-
-    def __init__(
-        self,
-        data: AbstractActionData,
-        binding_model: InputItemBindingModel,
-        action_index: SequenceIndex,
-        parent_index: SequenceIndex,
-        parent: QtCore.QObject,
-    ) -> None:
-        super().__init__(data, binding_model, action_index, parent_index, parent)
-
-    def _qml_path_impl(self) -> str:
-        return (
-            "file:///"
-            + QtCore.QFile("core_plugins:axis_delta/AxisDeltaAction.qml").fileName()
-        )
-
-    def _action_behavior(self) -> str:
-        return "button"
-
-    def _get_change_threshold(self) -> float:
-        return self._data.change_threshold
-
-    def _set_change_threshold(self, value: float) -> None:
-        if self._data.change_threshold != value:
-            self._data.change_threshold = value
-            self.changed.emit()
-
-    changeThreshold = QtCore.Property(
-        float, fget=_get_change_threshold, fset=_set_change_threshold, notify=changed
-    )
-
 
 class AxisDeltaData(AbstractActionData):
     version = 1
@@ -129,7 +85,6 @@ class AxisDeltaData(AbstractActionData):
     icon = "\uf303"
 
     functor = AxisDeltaFunctor
-    model = AxisDeltaModel
 
     properties = (ActionProperty.ActivateDisabled,)
     input_types = (InputType.JoystickAxis,)

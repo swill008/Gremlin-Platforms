@@ -32,5 +32,10 @@ def test_every_action_plugin_is_a_hidden_import() -> None:
         f"action_plugins.{init.parent.name}"
         for init in (_ROOT / "action_plugins").glob("*/__init__.py")
     }
+    # Each editor (model.py) is imported by name at start (gremlin.ui.action_models).
+    plugins |= {
+        f"action_plugins.{model.parent.name}.model"
+        for model in (_ROOT / "action_plugins").glob("*/model.py")
+    }
     missing = sorted(plugins - _hidden_imports())
     assert not missing, f"Add to hidden_imports in joystick_gremlin.spec: {missing}"

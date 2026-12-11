@@ -21,8 +21,9 @@ import pytest
 from PySide6 import QtCore, QtGui
 
 from gremlin import device_library as library
+from gremlin import device_pack
 from gremlin.modules import store
-from gremlin.ui import device_pack, device_photo, hardware_profile
+from gremlin.ui import device_photo, hardware_profile
 from test.unit._gmap_files import write_gmap  # pyright: ignore[reportMissingImports]
 from test.unit.test_stage1_modules import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     folder,

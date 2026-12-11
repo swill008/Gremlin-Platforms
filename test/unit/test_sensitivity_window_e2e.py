@@ -405,6 +405,9 @@ def rig(
         history_modules, "note_write", lambda path, text, old=None: None
     )
     store.discard_pending()
+    # A test before this one may have left a button switched on in the
+    # process-wide input cache; only a Run start clears it (02 S41a).
+    input_cache.reset_switched()
 
     code_runner.adopt_runtime_objects()
     saved = shared_state.current_profile
@@ -432,6 +435,7 @@ def rig(
             store.discard_pending()
             shared_state.current_profile = saved
             run_scope._reset_for_tests()
+            input_cache.reset_switched()
             MacroManager().stop()
             code_runner.release_runtime_objects()
 
@@ -1774,7 +1778,7 @@ from PySide6 import QtCore, QtGui, QtQml, QtQuick, QtTest  # noqa: E402
 import gremlin.ui.model_factory  # noqa: E402, F401
 import gremlin.ui.window_placement  # noqa: E402, F401
 import gremlin.ui.sensitivity_window as sw  # noqa: E402, F401
-import action_plugins.response_curve as rc  # noqa: E402
+import action_plugins.response_curve.model as rc  # noqa: E402
 
 warnings: list[str] = []
 QtCore.qInstallMessageHandler(lambda m, c, msg: warnings.append(msg))

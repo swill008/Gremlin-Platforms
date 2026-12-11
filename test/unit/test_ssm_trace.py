@@ -102,7 +102,7 @@ def test_the_row_slot_and_points_filter_on_the_trace_tab(
 ) -> None:
     from gremlin.ui import trace_model
 
-    monkeypatch.setattr(trace_model, "_devices", lambda: [])  # no device read
+    monkeypatch.setattr(trace_model, "connected_devices", lambda: [])  # no device read
     tab = trace_model.TraceView()
     tree = tab._tree  # noqa: SLF001
     kinds = [r["kind"] for r in tree._rows]  # noqa: SLF001

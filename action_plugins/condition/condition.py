@@ -2,16 +2,21 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
+"""Condition's tests (run time): what each checks, its comparator, saving
+and loading. Their editors are in model.py."""
+
 from __future__ import annotations
 
 import logging
 import uuid
+import weakref
 from abc import (
     ABCMeta,
     abstractmethod,
 )
 from typing import (
     Any,
+    Callable,
     Iterable,
     List,
     Optional,
@@ -20,14 +25,8 @@ from typing import (
 )
 from xml.etree import ElementTree
 
-from PySide6 import (
-    QtCore,
-)
-
-import gremlin.ui.type_aliases as ta
 from action_plugins.condition.comparator import (
     AbstractComparator,
-    AbstractComparatorModel,
     DirectionComparator,
     PressedComparator,
     RangeComparator,
@@ -48,7 +47,6 @@ from gremlin.input_cache import (
 from gremlin.keyboard import key_from_code
 from gremlin.logical_device import LogicalDevice
 from gremlin.modules import ids, inputs, output
-from gremlin.signal import signal
 from gremlin.types import (
     ConditionType,
     Event,
@@ -56,10 +54,6 @@ from gremlin.types import (
     InputType,
     PropertyType,
 )
-from gremlin.ui.device import InputIdentifier
-
-QML_IMPORT_NAME = "Gremlin.ActionPlugins"
-QML_IMPORT_MAJOR_VERSION = 1
 
 
 class AbstractState(metaclass=ABCMeta):
@@ -100,26 +94,37 @@ class AbstractState(metaclass=ABCMeta):
         return self.display_name()
 
 
-class AbstractCondition(EditNoted, QtCore.QObject):
+class AbstractCondition(EditNoted):
     """Base class of all individual condition representations."""
 
-    conditionTypeChanged = QtCore.Signal()
-    comparatorChanged = QtCore.Signal()
-    statesChanged = QtCore.Signal(list)
-
-    def __init__(self, parent: ta.OQO = None) -> None:
+    def __init__(self) -> None:
         """Creates a new AbstractCondition instance."""
-        super().__init__(parent)
+        super().__init__()
 
         # Specific condition type needed for QT side of things. Every
         # subclass constructor sets this to the correct value.
         self._condition_type: ConditionType = ConditionType.CurrentInput
-        # Comparator object implementing the condition and the accompanying
-        # UI model.
+        # Comparator object implementing the condition.
         self._comparator: Optional[AbstractComparator] = None
-        self._comparator_ui: Optional[AbstractComparatorModel] = None
         # States whose values will be compared within the comparator.
         self._states: List[AbstractState] = []
+        # The editors showing this condition (model.py), held weakly.
+        self._watchers: list[weakref.WeakMethod[Callable[[str], None]]] = []
+
+    def watch(self, callback: Callable[[str], None]) -> None:
+        """Calls callback(what) after each change an editor shows: what is
+        "comparator", "states" or "logical-input". A bound method, held
+        weakly: a closed editor drops out."""
+        self._watchers.append(weakref.WeakMethod(callback))
+
+    def _changed(self, what: str) -> None:
+        callbacks = [ref() for ref in self._watchers]
+        self._watchers[:] = [
+            ref for ref, fn in zip(self._watchers, callbacks) if fn is not None
+        ]
+        for fn in callbacks:
+            if fn is not None:
+                fn(what)
 
     def __call__(self, value: Value) -> bool:
         """Evaluates the truth state of the condition.
@@ -153,11 +158,6 @@ class AbstractCondition(EditNoted, QtCore.QObject):
     def tested_names(self) -> list[str]:
         """The tested inputs' names without devices (trace lines, 05 S160)."""
         return [s.short_name() for s in self._states]
-
-    @QtCore.Property(bool, notify=statesChanged)
-    def canSwitch(self) -> bool:
-        """The editor offers Switched on (05 S161)."""
-        return self.can_switch()
 
     def from_xml(self, node: ElementTree.Element) -> None:
         """Populates the object with data from an XML node.
@@ -198,35 +198,16 @@ class AbstractCondition(EditNoted, QtCore.QObject):
             # TODO: Ensure condition type and comparator are compatible.
             return (self._comparator is not None) and (len(self._states) > 0)
 
-    @QtCore.Property(bool, notify=comparatorChanged)
-    def isValid(self) -> bool:
-        """Returns whether or not the condition is validly specified.
+    @property
+    def comparator(self) -> AbstractComparator | None:
+        """The comparator, None until one is set."""
+        return self._comparator
 
-        Returns:
-            True if the condition is properly specified, False otherwise.
-        """
-        return self.is_valid()
+    @property
+    def condition_type(self) -> ConditionType:
+        return self._condition_type
 
-    @QtCore.Property(AbstractComparatorModel, notify=comparatorChanged)
-    def comparator(self) -> AbstractComparatorModel | None:
-        """Returns the current comparator instnace.
-
-        Returns:
-            Current comparator instance.
-        """
-        return self._comparator_ui
-
-    @QtCore.Property(str, notify=conditionTypeChanged)
-    def conditionType(self) -> str:
-        """Returns the name of the condition type.
-
-        Returns:
-            String representation of the condition's type.
-        """
-        return ConditionType.to_string(self._condition_type)
-
-    @QtCore.Property(list, notify=statesChanged)
-    def states(self) -> List[str]:
+    def state_names(self) -> List[str]:
         """Returns a human readable textual representation for each state.
 
         Returns:
@@ -281,7 +262,6 @@ class AbstractCondition(EditNoted, QtCore.QObject):
                 f'"{comparator_type}".'
             )
         self._comparator.from_xml(comp_node)
-        self._comparator_ui = self._comparator.model(self._comparator)
 
     def _create_condition_node(self) -> ElementTree.Element:
         """Creates the base condition XML node with comparator contents.
@@ -322,8 +302,7 @@ class AbstractCondition(EditNoted, QtCore.QObject):
 
         if not isinstance(self._comparator, comparator_map[input_type]):
             self._comparator = comparator_map[input_type]()
-            self._comparator_ui = self._comparator.model(self._comparator)
-            self.comparatorChanged.emit()
+            self._changed("comparator")
 
     def _update_states(self, state_list: List[AbstractState]) -> None:
         """Updates the list of states used by the condition.
@@ -333,19 +312,15 @@ class AbstractCondition(EditNoted, QtCore.QObject):
         """
         if set(state_list) != set(self._states):
             self._states = state_list
-            self.statesChanged.emit(self.states)
-            self.comparatorChanged.emit()
+            self._changed("states")
 
     def swap_uuid(self, old_uuid: uuid.UUID, new_uuid: uuid.UUID) -> bool:
         """Swaps occurrences of the old UUID with the new one for this condition."""
         return False
 
 
-@ta.QmlElement
 class VJoyCondition(AbstractCondition):
     """vJoy input state based condition."""
-
-    vjoyConditionChanged = QtCore.Signal()
 
     class State(AbstractState):
         def __init__(self, vjoy_id: int, input_type: InputType, input_id: int) -> None:
@@ -384,8 +359,8 @@ class VJoyCondition(AbstractCondition):
                         "in VJoyCondition."
                     )
 
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(parent)
+    def __init__(self) -> None:
+        super().__init__()
 
         self._states = [self.State(1, InputType.JoystickButton, 1)]
         self._condition_type = ConditionType.VJoy
@@ -431,10 +406,19 @@ class VJoyCondition(AbstractCondition):
     def _update_comparator_if_needed(self, input_type: InputType) -> None:
         pass
 
-    def _get_vjoy_device_id(self) -> int:
+    @property
+    def vjoy_id(self) -> int:
         return self._states[0].vjoy_id
 
-    def _set_vjoy_device_id(self, vjoy_device_id: int) -> None:
+    @property
+    def vjoy_input_id(self) -> int:
+        return self._states[0].input_id
+
+    @property
+    def vjoy_input_type(self) -> InputType:
+        return self._states[0].input_type
+
+    def set_vjoy_device_id(self, vjoy_device_id: int) -> None:
         if vjoy_device_id != self._states[0].vjoy_id:
             self._create_comparator(self._states[0].input_type)
             self._update_states(
@@ -447,10 +431,7 @@ class VJoyCondition(AbstractCondition):
                 ]
             )
 
-    def _get_vjoy_input_id(self) -> int:
-        return self._states[0].input_id
-
-    def _set_vjoy_input_id(self, vjoy_input_id: int) -> None:
+    def set_vjoy_input_id(self, vjoy_input_id: int) -> None:
         if vjoy_input_id != self._states[0].input_id:
             self._update_states(
                 [
@@ -462,44 +443,20 @@ class VJoyCondition(AbstractCondition):
                 ]
             )
 
-    def _get_vjoy_input_type(self) -> str:
-        return InputType.to_string(self._states[0].input_type)
-
-    def _set_vjoy_input_type(self, input_type: str) -> None:
-        input_type_tmp = InputType.to_enum(input_type)
-        if input_type_tmp != self._states[0].input_type:
-            self._create_comparator(input_type_tmp)
+    def set_vjoy_input_type(self, input_type: InputType) -> None:
+        if input_type != self._states[0].input_type:
+            self._create_comparator(input_type)
             self._update_states(
                 [
                     self.State(
                         self._states[0].vjoy_id,
-                        input_type_tmp,
+                        input_type,
                         self._states[0].input_id,
                     )
                 ]
             )
 
-    vjoyDeviceId = QtCore.Property(
-        int,
-        fget=_get_vjoy_device_id,
-        fset=_set_vjoy_device_id,
-        notify=vjoyConditionChanged,
-    )
-    vjoyInputId = QtCore.Property(
-        int,
-        fget=_get_vjoy_input_id,
-        fset=_set_vjoy_input_id,
-        notify=vjoyConditionChanged,
-    )
-    vjoyInputType = QtCore.Property(
-        str,
-        fget=_get_vjoy_input_type,
-        fset=_set_vjoy_input_type,
-        notify=vjoyConditionChanged,
-    )
 
-
-@ta.QmlElement
 class KeyboardCondition(AbstractCondition):
     """Keyboard state based condition.
 
@@ -520,9 +477,9 @@ class KeyboardCondition(AbstractCondition):
         def display_name(self) -> str:
             return self.key.name
 
-    def __init__(self, parent: ta.OQO = None) -> None:
+    def __init__(self) -> None:
         """Creates a new instance."""
-        super().__init__(parent)
+        super().__init__()
 
         self._condition_type = ConditionType.Keyboard
 
@@ -569,8 +526,7 @@ class KeyboardCondition(AbstractCondition):
             )
         return node
 
-    @QtCore.Slot(list)
-    def updateFromUserInput(self, data: List[Event]) -> None:
+    def set_inputs(self, data: List[Event]) -> None:
         # Esc held: the listener sends no inputs; keep the current condition.
         if not data:
             return
@@ -605,7 +561,6 @@ class MissingOscInput(error.GremlinError):
         self.value = value
 
 
-@ta.QmlElement
 class JoystickCondition(AbstractCondition):
     """Joystick input state based condition.
 
@@ -743,9 +698,9 @@ class JoystickCondition(AbstractCondition):
                 )
             # The shown name (alias, twin name); for an unplugged stick the
             # name the profile stored (05 S146).
-            from gremlin.ui import device_names
+            from gremlin import device_aliases
 
-            name = device_names.shown_name(self.device_uuid)
+            name = device_aliases.shown_name(self.device_uuid)
             return f"{name or 'Unknown Joystick'} - {input_name}"
 
         def is_connected(self) -> bool:
@@ -757,16 +712,11 @@ class JoystickCondition(AbstractCondition):
 
             return hardware.device_connected(self.device_uuid)
 
-    def __init__(self, parent: ta.OQO = None) -> None:
+    def __init__(self) -> None:
         """Creates a new instance."""
-        super().__init__(parent)
+        super().__init__()
 
         self._condition_type = ConditionType.Joystick
-        # The editor's names follow renames and device scans (05 S140).
-        signal.deviceNamesChanged.connect(self._follow_names)
-
-    def _follow_names(self) -> None:
-        self.statesChanged.emit(self.states)
 
     def can_switch(self) -> bool:
         """Stick buttons only: not OSC, axes or hats (05 S161)."""
@@ -788,9 +738,7 @@ class JoystickCondition(AbstractCondition):
     def references(self) -> Iterable[refs.Reference]:
         found = []
         for state in cast(list[JoystickCondition.State], self._states):
-            target = refs.input_ref(
-                state.device_uuid, state.input_type, state.input_id
-            )
+            target = refs.input_ref(state.device_uuid, state.input_type, state.input_id)
             words = f"{refs.device_name(state.device_uuid)} " + refs.input_label(
                 state.input_type, state.input_id
             )
@@ -834,8 +782,7 @@ class JoystickCondition(AbstractCondition):
             node.append(util.create_node_from_data("input", properties))
         return node
 
-    @QtCore.Slot(list)
-    def updateFromUserInput(self, data: List[Event]) -> None:
+    def set_inputs(self, data: List[Event]) -> None:
         # Esc held: the listener sends no inputs; keep the current condition.
         if not data:
             return
@@ -866,27 +813,7 @@ class JoystickCondition(AbstractCondition):
         # type for condition checks.
         pass
 
-    @QtCore.Property(list, constant=True)
-    def oscInputs(self) -> list[dict[str, str]]:
-        """OSC's axis and button inputs for the picker, by address (as in
-        the Assign Hardware list)."""
-        from gremlin.osc_persist import osc_rows
-
-        rows = sorted(
-            (
-                r
-                for r in osc_rows().rows()
-                if r.input_type in (InputType.JoystickAxis, InputType.JoystickButton)
-            ),
-            key=lambda r: r.label.casefold(),
-        )
-        kind = {InputType.JoystickAxis: "Axis", InputType.JoystickButton: "Button"}
-        return [
-            {"uid": r.uid, "text": f"{r.label} ({kind[r.input_type]})"} for r in rows
-        ]
-
-    @QtCore.Slot(str)
-    def setOscInput(self, uid: str) -> None:
+    def set_osc_input(self, uid: str) -> None:
         """Picks one OSC input by its permanent id."""
         from gremlin.osc_persist import osc_rows
 
@@ -906,7 +833,6 @@ class JoystickCondition(AbstractCondition):
         return performed_swap
 
 
-@ta.QmlElement
 class CurrentInputCondition(AbstractCondition):
     """Condition based on the current input state."""
 
@@ -920,8 +846,8 @@ class CurrentInputCondition(AbstractCondition):
         def display_name(self) -> str:
             return "Current Input"
 
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(parent)
+    def __init__(self) -> None:
+        super().__init__()
 
         self._condition_type = ConditionType.CurrentInput
         self._states = [self.State()]
@@ -942,11 +868,8 @@ class CurrentInputCondition(AbstractCondition):
         self._create_comparator(input_type)
 
 
-@ta.QmlElement
 class LogicalDeviceCondition(AbstractCondition):
     """Logical Device input state based condition."""
-
-    logicalInputIdentifierChanged = QtCore.Signal()
 
     class State(AbstractState):
         def __init__(
@@ -958,16 +881,12 @@ class LogicalDeviceCondition(AbstractCondition):
                 resolve_logical_reference,
             )
 
-            identifier, self.uid = resolve_logical_reference(
-                uid, input_type, input_id
-            )
+            identifier, self.uid = resolve_logical_reference(uid, input_type, input_id)
             if identifier is not None:
                 input_type, input_id = identifier.type, identifier.id
             self.input_type = input_type
             self.input_id = input_id
-            self.input = (
-                LogicalDevice()[identifier] if identifier is not None else None
-            )
+            self.input = LogicalDevice()[identifier] if identifier is not None else None
 
         @property
         def missing(self) -> bool:
@@ -996,8 +915,8 @@ class LogicalDeviceCondition(AbstractCondition):
                 return "(missing)"
             return self.input.label
 
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(parent)
+    def __init__(self) -> None:
+        super().__init__()
 
         self._condition_type = ConditionType.LogicalDevice
         # An empty Logical Device leaves it with no control (from_xml sets
@@ -1056,26 +975,18 @@ class LogicalDeviceCondition(AbstractCondition):
     def _update_comparator_if_needed(self, input_type: InputType) -> None:
         pass
 
-    def _get_logical_input_identifier(self) -> InputIdentifier:
-        return InputIdentifier(
-            LogicalDevice().device_guid,
-            self._states[0].input_type,
-            self._states[0].input_id,
-            parent=self,
-        )
+    @property
+    def logical_input(self) -> tuple[InputType, int]:
+        """The checked control's type and number."""
+        state = cast(LogicalDeviceCondition.State, self._states[0])
+        return state.input_type, state.input_id
 
-    def _set_logical_input_identifier(self, identifier: InputIdentifier) -> None:
-        if (identifier.input_type != self._states[0].input_type) or (
-            identifier.input_id != self._states[0].input_id
+    def set_logical_input(self, input_type: InputType, input_id: int) -> None:
+        """Checks another control of the Logical Device."""
+        if (input_type != self._states[0].input_type) or (
+            input_id != self._states[0].input_id
         ):
-            self._states[0] = self.State(identifier.input_type, identifier.input_id)
+            self._states[0] = self.State(input_type, input_id)
             note_edit()
-            self.logicalInputIdentifierChanged.emit()
+            self._changed("logical-input")
             self._create_comparator(self._states[0].input_type)
-
-    logicalInputIdentifier = QtCore.Property(
-        InputIdentifier,
-        fget=_get_logical_input_identifier,
-        fset=_set_logical_input_identifier,
-        notify=logicalInputIdentifierChanged,
-    )

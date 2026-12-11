@@ -7,7 +7,7 @@
 Finds and starts the tester (Tools › Input Tester…), writes what Gremlin
 expects it to see to <data>\\tester\\expected.json, and while a tester it
 started runs: writes the file again on a device or HidHide change and
-watches result.json (resultChanged). Gremlin's last HidHide change (time and
+watches result.json (on_result_changed hooks). Gremlin's last HidHide change (time and
 what) is kept here and written to expected.json (hidhide_changed_at,
 hidhide_change) so a tester started before it can say to restart. HidHide is
 only read here, never written; the driver is read only while Gremlin
@@ -30,13 +30,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from PySide6 import QtCore
-
-import gremlin.ui.type_aliases as ta
 from gremlin import threads
-
-QML_IMPORT_NAME = "Gremlin.UI"
-QML_IMPORT_MAJOR_VERSION = 1
 
 syslog = logging.getLogger("system")
 
@@ -112,15 +106,14 @@ def _hidhide_state() -> dict[str, Any]:
     """cloak, inverse (True = Block list), apps, devices; None where unknown.
     The driver is read only while Gremlin control is on; otherwise the
     watch's last read, then the saved setup."""
-    from gremlin import hidhide_driver, hidhide_watch
-    from gremlin.ui import hidhide as hh
+    from gremlin import hidhide_driver, hidhide_setup, hidhide_watch
 
     state: dict[str, Any] = {
         "cloak": None, "inverse": None, "apps": None, "devices": None, "read": False,
     }
     managed = False
     try:
-        managed = hh._hidhide_managed()
+        managed = hidhide_setup.hidhide_managed()
     except Exception:
         syslog.debug("Input Tester: HidHide setup not read", exc_info=True)
     read: dict | None = None
@@ -136,13 +129,13 @@ def _hidhide_state() -> dict[str, Any]:
         state["read"] = True
     try:
         if state["cloak"] is None:
-            state["cloak"] = hh._saved_cloak()
+            state["cloak"] = hidhide_setup.saved_cloak()
         if state["inverse"] is None:
-            state["inverse"] = hh._saved_block_list()
+            state["inverse"] = hidhide_setup.saved_block_list()
         if state["devices"] is None:
-            state["devices"] = hh._saved_hidden()
+            state["devices"] = hidhide_setup.saved_hidden()
         if state["apps"] is None:
-            games = hh._load_games()
+            games = hidhide_setup.load_games()
             state["apps"] = [g["path"] for g in games] if games else None
     except Exception:
         syslog.debug("Input Tester: saved HidHide setup not read", exc_info=True)
@@ -163,11 +156,11 @@ _VJOY_LABEL = re.compile(r"vJoy\s+(\d+)")
 
 def _feeds(device_uuid: uuid.UUID) -> list[str]:
     """"vJoy N" for each vJoy device this stick's Map to vJoy actions reach."""
-    from gremlin.ui import trace_model
+    from gremlin import trace_targets
 
     ids: set[int] = set()
     try:
-        for text in trace_model.targets(device_uuid).values():
+        for text in trace_targets.targets(device_uuid).values():
             ids.update(int(n) for n in _VJOY_LABEL.findall(text))
     except Exception:
         syslog.debug("Input Tester: profile targets not read", exc_info=True)
@@ -436,24 +429,13 @@ def set_raiser(raiser: Callable[[int], None] | None) -> None:
     _raiser = raiser or _default_raiser
 
 
-class _Watcher(QtCore.QObject):
-    """resultChanged: result.json changed while a launched tester runs (and
-    once after launch when a result is already there)."""
-
-    resultChanged = QtCore.Signal()  # noqa: N815 - Qt name
+_result_hooks: list[Callable[[], None]] = []
 
 
-_watcher: _Watcher | None = None
-
-
-def watcher() -> _Watcher:
-    global _watcher
-    if _watcher is None:
-        _watcher = _Watcher()
-        app = QtCore.QCoreApplication.instance()
-        if app is not None and _watcher.thread() is not app.thread():
-            _watcher.moveToThread(app.thread())
-    return _watcher
+def on_result_changed(hook: Callable[[], None]) -> None:
+    """Call hook whenever result.json changed (the QML object registers one)."""
+    if hook not in _result_hooks:
+        _result_hooks.append(hook)
 
 
 def running() -> bool:
@@ -506,11 +488,13 @@ def _result_mtime() -> float | None:
 def _setup_fingerprint() -> str:
     """The saved HidHide setup (the program's own edits change it)."""
     try:
-        from gremlin.ui import hidhide as hh
+        from gremlin import hidhide_setup
 
         return json.dumps([
-            hh._hidhide_managed(), hh._saved_cloak(), hh._saved_block_list(),
-            hh._saved_hidden(), hh._load_games(),
+            hidhide_setup.hidhide_managed(),
+            hidhide_setup.saved_cloak(),
+            hidhide_setup.saved_block_list(),
+            hidhide_setup.saved_hidden(), hidhide_setup.load_games(),
         ], default=str)
     except Exception:
         return ""
@@ -545,7 +529,8 @@ def stop_watch() -> None:
 
 
 def _emit() -> None:
-    watcher().resultChanged.emit()
+    for hook in list(_result_hooks):
+        hook()
     try:
         from gremlin import hidhide_watch
 
@@ -632,32 +617,11 @@ def _reset_for_tests() -> None:
     set_raiser(None)
 
 
-# --- QML -------------------------------------------------------------------------
-
-
-@ta.QmlElement
-class InputTesterLink(QtCore.QObject):
-    """Tools › Input Tester… (main_commands.js)."""
-
-    resultChanged = QtCore.Signal()  # noqa: N815 - Qt name
-
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(parent)
-        watcher().resultChanged.connect(self.resultChanged)
-
-    @QtCore.Slot(result=str)
-    def launch(self) -> str:
-        return launch()
-
-    @QtCore.Property(bool, notify=resultChanged)
-    def built(self) -> bool:
-        return tester_path() is not None
-
-
 __all__ = [
-    "InputTesterLink", "NOT_BUILT", "build_expected", "expect_hidden",
+    "NOT_BUILT", "build_expected", "expect_hidden",
     "hidhide_changed", "last_hidhide_change", "last_result", "launch",
+    "on_result_changed",
     "record_hidhide_change", "running", "set_raiser", "set_starter",
     "tester_dir",
-    "tester_path", "watcher", "write_expected",
+    "tester_path", "write_expected",
 ]

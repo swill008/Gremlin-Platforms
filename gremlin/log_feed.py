@@ -118,7 +118,7 @@ def stop() -> None:
     for name, handler in _handlers.items():
         logging.getLogger(name).removeHandler(handler)
     _handlers.clear()
-    from gremlin.ui.log_option import apply_log_level
+    from gremlin.log_level import apply_log_level
 
     apply_log_level()
     _changed()

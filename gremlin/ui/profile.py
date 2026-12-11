@@ -22,6 +22,7 @@ from gremlin import (
     clock,
     common,
     event_handler,
+    mode_delete,
     shared_state,
     tree,
 )
@@ -33,6 +34,7 @@ from gremlin.types import (
     HatDirection,
     InputType,
 )
+from gremlin.ui import action_models
 from gremlin.ui.action_model import (
     ActionModel,
     SequenceIndex,
@@ -40,7 +42,7 @@ from gremlin.ui.action_model import (
 from gremlin.util import clamp
 
 if TYPE_CHECKING:
-    from action_plugins.root import RootModel
+    from action_plugins.root.model import RootModel
     from gremlin.base_classes import AbstractActionData
 
 
@@ -336,7 +338,8 @@ class InputItemBindingModel(QtCore.QObject):
 
             # Create model for the action and store it
             index = SequenceIndex(parent_index.index, container, count)
-            model = action.model(action, self, index, parent_index, self)
+            model_class = action_models.model_for(action)
+            model = model_class(action, self, index, parent_index, self)
             self._action_models[index] = model
             self._index_lookup[index.index] = index
             self._container_index_lookup[index] = container_index
@@ -904,8 +907,8 @@ class ModeListModel(QtCore.QAbstractListModel):
 
 def _edit_refused() -> bool:
     """Bindings are not edited while the profile runs: the one edit lock
-    (binding_catalog.editing_locked, GL-171); the pages are disabled too."""
-    from gremlin.ui.binding_catalog import editing_locked
+    (binding_summary.editing_locked, GL-171); the pages are disabled too."""
+    from gremlin.binding_summary import editing_locked
 
     if not editing_locked():
         return False
@@ -954,6 +957,10 @@ def _follow_editor(old_name: str, new_name: str) -> None:
         state.setCurrentMode(new_name)
 
 
+# A mode delete (gremlin.mode_delete) moves the main window the same way.
+mode_delete.set_follow_hook(_follow_editor)
+
+
 def rename_mode(old_name: str, new_name: str) -> None:
     """Renames a mode of the open profile everywhere it is named: the
     profile, the running mode stack, the main window and the pages
@@ -976,18 +983,7 @@ def delete_mode(name: str) -> dict | None:
     running mode stack, the main window (moves to the first mode) and the
     pages (modeDeleted). Every delete goes through here (Undo Import
     skipped all but the profile). Returns what undo_delete_mode needs."""
-    from gremlin.mode_manager import ModeManager
-
-    profile = shared_state.current_profile
-    if profile is None:
-        return None
-    modes = profile.modes
-    memo = modes.delete_mode(name)
-    ModeManager().drop_mode(name)
-    _follow_editor(name, modes.first_mode)
-    signal.modeDeleted.emit(name)
-    signal.modesChanged.emit()
-    return memo
+    return mode_delete.delete_mode(name)
 
 
 def undo_delete_mode(memo: dict) -> None:

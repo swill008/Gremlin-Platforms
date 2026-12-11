@@ -5,22 +5,16 @@
 OSC's inputs live in OSC's module file (D-09-OSC-FILE); every reference
 stores the input's permanent id (uid). resolve_osc_reference finds what a
 saved reference points at now. osc_label is the one "OSC - <address>"
-label (InputIdentifier and the OSC page use it); this module puts it on
-InputIdentifier for the OSC GUID.
+label (InputIdentifier and the OSC page use it); InputIdentifier asks
+this module for the OSC device's label and linear index.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from PySide6 import QtCore
-
-from gremlin.osc import OSC_DEVICE_UUID, OscDevice
+from gremlin.osc import OscDevice
 from gremlin.types import InputType
-from gremlin.ui.device import InputIdentifier
-
-_orig_label = getattr(InputIdentifier.label, "fget", None)
-_orig_linear_index = getattr(InputIdentifier.linear_index, "fget", None)
 
 
 def osc_rows() -> Any:  # noqa: ANN401 - gremlin.osc_rows.OscRows
@@ -78,27 +72,3 @@ def osc_addresses() -> dict[str, str]:
 
 def osc_linear_index(input_id: int) -> int:
     return max(int(input_id) - 1, 0)
-
-
-def _label(self) -> str:
-    if getattr(self, "isValid", False) and self.device_guid == OSC_DEVICE_UUID:
-        return osc_label(self.input_type, int(self.input_id))
-    if _orig_label is not None:
-        return _orig_label(self)
-    return "No input"
-
-
-def _linear_index(self) -> int:
-    if getattr(self, "isValid", False) and self.device_guid == OSC_DEVICE_UUID:
-        return osc_linear_index(self.input_id)
-    if _orig_linear_index is not None:
-        return _orig_linear_index(self)
-    return max(int(getattr(self, "input_id", 1) or 1) - 1, 0)
-
-
-if _orig_label is not None:
-    InputIdentifier.label = QtCore.Property(
-        str, _label, notify=InputIdentifier.changed
-    )
-if _orig_linear_index is not None:
-    InputIdentifier.linear_index = property(_linear_index)

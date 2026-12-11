@@ -55,6 +55,7 @@ def test_unwired_stays_empty() -> None:
 
 from pathlib import Path
 
+
 def test_status_card_always_shows_bound_to() -> None:
     text = Path(__file__).resolve().parents[2].joinpath("qml/StatusCard.qml").read_text(encoding="utf-8")
     assert 'Driven by: [' in text

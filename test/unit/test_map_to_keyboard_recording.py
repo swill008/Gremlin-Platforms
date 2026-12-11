@@ -69,7 +69,8 @@ def _record(*names: str) -> list[keyboard.Key]:
 
 def _saved(events_of: list[str]) -> Any:  # noqa: ANN401
     """Records the keys and hands them to a Map to Keyboard, as the editor does."""
-    from action_plugins.map_to_keyboard import MapToKeyboardData, MapToKeyboardModel
+    from action_plugins.map_to_keyboard import MapToKeyboardData
+    from action_plugins.map_to_keyboard.model import MapToKeyboardModel
     from gremlin.ui.util import InputListenerModel
 
     listener = InputListenerModel()

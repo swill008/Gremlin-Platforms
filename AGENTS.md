@@ -525,7 +525,8 @@ and `Spec:` lines as Python code (a pure move uses `Spec: none (no behaviour cha
   (clippy `unwrap_used` and `expect_used`; tests exempt).
 - A panic hook, installed first in `main`, logs thread name, message and backtrace to
   `system.log` and `crash.log`. A worker panic is caught at the thread boundary in
-  `threads::start` and logged; a panic on the input thread is fatal and reported.
+  `threads::start` and logged; a panic in a call or event handler on the input thread is
+  caught and logged and the loop goes on, as `gremlin/input_thread.py` does today.
 
 ### unsafe, DLLs and drivers
 
@@ -533,7 +534,7 @@ and `Spec:` lines as Python code (a pure move uses `Spec: none (no behaviour cha
   Every `unsafe` block has a `// SAFETY:` line saying why it holds.
 - Load DLLs with `libloading` only, in one `dll` module per driver. The vJoy loader
   refuses `vJoyInterface.dll` unless `GREMLIN_REAL_VJOY=1`.
-- A driver edge is a trait with a fake (`JoystickSource`, `VJoyOutput`, `ViGEmOutput`);
+- A driver edge is a trait with a fake (`JoystickSource`, `VJoyOutput`, `XboxOutput`);
   tests and the test seam pick the fake at start-up.
 - The dill callback only enqueues: a bounded `try_send`, no blocking, no GIL, no Qt, no
   info-level logging. A full queue drops the event and counts it. The input thread drains it.

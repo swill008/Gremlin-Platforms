@@ -24,26 +24,36 @@ import re
 import shutil
 import tempfile
 import uuid
+from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 from xml.etree import ElementTree
 
-from collections.abc import Callable
-from typing import TYPE_CHECKING
-
-from gremlin.ui.live_debug import trace
+from gremlin.activity_log import trace
 from gremlin.modules import module_file, store
 from gremlin.modules.claim import claim_ids
+
 # The checks the Device Library reads through this module.
 from gremlin.modules.pack_checks import too_big, wires_problem  # noqa: F401
-from gremlin.ui.input_pairing import dest_labels_for_item, parse_guid
 from gremlin.modules.store import (
     doc_direction as _doc_direction,
+)
+from gremlin.modules.store import (
     match_known_device as _match_pack_device,
+)
+from gremlin.modules.store import (
     member_kind,
+)
+from gremlin.modules.store import (
     safe_picture_name as _safe_name,
+)
+from gremlin.modules.store import (
     suggest_device_name as _suggest_pack_name,
+)
+from gremlin.modules.store import (
     unique_archive as _unique_archive,
 )
+from gremlin.pairing import dest_labels_for_item, parse_guid
 
 if TYPE_CHECKING:
     from gremlin.profile import Profile
@@ -137,9 +147,9 @@ _KEY_NAME = "key:"
 def _key_label(ident: str) -> str:
     """A Keyboard key's name ("A", "Left Shift") from its key id."""
     try:
-        from gremlin.ui import keyboard_layout
+        from gremlin.key_names import key_code, key_name
 
-        return keyboard_layout.key_name(keyboard_layout.key_code(int(ident)))
+        return key_name(key_code(int(ident)))
     except Exception:  # noqa: BLE001 - an unknown id still lists
         return f"Key {ident}"
 
@@ -906,7 +916,7 @@ def save_pack(data: bytes, info: dict, dest: Path) -> dict:
     write never leaves half a file over an older one, 08 R4), then reads it
     back. The result: {ok, path, folderUrl, device, sizeText}, or {ok:
     False, error} naming the file, the folder and why (Q19)."""
-    from gremlin.ui.hardware_profile import export_failure
+    from gremlin.write_failure import export_failure
 
     dest = Path(dest)
     try:
@@ -2656,7 +2666,7 @@ def undo_import(force: bool = False) -> dict:
         if wires and profile is current_profile:
             # The full delete (running modes, main window, pages), as Manage
             # Modes does; the profile alone left them on the deleted mode.
-            from gremlin.ui.profile import delete_mode
+            from gremlin.mode_delete import delete_mode
 
             for mode in reversed(wires["modes"]):
                 modes = profile.modes

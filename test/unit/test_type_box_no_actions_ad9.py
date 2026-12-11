@@ -11,10 +11,10 @@ _ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_type_box_has_no_no_actions_entry() -> None:
-    from gremlin.ui import binding_catalog
+    from gremlin import binding_summary
 
-    names = binding_catalog.type_filter_names()
-    keys = [key for key, _tag in binding_catalog._TYPE_FILTERS]
+    names = binding_summary.type_filter_names()
+    keys = [key for key, _tag in binding_summary._TYPE_FILTERS]
     assert "No actions" not in names
     assert "unmapped" not in keys
     assert names[0] == "All types" and names[-1] == "Other"

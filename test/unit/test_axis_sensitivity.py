@@ -20,9 +20,11 @@ import pytest
 from PySide6 import QtCore
 
 from action_plugins.axis_sensitivity import (
-    GRAPH_SAMPLES,
     AxisSensitivityData,
     AxisSensitivityFunctor,
+)
+from action_plugins.axis_sensitivity.model import (
+    GRAPH_SAMPLES,
     AxisSensitivityModel,
 )
 from gremlin import axis_shaping

@@ -116,3 +116,9 @@ Rough guess (no timing data): 4-6 months of daily sessions.
 - C: spike done (claude/audits/2026-12-11-rust-port-study/RP-SPIKE.md): PySide6 6.11.2 and cxx-qt 0.10 share one process and one set of Qt DLLs; screens can move one at a time. Rules found: qint32/qint64 for integers, QVariantMap/QVariantList for JS values, os.add_dll_directory(PySide6) before importing the Rust module, never a second Qt on the path.
 - Toolchain on the PC: Rust 1.100.1 (msvc), MSVC 14.44 Build Tools, Qt 6.11.2 msvc2022_64 at C:\Qt\6.11.2\msvc2022_64.
 - D and E: proposals written, not decided (claude/plans/rust-port-process.md, rust-port-pipe-protocol.md).
+- Decisions 2026-12-11 (user: "approved as recommended"):
+  - Stage F prerequisite (claude/plans/rust-port-core-ui-split.md): 1a code moved out of UI files goes to new small core modules, one per job; 2a the control API's UI imports are cut in stage F (the program hands it the UI's calls); 3a each action's editor model is split from its run-time code in stage F (S16; spec 05 S1 and page 06 Load Profile hand-off to be re-read and updated when S16 starts).
+  - Stage G scope: 4a the Rust script host offers only what scripts use: the names in test/golden_files/script_api.json except the internal load/save methods of the variable classes (from_xml, to_xml, swap_uuid, is_valid, valid_types, device_guid) and the program-internal registries (Script, CallbackRegistry, PeriodicRegistry).
+  - Stage H: 5a the screen order in claude/plans/rust-port-screen-order.md is the plan (pilot: What's New).
+  - Stage F wave 1 started 2026-12-11: S1, S5, S6, S7 (one agent, shared files), S2, S3 + S15, S8 + S14, plus the guard test against new core-to-UI imports.
+

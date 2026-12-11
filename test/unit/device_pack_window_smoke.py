@@ -52,6 +52,7 @@ win = app.main_window
 
 from gremlin import (  # noqa: E402
     device_initialization,
+    device_pack,  # noqa: E402
     plugin_manager,
     shared_state,
     util,
@@ -60,7 +61,6 @@ from gremlin.logical_device import LogicalDevice  # noqa: E402
 from gremlin.modules import module_file, store  # noqa: E402
 from gremlin.profile import DeviceInfo, Profile  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
-from gremlin.ui import device_pack  # noqa: E402
 
 shot = sys.argv[1] if len(sys.argv) > 1 else ""
 out: dict = {}

@@ -11,9 +11,9 @@ from PySide6 import QtCore, QtGui
 import gremlin.ui.type_aliases as ta
 from gremlin import shared_state
 from gremlin.modules import output
+from gremlin.pairing import device_label
 from gremlin.types import InputType
 from gremlin.ui.device import QML_IMPORT_MAJOR_VERSION, QML_IMPORT_NAME
-from gremlin.ui.input_pairing import device_label
 from gremlin.ui.xbox_maps import xbox_maps_for_item
 from vigem.xbox import XboxTarget
 

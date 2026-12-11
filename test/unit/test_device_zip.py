@@ -22,9 +22,8 @@ from pathlib import Path
 
 import pytest
 
-from gremlin import history, util
+from gremlin import device_pack, history, util
 from gremlin.modules import device_zip, pack_checks, store
-from gremlin.ui import device_pack
 
 STICK = "Zip Test Stick"
 GUID = "{1A2B3C4D-0000-1111-2222-333344445555}"

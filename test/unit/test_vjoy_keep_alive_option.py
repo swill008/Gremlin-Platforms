@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 
-from gremlin import clock, run_scope
+from gremlin import clock, run_scope, settings_layout
 from gremlin.config import Configuration
 from gremlin.modules import output
 
@@ -218,10 +218,9 @@ def test_turned_off_mid_run_applies_at_the_next_run(driver: _Driver) -> None:
 
 
 def test_options_shows_the_switch_under_general_vjoy() -> None:
-    from gremlin.ui import option
 
-    general = dict(dict(option.main_layout())["General"])
+    general = dict(dict(settings_layout.main_layout())["General"])
     assert general["vJoy"] == [_KEY]
-    assert option.entry_title("keep-alive", "/".join(_KEY)) == (
+    assert settings_layout.entry_title("keep-alive", "/".join(_KEY)) == (
         "Keep vJoy devices awake"
     )

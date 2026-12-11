@@ -215,12 +215,12 @@ def _profile() -> tuple[str, str | None]:
 
 
 def _window_state() -> str:
-    """window_trace.state_text() (main thread); what is known when it can't
+    """window_state.state_text() (main thread); what is known when it can't
     be read."""
     try:
-        from gremlin.ui import window_trace
+        from gremlin import window_state
 
-        return str(window_trace.state_text())
+        return str(window_state.state_text())
     except Exception as exc:
         return f"Window state not available: {type(exc).__name__}: {exc}"
 
@@ -372,7 +372,7 @@ def write_zip(plan: Plan, dest: Path) -> None:
 
 def failure_text(dest: Path, exc: BaseException | None = None) -> str:
     """Which file, which folder and why (as 07 Q19)."""
-    from gremlin.ui.hardware_profile import export_failure
+    from gremlin.write_failure import export_failure
 
     reason = ""
     if isinstance(exc, OSError) and not isinstance(

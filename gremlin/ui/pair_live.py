@@ -6,13 +6,12 @@ from __future__ import annotations
 from PySide6 import QtCore
 
 import gremlin.ui.type_aliases as ta
-from gremlin import device_initialization, event_handler, input_thread, threads
+from gremlin import device_initialization, event_handler, input_thread, pairing, threads
 from gremlin.modules import output
 from gremlin.modules.ids import guid_key
 from gremlin.modules.runtime import InputModuleRuntime
 from gremlin.signal import signal
 from gremlin.types import Event, InputType
-from gremlin.ui import input_pairing as pairing
 
 QML_IMPORT_NAME = "Gremlin.Device"
 QML_IMPORT_MAJOR_VERSION = 1

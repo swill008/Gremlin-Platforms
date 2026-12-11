@@ -457,7 +457,7 @@ def test_a_new_macro_step_on_an_empty_logical_device_creates_nothing(
 
 
 def test_a_removed_chain_sequence_is_released_from_the_library() -> None:
-    from action_plugins.chain import ChainModel
+    from action_plugins.chain.model import ChainModel
 
     released: list[list] = []
     first, second = [object()], [object(), object()]

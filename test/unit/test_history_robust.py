@@ -27,7 +27,7 @@ from pathlib import Path
 
 import pytest
 
-from gremlin import history, history_modules, history_profile, util
+from gremlin import history, history_modules, history_profile, history_restore, util
 from gremlin.modules import store as module_store
 from gremlin.ui import history_model
 from test.unit import test_stage1_modules
@@ -172,8 +172,8 @@ def test_rows_with_sides_of_the_wrong_type_can_still_be_read(hist: Path) -> None
 
 
 def test_a_time_out_of_range_shows_no_time() -> None:
-    assert history_model._when(1e300) == ""
-    assert history_model._when(float("inf")) == ""
+    assert history_restore._when(1e300) == ""
+    assert history_restore._when(float("inf")) == ""
 
 
 # --- AUD-FILES-04: a cut-short kept copy ---------------------------------------
@@ -243,7 +243,7 @@ def test_a_failed_module_write_leaves_the_pictures_as_they_were(
             {"ref": "pictures/new.png", "keptFile": kept},
         ],
     }
-    ok, message = history_model._restore_module(entry, side)
+    ok, message = history_restore._restore_module(entry, side)
     assert not ok
     assert "could not be put back" in message
     assert photo.read_bytes() == b"today's photo"
@@ -278,7 +278,7 @@ def test_a_profile_restore_into_the_profiles_folder_writes(
 ) -> None:
     entry = _profile_entry(profiles / "gone.xml")  # deleted since: still fine
     _write(hist, "profile", [entry])
-    result = history_model.restore(entry["id"], "before")
+    result = history_restore.restore(entry["id"], "before")
     assert result["ok"], result
     assert len(list(profiles.glob("gone (history *before).xml"))) == 1
 
@@ -291,7 +291,7 @@ def test_a_profile_restore_next_to_the_profile_where_it_still_is_writes(
     (elsewhere / "dcs.xml").write_text("<profile/>", encoding="utf-8")
     entry = _profile_entry(elsewhere / "dcs.xml")
     _write(hist, "profile", [entry])
-    result = history_model.restore(entry["id"], "after")
+    result = history_restore.restore(entry["id"], "after")
     assert result["ok"], result
     assert len(list(elsewhere.glob("dcs (history *after).xml"))) == 1
 
@@ -303,7 +303,7 @@ def test_a_profile_restore_anywhere_else_asks_and_writes_nothing(
     outside.mkdir()
     entry = _profile_entry(outside / "victim.xml")  # no such profile there
     _write(hist, "profile", [entry])
-    result = history_model.restore(entry["id"], "before")
+    result = history_restore.restore(entry["id"], "before")
     assert not result["ok"]
     assert result.get("ask") is True
     assert str(outside) in result["message"]

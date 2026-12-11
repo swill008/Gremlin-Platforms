@@ -62,9 +62,12 @@ def setup(
 ) -> Iterator[SimpleNamespace]:
     """One stick (EVO R, instance _NEW) mapped to vJoy 3; vJoy 3 present;
     Gremlin control on, so the fake driver is read."""
-    from gremlin import device_initialization, input_monitor
-    from gremlin.ui import hidhide as hh
-    from gremlin.ui import trace_model
+    from gremlin import (
+        device_initialization,
+        hidhide_setup,
+        input_monitor,
+        trace_targets,
+    )
 
     data = tmp_path / "Gremlin Platforms"
     data.mkdir()
@@ -89,10 +92,10 @@ def setup(
     monkeypatch.setattr(device_initialization, "vjoy_devices", lambda: [vjoy])
     monkeypatch.setattr(input_monitor, "device_name", lambda uid: "Right stick")
     monkeypatch.setattr(
-        trace_model, "targets", lambda uid: {("axis", 1): "→ vJoy 3 X"}
+        trace_targets, "targets", lambda uid: {("axis", 1): "→ vJoy 3 X"}
     )
-    monkeypatch.setattr(hh, "_hidhide_managed", lambda: True)
-    monkeypatch.setattr(hh, "_load_games", lambda: [])
+    monkeypatch.setattr(hidhide_setup, "hidhide_managed", lambda: True)
+    monkeypatch.setattr(hidhide_setup, "load_games", lambda: [])
     hidhide.devices = [_NEW]
     hidhide.cloak = True
     hidhide.inverse = True  # Block list
@@ -253,7 +256,7 @@ def _hidhide_lines() -> list[tuple[str, bool]]:
 
 def test_a_new_result_is_a_signal_and_a_trace_line(setup: SimpleNamespace) -> None:
     seen: list[int] = []
-    link.watcher().resultChanged.connect(lambda: seen.append(1))
+    link.on_result_changed(lambda: seen.append(1))
     link.set_starter(lambda exe, args: _Proc())
     link.launch()
     assert seen == []
@@ -290,11 +293,10 @@ def test_the_watch_ends_when_the_tester_closes(setup: SimpleNamespace) -> None:
 def test_a_game_running_from_another_folder_is_one_trace_warning(
     hidhide: _HidHide, monkeypatch: pytest.MonkeyPatch  # noqa: F811
 ) -> None:
-    from gremlin import process_paths
-    from gremlin.ui import hidhide as hh
+    from gremlin import hidhide_setup, process_paths
 
     monkeypatch.setattr(
-        hh, "_load_games",
+        hidhide_setup, "load_games",
         lambda: [{"name": "SC", "path": r"D:\StarCitizen\LIVE\StarCitizen.exe"}],
     )
     monkeypatch.setattr(

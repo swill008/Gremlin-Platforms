@@ -102,7 +102,7 @@ def test_first_claimed_output_none_claimed(vjoy: dict) -> None:
 
 
 def _add_condition(kind: int) -> tuple[list, list]:
-    from action_plugins.condition import ConditionModel
+    from action_plugins.condition.model import ConditionModel
     from gremlin.signal import signal
 
     shown: list = []
@@ -133,7 +133,7 @@ def test_new_vjoy_condition_starts_on_the_claimed_output(
     conditions, shown = _add_condition(ConditionType.VJoy.value)
     assert shown == []
     (cond,) = conditions
-    assert (cond.vjoyDeviceId, cond.vjoyInputType, cond.vjoyInputId) == (3, "button", 5)
+    assert (cond.vjoy_id, cond.vjoy_input_type, cond.vjoy_input_id) == (3, B, 5)
     assert isinstance(cond._comparator, PressedComparator)
     assert cond._comparator.is_pressed is True  # 05 S116
 
@@ -146,7 +146,7 @@ def test_new_vjoy_condition_axis_only_claim_gets_a_range(
 
     vjoy["claims"] = {1: {"axes": [2]}}
     (cond,), _shown = _add_condition(ConditionType.VJoy.value)
-    assert (cond.vjoyDeviceId, cond.vjoyInputType, cond.vjoyInputId) == (1, "axis", 2)
+    assert (cond.vjoy_id, cond.vjoy_input_type, cond.vjoy_input_id) == (1, A, 2)
     assert isinstance(cond._comparator, RangeComparator)
 
 
@@ -277,7 +277,7 @@ def test_map_to_vjoy_and_vjoy_condition_load_with_no_vjoy(
     loaded = ca.VJoyCondition()
     cond.start_on(4, B, 9)
     loaded.from_xml(cond.to_xml())
-    assert (loaded.vjoyDeviceId, loaded.vjoyInputId) == (4, 9)
+    assert (loaded.vjoy_id, loaded.vjoy_input_id) == (4, 9)
 
 
 # --- G-a: the output picker (05 S118) ---------------------------------------

@@ -24,9 +24,10 @@ from collections.abc import Iterator
 import pytest
 from PySide6 import QtCore, QtGui, QtQml
 
+from gremlin import device_pack
 from gremlin.modules import store
 from gremlin.signal import signal
-from gremlin.ui import device_pack, hardware_profile
+from gremlin.ui import hardware_profile
 from test.unit._device_folders import module_path, picture_file, put_module, put_picture
 
 _ROOT = pathlib.Path(__file__).parents[2]
@@ -220,10 +221,10 @@ def test_the_pool_rows_key_changes_only_with_what_they_depend_on(
 ) -> None:
     # 07 RB8: a live press asks for the key; the module file and the profile
     # are read again only when it changed.
-    from gremlin.ui import input_pairing
+    from gremlin import pairing
 
     guid = "{11111111-2222-3333-4444-555555555555}"
-    monkeypatch.setattr(input_pairing, "_device_name", lambda g: "Test Stick")
+    monkeypatch.setattr(pairing, "_device_name", lambda g: "Test Stick")
     hw = hardware_profile.HardwareProfile()
     first = hw.chipsKey(guid)
     assert first and hw.chipsKey(guid) == first

@@ -214,7 +214,7 @@ def test_s4_a_failed_first_scan_shows_the_failure_window_not_the_main_one(
         windows_event_hook._Hook._listen = lambda self: None
         ctypes.windll.user32.MessageBoxW = lambda *a: 2
         import gremlin.ui.hidhide
-        gremlin.ui.hidhide.apply_on_start = lambda: None
+        gremlin.hidhide_setup.apply_on_start = lambda: None
         import gremlin.ui.update_model as um
         um.UpdateModel.startup = lambda self, *a, **k: None
         import gremlin.device_initialization as di
@@ -278,7 +278,7 @@ def test_s22_a_left_out_vjoy_is_logged_as_an_error_with_logs_off(
 ) -> None:
     """02 S22: each left-out vJoy goes to the system log as an error, also
     with Diagnostic logs Off."""
-    from gremlin.ui.log_option import LOGGER_NAMES, apply_log_level
+    from gremlin.log_level import LOGGER_NAMES, apply_log_level
 
     kept = []
     for name in LOGGER_NAMES:
@@ -791,30 +791,35 @@ class _Driver:
 def hidhide(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Driver]:
     """A fake HidHide driver; the HidHide settings start as on a new
     install and are put back afterwards."""
-    from gremlin import hidhide_driver
+    from gremlin import hidhide_driver, hidhide_setup
     from gremlin.ui import hidhide as hh
 
-    hh._ensure_options()
+    hidhide_setup.ensure_options()
     cfg = Configuration()
     kept = {key: cfg.value(*key) for key in _HH_KEYS}
     for key in _HH_KEYS:
         cfg.set(*key, _HH_NEW[key[2]])
     driver = _Driver()
     monkeypatch.setattr(hh, "driver_present", lambda: driver.present)
+    monkeypatch.setattr(hidhide_setup, "driver_present", lambda: driver.present)
     monkeypatch.setattr(hh, "driver_version", lambda: "1.5")
     monkeypatch.setattr(hh, "get_active", lambda: driver.active)
+    monkeypatch.setattr(hidhide_setup, "get_active", lambda: driver.active)
     monkeypatch.setattr(hh, "set_active", driver.set_active)
-    monkeypatch.setattr(hh, "get_inverse", lambda: driver.inverse)
+    monkeypatch.setattr(hidhide_setup, "set_active", driver.set_active)
+    monkeypatch.setattr(hidhide_setup, "get_inverse", lambda: driver.inverse)
     monkeypatch.setattr(hh, "set_inverse", driver.set_inverse)
+    monkeypatch.setattr(hidhide_setup, "set_inverse", driver.set_inverse)
     monkeypatch.setattr(hh, "get_blacklist", lambda: list(driver.blacklist))
     monkeypatch.setattr(hh, "set_blacklist", driver.set_blacklist)
-    monkeypatch.setattr(hh, "set_whitelist", driver.set_whitelist)
+    monkeypatch.setattr(hidhide_setup, "set_blacklist", driver.set_blacklist)
+    monkeypatch.setattr(hidhide_setup, "set_whitelist", driver.set_whitelist)
     monkeypatch.setattr(hh, "list_hid_devices", driver.list_hid_devices)
     monkeypatch.setattr(hh, "_enrich_devices", lambda rows: rows)
-    monkeypatch.setattr(hh, "_gremlin_exe", lambda: "C:/Gremlin/gremlin.exe")
-    monkeypatch.setattr(hh, "_full_image_name", lambda path: f"IMG:{path}")
+    monkeypatch.setattr(hidhide_setup, "_gremlin_exe", lambda: "C:/Gremlin/gremlin.exe")
+    monkeypatch.setattr(hidhide_setup, "_full_image_name", lambda path: f"IMG:{path}")
     monkeypatch.setattr(hidhide_driver, "last_error", lambda: "The driver said no.")
-    monkeypatch.setattr(hh, "_settings_error", "")
+    monkeypatch.setattr(hidhide_setup, "_settings_error", "")
     try:
         yield driver
     finally:
@@ -899,7 +904,7 @@ def test_s71_automatically_start_takes_control_turns_on_and_writes_the_lists(
     hidhide: _Driver,
 ) -> None:
     """02 S71: at start, with Automatically Start on."""
-    from gremlin.ui import hidhide as hh
+    from gremlin import hidhide_setup
 
     cfg = Configuration()
     cfg.set("global", "general", "hidhide-on-start", True)
@@ -907,8 +912,8 @@ def test_s71_automatically_start_takes_control_turns_on_and_writes_the_lists(
     cfg.set("display", "hidhide", "games", json.dumps(
         [{"name": "Game", "path": "C:/Games/game.exe"}]
     ))
-    hh.apply_on_start()
-    assert hh._hidhide_managed() is True
+    hidhide_setup.apply_on_start()
+    assert hidhide_setup.hidhide_managed() is True
     assert _hh_value("cloak") == "on"
     assert hidhide.active is True
     assert hidhide.blacklist == [_ROW]
@@ -916,10 +921,10 @@ def test_s71_automatically_start_takes_control_turns_on_and_writes_the_lists(
 
 
 def test_s71_with_automatically_start_off_nothing_is_written(hidhide: _Driver) -> None:
-    from gremlin.ui import hidhide as hh
+    from gremlin import hidhide_setup
 
-    hh.apply_on_start()
-    assert hidhide.writes == [] and hh._hidhide_managed() is False
+    hidhide_setup.apply_on_start()
+    assert hidhide.writes == [] and hidhide_setup.hidhide_managed() is False
 
 
 def test_s74_a_device_hidden_in_the_driver_is_marked_hidden(
@@ -960,7 +965,7 @@ def test_s76_allow_list_adds_the_program_block_list_never_blocks_it(
     """02 S76: Allow list: the listed programs and the program itself see
     hidden devices. Block list: the listed programs don't, and the program
     itself is never on it."""
-    from gremlin.ui import hidhide as hh
+    from gremlin import hidhide_setup
 
     cfg = Configuration()
     cfg.set("display", "hidhide", "managed", "yes")
@@ -969,12 +974,12 @@ def test_s76_allow_list_adds_the_program_block_list_never_blocks_it(
         {"name": "Gremlin", "path": "C:/Gremlin/gremlin.exe"},
     ]))
     cfg.set("display", "hidhide", "list-mode", "allow")
-    hh.apply_saved_list()
+    hidhide_setup.apply_saved_list()
     assert hidhide.inverse is False
     assert hidhide.whitelist == ["IMG:C:/Games/game.exe", "IMG:C:/Gremlin/gremlin.exe"]
 
     cfg.set("display", "hidhide", "list-mode", "block")
-    hh.apply_saved_list()
+    hidhide_setup.apply_saved_list()
     assert hidhide.inverse is True
     assert hidhide.whitelist == ["IMG:C:/Games/game.exe"]
 
@@ -988,6 +993,7 @@ def test_s67_s77_get_hidhide_and_test_hidhide_open_the_right_places(
     from PySide6 import QtGui
 
     from gremlin.ui import hidhide as hh
+
 
     hidhide.present = False
     page = hh.HidHideModel()

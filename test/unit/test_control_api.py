@@ -29,7 +29,7 @@ from typing import Any
 import pytest
 from PySide6 import QtCore
 
-from gremlin import control_api, pipe_wire
+from gremlin import control_api, pipe_wire, settings_layout
 from gremlin.config import Configuration
 from gremlin_ctl import client as ctl
 
@@ -71,9 +71,8 @@ def _off_main(fn: Callable[[], Any], timeout: float = 20.0) -> Any:  # noqa: ANN
 
 def _switch(on: bool) -> None:
     """As the Options row changes it (signal.configChanged follows)."""
-    from gremlin.ui import option
 
-    assert option.change_setting(_SWITCH, on)
+    assert settings_layout.change_setting(_SWITCH, on)
 
 
 @pytest.fixture
@@ -130,11 +129,10 @@ def test_the_switch_is_off_in_new_settings(tmp_path: Path) -> None:
 
 
 def test_options_shows_the_switch_under_general_control() -> None:
-    from gremlin.ui import option
 
-    general = dict(dict(option.main_layout())["General"])
+    general = dict(dict(settings_layout.main_layout())["General"])
     assert general["Control"] == [_SWITCH]
-    assert option.entry_title(_SWITCH[2], "/".join(_SWITCH)) == (
+    assert settings_layout.entry_title(_SWITCH[2], "/".join(_SWITCH)) == (
         "Allow control from other programs"
     )
 

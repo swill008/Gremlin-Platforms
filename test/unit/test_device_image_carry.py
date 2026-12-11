@@ -35,10 +35,17 @@ from urllib.request import url2pathname
 import pytest
 from PySide6 import QtCore, QtGui
 
-from gremlin import device_initialization, history, library_copy, library_swap
+from gremlin import (
+    device_initialization,
+    device_pack,
+    history,
+    history_restore,
+    library_copy,
+    library_swap,
+)
 from gremlin import device_library as library
 from gremlin.modules import module_file, store
-from gremlin.ui import device_pack, history_model, module_model
+from gremlin.ui import module_model
 from test.unit.test_device_library_LW_swap import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     LEFT,
     RIGHT,
@@ -194,7 +201,7 @@ def _history_entries() -> list[dict]:
 def test_history_keeps_the_image_and_a_restore_brings_it_back(
     modules: Path, picks: dict[str, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(history_model, "_changed_everywhere", lambda: None)
+    monkeypatch.setattr(history_restore, "_changed_everywhere", lambda: None)
     where = _put(NAME, GUID)
     ref = _set(NAME, GUID, picks["red"])
     assert store.remove_device_image(NAME, GUID, "Home")
@@ -206,7 +213,7 @@ def test_history_keeps_the_image_and_a_restore_brings_it_back(
         and KEY in str((e.get("after") or {}).get("text") or "")
         and KEY not in str((e.get("before") or {}).get("text") or "")
     )  # fmt: skip
-    ok, message = history_model._restore_module(entry, entry["after"])
+    ok, message = history_restore._restore_module(entry, entry["after"])
     assert ok, message
     _settle()
     assert _read(where)[KEY] == ref

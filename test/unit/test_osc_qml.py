@@ -549,7 +549,7 @@ _REAL = {
     "OscDeviceManagementModel": "gremlin/ui/osc_device_model.py",
     "OscLayoutModel": "gremlin/ui/osc_layout.py",
     "OscSettingsInfo": "gremlin/ui/osc_settings_info.py",
-    "OscBulkCapture": "gremlin/osc_bulk.py",
+    "OscBulkCapture": "gremlin/ui/osc_bulk.py",
 }
 
 

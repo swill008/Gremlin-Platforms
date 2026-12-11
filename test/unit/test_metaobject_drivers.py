@@ -24,8 +24,9 @@ import pytest
 import shiboken6
 from PySide6 import QtCore
 
-from gremlin import drivers, event_handler, hidhide_driver
+from gremlin import drivers, event_handler, hidhide_driver, hidhide_setup
 from gremlin.signal import signal
+from gremlin.ui import hardware_profile as hardware_profile_module
 from gremlin.ui import hidhide as hh
 from gremlin.ui.drivers_model import DriversModel
 from gremlin.ui.hardware_profile import HardwareProfile
@@ -72,20 +73,29 @@ def fakes(
 ) -> Iterator[dict[str, Callable[[QtCore.QObject], QtCore.QObject]]]:
     # HidHide: no real driver calls.
     monkeypatch.setattr(hh, "driver_present", lambda: True)
+    monkeypatch.setattr(hidhide_setup, "driver_present", lambda: True)
     monkeypatch.setattr(hh, "driver_version", lambda: "1.5")
     monkeypatch.setattr(hh, "get_active", lambda: False)
+    monkeypatch.setattr(hidhide_setup, "get_active", lambda: False)
     monkeypatch.setattr(hh, "set_active", lambda on: True)
-    monkeypatch.setattr(hh, "get_inverse", lambda: False)
+    monkeypatch.setattr(hidhide_setup, "set_active", lambda on: True)
+    monkeypatch.setattr(hidhide_setup, "get_inverse", lambda: False)
     monkeypatch.setattr(hh, "set_inverse", lambda on: True)
+    monkeypatch.setattr(hidhide_setup, "set_inverse", lambda on: True)
     monkeypatch.setattr(hh, "get_blacklist", lambda: [])
     monkeypatch.setattr(hh, "set_blacklist", lambda ids: True)
-    monkeypatch.setattr(hh, "set_whitelist", lambda paths: True)
+    monkeypatch.setattr(hidhide_setup, "set_blacklist", lambda ids: True)
+    monkeypatch.setattr(hidhide_setup, "set_whitelist", lambda paths: True)
     monkeypatch.setattr(hh, "list_hid_devices", lambda *a: [])
     monkeypatch.setattr(hh, "_enrich_devices", lambda rows: rows)
-    monkeypatch.setattr(hh, "_gremlin_exe", lambda: "C:/Gremlin/gremlin.exe")
-    monkeypatch.setattr(hh, "_full_image_name", lambda path: f"IMG:{path}")
+    monkeypatch.setattr(hidhide_setup, "_gremlin_exe", lambda: "C:/Gremlin/gremlin.exe")
+    monkeypatch.setattr(hidhide_setup, "_full_image_name", lambda path: f"IMG:{path}")
     monkeypatch.setattr(hidhide_driver, "last_error", lambda: "")
     monkeypatch.setattr(hidhide_driver, "last_open_error", lambda: 0)
+    # The first HardwareProfile in a process hooks the profile-generation
+    # counter to the signal hub for good; do it before the counts are read,
+    # or the first test to run counts that hook as a leak.
+    hardware_profile_module._hook_profile_generation()
     yield {
         "DriversModel": lambda parent: _drivers_model(parent, tmp_path),
         "HidHideModel": hh.HidHideModel,

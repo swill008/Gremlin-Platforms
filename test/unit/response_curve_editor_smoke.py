@@ -35,10 +35,8 @@ from PySide6 import QtCore, QtGui, QtQml, QtQuick  # noqa: E402
 
 import gremlin.ui.model_factory  # noqa: E402, F401  (the singleton)
 import gremlin.ui.window_placement  # noqa: E402, F401  (Gremlin.UI)
-from action_plugins.response_curve import (  # noqa: E402
-    ResponseCurveData,
-    ResponseCurveModel,
-)
+from action_plugins.response_curve import ResponseCurveData  # noqa: E402
+from action_plugins.response_curve.model import ResponseCurveModel  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 
 warnings: list[str] = []
@@ -819,7 +817,7 @@ out["fgDisabled"] = QtQml.QQmlExpression(
 # than the drawn dots, the missed-press trace, Reset to Default. A third
 # editor, the others hidden.
 hosted.setProperty("visible", False)
-from action_plugins import response_curve as _rc  # noqa: E402
+from action_plugins.response_curve import model as _rc  # noqa: E402
 
 grab_lines: list[tuple[str, str]] = []
 _rc.trace.window_on = lambda: True  # type: ignore[assignment]

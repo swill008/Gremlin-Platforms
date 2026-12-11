@@ -18,9 +18,8 @@ from pathlib import Path
 import pytest
 
 from gremlin import device_library as library
-from gremlin import history, library_undo, shared_state
+from gremlin import history, history_restore, library_undo, shared_state
 from gremlin.modules import module_file, registry, store
-from gremlin.ui import history_model
 
 GUID = "{6C3D1E20-1111-2222-3333-444455556666}"
 NAME = "Stick A"
@@ -96,7 +95,7 @@ def _setup_keys(device_key: str) -> list[str]:
 
 
 def _restore(entry: dict, which: str) -> None:
-    out = history_model.restore(entry["id"], which)
+    out = history_restore.restore(entry["id"], which)
     assert out["ok"], out
 
 
@@ -181,7 +180,7 @@ def test_library_undo_names_its_group_restored(
         lambda title, area="modules", extra=None: seen.append((title, extra)) or "",
     )
     monkeypatch.setattr(history, "end_group", lambda token: None)
-    monkeypatch.setattr(history_model, "restore", lambda i, w: {"ok": True})
+    monkeypatch.setattr(history_restore, "restore", lambda i, w: {"ok": True})
 
     library_undo.put_back(["a", "b"], "before", "Copied EVO R")
 

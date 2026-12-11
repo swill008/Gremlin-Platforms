@@ -41,9 +41,9 @@ def test_options_list_a_device_mapping_editor_section_in_group_order() -> None:
     groups = ConfigGroupModel(bmo.SECTION)
     shown = [groups.data(groups.index(i), 257) for i in range(groups.rowCount())]
     # Headings may be spelled differently from the stored keys ("colours").
-    from gremlin.ui.option import _GROUP_TITLES
+    from gremlin.settings_layout import GROUP_TITLES
 
-    keys = [_GROUP_TITLES.get(g, g) for g in bmo.GROUPS]
+    keys = [GROUP_TITLES.get(g, g) for g in bmo.GROUPS]
     assert shown == [g for g in keys if g in shown]
 
 

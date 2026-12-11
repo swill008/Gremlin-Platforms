@@ -379,15 +379,15 @@ def gremlin_side(
     tester on it; launch() starts the real tester program on its folder."""
     from gremlin import (
         device_initialization,
+        hidhide_setup,
         hidhide_watch,
         input_monitor,
         input_tester_link,
         trace,
+        trace_targets,
         util,
     )
     from gremlin import hidhide_driver as drv
-    from gremlin.ui import hidhide as hh
-    from gremlin.ui import trace_model
 
     fake = _HidHide()
     names = {uuid.UUID(s["guid"]): s["name"] for s in _STICKS}
@@ -415,9 +415,9 @@ def gremlin_side(
     )
     monkeypatch.setattr(device_initialization, "vjoy_devices", lambda: [])
     monkeypatch.setattr(input_monitor, "device_name", lambda uid: names[uid])
-    monkeypatch.setattr(trace_model, "targets", lambda uid: {})
-    monkeypatch.setattr(hh, "_hidhide_managed", lambda: True)
-    monkeypatch.setattr(hh, "_load_links", lambda: {})
+    monkeypatch.setattr(trace_targets, "targets", lambda uid: {})
+    monkeypatch.setattr(hidhide_setup, "hidhide_managed", lambda: True)
+    monkeypatch.setattr(hidhide_setup, "load_links", lambda: {})
     monkeypatch.setattr(
         input_tester_link, "_expected_tester_path", lambda: pathlib.Path(_TESTER_EXE)
     )

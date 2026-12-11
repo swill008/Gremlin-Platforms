@@ -166,14 +166,14 @@ out["after"] = row()
 if HISTORY:
     out["aliasAfter"] = device_aliases.display_name(_guid, "")
 if HISTORY and before:
-    from gremlin.ui import history_model
+    from gremlin import history_restore
 
     wait_until(lambda: not bool(ev(lib, "_lib.lib.busy")), 5000)
     new = history.entries()
     new = new[: len(new) - count]
     out["titles"] = [e["title"] for e in new]
     if new:
-        out["restore"] = history_model.restore(new[0]["id"], "before")
+        out["restore"] = history_restore.restore(new[0]["id"], "before")
         ev(lib, "_lib.lib.refresh()")
         wait_until(lambda: row() is not None, 5000)
     out["fileRestored"] = module_now().is_file()

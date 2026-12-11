@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from gremlin import config
+from gremlin import config, settings_layout
 from gremlin.types import PropertyType
 from gremlin.ui import option
 
@@ -48,14 +48,14 @@ def model() -> Iterator[tuple[option.ConfigEntryModel, dict[str, int]]]:
 
 
 def test_the_rows_replace_the_keep_running_switch() -> None:
-    groups = dict(dict(option._LAYOUT)["Profiles"])  # noqa: SLF001
+    groups = dict(dict(settings_layout.LAYOUT)["Profiles"])  # noqa: SLF001
     keys = groups["Auto-load"]
     assert _OLD not in keys
     assert keys.index(_CHOICE) + 1 == keys.index(_FILE)
-    assert option.entry_title("no-profile-action") == (
+    assert settings_layout.entry_title("no-profile-action") == (
         "When a program with no profile comes to the front"
     )
-    assert option.entry_title("default-profile") == "Default profile"
+    assert settings_layout.entry_title("default-profile") == "Default profile"
 
 
 def test_the_choice_shows_its_three_words(

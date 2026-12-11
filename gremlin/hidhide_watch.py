@@ -178,10 +178,9 @@ def tester_result(result: dict | None) -> None:
 
 def _check_game_paths() -> None:
     """A listed game's exe running from another folder: one warning per path."""
-    from gremlin import process_paths
-    from gremlin.ui import hidhide as hh
+    from gremlin import hidhide_setup, process_paths
 
-    games = hh._load_games()
+    games = hidhide_setup.load_games()
     if not games:
         return
     for text in process_paths.game_path_problems(games, process_paths.running_images()):
@@ -196,13 +195,12 @@ def _check_stale_programs() -> None:
     Gremlin's last HidHide change: one warning per process. Processes are
     only looked at when a change is known and something is listed, and only
     those with a listed exe name."""
-    from gremlin import input_tester_link, process_paths
-    from gremlin.ui import hidhide as hh
+    from gremlin import hidhide_setup, input_tester_link, process_paths
 
     change = input_tester_link.last_hidhide_change()
     if change is None:
         return
-    listed = [str(g["path"]) for g in hh._load_games() if g.get("path")]
+    listed = [str(g["path"]) for g in hidhide_setup.load_games() if g.get("path")]
     if not listed:
         return
     stale = process_paths.started_before(
@@ -307,18 +305,18 @@ def _compare_changes(old: dict, new: dict, marks: dict[str, object]) -> None:
 def _saved_differences(state: dict) -> dict[str, str]:
     """Where HidHide differs from the setup the program saved (only while
     Gremlin control is on: otherwise the saved setup isn't applied)."""
-    from gremlin.ui import hidhide as hh
+    from gremlin import hidhide_setup
 
-    if not hh._hidhide_managed():
+    if not hidhide_setup.hidhide_managed():
         return {}
     out: dict[str, str] = {}
-    cloak = hh._saved_cloak()
+    cloak = hidhide_setup.saved_cloak()
     if cloak is not None and state["cloak"] is not None and cloak != state["cloak"]:
         out["saved-cloak"] = (
             f"Cloak is {'on' if state['cloak'] else 'off'}, but {PROGRAM} "
             f"has it saved {'on' if cloak else 'off'}"
         )
-    block = hh._saved_block_list()
+    block = hidhide_setup.saved_block_list()
     if block is not None and state["inverse"] is not None and block != state["inverse"]:
         out["saved-mode"] = (
             f"HidHide is in {hidhide_driver.mode_name(state['inverse'])} mode, but "
@@ -326,7 +324,7 @@ def _saved_differences(state: dict) -> dict[str, str]:
         )
     if state["apps"] is not None:
         on_list = {hidhide_driver.app_name(a).upper() for a in state["apps"]}
-        for game in hh._load_games():
+        for game in hidhide_setup.load_games():
             exe = hidhide_driver.app_name(game["path"])
             if exe.upper() not in on_list:
                 out["saved-app:" + exe.upper()] = (
@@ -334,7 +332,7 @@ def _saved_differences(state: dict) -> dict[str, str]:
                 )
     if state["devices"] is not None:
         hidden = _upper(state["devices"])
-        for item in hh._saved_hidden() or []:
+        for item in hidhide_setup.saved_hidden() or []:
             if item.upper() not in hidden:
                 out["saved-device:" + item.upper()] = (
                     f"{item} is saved as hidden in {PROGRAM}, "

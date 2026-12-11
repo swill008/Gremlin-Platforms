@@ -11,8 +11,8 @@ from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
 
-# The live debug log is a UI window; it is loaded inside a function only.
-_ALLOWED_UI = {"gremlin.ui.live_debug"}
+# No UI module is allowed: the activity log is core (gremlin.activity_log).
+_ALLOWED_UI: set[str] = set()
 
 
 def _imports(path: Path) -> list[str]:

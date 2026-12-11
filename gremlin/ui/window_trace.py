@@ -11,32 +11,27 @@ row is ticked, to the Trace tab as a WINDOW line. Save Window State writes
 the window's state to system.log at Warning.
 
 The Qt taps run on the main thread (signals of the main window and the
-app); note() and last_known() may be called from any thread. Nothing here
-starts a thread, waits or raises.
+app). The plain store, note(), warn() and last_known() are in
+gremlin.window_state (any thread); this module registers state_text there.
+Nothing here starts a thread, waits or raises.
 """
 
 from __future__ import annotations
 
 import logging
-import threading
-from collections.abc import Callable
 
 from PySide6 import QtCore, QtGui, QtQml
 
-from gremlin import clock, trace
+from gremlin import clock, trace, window_state
 
-MAIN = "Main window"
+MAIN = window_state.MAIN
 SETTLE_MS = 500
 ACTIVE_GAP_S = 1.0
 # A page line is a tray event (kept in the recent events) this long after
 # the page's trayed flag changed.
 _TRAY_PAGE_S = 3.0
 
-_lock = threading.Lock()
-_last: dict[str, object] = {}
-_tray_reader: Callable[[], bool] | None = None
 _bridge: WindowTrace | None = None
-_pages: dict[str, str] = {}
 
 _VISIBILITY = {
     QtGui.QWindow.Visibility.Hidden: "hidden",
@@ -50,65 +45,6 @@ _VISIBILITY = {
 
 def _log() -> logging.Logger:
     return logging.getLogger("system")
-
-
-def _remember(**values: object) -> None:
-    with _lock:
-        _last.update(values)
-
-
-def note(control: str, text: str, ring: bool = True) -> None:
-    """One window event: to the recent events when ring, and a WINDOW line
-    while the Window row is on. Any thread; never raises."""
-    try:
-        text = str(text)
-        if ring:
-            trace.recent(str(control), text)
-        trace.window(str(control), text)
-        if text.startswith("displays "):
-            _remember(displays=text[len("displays "):], displays_at=_clock_text())
-        elif text in ("sleeping", "resumed"):
-            _remember(power=text, power_at=_clock_text())
-    except Exception:
-        pass
-
-
-def warn(text: str) -> None:
-    """system.log Warning "Window: <text>" followed by the recent events
-    (S175); the line also goes to the recent events. Never raises."""
-    try:
-        lines = trace.recent_lines()
-        body = "\n".join(f"  {line}" for line in lines) or "  (none)"
-        _log().warning(
-            "Window: %s\nRecent window events (last %d):\n%s",
-            text, trace.RECENT_MAX, body,
-        )
-    except Exception:
-        pass
-    note(MAIN, f"warning: {text}")
-
-
-def set_tray_state_reader(fn: Callable[[], bool] | None) -> None:
-    """The tray's own "hidden to the tray" flag, for the differ mark."""
-    global _tray_reader
-    _tray_reader = fn
-
-
-def _tray_says() -> bool | None:
-    reader = _tray_reader
-    if reader is None:
-        return None
-    try:
-        return bool(reader())
-    except Exception:
-        return None
-
-
-def _clock_text() -> str:
-    try:
-        return QtCore.QTime.currentTime().toString("HH:mm:ss")
-    except Exception:
-        return "?"
 
 
 def _screen_text(screen: QtGui.QScreen | None) -> str:
@@ -171,21 +107,18 @@ class WindowTrace(QtCore.QObject):
         """A page Loader's report (PageLoader.qml): loaded, unloaded,
         failed to load. Kept in the recent events when tray related."""
         try:
-            with _lock:
-                _pages[str(name)] = str(what)
-                _last["pages"] = dict(_pages)
+            window_state.set_page(name, what)
             win = self._window
             # The page's trayed flag changes before its own notify reaches
             # _trayed_changed, so a flag not yet noted counts too.
-            with _lock:
-                noted = _last.get("page_trayed")
+            noted = window_state.recall("page_trayed")
             tray_related = (
                 what == "failed to load"
                 or clock.monotonic() - self._trayed_at < _TRAY_PAGE_S
                 or (win is not None and not win.isVisible())
                 or (win is not None and _page_trayed(win) != noted)
             )
-            note(str(name), f"{name} {what}", ring=tray_related)
+            window_state.note(str(name), f"{name} {what}", ring=tray_related)
         except Exception:
             pass
 
@@ -226,7 +159,7 @@ class WindowTrace(QtCore.QObject):
         if win is None:
             return
         try:
-            _remember(
+            window_state.remember(
                 visible=win.isVisible(),
                 visibility=_VISIBILITY.get(win.visibility(), "?"),
                 state=_state_name(win.windowState()),
@@ -234,14 +167,15 @@ class WindowTrace(QtCore.QObject):
                 screen=_screen_text(win.screen()),
                 active=win.isActive(),
                 page_trayed=_page_trayed(win),
-                at=_clock_text(),
+                at=window_state.clock_text(),
             )
         except Exception:
             pass
 
     def _visibility(self, visibility: object) -> None:
         try:
-            note(MAIN, _VISIBILITY.get(visibility, f"visibility {visibility}"))  # type: ignore[call-overload]
+            text = _VISIBILITY.get(visibility, f"visibility {visibility}")  # type: ignore[call-overload]
+            window_state.note(MAIN, text)
             self._remember_all()
         except Exception:
             pass
@@ -251,7 +185,7 @@ class WindowTrace(QtCore.QObject):
             name = _state_name(state)
             before, self._state = self._state, name
             if name == "normal" and before != "normal":
-                note(MAIN, "restored")
+                window_state.note(MAIN, "restored")
             self._remember_all()
         except Exception:
             pass
@@ -264,7 +198,7 @@ class WindowTrace(QtCore.QObject):
         if win is None:
             return
         try:
-            note(
+            window_state.note(
                 MAIN,
                 f"moved to {win.x()},{win.y()} {win.width()}x{win.height()} "
                 f"on {_screen_text(win.screen())}",
@@ -278,27 +212,27 @@ class WindowTrace(QtCore.QObject):
             before = self._screen.name() if self._screen is not None else "none"
             self._screen = screen
             after = screen.name() if screen is not None else "none"
-            note(MAIN, f"screen changed: {before} → {after}")
+            window_state.note(MAIN, f"screen changed: {before} → {after}")
             self._remember_all()
         except Exception:
             pass
 
     def _screen_added(self, screen: QtGui.QScreen) -> None:
-        note(MAIN, f"screen added {_screen_place(screen)}")
+        window_state.note(MAIN, f"screen added {_screen_place(screen)}")
 
     def _screen_removed(self, screen: QtGui.QScreen) -> None:
         try:
             name = screen.name()
         except Exception:
             name = "?"
-        note(MAIN, f"screen removed {name}")
+        window_state.note(MAIN, f"screen removed {name}")
 
     def _primary_changed(self, screen: QtGui.QScreen | None) -> None:
         try:
             name = screen.name() if screen is not None else "none"
         except Exception:
             name = "?"
-        note(MAIN, f"primary screen now {name}")
+        window_state.note(MAIN, f"primary screen now {name}")
 
     def _active_changed(self) -> None:
         """At most one line a second; the last state is written when the
@@ -306,7 +240,7 @@ class WindowTrace(QtCore.QObject):
         try:
             win = self._window
             if win is not None:
-                _remember(active=win.isActive())
+                window_state.remember(active=win.isActive())
             wait = self._active_line_at + ACTIVE_GAP_S - clock.monotonic()
             if wait <= 0 and not self._active_timer.isActive():
                 self._active_line()
@@ -328,7 +262,7 @@ class WindowTrace(QtCore.QObject):
             text = "active" if win.isActive() else "inactive"
             if between > 1:
                 text += f" ({between - 1} changes between)"
-            note(MAIN, text, ring=False)
+            window_state.note(MAIN, text, ring=False)
         except Exception:
             pass
 
@@ -338,8 +272,8 @@ class WindowTrace(QtCore.QObject):
             self._trayed_at = clock.monotonic()
             win = self._window
             value = _page_trayed(win) if win is not None else None
-            _remember(page_trayed=value)
-            note(MAIN, f"page trayed: {'yes' if value else 'no'}")
+            window_state.remember(page_trayed=value)
+            window_state.note(MAIN, f"page trayed: {'yes' if value else 'no'}")
         except Exception:
             pass
 
@@ -411,16 +345,14 @@ def state_text() -> str:
                 f"{_screen_text(win.screen())}, active {_yes(win.isActive())}"
             )
             page_trayed = _page_trayed(win)
-        tray = _tray_says()
+        tray = window_state.tray_says()
         differ = tray is not None and page_trayed is not None and tray != page_trayed
         lines.append(
             f"  tray: tray says hidden-to-tray {_yes(tray)}, page says trayed "
             f"{_yes(page_trayed).upper() if differ else _yes(page_trayed)}"
             + ("  <-- differ" if differ else "")
         )
-        with _lock:
-            pages = dict(_pages)
-            last = dict(_last)
+        pages, last = window_state.snapshot()
         room = tab = "?"
         try:
             if b is not None and b._engine is not None:
@@ -485,19 +417,10 @@ def save_state() -> None:
         pass
 
 
-def last_known() -> dict:
-    """Plain values kept by the taps (any thread; no Qt calls): for the
-    Not responding dump."""
-    with _lock:
-        out = dict(_last)
-    out["tray_says_trayed"] = _tray_says()
-    return out
-
-
 def _reset_for_tests() -> None:
-    global _bridge, _tray_reader
-    with _lock:
-        _last.clear()
-        _pages.clear()
-    _tray_reader = None
+    global _bridge
+    window_state.reset_for_tests()
     _bridge = None
+
+
+window_state.set_state_reader(state_text)

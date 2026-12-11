@@ -3,74 +3,23 @@
 
 from __future__ import annotations
 
-import logging
-
 from PySide6 import QtCore
 
-from gremlin.config import Configuration
-from gremlin.ui.option import BaseMetaConfigOptionWidget, MetaConfigOption
 import gremlin.ui.type_aliases as ta
+from gremlin.config import Configuration
+from gremlin.history_restore import register_apply_now
+from gremlin.log_level import (
+    DEFAULT_LEVEL,
+    LOG_GROUP,
+    LOG_NAME,
+    LOG_SECTION,
+    apply_log_level,
+    normalize_level,
+)
+from gremlin.ui.option import BaseMetaConfigOptionWidget, MetaConfigOption
 
 QML_IMPORT_NAME = "Gremlin.Config"
 QML_IMPORT_MAJOR_VERSION = 1
-
-LOG_SECTION = "global"
-LOG_GROUP = "general"
-LOG_NAME = "log-level"
-
-LEVEL_NAMES = ("Off", "ALL", "Info", "Warning", "Error")
-DEFAULT_LEVEL = "Warning"
-LOGGER_NAMES = ("system", "user", "event")
-
-_LEVEL_MAP = {
-    "Off": logging.CRITICAL + 1,
-    "ALL": logging.DEBUG,
-    "Info": logging.INFO,
-    "Warning": logging.WARNING,
-    "Error": logging.ERROR,
-}
-
-
-def normalize_level(value: object) -> str:
-    raw = str(value or DEFAULT_LEVEL).strip()
-    if raw.lower() in ("debug", "all"):
-        return "ALL"
-    text = raw.title()
-    if text == "Warn":
-        text = "Warning"
-    if text not in LEVEL_NAMES:
-        return DEFAULT_LEVEL
-    return text
-
-
-def apply_log_level(value: object | None = None) -> str:
-    if value is None:
-        cfg = Configuration()
-        if cfg.exists(LOG_SECTION, LOG_GROUP, LOG_NAME):
-            value = cfg.value(LOG_SECTION, LOG_GROUP, LOG_NAME)
-        else:
-            value = DEFAULT_LEVEL
-    level_name = normalize_level(value)
-    off = level_name == "Off"
-    for name in LOGGER_NAMES:
-        # Off still keeps errors (and crashes) in system.log: otherwise a
-        # problem leaves no trace. The other logs stay silent.
-        keep_errors = off and name == "system"
-        py_level = logging.ERROR if keep_errors else _LEVEL_MAP[level_name]
-        logger = logging.getLogger(name)
-        logger.disabled = off and not keep_errors
-        logger.setLevel(py_level)
-        for handler in logger.handlers:
-            # The Live feed's own catcher keeps catching everything.
-            if getattr(handler, "live_feed", False):
-                continue
-            handler.setLevel(py_level)
-    # While the Live feed runs, the loggers stay open; the files follow
-    # the level above.
-    from gremlin import log_feed
-
-    log_feed.reassert()
-    return level_name
 
 
 class _LevelNotifier(QtCore.QObject):
@@ -130,3 +79,12 @@ MetaConfigOption().register(
     "Write diagnostic logs to the logs folder (Options → Folders).",
     LogLevelModel,
 )
+
+
+def _put_back(value: object) -> bool:
+    """History's Restore of the level applies it as Options does."""
+    LogLevelModel().setLevel(str(value))
+    return True
+
+
+register_apply_now((LOG_SECTION, LOG_GROUP, LOG_NAME), _put_back)

@@ -8,7 +8,7 @@ An output card's Driven by (and the Output View header) lists the input
 devices whose actions send to it. It was worked out only when a profile
 loaded or a device came or went, so adding a Map to Xbox action on the
 Logical Device left the Xbox card and header at [nothing]. Now the
-bindings' owner (input_pairing) sends bindingsChanged for every edit,
+bindings' owner (pairing) sends bindingsChanged for every edit,
 undo and Delete Mode (D-01-OWNER-NOTICES 1a), and the list, the Home cards
 on screen and the header follow. A full reload (profileChanged) refreshes
 the header too, and the Home cards and the Device Bindings page title show

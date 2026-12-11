@@ -1583,7 +1583,7 @@ class Profile:
         """
         note_edit()
         # Parse file into an XML document.
-        from gremlin.ui.live_debug import trace
+        from gremlin.activity_log import trace
         try:
             tree = ElementTree.parse(str(fpath))
         except Exception:
@@ -1727,7 +1727,7 @@ class Profile:
             from gremlin import history_profile
 
             history_profile.record_save(Path(fpath), before, text)
-        from gremlin.ui.live_debug import trace
+        from gremlin.activity_log import trace
         trace("SAVE", "Profile", "to_xml", fpath, "ok")
         if self._bind:
             self._save_other_files(Path(fpath))
@@ -1755,7 +1755,7 @@ class Profile:
                 logging.getLogger("system").exception("Save: %s not written", label)
                 failed.append(_failed_file(label, where, error))
         if failed:
-            from gremlin.ui.live_debug import trace
+            from gremlin.activity_log import trace
             trace("SAVE", "Profile", "to_xml", fpath, "incomplete")
             raise SaveIncomplete(fpath, failed)
 

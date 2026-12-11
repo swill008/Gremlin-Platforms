@@ -20,7 +20,7 @@ import pytest
 from PySide6 import QtCore, QtQml, QtTest
 from qt_wait import wait_until  # pyright: ignore[reportMissingImports]  (test/)
 
-from gremlin import code_runner, history_modules, osc, osc_bulk, shared_state
+from gremlin import code_runner, history_modules, osc, shared_state
 from gremlin import osc_device_file as odf
 from gremlin.event_handler import EventHandler, EventListener
 from gremlin.mode_manager import Mode, ModeManager
@@ -28,6 +28,7 @@ from gremlin.modules import store
 from gremlin.osc import OSC_DEVICE_UUID, OscDevice, OscRuntime
 from gremlin.profile import InputItem, Profile
 from gremlin.types import InputType
+from gremlin.ui import osc_bulk
 from gremlin.ui.osc_device_model import OscDeviceManagementModel
 
 AXIS = InputType.JoystickAxis

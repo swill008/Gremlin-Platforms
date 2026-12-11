@@ -208,14 +208,14 @@ def test_calibration_save_all_writes_once(
 def test_activity_log_is_written_in_batches(
     deferred: _FakeScheduler, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gremlin.ui import live_debug
+    from gremlin import activity_log
 
     log = tmp_path / "logs.txt"
-    monkeypatch.setattr(live_debug, "log_path", lambda: log)
-    live_debug._buffer.clear()
+    monkeypatch.setattr(activity_log, "log_path", lambda: log)
+    activity_log._buffer.clear()
     for i in range(20):
-        live_debug.trace("READ", "Test", "load", f"f{i}.json")
+        activity_log.trace("READ", "Test", "load", f"f{i}.json")
     assert not log.exists()  # nothing written yet
-    live_debug.flush()
+    activity_log.flush()
     lines = log.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 20 and lines[0].startswith("READ | Test | load")

@@ -34,16 +34,6 @@ assert QML_IMPORT_NAME == "Gremlin.Device"
 assert QML_IMPORT_MAJOR_VERSION == 1
 
 
-def shown_name(device_guid: object) -> str:
-    """The name every screen shows for a device: the user's alias, else the
-    device's own name (device_initialization.shown_name: twin name, vJoy
-    number)."""
-    from gremlin import device_initialization
-
-    uid = getattr(device_guid, "uuid", device_guid)
-    return display_name(str(uid), device_initialization.shown_name(uid))
-
-
 @ta.QmlElement
 class DeviceNames(QtCore.QObject):
     changed = QtCore.Signal()

@@ -38,11 +38,12 @@ def test_a_picked_photo_is_used_where_it_is(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
     # The picker keeps the picked file's path: nothing is copied or deleted.
+    from gremlin import hidhide_setup
     from gremlin.ui import hidhide
 
     stored: dict = {}
-    monkeypatch.setattr(hidhide, "_load_photos", lambda: dict(stored))
-    monkeypatch.setattr(hidhide, "_save_photos", lambda rows: stored.update(rows))
+    monkeypatch.setattr(hidhide_setup, "load_photos", lambda: dict(stored))
+    monkeypatch.setattr(hidhide_setup, "save_photos", lambda rows: stored.update(rows))
     pictures = tmp_path / "My Pictures"
     pictures.mkdir()
     (pictures / "old.png").write_bytes(b"older pick")
@@ -58,13 +59,13 @@ def test_a_picked_photo_is_used_where_it_is(
 def test_a_card_shows_the_pick_blank_when_gone_else_the_module(
     tmp_path: pathlib.Path,
 ) -> None:
-    from gremlin.ui import hidhide
+    from gremlin import hidhide_setup
 
     picture = tmp_path / "stick.png"
     picture.write_bytes(b"png")
-    assert hidhide._card_photo(str(picture)).startswith("file:")
-    assert hidhide._card_photo(str(tmp_path / "moved.png")) == ""  # no picture
-    assert hidhide._card_photo("") is None  # never picked: the module's photo
+    assert hidhide_setup.card_photo(str(picture)).startswith("file:")
+    assert hidhide_setup.card_photo(str(tmp_path / "moved.png")) == ""  # no picture
+    assert hidhide_setup.card_photo("") is None  # never picked: the module's photo
 
 
 def test_unused_pieces_are_gone() -> None:

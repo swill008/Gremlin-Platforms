@@ -34,13 +34,9 @@ from gremlin.types import (
     InputType,
     PropertyType,
 )
-from gremlin.ui.action_model import (
-    ActionModel,
-    SequenceIndex,
-)
 
 if TYPE_CHECKING:
-    from gremlin.ui.profile import InputItemBindingModel
+    pass
 
 
 class RunCommandFunctor(AbstractFunctor):
@@ -71,65 +67,11 @@ class RunCommandFunctor(AbstractFunctor):
         if not started:
             # 05 S97: reported once in the user log; nothing else happens.
             log_once(
-                "user", ("run-command-failed", executable), logging.WARNING,
+                "user",
+                ("run-command-failed", executable),
+                logging.WARNING,
                 f"Run Command: could not start '{executable}'",
             )
-
-
-class RunCommandModel(ActionModel):
-    executableChanged = QtCore.Signal()
-    argumentsChanged = QtCore.Signal()
-
-    def __init__(
-        self,
-        data: AbstractActionData,
-        binding_model: InputItemBindingModel,
-        action_index: SequenceIndex,
-        parent_index: SequenceIndex,
-        parent: QtCore.QObject,
-    ) -> None:
-        super().__init__(data, binding_model, action_index, parent_index, parent)
-
-    def _qml_path_impl(self) -> str:
-        return (
-            "file:///"
-            + QtCore.QFile("core_plugins:run_command/RunCommandAction.qml").fileName()
-        )
-
-    def _action_behavior(self) -> str:
-        return self._binding_model.get_action_model_by_sidx(
-            self._parent_sequence_index.index
-        ).actionBehavior
-
-    def _get_executable(self) -> str:
-        return self._data.executable
-
-    def _set_executable(self, value: str) -> None:
-        if str(value) != self._data.executable:
-            self._data.executable = str(value)
-            self.executableChanged.emit()
-
-    def _get_arguments(self) -> str:
-        return self._data.arguments
-
-    def _set_arguments(self, value: str) -> None:
-        if str(value) != self._data.arguments:
-            self._data.arguments = str(value)
-            self.argumentsChanged.emit()
-
-    executable = QtCore.Property(
-        str,
-        fget=_get_executable,
-        fset=_set_executable,
-        notify=executableChanged,
-    )
-
-    arguments = QtCore.Property(
-        str,
-        fget=_get_arguments,
-        fset=_set_arguments,
-        notify=argumentsChanged,
-    )
 
 
 class RunCommandData(AbstractActionData):
@@ -141,7 +83,6 @@ class RunCommandData(AbstractActionData):
     icon = ""
 
     functor = RunCommandFunctor
-    model = RunCommandModel
 
     properties = (ActionProperty.ActivateOnPress,)
     input_types = (
@@ -159,7 +100,14 @@ class RunCommandData(AbstractActionData):
     @override
     def search_texts(self) -> list[str]:
         # The command line the user typed.
-        return [t for t in (self.executable, self.arguments,) if t]
+        return [
+            t
+            for t in (
+                self.executable,
+                self.arguments,
+            )
+            if t
+        ]
 
     @override
     def references(self) -> Iterable[references.Reference]:

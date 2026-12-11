@@ -14,8 +14,9 @@ from pathlib import Path
 
 import pytest
 
+from gremlin import device_pack
 from gremlin.modules import device_zip, store
-from gremlin.ui import device_pack, hardware_profile
+from gremlin.ui import hardware_profile
 from test.unit import test_stage1_modules
 from test.unit._device_folders import put_module
 from test.unit._gmap_files import read_module

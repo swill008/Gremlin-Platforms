@@ -3,7 +3,7 @@
 
 """Batch 2, B5a: the action panes and the edit lock.
 
-- One edit lock (06 S13, S82, RB14; GL-171): binding_catalog.editing_locked()
+- One edit lock (06 S13, S82, RB14; GL-171): binding_summary.editing_locked()
   follows the Run; the pane models refuse edits with it, and every page
   reads it through EditLock instead of its own backend.gremlinActive rule.
 - The Device Bindings pane while running is read-only with no OK (05 Q11, GL-160);
@@ -117,7 +117,8 @@ def _targets(
 
 
 def test_the_lock_follows_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gremlin.ui.binding_catalog import EditLock, editing_locked
+    from gremlin.binding_summary import editing_locked
+    from gremlin.ui.binding_catalog import EditLock
 
     lock = EditLock()
     assert not editing_locked() and not lock.locked
@@ -164,9 +165,12 @@ def test_logical_edits_are_refused_while_running(
     root.insert_action(_vjoy(4), "children")
     monkeypatch.setattr(run_scope, "_running", True)
     assert model.commitPane() == -1
-    assert profile.get_input_item(
-        LogicalDevice().device_guid, InputType.JoystickButton, 1, "Default"
-    ) is None
+    assert (
+        profile.get_input_item(
+            LogicalDevice().device_guid, InputType.JoystickButton, 1, "Default"
+        )
+        is None
+    )
     count = len(LogicalDevice().ordered())
     model.addMany("button", 2, "", "")
     assert len(LogicalDevice().ordered()) == count
@@ -200,7 +204,7 @@ def test_the_catalog_pane_has_no_ok_while_running() -> None:
     # are checked in test_a_logical_pane_has_no_ok_while_running.
     for name in ("DeviceBindingsPage.qml", "KeyboardPage.qml"):
         text = _read(name)
-        pane = text[text.index("ActionPane {"):]
+        pane = text[text.index("ActionPane {") :]
         pane = pane[: pane.index("}")]
         assert "layout: _layout" in pane, name
         assert "locked: _root.editorLocked" in pane, name
@@ -208,7 +212,7 @@ def test_the_catalog_pane_has_no_ok_while_running() -> None:
 
 def test_a_logical_pane_has_no_ok_while_running() -> None:
     text = _read("ActionPane.qml")
-    pane = text[text.index("inputItemModel: _pane.layout.paneModel"):]
+    pane = text[text.index("inputItemModel: _pane.layout.paneModel") :]
     pane = pane[: pane.index('text: "OK"')]
     assert 'text: "Profile running: stop it to edit"' in pane
     assert "visible: !_pane.locked" in pane
@@ -238,9 +242,10 @@ def _keyboard_pane(profile: Profile) -> Any:  # noqa: ANN401
     Key does)."""
     from gremlin.ui.keyboard_layout import KeyboardLayoutModel, key_row
 
-    if profile.get_input_item(
-        dill.UUID_Keyboard, InputType.Keyboard, _KEY, "Default"
-    ) is None:
+    if (
+        profile.get_input_item(dill.UUID_Keyboard, InputType.Keyboard, _KEY, "Default")
+        is None
+    ):
         profile.get_input_item(
             dill.UUID_Keyboard, InputType.Keyboard, _KEY, "Default", True
         )
@@ -323,13 +328,15 @@ def test_the_keyboard_page_uses_the_draft() -> None:
     # The Keyboard page (05 S128) has its own shared pane on its layout
     # model; Main loads it on the Keyboard tab.
     text = _read("KeyboardPage.qml")
-    assert ('readonly property KeyboardLayoutModel _layout: '
-            'ModelFactory.create("KeyboardLayoutModel"') in text
-    pane = text[text.index("ActionPane {"):]
+    assert (
+        "readonly property KeyboardLayoutModel _layout: "
+        'ModelFactory.create("KeyboardLayoutModel"'
+    ) in text
+    pane = text[text.index("ActionPane {") :]
     pane = pane[: pane.index("}")]
     assert "layout: _layout" in pane and 'namePrefix: "keyboard"' in pane
     main = _read("Main.qml")
-    loader = main[main.index("id: _keyboardPageLoader"):]
+    loader = main[main.index("id: _keyboardPageLoader") :]
     loader = loader[: loader.index('source: "KeyboardPage.qml"')]
     assert 'uiState.currentTab === "keyboard"' in loader
     assert "KeyboardPaneModel" not in _read("InputConfiguration.qml")
@@ -341,7 +348,7 @@ def test_the_keyboard_page_uses_the_draft() -> None:
 def test_the_output_filter_shows_without_vjoy() -> None:
     text = _read("DeviceBindingsPage.qml")
     assert "hasValidVJoyDevices" not in text
-    box = text[text.index("id: _output"):]
+    box = text[text.index("id: _output") :]
     box = box[: box.index("PointerTip")]
     assert "visible:" not in box
     assert "model: _layout.destChoices" in box
@@ -350,7 +357,7 @@ def test_the_output_filter_shows_without_vjoy() -> None:
 def test_a_rows_history_is_the_open_profiles() -> None:
     # The row's History is in its right-click menu (05 S126).
     text = _read("DeviceBindingsPage.qml")
-    fn = text[text.index("function historyFilter(key)"):]
+    fn = text[text.index("function historyFilter(key)") :]
     fn = fn[: fn.index("return JSON.stringify(w)")]
     assert "backend.profilePath()" in fn and "w.profile = path" in fn
     assert "mode: mode" in fn
@@ -363,7 +370,7 @@ def test_a_rows_history_is_the_open_profiles() -> None:
 
 
 def test_the_history_filter_matches_by_profile() -> None:
-    from gremlin.ui.history_model import _matches
+    from gremlin.history_restore import _matches
 
     entry = {"area": "profile", "subject": {"profile": "C:/p/a.xml", "deviceId": "x"}}
     assert _matches(entry, {"profile": "C:/p/a.xml", "deviceId": "x"})

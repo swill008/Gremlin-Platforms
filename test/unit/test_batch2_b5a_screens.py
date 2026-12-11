@@ -87,7 +87,9 @@ def _run(out: pathlib.Path) -> None:
     from gremlin.types import Event, InputType
     from gremlin.ui.backend import UIState
 
-    plugin_manager.PluginManager()  # its QML module (Gremlin.ActionPlugins)
+    plugin_manager.PluginManager()
+    from gremlin.ui import action_models
+    action_models.register_all()  # the action editors' QML types
     profile = Profile()
     shared_state.current_profile = profile
     backend_cls, _ = s._fakes()

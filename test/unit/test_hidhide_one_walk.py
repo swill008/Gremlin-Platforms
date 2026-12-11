@@ -15,7 +15,7 @@ from collections.abc import Iterator
 import pytest
 import shiboken6
 
-from gremlin import device_reset, hidhide_driver
+from gremlin import device_reset, hidhide_driver, hidhide_setup
 from gremlin.ui import hidhide as hh
 
 STICK = "HID\\VID_231D&PID_3201\\A&1&0000"
@@ -79,8 +79,8 @@ def fake_hid(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Hid]:
     monkeypatch.setattr(hh, "list_hid_devices", hid.walk)
     monkeypatch.setattr(hidhide_driver, "list_hid_devices", hid.walk)
     monkeypatch.setattr(hh, "_enrich_devices", lambda rows: rows)
-    monkeypatch.setattr(hh, "_forget_unlisted_photos", lambda rows: None)
-    monkeypatch.setattr(hh, "_load_games", lambda: [])
+    monkeypatch.setattr(hidhide_setup, "forget_unlisted_photos", lambda rows: None)
+    monkeypatch.setattr(hidhide_setup, "load_games", lambda: [])
 
     def parent(instance: str) -> str:
         if instance in _INSTANCES:
@@ -128,7 +128,7 @@ def test_one_open_walks_the_device_list_once(
     expected = bool(device_reset.list_devices([]))
     fake_hid.calls.clear()
 
-    monkeypatch.setattr(hh, "_saved_gaming_only", lambda: gaming_only)
+    monkeypatch.setattr(hidhide_setup, "saved_gaming_only", lambda: gaming_only)
     model = hh.HidHideModel()
     try:
         assert fake_hid.calls == [gaming_only]

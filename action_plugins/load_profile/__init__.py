@@ -8,15 +8,13 @@ import logging
 from collections.abc import Iterable
 from pathlib import Path
 from typing import (
-    TYPE_CHECKING,
     List,
     override,
 )
 from xml.etree import ElementTree
 
-from PySide6 import QtCore
-
 from gremlin import (
+    profile_switch,
     references,
     run_scope,
     threads,
@@ -37,15 +35,7 @@ from gremlin.types import (
     InputType,
     PropertyType,
 )
-from gremlin.ui import backend
-from gremlin.ui.action_model import (
-    ActionModel,
-    SequenceIndex,
-)
 from gremlin.util import file_exists_and_is_accessible
-
-if TYPE_CHECKING:
-    from gremlin.ui.profile import InputItemBindingModel
 
 
 class LoadProfileFunctor(AbstractFunctor):
@@ -61,8 +51,8 @@ class LoadProfileFunctor(AbstractFunctor):
         if not self._should_execute(value):
             return
 
-        # The whole hand-off runs on the main thread (Backend, the unsaved
-        # check and the notifications are UI state); this may be the input
+        # The whole hand-off runs on the main thread (the open profile, the
+        # unsaved check and the notifications are UI state); this may be the input
         # thread. The Run number goes along: a Stop before then drops it.
         threads.main_call(
             _load_on_main, run_scope.number(), str(self.data.profile_filename)
@@ -75,9 +65,8 @@ def _load_on_main(run: int, path: str) -> None:
     if not run_scope.alive(run):
         return
     name = Path(path).name
-    be = backend.Backend()
     # As auto-load does: never over unsaved edits.
-    if be.profile.has_unsaved_changes():
+    if profile_switch.has_unsaved_changes():
         signal.showNotification.emit(
             "Load Profile Waited",
             f"{name} was not loaded because the open profile has unsaved "
@@ -98,45 +87,7 @@ def _load_on_main(run: int, path: str) -> None:
 
 def _run_profile(run: int, path: str) -> None:
     if run_scope.alive(run):
-        backend.Backend().run_profile(path)
-
-
-class LoadProfileModel(ActionModel):
-    fileChanged = QtCore.Signal()
-
-    def __init__(
-        self,
-        data: AbstractActionData,
-        binding_model: InputItemBindingModel,
-        action_index: SequenceIndex,
-        parent_index: SequenceIndex,
-        parent: QtCore.QObject,
-    ) -> None:
-        super().__init__(data, binding_model, action_index, parent_index, parent)
-
-    def _qml_path_impl(self) -> str:
-        return (
-            "file:///"
-            + QtCore.QFile("core_plugins:load_profile/LoadProfileAction.qml").fileName()
-        )
-
-    def _action_behavior(self) -> str:
-        return self._binding_model.get_action_model_by_sidx(
-            self._parent_sequence_index.index
-        ).actionBehavior
-
-    def _get_profile_filename(self) -> str:
-        return self._data.profile_filename
-
-    def _set_profile_filename(self, value: str) -> None:
-        if str(value) == self._data.profile_filename:
-            return
-        self._data.profile_filename = str(value)
-        self.fileChanged.emit()
-
-    profile_filename = QtCore.Property(
-        str, fget=_get_profile_filename, fset=_set_profile_filename, notify=fileChanged
-    )
+        profile_switch.run_profile(path)
 
 
 class LoadProfileData(AbstractActionData):
@@ -148,7 +99,6 @@ class LoadProfileData(AbstractActionData):
     icon = "\uf37b"
 
     functor = LoadProfileFunctor
-    model = LoadProfileModel
 
     properties = [ActionProperty.ActivateOnPress, ActionProperty.AlwaysExecute]
     input_types = [InputType.JoystickButton, InputType.Keyboard]

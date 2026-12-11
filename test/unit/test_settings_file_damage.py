@@ -173,12 +173,12 @@ def test_activity_lines_before_the_application_runs_are_kept(
     tmp_path: pathlib.Path,
 ) -> None:
     code = (
-        "from gremlin.ui import live_debug\n"
+        "from gremlin import activity_log\n"
         "from gremlin import deferred_write\n"
-        "live_debug.trace('READ', 'Test', 'early', 'x.txt', 'ok')\n"
-        "live_debug.start()\n"
+        "activity_log.trace('READ', 'Test', 'early', 'x.txt', 'ok')\n"
+        "activity_log.start()\n"
         "deferred_write.flush_all()\n"
-        "print(live_debug.log_path().read_text(encoding='utf-8'))\n"
+        "print(activity_log.log_path().read_text(encoding='utf-8'))\n"
     )
     result = _fresh_process(tmp_path, code)
     assert "READ | Test | early" in result.stdout, result.stdout + result.stderr

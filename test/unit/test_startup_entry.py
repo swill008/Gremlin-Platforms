@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 import joystick_gremlin as jg
-from gremlin import config, error, startup_entry
+from gremlin import config, error, settings_layout, startup_entry
 from gremlin.types import PropertyType
 from gremlin.ui import option
 
@@ -202,9 +202,9 @@ def _model() -> tuple[option.ConfigEntryModel, dict[str, int]]:
 
 
 def test_option_is_in_startup_and_tray_with_its_label() -> None:
-    general = dict(option._LAYOUT)["General"]  # noqa: SLF001
+    general = dict(settings_layout.LAYOUT)["General"]  # noqa: SLF001
     assert _KEY in dict(general)["Startup and Tray"]
-    assert option.entry_title("start-with-windows") == (
+    assert settings_layout.entry_title("start-with-windows") == (
         "Start Gremlin-Platforms when Windows starts"
     )
     cfg = config.Configuration()

@@ -8,13 +8,10 @@ import enum
 import logging
 from collections.abc import Iterable
 from typing import (
-    TYPE_CHECKING,
     List,
     override,
 )
 from xml.etree import ElementTree
-
-from PySide6 import QtCore
 
 from gremlin import (
     event_handler,
@@ -35,13 +32,6 @@ from gremlin.types import (
     InputType,
     PropertyType,
 )
-from gremlin.ui.action_model import (
-    ActionModel,
-    SequenceIndex,
-)
-
-if TYPE_CHECKING:
-    from gremlin.ui.profile import InputItemBindingModel
 
 
 class PauseResumeType(enum.Enum):
@@ -85,42 +75,6 @@ class PauseResumeFunctor(AbstractFunctor):
                 event_handler.EventHandler().toggle_active()
 
 
-class PauseResumeModel(ActionModel):
-    changed = QtCore.Signal()
-
-    def __init__(
-        self,
-        data: AbstractActionData,
-        binding_model: InputItemBindingModel,
-        action_index: SequenceIndex,
-        parent_index: SequenceIndex,
-        parent: QtCore.QObject,
-    ) -> None:
-        super().__init__(data, binding_model, action_index, parent_index, parent)
-
-    def _qml_path_impl(self) -> str:
-        return (
-            "file:///"
-            + QtCore.QFile("core_plugins:pause_resume/PauseResumeAction.qml").fileName()
-        )
-
-    def _action_behavior(self) -> str:
-        return self._binding_model.get_action_model_by_sidx(
-            self._parent_sequence_index.index
-        ).actionBehavior
-
-    def _get_operation(self) -> str:
-        return self._data.operation.name
-
-    def _set_operation(self, value: str) -> None:
-        operation_type = PauseResumeType.lookup(value)
-        if operation_type != self._data.operation:
-            self._data.operation = operation_type
-            self.changed.emit()
-
-    operation = QtCore.Property(
-        str, fget=_get_operation, fset=_set_operation, notify=changed
-    )
 
 
 class PauseResumeData(AbstractActionData):
@@ -132,7 +86,6 @@ class PauseResumeData(AbstractActionData):
     icon = "\uf4c4"
 
     functor = PauseResumeFunctor
-    model = PauseResumeModel
 
     properties = (
         ActionProperty.AlwaysExecute,

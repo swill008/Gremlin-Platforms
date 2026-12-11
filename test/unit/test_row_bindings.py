@@ -63,7 +63,7 @@ def _bind(item: Any, *buttons: int) -> list[Any]:  # noqa: ANN401
 
 
 def _dest(action: Any) -> str:  # noqa: ANN401
-    from gremlin.ui.binding_catalog import summarize_action
+    from gremlin.binding_summary import summarize_action
 
     return summarize_action(action)[1]
 
@@ -77,19 +77,17 @@ def _summaries(model: Any) -> dict[str, tuple[int, list[str]]]:  # noqa: ANN401
 
 
 def test_the_targets() -> None:
-    from gremlin.ui import binding_catalog
-    from gremlin.ui.binding_catalog import binding_targets
+    from gremlin import binding_summary
+    from gremlin.binding_summary import binding_targets
 
     assert binding_targets([]) == []
-    assert binding_targets([("map-to-vjoy", "Map to vJoy", "vJoy 1 X")]) == [
-        "vJoy 1 X"
-    ]
+    assert binding_targets([("map-to-vjoy", "Map to vJoy", "vJoy 1 X")]) == ["vJoy 1 X"]
     three = [("", "", "A"), ("", "", "B"), ("", "", "C")]
     assert binding_targets(three) == ["A", "B", "C"]
     # An action with no target has no box (it still counts).
     assert binding_targets([("", "", ""), ("", "", "B")]) == ["B"]
     # The old one-line summary is gone.
-    assert not hasattr(binding_catalog, "action_summary")
+    assert not hasattr(binding_summary, "action_summary")
 
 
 # -- Device Bindings page ---------------------------------------------------
@@ -101,9 +99,7 @@ def test_device_bindings_rows(module: Any) -> None:  # noqa: ANN401
     saved = shared_state.current_profile
     profile = Profile()
     shared_state.current_profile = profile
-    real = profile.get_input_item(
-        STICK, InputType.JoystickButton, 1, "Default", True
-    )
+    real = profile.get_input_item(STICK, InputType.JoystickButton, 1, "Default", True)
     # Two bindings, the first with two actions: three actions.
     made = _bind(real, 3, 4) + _bind(real, 5)
     one = profile.get_input_item(STICK, InputType.JoystickButton, 2, "Default", True)
@@ -278,11 +274,7 @@ def _run(part: str, tmp_path: pathlib.Path) -> dict[str, str]:
     assert "done" in lines, smoke_report.explain(result)
     errors = [line for line in lines if line.startswith("ERROR")]
     assert not errors, errors
-    ours = [
-        line
-        for line in lines
-        if line.startswith("WARN") and "ControlTree" in line
-    ]
+    ours = [line for line in lines if line.startswith("WARN") and "ControlTree" in line]
     assert not ours, ours
     return {
         line.split(" ", 2)[1]: (line.split(" ", 2) + [""])[2]
@@ -496,6 +488,7 @@ def _tree(s, out: pathlib.Path) -> None:  # noqa: ANN001
     s._wait(50)
     s._Out.result("off", js("shown('parent:button:1')"))
     s._report(warnings)
+
 
 # -- Fixtures (as test_rows_cant_send's) ------------------------------------
 

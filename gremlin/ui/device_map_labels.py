@@ -18,8 +18,8 @@ from __future__ import annotations
 import uuid
 
 from gremlin.modules import wiring
+from gremlin.pairing import walk_actions
 from gremlin.types import InputType
-from gremlin.ui.input_pairing import walk_actions
 
 # Label prefix per input type: "btn:5", "axis:1", "hat:1" as the chips use.
 _KINDS = {

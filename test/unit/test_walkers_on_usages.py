@@ -105,14 +105,14 @@ def test_macro_vjoy_steps_stay_out_of_vjoy_outputs_used(profile: Profile) -> Non
 
 
 def test_own_send_versus_macro_step(profile: Profile) -> None:
-    from gremlin.ui import input_pairing
+    from gremlin import pairing
 
     item = _bind(profile, 1, "Default", _vjoy(1, 1), _macro_with_vjoy_step(1, 3))
     assert _sends(item) == [
         (("vjoy", 1, B.value, 1), True),
         (("vjoy", 1, B.value, 3), False),
     ]
-    mapped = input_pairing.map_refs(input_pairing.item_refs(item))
+    mapped = pairing.map_refs(pairing.item_refs(item))
     assert [ref.target for ref in mapped] == [("vjoy", 1, B.value, 1)]
 
 
@@ -209,10 +209,10 @@ def test_walk_actions_depth_first_each_once() -> None:
     assert usages.walk_actions(None) == []
 
 
-def test_input_pairing_walk_actions_is_the_one_walk() -> None:
-    from gremlin.ui import input_pairing
+def test_pairing_walk_actions_is_the_one_walk() -> None:
+    from gremlin import pairing
 
-    assert input_pairing.walk_actions is usages.walk_actions
+    assert pairing.walk_actions is usages.walk_actions
 
 
 def test_xbox_maps_only_the_map_to_xbox_itself(profile: Profile) -> None:

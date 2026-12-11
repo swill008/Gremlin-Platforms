@@ -16,9 +16,9 @@ from pathlib import Path
 import pytest
 
 from gremlin import device_library as library
-from gremlin import history, history_modules, library_copy, library_swap
+from gremlin import device_pack, history, history_modules, library_copy, library_swap
 from gremlin.modules import module_file, store
-from gremlin.ui import device_pack, window_placement
+from gremlin.ui import window_placement
 from test.unit.test_device_library_LC_copy import (  # noqa: F401
     FakeLibrary,
     lib,

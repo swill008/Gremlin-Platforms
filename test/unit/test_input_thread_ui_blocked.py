@@ -224,9 +224,8 @@ def test_load_profile_action_runs_backend_on_main(
     rig: SimpleRig, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     from action_plugins.load_profile import LoadProfileFunctor
-    from gremlin import plugin_manager
+    from gremlin import plugin_manager, profile_switch
     from gremlin.base_classes import Value
-    from gremlin.ui import backend
 
     seen: list[bool] = []
     app_thread = QtCore.QCoreApplication.instance().thread()
@@ -235,7 +234,9 @@ def test_load_profile_action_runs_backend_on_main(
     fake.run_profile.side_effect = lambda path: seen.append(
         QtCore.QThread.currentThread() == app_thread
     )
-    monkeypatch.setattr(backend, "Backend", lambda: fake)
+    unsaved = fake.profile.has_unsaved_changes
+    monkeypatch.setattr(profile_switch, "_has_unsaved", unsaved)
+    monkeypatch.setattr(profile_switch, "_run_profile", fake.run_profile)
     # An open profile for the new action to be added to.
     monkeypatch.setattr(shared_state, "current_profile", profile.Profile())
     data = plugin_manager.PluginManager().create_instance(

@@ -631,8 +631,8 @@ def _chart_place() -> dict:
 if "real-editor" in sys.argv:
     # The REAL Response Curve editor (ResponseCurveAction.qml) on a detached
     # ResponseCurveModel, as the window's model makes it.
-    from action_plugins.response_curve import (  # noqa: E402
-        ResponseCurveData,
+    from action_plugins.response_curve import ResponseCurveData  # noqa: E402
+    from action_plugins.response_curve.model import (  # noqa: E402
         ResponseCurveModel,
     )
     from gremlin.types import InputType  # noqa: E402

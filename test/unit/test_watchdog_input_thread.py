@@ -16,7 +16,6 @@ sys.path.append(".")
 
 import threading
 import time
-import types
 from collections.abc import Callable, Iterator
 
 import pytest
@@ -34,16 +33,14 @@ def _app() -> Iterator[QtCore.QCoreApplication]:
 
 @pytest.fixture(autouse=True)
 def notes(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
-    """A stand-in window_trace (as test_watchdog_recent does), so the real one
-    isn't imported here and left on the gremlin.ui package for other tests."""
+    """A stand-in for the window events (as test_watchdog_recent does)."""
+    from gremlin import window_state
+
     got: list[tuple[str, str]] = []
-    stand_in = types.ModuleType("gremlin.ui.window_trace")
-    stand_in.note = lambda a, t, ring=True: got.append((a, t))  # type: ignore[attr-defined]
-    stand_in.last_known = lambda: {}  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "gremlin.ui.window_trace", stand_in)
-    ui = sys.modules.get("gremlin.ui")
-    if ui is not None:
-        monkeypatch.setattr(ui, "window_trace", stand_in, raising=False)
+    monkeypatch.setattr(
+        window_state, "note", lambda a, t, ring=True: got.append((a, t))
+    )
+    monkeypatch.setattr(window_state, "last_known", lambda: {})
     return got
 
 

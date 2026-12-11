@@ -6,7 +6,7 @@ from __future__ import annotations
 from PySide6 import QtCore
 
 import gremlin.ui.type_aliases as ta
-from gremlin import device_initialization, event_handler, shared_state
+from gremlin import device_initialization, event_handler, pairing, shared_state
 from gremlin.axis_names import short_name
 from gremlin.modules import device_class, registry, store, wiring
 from gremlin.modules.claim import (
@@ -21,7 +21,6 @@ from gremlin.modules.ids import guid_key
 from gremlin.modules.runtime import always_forwarded
 from gremlin.signal import signal
 from gremlin.types import InputType
-from gremlin.ui import input_pairing as pairing
 
 QML_IMPORT_NAME = "Gremlin.Device"
 QML_IMPORT_MAJOR_VERSION = 1
@@ -179,7 +178,7 @@ class ModulePairDeviceModel(QtCore.QAbstractListModel):
         super().__init__(parent)
         self._rows: list[dict] = []
         self.reload()
-        # What drives what: input_pairing's one notice (D-01-OWNER-NOTICES).
+        # What drives what: pairing's one notice (D-01-OWNER-NOTICES).
         signal.bindingsChanged.connect(self.reload)
         signal.configChanged.connect(self.reload)
         # The user's names for devices (03 S122a; D-01-OWNER-NOTICES 3a).

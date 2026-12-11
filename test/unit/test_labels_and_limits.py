@@ -14,9 +14,9 @@ sys.path.append(".")
 
 import types
 
+from gremlin.binding_summary import summarize_action
 from gremlin.logical_device import LogicalDevice
 from gremlin.types import InputType
-from gremlin.ui.binding_catalog import summarize_action
 
 
 def _act(tag: str, **fields: object) -> types.SimpleNamespace:
@@ -56,7 +56,7 @@ def test_taken_default_label_gets_a_number_not_a_timestamp() -> None:
 
 
 def test_dual_deadzone_takes_the_nearest_allowed_value() -> None:
-    from action_plugins.dual_axis_deadzone import DualAxisDeadzoneModel
+    from action_plugins.dual_axis_deadzone.model import DualAxisDeadzoneModel
 
     data = types.SimpleNamespace(inner_deadzone=0.2, outer_deadzone=0.8)
     changed = types.SimpleNamespace(emit=lambda: None)

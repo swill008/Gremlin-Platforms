@@ -31,11 +31,17 @@ from pathlib import Path
 import pytest
 
 from gremlin import device_library as library
-from gremlin import history, library_copy, osc_device_file, shared_state
+from gremlin import (
+    device_pack,
+    history,
+    history_restore,
+    library_copy,
+    osc_device_file,
+    shared_state,
+)
 from gremlin.modules import store
 from gremlin.osc import OSC_DEVICE_UUID, OscDevice
 from gremlin.profile import Profile
-from gremlin.ui import device_pack, history_model
 from gremlin.ui.keyboard_layout import DEVICE_NAME as KB_NAME
 from gremlin.ui.keyboard_layout import GUID_TEXT as KB_GUID
 from test.unit._device_folders import put_module
@@ -263,7 +269,7 @@ def test_keyboard_history_restore_of_a_layout_save(kb: dict) -> None:
     _kb_page_save(KB_LAYOUT_B, KB_NAMES_B)
     entries = _new_entries(before, _file_name(_kb_path()))
     assert len(entries) == 1, entries  # one save: one entry
-    out = history_model.restore(str(entries[0]["id"]), "before")
+    out = history_restore.restore(str(entries[0]["id"]), "before")
     assert out["ok"], out
     _kb_assert(KB_LAYOUT_A, KB_NAMES_A)
     _kb_page_shows(KB_LAYOUT_A, KB_NAMES_A)
@@ -362,7 +368,7 @@ def test_osc_history_restore_brings_the_layout_back(osc_a: dict, rows: object) -
     assert path is not None
     entries = _new_entries(before, _file_name(Path(path)))
     assert len(entries) == 1, entries
-    out = history_model.restore(str(entries[0]["id"]), "before")
+    out = history_restore.restore(str(entries[0]["id"]), "before")
     assert out["ok"], out
     _osc_page_shows(osc_a["layout"])
 

@@ -148,7 +148,9 @@ def _keyboard(s, out: pathlib.Path) -> None:  # noqa: ANN001
     from gremlin.types import Event, InputType
     from gremlin.ui.backend import UIState
 
-    plugin_manager.PluginManager()  # the action editors' QML types (the pane)
+    plugin_manager.PluginManager()
+    from gremlin.ui import action_models
+    action_models.register_all()  # the action editors' QML types
     shared_state.current_profile = Profile()
     backend_cls, _ = s._fakes()
     backend = backend_cls()
@@ -220,7 +222,9 @@ def _logical(s, out: pathlib.Path) -> None:  # noqa: ANN001
     from gremlin.ui.backend import UIState
 
     _leave = leave_text.install(app)  # noqa: F841 (Esc leaves a text box, 01 S134)
-    plugin_manager.PluginManager()  # its QML module (Gremlin.ActionPlugins)
+    plugin_manager.PluginManager()
+    from gremlin.ui import action_models
+    action_models.register_all()  # the action editors' QML types
     shared_state.current_profile = Profile()
     LogicalDevice().reset()
     LogicalDevice().create_many(InputType.JoystickButton, 2, "", "")

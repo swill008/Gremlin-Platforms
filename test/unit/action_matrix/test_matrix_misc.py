@@ -102,7 +102,7 @@ def _event_values(kind: str) -> Any:  # noqa: ANN401
 def _stand_ins(tag: str, tmp: pathlib.Path) -> Iterator[dict]:
     """The outside world for the whole test: never real speech, sound, a
     program or a profile load."""
-    from gremlin import tts
+    from gremlin import profile_switch, tts
 
     got: dict[str, Any] = {}
     with contextlib.ExitStack() as stack:
@@ -119,9 +119,16 @@ def _stand_ins(tag: str, tmp: pathlib.Path) -> Iterator[dict]:
         stack.enter_context(mock.patch.object(QtCore.QProcess, "startDetached", start))
         got["process"] = start
         backend = mock.MagicMock()
-        backend.Backend.return_value.profile.has_unsaved_changes.return_value = False
+        program = backend.Backend.return_value
+        program.profile.has_unsaved_changes.return_value = False
+        # What the shell hands Load Profile at start (gremlin.profile_switch).
         stack.enter_context(
-            mock.patch.object(_module("load-profile"), "backend", backend)
+            mock.patch.object(
+                profile_switch, "_has_unsaved", program.profile.has_unsaved_changes
+            )
+        )
+        stack.enter_context(
+            mock.patch.object(profile_switch, "_run_profile", program.run_profile)
         )
         got["backend"] = backend
         # Files the editors point at, so the "missing file" branches don't run.

@@ -38,9 +38,15 @@ from pathlib import Path
 import pytest
 
 from gremlin import device_library as library
-from gremlin import history, history_modules, library_copy, library_swap
+from gremlin import (
+    device_pack,
+    history,
+    history_modules,
+    history_restore,
+    library_copy,
+    library_swap,
+)
 from gremlin.modules import module_file, store
-from gremlin.ui import device_pack, history_model
 from test.unit import (  # pyright: ignore[reportMissingImports]
     test_device_library_LC_copy as _lc,
 )
@@ -286,7 +292,7 @@ def test_history_restore_of_a_layout_save_puts_it_back(cfg: dict) -> None:
     ]
     assert len(entries) == 1, entries  # one save: one entry
     assert "Device Bindings layout" in str(entries[0].get("title", "")), entries[0]
-    out = history_model.restore(str(entries[0]["id"]), "before")
+    out = history_restore.restore(str(entries[0]["id"]), "before")
     assert out["ok"], out
     _assert_file(cfg, LAYOUT_A, NAMES_A)
     _assert_page_shows(cfg, LAYOUT_A, NAMES_A)

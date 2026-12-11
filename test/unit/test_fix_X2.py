@@ -43,7 +43,7 @@ def scan(
 ) -> Iterator[pathlib.Path]:
     """A first scan from an empty list with modules in tmp_path; the twin,
     alias and HidHide settings put back after."""
-    from gremlin import device_aliases, hidhide_driver
+    from gremlin import device_aliases, hidhide_driver, hidhide_setup
     from gremlin.modules import store
     from gremlin.ui import device_names, hidhide
 
@@ -61,11 +61,13 @@ def scan(
 
     for name in ("set_active", "set_blacklist", "set_whitelist", "set_inverse"):
         monkeypatch.setattr(hidhide_driver, name, never)
-        monkeypatch.setattr(hidhide, name, never)
+        if hasattr(hidhide, name):
+            monkeypatch.setattr(hidhide, name, never)
+        monkeypatch.setattr(hidhide_setup, name, never)
 
     cfg = Configuration()
     device_names._ensure()
-    hidhide._ensure_options()
+    hidhide_setup.ensure_options()
     keys = [
         di.TWIN_SETTING,
         (device_names.SECTION, device_names.GROUP, device_names.NAME),
@@ -131,33 +133,34 @@ def test_aliases_of_forgotten_devices_go_others_stay(scan: pathlib.Path) -> None
 
 
 def test_hidhide_photo_and_link_of_a_forgotten_device_go(scan: pathlib.Path) -> None:
-    from gremlin.ui import hidhide
+    from gremlin import hidhide_setup
 
     _module(scan, "kept_stick", {"device": "Kept Stick"})
     photos = {"HID\\" + c: f"{c}.png" for c in "ABCD"}
-    hidhide._save_links({
+    hidhide_setup.save_links({
         r"HID\A": "Gone Stick", r"HID\B": "pJoy Pro", r"HID\C": "Kept Stick",
     })
-    hidhide._save_photos(photos)
+    hidhide_setup.save_photos(photos)
     di.joystick_devices_initialization()
 
-    assert hidhide._load_links() == {r"HID\B": "pJoy Pro", r"HID\C": "Kept Stick"}
+    assert hidhide_setup.load_links() == {r"HID\B": "pJoy Pro", r"HID\C": "Kept Stick"}
     # D has no link: the device scan can't tell; the HidHide list does.
-    assert set(hidhide._load_photos()) == {r"HID\B", r"HID\C", r"HID\D"}
-    hidhide._forget_unlisted_photos(
+    assert set(hidhide_setup.load_photos()) == {r"HID\B", r"HID\C", r"HID\D"}
+    hidhide_setup.forget_unlisted_photos(
         [{"instanceId": r"HID\B", "instanceIds": [r"HID\B"]}]
     )
-    assert set(hidhide._load_photos()) == {r"HID\B", r"HID\C"}
+    assert set(hidhide_setup.load_photos()) == {r"HID\B", r"HID\C"}
 
 
 def test_gaming_only_list_forgets_no_photos(
     scan: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from gremlin import hidhide_setup
     from gremlin.ui import hidhide
 
-    hidhide._save_links({})
-    hidhide._save_photos({r"HID\D": "d.png"})
-    monkeypatch.setattr(hidhide, "_saved_gaming_only", lambda: True)
+    hidhide_setup.save_links({})
+    hidhide_setup.save_photos({r"HID\D": "d.png"})
+    monkeypatch.setattr(hidhide_setup, "saved_gaming_only", lambda: True)
     monkeypatch.setattr(hidhide, "driver_present", lambda: False)
     monkeypatch.setattr(
         hidhide, "list_hid_devices", lambda _g: [{"instanceId": r"HID\B", "name": "x"}]
@@ -165,7 +168,7 @@ def test_gaming_only_list_forgets_no_photos(
     monkeypatch.setattr(hidhide, "_enrich_devices", lambda rows: rows)
     model = hidhide.HidHideModel()
     try:
-        assert set(hidhide._load_photos()) == {r"HID\D"}
+        assert set(hidhide_setup.load_photos()) == {r"HID\D"}
     finally:
         shiboken6.delete(model)  # off the device change signal
 

@@ -15,12 +15,12 @@ def test_messages_reach_the_system_log(caplog):
 
 
 def test_missing_driver_at_start_is_a_warning(caplog):
-    from gremlin.ui import hidhide as hh
-    with patch.object(hh, "_ensure_options"), patch.object(
-        hh, "_start_enabled", return_value=True
-    ), patch.object(hh, "driver_present", return_value=False):
+    from gremlin import hidhide_setup
+    with patch.object(hidhide_setup, "ensure_options"), patch.object(
+        hidhide_setup, "start_enabled", return_value=True
+    ), patch.object(hidhide_setup, "driver_present", return_value=False):
         with caplog.at_level(logging.WARNING, logger="system"):
-            hh.apply_on_start()
+            hidhide_setup.apply_on_start()
     assert [r.getMessage() for r in caplog.records] == [
         "HidHide start skipped, driver not present",
     ]

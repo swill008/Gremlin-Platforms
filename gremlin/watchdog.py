@@ -697,9 +697,9 @@ def _recent_block() -> str:
     except Exception:
         pass
     try:
-        from gremlin.ui import window_trace
+        from gremlin import window_state
 
-        known = window_trace.last_known()
+        known = window_state.last_known()
         parts.append(
             "Last known window state:\n"
             + "\n".join(f"  {k}: {v}" for k, v in dict(known).items())
@@ -712,9 +712,9 @@ def _recent_block() -> str:
 def _note(text: str, area: str = "Main window") -> None:
     """The stall to the window events, and to trace.log while Timing is on."""
     try:
-        from gremlin.ui import window_trace
+        from gremlin import window_state
 
-        window_trace.note(area, text)
+        window_state.note(area, text)
     except Exception:
         pass
 

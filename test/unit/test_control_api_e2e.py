@@ -79,18 +79,25 @@ def _cli(*argv: str, endpoint: pathlib.Path) -> dict:
 
 
 def story(j: Journey) -> None:
-    from gremlin import control_api
-    from gremlin.ui import option
+    from gremlin import control_api, settings_layout
     from gremlin_ctl import client as ctl
 
     out = j.out
     # A real pipe (random name), as in the installed program.
     control_api._under_test = lambda: False  # noqa: SLF001
-    control_api.attach_ui()
+    from gremlin.ui import backend, control_windows
+
+    control_api.attach_ui(
+        lambda api: backend.Backend.instance.register_api_calls(api),
+        lambda api: control_windows.register_api_calls(
+            api, backend=backend.Backend.instance
+        ),
+        lambda: backend.Backend.instance,
+    )
     control_api.start()
     endpoint = control_api.endpoint_path()
     out["endpoint-while-off"] = endpoint.exists()
-    out["switch-set"] = option.change_setting(_SWITCH, True)
+    out["switch-set"] = settings_layout.change_setting(_SWITCH, True)
     out["endpoint-while-on"] = endpoint.exists()
     out["endpoint-under-home"] = str(endpoint).startswith(os.environ["USERPROFILE"])
 
@@ -119,7 +126,7 @@ def story(j: Journey) -> None:
         lambda: _cli("state", "--json", endpoint=endpoint),
         "gremlin-ctl state --json",
     )
-    out["switch-off"] = option.change_setting(_SWITCH, False)
+    out["switch-off"] = settings_layout.change_setting(_SWITCH, False)
     out["endpoint-after-off"] = endpoint.exists()
     out["cli-off"] = _in_worker(
         j, lambda: _cli("state", endpoint=endpoint), "gremlin-ctl state (off)"

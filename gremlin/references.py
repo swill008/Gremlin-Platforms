@@ -190,7 +190,7 @@ def device_name(guid: object) -> str:
         return INTERNAL_INPUTS[uid][0]
     name = ""
     try:
-        from gremlin.ui.device_names import shown_name
+        from gremlin.device_aliases import shown_name
 
         name = str(shown_name(uid) or "").strip()
     except Exception:  # noqa: BLE001 - a device nothing can name

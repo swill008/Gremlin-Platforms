@@ -305,7 +305,7 @@ def test_incoming_messages_read_no_file(fb: dict, osc: dict) -> None:
 
 
 def test_companion_check_lines_are_traced(osc: dict) -> None:
-    from gremlin.osc_companion_check import OscCompanionCheck
+    from gremlin.ui.osc_companion_model import OscCompanionCheck
 
     _on()
     check = OscCompanionCheck()

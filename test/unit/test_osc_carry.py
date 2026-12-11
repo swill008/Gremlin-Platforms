@@ -23,14 +23,20 @@ import pytest
 from PySide6 import QtCore
 
 from gremlin import device_library as library
-from gremlin import history, library_copy, osc_device_file, plugin_manager, shared_state
+from gremlin import (
+    history,
+    history_restore,
+    library_copy,
+    osc_device_file,
+    plugin_manager,
+    shared_state,
+)
 from gremlin.modules import claim as claim_mod
 from gremlin.modules import ids, module_file
 from gremlin.osc import OSC_DEVICE_UUID, OscDevice, OscRuntime
 from gremlin.profile import DeviceInfo, Profile
 from gremlin.signal import signal
 from gremlin.types import InputType
-from gremlin.ui import history_model
 from test.unit.test_stage1_modules import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     folder,
     settle_history,
@@ -277,7 +283,7 @@ def profile() -> Iterator[Profile]:
     made.device_database.devices[OSC_DEVICE_UUID] = DeviceInfo(OSC_DEVICE_UUID, "OSC")
     shared_state.current_profile = made
     yield made
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     device_pack.drop_import_undo()
     shared_state.current_profile = old
@@ -305,7 +311,7 @@ def _vjoy_targets(profile: Profile) -> dict[int, int]:
 
 
 def _pack(profile: Profile, tmp_path: Path) -> Path:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     built = device_pack.assemble(
         "OSC", lambda stored: None, None, {}, profile, str(OSC_DEVICE_UUID)
@@ -323,7 +329,7 @@ def test_device_pack_carries_inputs_and_server_and_undo_reverts(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     path = _pack(profile, tmp_path)
     assert "in.osc" in device_pack.pack_item_ids(path)["input"]
@@ -350,7 +356,7 @@ def test_device_pack_carries_inputs_and_server_and_undo_reverts(
 def test_pack_wires_land_on_the_address_by_uid_when_numbers_differ(
     state_a: dict, rows: object, profile: Profile, tmp_path: Path
 ) -> None:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     _map_vjoy(profile, state_a["fire_id"], 7)
     path = _pack(profile, tmp_path)
@@ -400,7 +406,7 @@ def test_history_restore_brings_rows_back_and_page_refreshes(
         entry = next(e for e in watch.entries() if len(before_inputs(e)) == 2)
         resets: list[bool] = []
         model.modelReset.connect(lambda: resets.append(True))
-        out = history_model.restore(str(entry["id"]), "before")
+        out = history_restore.restore(str(entry["id"]), "before")
         assert out["ok"], out
         _assert_state_a(state_a)
         assert "oscDeviceReloaded" in watch.signals

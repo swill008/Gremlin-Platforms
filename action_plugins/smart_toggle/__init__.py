@@ -13,8 +13,6 @@ from typing import (
 )
 from xml.etree import ElementTree
 
-from PySide6 import QtCore
-
 from gremlin import (
     fsm,
     references,
@@ -36,11 +34,9 @@ from gremlin.types import (
     ModeType,
     PropertyType,
 )
-from gremlin.ui.action_model import ActionModel
 
 if TYPE_CHECKING:
-    from gremlin.ui.action_model import SequenceIndex
-    from gremlin.ui.profile import InputItemBindingModel
+    pass
 
 
 class SmartToggleFunctor(AbstractFunctor):
@@ -58,9 +54,7 @@ class SmartToggleFunctor(AbstractFunctor):
         def noop(*args: Any) -> None:  # noqa: ANN401
             pass
 
-        def process_event(
-            e: Event, v: Value, p: List[ActionProperty]
-        ) -> None:
+        def process_event(e: Event, v: Value, p: List[ActionProperty]) -> None:
             self._process_event(self.functors["children"], e, v, p)
 
         states = ["wait", "down", "held", "toggle"]
@@ -95,9 +89,7 @@ class SmartToggleFunctor(AbstractFunctor):
     def _start_timer(self, *args: Any) -> None:  # noqa: ANN401
         if self.timer:
             self.timer.cancel()
-        self.timer = run_scope.timer(
-            "smart toggle", self.data.delay, self._timeout
-        )
+        self.timer = run_scope.timer("smart toggle", self.data.delay, self._timeout)
 
     @override
     def __call__(
@@ -122,41 +114,6 @@ class SmartToggleFunctor(AbstractFunctor):
             self.fsm.perform("release", event, value, properties)
 
 
-class SmartToggleModel(ActionModel):
-    changed = QtCore.Signal()
-
-    def __init__(
-        self,
-        data: AbstractActionData,
-        binding_model: InputItemBindingModel,
-        action_index: SequenceIndex,
-        parent_index: SequenceIndex,
-        parent: QtCore.QObject,
-    ) -> None:
-        super().__init__(data, binding_model, action_index, parent_index, parent)
-
-    def _qml_path_impl(self) -> str:
-        return (
-            "file:///"
-            + QtCore.QFile("core_plugins:smart_toggle/SmartToggleAction.qml").fileName()
-        )
-
-    def _action_behavior(self) -> str:
-        return self._binding_model.get_action_model_by_sidx(
-            self._parent_sequence_index.index
-        ).actionBehavior
-
-    def _get_delay(self) -> float:
-        return self._data.delay
-
-    def _set_delay(self, value: float) -> None:
-        if self._data.delay != value:
-            self._data.delay = value
-            self.changed.emit()
-
-    delay = QtCore.Property(float, fget=_get_delay, fset=_set_delay, notify=changed)
-
-
 class SmartToggleData(AbstractActionData):
     """Represents the root node of any action tree.
 
@@ -172,7 +129,6 @@ class SmartToggleData(AbstractActionData):
     icon = "\uf41e"
 
     functor = SmartToggleFunctor
-    model = SmartToggleModel
 
     properties = (
         ActionProperty.ActivateDisabled,

@@ -19,10 +19,10 @@ from PySide6 import QtCore
 from action_plugins.response_curve import (
     ResponseCurveData,
     ResponseCurveFunctor,
-    ResponseCurveModel,
     curve_copy,
     response_value,
 )
+from action_plugins.response_curve.model import ResponseCurveModel
 from gremlin import spline
 from gremlin.base_classes import Value
 from gremlin.types import Event, InputType

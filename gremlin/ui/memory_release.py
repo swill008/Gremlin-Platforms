@@ -31,9 +31,9 @@ _NAME = "gremlinMemoryRelease"
 def _note(text: str) -> None:
     """A Window trace step; tracing can never break the release."""
     with contextlib.suppress(Exception):
-        from gremlin.ui import window_trace
+        from gremlin import window_state
 
-        window_trace.note("Main window", text)
+        window_state.note("Main window", text)
 
 
 def release_unused(engine: QtQml.QQmlEngine | None) -> bool:

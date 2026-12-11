@@ -31,9 +31,9 @@ _SETTLE_MS = 400
 def _note(text: str) -> None:
     """A Window trace step; tracing can never break the tray."""
     with contextlib.suppress(Exception):
-        from gremlin.ui import window_trace
+        from gremlin import window_state
 
-        window_trace.note("Main window", text)
+        window_state.note("Main window", text)
 
 
 def enter_tray(window: QtGui.QWindow, engine: QtQml.QQmlEngine | None) -> bool:

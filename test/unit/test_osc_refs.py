@@ -194,7 +194,7 @@ def _vjoy_targets(profile: Profile) -> dict[int, int]:
 
 @pytest.fixture
 def osc_pack(rows: object, modules: Path, tmp_path: Path) -> Iterator[dict]:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     old = shared_state.current_profile
     fire = rows.create(_B, "/fire", trigger=True)  # type: ignore[attr-defined]
@@ -226,7 +226,7 @@ def osc_pack(rows: object, modules: Path, tmp_path: Path) -> Iterator[dict]:
 def test_a_pack_s_wires_carry_the_osc_uid_and_create_the_address(
     osc_pack: dict, rows: object
 ) -> None:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     result = device_pack.apply_zip(
         osc_pack["zip"], "OSC", {"items": ["wire:Default"]},
@@ -249,7 +249,7 @@ def test_a_pack_s_wires_carry_the_osc_uid_and_create_the_address(
 def test_a_pack_carries_osc_s_addresses_and_server_in_one_write(
     osc_pack: dict, rows: object
 ) -> None:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     ids = device_pack.pack_item_ids(osc_pack["zip"])
     assert "in.osc" in ids["input"], ids
@@ -271,7 +271,7 @@ def test_a_library_put_back_takes_osc_s_file() -> None:
 
 
 def test_an_osc_input_block_gets_its_uid_after_the_number(rows: object) -> None:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     made = rows.create(_B, "/a")  # type: ignore[attr-defined]
     block = (
@@ -289,7 +289,7 @@ def test_an_osc_input_block_gets_its_uid_after_the_number(rows: object) -> None:
 
 
 def test_osc_friendly_names_travel_by_uid(osc_pack: dict) -> None:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     ids = device_pack.pack_item_ids(osc_pack["zip"])
     assert "in.names" in ids["input"], ids

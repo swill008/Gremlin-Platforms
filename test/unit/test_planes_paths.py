@@ -34,10 +34,16 @@ from pathlib import Path
 import pytest
 from PySide6 import QtCore
 
-from gremlin import device_initialization, history, library_copy
+from gremlin import (
+    device_initialization,
+    device_pack,
+    history,
+    history_restore,
+    library_copy,
+)
 from gremlin import device_library as library
 from gremlin.modules import device_zip, module_file, store
-from gremlin.ui import device_pack, hardware_profile, history_model
+from gremlin.ui import hardware_profile
 from test.unit.test_planes_carry import _png  # pyright: ignore[reportMissingImports]
 from test.unit.test_stage1_modules import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     folder,
@@ -231,7 +237,7 @@ def test_history_restore_puts_the_background_and_its_pictures_back(
     kept = {p["ref"] for p in entry["before"]["pictures"] if p["keptFile"]}
     assert kept >= {"pictures/photo.png", "pictures/knob.png"}
 
-    out = history_model.restore(str(entry["id"]), "before")
+    out = history_restore.restore(str(entry["id"]), "before")
     assert out["ok"], out
     doc = _read(where)
     check_background(doc, where, _background_a(), _PICTURES_A)

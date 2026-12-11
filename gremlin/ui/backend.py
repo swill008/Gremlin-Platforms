@@ -18,6 +18,7 @@ from PySide6 import (
 )
 
 import dill
+import gremlin.ui.hardware_profile  # noqa: F401
 import gremlin.ui.type_aliases as ta
 from gremlin import (
     audio_player,
@@ -46,15 +47,14 @@ from gremlin.signal import (
     signal,
 )
 from gremlin.types import Event
+from gremlin.ui import ui_scale_option
 from gremlin.ui.device import InputIdentifier
 from gremlin.ui.hardware_profile import persist_log
 from gremlin.ui.script import ScriptListModel
-from gremlin.ui import ui_scale_option
 from gremlin.ui.util import (
     to_local_path,
     updated_recent_profiles,
 )
-import gremlin.ui.hardware_profile  # noqa: F401
 
 QML_IMPORT_NAME = "Gremlin.UI"
 QML_IMPORT_MAJOR_VERSION = 1

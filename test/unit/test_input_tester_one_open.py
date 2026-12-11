@@ -20,6 +20,7 @@ import pytest
 
 from gremlin import input_tester_link as link
 from gremlin.ui import hidhide as hh
+from gremlin.ui import input_tester_model
 
 
 class _Proc:
@@ -76,7 +77,7 @@ def test_second_press_raises_the_open_tester(env: SimpleNamespace) -> None:
     assert env.raised == [1000]
     assert _expected(env)["write"] == 2  # expected.json written again
     # The QML command path (toolbar, Tools › Viewers) is the same owner.
-    assert link.InputTesterLink().launch() == ""
+    assert input_tester_model.InputTesterLink().launch() == ""
     assert len(env.started) == 1 and env.raised == [1000, 1000]
 
 

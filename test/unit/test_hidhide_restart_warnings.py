@@ -128,15 +128,17 @@ def test_a_change_is_noted_and_written_to_expected_json(
 def test_apply_saved_list_notes_a_change(
     hidhide: _HidHide, monkeypatch: pytest.MonkeyPatch  # noqa: F811
 ) -> None:
+    from gremlin import hidhide_setup
     from gremlin.ui import hidhide as hh
 
     link._reset_for_tests()
-    monkeypatch.setattr(hh, "_hidhide_managed", lambda: True)
+    monkeypatch.setattr(hidhide_setup, "hidhide_managed", lambda: True)
     monkeypatch.setattr(hh, "driver_present", lambda: True)
-    monkeypatch.setattr(hh, "_load_games", lambda: [])
-    monkeypatch.setattr(hh, "_gremlin_exe", lambda: "")
-    monkeypatch.setattr(hh, "_full_image_name", lambda path: path)
-    hh.apply_saved_list()
+    monkeypatch.setattr(hidhide_setup, "driver_present", lambda: True)
+    monkeypatch.setattr(hidhide_setup, "load_games", lambda: [])
+    monkeypatch.setattr(hidhide_setup, "_gremlin_exe", lambda: "")
+    monkeypatch.setattr(hidhide_setup, "_full_image_name", lambda path: path)
+    hidhide_setup.apply_saved_list()
     change = link.last_hidhide_change()
     link._reset_for_tests()
     assert change is not None and change[1] == "settings"
@@ -164,11 +166,11 @@ def _hidhide_warnings() -> list[str]:
 def test_trace_warns_once_per_process_started_before_the_change(
     hidhide: _HidHide, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path  # noqa: F811
 ) -> None:
-    from gremlin.ui import hidhide as hh
+    from gremlin import hidhide_setup
 
     tester = tmp_path / TESTER_NAME
     change = datetime.datetime(2026, 10, 10, 4, 5, 12)
-    monkeypatch.setattr(hh, "_load_games", lambda: [
+    monkeypatch.setattr(hidhide_setup, "load_games", lambda: [
         {"name": "SC", "path": LIVE}, {"name": "Tester", "path": str(tester)},
     ])
     monkeypatch.setattr(process_paths, "running_images", lambda: [])
@@ -308,7 +310,7 @@ def _main() -> None:  # noqa: C901, PLR0915 - one scripted run
     import shiboken6
     from PySide6 import QtCore, QtQuick, QtTest
 
-    from gremlin import hidhide_driver, process_paths
+    from gremlin import hidhide_driver, hidhide_setup, process_paths
     from gremlin import input_tester_link as link
     from gremlin.ui import hidhide as hh
 
@@ -346,7 +348,7 @@ def _main() -> None:  # noqa: C901, PLR0915 - one scripted run
         "_gremlin_exe": lambda: r"C:\Gremlin\joystick_gremlin.exe",
     }
     for name, fake in fakes.items():
-        for mod in (hidhide_driver, hh):
+        for mod in (hidhide_driver, hh, hidhide_setup):
             if hasattr(mod, name):
                 setattr(mod, name, fake)
 
@@ -375,14 +377,14 @@ def _main() -> None:  # noqa: C901, PLR0915 - one scripted run
     link.tester_path = lambda: pathlib.Path(tester)  # type: ignore[assignment]
     link.set_starter(starter)
 
-    hh._ensure_options()
-    hh._save_games([
+    hidhide_setup.ensure_options()
+    hidhide_setup.save_games([
         {"name": "Star Citizen", "path": LIVE},
         {"name": "Late", "path": LATE},
         {"name": "Gremlin Input Tester", "path": tester},
     ])
-    hh._mark_managed()
-    hh._save_list_mode(True)
+    hidhide_setup.mark_managed()
+    hidhide_setup.save_list_mode(True)
 
     import joystick_gremlin
 

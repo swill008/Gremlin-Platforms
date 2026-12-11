@@ -5,19 +5,13 @@
 Companion needs from OSC's settings, each OK or what to change.
 
 Only reads OSC's module file and the runtime's state; never changes either.
-OscCompanionCheck runs it for the Output tab of OSC's Module Setup."""
+The Output tab of OSC's Module Setup shows it (gremlin.ui.osc_companion_model)."""
 
 from __future__ import annotations
 
 from typing import Any, Callable
 
-from PySide6 import QtCore
-
-import gremlin.ui.type_aliases as ta
 from gremlin import osc_device_file as osc_file
-
-QML_IMPORT_NAME = "Gremlin.Device"
-QML_IMPORT_MAJOR_VERSION = 1
 
 # Companion's OSC listen port as it ships; the user may change it there.
 COMPANION_DEFAULT_PORT = osc_file.COMPANION_PORT
@@ -129,28 +123,7 @@ def check(
     return lines
 
 
-@ta.QmlElement
-class OscCompanionCheck(QtCore.QObject):
-    """Runs check() for QML: run() fills lines."""
-
-    linesChanged = QtCore.Signal()
-
-    def __init__(self, parent: QtCore.QObject | None = None) -> None:
-        super().__init__(parent)
-        self._lines: list[Line] = []
-
-    @QtCore.Property(list, notify=linesChanged)
-    def lines(self) -> list[Line]:
-        return self._lines
-
-    @QtCore.Slot()
-    def run(self) -> None:
-        self._lines = check()
-        _trace(self._lines)
-        self.linesChanged.emit()
-
-
-def _trace(lines: list[Line]) -> None:
+def trace_lines(lines: list[Line]) -> None:
     """The check's results as Setup lines in Trace (D-09-OSC-TRACE)."""
     from gremlin import trace  # noqa: PLC0415  lazy: keeps imports light
 

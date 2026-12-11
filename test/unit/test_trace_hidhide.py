@@ -70,8 +70,7 @@ class _HidHide:
 def hidhide(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[_HidHide]:
-    from gremlin import device_initialization
-    from gremlin.ui import hidhide as hh
+    from gremlin import device_initialization, hidhide_setup
 
     fake = _HidHide()
     monkeypatch.setattr(util, "logs_dir", lambda: tmp_path / "logs")
@@ -86,8 +85,8 @@ def hidhide(
         ],
     )
     monkeypatch.setattr(device_initialization, "physical_devices", lambda: [])
-    monkeypatch.setattr(hh, "_hidhide_managed", lambda: False)
-    monkeypatch.setattr(hh, "_load_links", lambda: {})
+    monkeypatch.setattr(hidhide_setup, "hidhide_managed", lambda: False)
+    monkeypatch.setattr(hidhide_setup, "load_links", lambda: {})
     # No real running program is ever compared with a HidHide change.
     from gremlin import input_tester_link, process_paths
 
@@ -245,15 +244,17 @@ def test_install_runs_the_watch_only_while_tracing(hidhide: _HidHide) -> None:
 def test_hidhide_apart_from_the_saved_setup_is_one_warning(
     hidhide: _HidHide, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui import hidhide as hh
+    from gremlin import hidhide_setup
 
-    monkeypatch.setattr(hh, "_hidhide_managed", lambda: True)
-    monkeypatch.setattr(hh, "_saved_cloak", lambda: True)
-    monkeypatch.setattr(hh, "_saved_block_list", lambda: False)
+    monkeypatch.setattr(hidhide_setup, "hidhide_managed", lambda: True)
+    monkeypatch.setattr(hidhide_setup, "saved_cloak", lambda: True)
+    monkeypatch.setattr(hidhide_setup, "saved_block_list", lambda: False)
     monkeypatch.setattr(
-        hh, "_load_games", lambda: [{"name": "SC", "path": r"C:\Games\StarCitizen.exe"}]
+        hidhide_setup,
+        "load_games",
+        lambda: [{"name": "SC", "path": r"C:\Games\StarCitizen.exe"}],
     )
-    monkeypatch.setattr(hh, "_saved_hidden", lambda: [_OLD])
+    monkeypatch.setattr(hidhide_setup, "saved_hidden", lambda: [_OLD])
     hidhide.cloak = False
     hidhide.apps = []
     hidhide_watch.check()

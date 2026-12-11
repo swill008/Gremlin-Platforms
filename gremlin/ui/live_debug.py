@@ -11,81 +11,16 @@ from __future__ import annotations
 import html
 import os
 import re
-import threading
 import time
 from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtQuick
 
 import gremlin.ui.type_aliases as ta
-from gremlin import input_monitor, log_feed
+from gremlin import activity_log, input_monitor, log_feed
 
 QML_IMPORT_NAME = "Gremlin.UI"
 QML_IMPORT_MAJOR_VERSION = 1
-
-_LOCK = threading.Lock()
-# Activity lines waiting to be written: they go to logs.txt in one append
-# about a second after the last one (and always on quit), not one file
-# open/append/close per read or save.
-_buffer: list[str] = []
-
-
-def log_path() -> Path:
-    from gremlin.util import logs_dir
-
-    return logs_dir() / "logs.txt"
-
-
-def start() -> None:
-    """Clear the log for this run. Lines already waiting are from this run
-    (made while the program was starting) and are kept."""
-    path = log_path()
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("", encoding="utf-8")
-    except OSError:
-        return
-    trace("READ", "Live Log", "start", path, "cleared")
-
-
-def trace(action: str, window: str, function: str, path: object, result: str = "ok") -> None:
-    """Append one read or save. A failure here must not change the file operation."""
-    try:
-        shown = os.path.normcase(os.path.abspath(str(path or "")))
-        line = f"{action} | {window} | {function} | {shown} | {result}\n"
-        with _LOCK:
-            _buffer.append(line)
-        from gremlin import deferred_write
-
-        # Held until the application runs: writing needs the log folder,
-        # which reads the settings, which may be what is being traced.
-        deferred_write.schedule("activity-log", _write_buffer, hold=True)
-    except Exception:
-        return
-
-
-def _write_buffer() -> None:
-    """Append the waiting activity lines to logs.txt in one write."""
-    with _LOCK:
-        lines = list(_buffer)
-        _buffer.clear()
-    if not lines:
-        return
-    try:
-        dest = log_path()
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        with dest.open("a", encoding="utf-8") as handle:
-            handle.write("".join(lines))
-    except Exception:
-        return
-
-
-def flush() -> None:
-    """Write the waiting activity lines now (the Config tab shows them)."""
-    from gremlin import deferred_write
-
-    deferred_write.flush("activity-log")
-
 
 @ta.QmlElement
 class LiveLog(QtCore.QObject):
@@ -102,7 +37,7 @@ class LiveLog(QtCore.QObject):
 
     def _path(self) -> Path:
         if self._log_path is None:
-            self._log_path = log_path()
+            self._log_path = activity_log.log_path()
         return self._log_path
 
     @QtCore.Property(str, notify=textChanged)
@@ -115,7 +50,7 @@ class LiveLog(QtCore.QObject):
 
     @QtCore.Slot()
     def refresh(self) -> None:
-        flush()  # lines still waiting in memory are shown too
+        activity_log.flush()  # lines still waiting in memory are shown too
         path = self._path()
         try:
             stat = path.stat()
@@ -138,10 +73,7 @@ class LiveLog(QtCore.QObject):
     def clear(self) -> None:
         dest = self._path()
         try:
-            with _LOCK:
-                _buffer.clear()
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_text("", encoding="utf-8")
+            activity_log.empty(dest)
         except OSError:
             return
         self._text = ""
@@ -640,7 +572,7 @@ class DebugLog(QtCore.QObject):
     @staticmethod
     def _logging_on() -> bool:
         from gremlin.config import Configuration
-        from gremlin.ui.log_option import (
+        from gremlin.log_level import (
             DEFAULT_LEVEL,
             LOG_GROUP,
             LOG_NAME,

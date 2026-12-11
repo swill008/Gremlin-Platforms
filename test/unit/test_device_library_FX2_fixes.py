@@ -30,13 +30,13 @@ import gremlin.profile
 from gremlin import (
     device_aliases,
     device_initialization,
+    device_pack,  # noqa: F401
     library_copy,
     library_swap,
     shared_state,
 )
 from gremlin import device_library as library
 from gremlin.modules import store
-from gremlin.ui import device_names, device_pack  # noqa: F401
 from test.unit._gmap_pack import write_gmap
 from test.unit.test_device_library_FX_gaps import (  # noqa: F401 - fixtures
     _real_library,

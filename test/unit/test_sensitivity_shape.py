@@ -19,9 +19,9 @@ from action_plugins.map_to_vjoy import MapToVjoyData
 from action_plugins.response_curve import ResponseCurveData
 from action_plugins.root import RootData
 from gremlin import sensitivity_shape
+from gremlin.binding_summary import sequences_for_item
 from gremlin.modules import ids
 from gremlin.types import InputType
-from gremlin.ui.binding_catalog import sequences_for_item
 
 _STICK = uuid.UUID("5e1f0c2a-0b0b-4c4c-9d9d-777788889999")
 _AXIS = InputType.JoystickAxis

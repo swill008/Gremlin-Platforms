@@ -13,8 +13,8 @@ sys.path.append(".")
 
 import pathlib
 
+from gremlin.settings_layout import entry_title, group_title
 from gremlin.ui import device_map_options
-from gremlin.ui.option import entry_title, group_title
 
 _QML = pathlib.Path(__file__).parents[2] / "qml" / "DialogDeviceMappingEditor.qml"
 

@@ -93,7 +93,7 @@ def _profile_of(profile: Any) -> Any:  # noqa: ANN401
 def _check_editable(row_ref: Any) -> None:  # noqa: ANN401
     if _get(row_ref, "source", "") == "library":
         raise EditError("A Device Library setup can't be changed from Search.")
-    from gremlin.ui.binding_catalog import editing_locked
+    from gremlin.binding_summary import editing_locked
 
     if editing_locked():
         raise EditError("The profile is running: stop it to change its bindings.")
@@ -101,7 +101,7 @@ def _check_editable(row_ref: Any) -> None:  # noqa: ANN401
 
 def _label(action: Any) -> str:  # noqa: ANN401
     """The action's name as Search's row path holds it (usages._action_text)."""
-    from gremlin.ui.binding_catalog import summarize_action
+    from gremlin.binding_summary import summarize_action
 
     return summarize_action(action)[0]
 
@@ -301,7 +301,7 @@ def _input_type(value: object) -> object:
 def _changed() -> None:
     """The profile changed: an unsaved change, and the Device Bindings
     page's notice (actionsChanged, which also sends bindingsChanged through
-    gremlin.ui.input_pairing for Search, Home and the can't-be-sent checks)."""
+    gremlin.pairing for Search, Home and the can't-be-sent checks)."""
     note_edit()
     from gremlin.signal import signal
 
@@ -394,7 +394,7 @@ def undo(record: Undo) -> None:
     same places, the library in its order. Each record undoes once."""
     if record.done:
         raise EditError("That change was already undone.")
-    from gremlin.ui.binding_catalog import editing_locked
+    from gremlin.binding_summary import editing_locked
 
     if editing_locked():
         raise EditError("The profile is running: stop it to undo.")

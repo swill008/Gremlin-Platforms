@@ -50,7 +50,7 @@ def test_main_has_catalog_display_button() -> None:
 
 def test_binding_targets_list_destinations() -> None:
     # The row bindings (05 S142): one box per destination.
-    src = (_ROOT / "gremlin/ui/binding_catalog.py").read_text(encoding="utf-8")
+    src = (_ROOT / "gremlin/binding_summary.py").read_text(encoding="utf-8")
     start = src.index("def binding_targets")
     end = src.index("# --- The edit lock")
     ns: dict = {}

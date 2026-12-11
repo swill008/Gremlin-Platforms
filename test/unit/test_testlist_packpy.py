@@ -21,8 +21,9 @@ from pathlib import Path
 
 import pytest
 
+from gremlin import device_pack
 from gremlin.config import Configuration
-from gremlin.ui import device_pack, hardware_profile
+from gremlin.ui import hardware_profile
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 

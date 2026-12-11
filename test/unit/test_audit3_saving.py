@@ -27,9 +27,8 @@ from pathlib import Path
 
 import pytest
 
-from gremlin import history, history_modules, util
+from gremlin import device_pack, history, history_modules, util
 from gremlin.modules import module_file
-from gremlin.ui import device_pack
 from test.unit._device_folders import ensure_dir
 
 # The Device Pack fixtures (a pack exported on one PC, a profile on another).
@@ -191,7 +190,7 @@ def test_quit_goes_on_when_the_history_folder_cant_be_made(
 
 
 def test_every_picture_is_named_and_old_style_ones_are_found(store: Path) -> None:
-    from gremlin.ui import history_model
+    from gremlin import history_restore
 
     modules = util.modules_dir()
     # Refs as an old module file wrote them (03 S128: read as
@@ -229,7 +228,7 @@ def test_every_picture_is_named_and_old_style_ones_are_found(store: Path) -> Non
     # Restore puts the photo back where the Device Mapping Editor finds it and names
     # the one no copy was kept of.
     photo.unlink()
-    result = history_model.restore(entry["id"], "before")
+    result = history_restore.restore(entry["id"], "before")
     assert result["ok"], result
     assert photo.read_bytes() == b"old photo"
     assert "old_stick/gone.png" in result["message"]
@@ -241,8 +240,7 @@ def test_every_picture_is_named_and_old_style_ones_are_found(store: Path) -> Non
 def test_a_repeated_setting_name_says_its_group(
     store: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gremlin import config, plugin_manager
-    from gremlin.ui import history_model
+    from gremlin import config, history_restore, plugin_manager
 
     plugin_manager.PluginManager()  # Double Tap and Tempo register theirs
     monkeypatch.setattr(config, "_config_file_path", str(tmp_path / "c.json"))
@@ -262,7 +260,7 @@ def test_a_repeated_setting_name_says_its_group(
             cfg._data[key]["value"] = value
         cfg.save_now()
     assert entry["title"] == "Changed Double Tap duration, Tempo duration"
-    shown = history_model.describe(entry)
+    shown = history_restore.describe(entry)
     assert shown["before"].splitlines() == [
         f"Double Tap duration: {was[0]}",
         f"Tempo duration: {was[1]}",
@@ -285,6 +283,7 @@ def test_action_priorities_is_called_as_options_calls_it() -> None:
 def test_an_old_settings_entry_reads_as_a_new_one(store: Path) -> None:
     from PySide6 import QtCore
 
+    from gremlin import history_restore
     from gremlin.ui import history_model
 
     history.write_now(
@@ -295,7 +294,7 @@ def test_an_old_settings_entry_reads_as_a_new_one(store: Path) -> None:
         {"action/smart-toggle/duration": 2},
     )
     entry = _settle()[0]
-    assert history_model.describe(entry)["title"] == "Changed Smart Toggle duration"
+    assert history_restore.describe(entry)["title"] == "Changed Smart Toggle duration"
     model = history_model.HistoryModel()
     model.reload()
     model.setSearch("smart toggle")

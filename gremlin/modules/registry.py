@@ -133,7 +133,7 @@ def resolve_vjoy_id(name: str, bound_guid: str = "") -> int:
 def trace(action: str, window: str, function: str, path: object, result: str) -> None:
     """Write a line to the live debug log. That log is a UI window, so it is
     loaded only when a module file is read or saved."""
-    from gremlin.ui.live_debug import trace as live_trace
+    from gremlin.activity_log import trace as live_trace
 
     live_trace(action, window, function, path, result)
 

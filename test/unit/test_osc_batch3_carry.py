@@ -30,11 +30,10 @@ import pytest
 from PySide6 import QtCore
 
 from gremlin import device_library as library
-from gremlin import library_copy, osc_device_file, shared_state
+from gremlin import history_restore, library_copy, osc_device_file, shared_state
 from gremlin.osc import OSC_DEVICE_UUID, OscDevice
 from gremlin.profile import DeviceInfo, Profile
 from gremlin.types import InputType
-from gremlin.ui import history_model
 from test.unit import (  # pyright: ignore[reportMissingImports]
     test_osc_features_carry as _carry,
 )
@@ -77,7 +76,7 @@ def _has(path: str, *needles: str) -> bool:
 _FIELDS = _has("gremlin/osc_rows.py", '"invert"', '"deadzone"', '"enc_accel"') and _has(
     "gremlin/osc_device_file.py", "allow_senders"
 )
-_COND = _has("action_plugins/condition/condition.py", "def setOscInput", "osc-uid")
+_COND = _has("action_plugins/condition/condition.py", "def set_osc_input", "osc-uid")
 _MACRO = _has("gremlin/macro.py", "class OscAction")
 
 
@@ -243,7 +242,7 @@ def test_history_restore_brings_back_shaping_accel_or_allow_list(
     assert len(entries) == 1, entries
     before = json.loads((entries[0].get("before") or {}).get("text") or "{}")
     _assert_carries(before, state_a)
-    out = history_model.restore(str(entries[0]["id"]), "before")
+    out = history_restore.restore(str(entries[0]["id"]), "before")
     assert out["ok"], out
     _assert_state_a(state_a)
 
@@ -257,7 +256,7 @@ def profile() -> Iterator[Profile]:
     made = _osc_profile()
     shared_state.current_profile = made
     yield made
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     device_pack.drop_import_undo()
     shared_state.current_profile = old
@@ -270,7 +269,7 @@ def _osc_profile() -> Profile:
 
 
 def _pack(profile: Profile, tmp_path: Path, name: str = "osc.zip") -> Path:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     built = device_pack.assemble(
         "OSC", lambda stored: None, None, {}, profile, str(OSC_DEVICE_UUID)
@@ -282,7 +281,7 @@ def _pack(profile: Profile, tmp_path: Path, name: str = "osc.zip") -> Path:
 
 
 def _import_pack(path: Path) -> dict:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     return device_pack.apply_zip(
         path, "OSC", {"items": ["in.osc"]}, target_guid=str(OSC_DEVICE_UUID)
@@ -354,7 +353,7 @@ def _put_back(how: str, case: dict) -> None:
 
 
 @needs_fields
-@_needs(_COND, "OSC conditions by uid (JoystickCondition.setOscInput, osc-uid)")
+@_needs(_COND, "OSC conditions by uid (JoystickCondition.set_osc_input, osc-uid)")
 @pytest.mark.parametrize("how", ["library", "device_pack"])
 def test_an_osc_condition_follows_its_input_through_a_renumber(
     how: str, renumbered: dict
@@ -365,7 +364,7 @@ def test_an_osc_condition_follows_its_input_through_a_renumber(
 
     uid = renumbered["uid"]
     cond = cond_mod.JoystickCondition()
-    cond.setOscInput(uid)
+    cond.set_osc_input(uid)
     assert _state(cond).input_id == 1
     saved = cond.to_xml()
     _put_back(how, renumbered)
@@ -381,7 +380,7 @@ def test_an_osc_condition_follows_its_input_through_a_renumber(
         # The one made before the put-back reads the same input.
         assert cond(Value(True)) is True
         assert _state(cond).input_id == 6
-        assert cond.states == [f"OSC - {GATE}"]
+        assert cond.state_names() == [f"OSC - {GATE}"]
     finally:
         osc_state().clear()
 

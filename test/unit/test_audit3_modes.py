@@ -141,7 +141,7 @@ def test_a_sequence_without_known_modes_is_unchanged() -> None:
 def test_undo_import_deletes_a_mode_everywhere(
     profile: Profile, ui_state: object
 ) -> None:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     mm = _running(profile, "Default")
     mm.switch_to(mode_manager.Mode("C", "Default"))

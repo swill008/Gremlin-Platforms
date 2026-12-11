@@ -18,15 +18,20 @@ publish = false
 
 # Shared dependency versions; crates use `name.workspace = true`.
 [workspace.dependencies]
-chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+time = { version = "0.3", default-features = false, features = ["std", "local-offset", "formatting", "macros"] }
 log = "0.4.35"
 thiserror = "2.0.21"
+# DLL loading (drivers crate)
+libloading = "0.9.1"
 # gremlin-pipe (core wire.rs, os_win pipe.rs)
 getrandom = "0.4.4"
 hex = "0.4.3"
 hmac = "0.12.1"
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
+sha1 = "0.10.6"
 sha2 = "0.10.9"
+# Profile XML reading (core profile_xml.rs); the writer is our own.
+roxmltree = "0.21.3"
 windows = { version = "0.62.2", features = [
     "Win32_Foundation",
     "Win32_Security",

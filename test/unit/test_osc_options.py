@@ -130,8 +130,8 @@ if setup is not None:
 from gremlin.ui.osc_settings_info import OscSettingsInfo
 out["summary"] = OscSettingsInfo().summary()
 
-from gremlin.ui import option
-osc = [groups for title, groups in option.main_layout() if title == "OSC"]
+from gremlin import settings_layout
+osc = [groups for title, groups in settings_layout.main_layout() if title == "OSC"]
 out["options-osc"] = [
     [g] + list(k) for g, keys in (osc[0] if osc else []) for k in keys
 ]

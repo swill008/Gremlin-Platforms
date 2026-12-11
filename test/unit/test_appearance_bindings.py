@@ -341,6 +341,8 @@ def _page(s, out: pathlib.Path) -> None:  # noqa: ANN001
     from gremlin.ui.backend import UIState
 
     plugin_manager.PluginManager()
+    from gremlin.ui import action_models
+    action_models.register_all()  # the action editors' QML types
     shared_state.current_profile = Profile()
     LogicalDevice().reset()
     backend_cls, _ = s._fakes()

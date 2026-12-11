@@ -17,9 +17,8 @@ from pathlib import Path
 import pytest
 
 from gremlin import device_library as library
-from gremlin import history, shared_state
+from gremlin import history, history_restore, shared_state
 from gremlin.modules import module_file, registry, store
-from gremlin.ui import history_model
 
 GUID = "{6C3D1E20-1111-2222-3333-444455556666}"
 NAME = "Stick A"
@@ -113,7 +112,7 @@ def _not_set_up(monkeypatch: pytest.MonkeyPatch, lib: dict) -> None:
 
 
 def _restore_before(entry: dict) -> None:
-    result = history_model.restore(entry["id"], "before")
+    result = history_restore.restore(entry["id"], "before")
     assert result["ok"], result
 
 

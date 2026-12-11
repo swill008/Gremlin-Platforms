@@ -38,8 +38,10 @@ from gremlin import (
     clock,
     config,
     device_initialization,
+    device_pack,
     history,
     history_modules,
+    history_restore,
     plugin_manager,
     shared_state,
     threads,
@@ -50,7 +52,7 @@ from gremlin.modules import module_file, output, registry, store
 from gremlin.modules.ids import stored_guid_key
 from gremlin.profile import DeviceInfo, Profile
 from gremlin.types import InputType
-from gremlin.ui import device_pack, hardware_profile, history_model, module_model
+from gremlin.ui import hardware_profile, module_model
 from test.unit._device_folders import ensure_dir, picture_file, put_module, put_picture
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -674,7 +676,7 @@ def test_a_damaged_card_turns_back_after_history_restore(
     model = module_model.ModuleListModel()
     assert model.cardMap("pjoy_pro")["damaged"]
 
-    result = history_model.restore(created["id"], "after")
+    result = history_restore.restore(created["id"], "after")
     assert result["ok"], result
     # S65: the file can be read again, so the card is no longer damaged.
     assert wait_for(lambda: model.cardMap("pjoy_pro").get("damaged") == "")

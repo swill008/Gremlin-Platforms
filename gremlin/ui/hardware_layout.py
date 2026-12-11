@@ -25,15 +25,7 @@ from PySide6 import QtCore
 
 import gremlin.ui.type_aliases as ta
 from gremlin import common
-from gremlin.common import natural_key
-from gremlin.error import GremlinError
-from gremlin.logical_device import _same_group
-from gremlin.modules import hardware, store
-from gremlin.modules.claim import claim_friendly, claim_ids, read_claim, type_of
-from gremlin.modules.ids import guid_key
-from gremlin.signal import signal
-from gremlin.types import InputType
-from gremlin.ui.binding_catalog import (
+from gremlin.binding_summary import (
     _NAMED_FILTERS,
     _TYPE_FILTERS,
     collect_leaves,
@@ -42,6 +34,14 @@ from gremlin.ui.binding_catalog import (
     sequences_for_item,
     type_filter_names,
 )
+from gremlin.common import natural_key
+from gremlin.error import GremlinError
+from gremlin.logical_device import _same_group
+from gremlin.modules import hardware, store
+from gremlin.modules.claim import claim_friendly, claim_ids, read_claim, type_of
+from gremlin.modules.ids import guid_key
+from gremlin.signal import signal
+from gremlin.types import InputType
 from gremlin.ui.control_layout import (
     ROW_DEFAULTS,
     ControlLayoutModel,

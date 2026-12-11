@@ -334,7 +334,7 @@ def save_profile(profile: Profile, path: Path) -> None:
         from gremlin import history_profile
 
         history_profile.record_save(Path(path), before, text)
-    from gremlin.ui.live_debug import trace
+    from gremlin.activity_log import trace
 
     trace("SAVE", "Profile", "to_xml", path, "ok")
 
@@ -437,7 +437,7 @@ class Batch:
         if not said:
             signal.configChanged.emit()
             signal.profileChanged.emit()
-        from gremlin.ui.input_pairing import notify_bindings
+        from gremlin.pairing import notify_bindings
 
         notify_bindings()
         return ""

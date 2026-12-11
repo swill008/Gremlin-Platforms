@@ -164,14 +164,15 @@ def test_a_release_after_a_mode_change_still_lets_go_once(
 
 
 def _curve_model() -> Any:  # noqa: ANN401
-    from action_plugins.response_curve import ResponseCurveData, ResponseCurveModel
+    from action_plugins.response_curve import ResponseCurveData
+    from action_plugins.response_curve.model import ResponseCurveModel
 
     data = ResponseCurveData(InputType.JoystickAxis)
     return ResponseCurveModel(data, mock.MagicMock(), None, None, None)  # type: ignore[arg-type]
 
 
 def test_reading_control_points_does_not_make_new_objects() -> None:
-    from action_plugins.response_curve import ControlPoint
+    from action_plugins.response_curve.model import ControlPoint
 
     model = _curve_model()
     for _ in range(100):

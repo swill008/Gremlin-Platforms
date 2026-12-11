@@ -29,11 +29,17 @@ from types import SimpleNamespace
 
 import pytest
 
-from gremlin import auto_mapping_tool, device_initialization, history, plugin_manager
+from gremlin import (
+    auto_mapping_tool,
+    device_initialization,
+    device_pack,
+    history,
+    history_restore,
+    plugin_manager,
+)
 from gremlin.modules import module_file, store
 from gremlin.profile import Profile
 from gremlin.types import InputType, VjoyInput
-from gremlin.ui import device_pack, history_model
 from test.unit.test_device_pack_import import (  # noqa: F401
     _import,
     _map,
@@ -152,7 +158,7 @@ def test_module_text_reads_like_the_pack_rows() -> None:
     assert "Axis 1: 0 to 30" in text
     assert "{" not in text and '"' not in text
     side = {"text": json.dumps(doc)}
-    assert history_model._module_text(side, ["claim"]).startswith("Checked controls:")
+    assert history_restore._module_text(side, ["claim"]).startswith("Checked controls:")
 
 
 # --- History -------------------------------------------------------------------
@@ -251,10 +257,9 @@ def test_restore_applies_logs_and_ui_scale_at_once(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """GL-115 (01 Q7): as the Options control does."""
-    from gremlin import config
+    from gremlin import config, log_level
     from gremlin.signal import signal
     from gremlin.types import PropertyType
-    from gremlin.ui import log_option
 
     monkeypatch.setattr(config, "_config_file_path", str(tmp_path / "c.json"))
     cfg = config.Configuration()
@@ -277,8 +282,8 @@ def test_restore_applies_logs_and_ui_scale_at_once(
     signal.uiScaleChanged.connect(on_scale)
     try:
         cfg.set("global", "general", "log-level", "Warning")
-        log_option.apply_log_level("Warning")
-        ok, _message = history_model._restore_settings(
+        log_level.apply_log_level("Warning")
+        ok, _message = history_restore._restore_settings(
             {"global/general/log-level": "Error", "ui/general/ui-scale": 150}
         )
         assert ok
@@ -288,7 +293,7 @@ def test_restore_applies_logs_and_ui_scale_at_once(
         assert cfg.value("ui", "general", "ui-scale") == 150
     finally:
         signal.uiScaleChanged.disconnect(on_scale)
-        log_option.apply_log_level("Warning")
+        log_level.apply_log_level("Warning")
         system.setLevel(old_level)
         system.disabled = old_disabled
     # Guard (to-do 34): with the settings put back, History's view of them
@@ -304,9 +309,9 @@ def test_restore_applies_logs_and_ui_scale_at_once(
 def test_an_input_restore_closes_the_action_panes_first() -> None:
     """GL-098: the window asks the main window to close the panes first."""
     entry = {"area": "profile", "kind": "input", "before": None, "after": None}
-    assert history_model.describe(entry)["closesPanes"] is True
+    assert history_restore.describe(entry)["closesPanes"] is True
     entry = {"area": "settings", "kind": "save", "before": {}, "after": {}}
-    assert history_model.describe(entry)["closesPanes"] is False
+    assert history_restore.describe(entry)["closesPanes"] is False
 
 
 # --- Auto Mapping Tool ---------------------------------------------------------------
@@ -418,8 +423,8 @@ def test_a_profile_filter_matches_the_path_however_written(tmp_path: Path) -> No
     saved = tmp_path / "Sub" / "My Profile.xml"
     entry = {"area": "profile", "subject": {"profile": str(saved)}}
     other = str(tmp_path / "sub" / "." / "my profile.XML").replace("\\", "/")
-    assert history_model._matches(entry, {"profile": other})
-    assert not history_model._matches(entry, {"profile": str(tmp_path / "x.xml")})
+    assert history_restore._matches(entry, {"profile": other})
+    assert not history_restore._matches(entry, {"profile": str(tmp_path / "x.xml")})
 
 
 def test_a_pack_mode_goes_into_the_look_alike_mode_here(pack: dict) -> None:  # noqa: F811

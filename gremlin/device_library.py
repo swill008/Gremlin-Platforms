@@ -1237,7 +1237,7 @@ def _build(
     damaged = store.damage_of(path) if has_file else ""
     wires = None
     if profile is not None:
-        from gremlin.ui import device_pack
+        from gremlin import device_pack
 
         wires = device_pack.collect_wires(guid, None, profile)
     built = device_zip.build_gmap(
@@ -2343,8 +2343,8 @@ def export_current(device_key: str, dest: Path) -> dict:
     written where the user picked as Export Saved Setup… is (S14, 08 S57).
     No saved setup is kept. Reads the open profile: call on the main
     thread."""
+    from gremlin import device_pack
     from gremlin.modules import store
-    from gremlin.ui import device_pack
 
     built = current_pack(device_key, _open_profile())
     if not built["ok"]:
@@ -2614,8 +2614,8 @@ def export_setup(key: str, dest: Path) -> dict:
     """S14: the saved setup's device file, written where the user picked
     (08 S57: not inside the modules folder; ".gmap" added when missing),
     then read back."""
+    from gremlin import device_pack
     from gremlin.modules import store
-    from gremlin.ui import device_pack
 
     try:
         source = pack_path(key)

@@ -122,6 +122,7 @@ def _set(name: str, value: object) -> bool:
     return True
 
 
+from gremlin import hidhide_setup  # noqa: E402
 from gremlin.ui import hidhide as hh  # noqa: E402
 
 _FAKES = {
@@ -140,7 +141,7 @@ _FAKES = {
     "_gremlin_exe": lambda: r"C:\Gremlin\joystick_gremlin.exe",
 }
 for _name, _fake in _FAKES.items():
-    for _mod in (hidhide_driver, hh):
+    for _mod in (hidhide_driver, hh, hidhide_setup):
         if hasattr(_mod, _name):
             setattr(_mod, _name, _fake)
 
@@ -148,10 +149,10 @@ for _name, _fake in _FAKES.items():
 process_paths.running_programs = lambda names=None: [(LIVE, None)]
 process_paths.running_images = lambda: [LIVE]
 
-hh._ensure_options()
-hh._save_games([{"name": "Star Citizen", "path": LIVE}])
-hh._mark_managed()
-hh._save_hidden(list(DRV.blacklist))
+hidhide_setup.ensure_options()
+hidhide_setup.save_games([{"name": "Star Citizen", "path": LIVE}])
+hidhide_setup.mark_managed()
+hidhide_setup.save_hidden(list(DRV.blacklist))
 
 # QML warnings from the two windows (engine.warnings: a Python Qt message
 # handler can deadlock while QML compiles, gremlin/qt_log.py).
@@ -272,7 +273,7 @@ def main() -> None:
     root = wait_until(lambda: app.engine.rootObjects())[0]
     # The Gremlin name of the right stick (after the start-up scan, which
     # forgets links to cards that have no module file).
-    hh._save_links({R_HID: "Right stick"})
+    hidhide_setup.save_links({R_HID: "Right stick"})
     page = open_page(app, root)
     result("page", page is not None)
     if page is None:

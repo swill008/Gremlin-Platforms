@@ -32,7 +32,7 @@ def _app() -> Iterator[QtCore.QCoreApplication]:
 
 
 def test_joystick_step_changed_to_a_button_is_pressed() -> None:
-    from action_plugins.macro import JoystickActionModel
+    from action_plugins.macro.model import JoystickActionModel
     from gremlin.macro import JoystickAction
 
     action = JoystickAction(uuid.uuid4(), A, 1, 0.5)
@@ -44,7 +44,7 @@ def test_joystick_step_changed_to_a_button_is_pressed() -> None:
 
 
 def test_vjoy_step_changed_from_axis_to_button_is_pressed() -> None:
-    from action_plugins.macro import VJoyActionModel
+    from action_plugins.macro.model import VJoyActionModel
     from gremlin.macro import VJoyAction
 
     action = VJoyAction(1, A, 1, 0.0)
@@ -56,7 +56,7 @@ def test_vjoy_step_changed_from_axis_to_button_is_pressed() -> None:
 
 
 def test_logical_device_step_changed_to_a_button_is_pressed() -> None:
-    from action_plugins.macro import LogicalDeviceActionModel
+    from action_plugins.macro.model import LogicalDeviceActionModel
     from gremlin.macro import LogicalDeviceAction
 
     logical = LogicalDevice()

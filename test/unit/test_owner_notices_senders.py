@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 """The owners announce their facts (D-01-OWNER-NOTICES): one program-wide
-signal per burst, on the main thread. bindingsChanged (input_pairing,
+signal per burst, on the main thread. bindingsChanged (pairing,
 followed after a Library Swap / Change vJoy Output too), deviceNamesChanged
 (device_aliases: rename, forget, History put-back, device scan),
 moduleFilesChanged (the module file store) and logicalDeviceModified (the
@@ -63,9 +63,9 @@ def rows() -> Iterator[LogicalDevice]:
 
 
 def test_a_burst_of_binding_signals_gives_one_bindings_changed(qtbot: object) -> None:
-    from gremlin.ui import input_pairing
+    from gremlin import pairing
 
-    assert input_pairing.watch_bindings() is not None
+    assert pairing.watch_bindings() is not None
     _settle(qtbot)
     seen = _Count(signal.bindingsChanged)
     signal.profileChanged.emit()
@@ -73,20 +73,19 @@ def test_a_burst_of_binding_signals_gives_one_bindings_changed(qtbot: object) ->
     signal.inputItemChanged.emit(3)
     signal.modeDeleted.emit("Combat")
     signal.oscDeviceModified.emit()
-    input_pairing.notify_bindings()
+    pairing.notify_bindings()
     assert seen.count == 0  # not before the burst is over
     _settle(qtbot)
     assert seen.count == 1
 
 
 def test_notify_bindings_from_a_worker_lands_on_the_main_thread(qtbot: object) -> None:
-    from gremlin import threads
-    from gremlin.ui import input_pairing
+    from gremlin import pairing, threads
 
-    input_pairing.watch_bindings()
+    pairing.watch_bindings()
     _settle(qtbot)
     seen = _Count(signal.bindingsChanged)
-    worker = threads.start("notice test", input_pairing.notify_bindings)
+    worker = threads.start("notice test", pairing.notify_bindings)
     worker.join(5)
     assert not worker.is_alive()
     qtbot.waitUntil(lambda: seen.count == 1, timeout=2000)  # type: ignore[attr-defined]
@@ -107,9 +106,9 @@ def _open_batch(monkeypatch: pytest.MonkeyPatch, label: str) -> library_profiles
 def test_swap_and_change_output_announce_the_open_profile_edit(
     qtbot: object, monkeypatch: pytest.MonkeyPatch, label: str
 ) -> None:
-    from gremlin.ui import input_pairing
+    from gremlin import pairing
 
-    input_pairing.watch_bindings()
+    pairing.watch_bindings()
     batch = _open_batch(monkeypatch, label)
     _settle(qtbot)
     profiles = _Count(signal.profileChanged)

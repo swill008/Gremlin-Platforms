@@ -28,11 +28,11 @@ from xml.etree import ElementTree
 
 import pytest
 
-from gremlin import config, history
+from gremlin import config, history, history_restore, settings_layout
 from gremlin.common import SingletonMetaclass
 from gremlin.profile import Profile, ScriptManager
 from gremlin.types import PropertyType
-from gremlin.ui import history_model, module_model, option
+from gremlin.ui import module_model
 from gremlin.user_script import Script
 
 
@@ -61,7 +61,7 @@ def _register_folder(cfg: config.Configuration, key: str) -> None:
 def test_history_folder_shows_with_the_other_folders(cfg: config.Configuration) -> None:
     for key in ("logs-folder", "history-folder"):
         _register_folder(cfg, key)
-    layout = dict(option.main_layout())
+    layout = dict(settings_layout.main_layout())
     folders = [key for _g, keys in layout["Folders"] for key in keys]
     history_key = ("global", "files", "history-folder")
     assert history_key in folders
@@ -72,7 +72,7 @@ def test_history_folder_shows_with_the_other_folders(cfg: config.Configuration) 
     # No folder (nor any other "global" setting) lands under General > Other.
     other = dict(layout["General"]).get("Other", [])
     assert not [key for key in other if key[1] == "files"]
-    assert option.entry_title("history-folder") == "History folder"
+    assert settings_layout.entry_title("history-folder") == "History folder"
 
 
 @pytest.mark.parametrize(
@@ -89,7 +89,7 @@ def test_action_settings_have_their_own_group(
 ) -> None:
     # As the plugin registers it (action_plugins/<name>/__init__.py).
     cfg.register(*key, PropertyType.Float, 0.5, "", {"min": 0.0, "max": 10.0}, True)
-    actions = dict(dict(option.main_layout())["Actions"])
+    actions = dict(dict(settings_layout.main_layout())["Actions"])
     assert actions.get(group) == [key]
     assert key not in actions.get("Other", [])
 
@@ -120,13 +120,13 @@ def test_history_names_settings_as_options_does(
     cfg.save_now()
     entries = [e for e in _settle() if e["area"] == "settings"]
     assert [e["title"] for e in entries] == ["Changed Logs folder"]
-    shown = history_model.describe(entries[0])
+    shown = history_restore.describe(entries[0])
     assert shown["after"].startswith("Logs folder: ")
 
 
 def test_numbered_setting_loses_its_number_in_history() -> None:
     # Device Mapping Editor's "01-recovery-copies" once read "Changed 01 ...".
-    text = history_model._settings_text(
+    text = history_restore._settings_text(
         {"device-mapping-editor/recovery/01-recovery-copies": "true"}
     )
     assert text == "Keep recovery copies: true"

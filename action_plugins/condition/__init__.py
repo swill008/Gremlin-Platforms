@@ -8,13 +8,10 @@ import logging
 import uuid
 from collections.abc import Iterable
 from typing import (
-    TYPE_CHECKING,
     List,
     override,
 )
 from xml.etree import ElementTree
-
-from PySide6 import QtCore
 
 from gremlin import (
     common,
@@ -30,11 +27,7 @@ from gremlin.base_classes import (
     Value,
     reset_functor_tree,
 )
-from gremlin.edits import note_edit
-from gremlin.logical_device import LogicalDevice
-from gremlin.modules import output
 from gremlin.profile import Library
-from gremlin.signal import signal
 from gremlin.types import (
     ActionActivationMode,
     ActionProperty,
@@ -46,24 +39,12 @@ from gremlin.types import (
     ModeType,
     PropertyType,
 )
-from gremlin.ui.action_model import ActionModel
 
 from . import condition as ca
 
-if TYPE_CHECKING:
-    from gremlin.ui.action_model import SequenceIndex
-    from gremlin.ui.profile import InputItemBindingModel
-
-
-# The kinds a new vJoy condition can start on, in the order looked at.
-_VJOY_KINDS = [InputType.JoystickButton, InputType.JoystickAxis, InputType.JoystickHat]
-
-QML_IMPORT_NAME = "Gremlin.ActionPlugins"
-QML_IMPORT_MAJOR_VERSION = 1
-
 
 class ConditionFunctor(AbstractFunctor):
-    def __init__(self, action: ConditionModel) -> None:
+    def __init__(self, action: ConditionData) -> None:
         super().__init__(action)
         # The list the last press (hat push, axis move) went to, and whether
         # there is one: the release goes there (05 S145, upstream a448e3f3).
@@ -215,128 +196,6 @@ class ConditionFunctor(AbstractFunctor):
                 )
 
 
-class ConditionModel(ActionModel):
-    logicalOperatorChanged = QtCore.Signal()
-    conditionsChanged = QtCore.Signal()
-    actionsChanged = QtCore.Signal()
-
-    def __init__(
-        self,
-        data: AbstractActionData,
-        binding_model: InputItemBindingModel,
-        action_index: SequenceIndex,
-        parent_index: SequenceIndex,
-        parent: QtCore.QObject,
-    ) -> None:
-        super().__init__(data, binding_model, action_index, parent_index, parent)
-
-    def _qml_path_impl(self) -> str:
-        return (
-            "file:///"
-            + QtCore.QFile("core_plugins:condition/ConditionAction.qml").fileName()
-        )
-
-    def _action_behavior(self) -> str:
-        return self._binding_model.get_action_model_by_sidx(
-            self._parent_sequence_index.index
-        ).actionBehavior
-
-    @QtCore.Slot(int)
-    def addCondition(self, condition: int) -> None:
-        """Adds a new condition.
-
-        Args:
-            condition: Numerical value of the condition enum
-        """
-        condition_lookup = {
-            ConditionType.CurrentInput: ca.CurrentInputCondition,
-            ConditionType.Joystick: ca.JoystickCondition,
-            ConditionType.Keyboard: ca.KeyboardCondition,
-            ConditionType.LogicalDevice: ca.LogicalDeviceCondition,
-            ConditionType.VJoy: ca.VJoyCondition,
-        }
-
-        condition_type = ConditionType(condition)
-        if (
-            condition_type == ConditionType.LogicalDevice
-            and not LogicalDevice().inputs_of_type()
-        ):
-            # Nothing to compare with: no hidden control is made (06 Q15).
-            signal.showNotification.emit(
-                "Condition", "Add a Logical Device control first."
-            )
-            return
-        start = None
-        if condition_type == ConditionType.VJoy:
-            # Starts on the first output a vJoy output module claims; with
-            # none there is nothing to check (05 S113).
-            start = output.first_claimed_output(_VJOY_KINDS)
-            if start is None:
-                signal.showNotification.emit(
-                    "Condition", "Claim an output on a vJoy output module first."
-                )
-                return
-        if condition_type in condition_lookup:
-            cond = condition_lookup[condition_type](self)
-            if start is not None and isinstance(cond, ca.VJoyCondition):
-                cond.start_on(*start)
-            # If the condition is a CurrentInput one set the input type
-            if condition_type == ConditionType.CurrentInput:
-                cond.set_input_type(self._data.behavior_type)
-            self._data.conditions.append(cond)
-            note_edit()
-        self.conditionsChanged.emit()
-
-    @QtCore.Slot(int)
-    def removeCondition(self, index: int) -> None:
-        if index >= len(self._data.conditions):
-            raise error.GremlinError("Attempting to remove a non-existent condition.")
-
-        del self._data.conditions[index]
-        note_edit()
-        self.conditionsChanged.emit()
-
-    @QtCore.Property(list, constant=True)
-    def logicalOperators(self) -> List[dict[str, str]]:
-        return [
-            {"value": str(e.value), "text": LogicalOperator.to_display(e)}
-            for e in LogicalOperator
-        ]
-
-    @QtCore.Property(list, constant=True)
-    def conditionOperators(self) -> List[dict[str, str]]:
-        return [
-            {"value": str(e.value), "text": ConditionType.to_display(e)}
-            for e in ConditionType
-        ]
-
-    @QtCore.Property(list, notify=conditionsChanged)
-    def conditions(self) -> list[ca.AbstractCondition]:
-        return self._data.conditions
-
-    def _get_logical_operator(self) -> str:
-        return str(self._data.logical_operator.value)
-
-    def _set_logical_operator(self, value: str) -> None:
-        try:
-            operator = LogicalOperator(int(value))
-            if operator == self._data.logical_operator:
-                return
-            self._data.logical_operator = operator
-            self.logicalOperatorChanged.emit()
-        except ValueError as e:
-            logging.getLogger("system").error(
-                f'Condition: Invalid logical operator value obtained: "{e}".'
-            )
-
-    logicalOperator = QtCore.Property(
-        str,
-        fget=_get_logical_operator,
-        fset=_set_logical_operator,
-        notify=logicalOperatorChanged,
-    )
-
-
 class ConditionData(AbstractActionData):
     version = 1
     name = "Condition"
@@ -344,7 +203,6 @@ class ConditionData(AbstractActionData):
     icon = "\uf109"
 
     functor = ConditionFunctor
-    model = ConditionModel
 
     properties = (ActionProperty.ActivateOnBoth,)
     input_types = (

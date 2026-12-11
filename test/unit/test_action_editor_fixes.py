@@ -119,7 +119,7 @@ def test_merge_axis_error_names_the_value() -> None:
 
 
 def _operation_list() -> tuple[list[str], list[str]]:
-    from action_plugins.merge_axis import MergeAxisModel
+    from action_plugins.merge_axis.model import MergeAxisModel
 
     with mock.patch("gremlin.ui.profile.LabelValueSelectionModel") as made:
         MergeAxisModel.operationList.fget(SimpleNamespace(_operation_list=None))
@@ -141,7 +141,7 @@ def test_merge_operations_read_as_words() -> None:
 def test_the_current_operation_is_one_of_the_list(name: str) -> None:
     """05 S114: the editor's current value matches a drop-down value, and
     picking that value sets the operation back (else the selection vanishes)."""
-    from action_plugins.merge_axis import MergeAxisModel
+    from action_plugins.merge_axis.model import MergeAxisModel
 
     _, values = _operation_list()
     fake = SimpleNamespace(
@@ -157,7 +157,8 @@ def test_the_current_operation_is_one_of_the_list(name: str) -> None:
 
 
 def test_a_new_merge_axis_gets_the_next_free_name() -> None:
-    from action_plugins.merge_axis import MergeAxisData, MergeAxisModel
+    from action_plugins.merge_axis import MergeAxisData
+    from action_plugins.merge_axis.model import MergeAxisModel
 
     existing = [SimpleNamespace(label=f"Merge Axis {n}") for n in (1, 2)]
     made = SimpleNamespace(label="", id="new")
@@ -212,8 +213,8 @@ def test_editors_say_their_units_and_count_from_one() -> None:
 
 
 def test_a_logical_device_condition_on_an_empty_device_asks_for_a_control() -> None:
-    from action_plugins.condition import ConditionModel
     from action_plugins.condition import condition as ca
+    from action_plugins.condition.model import ConditionModel
     from gremlin.logical_device import LogicalDevice
     from gremlin.signal import signal
     from gremlin.types import ConditionType
@@ -363,10 +364,8 @@ def test_referencing_a_shared_action_then_cancel_changes_nothing(
 
 
 def test_a_new_deadzone_is_added_by_the_library() -> None:
-    from action_plugins.dual_axis_deadzone import (
-        DualAxisDeadzoneData,
-        DualAxisDeadzoneModel,
-    )
+    from action_plugins.dual_axis_deadzone import DualAxisDeadzoneData
+    from action_plugins.dual_axis_deadzone.model import DualAxisDeadzoneModel
 
     made = SimpleNamespace(label="", id="new")
     asked: list = []
@@ -387,7 +386,7 @@ def test_a_new_deadzone_is_added_by_the_library() -> None:
 
 
 def test_a_logical_device_macro_step_on_an_empty_device_asks_for_a_control() -> None:
-    from action_plugins.macro import LogicalDeviceActionModel, MacroModel
+    from action_plugins.macro.model import LogicalDeviceActionModel, MacroModel
     from gremlin.logical_device import LogicalDevice
     from gremlin.signal import signal
 

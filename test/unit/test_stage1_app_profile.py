@@ -222,7 +222,6 @@ def started_without_vjoy(
     """The action plugins as a start on a PC without vJoy finds them: a
     fresh manager through the real discovery, used as the program's one
     while the test runs (put back after)."""
-    monkeypatch.setattr(plugin_manager.QtQml, "qmlRegisterType", lambda *a: 1)
     manager = object.__new__(plugin_manager.PluginManager)
     plugin_manager.PluginManager.__init__(manager)
     monkeypatch.setitem(
@@ -312,7 +311,6 @@ def test_a_profile_with_map_to_vjoy_opens_without_vjoy(
 
     # The next start has no vJoy.
     monkeypatch.setattr(device_initialization, "vjoy_devices", lambda: [])
-    monkeypatch.setattr(plugin_manager.QtQml, "qmlRegisterType", lambda *a: 1)
     manager = object.__new__(plugin_manager.PluginManager)
     plugin_manager.PluginManager.__init__(manager)
     monkeypatch.setitem(
@@ -1447,11 +1445,19 @@ def test_map_to_mouse_from_a_hat_moves_and_stops(
 def test_load_profile_action_end_to_end(
     real_backend: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch  # noqa: ANN401
 ) -> None:
+    from gremlin import profile_switch
     from gremlin.signal import signal
     from gremlin.ui import backend
 
     target = _profile_with_modes(tmp_path / "next.xml", "Last Active")
     monkeypatch.setattr(backend.Backend, "instance", real_backend)
+    # As the shell hands it in at start.
+    monkeypatch.setattr(
+        profile_switch,
+        "_has_unsaved",
+        lambda: real_backend.profile.has_unsaved_changes(),
+    )
+    monkeypatch.setattr(profile_switch, "_run_profile", real_backend.run_profile)
     switches: list[bool] = []
     monkeypatch.setattr(real_backend, "activate_gremlin", switches.append)
     notes: list[tuple[str, str]] = []

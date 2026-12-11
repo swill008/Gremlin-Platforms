@@ -16,6 +16,7 @@ from PySide6 import QtCore
 
 sys.path.append(".")
 
+from gremlin import settings_layout
 from gremlin.ui import option  # noqa: E402
 
 _WORDS = ["folder", "tempo", "e", "zzqxj-nothing", "  Other  ", "", "a b"]
@@ -24,7 +25,7 @@ _WORDS = ["folder", "tempo", "e", "zzqxj-nothing", "  Other  ", "", "a b"]
 @pytest.fixture
 def counted(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     calls = [0]
-    real = option.main_layout
+    real = settings_layout.main_layout
 
     def counting() -> list:
         calls[0] += 1
@@ -68,7 +69,7 @@ def test_layout_worked_out_once_per_instance(counted: list[int]) -> None:
 
 
 def test_answers_equal_a_fresh_layout() -> None:
-    fresh = option.main_layout()
+    fresh = settings_layout.main_layout()
     model = option.ConfigSectionModel()
     shown = _drive(model)
     assert shown == [(title, [g for g, _keys in groups]) for title, groups in fresh]
@@ -78,7 +79,7 @@ def test_answers_equal_a_fresh_layout() -> None:
     for word in _WORDS:
         needle = word.strip().lower()
         expected = [] if not needle else [
-            row for row, (_t, groups) in enumerate(option.main_layout())
+            row for row, (_t, groups) in enumerate(settings_layout.main_layout())
             if option.ConfigGroupModel("", groups=groups).matches(needle)
         ]
         assert model.matchingSections(word) == expected, word

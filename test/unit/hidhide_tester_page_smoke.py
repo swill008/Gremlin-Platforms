@@ -43,7 +43,11 @@ um.UpdateModel.startup = lambda self, *a, **k: None
 import shiboken6  # noqa: E402
 from PySide6 import QtCore, QtQml, QtQuick, QtTest  # noqa: E402
 
-from gremlin import hidhide_driver, process_paths  # noqa: E402
+from gremlin import (  # noqa: E402
+    hidhide_driver,
+    hidhide_setup,  # noqa: E402
+    process_paths,
+)
 from gremlin.ui import hidhide as hh  # noqa: E402
 
 WORK = Path(sys.argv[1])
@@ -88,7 +92,7 @@ _FAKES = {
     "_gremlin_exe": lambda: r"C:\Gremlin\joystick_gremlin.exe",
 }
 for _name, _fake in _FAKES.items():
-    for _mod in (hidhide_driver, hh):
+    for _mod in (hidhide_driver, hh, hidhide_setup):
         if hasattr(_mod, _name):
             setattr(_mod, _name, _fake)
 
@@ -143,13 +147,13 @@ if not hasattr(link, "watcher"):
 
 # The saved list: the LIVE game and an old copy of the Input Tester;
 # Gremlin control on.
-hh._ensure_options()
-hh._save_games([
+hidhide_setup.ensure_options()
+hidhide_setup.save_games([
     {"name": "Star Citizen", "path": LIVE},
     {"name": "Gremlin Input Tester", "path": OLD_TESTER},
 ])
-hh._mark_managed()
-hh._save_list_mode(True)
+hidhide_setup.mark_managed()
+hidhide_setup.save_list_mode(True)
 
 import joystick_gremlin  # noqa: E402
 
@@ -295,7 +299,7 @@ def main() -> None:
         "steam": {"running": False, "on_list": False},
     }), encoding="utf-8")
     try:
-        link.watcher().resultChanged.emit()
+        _WATCHER.resultChanged.emit()
     except Exception:  # noqa: BLE001
         pass  # the 5 s re-read picks it up
     wait_until(lambda: "Problem" in "".join(shown(win, "hidHideTesterResult")), 8)
@@ -336,14 +340,14 @@ def main() -> None:
     record = getattr(link, "record_hidhide_change", None)
     if record is not None:
         record("program list")
-    link.watcher().resultChanged.emit()
+    _WATCHER.resultChanged.emit()
     wait_until(lambda: "HidHide change" in "".join(last_status(win)), 8)
     result("stale", last_status(win))
     (RESULT_DIR / "result.json").write_text(json.dumps({
         "version": 1, "written": "2099-01-01T06:30:00", "verdict": "pass",
         "summary": "", "rows": [], "steam": {"running": False, "on_list": False},
     }), encoding="utf-8")
-    link.watcher().resultChanged.emit()
+    _WATCHER.resultChanged.emit()
     wait_until(lambda: "Pass" in "".join(shown(win, "hidHideTesterResult")), 8)
     result("fresh", shown(win, "hidHideTesterResult"))
     print("done", flush=True)

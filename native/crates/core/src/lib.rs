@@ -7,7 +7,10 @@ pub const NAME: &str = "gremlin_core";
 
 pub mod clock;
 pub mod error;
+pub mod fingerprint;
+pub mod input_thread;
 pub mod log;
+pub mod profile_xml;
 pub mod sync;
 pub mod threads;
 pub mod wire;

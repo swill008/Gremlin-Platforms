@@ -6,13 +6,10 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from typing import (
-    TYPE_CHECKING,
     List,
     override,
 )
 from xml.etree import ElementTree
-
-from PySide6 import QtCore
 
 from gremlin import (
     references,
@@ -30,11 +27,6 @@ from gremlin.types import (
     Event,
     InputType,
 )
-from gremlin.ui.action_model import ActionModel
-
-if TYPE_CHECKING:
-    from gremlin.ui.action_model import SequenceIndex
-    from gremlin.ui.profile import InputItemBindingModel
 
 
 class RootFunctor(AbstractFunctor):
@@ -52,24 +44,6 @@ class RootFunctor(AbstractFunctor):
             functor(event, value, properties)
 
 
-class RootModel(ActionModel):
-    def __init__(
-        self,
-        data: AbstractActionData,
-        binding_model: InputItemBindingModel,
-        action_index: SequenceIndex,
-        parent_index: SequenceIndex,
-        parent: QtCore.QObject,
-    ) -> None:
-        super().__init__(data, binding_model, action_index, parent_index, parent)
-
-    def _qml_path_impl(self) -> str:
-        # No editor of its own: the pane shows a binding's root through
-        # qml/RootActionNode.qml, and only children load a qmlPath.
-        return ""
-
-    def _action_behavior(self) -> str:
-        return self._binding_model.behavior
 
 
 class RootData(AbstractActionData):
@@ -87,7 +61,6 @@ class RootData(AbstractActionData):
     icon = "\uf5e2"
 
     functor = RootFunctor
-    model = RootModel
 
     properties = (ActionProperty.ActivateDisabled,)
     input_types = (

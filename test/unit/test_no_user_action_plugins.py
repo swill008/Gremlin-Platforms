@@ -20,18 +20,12 @@ import pytest
 from gremlin import config, plugin_manager, util
 
 _PLUGIN = """
-from PySide6 import QtCore
 from gremlin.types import InputType
-
-
-class {cls}Model(QtCore.QObject):
-    pass
 
 
 class {cls}Data:
     name = {name!r}
     tag = {name!r}
-    model = {cls}Model
     properties = ()
     input_types = (InputType.JoystickButton,)
 
@@ -57,13 +51,6 @@ def _built_in_tags() -> set[str]:
 def test_only_the_built_in_actions_load_and_a_user_folder_is_ignored(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    registered: list[tuple[str, str]] = []
-
-    def register(cls: type, uri: str, major: int, minor: int, name: str) -> int:
-        registered.append((cls.__module__, name))
-        return len(registered)
-
-    monkeypatch.setattr(plugin_manager.QtQml, "qmlRegisterType", register)
     monkeypatch.setattr(sys, "path", list(sys.path))
 
     # A valid plugin, in the folder the old plugin-directory setting named.
@@ -94,5 +81,3 @@ def test_only_the_built_in_actions_load_and_a_user_folder_is_ignored(
     )
     assert module not in sys.modules
     assert str(tmp_path) not in sys.path
-    assert "UserActionModel" not in {name for _, name in registered}
-    assert all(module not in mod for mod, _ in registered)

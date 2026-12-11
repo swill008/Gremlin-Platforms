@@ -30,6 +30,7 @@ import pytest
 import gremlin.profile
 from gremlin import (
     device_initialization,
+    device_pack,
     library_copy,
     library_swap,
     shared_state,
@@ -38,7 +39,6 @@ from gremlin import (
 from gremlin import device_library as library
 from gremlin.modules import store
 from gremlin.profile import Profile
-from gremlin.ui import device_pack
 from test.unit.test_device_library_LC_copy import (  # noqa: F401 - the fixture
     _ALL,
     _REAL,

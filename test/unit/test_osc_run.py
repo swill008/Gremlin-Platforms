@@ -405,7 +405,7 @@ def test_listen_while_running_keeps_port_open(run: tuple) -> None:
 def test_bulk_capture_passes_window_settings_to_each_new_input(
     qapp: object, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin import osc_bulk
+    from gremlin.ui import osc_bulk
 
     runtime = osc_bulk.OscRuntime()
     monkeypatch.setattr(runtime, "listen_bulk", lambda owner=None: True)

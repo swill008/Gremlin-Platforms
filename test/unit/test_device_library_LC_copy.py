@@ -18,6 +18,7 @@ import pytest
 
 from gremlin import (
     device_initialization,
+    device_pack,
     library_copy,
     plugin_manager,
     shared_state,
@@ -28,7 +29,6 @@ from gremlin.modules import module_file
 from gremlin.modules import store as module_store
 from gremlin.profile import DeviceInfo, Profile
 from gremlin.types import InputType
-from gremlin.ui import device_pack
 from test.unit._device_folders import ensure_dir
 
 _OTHER = uuid.UUID("11111111-2222-3333-4444-555555555555")

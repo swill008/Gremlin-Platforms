@@ -113,8 +113,8 @@ def _entry(event: Event, callbacks: list[object], paused: bool) -> tuple[str, st
 
 def device_name(guid: uuid.UUID) -> str:
     import dill
+    from gremlin import device_aliases
     from gremlin.osc import OSC_DEVICE_UUID
-    from gremlin.ui import device_names
 
     if guid == dill.UUID_Keyboard:
         return "Keyboard"
@@ -123,7 +123,7 @@ def device_name(guid: uuid.UUID) -> str:
     if guid == OSC_DEVICE_UUID:
         return "OSC"
     # The name every screen shows (alias, twin name, vJoy number).
-    return device_names.shown_name(guid) or "Unknown device"
+    return device_aliases.shown_name(guid) or "Unknown device"
 
 
 def input_name(event: Event) -> str:

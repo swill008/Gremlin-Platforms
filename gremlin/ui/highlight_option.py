@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from PySide6 import QtCore
 
+import gremlin.ui.type_aliases as ta
 from gremlin.config import Configuration
 from gremlin.types import PropertyType
-import gremlin.ui.type_aliases as ta
 
 QML_IMPORT_NAME = "Gremlin.Config"
 QML_IMPORT_MAJOR_VERSION = 1

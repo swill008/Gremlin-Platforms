@@ -712,30 +712,25 @@ def address() -> str:
         return _server.address if _server is not None else ""
 
 
-def attach_ui() -> None:
-    """Once the window exists: the calls of the menu command bridge
-    (Backend.register_api_calls) and of the windows
-    (gremlin.ui.control_windows.register_api_calls) join. Either missing
-    is logged; the rest still works."""
+def attach_ui(
+    menu_calls: Callable[[Any], None],
+    window_calls: Callable[[Any], None],
+    backend_getter: Callable[[], Any],
+) -> None:
+    """Once the window exists, the shell hands in the UI's side: the menu
+    command bridge's registrar (Backend.register_api_calls), the windows'
+    registrar (gremlin.ui.control_windows.register_api_calls) and the
+    getter of the program's Backend (None until it exists). Either
+    registrar failing is logged; the rest still works."""
+    global _backend_getter
     me = sys.modules[__name__]
-    instance = None
+    _backend_getter = backend_getter
     try:
-        from gremlin.ui import backend
-
-        instance = getattr(backend.Backend, "instance", None)
-        hook = getattr(instance, "register_api_calls", None)
-        if hook is None:
-            hook = getattr(backend, "register_api_calls", None)
-        if hook is None:
-            _log.warning("API: the menu command calls are not there")
-        else:
-            hook(me)
+        menu_calls(me)
     except Exception:
         _log.exception("API: the menu command calls could not join")
     try:
-        from gremlin.ui import control_windows
-
-        control_windows.register_api_calls(me, backend=instance)
+        window_calls(me)
     except Exception:
         _log.exception("API: the window calls could not join")
     register_test_calls()
@@ -775,10 +770,11 @@ def _by_api(title: str, area: str, work: Callable[[], Any]) -> Any:  # noqa: ANN
 # --- the calls owned here ------------------------------------------------------------
 
 
-def _backend() -> Any:  # noqa: ANN401 - gremlin.ui.backend.Backend
-    from gremlin.ui import backend
+_backend_getter: Callable[[], Any] | None = None
 
-    instance = backend.Backend.instance
+
+def _backend() -> Any:  # noqa: ANN401 - gremlin.ui.backend.Backend
+    instance = _backend_getter() if _backend_getter is not None else None
     if instance is None:
         raise CallError("The program's window isn't ready yet.", "not_ready")
     return instance
@@ -1113,12 +1109,12 @@ def _parse_key(args: dict) -> tuple[str, str, str]:
 def _option_keys() -> dict[tuple[str, str, str], tuple[str, str]]:
     """The settings Options shows that are stored settings: key ->
     (sidebar section, group title)."""
+    from gremlin import settings_layout
     from gremlin.config import Configuration
-    from gremlin.ui import option
 
     cfg = Configuration()
     found = {}
-    for section, groups in option.main_layout():
+    for section, groups in settings_layout.main_layout():
         for group, keys in groups:
             for key in keys:
                 if cfg.exists(*key):
@@ -1127,25 +1123,25 @@ def _option_keys() -> dict[tuple[str, str, str], tuple[str, str]]:
 
 
 def _describe(key: tuple[str, str, str], where: tuple[str, str]) -> dict:
+    from gremlin import settings_layout
     from gremlin.config import Configuration
     from gremlin.types import PropertyType
-    from gremlin.ui import option
 
     cfg = Configuration()
     data_type = cfg.data_type(*key)
     item = {
         "key": "/".join(key),
-        "title": option.entry_title(key[2], "/".join(key)),
+        "title": settings_layout.entry_title(key[2], "/".join(key)),
         "section": where[0],
         "group": where[1],
         "type": PropertyType.to_string(data_type),
-        "value": option.shown_setting(key),
+        "value": settings_layout.shown_setting(key),
         "description": cfg.description(*key),
     }
     props = cfg.properties(*key) or {}
     if data_type == PropertyType.Selection:
         item["choices"] = [
-            option.shown_choice(key, v) for v in props.get("valid_options", [])
+            settings_layout.shown_choice(key, v) for v in props.get("valid_options", [])
         ]
     for limit in ("min", "max"):
         if limit in props:
@@ -1169,14 +1165,14 @@ _FALSE = {"false", "off", "no", "0"}
 def _converted(key: tuple[str, str, str], value: Any) -> Any:  # noqa: ANN401
     """value (often text from the command line) as the setting's type;
     CallError "bad_args" naming the setting when it isn't one."""
+    from gremlin import settings_layout
     from gremlin.config import Configuration
     from gremlin.types import PropertyType
-    from gremlin.ui import option
 
     cfg = Configuration()
     data_type = cfg.data_type(*key)
     props = cfg.properties(*key) or {}
-    title = option.entry_title(key[2], "/".join(key))
+    title = settings_layout.entry_title(key[2], "/".join(key))
 
     def refuse(what: str) -> CallError:
         return CallError(f"'{title}' is {what}.", "bad_args")
@@ -1211,7 +1207,9 @@ def _converted(key: tuple[str, str, str], value: Any) -> Any:  # noqa: ANN401
     if data_type == PropertyType.Selection:
         if not isinstance(value, str):
             raise refuse("text")
-        choices = [option.shown_choice(key, v) for v in props.get("valid_options", [])]
+        choices = [
+            settings_layout.shown_choice(key, v) for v in props.get("valid_options", [])
+        ]
         if choices and value not in choices:
             raise refuse("one of: " + ", ".join(map(str, choices)))
         return value
@@ -1223,15 +1221,17 @@ def _converted(key: tuple[str, str, str], value: Any) -> Any:  # noqa: ANN401
 
 
 def _option_set(args: dict) -> dict:
+    from gremlin import settings_layout
     from gremlin.config import settings_history_title
-    from gremlin.ui import option
 
     key = _parse_key(args)
     if key == SWITCH_KEY:
         raise CallError(SWITCH_REFUSED_TEXT, "refused")
     value = _converted(key, args["value"])
     title = settings_history_title(["/".join(key)])
-    done = _by_api(title, "settings", lambda: option.change_setting(key, value))
+    done = _by_api(
+        title, "settings", lambda: settings_layout.change_setting(key, value)
+    )
     if not done:
         raise CallError("The setting was not changed (Windows kept its own).", "failed")
     return _describe(key, _option_keys()[key])

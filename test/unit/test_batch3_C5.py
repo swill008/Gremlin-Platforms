@@ -24,8 +24,9 @@ from collections.abc import Iterator
 import pytest
 from PySide6 import QtCore, QtQml
 
+from gremlin import device_pack
 from gremlin.modules import store
-from gremlin.ui import device_pack, hardware_profile
+from gremlin.ui import hardware_profile
 from test.unit._device_folders import module_path, picture_file, put_module, put_picture
 
 _ROOT = pathlib.Path(__file__).parents[2]
@@ -277,15 +278,14 @@ def test_the_preview_folder_goes_on_close_and_at_quit(
 
 
 def test_a_restored_profile_copy_says_where_it_stays(tmp_path: pathlib.Path) -> None:
-    from gremlin import history_profile
-    from gremlin.ui import history_model
+    from gremlin import history_profile, history_restore
 
     entry = {
         "at": time.time(),
         "subject": {"profile": str(tmp_path / "My.xml")},
         "before": {"packed": history_profile.pack_text("<profile/>")},
     }
-    ok, message = history_model._restore_profile(entry, entry["before"], "before")
+    ok, message = history_restore._restore_profile(entry, entry["before"], "before")
     assert ok
     assert "File > Load Profile" in message
     assert "until you delete it" in message
@@ -315,9 +315,9 @@ def test_auto_mapping_tool_reads_vjoy_sizes_through_the_output_module(
 
 
 def test_history_shows_the_device_change_choice_as_options_does() -> None:
-    from gremlin.ui import history_model
+    from gremlin import history_restore
 
-    text = history_model._settings_text(
+    text = history_restore._settings_text(
         {"global/general/device-change-behavior": "Disable"}
     )
     assert text.endswith(": Stop")

@@ -23,6 +23,7 @@ from xml.etree import ElementTree
 import pytest
 
 from action_plugins import macro as macro_plugin
+from action_plugins.macro import model as macro_model
 from gremlin import macro
 from gremlin.macro_raw import RawMacroStep
 from gremlin.profile import Profile
@@ -252,8 +253,8 @@ def test_an_unreadable_step_does_nothing_at_run_and_is_reported(
     assert [f.feedback_type.name for f in feedback] == ["Warning"]
     assert "teleport" in feedback[0].message
 
-    model = macro_plugin.MacroModel.model_lookup[RawMacroStep.tag]
-    assert model is macro_plugin.RawStepModel
+    model = macro_model.MacroModel.model_lookup[RawMacroStep.tag]
+    assert model is macro_model.RawStepModel
     assert "teleport" in model.problem.fget(SimpleNamespace(_action=data.actions[1]))
 
     problems = validate.profile(p)
@@ -341,13 +342,13 @@ def _add_vjoy_step() -> tuple[list, list]:
         shown.append(text)
 
     fake = SimpleNamespace(
-        action_lookup=macro_plugin.MacroModel.action_lookup,
+        action_lookup=macro_model.MacroModel.action_lookup,
         _action_list_model=SimpleNamespace(append=steps.append),
         changed=SimpleNamespace(emit=lambda: None),
     )
     signal.showNotification.connect(note)
     try:
-        macro_plugin.MacroModel.addAction(fake, "vjoy")
+        macro_model.MacroModel.addAction(fake, "vjoy")
     finally:
         signal.showNotification.disconnect(note)
     return steps, shown
@@ -380,8 +381,8 @@ def test_the_macro_editor_removes_a_step_with_remove_step() -> None:
     """R11a: the slot is removeStep (no behaviour change)."""
     # removeAction is ActionModel's own slot (removes an action); the
     # macro model no longer hides it with a step-removing one.
-    assert hasattr(macro_plugin.MacroModel, "removeStep")
-    assert "removeAction" not in vars(macro_plugin.MacroModel)
+    assert hasattr(macro_model.MacroModel, "removeStep")
+    assert "removeAction" not in vars(macro_model.MacroModel)
     qml = (
         pathlib.Path(macro_plugin.__file__).parent / "MacroAction.qml"
     ).read_text(encoding="utf-8")

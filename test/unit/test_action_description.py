@@ -14,10 +14,8 @@ from xml.etree import ElementTree
 
 import pytest
 
-from action_plugins.description import (
-    DescriptionData,
-    DescriptionModel,
-)
+from action_plugins.description import DescriptionData
+from action_plugins.description.model import DescriptionModel
 from action_plugins.root import RootData
 from gremlin.error import GremlinError
 from gremlin.profile import (

@@ -19,11 +19,10 @@ from xml.etree import ElementTree
 
 import pytest
 
-from gremlin import logical_device_file, shared_state
+from gremlin import device_pack, logical_device_file, shared_state
 from gremlin.logical_device import LogicalDevice
 from gremlin.profile import Profile
 from gremlin.types import InputType
-from gremlin.ui import device_pack
 from test.unit.test_device_pack_import import (  # noqa: F401
     _import,
     _logical_link,

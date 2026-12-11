@@ -12,7 +12,6 @@ import sys
 sys.path.append(".")
 
 import time
-import types
 from collections.abc import Iterator
 
 import pytest
@@ -49,13 +48,14 @@ def test_a_freeze_dump_includes_the_recent_events(
 ) -> None:
     trace.recent("Main window", "tray: entered (minimize)")
     notes: list[tuple[str, str]] = []
-    fake = types.ModuleType("gremlin.ui.window_trace")
-    fake.last_known = lambda: {"visible": True, "state": "Minimized"}  # type: ignore[attr-defined]
-    fake.note = lambda c, t, ring=True: notes.append((c, t))  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "gremlin.ui.window_trace", fake)
-    ui = sys.modules.get("gremlin.ui")
-    if ui is not None:  # an earlier test may have imported the real module
-        monkeypatch.setattr(ui, "window_trace", fake, raising=False)
+    from gremlin import window_state
+
+    monkeypatch.setattr(
+        window_state, "last_known", lambda: {"visible": True, "state": "Minimized"}
+    )
+    monkeypatch.setattr(
+        window_state, "note", lambda c, t, ring=True: notes.append((c, t))
+    )
     _freeze(monkeypatch, caplog)
     text = caplog.text
     assert "Recent events:" in text

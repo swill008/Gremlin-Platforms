@@ -44,7 +44,7 @@ def rows(qapp: object) -> Iterator[object]:
 
 def _button_condition(uid: str) -> cond_mod.JoystickCondition:
     cond = cond_mod.JoystickCondition()
-    cond.setOscInput(uid)
+    cond.set_osc_input(uid)
     return cond
 
 
@@ -68,7 +68,7 @@ def test_condition_on_osc_button_true_while_held(rows: object) -> None:
     btn = rows.create(BUTTON, "/btn")
     cond = _button_condition(btn.uid)
     assert cond._states[0].osc_uid == btn.uid
-    assert cond.states == ["OSC - /btn"]
+    assert cond.state_names() == ["OSC - /btn"]
     assert cond(Value(True)) is False
     osc_state().set_button(btn.uid, True)
     assert cond(Value(True)) is True
@@ -79,7 +79,7 @@ def test_condition_on_osc_button_true_while_held(rows: object) -> None:
 def test_condition_on_osc_axis(rows: object) -> None:
     fader = rows.create(AXIS, "/fader")
     cond = cond_mod.JoystickCondition()
-    cond.setOscInput(fader.uid)
+    cond.set_osc_input(fader.uid)
     assert isinstance(cond._comparator, cond_mod.RangeComparator)
     osc_state().set_axis(fader.uid, 0.5)
     assert cond._states[0].get(Value(0.0)) == 0.5
@@ -108,7 +108,9 @@ def test_renumbered_osc_input_keeps_its_condition(rows: object) -> None:
 def test_picker_lists_osc_inputs_by_address(rows: object) -> None:
     rows.create(BUTTON, "/b/press")
     rows.create(AXIS, "/a/fader")
-    listed = cond_mod.JoystickCondition().oscInputs
+    from action_plugins.condition.model import JoystickConditionModel
+
+    listed = JoystickConditionModel(cond_mod.JoystickCondition()).oscInputs
     assert [item["text"] for item in listed] == [
         "/a/fader (Axis)",
         "/b/press (Button)",

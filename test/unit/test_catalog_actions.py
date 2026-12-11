@@ -6,7 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
-_BC = _ROOT / "gremlin/ui/binding_catalog.py"
+_BC = _ROOT / "gremlin/binding_summary.py"
 
 _PLUGIN_TAGS = [
     "map-to-vjoy",
@@ -81,7 +81,7 @@ def _load_helpers():
     """Load catalog helpers without importing PySide6."""
     src = _BC.read_text(encoding="utf-8")
     start = src.index("_WRAPPERS = {")
-    end = src.index("@ta.QmlElement")
+    end = src.index("# --- The edit lock")
     from gremlin import sensitivity_shape
 
     ns: dict = {

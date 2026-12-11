@@ -3,9 +3,9 @@
 - **Purpose:** Actions implement behavior that the user can assign to inputs, processing and modifying the input in arbitrary ways.
 - **Contents:** Each action consists of three components:
   - **Data class:** Holds the data relevant to the action, manages this data and handles serialization.
-  - **Model class:** Exposes the data to the QML UI by implementing properties and signals to modify *Data class* contents.
+  - **Model class:** Exposes the data to the QML UI by implementing properties and signals to modify *Data class* contents. It lives in `action_plugins/<name>/model.py` as `model = <Class>`; the action's `__init__.py` imports no `gremlin.ui`. An action without a `model.py` stops start-up (05 S1).
   - **Functor:** Responsible to execute the logic of the action based on the configuration stored in the *Data class*.
-- **Discovery:** The `gremlin.plugin_manager.PluginManager` class finds plugins in specified folders and attempts loading them. On success they are registered inside the class and exposed to QML.
+- **Discovery:** The `gremlin.plugin_manager.PluginManager` class loads the actions in `action_plugins/`. The UI's `gremlin.ui.action_models.register_all()` then finds each action's `model.py` and registers the editor as a QML type; `action_models.model_for(action)` gives the editor class.
 - **Options:** Actions can register global options such as default values via the `gremlin.config.Configuration` class
 
 # Data Class
@@ -13,7 +13,7 @@
 - Represents Gremlin's source of truth with regards to action configurations.
 - Lives between the UI (allowing user interaction), the functor (allowing to react correctly to inputs), and the profile (where it gets saved to and loaded from XML files).
 - Decides when an action is valid or if it is incorrectly configured.
-- Is the entry point to any action being created, linking functor and UI model classes to itself.
+- Is the entry point to any action being created, linking the functor class to itself (the UI finds the editor by the action's tag).
 
 - Fields to define:
   - `version`: Version of this action for possibly future versioning, currently always 1.
@@ -21,7 +21,6 @@
   - `tag`: XML string used when serializing the action, should have the form `name-of-action`, all lower case replacing spaces with dashes.
   - `icon`: Unicode of the bootstrap icon to use for the action.
   - `functor`: Class type of the functor class.
-  - `model`: Class type of the UI model class.
   - `properties`: Set of `gremlin.types.ActionProperty` values that define the properties of the action.
   - `input_types`: Set of `gremlin.types.InputType` values defining which input types this action is valid for.
 - Methods to implement:

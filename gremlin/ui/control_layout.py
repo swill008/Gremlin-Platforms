@@ -177,17 +177,17 @@ from PySide6 import QtCore
 
 import gremlin.ui.type_aliases as ta
 from gremlin import error, shared_state
-from gremlin.error import GremlinError
-from gremlin.profile import Draft, DraftOutdated, InputItem, bindings_fingerprint
-from gremlin.signal import signal
-from gremlin.types import InputType
-from gremlin.ui.binding_catalog import (
+from gremlin.binding_summary import (
     action_types,
     binding_targets,
     editing_locked,
     item_leaves,
     sequences_for_item,
 )
+from gremlin.error import GremlinError
+from gremlin.profile import Draft, DraftOutdated, InputItem, bindings_fingerprint
+from gremlin.signal import signal
+from gremlin.types import InputType
 
 if TYPE_CHECKING:
     from gremlin.profile import Profile
@@ -627,7 +627,7 @@ class ControlLayoutModel(QtCore.QAbstractListModel):
     # Undo.
 
     def _refused(self) -> bool:
-        """The edit lock (binding_catalog.editing_locked): nothing changes
+        """The edit lock (binding_summary.editing_locked): nothing changes
         while the profile runs (06 S82, RB14)."""
         if not editing_locked():
             return False

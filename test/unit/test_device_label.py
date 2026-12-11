@@ -10,8 +10,8 @@ from unittest import mock
 import pytest
 
 import dill
+from gremlin import pairing
 from gremlin.osc import OSC_DEVICE_UUID
-from gremlin.ui import input_pairing
 
 
 @pytest.mark.parametrize(
@@ -24,13 +24,13 @@ from gremlin.ui import input_pairing
 )
 def test_builtin_devices_have_names(guid: uuid.UUID, label: str) -> None:
     # DILL only names hardware; these used to show as raw IDs.
-    assert input_pairing.device_label(str(guid)) == label
-    assert input_pairing.device_label(str(guid).upper()) == label
-    assert input_pairing.device_label("{" + str(guid) + "}") == label
+    assert pairing.device_label(str(guid)) == label
+    assert pairing.device_label(str(guid).upper()) == label
+    assert pairing.device_label("{" + str(guid) + "}") == label
 
 
 def test_other_devices_use_the_hardware_name() -> None:
     guid = str(uuid.uuid4())
-    with mock.patch.object(input_pairing, "_device_name", return_value="Stick") as name:
-        assert input_pairing.device_label(guid) == "Stick"
+    with mock.patch.object(pairing, "_device_name", return_value="Stick") as name:
+        assert pairing.device_label(guid) == "Stick"
     name.assert_called_once_with(guid)

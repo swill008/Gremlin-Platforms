@@ -24,15 +24,17 @@ from gremlin import (
     clock,
     config,
     deferred_write,
+    device_pack,
     history,
     history_profile,
+    history_restore,
     util,
 )
 from gremlin.auto_mapping_tool import AutoMappingTool, AutoMappingToolOptions
 from gremlin.modules import auto_mapping_tool
 from gremlin.profile import Profile
 from gremlin.types import PropertyType
-from gremlin.ui import device_pack, hardware_profile, history_model
+from gremlin.ui import hardware_profile, history_model
 from test.unit import test_stage1_modules
 from test.unit._device_folders import module_path, picture_file, put_picture
 from test.unit._gmap_files import write_gmap
@@ -359,7 +361,7 @@ def test_s39_a_module_file_restore_is_a_new_entry(folder: Path) -> None:
     settle_history()
     saved = history.entries("modules")[0]
     count = len(history.entries())
-    result = history_model.restore(saved["id"], "before")
+    result = history_restore.restore(saved["id"], "before")
     assert result["ok"], result
     settle_history()
     found = history.entries()
@@ -381,7 +383,7 @@ def test_s39_a_settings_restore_is_a_new_entry(
         {"global/history/keep-days": "30"},
     )
     settle_history()
-    assert history_model.restore(entry_id, "before")["ok"]
+    assert history_restore.restore(entry_id, "before")["ok"]
     deferred_write.flush("configuration")  # the settings save, a second later
     settle_history()
     newest = history.entries("settings")[0]
@@ -414,7 +416,7 @@ def test_s41_an_input_restore_that_cant_be_read_changes_nothing(
         kind="input",
     )
     settle_history()
-    result = history_model.restore(entry_id, "after")
+    result = history_restore.restore(entry_id, "after")
     assert not result["ok"]
     assert mapped(profile, stick_uid()) == {("Default", 1)}
     assert profile._xml_text() == before
@@ -431,10 +433,10 @@ def test_s46_a_part_of_the_profile_cant_be_restored_on_its_own(store: Path) -> N
         after="<modes><m/></modes>",
     )
     _write_entries(store, "profile", [entry])
-    shown = history_model.describe(entry)
+    shown = history_restore.describe(entry)
     assert not shown["canRestoreBefore"] and not shown["canRestoreAfter"]
     assert "Restore on the profile's save" in shown["note"]
-    assert not history_model.restore(entry["id"], "before")["ok"]
+    assert not history_restore.restore(entry["id"], "before")["ok"]
 
 
 def test_s47_a_version_no_longer_kept_says_so(store: Path, tmp_path: Path) -> None:
@@ -448,11 +450,11 @@ def test_s47_a_version_no_longer_kept_says_so(store: Path, tmp_path: Path) -> No
         after={"packed": history_profile.pack_text("<profile/>")},
     )
     _write_entries(store, "profile", [entry])
-    shown = history_model.describe(entry)
+    shown = history_restore.describe(entry)
     assert shown["before"] == "Not kept." and not shown["canRestoreBefore"]
-    result = history_model.restore(entry["id"], "before")
+    result = history_restore.restore(entry["id"], "before")
     assert result == {"ok": False, "message": "That version can't be put back."}
-    gone = history_model.restore(uuid.uuid4().hex, "after")
+    gone = history_restore.restore(uuid.uuid4().hex, "after")
     assert gone == {
         "ok": False,
         "message": "That change isn't in the history any more.",
@@ -478,11 +480,11 @@ def test_s48_created_has_no_before_and_deleted_no_after(store: Path) -> None:
         after=None,
     )
     _write_entries(store, "modules", [created, deleted])
-    made, gone = history_model.describe(created), history_model.describe(deleted)
+    made, gone = history_restore.describe(created), history_restore.describe(deleted)
     assert not made["canRestoreBefore"] and made["canRestoreAfter"]
     assert gone["canRestoreBefore"] and not gone["canRestoreAfter"]
-    assert not history_model.restore(created["id"], "before")["ok"]
-    assert not history_model.restore(deleted["id"], "after")["ok"]
+    assert not history_restore.restore(created["id"], "before")["ok"]
+    assert not history_restore.restore(deleted["id"], "after")["ok"]
 
 
 # --- Device Pack: export --------------------------------------------------------

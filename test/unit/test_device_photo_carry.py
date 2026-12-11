@@ -30,11 +30,18 @@ from pathlib import Path
 import pytest
 from PySide6 import QtCore, QtGui
 
-from gremlin import device_initialization, history, library_copy, logical_device_file
+from gremlin import (
+    device_initialization,
+    device_pack,
+    history,
+    history_restore,
+    library_copy,
+    logical_device_file,
+)
 from gremlin import device_library as library
 from gremlin.logical_device import LogicalDevice
 from gremlin.modules import ids, module_file, store
-from gremlin.ui import device_pack, hardware_profile, history_model, module_model
+from gremlin.ui import hardware_profile, module_model
 from test.unit.test_stage1_modules import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     folder,
 )
@@ -374,7 +381,7 @@ def _history_entries() -> list[dict]:
 def test_a_history_restore_leaves_a_current_picture(
     modules: Path, host: _Host, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(history_model, "_changed_everywhere", lambda: None)
+    monkeypatch.setattr(history_restore, "_changed_everywhere", lambda: None)
     where, first = _source(host)
     path = store.module_file_in(where)
     changed = _doc(NAME, GUID, [_photo(), _bg_shape(fx=0.4), _chip()])
@@ -389,7 +396,7 @@ def test_a_history_restore_leaves_a_current_picture(
         and '"fx": 0.4' in str((e.get("after") or {}).get("text") or "")
     )  # fmt: skip
     checks = host.checks()  # type: ignore[attr-defined]
-    ok, message = history_model._restore_module(entry, entry["before"])
+    ok, message = history_restore._restore_module(entry, entry["before"])
     assert ok, message
     _settle()
     assert host.checks() > checks  # type: ignore[attr-defined]

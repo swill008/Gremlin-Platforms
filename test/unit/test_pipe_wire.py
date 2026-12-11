@@ -530,6 +530,29 @@ _LocalFree = _k32.LocalFree
 _LocalFree.restype = ctypes.c_void_p
 _LocalFree.argtypes = [ctypes.c_void_p]
 _DACL = 4
+_StrToSid = _adv.ConvertStringSidToSidW
+_StrToSid.restype = wintypes.BOOL
+_StrToSid.argtypes = [wintypes.LPCWSTR, ctypes.POINTER(ctypes.c_void_p)]
+_SidToStr = _adv.ConvertSidToStringSidW
+_SidToStr.restype = wintypes.BOOL
+_SidToStr.argtypes = [ctypes.c_void_p, ctypes.POINTER(wintypes.LPWSTR)]
+
+
+def _canon_sid(text: str) -> str:
+    """Canonical S-1-... form of a SID given as an SDDL alias or string.
+
+    SDDL writes well-known SIDs as aliases ("LA" for the built-in
+    Administrator, RID 500; "BA" for Administrators), so SDDL text must not
+    be compared as text: both sides go through the real SID.
+    """
+    psid = ctypes.c_void_p()
+    assert _StrToSid(text, ctypes.byref(psid)), text
+    out = wintypes.LPWSTR()
+    assert _SidToStr(psid, ctypes.byref(out))
+    value = out.value or ""
+    _LocalFree(ctypes.cast(out, ctypes.c_void_p))
+    _LocalFree(psid)
+    return value
 
 
 def _sddl_from_sd(psd: ctypes.c_void_p) -> str:
@@ -559,8 +582,20 @@ def _file_dacl(path: str) -> str:
 def _aces(sddl: str) -> list[tuple[str, str, str]]:
     """(type, rights, sid) for each ACE of a D: part."""
     assert sddl.startswith("D:P"), sddl     # protected: nothing inherited
-    return [(m.group(1), m.group(2), m.group(3))
+    return [(m.group(1), m.group(2), _canon_sid(m.group(3)))
             for m in re.finditer(r"\((\w+);[^;]*;([^;]*);[^;]*;[^;]*;([^)]*)\)", sddl)]
+
+
+def test_canon_sid_alias_equals_full_sid() -> None:
+    # An SDDL alias must canonicalise to the same text as its full SID.
+    assert _canon_sid("BA") == "S-1-5-32-544"
+    assert _canon_sid("SY") == "S-1-5-18"
+    me = w._current_user_sid()
+    assert _canon_sid(me) == me
+    # "LA" (built-in Administrator, RID 500) is the machine's -500 SID.
+    la = _canon_sid("LA")
+    assert la.startswith("S-1-5-21-") and la.endswith("-500")
+    assert _canon_sid(la) == la
 
 
 def test_pipe_dacl_current_user_only(pipe: Pipe) -> None:
@@ -571,7 +606,7 @@ def test_pipe_dacl_current_user_only(pipe: Pipe) -> None:
     assert len(aces) == 1
     kind, rights, sid = aces[0]
     assert kind == "A" and rights in ("GA", "FA")
-    assert sid == w._current_user_sid()
+    assert sid == _canon_sid(w._current_user_sid())
 
 
 def test_pipe_dacl_allow_admins(pipe: Pipe) -> None:
@@ -579,7 +614,8 @@ def test_pipe_dacl_allow_admins(pipe: Pipe) -> None:
     listener = make(allow_admins=True, link="helper")
     assert listener._pending is not None
     aces = _aces(_handle_dacl(listener._pending))
-    assert sorted(a[2] for a in aces) == sorted([w._current_user_sid(), "BA"])
+    assert sorted(a[2] for a in aces) == sorted([_canon_sid(w._current_user_sid()),
+                                              _canon_sid("BA")])
     assert all(a[0] == "A" and a[1] in ("GA", "FA") for a in aces)
 
 
@@ -589,12 +625,12 @@ def test_write_private_file(tmp_path: Path) -> None:
     w.write_private_file(target, b'{"pid": 1}')
     assert target.read_bytes() == b'{"pid": 1}'
     aces = _aces(_file_dacl(str(target)))
-    assert aces == [("A", "FA", w._current_user_sid())]
+    assert aces == [("A", "FA", _canon_sid(w._current_user_sid()))]
     assert [p.name for p in tmp_path.iterdir()] == ["endpoint.json"]
     w.write_private_file(str(tmp_path / "new.key"), b"\x00" * 32)
     assert (tmp_path / "new.key").read_bytes() == b"\x00" * 32
     assert _aces(_file_dacl(str(tmp_path / "new.key"))) == [
-        ("A", "FA", w._current_user_sid())]
+        ("A", "FA", _canon_sid(w._current_user_sid()))]
 
 
 if __name__ == "__main__":

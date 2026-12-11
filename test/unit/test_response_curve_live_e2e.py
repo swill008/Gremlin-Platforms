@@ -61,7 +61,7 @@ def _save_response_curve(rig: Rig, axis: int) -> None:
 def action_editor(axis: int) -> Any:  # noqa: ANN401
     """The Response Curve's editor model as the Device Bindings page makes
     it (attached: its binding is the profile's)."""
-    from action_plugins.response_curve import ResponseCurveModel
+    from action_plugins.response_curve.model import ResponseCurveModel
     from gremlin.ui.profile import InputItemBindingModel
 
     item = _item(axis)
@@ -177,7 +177,8 @@ def test_unclaimed_axis_shows_no_live_value(
 def test_detached_editor_has_no_feed_of_its_own(rig: Rig) -> None:
     """The Sensitivity window's own editor (detached) moves only by
     setLive; switched off the window's flush, the stick doesn't move it."""
-    from action_plugins.response_curve import ResponseCurveData, ResponseCurveModel
+    from action_plugins.response_curve import ResponseCurveData
+    from action_plugins.response_curve.model import ResponseCurveModel
 
     owner = QtCore.QObject()
     data = ResponseCurveData(InputType.JoystickAxis)

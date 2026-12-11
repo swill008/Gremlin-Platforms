@@ -4,8 +4,8 @@
 
 from types import SimpleNamespace
 
+from gremlin.binding_summary import collect_leaves, summarize_action
 from gremlin.types import InputType
-from gremlin.ui.binding_catalog import collect_leaves, summarize_action
 
 
 class _Act:

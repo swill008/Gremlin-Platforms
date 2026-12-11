@@ -52,7 +52,7 @@ def is_active() -> bool:
     if log_feed.active() or trace.enabled():
         return True
     from gremlin.config import Configuration
-    from gremlin.ui.log_option import (
+    from gremlin.log_level import (
         DEFAULT_LEVEL,
         LOG_GROUP,
         LOG_NAME,

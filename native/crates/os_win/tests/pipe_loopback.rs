@@ -14,6 +14,7 @@ use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 use std::time::Duration;
 
+use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::threads;
 use gremlin_core::wire::{Frame, PipeError, PipeErrorCode, FRAME_HARD_CAP, IO_TIMEOUT};
 use gremlin_os_win::pipe::{connect, new_nonce, write_private_file, Connection, Listener};
@@ -143,6 +144,25 @@ fn over_hard_cap_closes() {
     let e = server.recv(Some(WAIT), FRAME_HARD_CAP).unwrap_err();
     assert_eq!(e.code, PipeErrorCode::TooLarge);
     assert!(server.is_closed());
+}
+
+/// A frame whose length arrived but whose body did not: after IO_TIMEOUT the
+/// receive fails with a timeout and the connection closes. Takes about 5 s
+/// (IO_TIMEOUT is fixed), and is bounded by the checks on the elapsed time.
+#[test]
+fn partial_frame_times_out_and_closes() {
+    let (_l, server, client) = pair("control");
+    let mut data = 100u32.to_be_bytes().to_vec();
+    data.extend_from_slice(br#"{"a":"#);
+    client.write_raw(&data, IO_TIMEOUT).unwrap();
+    let clock = SystemClock;
+    let start = clock.monotonic();
+    let e = server.recv(Some(WAIT), FRAME_HARD_CAP).unwrap_err();
+    let took = clock.monotonic() - start;
+    assert_eq!(e.code, PipeErrorCode::Timeout);
+    assert!(server.is_closed());
+    assert!(took >= IO_TIMEOUT - Duration::from_millis(500), "{took:?}");
+    assert!(took < IO_TIMEOUT + Duration::from_secs(3), "{took:?}");
 }
 
 #[test]

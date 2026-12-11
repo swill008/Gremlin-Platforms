@@ -76,7 +76,7 @@ def test_curve_nan_input_is_centre(curve: spline.AbstractCurve) -> None:
 
 
 def test_macro_is_pressed_false_for_axis_step() -> None:
-    from action_plugins.macro import LogicalDeviceActionModel
+    from action_plugins.macro.model import LogicalDeviceActionModel
     from gremlin.types import InputType
 
     model = LogicalDeviceActionModel.__new__(LogicalDeviceActionModel)
@@ -88,7 +88,7 @@ def test_macro_is_pressed_false_for_axis_step() -> None:
 
 
 def test_condition_model_has_no_add_action() -> None:
-    from action_plugins.condition import ConditionModel
+    from action_plugins.condition.model import ConditionModel
 
     assert not hasattr(ConditionModel, "addAction")
 

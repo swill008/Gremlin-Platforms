@@ -25,9 +25,9 @@ from PySide6 import QtCore
 
 from action_plugins.response_curve import (
     ResponseCurveData,
-    ResponseCurveModel,
     response_value,
 )
+from action_plugins.response_curve.model import ResponseCurveModel
 from gremlin import input_thread, spline
 from gremlin.types import Event, InputType
 from gremlin.ui.action_model import SequenceIndex

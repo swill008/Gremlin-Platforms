@@ -225,7 +225,7 @@ def test_restore_of_picture_and_layout_is_one_history_entry(
 def test_import_device_pack_carries_the_layout(
     modules: Path, rows: LogicalDevice, tmp_path: Path
 ) -> None:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     put_module(
         modules,

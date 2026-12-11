@@ -523,7 +523,7 @@ def _file(area: str) -> Path:
 
 
 def _append(entry: dict) -> None:
-    from gremlin.ui.live_debug import trace
+    from gremlin.activity_log import trace
 
     path: Path | str = f"{entry.get('area')}.jsonl"
     with _write_lock:

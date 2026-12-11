@@ -38,7 +38,9 @@ from PySide6 import QtCore
 from gremlin import (
     config,
     device_initialization,
+    device_pack,
     history,
+    history_restore,
     plugin_manager,
     shared_state,
 )
@@ -47,7 +49,7 @@ from gremlin.auto_mapping_tool import AutoMappingTool, AutoMappingToolOptions
 from gremlin.modules import module_file, store
 from gremlin.profile import DeviceInfo, Profile
 from gremlin.types import InputType, PropertyType
-from gremlin.ui import device_pack, hardware_profile, history_model, module_model
+from gremlin.ui import hardware_profile, history_model, module_model
 from test.unit import test_stage1_modules, test_twin_devices
 from test.unit._device_folders import (
     ensure_dir,
@@ -229,7 +231,7 @@ def test_an_input_restore_into_a_deleted_mode_is_refused(
     )
     profile.modes.delete_mode("Combat")
     before = profile._xml_text()
-    result = history_model.restore(entry["id"], "after")
+    result = history_restore.restore(entry["id"], "after")
     # S42: refused with its reason, nothing changed.
     assert not result["ok"]
     assert "Combat" in result["message"]
@@ -263,7 +265,7 @@ def test_a_setting_that_no_longer_exists_is_skipped(
         {"global/history/keep-days": "30", "global/gone/old-option": "2"},
     )
     settle_history()
-    result = history_model.restore(entry_id, "before")
+    result = history_restore.restore(entry_id, "before")
     # S44: put back at once; a setting the program no longer has is skipped.
     assert result["ok"], result
     assert cfg.value("global", "history", "keep-days") == 90

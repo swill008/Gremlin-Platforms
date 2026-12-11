@@ -12,8 +12,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from gremlin import history
-from gremlin.ui import history_model, module_model
+from gremlin import history, history_restore
+from gremlin.ui import module_model
 from test.unit import test_stage1_modules
 from test.unit.test_stage1_modules import (
     settle_history,
@@ -45,7 +45,7 @@ def test_home_delete_device_is_one_history_entry_and_restore_puts_it_back(
 ) -> None:
     new = _delete(folder)
     assert [e["title"] for e in new] == ["Deleted pJoy Pro"]
-    out = history_model.restore(new[0]["id"], "before")
+    out = history_restore.restore(new[0]["id"], "before")
     assert out["ok"], out
     assert (folder / "pJoy Pro" / "module.json").is_file()
 
@@ -66,6 +66,6 @@ def test_inside_an_open_group_only_the_outer_entry_is_made(folder: Path) -> None
         history.end_group(token)
     new = [e for e in history.entries() if e["id"] not in before]
     assert [e["title"] for e in new] == [outer]
-    out = history_model.restore(new[0]["id"], "before")
+    out = history_restore.restore(new[0]["id"], "before")
     assert out["ok"], out
     assert (folder / "pJoy Pro" / "module.json").is_file()

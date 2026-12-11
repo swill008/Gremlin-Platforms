@@ -56,7 +56,8 @@ def _action(model_cls: Any, data: Any) -> Any:  # noqa: ANN401
 
 
 def test_map_to_mouse_keeps_button_on_esc() -> None:
-    from action_plugins.map_to_mouse import MapToMouseData, MapToMouseModel
+    from action_plugins.map_to_mouse import MapToMouseData
+    from action_plugins.map_to_mouse.model import MapToMouseModel
 
     data = MapToMouseData(InputType.JoystickButton)
     data.button = MouseButton.Right
@@ -65,7 +66,8 @@ def test_map_to_mouse_keeps_button_on_esc() -> None:
 
 
 def test_map_to_keyboard_keeps_keys_on_esc() -> None:
-    from action_plugins.map_to_keyboard import MapToKeyboardData, MapToKeyboardModel
+    from action_plugins.map_to_keyboard import MapToKeyboardData
+    from action_plugins.map_to_keyboard.model import MapToKeyboardModel
 
     data = MapToKeyboardData(InputType.JoystickButton)
     keys = [keyboard.key_from_name("leftshift"), keyboard.key_from_name("a")]
@@ -97,7 +99,7 @@ def test_script_joystick_keeps_input_on_esc() -> None:
 
 
 def test_macro_joystick_step_keeps_input_on_esc() -> None:
-    from action_plugins.macro import JoystickActionModel
+    from action_plugins.macro.model import JoystickActionModel
     from gremlin.macro import JoystickAction
 
     guid = uuid.uuid4()
@@ -112,7 +114,7 @@ def test_macro_joystick_step_keeps_input_on_esc() -> None:
 
 
 def test_macro_key_step_keeps_key_on_esc() -> None:
-    from action_plugins.macro import KeyActionModel
+    from action_plugins.macro.model import KeyActionModel
     from gremlin.macro import KeyAction
 
     key = keyboard.key_from_name("a")
@@ -124,7 +126,7 @@ def test_macro_key_step_keeps_key_on_esc() -> None:
 
 
 def test_macro_mouse_step_keeps_button_on_esc() -> None:
-    from action_plugins.macro import MouseButtonActionModel
+    from action_plugins.macro.model import MouseButtonActionModel
     from gremlin.macro import MouseButtonAction
 
     action = MouseButtonAction(MouseButton.Middle, True)
@@ -141,14 +143,16 @@ def _event(kind: InputType, identifier: Any, guid: uuid.UUID) -> Any:  # noqa: A
 
 def test_joystick_condition_keeps_input_on_esc() -> None:
     from action_plugins.condition import condition as cond_mod
+    from action_plugins.condition.model import JoystickConditionModel
 
     cond = cond_mod.JoystickCondition()
-    _KEEP.append(cond)
+    editor = JoystickConditionModel(cond)
+    _KEEP.append(editor)
     guid = uuid.uuid4()
-    cond.updateFromUserInput([_event(InputType.JoystickButton, 4, guid)])
+    editor.updateFromUserInput([_event(InputType.JoystickButton, 4, guid)])
     states, comparator = list(cond._states), cond._comparator
     assert comparator is not None
-    _esc_held(cond.updateFromUserInput)
+    _esc_held(editor.updateFromUserInput)
     assert cond._states == states
     assert cond._comparator is comparator
 
@@ -156,14 +160,16 @@ def test_joystick_condition_keeps_input_on_esc() -> None:
 def test_keyboard_condition_keeps_keys_on_esc() -> None:
     import dill
     from action_plugins.condition import condition as cond_mod
+    from action_plugins.condition.model import KeyboardConditionModel
 
     cond = cond_mod.KeyboardCondition()
-    _KEEP.append(cond)
+    editor = KeyboardConditionModel(cond)
+    _KEEP.append(editor)
     key = keyboard.key_from_name("a")
     code = (key.scan_code, key.is_extended)
-    cond.updateFromUserInput([_event(InputType.Keyboard, code, dill.UUID_Keyboard)])
+    editor.updateFromUserInput([_event(InputType.Keyboard, code, dill.UUID_Keyboard)])
     states, comparator = list(cond._states), cond._comparator
     assert comparator is not None
-    _esc_held(cond.updateFromUserInput)
+    _esc_held(editor.updateFromUserInput)
     assert cond._states == states
     assert cond._comparator is comparator

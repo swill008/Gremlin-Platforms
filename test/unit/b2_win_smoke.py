@@ -39,9 +39,12 @@ import joystick_gremlin  # noqa: E402
 app = joystick_gremlin.JoystickGremlinApp([sys.argv[0]])
 win = app.main_window
 
-from gremlin import device_initialization, util  # noqa: E402
+from gremlin import (  # noqa: E402
+    device_initialization,
+    device_pack,  # noqa: E402
+    util,
+)
 from gremlin.modules import module_file, store  # noqa: E402
-from gremlin.ui import device_pack  # noqa: E402
 
 out: dict = {}
 

@@ -59,14 +59,16 @@ def test_devices_sort_by_name_then_id():
 
 def test_saved_programs_load_sorted():
     import json
+
+    from gremlin import hidhide_setup
     from gremlin.ui import hidhide as hh
     saved = json.dumps([
         {"name": "Star Citizen", "path": r"C:\sc.exe"},
         {"name": "DCS", "path": r"C:\dcs.exe"},
         {"name": "elite", "path": r"C:\ed.exe"},
     ])
-    with patch.object(hh, "_ensure_options"), patch.object(
+    with patch.object(hidhide_setup, "ensure_options"), patch.object(
         hh.config.Configuration, "value", return_value=saved
     ):
-        names = [r["name"] for r in hh._load_games()]
+        names = [r["name"] for r in hidhide_setup.load_games()]
     assert names == ["DCS", "elite", "Star Citizen"]

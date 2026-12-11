@@ -325,7 +325,8 @@ def test_s44_a_switch_is_saved_and_announced_when_changed(
 
 
 def test_s45_rows_have_real_names_and_groups_us_spelling() -> None:
-    from gremlin.ui.option import ConfigEntryModel, entry_title, group_title
+    from gremlin.settings_layout import entry_title, group_title
+    from gremlin.ui.option import ConfigEntryModel
 
     assert entry_title("ui-scale") == "UI scale"
     assert entry_title("debug") == "Diagnostic logs"
@@ -344,11 +345,12 @@ def test_s45_rows_have_real_names_and_groups_us_spelling() -> None:
 def test_s97_diagnostic_logs_default_to_warning(
     cfg: gremlin.config.Configuration, loggers: None
 ) -> None:
+    from gremlin import log_level
     from gremlin.ui import log_option
 
     # Nothing stored yet: Warning, and the logs follow it.
     assert log_option.LogLevelModel().level == "Warning"
-    assert log_option.apply_log_level() == "Warning"
+    assert log_level.apply_log_level() == "Warning"
     assert logging.getLogger("system").level == logging.WARNING
     # And the registered default.
     jg.register_config_options()
@@ -431,22 +433,23 @@ def test_s96_system_and_user_logs_rotate_at_1_mb_and_event_log_is_new_each_sessi
 def test_s105_the_activity_log_is_emptied_at_start_and_by_clear_log(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, deferred: None
 ) -> None:
+    from gremlin import activity_log
     from gremlin.ui import live_debug
 
     path = tmp_path / "logs.txt"
-    monkeypatch.setattr(live_debug, "log_path", lambda: path)
+    monkeypatch.setattr(activity_log, "log_path", lambda: path)
     path.write_text("READ | Earlier run | load | old.xml | ok\n", encoding="utf-8")
-    live_debug.start()
-    live_debug.flush()
+    activity_log.start()
+    activity_log.flush()
     text = path.read_text(encoding="utf-8")
     assert "Earlier run" not in text and "cleared" in text
     log = live_debug.LiveLog()
     log.refresh()
     assert "cleared" in log.text
-    live_debug.trace("SAVE", "Final01", "save", tmp_path / "x.xml")
+    activity_log.trace("SAVE", "Final01", "save", tmp_path / "x.xml")
     log.clear()
     assert path.read_text(encoding="utf-8") == "" and log.text == ""
-    live_debug.flush()  # the line waiting when Clear Log ran is gone too
+    activity_log.flush()  # the line waiting when Clear Log ran is gone too
     assert path.read_text(encoding="utf-8") == ""
 
 

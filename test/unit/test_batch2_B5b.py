@@ -35,7 +35,7 @@ sys.path.append(".")
 import pytest
 from PySide6 import QtCore
 
-from gremlin import code_runner, macro, threads, tts
+from gremlin import code_runner, macro, settings_layout, threads, tts
 from gremlin.base_classes import Value
 from gremlin.common import SingletonMetaclass
 from gremlin.types import AxisButtonDirection, Event, InputType
@@ -352,10 +352,8 @@ def test_split_axis_does_not_change_the_value_for_later_actions() -> None:
 
 
 def test_new_dual_axis_deadzones_are_numbered() -> None:
-    from action_plugins.dual_axis_deadzone import (
-        DualAxisDeadzoneData,
-        DualAxisDeadzoneModel,
-    )
+    from action_plugins.dual_axis_deadzone import DualAxisDeadzoneData
+    from action_plugins.dual_axis_deadzone.model import DualAxisDeadzoneModel
     from gremlin.profile import Library
 
     library = Library()
@@ -461,7 +459,10 @@ def test_options_no_longer_show_the_hidhide_switch_but_point_to_it() -> None:
 
     key = ("global", "general", "hidhide-on-start")
     shown = [
-        k for _s, groups in option.main_layout() for _g, keys in groups for k in keys
+        k
+        for _s, groups in settings_layout.main_layout()
+        for _g, keys in groups
+        for k in keys
     ]
     assert key not in shown
     assert ("global", "general", "hidhide-start") in shown

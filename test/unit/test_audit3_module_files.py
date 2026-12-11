@@ -323,7 +323,7 @@ def test_one_vjoy_never_opens_another_vjoys_file(folder: Path) -> None:
 def test_a_vjoy_with_no_id_does_not_open_a_file_bound_to_another_device(
     folder: Path,
 ) -> None:
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     vjoy = next(iter(device_initialization.vjoy_devices()))
     assert vjoy.name == "vJoy Device"

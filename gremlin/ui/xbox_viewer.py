@@ -10,14 +10,13 @@ from __future__ import annotations
 from PySide6 import QtCore
 
 import gremlin.ui.type_aliases as ta
-from gremlin import input_thread, shared_state, threads
+from gremlin import input_thread, pairing, shared_state, threads
 from gremlin.axis_names import short_name
 from gremlin.modules import output, wiring
 from gremlin.modules.ids import guid_key
 from gremlin.modules.runtime import InputModuleRuntime
 from gremlin.signal import signal
 from gremlin.types import Event, InputType
-from gremlin.ui import input_pairing as pairing
 from gremlin.ui.xbox_maps import xbox_maps_for_item
 
 QML_IMPORT_NAME = "Gremlin.Device"

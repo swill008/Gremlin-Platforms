@@ -1,5 +1,9 @@
 # Rust port: splitting the core from the UI before stage F (2026-12-11)
 
+## Status (2026-12-11)
+
+All 16 splits landed (S1-S16). The guard `test/unit/test_core_imports_no_ui.py` now has an empty allow-list. Behaviour unchanged (Spec: none).
+
 Planning only, not approved to build. Written by agent F-SPLIT (read-only study).
 Answers risk 1 of `claude/plans/rust-port-screen-order.md` ("Core code imports nine UI
 files"). Stage F moves the core (driver wrappers, input thread, wiring, the actions' run-time
@@ -190,6 +194,8 @@ None of the splits leave a shim or a re-export of the old name: the program is u
 callers re-point in the same batch (the clean design first, per CLAUDE.md).
 
 ## Questions for the user
+
+Answered 2026-12-11 (user: "approved as recommended"): 1a, 2a, 3a. Spec re-read for S16 (lead, 2026-12-11): 05 S1 (every built-in action loads at start; a broken one stops start-up) and 06 S16 / S105 (the Load Profile Stop-load-Run hand-off on the main thread) state behaviour, not the registration path, and stay true after S16; S16 changes map sections 2-4 (plugin_manager, action_model, the new UI registry) only, so its commits carry `Spec: none (no behaviour change)` unless a split shows otherwise.
 
 1. **Where do the pure parts go: new small core modules, or the existing owners?**
 

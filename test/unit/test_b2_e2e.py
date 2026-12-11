@@ -99,7 +99,7 @@ def test_choosers_and_default_name_are_gmap_only(run: dict) -> None:
 
 
 def test_no_zip_writer_remains() -> None:
-    for rel in ("gremlin/ui/device_pack.py", "gremlin/ui/hardware_profile.py"):
+    for rel in ("gremlin/device_pack.py", "gremlin/ui/hardware_profile.py"):
         text = (_ROOT / rel).read_text(encoding="utf-8")
         assert '".zip"' not in text and "'.zip'" not in text, rel
     qml = (_ROOT / "qml" / "DialogDevicePack.qml").read_text(encoding="utf-8")

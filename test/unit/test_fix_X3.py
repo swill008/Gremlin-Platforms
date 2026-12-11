@@ -74,7 +74,7 @@ def _role(model: Any, name: bytes) -> int:  # noqa: ANN401
 
 
 def test_a_new_binding_has_no_note(profile: Profile) -> None:
-    from gremlin.ui.binding_catalog import item_note
+    from gremlin.binding_summary import item_note
 
     item = profile.get_input_item(
         _STICK, InputType.JoystickButton, 1, "Default", create_if_missing=True

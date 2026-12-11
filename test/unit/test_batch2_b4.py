@@ -599,7 +599,7 @@ def test_script_rename_refreshes_rows_inside_the_list(tmp_path: Path) -> None:
 def test_binding_edits_refuse_while_running(
     profile: Profile, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui import binding_catalog
+    from gremlin import binding_summary
     from gremlin.ui.profile import InputItemModel
 
     item = _bind(profile, "Default")
@@ -607,10 +607,10 @@ def test_binding_edits_refuse_while_running(
     try:
         # The binding's own model, as the editor's Delete uses it.
         binding = model.data(model.index(0, 0), QtCore.Qt.ItemDataRole.UserRole + 1)
-        monkeypatch.setattr(binding_catalog, "editing_locked", lambda: True)
+        monkeypatch.setattr(binding_summary, "editing_locked", lambda: True)
         model.deleteActionSequnce(binding)
         assert len(item.action_sequences) == 1
-        monkeypatch.setattr(binding_catalog, "editing_locked", lambda: False)
+        monkeypatch.setattr(binding_summary, "editing_locked", lambda: False)
         model.deleteActionSequnce(binding)
         assert len(item.action_sequences) == 0
     finally:

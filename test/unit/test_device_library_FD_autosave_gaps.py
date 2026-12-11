@@ -20,10 +20,10 @@ import pathlib
 import pytest
 
 from gremlin import device_library as library
-from gremlin import shared_state
+from gremlin import device_pack, settings_layout, shared_state
 from gremlin.modules import registry, store
 from gremlin.profile import Profile
-from gremlin.ui import device_pack, hardware_profile, option
+from gremlin.ui import hardware_profile
 from test.unit._device_folders import put_module
 
 
@@ -155,7 +155,7 @@ def test_options_do_not_show_the_library_folder() -> None:
     library._register_setting()
     keys = [
         key
-        for _section, groups in option.main_layout()
+        for _section, groups in settings_layout.main_layout()
         for _title, entries in groups
         for key in entries
     ]

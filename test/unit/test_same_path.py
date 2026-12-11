@@ -62,7 +62,7 @@ MODULES = {
     "gremlin/library_copy.py": "util.same_path",
     "gremlin/library_profiles.py": "util.same_path",
     "gremlin/ui/backend.py": "util.same_path",
-    "gremlin/ui/history_model.py": "util.same_path",
+    "gremlin/history_restore.py": "util.same_path",
     "gremlin/mode_manager.py": "util.same_path",
     "gremlin/device_library.py": "util.is_inside",
 }
@@ -79,6 +79,6 @@ def test_modules_use_the_shared_rule(rel: str) -> None:
     assert ".resolve() ==" not in text
 
 
-def test_history_model_uses_is_inside() -> None:
-    text = (ROOT / "gremlin/ui/history_model.py").read_text(encoding="utf-8")
+def test_history_restore_uses_is_inside() -> None:
+    text = (ROOT / "gremlin/history_restore.py").read_text(encoding="utf-8")
     assert "util.is_inside" in text

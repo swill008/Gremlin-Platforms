@@ -26,13 +26,14 @@ use windows::Win32::Foundation::{
     HANDLE, HLOCAL, WAIT_EVENT, WAIT_OBJECT_0, WAIT_TIMEOUT, WIN32_ERROR,
 };
 use windows::Win32::Security::Authorization::{
-    ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW,
-    SetNamedSecurityInfoW, SDDL_REVISION_1, SE_FILE_OBJECT,
+    ConvertSecurityDescriptorToStringSecurityDescriptorW, ConvertSidToStringSidW,
+    ConvertStringSecurityDescriptorToSecurityDescriptorW, ConvertStringSidToSidW, GetSecurityInfo,
+    SetNamedSecurityInfoW, SDDL_REVISION_1, SE_FILE_OBJECT, SE_KERNEL_OBJECT,
 };
 use windows::Win32::Security::{
     GetSecurityDescriptorDacl, GetTokenInformation, TokenUser, ACL, DACL_SECURITY_INFORMATION,
-    PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY,
-    TOKEN_USER,
+    PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, SECURITY_ATTRIBUTES,
+    TOKEN_QUERY, TOKEN_USER,
 };
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, ReadFile, WriteFile, CREATE_NEW, FILE_ATTRIBUTE_NORMAL,
@@ -243,6 +244,27 @@ pub fn current_user_sid() -> Result<String, PipeError> {
     // SAFETY: `text` was allocated with LocalAlloc by the OS.
     unsafe { LocalFree(Some(HLOCAL(text.0.cast()))) };
     Ok(SID.get_or_init(|| sid).clone())
+}
+
+/// A SID in its full `S-1-...` form. SDDL writes well-known SIDs as aliases
+/// ("BA", "SY", "LA"); this turns any of them into the long text so two SIDs
+/// compare equal when they are the same account.
+pub fn canonical_sid(text: &str) -> Result<String, PipeError> {
+    let mut sid = PSID::default();
+    // SAFETY: `text` is a live HSTRING; `sid` receives a LocalAlloc'd SID freed below.
+    unsafe { ConvertStringSidToSidW(&HSTRING::from(text), &mut sid) }
+        .map_err(|e| os_error("ConvertStringSidToSidW", win32_code(&e)))?;
+    let mut out = PWSTR::null();
+    // SAFETY: `sid` is the valid SID from the call above; `out` is freed below.
+    let res = unsafe { ConvertSidToStringSidW(sid, &mut out) };
+    // SAFETY: `sid` was allocated with LocalAlloc by the OS and is not used again.
+    unsafe { LocalFree(Some(HLOCAL(sid.0))) };
+    res.map_err(|e| os_error("ConvertSidToStringSidW", win32_code(&e)))?;
+    // SAFETY: `out` is a NUL-terminated string from the call above.
+    let canon = unsafe { out.to_string() }.unwrap_or_default();
+    // SAFETY: `out` was allocated with LocalAlloc by the OS.
+    unsafe { LocalFree(Some(HLOCAL(out.0.cast()))) };
+    Ok(canon)
 }
 
 /// A self-relative security descriptor made from SDDL, freed on drop.
@@ -790,6 +812,58 @@ impl Listener {
             ));
         }
         Ok(Handle(h))
+    }
+
+    /// The DACL of the waiting pipe instance as the OS holds it (SDDL text), read
+    /// back with GetSecurityInfo. Tests use it to check who may connect; it waits
+    /// for a running accept to finish.
+    pub fn dacl_sddl(&self) -> Result<String, PipeError> {
+        let pending = lock(&self.pending);
+        let Some(handle) = pending.as_ref() else {
+            return Err(closed("the listener has no waiting pipe instance"));
+        };
+        let mut psd = PSECURITY_DESCRIPTOR::default();
+        // SAFETY: the handle is a live pipe instance; `psd` receives a descriptor
+        // allocated by the OS, freed below.
+        let rc = unsafe {
+            GetSecurityInfo(
+                handle.0,
+                SE_KERNEL_OBJECT,
+                DACL_SECURITY_INFORMATION,
+                None,
+                None,
+                None,
+                None,
+                Some(&mut psd),
+            )
+        };
+        if rc.0 != 0 {
+            return Err(os_error("GetSecurityInfo", rc.0));
+        }
+        let mut text = PWSTR::null();
+        // SAFETY: `psd` is the valid descriptor from the call above.
+        let converted = unsafe {
+            ConvertSecurityDescriptorToStringSecurityDescriptorW(
+                psd,
+                SDDL_REVISION_1,
+                DACL_SECURITY_INFORMATION,
+                &mut text,
+                None,
+            )
+        };
+        // SAFETY: allocated by GetSecurityInfo with LocalAlloc.
+        unsafe { LocalFree(Some(HLOCAL(psd.0))) };
+        converted.map_err(|e| {
+            os_error(
+                "ConvertSecurityDescriptorToStringSecurityDescriptorW",
+                win32_code(&e),
+            )
+        })?;
+        // SAFETY: `text` is a NUL-terminated string from the call above.
+        let sddl = unsafe { text.to_string() }.unwrap_or_default();
+        // SAFETY: allocated with LocalAlloc by the OS.
+        unsafe { LocalFree(Some(HLOCAL(text.0.cast()))) };
+        Ok(sddl)
     }
 
     pub fn is_closed(&self) -> bool {

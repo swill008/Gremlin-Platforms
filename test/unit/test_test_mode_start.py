@@ -18,8 +18,26 @@ import json
 import os
 import pathlib
 import sys
+from collections.abc import Iterator
+
+import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture(autouse=True)
+def _osc_runtime_left_as_found() -> Iterator[None]:
+    """OscRuntime is a singleton: a test here that opens it must close it.
+    Left "always listening", the next settings change opened a real port in
+    a later test (CI seed 228194: OSC listener left running, OSC encoder
+    hold/release tests failed)."""
+    from gremlin import osc
+
+    runtime = osc.OscRuntime()
+    before = runtime._needs_port()  # noqa: SLF001
+    yield
+    after = runtime._needs_port()  # noqa: SLF001
+    assert after == before, "the shared OSC runtime was left needing the port"
 
 CHILD = r"""
 import json, socket, sys
@@ -102,10 +120,13 @@ def test_osc_bind_does_nothing_in_test_mode(monkeypatch) -> None:  # noqa: ANN00
         raise AssertionError("opened")
 
     monkeypatch.setattr(osc, "OscListener", opened)
-    runtime = osc.OscRuntime()
-    runtime.open_always()
-    assert started == []
-    assert runtime._listener is None  # noqa: SLF001
+    runtime = osc.OscRuntime()  # the shared one: close it again below
+    try:
+        runtime.open_always()
+        assert started == []
+        assert runtime._listener is None  # noqa: SLF001
+    finally:
+        runtime.close_always()
 
 
 def test_osc_discovery_stays_off_in_test_mode(monkeypatch) -> None:  # noqa: ANN001

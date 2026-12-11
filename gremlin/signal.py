@@ -51,7 +51,7 @@ class Signal(QtCore.QObject):
     # (D-05-CANT-SEND-LIVE).
     cantSendChanged = QtCore.Signal()
     # Which inputs drive which outputs may have changed. Sent only by
-    # gremlin.ui.input_pairing, once per burst, on the main thread
+    # gremlin.pairing, once per burst, on the main thread
     # (D-01-OWNER-NOTICES).
     bindingsChanged = QtCore.Signal()
     # A device's shown name (the user's name for it, a twin name) may have

@@ -25,10 +25,9 @@ from urllib.request import url2pathname
 import pytest
 from PySide6 import QtCore
 
-from gremlin import device_initialization, library_copy
+from gremlin import device_initialization, device_pack, library_copy
 from gremlin import device_library as library
 from gremlin.modules import module_file, store
-from gremlin.ui import device_pack
 from test.unit.test_stage1_modules import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     folder,
 )

@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from gremlin import device_library as library
-from gremlin.ui import device_pack
+from gremlin import device_pack
 from test.unit import test_device_library_LS_store as _ls
 
 lib = _ls.lib  # the LS fixture

@@ -2,7 +2,7 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Restore from the History (gremlin.ui.history_model).
+"""Restore from the History (gremlin.history_restore).
 
 Restore puts back the version before or after a change, through the normal
 save paths, so it is itself a new entry. An input's actions go back into
@@ -22,11 +22,10 @@ from pathlib import Path
 
 import pytest
 
-from gremlin import history, plugin_manager, shared_state, util
+from gremlin import history, history_restore, plugin_manager, shared_state, util
 from gremlin.modules import module_file
 from gremlin.profile import DeviceInfo, Profile
 from gremlin.types import InputType
-from gremlin.ui import history_model
 from test.unit._device_folders import ensure_dir, picture_file, put_picture
 
 _STICK = uuid.UUID("44444444-5555-6666-7777-888888888888")
@@ -86,9 +85,9 @@ def _saved_profile(tmp_path: Path) -> tuple[Profile, Path]:
 def test_an_input_goes_back_into_the_open_profile(store: Path, tmp_path: Path) -> None:
     profile, _path = _saved_profile(tmp_path)
     entry = next(e for e in _settle() if e["title"].startswith("Changed the actions"))
-    detail = history_model.describe(entry)
+    detail = history_restore.describe(entry)
     assert "Map to vJoy" in detail["before"] and "vjoy input id 1" in detail["before"]
-    result = history_model.restore(entry["id"], "before")
+    result = history_restore.restore(entry["id"], "before")
     assert result["ok"], result
     assert _target(profile, 1) == 1
     assert profile.has_unsaved_changes()
@@ -101,14 +100,14 @@ def test_an_input_needs_its_profile_open(store: Path, tmp_path: Path) -> None:
     other = Profile()
     other.fpath = tmp_path / "other.xml"
     shared_state.current_profile = other
-    result = history_model.restore(entry["id"], "before")
+    result = history_restore.restore(entry["id"], "before")
     assert result == {"ok": False, "message": "Open p.xml first."}
 
 
 def test_a_whole_profile_is_written_as_a_copy(store: Path, tmp_path: Path) -> None:
     _saved_profile(tmp_path)
     save = next(e for e in _settle() if e["kind"] == "profile")
-    result = history_model.restore(save["id"], "before")
+    result = history_restore.restore(save["id"], "before")
     assert result["ok"], result
     copies = list(tmp_path.glob("p (history *).xml"))
     assert len(copies) == 1
@@ -139,7 +138,7 @@ def test_a_module_file_and_its_picture_go_back(
     )
     entry = _settle()[0]
     assert entry["title"] == "Saved Restore Stick: calibration"
-    result = history_model.restore(entry["id"], "before")
+    result = history_restore.restore(entry["id"], "before")
     assert result["ok"], result
     assert "calibration" not in json.loads(path.read_text(encoding="utf-8"))
     # The picture as it was with that version.
@@ -183,15 +182,15 @@ def test_settings_go_back(
         {"global/history/keep-days": "30"},
     )
     _settle()
-    shown = history_model.describe(history.entry(entry_id))
+    shown = history_restore.describe(history.entry(entry_id))
     assert shown["before"] == "Days to keep changes: 90"
-    assert history_model.restore(entry_id, "before")["ok"]
+    assert history_restore.restore(entry_id, "before")["ok"]
     assert cfg.value("global", "history", "keep-days") == 90
 
 
 def test_filters_match_a_device_id_however_written() -> None:
     entry = {"area": "profile", "subject": {"deviceId": "abcd-ef", "mode": "Default"}}
-    assert history_model._matches(entry, {"deviceId": "{ABCD-EF}", "mode": "default"})
-    assert not history_model._matches(entry, {"deviceId": "{ABCD-00}"})
-    assert history_model._matches(entry, {"area": "profile"})
-    assert not history_model._matches(entry, {"area": "settings"})
+    assert history_restore._matches(entry, {"deviceId": "{ABCD-EF}", "mode": "default"})
+    assert not history_restore._matches(entry, {"deviceId": "{ABCD-00}"})
+    assert history_restore._matches(entry, {"area": "profile"})
+    assert not history_restore._matches(entry, {"area": "settings"})

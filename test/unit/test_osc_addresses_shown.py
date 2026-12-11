@@ -15,10 +15,11 @@ from collections.abc import Iterator
 import pytest
 from PySide6 import QtCore, QtQml
 
+from gremlin import pairing
 from gremlin.modules import ids, store
 from gremlin.osc import OscDevice
 from gremlin.types import InputType
-from gremlin.ui import hardware_profile, input_pairing
+from gremlin.ui import hardware_profile
 
 _ROOT = pathlib.Path(__file__).parents[2]
 _OSC = str(ids.OSC)
@@ -40,7 +41,7 @@ def osc_rows() -> Iterator[object]:
 def test_osc_pool_rows_carry_the_address(
     osc_rows: object, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(input_pairing, "_device_name", lambda g: "OSC")
+    monkeypatch.setattr(pairing, "_device_name", lambda g: "OSC")
     monkeypatch.setattr(
         hardware_profile, "_device_input_ids", lambda g: ([1], [2], []))
     monkeypatch.setattr(store, "read", lambda name, g="": {})
@@ -55,7 +56,7 @@ def test_osc_pool_rows_carry_the_address(
 
 
 def test_other_devices_have_no_address(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(input_pairing, "_device_name", lambda g: "Stick")
+    monkeypatch.setattr(pairing, "_device_name", lambda g: "Stick")
     monkeypatch.setattr(
         hardware_profile, "_device_input_ids", lambda g: ([1], [], []))
     monkeypatch.setattr(store, "read", lambda name, g="": {})

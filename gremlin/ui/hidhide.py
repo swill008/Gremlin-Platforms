@@ -1,480 +1,41 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
-"""The HidHide window (Tools > Device Setup > HidHide) and its settings.
+"""The HidHide window (Tools > Device Setup > HidHide).
 
-The driver client and the device list are in gremlin.hidhide_driver."""
+The driver client and the device list are in gremlin.hidhide_driver; the saved
+setup is in gremlin.hidhide_setup."""
 
 from __future__ import annotations
 
 import datetime
-import json
 import logging
 import os
-from collections.abc import Callable
 from pathlib import Path
 
 from PySide6 import QtCore, QtGui
 
 import gremlin.ui.type_aliases as ta
-from gremlin import config, event_handler, hidhide_driver, process_paths
+from gremlin import config, event_handler, hidhide_driver, hidhide_setup, process_paths
 from gremlin.hidhide_driver import (
     _display_name,
-    _full_image_name,
-    _gremlin_exe,
     _hh_log,
     _vid_pid,
     driver_present,
     driver_version,
     get_active,
     get_blacklist,
-    get_inverse,
     list_hid_devices,
     set_active,
     set_blacklist,
     set_inverse,
-    set_whitelist,
 )
-from gremlin.types import PropertyType
 from gremlin.ui import device_reset_model  # noqa: F401 - registers ResetDevicesModel
 
 QML_IMPORT_NAME = "Gremlin.Device"
 QML_IMPORT_MAJOR_VERSION = 1
 
-_CFG_SECTION = "display"
-_CFG_GROUP = "hidhide"
-_CFG_GAMES = "games"
-_CFG_PHOTOS = "photos"
-_CFG_LINKS = "module-links"
-_CFG_LIST_MODE = "list-mode"
-_CFG_HIDDEN = "hidden-devices"
-_CFG_CLOAK = "cloak"
-_CFG_MANAGED = "managed"
-_CFG_GAMING = "gaming-only"
-_CFG_WINDOW_W = "window-width"
-_CFG_WINDOW_H = "window-height"
-_CFG_SPLIT = "split-ratio"
+
 _DOWNLOAD = "https://github.com/nefarius/HidHide/releases"
-
-
-
-def _ensure_options() -> None:
-    cfg = config.Configuration()
-    try:
-        cfg.register(
-            _CFG_SECTION,
-            _CFG_GROUP,
-            _CFG_GAMES,
-            PropertyType.String,
-            "[]",
-            "Hardware Hide game whitelist (name + exe path).",
-            {},
-            False,
-        )
-        cfg.register(
-            _CFG_SECTION,
-            _CFG_GROUP,
-            _CFG_PHOTOS,
-            PropertyType.String,
-            "{}",
-            "Hardware Hide device photos keyed by instance id.",
-            {},
-            False,
-        )
-        cfg.register(
-            _CFG_SECTION,
-            _CFG_GROUP,
-            _CFG_LINKS,
-            PropertyType.String,
-            "{}",
-            "Hardware Hide device to input or output module.",
-            {},
-            False,
-        )
-        cfg.register(
-            _CFG_SECTION,
-            _CFG_GROUP,
-            _CFG_LIST_MODE,
-            PropertyType.String,
-            "",
-            "Hardware Hide program list mode: allow or block.",
-            {},
-            False,
-        )
-        cfg.register(
-            _CFG_SECTION,
-            _CFG_GROUP,
-            _CFG_HIDDEN,
-            PropertyType.String,
-            "",
-            "Hardware Hide device instance ids that stay hidden.",
-            {},
-            False,
-        )
-        cfg.register(
-            _CFG_SECTION,
-            _CFG_GROUP,
-            _CFG_CLOAK,
-            PropertyType.String,
-            "",
-            "Hardware Hide enforcement: on or off.",
-            {},
-            False,
-        )
-        cfg.register(
-            _CFG_SECTION,
-            _CFG_GROUP,
-            _CFG_MANAGED,
-            PropertyType.String,
-            "",
-            "Set after the user saves HidHide Enabled. Empty means leave the driver alone.",
-            {},
-            False,
-        )
-        cfg.register(
-            "global",
-            "general",
-            "hidhide-on-start",
-            PropertyType.Bool,
-            False,
-            "Turn HidHide on when the program starts.",
-            {},
-            True,
-        )
-        cfg.register(
-            _CFG_SECTION,
-            _CFG_GROUP,
-            _CFG_GAMING,
-            PropertyType.String,
-            "",
-            "Limit the HidHide device list to game controllers.",
-            {},
-            False,
-        )
-        cfg.register(
-            _CFG_SECTION,
-            _CFG_GROUP,
-            _CFG_WINDOW_W,
-            PropertyType.Int,
-            720,
-            "Hardware Hide window width.",
-            {"min": 480, "max": 8000},
-            False,
-        )
-        cfg.register(
-            _CFG_SECTION,
-            _CFG_GROUP,
-            _CFG_WINDOW_H,
-            PropertyType.Int,
-            640,
-            "Hardware Hide window height.",
-            {"min": 360, "max": 8000},
-            False,
-        )
-        cfg.register(
-            _CFG_SECTION,
-            _CFG_GROUP,
-            _CFG_SPLIT,
-            PropertyType.Int,
-            600,
-            "Hardware Hide device list share of the splitter, in thousandths.",
-            {"min": 150, "max": 850},
-            False,
-        )
-    except Exception:
-        logging.getLogger("system").exception("HidHide settings not registered")
-
-
-def _load_games() -> list[dict]:
-    _ensure_options()
-    raw = str(config.Configuration().value(_CFG_SECTION, _CFG_GROUP, _CFG_GAMES) or "[]")
-    try:
-        data = json.loads(raw)
-    except json.JSONDecodeError:
-        return []
-    out = []
-    if isinstance(data, list):
-        for row in data:
-            if not isinstance(row, dict):
-                continue
-            path = str(row.get("path") or "").strip()
-            if not path:
-                continue
-            name = str(row.get("name") or Path(path).stem)
-            out.append({"name": name, "path": path})
-    out.sort(key=lambda r: r["name"].lower())
-    return out
-
-
-# The last HidHide setting that could not be written ("" when all were).
-_settings_error = ""
-
-
-def _settings_write_failed(exc: Exception) -> None:
-    global _settings_error
-    _settings_error = f"Could not save the HidHide settings: {exc}"
-    _hh_log(_settings_error, logging.WARNING)
-
-
-def _save_games(rows: list[dict]) -> None:
-    _ensure_options()
-    packed = json.dumps(
-        [{"name": r["name"], "path": r["path"]} for r in rows],
-        ensure_ascii=True,
-    )
-    try:
-        config.Configuration().set(_CFG_SECTION, _CFG_GROUP, _CFG_GAMES, packed)
-        _hh_log(f"saved games count={len(rows)}")
-    except Exception as exc:
-        _settings_write_failed(exc)
-
-
-
-def _card_photo(stored: str) -> str | None:
-    """The picture for a device card: the picked file (a URL); "" when one
-    was picked but is no longer there (no picture until another is picked);
-    None when none was picked (the module's photo is shown)."""
-    if not stored:
-        return None
-    text = str(stored)
-    path = Path(QtCore.QUrl(text).toLocalFile() if text.startswith("file:") else text)
-    return _file_url(path) if path.is_file() else ""
-
-
-def _load_photos() -> dict[str, str]:
-    _ensure_options()
-    raw = str(config.Configuration().value(_CFG_SECTION, _CFG_GROUP, _CFG_PHOTOS) or "{}")
-    try:
-        data = json.loads(raw)
-    except json.JSONDecodeError:
-        return {}
-    if not isinstance(data, dict):
-        return {}
-    return {str(k): str(v) for k, v in data.items() if k and v}
-
-
-def _save_photos(rows: dict[str, str]) -> None:
-    _ensure_options()
-    try:
-        config.Configuration().set(
-            _CFG_SECTION, _CFG_GROUP, _CFG_PHOTOS, json.dumps(rows, ensure_ascii=True)
-        )
-    except Exception as exc:
-        _settings_write_failed(exc)
-
-
-def _load_links() -> dict[str, str]:
-    _ensure_options()
-    raw = str(config.Configuration().value(_CFG_SECTION, _CFG_GROUP, _CFG_LINKS) or "{}")
-    try:
-        data = json.loads(raw)
-    except json.JSONDecodeError:
-        return {}
-    if not isinstance(data, dict):
-        return {}
-    return {str(k): str(v) for k, v in data.items() if k and v}
-
-
-def _save_links(rows: dict[str, str]) -> None:
-    _ensure_options()
-    try:
-        config.Configuration().set(
-            _CFG_SECTION, _CFG_GROUP, _CFG_LINKS, json.dumps(rows, ensure_ascii=True)
-        )
-    except Exception as exc:
-        _settings_write_failed(exc)
-
-
-def _drop_instances(rows: dict[str, str], instances: set[str]) -> bool:
-    gone = [key for key in rows if key.upper() in instances]
-    for key in gone:
-        rows.pop(key)
-    return bool(gone)
-
-
-def forget_devices(label_gone: Callable[[str], bool]) -> None:
-    """At a device scan: forgets the photo and link of every HidHide entry
-    whose linked device label_gone(name) says is forgotten (no module file,
-    not plugged in: D-02-GL243-FORGET). Only the program's own settings;
-    the HidHide driver is not touched."""
-    links = _load_links()
-    instances = {key.upper() for key, label in links.items() if label_gone(label)}
-    if not instances:
-        return
-    _hh_log(f"forgot photo and link of {sorted(instances)}")
-    photos = _load_photos()
-    _drop_instances(links, instances)
-    _save_links(links)
-    if _drop_instances(photos, instances):
-        _save_photos(photos)
-
-
-def _forget_unlisted_photos(rows: list[dict]) -> None:
-    """A photo of a device that isn't in the full HID list and has no link
-    to a device (so no module file) is forgotten (D-02-GL243-FORGET)."""
-    present = {
-        str(i).upper()
-        for row in rows
-        for i in (row.get("instanceIds") or [row.get("instanceId")])
-        if i
-    }
-    linked = {key.upper() for key in _load_links()}
-    photos = _load_photos()
-    gone = {key.upper() for key in photos} - present - linked
-    if gone and _drop_instances(photos, gone):
-        _hh_log(f"forgot photo of {sorted(gone)}")
-        _save_photos(photos)
-
-
-def _saved_block_list() -> bool | None:
-    """True is Block list, False is Allow list, None if the user has not chosen."""
-    _ensure_options()
-    raw = str(config.Configuration().value(_CFG_SECTION, _CFG_GROUP, _CFG_LIST_MODE) or "").strip().lower()
-    if raw == "block":
-        return True
-    if raw == "allow":
-        return False
-    return None
-
-
-def _save_list_mode(block: bool) -> None:
-    _ensure_options()
-    try:
-        config.Configuration().set(
-            _CFG_SECTION, _CFG_GROUP, _CFG_LIST_MODE, "block" if block else "allow"
-        )
-    except Exception as exc:
-        _settings_write_failed(exc)
-
-
-def _apply_saved_list_mode() -> bool:
-    """Write Allow list until the user picks Block list."""
-    choice = _saved_block_list()
-    if choice is None:
-        choice = False
-        _save_list_mode(False)
-    if bool(get_inverse()) != choice:
-        if not set_inverse(choice):
-            return bool(get_inverse())
-    return choice
-
-
-def _saved_hidden() -> list[str] | None:
-    """None means this install has not stored a device list yet."""
-    _ensure_options()
-    raw = str(config.Configuration().value(_CFG_SECTION, _CFG_GROUP, _CFG_HIDDEN) or "")
-    if not raw.strip():
-        return None
-    try:
-        loaded = json.loads(raw)
-    except json.JSONDecodeError:
-        return None
-    if not isinstance(loaded, list):
-        return None
-    return [str(item) for item in loaded if str(item).strip()]
-
-
-def _save_hidden(ids: list[str]) -> None:
-    _ensure_options()
-    kept: list[str] = []
-    seen: set[str] = set()
-    for item in ids:
-        text = str(item).strip()
-        key = text.upper()
-        if not text or key in seen:
-            continue
-        seen.add(key)
-        kept.append(text)
-    try:
-        config.Configuration().set(
-            _CFG_SECTION, _CFG_GROUP, _CFG_HIDDEN, json.dumps(kept, ensure_ascii=True)
-        )
-    except Exception as exc:
-        _settings_write_failed(exc)
-
-
-def _apply_saved_hidden() -> None:
-    """Write the saved device list. A new install hides nothing."""
-    saved = _saved_hidden()
-    if saved is None:
-        saved = []
-        _save_hidden(saved)
-    set_blacklist(saved)
-
-
-def _saved_cloak() -> bool | None:
-    _ensure_options()
-    raw = str(config.Configuration().value(_CFG_SECTION, _CFG_GROUP, _CFG_CLOAK) or "").strip().lower()
-    if raw == "on":
-        return True
-    if raw == "off":
-        return False
-    return None
-
-
-def _save_cloak(on: bool) -> None:
-    _ensure_options()
-    try:
-        config.Configuration().set(_CFG_SECTION, _CFG_GROUP, _CFG_CLOAK, "on" if on else "off")
-    except Exception as exc:
-        _settings_write_failed(exc)
-
-
-def _start_enabled() -> bool:
-    _ensure_options()
-    return bool(config.Configuration().value("global", "general", "hidhide-on-start"))
-
-
-def _save_start(on: bool) -> None:
-    _ensure_options()
-    try:
-        config.Configuration().set("global", "general", "hidhide-on-start", bool(on))
-    except Exception as exc:
-        _settings_write_failed(exc)
-
-
-def _saved_gaming_only() -> bool:
-    _ensure_options()
-    return str(config.Configuration().value(_CFG_SECTION, _CFG_GROUP, _CFG_GAMING) or "").strip().lower() == "on"
-
-
-def _save_gaming_only(on: bool) -> None:
-    _ensure_options()
-    try:
-        config.Configuration().set(_CFG_SECTION, _CFG_GROUP, _CFG_GAMING, "on" if on else "off")
-    except Exception as exc:
-        _settings_write_failed(exc)
-
-
-def _hidhide_managed() -> bool:
-    _ensure_options()
-    return str(config.Configuration().value(_CFG_SECTION, _CFG_GROUP, _CFG_MANAGED) or "").strip().lower() == "yes"
-
-
-def _mark_managed() -> None:
-    _set_managed(True)
-
-
-def _clear_managed() -> None:
-    _set_managed(False)
-
-
-def _set_managed(on: bool) -> None:
-    _ensure_options()
-    try:
-        config.Configuration().set(_CFG_SECTION, _CFG_GROUP, _CFG_MANAGED, "yes" if on else "")
-    except Exception as exc:
-        _settings_write_failed(exc)
-
-
-def _apply_saved_cloak() -> bool:
-    """Write HidHide Enabled. The unset value is off, and it is not taken from the driver."""
-    choice = _saved_cloak()
-    if choice is None:
-        choice = False
-        _save_cloak(False)
-    if bool(get_active()) != choice:
-        set_active(choice)
-    return choice
 
 
 def _module_label(dev) -> str:
@@ -522,17 +83,11 @@ def _dill_matches() -> list:
         return []
 
 
-def _file_url(path: Path) -> str:
-    if not path.is_file():
-        return ""
-    return path.resolve().as_uri()
-
-
 
 
 def _enrich_devices(rows: list[dict]) -> list[dict]:
-    photos = _load_photos()
-    links = _load_links()
+    photos = hidhide_setup.load_photos()
+    links = hidhide_setup.load_links()
     dill_devs = _dill_matches()
     hw = None
     try:
@@ -597,7 +152,7 @@ def _enrich_devices(rows: list[dict]) -> list[dict]:
         elif instance not in links:
             links[instance] = module
             changed = True
-        shown = _card_photo(photos.get(instance) or photos.get(instance.upper(), ""))
+        shown = hidhide_setup.card_photo(photos.get(instance) or photos.get(instance.upper(), ""))
         if shown is None:
             row["photo"] = _module_photo(hw, module)
             row["photoSource"] = "module" if row["photo"] else ""
@@ -605,7 +160,7 @@ def _enrich_devices(rows: list[dict]) -> list[dict]:
             row["photo"] = shown
             row["photoSource"] = "override" if shown else "missing"
     if changed:
-        _save_links(links)
+        hidhide_setup.save_links(links)
     return rows
 
 
@@ -621,29 +176,10 @@ def _sorted_devices(rows: list[dict]) -> list[dict]:
     return sorted(rows, key=key)
 
 
-def _link():  # noqa: ANN202
-    """gremlin.input_tester_link, or None when it isn't there."""
-    try:
-        from gremlin import input_tester_link
-    except ImportError:
-        return None
-    return input_tester_link
-
-
-def _tell_link_hidhide_changed(what: str = "settings") -> None:
-    """Notes the change (what: program list, cloak, hidden devices, mode,
-    settings); a running Input Tester gets a new expected.json."""
-    link = _link()
-    if link is None:
-        return
-    try:
-        link.hidhide_changed(what)
-    except Exception:
-        logging.getLogger("system").exception("Input Tester expected list not updated")
 
 
 def _tester_path() -> str:
-    link = _link()
+    link = hidhide_setup.tester_link()
     if link is None:
         return ""
     try:
@@ -719,16 +255,15 @@ class HidHideModel(QtCore.QObject):
         self._driver_active = False
         self._devices: list[dict] = []
         self._games: list[dict] = []
-        self._gaming_only = _saved_gaming_only()
+        self._gaming_only = hidhide_setup.saved_gaming_only()
         self._generation = 0
         self._last_error = ""
         # A new window starts clean; a failed setting write shows until then.
-        global _settings_error
-        _settings_error = ""
+        hidhide_setup.clear_settings_error()
         self._inverse = False
         self._version = ""
         self._reset_available = False
-        _ensure_options()
+        hidhide_setup.ensure_options()
         self.reload()
         # A stick plugged in or out shows (or leaves) the list while open.
         event_handler.EventListener().device_change_event.connect(self.reload)
@@ -744,10 +279,12 @@ class HidHideModel(QtCore.QObject):
         self._path_timer.setInterval(5000)
         self._path_timer.timeout.connect(self._check_paths)
         self._read_result()
-        link = _link()
+        link = hidhide_setup.tester_link()
         if link is not None:
             try:
-                link.watcher().resultChanged.connect(self._read_result)
+                from gremlin.ui import input_tester_model
+
+                input_tester_model.watcher().resultChanged.connect(self._read_result)
             except Exception:
                 logging.getLogger("system").exception("Input Tester watcher not connected")
 
@@ -760,12 +297,12 @@ class HidHideModel(QtCore.QObject):
             and hidhide_driver.last_open_error() == hidhide_driver.ERROR_ACCESS_DENIED
         )
         self._driver_active = get_active() if self._present else False
-        saved_cloak = _saved_cloak()
+        saved_cloak = hidhide_setup.saved_cloak()
         self._active = bool(saved_cloak) if saved_cloak is not None else False
-        saved_block = _saved_block_list()
+        saved_block = hidhide_setup.saved_block_list()
         self._inverse = bool(saved_block) if saved_block is not None else False
         self._version = driver_version() if self._present else ""
-        saved_ids = {i.upper() for i in (_saved_hidden() or [])}
+        saved_ids = {i.upper() for i in (hidhide_setup.saved_hidden() or [])}
         driver_ids = {i.upper() for i in get_blacklist()} if self._present else set()
         self._devices = []
         try:
@@ -777,7 +314,7 @@ class HidHideModel(QtCore.QObject):
         self._reset_available = _reset_available(rows)
         # Only from the full list: Gaming only leaves plugged-in devices out.
         if rows and not self._gaming_only:
-            _forget_unlisted_photos(rows)
+            hidhide_setup.forget_unlisted_photos(rows)
         built = []
         for row in _enrich_devices(rows):
             item = dict(row)
@@ -788,7 +325,7 @@ class HidHideModel(QtCore.QObject):
             item["confirmed"] = bool(self._driver_active and item["clientBlocked"])
             built.append(item)
         self._devices = _sorted_devices(built)
-        self._games = _load_games()
+        self._games = hidhide_setup.load_games()
         self._generation += 1
         _hh_log(
             f"reload present={self._present} in_use={self._in_use} "
@@ -813,26 +350,26 @@ class HidHideModel(QtCore.QObject):
 
     @QtCore.Property(int, constant=True)
     def windowWidth(self) -> int:
-        _ensure_options()
+        hidhide_setup.ensure_options()
         try:
-            return max(480, int(config.Configuration().value(_CFG_SECTION, _CFG_GROUP, _CFG_WINDOW_W)))
+            return max(480, int(config.Configuration().value(hidhide_setup.CFG_SECTION, hidhide_setup.CFG_GROUP, hidhide_setup.CFG_WINDOW_W)))
         except (TypeError, ValueError):
             return 720
 
     @QtCore.Property(int, constant=True)
     def windowHeight(self) -> int:
-        _ensure_options()
+        hidhide_setup.ensure_options()
         try:
-            return max(360, int(config.Configuration().value(_CFG_SECTION, _CFG_GROUP, _CFG_WINDOW_H)))
+            return max(360, int(config.Configuration().value(hidhide_setup.CFG_SECTION, hidhide_setup.CFG_GROUP, hidhide_setup.CFG_WINDOW_H)))
         except (TypeError, ValueError):
             return 640
 
     @QtCore.Slot(int, int)
     def saveWindowSize(self, width: int, height: int) -> None:
-        _ensure_options()
+        hidhide_setup.ensure_options()
         cfg = config.Configuration()
-        cfg.set(_CFG_SECTION, _CFG_GROUP, _CFG_WINDOW_W, max(480, min(8000, int(width))))
-        cfg.set(_CFG_SECTION, _CFG_GROUP, _CFG_WINDOW_H, max(360, min(8000, int(height))))
+        cfg.set(hidhide_setup.CFG_SECTION, hidhide_setup.CFG_GROUP, hidhide_setup.CFG_WINDOW_W, max(480, min(8000, int(width))))
+        cfg.set(hidhide_setup.CFG_SECTION, hidhide_setup.CFG_GROUP, hidhide_setup.CFG_WINDOW_H, max(360, min(8000, int(height))))
 
     @QtCore.Property(int, constant=True)
     def splitRatio(self) -> int:
@@ -842,9 +379,9 @@ class HidHideModel(QtCore.QObject):
         from gremlin.ui import window_placement
 
         old = 600
-        _ensure_options()
+        hidhide_setup.ensure_options()
         try:
-            old = int(config.Configuration().value(_CFG_SECTION, _CFG_GROUP, _CFG_SPLIT))
+            old = int(config.Configuration().value(hidhide_setup.CFG_SECTION, hidhide_setup.CFG_GROUP, hidhide_setup.CFG_SPLIT))
         except (TypeError, ValueError):
             pass
         share = window_placement.split_ratio("hardwareHide", old / 1000)
@@ -866,18 +403,18 @@ class HidHideModel(QtCore.QObject):
 
     @QtCore.Slot(bool, result=bool)
     def setInverse(self, on: bool) -> bool:
-        if not self._present or not _hidhide_managed():
+        if not self._present or not hidhide_setup.hidhide_managed():
             return False
         if not set_inverse(bool(on)):
             self._last_error = hidhide_driver.last_error() or "HidHide driver call failed."
             self.reload()
             return False
-        _save_list_mode(bool(on))
+        hidhide_setup.save_list_mode(bool(on))
         self._inverse = bool(on)
         self._last_error = ""
         self._sync_whitelist()
         self.reload()
-        _tell_link_hidhide_changed("mode")
+        hidhide_setup.tell_link_hidhide_changed("mode")
         return True
 
     @QtCore.Property(bool, notify=changed)
@@ -887,7 +424,7 @@ class HidHideModel(QtCore.QObject):
     @QtCore.Slot(bool)
     def setGamingOnly(self, on: bool) -> None:
         self._gaming_only = bool(on)
-        _save_gaming_only(self._gaming_only)
+        hidhide_setup.save_gaming_only(self._gaming_only)
         self.reload()
 
     @QtCore.Property(int, notify=changed)
@@ -896,7 +433,7 @@ class HidHideModel(QtCore.QObject):
 
     @QtCore.Property(str, notify=changed)
     def lastError(self) -> str:
-        return self._last_error or _settings_error
+        return self._last_error or hidhide_setup.settings_error()
 
     @QtCore.Property(int, notify=changed)
     def deviceCount(self) -> int:
@@ -921,34 +458,34 @@ class HidHideModel(QtCore.QObject):
 
     @QtCore.Property(bool, notify=changed)
     def gremlinControl(self) -> bool:
-        return _hidhide_managed()
+        return hidhide_setup.hidhide_managed()
 
     @QtCore.Slot(bool, result=bool)
     def setGremlinControl(self, on: bool) -> bool:
         if not self._present:
             return False
         if on:
-            _mark_managed()
-            apply_saved_list()
+            hidhide_setup.mark_managed()
+            hidhide_setup.apply_saved_list()
         else:
-            _clear_managed()
+            hidhide_setup.clear_managed()
         self.reload()
-        _tell_link_hidhide_changed("settings")
+        hidhide_setup.tell_link_hidhide_changed("settings")
         return True
 
     @QtCore.Property(bool, notify=changed)
     def startOn(self) -> bool:
-        return _start_enabled()
+        return hidhide_setup.start_enabled()
 
     @QtCore.Slot(bool, result=bool)
     def setStartOn(self, on: bool) -> bool:
-        _save_start(bool(on))
+        hidhide_setup.save_start(bool(on))
         self.changed.emit()
         return True
 
     @QtCore.Slot(bool, result=bool)
     def setCloak(self, on: bool) -> bool:
-        if not self._present or not _hidhide_managed():
+        if not self._present or not hidhide_setup.hidhide_managed():
             return False
         if not set_active(bool(on)):
             # Same as the per-device switches: say why and show the real state.
@@ -957,14 +494,14 @@ class HidHideModel(QtCore.QObject):
             self.reload()
             return False
         self._last_error = ""
-        _save_cloak(bool(on))
+        hidhide_setup.save_cloak(bool(on))
         self.reload()
-        _tell_link_hidhide_changed("cloak")
+        hidhide_setup.tell_link_hidhide_changed("cloak")
         return True
 
     @QtCore.Slot(str, bool, result=bool)
     def setDeviceHidden(self, instance_id: str, hidden: bool) -> bool:
-        if not self._present or not instance_id or not _hidhide_managed():
+        if not self._present or not instance_id or not hidhide_setup.hidhide_managed():
             return False
         group_ids = [instance_id]
         for row in self._devices:
@@ -973,7 +510,7 @@ class HidHideModel(QtCore.QObject):
                 group_ids = [str(x) for x in ids if x]
                 break
         drop = {x.upper() for x in group_ids}
-        base = _saved_hidden()
+        base = hidhide_setup.saved_hidden()
         if base is None:
             base = []
         kept = [i for i in base if i.upper() not in drop]
@@ -991,10 +528,10 @@ class HidHideModel(QtCore.QObject):
             _hh_log(f"set blacklist failed: {self._last_error}", logging.WARNING)
             self.reload()
             return False
-        _save_hidden(kept)
+        hidhide_setup.save_hidden(kept)
         self._last_error = ""
         self.reload()
-        _tell_link_hidhide_changed("hidden devices")
+        hidhide_setup.tell_link_hidhide_changed("hidden devices")
         return True
 
     @QtCore.Slot(str, str, result=bool)
@@ -1006,21 +543,21 @@ class HidHideModel(QtCore.QObject):
         rows = [r for r in self._games if Path(r["path"]).resolve().as_posix().lower() != Path(path).as_posix().lower()]
         rows.append({"name": label, "path": path})
         rows.sort(key=lambda r: r["name"].lower())
-        _save_games(rows)
+        hidhide_setup.save_games(rows)
         self._games = rows
         self._sync_whitelist()
         self.changed.emit()
-        _tell_link_hidhide_changed("program list")
+        hidhide_setup.tell_link_hidhide_changed("program list")
         return True
 
     @QtCore.Slot(str, result=bool)
     def removeGame(self, path: str) -> bool:
         rows = [r for r in self._games if r["path"] != path]
-        _save_games(rows)
+        hidhide_setup.save_games(rows)
         self._games = rows
         self._sync_whitelist()
         self.changed.emit()
-        _tell_link_hidhide_changed("program list")
+        hidhide_setup.tell_link_hidhide_changed("program list")
         return True
 
     @QtCore.Slot(str, str, result=bool)
@@ -1039,9 +576,9 @@ class HidHideModel(QtCore.QObject):
         # The picture is used where it is (the folder it was picked from):
         # nothing is copied or deleted. If it is moved or deleted later, the
         # card shows no picture until another is picked.
-        photos = _load_photos()
+        photos = hidhide_setup.load_photos()
         photos[instance_id] = str(src.resolve())
-        _save_photos(photos)
+        hidhide_setup.save_photos(photos)
         self.reload()
         return True
 
@@ -1069,13 +606,13 @@ class HidHideModel(QtCore.QObject):
     def _sync_whitelist(self) -> None:
         if not self._present:
             return
-        apply_saved_list()
+        hidhide_setup.apply_saved_list()
 
     # Input Tester ---------------------------------------------------------
 
     @QtCore.Slot()
     def _read_result(self) -> None:
-        link = _link()
+        link = hidhide_setup.tester_link()
         result = None
         change = None
         if link is not None:
@@ -1124,7 +661,7 @@ class HidHideModel(QtCore.QObject):
         """Warnings for programs on the list (games, the Input Tester)
         running since before Gremlin's last HidHide change; none when no
         change is known."""
-        link = _link()
+        link = hidhide_setup.tester_link()
         change = None
         if link is not None:
             try:
@@ -1198,8 +735,8 @@ class HidHideModel(QtCore.QObject):
         ids, the program list and Gremlin names (devices that aren't
         plugged in are never listed, 02 S144)."""
         hidden = [str(i) for i in get_blacklist()] if self._present else []
-        saved = _saved_hidden() or []
-        links = _load_links()
+        saved = hidhide_setup.saved_hidden() or []
+        links = hidhide_setup.load_links()
         return {
             # HidHide's hidden list; without the driver, the saved one.
             "hiddenIds": hidden if self._present else saved,
@@ -1232,7 +769,7 @@ class HidHideModel(QtCore.QObject):
         return self._launch_tester(fresh=False)
 
     def _launch_tester(self, fresh: bool) -> str:
-        link = _link()
+        link = hidhide_setup.tester_link()
         if link is None:
             message = (
                 "The Input Tester isn't built. From the program folder run: "
@@ -1252,7 +789,7 @@ class HidHideModel(QtCore.QObject):
     @QtCore.Slot(result=bool)
     def addInputTesterToList(self) -> bool:
         current = _tester_path()
-        if not self._present or not _hidhide_managed() or not current:
+        if not self._present or not hidhide_setup.hidhide_managed() or not current:
             return False
         if not self.addGame("Gremlin Input Tester", current):
             return False
@@ -1262,7 +799,7 @@ class HidHideModel(QtCore.QObject):
     @QtCore.Slot(result=bool)
     def updateTesterPath(self) -> bool:
         current = _tester_path()
-        if not self._present or not _hidhide_managed() or not current:
+        if not self._present or not hidhide_setup.hidhide_managed() or not current:
             return False
         old = process_paths.old_tester_entry([r["path"] for r in self._games], current)
         if not old:
@@ -1274,71 +811,3 @@ class HidHideModel(QtCore.QObject):
         _hh_log(f"tester path updated {old} -> {current}", logging.INFO)
         self._check_paths()
         return True
-
-
-def apply_on_start() -> None:
-    """If Automatically Start is on, turn on Gremlin control and HidHide Enabled."""
-    _ensure_options()
-    if not _start_enabled():
-        _hh_log("start skipped, Automatically Start is off", logging.INFO)
-        return
-    if not driver_present():
-        _hh_log("start skipped, driver not present", logging.WARNING)
-        return
-    _hh_log("Automatically Start", logging.INFO)
-    _mark_managed()
-    _save_cloak(True)
-    apply_saved_list()
-    _tell_link_hidhide_changed("settings")
-
-
-def apply_saved_list() -> None:
-    """Write Gremlin's saved HidHide settings after the user has saved HidHide Enabled."""
-    if not driver_present():
-        _hh_log("apply skipped, driver not present", logging.WARNING)
-        return
-    if not _hidhide_managed():
-        _hh_log("apply skipped, Gremlin control is off", logging.INFO)
-        return
-    _hh_log("apply saved list", logging.INFO)
-    inverse = _apply_saved_list_mode()
-    _hh_log(f"list mode block={inverse}", logging.INFO)
-    gremlin = _gremlin_exe()
-    gremlin_image = _full_image_name(gremlin)
-    drop = set()
-    if inverse:
-        if gremlin:
-            drop.add(gremlin.lower())
-        if gremlin_image:
-            drop.add(gremlin_image.lower())
-    wanted = []
-    for row in _load_games():
-        image = _full_image_name(row["path"])
-        if image:
-            wanted.append(image)
-        else:
-            _hh_log(f"game path not converted {row['path']}", logging.WARNING)
-    if not inverse and gremlin_image:
-        wanted.append(gremlin_image)
-    elif not inverse and not gremlin_image:
-        _hh_log(f"gremlin path not converted {gremlin}", logging.WARNING)
-    merged = []
-    seen = set()
-    for item in wanted:
-        key = item.lower()
-        if key in seen or not item or key in drop:
-            continue
-        seen.add(key)
-        merged.append(item)
-    _hh_log(f"whitelist count={len(merged)} inverse={inverse}", logging.INFO)
-    set_whitelist(merged)
-    _apply_saved_hidden()
-    cloak = _apply_saved_cloak()
-    _hh_log(f"cloak={cloak}", logging.INFO)
-    # Programs started before this need a restart (D-02 addendum item 4).
-    link = _link()
-    if link is not None:
-        try:
-            link.record_hidhide_change("settings")
-        except Exception:
-            logging.getLogger("system").exception("HidHide change not noted")

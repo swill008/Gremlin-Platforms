@@ -336,7 +336,7 @@ def _part_count_up(j: Journey) -> None:
 
 
 def _part_sections(j: Journey) -> None:
-    from gremlin.ui.input_pairing import device_label
+    from gremlin.pairing import device_label
 
     out = j.out
     pjoy = str(j.stick("pJoy Pro").device_guid.uuid)
@@ -445,7 +445,7 @@ def _part_fold(j: Journey) -> None:
 
 def _part_count_down(j: Journey) -> None:
     from gremlin.modules import output
-    from gremlin.ui.input_pairing import device_label
+    from gremlin.pairing import device_label
 
     out = j.out
     x52_uid = j.stick("Saitek X52").device_guid.uuid

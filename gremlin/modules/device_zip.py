@@ -30,7 +30,7 @@ temporary folder.
 
 .gtemplate layout: template.json + pictures/<file>.
 
-The bindings belong to the Device Pack (gremlin.ui.device_pack); this
+The bindings belong to the Device Pack (gremlin.device_pack); this
 module never imports the UI, so its callers hand in the wires collected
 for export (device_pack.collect_wires). On import the Device Pack puts
 them into the profile itself (device_pack.import_as_new -> apply_zip).

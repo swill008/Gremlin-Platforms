@@ -37,9 +37,9 @@ from gremlin.axis_shaping import (
     clamp_output_range,
     sensitivity,
 )
+from gremlin.binding_summary import editing_locked
 from gremlin.sensitivity_shape import recognise
 from gremlin.types import Event, InputType
-from gremlin.ui.binding_catalog import editing_locked
 from gremlin.ui.control_layout import parent_key, parse_parent
 
 QML_IMPORT_NAME = "Gremlin.Device"
@@ -173,7 +173,7 @@ class _Button:
         )
 
         cond = KeyboardCondition() if self.kind == "key" else JoystickCondition()
-        cond.updateFromUserInput([self.event(mode)])
+        cond.set_inputs([self.event(mode)])
         return cond
 
     def ident(self) -> tuple:
@@ -239,10 +239,8 @@ class SensitivityWindowModel(QtCore.QObject):
         self._reset_values()
         # Basic shows this disabled in the Response Curve editor's place:
         # a straight line, never saved, edited, fed or in undo / dirty.
-        from action_plugins.response_curve import (
-            ResponseCurveData,
-            ResponseCurveModel,
-        )
+        from action_plugins.response_curve import ResponseCurveData
+        from action_plugins.response_curve.model import ResponseCurveModel
 
         self._placeholder = ResponseCurveModel.detached(
             ResponseCurveData(InputType.JoystickAxis), self
@@ -893,7 +891,7 @@ class SensitivityWindowModel(QtCore.QObject):
     def _set_advanced(self, curve: str, data: Any) -> None:  # noqa: ANN401
         """The private copy and its editor (the one Response Curve editor,
         detached from any binding)."""
-        from action_plugins.response_curve import ResponseCurveModel
+        from action_plugins.response_curve.model import ResponseCurveModel
 
         self._drop_editor(curve)
         self._advanced[curve] = data

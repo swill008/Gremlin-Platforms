@@ -18,12 +18,10 @@ from gremlin import diagnostics, trace
 def test_the_zip_has_the_window_state_and_the_recent_events(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Patched on the real module: diagnostics imports it from the gremlin.ui
-    # package, which keeps the real one once any earlier test imported it.
-    from gremlin.ui import window_trace
+    from gremlin import window_state
 
     monkeypatch.setattr(
-        window_trace, "state_text", lambda: "Main window: visible, Normal"
+        window_state, "state_text", lambda: "Main window: visible, Normal"
     )
     trace.recent("Main window", "tray: left (tray click)")
     plan = diagnostics.collect(False)

@@ -23,13 +23,14 @@ from PySide6 import QtCore
 import dill
 import gremlin.ui.type_aliases as ta
 from gremlin import input_thread, keyboard, threads
+from gremlin.binding_summary import item_note, sequences_for_item
 from gremlin.common import natural_key
 from gremlin.error import GremlinError
+from gremlin.key_names import key_code, key_name
 from gremlin.modules import ids, store
 from gremlin.modules.claim import key_id, key_id_of
 from gremlin.profile import InputItem
 from gremlin.types import InputType
-from gremlin.ui.binding_catalog import item_note, sequences_for_item
 from gremlin.ui.control_layout import (
     ROW_DEFAULTS,
     ControlLayoutModel,
@@ -56,22 +57,9 @@ EXTRA_DEFAULTS: dict[str, Any] = {
 }
 
 
-def key_name(code: tuple) -> str:
-    """The key's name ("A", "Left Shift"); its scan code when unknown."""
-    try:
-        return str(keyboard.key_from_code(*code).name)
-    except Exception:  # noqa: BLE001 - an unknown code still lists
-        return f"Key {code[0]}"
-
-
 def key_row(code: tuple) -> str:
     """The parent row key of a key ((scan code, extended))."""
     return parent_key(InputType.Keyboard, key_id(code[0], bool(code[1])))
-
-
-def key_code(ident: int) -> tuple:
-    """The profile's key ((scan code, extended)) of a key id."""
-    return (ident & 0xFFFF, bool(ident & 0x10000))
 
 
 def _sort_code(code: tuple) -> tuple:

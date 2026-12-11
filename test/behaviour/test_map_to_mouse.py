@@ -9,33 +9,17 @@ with test.step_clock in 10 ms steps (06 S72, S88)."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-
 import pytest
 
-from .harness import CENTER, NORTH, Gremlin
+from .harness import NORTH, Gremlin
 
 PROFILE = "aother_map_to_mouse.xml"
 
 
 @pytest.fixture
-def mouse(gremlin: Gremlin) -> Iterator[Gremlin]:
-    """The gremlin fixture, with every motion this test started stopped at
-    its end. The motion loop sleeps on the program's clock: if Stop finds it
-    moving, it can't wake until the clock moves, and the next Run would have
-    two loops (double speed). So the inputs are let go and the clock stepped
-    while the Run is still on."""
-    yield gremlin
-    _stop_motion(gremlin)
-
-
-def _stop_motion(gremlin: Gremlin) -> None:
-    for number in (1, 2):
-        gremlin.axis_in(number, 0.0)
-    gremlin.release(8)
-    gremlin.hat_in(1, CENTER)
-    for _ in range(3):
-        gremlin.step(10)
+def mouse(gremlin: Gremlin) -> Gremlin:
+    """The gremlin fixture, for the mouse tests."""
+    return gremlin
 
 
 def _events(gremlin: Gremlin) -> list[dict]:
@@ -149,7 +133,6 @@ def test_axis_speed_follows_the_deflection(mouse: Gremlin) -> None:
     mouse.axis_in(1, 1.0)
     _run(mouse, 1000)
     full = _moved(mouse)[0]
-    _stop_motion(mouse)
 
     mouse.load(PROFILE)
     # Half deflection: 100 + 0.5 * (200 - 100) = 150 px/s.

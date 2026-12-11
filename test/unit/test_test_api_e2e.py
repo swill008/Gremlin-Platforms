@@ -95,9 +95,8 @@ def _tempo(j: Journey) -> None:
 
 
 def story(j: Journey) -> None:
-    from gremlin import clock, control_api, test_api
+    from gremlin import clock, control_api, settings_layout, test_api
     from gremlin.modules import output
-    from gremlin.ui import option
     from gremlin_ctl import client as ctl
     from vjoy.vjoy import VJoyProxy
 
@@ -110,9 +109,17 @@ def story(j: Journey) -> None:
     j.save_and_reopen("test-api")
 
     control_api._under_test = lambda: False  # noqa: SLF001
-    control_api.attach_ui()
+    from gremlin.ui import backend, control_windows
+
+    control_api.attach_ui(
+        lambda api: backend.Backend.instance.register_api_calls(api),
+        lambda api: control_windows.register_api_calls(
+            api, backend=backend.Backend.instance
+        ),
+        lambda: backend.Backend.instance,
+    )
     control_api.start()
-    option.change_setting(_SWITCH, True)
+    settings_layout.change_setting(_SWITCH, True)
     endpoint = control_api.endpoint_path()
 
     woke = threading.Event()

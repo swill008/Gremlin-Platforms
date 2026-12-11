@@ -216,6 +216,7 @@ def test_s161_old_xml_without_the_test_reads_pressed() -> None:
 def test_s161_keyboard_condition_xml_keeps_switched_on() -> None:
     from action_plugins.condition import condition as ca
     from action_plugins.condition.comparator import PressedComparator
+    from action_plugins.condition.model import KeyboardConditionModel
 
     cond = ca.KeyboardCondition()
     cond._comparator = PressedComparator(True, "switched")
@@ -224,25 +225,26 @@ def test_s161_keyboard_condition_xml_keeps_switched_on() -> None:
     back.from_xml(cond.to_xml())
     assert isinstance(back._comparator, PressedComparator)
     assert back._comparator.test == "switched"
-    assert back._comparator_ui.test == "switched"
+    assert KeyboardConditionModel(back).comparator.test == "switched"
 
 
 def test_s161_switched_on_is_offered_for_stick_buttons_and_keys_only() -> None:
     from action_plugins.condition import condition as ca
+    from action_plugins.condition.model import condition_model
     from gremlin.modules import ids
     from gremlin.types import InputType
 
     def joystick(kind: InputType, device: uuid.UUID = _STICK) -> bool:
         cond = ca.JoystickCondition()
         cond._states = [ca.JoystickCondition.State(device, kind, 1)]
-        return cond.canSwitch
+        return condition_model(cond).canSwitch
 
     assert joystick(InputType.JoystickButton) is True
     assert joystick(InputType.JoystickAxis) is False
     assert joystick(InputType.JoystickHat) is False
     assert joystick(InputType.JoystickButton, ids.OSC) is False
-    assert ca.KeyboardCondition().canSwitch is True
-    assert ca.CurrentInputCondition().canSwitch is False
+    assert condition_model(ca.KeyboardCondition()).canSwitch is True
+    assert condition_model(ca.CurrentInputCondition()).canSwitch is False
 
 
 def test_s161_switched_on_reads_the_on_off_not_the_held_state(stick: Any) -> None:  # noqa: ANN401
@@ -454,6 +456,7 @@ engine = app.engine
 from action_plugins.condition.comparator import (
     PressedComparator, RangeComparator,
 )
+from action_plugins.condition.model import comparator_model
 
 url = QtCore.QUrl.fromLocalFile(
     os.path.join(sys.argv[1], 'action_plugins', 'condition', 'Comparator.qml'))
@@ -465,7 +468,7 @@ for name, comp, can in [
     ('switched', PressedComparator(True, 'switched'), True),
     ('axis', RangeComparator(), True),
 ]:
-    model = comp.model(comp)
+    model = comparator_model(comp)
     keep.append(model)
     component = QtQml.QQmlComponent(engine, url)
     obj = component.createWithInitialProperties(

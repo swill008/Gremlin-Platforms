@@ -16,8 +16,16 @@ from pathlib import Path
 import pytest
 
 import joystick_gremlin
-from gremlin import clock, config, deferred_write, history
-from gremlin.ui import history_model, log_option, option
+from gremlin import (
+    clock,
+    config,
+    deferred_write,
+    history,
+    history_restore,
+    log_level,
+    settings_layout,
+)
+from gremlin.ui import log_option
 
 _KEY = "global/general/log-level"
 
@@ -54,7 +62,7 @@ def cfg(
     # (FLAKY-LOGLEVEL-HISTORY).
     monkeypatch.setattr(cfg, "_history_view", cfg._settings_view(), raising=False)
     # Every logger apply_log_level sets, and its handlers, go back afterwards.
-    loggers = [logging.getLogger(name) for name in log_option.LOGGER_NAMES]
+    loggers = [logging.getLogger(name) for name in log_level.LOGGER_NAMES]
     saved = [
         (lg, lg.level, lg.disabled, [(h, h.level) for h in lg.handlers])
         for lg in loggers
@@ -62,7 +70,7 @@ def cfg(
     # The program's own registration, as at start.
     joystick_gremlin.register_config_options()
     cfg.set("global", "general", "log-level", "Warning")
-    log_option.apply_log_level("Warning")
+    log_level.apply_log_level("Warning")
     cfg.save_now()
     monkeypatch.setattr(cfg, "_history_view", cfg._settings_view(), raising=False)
     try:
@@ -89,7 +97,7 @@ def test_diagnostic_logs_from_options_is_saved_but_not_in_history(
     assert cfg.value("global", "general", "log-level") == "Error"
     assert logging.getLogger("system").level == logging.ERROR
 
-    ok, _message = history_model._restore_settings({_KEY: "Warning"})
+    ok, _message = history_restore._restore_settings({_KEY: "Warning"})
     assert ok
     assert cfg.value("global", "general", "log-level") == "Warning"
     assert logging.getLogger("system").level == logging.WARNING
@@ -100,6 +108,7 @@ def test_diagnostic_logs_shows_only_through_its_own_row(
 ) -> None:
     """Why the setting is registered unexposed: Options shows it through the
     "debug" row (Diagnostic logs), never as a raw text row of its own."""
-    keys = [k for _s, groups in option.main_layout() for _g, ks in groups for k in ks]
+    layout = settings_layout.main_layout()
+    keys = [k for _s, groups in layout for _g, ks in groups for k in ks]
     assert ("global", "general", "debug") in keys
     assert ("global", "general", "log-level") not in keys

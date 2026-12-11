@@ -30,6 +30,7 @@ from PySide6 import QtCore, QtGui, QtQml, QtTest
 
 app = QtGui.QGuiApplication([])
 from gremlin import trace
+from gremlin import window_state
 from gremlin.ui import window_trace
 
 def wait(ms):
@@ -86,7 +87,7 @@ out["tray"] = window_lines()
 out["recent"] = trace.recent_lines()
 
 # The tray and the page disagree: shown, page trayed, tray says not.
-window_trace.set_tray_state_reader(lambda: False)
+window_state.set_tray_state_reader(lambda: False)
 window_trace.bridge()._trayed_at = -1e9
 seen = len(trace.recent_lines())
 window.setProperty("trayed", True)
@@ -108,7 +109,7 @@ syslog.addHandler(Grab(level=logging.WARNING))
 window_trace.save_state()
 out["saved"] = records[:]
 records.clear()
-window_trace.warn("test warning")
+window_state.warn("test warning")
 out["warned"] = records[:]
 
 # A drag: many moves settle to one line.
@@ -135,7 +136,7 @@ quick = [d for (_c, d) in window_lines()[before:] if "active" in d]
 wait(int(window_trace.ACTIVE_GAP_S * 1000) + 300)
 out["active"] = {"quick": quick,
                  "after": [d for (_c, d) in window_lines()[before:] if "active" in d]}
-out["last_known"] = window_trace.last_known()
+out["last_known"] = window_state.last_known()
 print("RESULT " + json.dumps(out, default=str), flush=True)
 os._exit(0)
 """

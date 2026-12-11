@@ -24,7 +24,7 @@ from pathlib import Path
 import pytest
 from PySide6 import QtCore
 
-from gremlin import history, shared_state, util
+from gremlin import history, history_restore, shared_state, util
 from gremlin.modules import module_file
 from gremlin.profile import Profile
 from gremlin.ui import history_model
@@ -141,14 +141,14 @@ def test_repeated_changes_fold_and_open(store: Path, qapp: object) -> None:
 def test_day_words() -> None:
     today = date(2026, 10, 11)
     at = time.mktime((2026, 10, 10, 12, 0, 0, 0, 0, -1))
-    assert history_model._day(at, today) == "Yesterday"
+    assert history_restore._day(at, today) == "Yesterday"
     at = time.mktime((2026, 10, 9, 12, 0, 0, 0, 0, -1))
-    assert history_model._day(at, today) == "2026-10-09"
+    assert history_restore._day(at, today) == "2026-10-09"
 
 
 def test_detail_says_in_plain_words_what_restoring_does(store: Path) -> None:
     _, entry = _two_saves()
-    shown = history_model.describe(entry)
+    shown = history_restore.describe(entry)
     assert shown["effect"] == (
         "Puts Stable Stick's module file back as it was before this change, "
         "with its pictures. Saved at once."

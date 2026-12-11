@@ -11,31 +11,31 @@
    "count": 2
   },
   {
-   "file": "action_plugins/axis_delta/__init__.py",
+   "file": "action_plugins/axis_delta/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"change_threshold\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/chain/__init__.py",
+   "file": "action_plugins/chain/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"chain_sequences\" for class \"AbstractActionData\"",
    "count": 4
   },
   {
-   "file": "action_plugins/chain/__init__.py",
+   "file": "action_plugins/chain/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"timeout\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/chain/__init__.py",
+   "file": "action_plugins/chain/model.py",
    "rule": "reportCallIssue",
    "message": "Expected N more positional argument",
    "count": 1
   },
   {
-   "file": "action_plugins/chain/__init__.py",
+   "file": "action_plugins/chain/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
@@ -48,24 +48,30 @@
   },
   {
    "file": "action_plugins/change_mode/__init__.py",
+   "rule": "reportOptionalMemberAccess",
+   "message": "\"modes\" is not a known attribute of \"None\"",
+   "count": 2
+  },
+  {
+   "file": "action_plugins/change_mode/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"change_type\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/change_mode/__init__.py",
+   "file": "action_plugins/change_mode/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"target_modes\" for class \"AbstractActionData\"",
    "count": 5
   },
   {
-   "file": "action_plugins/change_mode/__init__.py",
+   "file": "action_plugins/change_mode/model.py",
    "rule": "reportOptionalMemberAccess",
    "message": "\"modes\" is not a known attribute of \"None\"",
-   "count": 3
+   "count": 1
   },
   {
-   "file": "action_plugins/change_mode/__init__.py",
+   "file": "action_plugins/change_mode/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
@@ -77,57 +83,9 @@
    "count": 2
   },
   {
-   "file": "action_plugins/condition/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"conditions\" for class \"AbstractActionData\"",
-   "count": 4
-  },
-  {
-   "file": "action_plugins/condition/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"logical_operator\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/condition/__init__.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
    "file": "action_plugins/condition/comparator.py",
    "rule": "reportArgumentType",
    "message": "Argument of type \"tuple[Literal['direction'], HatDirection | Any, Literal[PropertyType.HatDirection]]\" cannot be assigned to parameter \"object\" of type \"tuple[str, str, PropertyType]\" in function \"append\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"InputType | None\" cannot be assigned to parameter \"input_type\" of type \"InputType\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"PressedComparator | RangeComparator | DirectionComparator\" cannot be assigned to parameter \"data\" of type \"DirectionComparator\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"PressedComparator | RangeComparator | DirectionComparator\" cannot be assigned to parameter \"data\" of type \"PressedComparator\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"PressedComparator | RangeComparator | DirectionComparator\" cannot be assigned to parameter \"data\" of type \"RangeComparator\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"int | ScanCode | None\" cannot be assigned to parameter \"input_id\" of type \"int\" in function \"__init__\"",
    "count": 1
   },
   {
@@ -158,25 +116,19 @@
    "file": "action_plugins/condition/condition.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"input_id\" for class \"AbstractState\"",
-   "count": 8
+   "count": 7
   },
   {
    "file": "action_plugins/condition/condition.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"input_type\" for class \"AbstractState\"",
-   "count": 11
+   "count": 10
   },
   {
    "file": "action_plugins/condition/condition.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"key\" for class \"AbstractState\"",
    "count": 2
-  },
-  {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"model\" for class \"AbstractComparator\"",
-   "count": 1
   },
   {
    "file": "action_plugins/condition/condition.py",
@@ -191,19 +143,43 @@
    "count": 2
   },
   {
-   "file": "action_plugins/condition/condition.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"model\" is not a known attribute of \"None\"",
+   "file": "action_plugins/condition/model.py",
+   "rule": "reportArgumentType",
+   "message": "Argument of type \"InputType | None\" cannot be assigned to parameter \"input_type\" of type \"InputType\" in function \"set_logical_input\"",
    "count": 1
   },
   {
-   "file": "action_plugins/description/__init__.py",
+   "file": "action_plugins/condition/model.py",
+   "rule": "reportArgumentType",
+   "message": "Argument of type \"int | ScanCode | None\" cannot be assigned to parameter \"input_id\" of type \"int\" in function \"set_logical_input\"",
+   "count": 1
+  },
+  {
+   "file": "action_plugins/condition/model.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"conditions\" for class \"AbstractActionData\"",
+   "count": 4
+  },
+  {
+   "file": "action_plugins/condition/model.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"logical_operator\" for class \"AbstractActionData\"",
+   "count": 2
+  },
+  {
+   "file": "action_plugins/condition/model.py",
+   "rule": "reportReturnType",
+   "message": "Type \"Property\" is not assignable to return type \"str\"",
+   "count": 1
+  },
+  {
+   "file": "action_plugins/description/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"description\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/description/__init__.py",
+   "file": "action_plugins/description/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
@@ -240,24 +216,24 @@
   },
   {
    "file": "action_plugins/double_tap/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"activate_on\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/double_tap/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"threshold\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/double_tap/__init__.py",
    "rule": "reportReturnType",
    "message": "Function with declared return type \"List[AbstractActionData]\" must return value on all code paths",
    "count": 1
   },
   {
-   "file": "action_plugins/double_tap/__init__.py",
+   "file": "action_plugins/double_tap/model.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"activate_on\" for class \"AbstractActionData\"",
+   "count": 2
+  },
+  {
+   "file": "action_plugins/double_tap/model.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"threshold\" for class \"AbstractActionData\"",
+   "count": 2
+  },
+  {
+   "file": "action_plugins/double_tap/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
@@ -270,78 +246,78 @@
   },
   {
    "file": "action_plugins/dual_axis_deadzone/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"axisN\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"inner_deadzone\" for class \"AbstractActionData\"",
-   "count": 3
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"label\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"outer_deadzone\" for class \"AbstractActionData\"",
-   "count": 3
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/__init__.py",
-   "rule": "reportRedeclaration",
-   "message": "Method declaration \"innerDeadzone\" is obscured by a declaration of the same name",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/__init__.py",
-   "rule": "reportRedeclaration",
-   "message": "Method declaration \"label\" is obscured by a declaration of the same name",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/__init__.py",
-   "rule": "reportRedeclaration",
-   "message": "Method declaration \"outerDeadzone\" is obscured by a declaration of the same name",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/dual_axis_deadzone/__init__.py",
    "rule": "reportReturnType",
    "message": "Function with declared return type \"list[AbstractActionData]\" must return value on all code paths",
    "count": 1
   },
   {
-   "file": "action_plugins/dual_axis_deadzone/__init__.py",
+   "file": "action_plugins/dual_axis_deadzone/model.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"axisN\" for class \"AbstractActionData\"",
+   "count": 2
+  },
+  {
+   "file": "action_plugins/dual_axis_deadzone/model.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"inner_deadzone\" for class \"AbstractActionData\"",
+   "count": 3
+  },
+  {
+   "file": "action_plugins/dual_axis_deadzone/model.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"label\" for class \"AbstractActionData\"",
+   "count": 2
+  },
+  {
+   "file": "action_plugins/dual_axis_deadzone/model.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"outer_deadzone\" for class \"AbstractActionData\"",
+   "count": 3
+  },
+  {
+   "file": "action_plugins/dual_axis_deadzone/model.py",
+   "rule": "reportRedeclaration",
+   "message": "Method declaration \"innerDeadzone\" is obscured by a declaration of the same name",
+   "count": 1
+  },
+  {
+   "file": "action_plugins/dual_axis_deadzone/model.py",
+   "rule": "reportRedeclaration",
+   "message": "Method declaration \"label\" is obscured by a declaration of the same name",
+   "count": 1
+  },
+  {
+   "file": "action_plugins/dual_axis_deadzone/model.py",
+   "rule": "reportRedeclaration",
+   "message": "Method declaration \"outerDeadzone\" is obscured by a declaration of the same name",
+   "count": 1
+  },
+  {
+   "file": "action_plugins/dual_axis_deadzone/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
   },
   {
-   "file": "action_plugins/hat_buttons/__init__.py",
+   "file": "action_plugins/hat_buttons/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"actions_dropped_by\" for class \"AbstractActionData\"",
    "count": 1
   },
   {
-   "file": "action_plugins/hat_buttons/__init__.py",
+   "file": "action_plugins/hat_buttons/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"button_count\" for class \"AbstractActionData\"",
    "count": 3
   },
   {
-   "file": "action_plugins/hat_buttons/__init__.py",
+   "file": "action_plugins/hat_buttons/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"set_button_count\" for class \"AbstractActionData\"",
    "count": 1
   },
   {
-   "file": "action_plugins/hat_buttons/__init__.py",
+   "file": "action_plugins/hat_buttons/model.py",
    "rule": "reportCallIssue",
    "message": "Expected N more positional argument",
    "count": 1
@@ -359,13 +335,13 @@
    "count": 1
   },
   {
-   "file": "action_plugins/load_profile/__init__.py",
+   "file": "action_plugins/load_profile/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"profile_filename\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/load_profile/__init__.py",
+   "file": "action_plugins/load_profile/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
@@ -379,137 +355,137 @@
   {
    "file": "action_plugins/macro/__init__.py",
    "rule": "reportAttributeAccessIssue",
+   "message": "Cannot assign to attribute \"repeat\" for class \"Macro\"",
+   "count": 3
+  },
+  {
+   "file": "action_plugins/macro/model.py",
+   "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"axis_mode\" for class \"AbstractAction\"",
    "count": 4
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"button\" for class \"AbstractAction\"",
    "count": 2
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"device_guid\" for class \"AbstractAction\"",
    "count": 2
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"duration\" for class \"AbstractAction\"",
    "count": 2
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"dx\" for class \"AbstractAction\"",
    "count": 2
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"dy\" for class \"AbstractAction\"",
    "count": 2
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"input_id\" for class \"AbstractAction\"",
    "count": 5
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"input_type\" for class \"AbstractAction\"",
    "count": 23
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"is_exclusive\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"is_preemptive\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"is_pressed\" for class \"AbstractAction\"",
    "count": 4
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"key\" for class \"AbstractAction\"",
    "count": 2
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"repeat_data\" for class \"AbstractActionData\"",
    "count": 6
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"repeat_mode\" for class \"AbstractActionData\"",
    "count": 6
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"tag\" for class \"AbstractAction\"",
    "count": 2
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"value\" for class \"AbstractAction\"",
    "count": 18
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"vjoy_id\" for class \"AbstractAction\"",
    "count": 2
   },
   {
-   "file": "action_plugins/macro/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot assign to attribute \"repeat\" for class \"Macro\"",
-   "count": 3
-  },
-  {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportGeneralTypeIssues",
    "message": "\"int\" is not iterable",
    "count": 1
   },
   {
-   "file": "action_plugins/macro/__init__.py",
+   "file": "action_plugins/macro/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
   },
   {
-   "file": "action_plugins/map_to_keyboard/__init__.py",
+   "file": "action_plugins/map_to_keyboard/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"keys\" for class \"AbstractActionData\"",
    "count": 1
   },
   {
-   "file": "action_plugins/map_to_keyboard/__init__.py",
+   "file": "action_plugins/map_to_keyboard/model.py",
    "rule": "reportGeneralTypeIssues",
    "message": "\"int\" is not iterable",
    "count": 1
   },
   {
-   "file": "action_plugins/map_to_keyboard/__init__.py",
+   "file": "action_plugins/map_to_keyboard/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
@@ -521,37 +497,37 @@
    "count": 1
   },
   {
-   "file": "action_plugins/map_to_logical_device/__init__.py",
+   "file": "action_plugins/map_to_logical_device/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"axis_mode\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_logical_device/__init__.py",
+   "file": "action_plugins/map_to_logical_device/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"axis_scaling\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_logical_device/__init__.py",
+   "file": "action_plugins/map_to_logical_device/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"button_inverted\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_logical_device/__init__.py",
+   "file": "action_plugins/map_to_logical_device/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"logical_input_id\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_logical_device/__init__.py",
+   "file": "action_plugins/map_to_logical_device/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"logical_input_type\" for class \"AbstractActionData\"",
    "count": 3
   },
   {
-   "file": "action_plugins/map_to_logical_device/__init__.py",
+   "file": "action_plugins/map_to_logical_device/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
@@ -569,106 +545,100 @@
    "count": 1
   },
   {
-   "file": "action_plugins/map_to_mouse/__init__.py",
+   "file": "action_plugins/map_to_mouse/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"button\" for class \"AbstractActionData\"",
    "count": 1
   },
   {
-   "file": "action_plugins/map_to_mouse/__init__.py",
+   "file": "action_plugins/map_to_mouse/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"direction\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_mouse/__init__.py",
+   "file": "action_plugins/map_to_mouse/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"max_speed\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_mouse/__init__.py",
+   "file": "action_plugins/map_to_mouse/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"min_speed\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_mouse/__init__.py",
+   "file": "action_plugins/map_to_mouse/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"mode\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_mouse/__init__.py",
+   "file": "action_plugins/map_to_mouse/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"time_to_max_speed\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_mouse/__init__.py",
+   "file": "action_plugins/map_to_mouse/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
   },
   {
-   "file": "action_plugins/map_to_vjoy/__init__.py",
+   "file": "action_plugins/map_to_vjoy/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"axis_mode\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_vjoy/__init__.py",
+   "file": "action_plugins/map_to_vjoy/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"axis_scaling\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_vjoy/__init__.py",
+   "file": "action_plugins/map_to_vjoy/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"button_inverted\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_vjoy/__init__.py",
+   "file": "action_plugins/map_to_vjoy/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"enumeration_index\" for class \"QObject\"",
    "count": 3
   },
   {
-   "file": "action_plugins/map_to_vjoy/__init__.py",
+   "file": "action_plugins/map_to_vjoy/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"vjoy_device_id\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_vjoy/__init__.py",
+   "file": "action_plugins/map_to_vjoy/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"vjoy_input_id\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_vjoy/__init__.py",
+   "file": "action_plugins/map_to_vjoy/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"vjoy_input_type\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_vjoy/__init__.py",
+   "file": "action_plugins/map_to_vjoy/model.py",
    "rule": "reportOptionalMemberAccess",
    "message": "\"enumeration_index\" is not a known attribute of \"None\"",
    "count": 3
   },
   {
-   "file": "action_plugins/map_to_vjoy/__init__.py",
+   "file": "action_plugins/map_to_vjoy/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
-  },
-  {
-   "file": "action_plugins/map_to_xbox/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Literal['QVariant']\" cannot be assigned to parameter \"type\" of type \"type\" in function \"__init__\"",
-   "count": 2
   },
   {
    "file": "action_plugins/map_to_xbox/__init__.py",
@@ -677,43 +647,49 @@
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_xbox/__init__.py",
+   "file": "action_plugins/map_to_xbox/model.py",
+   "rule": "reportArgumentType",
+   "message": "Argument of type \"Literal['QVariant']\" cannot be assigned to parameter \"type\" of type \"type\" in function \"__init__\"",
+   "count": 2
+  },
+  {
+   "file": "action_plugins/map_to_xbox/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"button_inverted\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_xbox/__init__.py",
+   "file": "action_plugins/map_to_xbox/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"enumeration_index\" for class \"QObject\"",
    "count": 1
   },
   {
-   "file": "action_plugins/map_to_xbox/__init__.py",
+   "file": "action_plugins/map_to_xbox/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"trigger_range\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_xbox/__init__.py",
+   "file": "action_plugins/map_to_xbox/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"xbox_device_id\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/map_to_xbox/__init__.py",
+   "file": "action_plugins/map_to_xbox/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"xbox_target\" for class \"AbstractActionData\"",
    "count": 5
   },
   {
-   "file": "action_plugins/map_to_xbox/__init__.py",
+   "file": "action_plugins/map_to_xbox/model.py",
    "rule": "reportOptionalMemberAccess",
    "message": "\"enumeration_index\" is not a known attribute of \"None\"",
    "count": 1
   },
   {
-   "file": "action_plugins/map_to_xbox/__init__.py",
+   "file": "action_plugins/map_to_xbox/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
@@ -726,80 +702,68 @@
   },
   {
    "file": "action_plugins/merge_axis/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"axis_inN\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/merge_axis/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"label\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/merge_axis/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"operation\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/merge_axis/__init__.py",
    "rule": "reportReturnType",
    "message": "Function with declared return type \"list[AbstractActionData]\" must return value on all code paths",
    "count": 1
   },
   {
-   "file": "action_plugins/merge_axis/__init__.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
+   "file": "action_plugins/merge_axis/model.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"axis_inN\" for class \"AbstractActionData\"",
+   "count": 2
   },
   {
-   "file": "action_plugins/pause_resume/__init__.py",
+   "file": "action_plugins/merge_axis/model.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"label\" for class \"AbstractActionData\"",
+   "count": 2
+  },
+  {
+   "file": "action_plugins/merge_axis/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"operation\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/pause_resume/__init__.py",
+   "file": "action_plugins/merge_axis/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
   },
   {
-   "file": "action_plugins/play_sound/__init__.py",
+   "file": "action_plugins/pause_resume/model.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"operation\" for class \"AbstractActionData\"",
+   "count": 2
+  },
+  {
+   "file": "action_plugins/pause_resume/model.py",
+   "rule": "reportReturnType",
+   "message": "Type \"Property\" is not assignable to return type \"str\"",
+   "count": 1
+  },
+  {
+   "file": "action_plugins/play_sound/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"sound_filename\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/play_sound/__init__.py",
+   "file": "action_plugins/play_sound/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"sound_volume\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/play_sound/__init__.py",
+   "file": "action_plugins/play_sound/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
   },
   {
-   "file": "action_plugins/reference/__init__.py",
+   "file": "action_plugins/reference/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/response_curve/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"AbstractActionData\" cannot be assigned to parameter \"data\" of type \"ResponseCurveData\" in function \"__init__\"",
-   "count": 1
-  },
-  {
-   "file": "action_plugins/response_curve/__init__.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"bool | float | HatDirection\" cannot be assigned to parameter \"value\" of type \"float\" in function \"deadzone\"",
    "count": 1
   },
   {
@@ -807,12 +771,6 @@
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"center\" for class \"PointND\"",
    "count": 1
-  },
-  {
-   "file": "action_plugins/response_curve/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"curve\" for class \"AbstractActionData\"",
-   "count": 27
   },
   {
    "file": "action_plugins/response_curve/__init__.py",
@@ -839,31 +797,43 @@
    "count": 1
   },
   {
-   "file": "action_plugins/response_curve/__init__.py",
+   "file": "action_plugins/response_curve/model.py",
+   "rule": "reportArgumentType",
+   "message": "Argument of type \"AbstractActionData\" cannot be assigned to parameter \"data\" of type \"ResponseCurveData\" in function \"__init__\"",
+   "count": 1
+  },
+  {
+   "file": "action_plugins/response_curve/model.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"curve\" for class \"AbstractActionData\"",
+   "count": 27
+  },
+  {
+   "file": "action_plugins/response_curve/model.py",
    "rule": "reportOperatorIssue",
    "message": "Operator \"+=\" not supported for types \"() -> float\" and \"float\"",
    "count": 2
   },
   {
-   "file": "action_plugins/response_curve/__init__.py",
+   "file": "action_plugins/response_curve/model.py",
    "rule": "reportOptionalMemberAccess",
    "message": "\"x\" is not a known attribute of \"None\"",
    "count": 2
   },
   {
-   "file": "action_plugins/response_curve/__init__.py",
+   "file": "action_plugins/response_curve/model.py",
    "rule": "reportOptionalMemberAccess",
    "message": "\"y\" is not a known attribute of \"None\"",
    "count": 2
   },
   {
-   "file": "action_plugins/response_curve/__init__.py",
+   "file": "action_plugins/response_curve/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
   },
   {
-   "file": "action_plugins/response_curve/__init__.py",
+   "file": "action_plugins/response_curve/model.py",
    "rule": "reportReturnType",
    "message": "Type \"QPointF | None\" is not assignable to return type \"QPointF\"",
    "count": 1
@@ -881,25 +851,25 @@
    "count": 1
   },
   {
-   "file": "action_plugins/root/__init__.py",
+   "file": "action_plugins/root/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
   },
   {
-   "file": "action_plugins/run_command/__init__.py",
+   "file": "action_plugins/run_command/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"arguments\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/run_command/__init__.py",
+   "file": "action_plugins/run_command/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"executable\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/run_command/__init__.py",
+   "file": "action_plugins/run_command/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
@@ -912,18 +882,18 @@
   },
   {
    "file": "action_plugins/smart_toggle/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"delay\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/smart_toggle/__init__.py",
    "rule": "reportReturnType",
    "message": "Function with declared return type \"List[AbstractActionData]\" must return value on all code paths",
    "count": 1
   },
   {
-   "file": "action_plugins/smart_toggle/__init__.py",
+   "file": "action_plugins/smart_toggle/model.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"delay\" for class \"AbstractActionData\"",
+   "count": 2
+  },
+  {
+   "file": "action_plugins/smart_toggle/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
@@ -941,13 +911,13 @@
    "count": 2
   },
   {
-   "file": "action_plugins/split_axis/__init__.py",
+   "file": "action_plugins/split_axis/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"split_value\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/split_axis/__init__.py",
+   "file": "action_plugins/split_axis/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
@@ -990,60 +960,60 @@
   },
   {
    "file": "action_plugins/tempo/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"activate_on\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/tempo/__init__.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"threshold\" for class \"AbstractActionData\"",
-   "count": 2
-  },
-  {
-   "file": "action_plugins/tempo/__init__.py",
    "rule": "reportReturnType",
    "message": "Function with declared return type \"List[AbstractActionData]\" must return value on all code paths",
    "count": 1
   },
   {
-   "file": "action_plugins/tempo/__init__.py",
+   "file": "action_plugins/tempo/model.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"activate_on\" for class \"AbstractActionData\"",
+   "count": 2
+  },
+  {
+   "file": "action_plugins/tempo/model.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"threshold\" for class \"AbstractActionData\"",
+   "count": 2
+  },
+  {
+   "file": "action_plugins/tempo/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
   },
   {
-   "file": "action_plugins/text_to_speech/__init__.py",
+   "file": "action_plugins/text_to_speech/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"playback_pitch\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/text_to_speech/__init__.py",
+   "file": "action_plugins/text_to_speech/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"playback_rate\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/text_to_speech/__init__.py",
+   "file": "action_plugins/text_to_speech/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"playback_volume\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/text_to_speech/__init__.py",
+   "file": "action_plugins/text_to_speech/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"queue_mode\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/text_to_speech/__init__.py",
+   "file": "action_plugins/text_to_speech/model.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"text\" for class \"AbstractActionData\"",
    "count": 2
   },
   {
-   "file": "action_plugins/text_to_speech/__init__.py",
+   "file": "action_plugins/text_to_speech/model.py",
    "rule": "reportReturnType",
    "message": "Type \"Property\" is not assignable to return type \"str\"",
    "count": 1
@@ -1076,12 +1046,6 @@
    "file": "gremlin/auto_mapping_tool.py",
    "rule": "reportOptionalOperand",
    "message": "Operator \"+\" not supported for \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/base_classes.py",
-   "rule": "reportReturnType",
-   "message": "Type \"bool | float | HatDirection\" is not assignable to return type \"bool\"",
    "count": 1
   },
   {
@@ -1229,6 +1193,36 @@
    "count": 1
   },
   {
+   "file": "gremlin/device_pack.py",
+   "rule": "reportArgumentType",
+   "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
+   "count": 4
+  },
+  {
+   "file": "gremlin/device_pack.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"id\" for class \"object\"",
+   "count": 1
+  },
+  {
+   "file": "gremlin/device_pack.py",
+   "rule": "reportAttributeAccessIssue",
+   "message": "Cannot access attribute \"to_xml\" for class \"object\"",
+   "count": 1
+  },
+  {
+   "file": "gremlin/device_pack.py",
+   "rule": "reportOptionalMemberAccess",
+   "message": "\"get\" is not a known attribute of \"None\"",
+   "count": 2
+  },
+  {
+   "file": "gremlin/device_pack.py",
+   "rule": "reportOptionalSubscript",
+   "message": "Object of type \"None\" is not subscriptable",
+   "count": 1
+  },
+  {
    "file": "gremlin/event_handler.py",
    "rule": "reportArgumentType",
    "message": "Argument of type \"(data: DeviceSummary, action: DeviceActionType) -> None\" cannot be assigned to parameter \"callback\" of type \"(DeviceSummary) -> None\" in function \"set_device_change_callback\"",
@@ -1289,18 +1283,6 @@
    "count": 1
   },
   {
-   "file": "gremlin/event_handler.py",
-   "rule": "reportIndexIssue",
-   "message": "\"__getitem__\" method not defined on type \"int\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/event_helpers.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"int | ScanCode\" cannot be assigned to parameter \"input_id\" of type \"int\" in function \"__init__\"",
-   "count": 1
-  },
-  {
    "file": "gremlin/input_cache.py",
    "rule": "reportArgumentType",
    "message": "Argument of type \"Button\" cannot be assigned to parameter \"object\" of type \"None\" in function \"append\"",
@@ -1352,18 +1334,6 @@
    "file": "gremlin/macro.py",
    "rule": "reportOptionalMemberAccess",
    "message": "\"scan_code\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/mode_manager.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Profile | None\" cannot be assigned to parameter \"active_profile\" of type \"Profile\" in function \"resolve_start_mode\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/mode_manager.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"modes\" is not a known attribute of \"None\"",
    "count": 1
   },
   {
@@ -1424,12 +1394,6 @@
    "file": "gremlin/osc.py",
    "rule": "reportArgumentType",
    "message": "Argument of type \"str | int\" cannot be assigned to parameter \"ip\" of type \"str\" in function \"add\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/osc_persist.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot assign to attribute \"linear_index\" for class \"type[InputIdentifier]\"",
    "count": 1
   },
   {
@@ -1560,12 +1524,6 @@
   },
   {
    "file": "gremlin/ui/backend.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Property\" cannot be assigned to parameter \"start_mode\" of type \"str\" in function \"start\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/backend.py",
    "rule": "reportAttributeAccessIssue",
    "message": "Cannot access attribute \"device_guid\" for class \"Property\"",
    "count": 1
@@ -1591,7 +1549,7 @@
   {
    "file": "gremlin/ui/device.py",
    "rule": "reportArgumentType",
-   "message": "Argument of type \"InputType | None\" cannot be assigned to parameter \"value\" of type \"InputType\" in function \"to_string\"",
+   "message": "Argument of type \"InputType | None\" cannot be assigned to parameter \"input_type\" of type \"InputType\" in function \"osc_label\"",
    "count": 1
   },
   {
@@ -1602,9 +1560,15 @@
   },
   {
    "file": "gremlin/ui/device.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"input_name\" for class \"dict[str, str]\"",
+   "rule": "reportArgumentType",
+   "message": "Argument of type \"int | ScanCode | None\" cannot be assigned to parameter \"input_id\" of type \"int\" in function \"osc_linear_index\"",
    "count": 1
+  },
+  {
+   "file": "gremlin/ui/device.py",
+   "rule": "reportArgumentType",
+   "message": "Argument of type \"int | ScanCode | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
+   "count": 2
   },
   {
    "file": "gremlin/ui/device.py",
@@ -1667,36 +1631,6 @@
    "count": 1
   },
   {
-   "file": "gremlin/ui/device_pack.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
-   "count": 4
-  },
-  {
-   "file": "gremlin/ui/device_pack.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"id\" for class \"object\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device_pack.py",
-   "rule": "reportAttributeAccessIssue",
-   "message": "Cannot access attribute \"to_xml\" for class \"object\"",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device_pack.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"get\" is not a known attribute of \"None\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/device_pack.py",
-   "rule": "reportOptionalSubscript",
-   "message": "Object of type \"None\" is not subscriptable",
-   "count": 1
-  },
-  {
    "file": "gremlin/ui/hardware_profile.py",
    "rule": "reportArgumentType",
    "message": "Argument of type \"Literal['JPG']\" cannot be assigned to parameter \"format\" of type \"bytes | bytearray | memoryview[int] | None\" in function \"save\"",
@@ -1742,12 +1676,6 @@
    "file": "gremlin/ui/input_pairing.py",
    "rule": "reportArgumentType",
    "message": "Argument of type \"QByteArray | bytes\" cannot be assigned to parameter \"o\" of type \"Iterable[SupportsIndex] | SupportsIndex | SupportsBytes | ReadableBuffer\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/input_pairing.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Unknown | int | ScanCode | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
    "count": 2
   },
   {
@@ -1851,18 +1779,6 @@
    "rule": "reportArgumentType",
    "message": "Argument of type \"QByteArray | bytes\" cannot be assigned to parameter \"o\" of type \"Iterable[SupportsIndex] | SupportsIndex | SupportsBytes | ReadableBuffer\" in function \"__new__\"",
    "count": 4
-  },
-  {
-   "file": "gremlin/ui/module_pairing.py",
-   "rule": "reportArgumentType",
-   "message": "Argument of type \"Unknown | int | ScanCode | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/option.py",
-   "rule": "reportAssignmentType",
-   "message": "Type \"Path\" is not assignable to declared type \"str\"",
-   "count": 1
   },
   {
    "file": "gremlin/ui/output_modules.py",
@@ -1989,12 +1905,6 @@
    "rule": "reportCallIssue",
    "message": "Expected N more positional argument",
    "count": 4
-  },
-  {
-   "file": "gremlin/ui/profile.py",
-   "rule": "reportOptionalCall",
-   "message": "Object of type \"None\" cannot be called",
-   "count": 1
   },
   {
    "file": "gremlin/ui/profile.py",
@@ -2363,12 +2273,6 @@
    "count": 1
   },
   {
-   "file": "gremlin/ui/xbox_maps.py",
-   "rule": "reportOptionalMemberAccess",
-   "message": "\"value\" is not a known attribute of \"None\"",
-   "count": 1
-  },
-  {
    "file": "gremlin/ui/xbox_viewer.py",
    "rule": "reportArgumentType",
    "message": "Argument of type \"float | HatDirection | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"",
@@ -2701,6 +2605,24 @@
    "count": 1
   },
   {
+   "file": "gremlin/binding_summary.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `action`",
+   "count": 3
+  },
+  {
+   "file": "gremlin/binding_summary.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `item`",
+   "count": 2
+  },
+  {
+   "file": "gremlin/binding_summary.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `key`",
+   "count": 1
+  },
+  {
    "file": "gremlin/config.py",
    "rule": "ANN401",
    "message": "Dynamically typed expressions (typing.Any) are disallowed in `_retrieve_value`",
@@ -2725,6 +2647,36 @@
    "count": 2
   },
   {
+   "file": "gremlin/device_pack.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `action`",
+   "count": 1
+  },
+  {
+   "file": "gremlin/device_pack.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `item`",
+   "count": 1
+  },
+  {
+   "file": "gremlin/device_pack.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `resolve`",
+   "count": 1
+  },
+  {
+   "file": "gremlin/device_pack.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 16
+  },
+  {
+   "file": "gremlin/hidhide_setup.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 10
+  },
+  {
    "file": "gremlin/logical_device.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
@@ -2737,43 +2689,7 @@
    "count": 2
   },
   {
-   "file": "gremlin/osc_persist.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `self`",
-   "count": 2
-  },
-  {
    "file": "gremlin/ui/backend.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/backend.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/binding_catalog.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `action`",
-   "count": 3
-  },
-  {
-   "file": "gremlin/ui/binding_catalog.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `item`",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/binding_catalog.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `key`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/binding_catalog.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
    "count": 1
@@ -2783,42 +2699,6 @@
    "rule": "E501",
    "message": "Line too long (N > N)",
    "count": 4
-  },
-  {
-   "file": "gremlin/ui/device.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device_pack.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `action`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device_pack.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `item`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device_pack.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `resolve`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/device_pack.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 16
-  },
-  {
-   "file": "gremlin/ui/device_pack.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
   },
   {
    "file": "gremlin/ui/hardware_profile.py",
@@ -2878,49 +2758,7 @@
    "file": "gremlin/ui/hidhide.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
-   "count": 28
-  },
-  {
-   "file": "gremlin/ui/highlight_option.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/input_pairing.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `action`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/input_pairing.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `item`",
-   "count": 2
-  },
-  {
-   "file": "gremlin/ui/input_pairing.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `_items_for_guid`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/input_pairing.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `data`",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/input_pairing.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/live_debug.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 1
+   "count": 16
   },
   {
    "file": "gremlin/ui/live_input.py",
@@ -2938,12 +2776,6 @@
    "file": "gremlin/ui/log_option.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/log_option.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
    "count": 1
   },
   {
@@ -3025,12 +2857,6 @@
    "count": 1
   },
   {
-   "file": "gremlin/ui/module_inputs.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
    "file": "gremlin/ui/module_model.py",
    "rule": "ANN001",
    "message": "Missing type annotation for function argument `desc`",
@@ -3085,12 +2911,6 @@
    "count": 27
   },
   {
-   "file": "gremlin/ui/module_model.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
    "file": "gremlin/ui/module_pairing.py",
    "rule": "ANN001",
    "message": "Missing type annotation for function argument `item`",
@@ -3139,21 +2959,9 @@
    "count": 1
   },
   {
-   "file": "gremlin/ui/shell_option.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
    "file": "gremlin/ui/ui_scale_option.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/ui_scale_option.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
    "count": 1
   },
   {
@@ -3185,18 +2993,6 @@
    "rule": "E501",
    "message": "Line too long (N > N)",
    "count": 2
-  },
-  {
-   "file": "gremlin/ui/windows_scale_option.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "gremlin/ui/xbox_maps.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `action`",
-   "count": 1
   },
   {
    "file": "gremlin/ui/xbox_maps.py",
@@ -3245,12 +3041,6 @@
    "rule": "E501",
    "message": "Line too long (N > N)",
    "count": 3
-  },
-  {
-   "file": "test/unit/test_bound_cards.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
   },
   {
    "file": "test/unit/test_catalog_actions.py",
@@ -3361,12 +3151,6 @@
    "count": 1
   },
   {
-   "file": "test/unit/test_device_bindings_page_qml.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 2
-  },
-  {
    "file": "test/unit/test_hidhide_group.py",
    "rule": "ANN001",
    "message": "Missing type annotation for function argument `inst`",
@@ -3409,12 +3193,6 @@
    "count": 1
   },
   {
-   "file": "test/unit/test_hidhide_group.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
    "file": "test/unit/test_hidhide_log.py",
    "rule": "ANN001",
    "message": "Missing type annotation for function argument `caplog`",
@@ -3430,12 +3208,6 @@
    "file": "test/unit/test_hidhide_log.py",
    "rule": "ANN201",
    "message": "Missing return type annotation for public function `test_missing_driver_at_start_is_a_warning`",
-   "count": 1
-  },
-  {
-   "file": "test/unit/test_input_module_gate.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
    "count": 1
   },
   {
@@ -3539,12 +3311,6 @@
    "rule": "E501",
    "message": "Line too long (N > N)",
    "count": 1
-  },
-  {
-   "file": "test/unit/test_window_placement.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 5
   },
   {
    "file": "vigem/ids.py",

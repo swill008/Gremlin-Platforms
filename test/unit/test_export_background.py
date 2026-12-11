@@ -25,7 +25,8 @@ from PySide6 import (
 
 from gremlin import threads
 from gremlin.ui import hardware_profile
-from gremlin.ui.hardware_profile import HardwareProfile, export_failure
+from gremlin.ui.hardware_profile import HardwareProfile
+from gremlin.write_failure import export_failure
 
 WAIT_MS = 10000
 

@@ -58,8 +58,8 @@ def _model_of(binding_model: Any, data: Any) -> Any:  # noqa: ANN401
 def _catalog_texts() -> list[str]:
     # The list text: the helpers and the page's model (05 S121).
     texts = []
-    for name in ("binding_catalog.py", "hardware_layout.py"):
-        tree = ast.parse((_ROOT / "gremlin/ui" / name).read_text("utf-8"))
+    for name in ("binding_summary.py", "ui/hardware_layout.py"):
+        tree = ast.parse((_ROOT / "gremlin" / name).read_text("utf-8"))
         texts += [
             node.value
             for node in ast.walk(tree)
@@ -77,7 +77,7 @@ def test_the_device_bindings_list_says_no_actions() -> None:
 
 def test_an_empty_wrapper_shows_its_name_and_no_actions() -> None:
     from action_plugins.tempo import TempoData
-    from gremlin.ui.binding_catalog import sequences_for_item
+    from gremlin.binding_summary import sequences_for_item
 
     tempo = TempoData(InputType.JoystickButton)
     root = RootData(InputType.JoystickButton)
@@ -88,7 +88,7 @@ def test_an_empty_wrapper_shows_its_name_and_no_actions() -> None:
 
 def test_the_binding_boxes_read_actions() -> None:
     # The row bindings (05 S142): one target text per action.
-    from gremlin.ui.binding_catalog import binding_targets
+    from gremlin.binding_summary import binding_targets
 
     one = binding_targets([("map-to-vjoy", "Map to vJoy", "vJoy 1 · Button 1")])
     assert one == ["vJoy 1 · Button 1"]
@@ -97,8 +97,8 @@ def test_the_binding_boxes_read_actions() -> None:
 
 
 def test_type_names_are_the_plugins_names() -> None:
+    from gremlin.binding_summary import summarize_action, type_filter_names
     from gremlin.plugin_manager import PluginManager
-    from gremlin.ui.binding_catalog import summarize_action, type_filter_names
 
     plugins = PluginManager().tag_map
     names = type_filter_names()
@@ -254,14 +254,14 @@ def test_merge_axis_reuse_goes_through_the_library() -> None:
 
 
 def test_one_macro_step_table() -> None:
-    from action_plugins.macro import MacroModel
+    from action_plugins.macro.model import MacroModel
     from gremlin import macro
 
     assert set(MacroModel.action_lookup) == set(macro.STEP_TYPES)
     for tag, step in macro.STEP_TYPES.items():
         assert step.tag == tag
         assert isinstance(MacroModel.action_lookup[tag](), step)
-    text = (_ROOT / "action_plugins/macro/__init__.py").read_text("utf-8")
+    text = (_ROOT / "action_plugins/macro/model.py").read_text("utf-8")
     assert "macro.PauseAction.create" not in text
 
 

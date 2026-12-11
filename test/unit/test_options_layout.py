@@ -15,21 +15,23 @@ sys.path.append(".")
 
 from unittest import mock
 
-from gremlin import config
+from gremlin import config, settings_layout
 from gremlin.ui import option
 
 
 def test_every_setting_shows_once_and_device_mapping_editor_is_apart() -> None:
-    layout = option.main_layout()
+    layout = settings_layout.main_layout()
     titles = [title for title, _groups in layout]
     assert titles[:3] == ["General", "Interface", "Actions"]
     assert "Device Map" not in titles
     shown = [key for _t, groups in layout for _g, keys in groups for key in keys]
     assert len(shown) == len(set(shown))  # nothing twice
-    assert not any(key[0] in option._OWN_WINDOW for key in shown)
-    assert not any(key in option._HIDDEN for key in shown)
+    assert not any(key[0] in settings_layout.OWN_WINDOW for key in shown)
+    assert not any(key in settings_layout.HIDDEN for key in shown)
     expected = {
-        key for key in option._shown_keys() if key[0] not in option._OWN_WINDOW
+        key
+        for key in settings_layout._shown_keys()
+        if key[0] not in settings_layout.OWN_WINDOW
     }
     assert set(shown) == expected  # nothing left out
     # Every folder shows on the Folders page (History folder was in Other).
@@ -69,12 +71,12 @@ def test_move_among_keeps_other_kinds_in_place() -> None:
 
 def test_history_settings_have_their_own_group() -> None:
     # Help says Options -> General -> History (they were under "Other").
-    general = dict(dict(option.main_layout())["General"])
+    general = dict(dict(settings_layout.main_layout())["General"])
     keys = general.get("History", [])
     assert ("global", "history", "keep-days") in keys
     assert ("global", "history", "max-megabytes") in keys
     assert "Other" not in general or not [
         k for k in general["Other"] if k[1] == "history"
     ]
-    assert option.entry_title("keep-days") == "Days to keep changes"
-    assert option.entry_title("max-megabytes") == "Largest history file (MB)"
+    assert settings_layout.entry_title("keep-days") == "Days to keep changes"
+    assert settings_layout.entry_title("max-megabytes") == "Largest history file (MB)"

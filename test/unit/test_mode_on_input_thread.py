@@ -126,8 +126,7 @@ def test_load_profile_from_input_thread_runs_on_main(
     input_thread_running: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     from action_plugins.load_profile import LoadProfileFunctor
-    from gremlin import plugin_manager
-    from gremlin.ui import backend
+    from gremlin import plugin_manager, profile_switch
 
     seen: list[tuple[str, int]] = []
     fake = types.SimpleNamespace(
@@ -138,7 +137,9 @@ def test_load_profile_from_input_thread_runs_on_main(
         ),
         run_profile=lambda path: seen.append((path, threading.get_ident())),
     )
-    monkeypatch.setattr(backend, "Backend", lambda: fake)
+    unsaved = fake.profile.has_unsaved_changes
+    monkeypatch.setattr(profile_switch, "_has_unsaved", unsaved)
+    monkeypatch.setattr(profile_switch, "_run_profile", fake.run_profile)
     target = tmp_path / "next.xml"
     target.write_text("<profile/>")
     data = plugin_manager.PluginManager().create_instance(

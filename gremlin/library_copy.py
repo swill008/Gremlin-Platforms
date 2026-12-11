@@ -28,9 +28,8 @@ from typing import TYPE_CHECKING
 from xml.etree import ElementTree
 
 from gremlin import device_library as library
-from gremlin import shared_state, util
+from gremlin import device_pack, shared_state, util
 from gremlin.modules import store
-from gremlin.ui import device_pack
 
 if TYPE_CHECKING:
     from gremlin.profile import Profile

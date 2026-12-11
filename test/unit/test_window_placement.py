@@ -21,6 +21,7 @@ def _margins():  # noqa: ANN202
 
 def test_saved_spot_on_screen_is_kept() -> None:
     from PySide6 import QtCore
+
     from gremlin.ui import window_placement as wp
     screen = _Screen(0, 0, 3412, 1440)
     saved = QtCore.QRect(607, 210, 1346, 813)
@@ -31,6 +32,7 @@ def test_saved_spot_on_screen_is_kept() -> None:
 
 def test_title_bar_above_the_screen_is_moved_down() -> None:
     from PySide6 import QtCore
+
     from gremlin.ui import window_placement as wp
     screen = _Screen(0, 0, 3412, 1440)
     fitted = wp._fit_client(QtCore.QRect(500, 10, 1346, 813), screen, _margins())
@@ -39,6 +41,7 @@ def test_title_bar_above_the_screen_is_moved_down() -> None:
 
 def test_spot_on_a_missing_monitor_is_not_used() -> None:
     from PySide6 import QtCore
+
     from gremlin.ui import window_placement as wp
     saved = QtCore.QRect(4000, 200, 1346, 813)
     with patch.object(wp, "_available_screens", return_value=[_Screen(0, 0, 3412, 1440)]):
@@ -47,6 +50,7 @@ def test_spot_on_a_missing_monitor_is_not_used() -> None:
 
 def test_first_launch_is_centered() -> None:
     from PySide6 import QtCore
+
     from gremlin.ui import window_placement as wp
     assert wp._never_placed(QtCore.QRect(0, 0, wp.DEFAULT_W, wp.DEFAULT_H))
     assert not wp._never_placed(QtCore.QRect(0, 0, 1346, 813))
@@ -54,6 +58,7 @@ def test_first_launch_is_centered() -> None:
 
 def test_too_big_window_is_shrunk_to_the_work_area() -> None:
     from PySide6 import QtCore
+
     from gremlin.ui import window_placement as wp
     screen = _Screen(0, 0, 1920, 1040)
     fitted = wp._fit_client(QtCore.QRect(100, 100, 2400, 1400), screen, _margins())

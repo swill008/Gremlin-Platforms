@@ -116,7 +116,8 @@ def _map_to_xbox(pad: int, target: XboxTarget) -> SimpleNamespace:
 def test_map_to_xbox_offers_the_controls_for_the_input(folder: Path) -> None:
     # No claims (no "claimed" labels); the targets that make sense for the
     # input (a button: buttons and triggers), not every control.
-    from action_plugins.map_to_xbox import MapToXboxModel, targets_for
+    from action_plugins.map_to_xbox import targets_for
+    from action_plugins.map_to_xbox.model import MapToXboxModel
     from gremlin.types import InputType
 
     choices = MapToXboxModel._get_target_choices(_map_to_xbox(1, XboxTarget.B))
@@ -126,7 +127,7 @@ def test_map_to_xbox_offers_the_controls_for_the_input(folder: Path) -> None:
 
 
 def test_map_to_xbox_pads(folder: Path) -> None:
-    from action_plugins.map_to_xbox import MapToXboxModel
+    from action_plugins.map_to_xbox.model import MapToXboxModel
 
     pads = MapToXboxModel._get_pad_choices(_map_to_xbox(1, XboxTarget.A))
     assert pads == [{"value": 1, "label": "Xbox 360 Controller"}]

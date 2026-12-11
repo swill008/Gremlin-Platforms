@@ -23,9 +23,8 @@ from pathlib import Path
 
 import pytest
 
-from gremlin import history, history_modules
+from gremlin import history, history_modules, history_restore
 from gremlin.modules import ids, module_file, store
-from gremlin.ui import history_model
 
 _STICK = uuid.UUID("44444444-5555-6666-7777-888888888888")
 _KEY = ids.stored_guid_key(str(_STICK))
@@ -45,7 +44,7 @@ def modules(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
     monkeypatch.setattr(history, "folder", lambda: tmp_path / "history")
     monkeypatch.setattr(history, "_pruned", True)
     monkeypatch.setattr(store, "folder", lambda: folder)
-    monkeypatch.setattr(history_model, "_changed_everywhere", lambda: None)
+    monkeypatch.setattr(history_restore, "_changed_everywhere", lambda: None)
     yield folder
     _settle()
 
@@ -111,7 +110,7 @@ def test_restore_after_a_rename_finds_the_folder_by_its_id(modules: Path) -> Non
         encoding="utf-8",
     )
 
-    ok, message = history_model._restore_module(entry, entry["before"])
+    ok, message = history_restore._restore_module(entry, entry["before"])
 
     assert ok, message
     assert not (modules / "Test Stick").exists()
@@ -160,7 +159,7 @@ def test_an_old_entry_goes_back_into_the_devices_folder(
 ) -> None:
     entry, side = _old_entry(tmp_path, _OLD_DOC)
 
-    ok, message = history_model._restore_module(entry, side)
+    ok, message = history_restore._restore_module(entry, side)
 
     assert ok, message
     assert not (modules / "old_stick.json").exists()
@@ -179,7 +178,7 @@ def test_an_old_entry_with_an_id_goes_back_by_that_id(
     folder = _device(modules, "Shown Name Today")
     entry, side = _old_entry(tmp_path, _OLD_DOC | {"boundGuidLocal": str(_STICK)})
 
-    ok, message = history_model._restore_module(entry, side)
+    ok, message = history_restore._restore_module(entry, side)
 
     assert ok, message
     assert not (modules / "Old Stick").exists()
@@ -223,20 +222,20 @@ def test_the_filter_matches_the_id_and_the_name_of_old_entries() -> None:
     }
     profile_input = {"area": "profile", "subject": {"deviceId": str(_STICK)}}
     wanted = {"deviceId": "{" + str(_STICK).upper() + "}", "deviceName": "test stick"}
-    assert history_model._matches(new, wanted)
-    assert not history_model._matches(twin, wanted)
-    assert history_model._matches(old, wanted)
-    assert not history_model._matches(other_old, wanted)
-    assert history_model._matches(profile_input, wanted)
+    assert history_restore._matches(new, wanted)
+    assert not history_restore._matches(twin, wanted)
+    assert history_restore._matches(old, wanted)
+    assert not history_restore._matches(other_old, wanted)
+    assert history_restore._matches(profile_input, wanted)
     of_device = {
         "ofDevice": {"deviceId": _KEY, "guid": str(_STICK), "name": "Test Stick"}
     }
-    assert history_model._matches(new, of_device)
-    assert not history_model._matches(twin, of_device)
-    assert history_model._matches(old, of_device)
-    assert not history_model._matches(other_old, of_device)
+    assert history_restore._matches(new, of_device)
+    assert not history_restore._matches(twin, of_device)
+    assert history_restore._matches(old, of_device)
+    assert not history_restore._matches(other_old, of_device)
     # ofDevice is about module files and the Library, not profile inputs.
-    assert not history_model._matches(profile_input, of_device)
+    assert not history_restore._matches(profile_input, of_device)
 
 
 def test_other_files_in_the_folders_are_not_entries(modules: Path) -> None:

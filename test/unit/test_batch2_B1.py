@@ -248,10 +248,10 @@ def test_settings_registered_later_are_registered_before_the_purge(
     cfg: gremlin.config.Configuration,
 ) -> None:
     import joystick_gremlin
+    from gremlin import hidhide_setup
     from gremlin.ui import (
         device_map_options,
         device_names,
-        hidhide,
         highlight_option,
         live_debug,
         module_model,
@@ -270,7 +270,7 @@ def test_settings_registered_later_are_registered_before_the_purge(
     highlight_option.ensure_registered()
     device_names._ensure()
     window_placement._ensure()
-    hidhide._ensure_options()
+    hidhide_setup.ensure_options()
     device_map_options.register()
     module_model._ensure_display_options()
     assert set(cfg._keys()) - before == set()

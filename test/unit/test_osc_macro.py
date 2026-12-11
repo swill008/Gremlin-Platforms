@@ -150,7 +150,7 @@ def test_step_stores_the_permanent_id(rt: SimpleNamespace) -> None:
 
 
 def test_new_step_on_a_button_starts_pressed(rt: SimpleNamespace) -> None:
-    from action_plugins.macro import OscActionModel
+    from action_plugins.macro.model import OscActionModel
 
     rt.rows.create(BUTTON, "/btn")
     axis = rt.rows.create(AXIS, "/fader")
@@ -168,7 +168,7 @@ def test_new_step_on_a_button_starts_pressed(rt: SimpleNamespace) -> None:
 def test_editor_offers_an_osc_step() -> None:
     import pathlib
 
-    import action_plugins.macro as macro_plugin
+    import action_plugins.macro.model as macro_plugin
 
     qml = (pathlib.Path(macro_plugin.__file__).parent / "MacroAction.qml").read_text(
         encoding="utf-8"

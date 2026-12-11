@@ -67,8 +67,8 @@ settings = SimpleNamespace(
 system_tray.Configuration = lambda: settings
 
 warns = []
-if window_trace is not None:
-    window_trace.warn = lambda text: warns.append(text)
+from gremlin import window_state
+window_state.warn = lambda text: warns.append(text)
 
 engine = QtQml.QQmlApplicationEngine()
 engine.loadData(b'''

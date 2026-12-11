@@ -21,9 +21,9 @@ from PySide6 import QtCore
 
 from action_plugins.response_curve import (
     ResponseCurveData,
-    ResponseCurveModel,
     converted_curve,
 )
+from action_plugins.response_curve.model import ResponseCurveModel
 from gremlin import spline, trace
 from gremlin.types import InputType
 from test.unit.test_sensitivity_window_model import (  # noqa: F401  (fixtures)

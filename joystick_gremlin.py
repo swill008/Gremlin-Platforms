@@ -63,15 +63,15 @@ _startup_failure: tuple[str, str] | None = None
 def _settings_trace(
     action: str, window: str, function: str, path: object, result: str
 ) -> None:
-    from gremlin.ui import live_debug
+    from gremlin import activity_log
 
-    live_debug.trace(action, window, function, path, result)
+    activity_log.trace(action, window, function, path, result)
 
 
 def _settings_title(name: str, key: str) -> str:
-    from gremlin.ui import option
+    from gremlin import settings_layout
 
-    return option.entry_title(name, key)
+    return settings_layout.entry_title(name, key)
 
 
 def _settings_write(path: Path, text: str) -> None:
@@ -140,10 +140,12 @@ if _startup_failure is None:
         import gremlin.mode_manager
         import gremlin.modules.store
         import gremlin.plugin_manager
+        import gremlin.profile_switch
         import gremlin.run_scope
         import gremlin.signal
         import gremlin.tts
         import gremlin.types
+        import gremlin.ui.action_models
         import gremlin.ui.backend
         import gremlin.ui.device_map_options
         import gremlin.ui.hardware_profile
@@ -160,7 +162,7 @@ if _startup_failure is None:
         import gremlin.ui.osc_device_model  # noqa: F401
         import gremlin.ui.osc_feedback_model  # noqa: F401
         import gremlin.ui.osc_monitor_model  # noqa: F401
-        import gremlin.osc_companion_check  # noqa: F401
+        import gremlin.ui.osc_companion_model  # noqa: F401
         import gremlin.ui.device_names  # noqa: F401
         import gremlin.ui.highlight_option  # loaded by device_names
         import gremlin.ui.hidhide  # noqa: F401
@@ -168,6 +170,8 @@ if _startup_failure is None:
         import gremlin.ui.live_debug  # noqa: F401
         import gremlin.ui.window_placement
         import gremlin.ui.module_model  # noqa: F401
+        import gremlin.activity_log
+        import gremlin.log_level
         import gremlin.deferred_write
         import gremlin.threads
         import gremlin.history
@@ -177,7 +181,7 @@ if _startup_failure is None:
         import gremlin.ui.live_debug  # noqa: F401
         import gremlin.ui.diagnostics  # noqa: F401
         import gremlin.ui.trace_model  # noqa: F401
-        import gremlin.input_tester_link  # noqa: F401  # Tools › Input Tester…
+        import gremlin.ui.input_tester_model  # noqa: F401  # Tools › Input Tester…
         import gremlin.ui.history_model  # noqa: F401
         import gremlin.ui.sensitivity_window  # noqa: F401
         import gremlin.ui.binding_catalog  # noqa: F401  # Device-Configuration-Macro Change
@@ -881,7 +885,7 @@ def register_config_options() -> None:
         "What a running profile does when a controller is plugged in or "
         "removed: Stop stops it, Ignore does nothing, Reload stops it and runs "
         "it again.",
-        # "Disable" is shown as Stop (gremlin.ui.option; 02 Q2).
+        # "Disable" is shown as Stop (gremlin.settings_layout; 02 Q2).
         {"valid_options": ["Disable", "Ignore", "Reload"]}, True,
     )
     cfg.register(
@@ -983,7 +987,8 @@ def register_config_options() -> None:
     # Status layout and the chosen module file must be registered before
     # purge_unused() or the next launch deletes them.
     gremlin.ui.module_model._ensure_display_options()
-    gremlin.ui.hidhide._ensure_options()
+    from gremlin import hidhide_setup
+    hidhide_setup.ensure_options()
     gremlin.ui.screen_saver_mode_model.register_options()  # 12 S2-S7, S10
     from gremlin import trace
 
@@ -1076,7 +1081,7 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         _start_input_thread()
 
         configure_loggers()
-        gremlin.ui.live_debug.start()
+        gremlin.activity_log.start()
         self.syslog = logging.getLogger("system")
         register_config_options()
         # Keep tracing on after a restart (01 S186): tracing and its rows
@@ -1087,13 +1092,14 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         # Screen Saver Mode (12 S24): devices it disabled and didn't get
         # back are re-enabled before the window shows (async).
         _recover_devices()
-        gremlin.ui.log_option.apply_log_level()
+        gremlin.log_level.apply_log_level()
         # HidHide settings are for the whole PC, not for an off-screen run.
         if running_offscreen():
             self.syslog.info("HidHide start skipped (off-screen)")
         else:
             try:
-                gremlin.ui.hidhide.apply_on_start()
+                from gremlin import hidhide_setup
+                hidhide_setup.apply_on_start()
             except Exception:
                 self.syslog.exception("HidHide start")
         sys.excepthook = exception_hook
@@ -1115,10 +1121,9 @@ class JoystickGremlinApp(QtWidgets.QApplication):
             device_initialization_error = str(e)[1:-1]
 
         # The owners' notices listen from the start (D-01-OWNER-NOTICES).
-        from gremlin import device_aliases
-        from gremlin.ui import input_pairing
+        from gremlin import device_aliases, pairing
 
-        input_pairing.watch_bindings()
+        pairing.watch_bindings()
         device_aliases.watch_names()
 
         self.initialize_qt()
@@ -1140,6 +1145,7 @@ class JoystickGremlinApp(QtWidgets.QApplication):
 
         self.syslog.info("Initializing plugins")
         gremlin.plugin_manager.PluginManager()
+        gremlin.ui.action_models.register_all()
         self.cfg.purge_unused()
         update_action_priorities()
 
@@ -1258,6 +1264,10 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         self.cfg = Configuration()
 
         self.backend = gremlin.ui.backend.Backend(self.engine)
+        gremlin.profile_switch.use(
+            has_unsaved_changes=lambda: self.backend.profile.has_unsaved_changes(),
+            run_profile=self.backend.run_profile,
+        )
         self.backend.newProfile()
         self.engine.rootContext().setContextProperty("backend", self.backend)
         self.engine.rootContext().setContextProperty("uiState", self.backend.ui_state)
@@ -1420,8 +1430,22 @@ def main() -> int:
         # Control from other programs (Options switch, off at first): the
         # window's calls join, then the pipe opens while the switch is on.
         from gremlin import control_api
+        from gremlin.ui import backend as ui_backend
+        from gremlin.ui import control_windows
 
-        control_api.attach_ui()
+        def menu_calls(api: object) -> None:
+            backend = ui_backend.Backend.instance
+            if backend is None:
+                raise RuntimeError("the window's Backend is not there yet")
+            backend.register_api_calls(api)
+
+        control_api.attach_ui(
+            menu_calls,
+            lambda api: control_windows.register_api_calls(
+                api, backend=ui_backend.Backend.instance
+            ),
+            lambda: ui_backend.Backend.instance,
+        )
         control_api.start()
     except Exception:
         logging.getLogger("system").exception("Could not start the control API")

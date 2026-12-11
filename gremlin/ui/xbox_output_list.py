@@ -16,10 +16,10 @@ from PySide6 import QtCore
 import gremlin.ui.type_aliases as ta
 from gremlin import shared_state
 from gremlin.modules import output
+from gremlin.pairing import device_label
 from gremlin.signal import signal
 from gremlin.ui.control_layout import ROW_DEFAULTS
 from gremlin.ui.device import QML_IMPORT_MAJOR_VERSION, QML_IMPORT_NAME
-from gremlin.ui.input_pairing import device_label
 from gremlin.ui.xbox_device_model import incoming_list
 from vigem.xbox import XboxTarget
 
@@ -330,7 +330,7 @@ def pad_bindings() -> dict[int, dict[str, set[str]]]:
     """Pad -> device guid -> the pad's controls that device sends to: every
     Map to Xbox in the open profile, any mode."""
     from gremlin import usages
-    from gremlin.ui.input_pairing import map_refs
+    from gremlin.pairing import map_refs
 
     profile = shared_state.current_profile
     if profile is None:

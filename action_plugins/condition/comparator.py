@@ -2,6 +2,9 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
+"""Condition's comparators: what a test compares its inputs' states with
+(run time; their editors are in model.py)."""
+
 from __future__ import annotations
 
 from abc import (
@@ -9,16 +12,10 @@ from abc import (
     abstractmethod,
 )
 from typing import (
-    TYPE_CHECKING,
     Any,
     List,
 )
 from xml.etree import ElementTree
-
-from PySide6 import (
-    QtCore,
-    QtQml,
-)
 
 from gremlin import util
 from gremlin.base_classes import Value
@@ -27,146 +24,6 @@ from gremlin.types import (
     HatDirection,
     PropertyType,
 )
-from gremlin.ui.profile import HatDirectionModel
-
-if TYPE_CHECKING:
-    import gremlin.ui.type_aliases as ta
-
-
-QML_IMPORT_NAME = "Gremlin.ActionPlugins"
-QML_IMPORT_MAJOR_VERSION = 1
-
-
-class AbstractComparatorModel(QtCore.QObject):
-    """Base class for comparator QML models.
-
-    Provides information needed for UI presentation.
-    """
-
-    name: str = ""
-
-    typeChanged = QtCore.Signal(str)
-
-    def __init__(self, parent: ta.OQO = None) -> None:
-        """Creates a new instance.
-
-        Args:
-            parent: parent instance of this object
-        """
-        super().__init__(parent)
-
-    @QtCore.Property(str, notify=typeChanged)
-    def typeName(self) -> str:
-        """Returns the comparator's type name.
-
-        Returns:
-            Name of the comparator
-        """
-        return self.name
-
-
-@QtQml.QmlElement
-class RangeComparatorModel(AbstractComparatorModel):
-    """Compares the state of an axis to a specific range."""
-
-    name = "range"
-
-    lowerLimitChanged = QtCore.Signal()
-    upperLimitChanged = QtCore.Signal()
-
-    def __init__(self, data: RangeComparator) -> None:
-        """Creates a new axis range comparison object.
-
-        Args:
-            lower: lower value of the axis range
-            high: upper value of the axis range
-        """
-        super().__init__()
-
-        self.data = data
-
-    def _set_lower_limit(self, value: float) -> None:
-        if self.data.lower != value:
-            self.data.lower = value
-            self.lowerLimitChanged.emit()
-
-    def _set_upper_limit(self, value: float) -> None:
-        if self.data.upper != value:
-            self.data.upper = value
-            self.upperLimitChanged.emit()
-
-    @QtCore.Property(float, fset=_set_lower_limit, notify=lowerLimitChanged)
-    def lowerLimit(self) -> float:
-        return self.data.lower
-
-    @QtCore.Property(float, fset=_set_upper_limit, notify=upperLimitChanged)
-    def upperLimit(self) -> float:
-        return self.data.upper
-
-
-@QtQml.QmlElement
-class PressedComparatorModel(AbstractComparatorModel):
-    """Compares the state of a button to a specific state."""
-
-    name = "pressed"
-
-    isPressedChanged = QtCore.Signal()
-    testChanged = QtCore.Signal()
-
-    def __init__(self, data: PressedComparator) -> None:
-        """Creates a new comparator instance.
-
-        Args:
-            is_pressed: state in which the button should be in
-        """
-        super().__init__()
-
-        self.data = data
-
-    def _set_is_pressed(self, is_pressed: bool) -> None:
-        if self.data.is_pressed != is_pressed:
-            self.data.is_pressed = is_pressed
-            self.isPressedChanged.emit()
-
-    @QtCore.Property(bool, fset=_set_is_pressed, notify=isPressedChanged)
-    def isPressed(self) -> bool:
-        return self.data.is_pressed
-
-    def _set_test(self, test: str) -> None:
-        if test not in PRESSED_TESTS:
-            return
-        if self.data.test != test:
-            self.data.test = test
-            self.testChanged.emit()
-
-    @QtCore.Property(str, fset=_set_test, notify=testChanged)
-    def test(self) -> str:
-        """The test: "pressed" (Press / Release) or "switched" (05 S161)."""
-        return self.data.test
-
-
-@QtQml.QmlElement
-class DirectionComparatorModel(AbstractComparatorModel):
-    """Compares the state of a hat to the specified states."""
-
-    name = "direction"
-
-    directionsChanged = QtCore.Signal()
-
-    def __init__(self, data: DirectionComparator) -> None:
-        """Creates a new comparator instance.
-
-        Args:
-            directions: list of valid directions
-        """
-        super().__init__()
-
-        self.data = data
-        self._model = HatDirectionModel(self.data.directions)
-
-    @QtCore.Property(HatDirectionModel, notify=directionsChanged)
-    def model(self) -> HatDirectionModel:
-        return self._model
 
 
 class AbstractComparator(EditNoted, metaclass=ABCMeta):
@@ -187,8 +44,6 @@ class AbstractComparator(EditNoted, metaclass=ABCMeta):
 
 class RangeComparator(AbstractComparator):
     """Compares the state of an axis to a specific range."""
-
-    model = RangeComparatorModel
 
     def __init__(self, lower: float = -1.0, upper: float = 1.0) -> None:
         """Creates a new axis range comparison object.
@@ -238,8 +93,6 @@ PRESSED_TESTS = ("pressed", "switched")
 class PressedComparator(AbstractComparator):
     """Compares the state of a button to a specific state."""
 
-    model = PressedComparatorModel
-
     def __init__(self, is_pressed: bool = True, test: str = "pressed") -> None:
         """Creates a new comparator instance; a new one checks Pressed
         (05 S116), a loaded one reads its own state.
@@ -287,8 +140,6 @@ class PressedComparator(AbstractComparator):
 
 class DirectionComparator(AbstractComparator):
     """Compares the state of a hat to the specified states."""
-
-    model = DirectionComparatorModel
 
     def __init__(self, directions: List[HatDirection] | None = None) -> None:
         """Creates a new comparator instance.

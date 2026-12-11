@@ -461,9 +461,9 @@ def test_listen_a_stick_button(
     listen_parts: tuple[_Listener, _Osc],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gremlin.ui import input_pairing
+    from gremlin import pairing
 
-    monkeypatch.setattr(input_pairing, "device_label", lambda guid: "T.16000M")
+    monkeypatch.setattr(pairing, "device_label", lambda guid: "T.16000M")
     listener, _ = listen_parts
     model.listen()
     event = types.SimpleNamespace(

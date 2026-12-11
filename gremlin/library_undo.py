@@ -44,7 +44,7 @@ def _clean(text: str) -> str:
 def put_back(ids: list[str], which: str, title: str) -> dict:
     """History's Restore of each entry ("before": newest first, "after":
     oldest first), as one History entry."""
-    from gremlin.ui import history_model
+    from gremlin import history_restore
 
     order = list(ids) if which == "before" else list(reversed(ids))
     token = ""
@@ -57,7 +57,7 @@ def put_back(ids: list[str], which: str, title: str) -> dict:
     notes: list[str] = []
     try:
         for entry_id in order:
-            out = history_model.restore(entry_id, which)
+            out = history_restore.restore(entry_id, which)
             if not out.get("ok"):
                 return {"ok": False, "error": str(out.get("message") or "")}
             if out.get("message"):

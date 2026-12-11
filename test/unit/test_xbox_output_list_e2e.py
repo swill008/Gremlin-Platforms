@@ -208,7 +208,7 @@ def _find_bar(j: Journey) -> Any:  # noqa: ANN401
 
 def _part_rows(j: Journey) -> None:
     out = j.out
-    from gremlin.ui.input_pairing import device_label
+    from gremlin.pairing import device_label
     from vigem.xbox import XboxTarget
 
     model = _model(j)

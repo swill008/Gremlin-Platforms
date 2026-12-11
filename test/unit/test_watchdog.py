@@ -26,7 +26,7 @@ from collections.abc import Callable, Iterator
 import pytest
 from PySide6 import QtCore, QtTest
 
-from gremlin import clock, watchdog
+from gremlin import clock, settings_layout, watchdog
 from gremlin.config import Configuration
 
 
@@ -136,8 +136,8 @@ def test_the_option_is_off_by_default_and_takes_effect_at_once() -> None:
 
 
 def test_the_option_is_in_options_diagnostics() -> None:
-    from gremlin.ui import option
 
-    groups = dict(dict(option._LAYOUT)["General"])
+    groups = dict(dict(settings_layout.LAYOUT)["General"])
     assert ("global", "general", "log-when-not-responding") in groups["Diagnostics"]
-    assert option._ENTRY_TITLES["log-when-not-responding"] == "Log When Not Responding"
+    title = settings_layout.ENTRY_TITLES["log-when-not-responding"]
+    assert title == "Log When Not Responding"

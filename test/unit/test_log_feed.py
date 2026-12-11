@@ -15,9 +15,9 @@ from pathlib import Path
 import pytest
 
 from gremlin import log_feed
+from gremlin.log_level import apply_log_level
 from gremlin.ui import debug_mode
 from gremlin.ui.live_debug import DIVIDER, DebugLog
-from gremlin.ui.log_option import apply_log_level
 
 
 @pytest.fixture

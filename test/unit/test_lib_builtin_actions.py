@@ -22,10 +22,9 @@ from PySide6 import QtCore
 from pytestqt.qtbot import QtBot
 
 from gremlin import device_library as library
-from gremlin import history, logical_device_file
+from gremlin import history, history_restore, logical_device_file
 from gremlin.logical_device import LogicalDevice
 from gremlin.modules import ids, store
-from gremlin.ui import history_model
 from gremlin.ui.device_library_model import DeviceLibraryModel
 from test.unit._device_folders import put_module
 from test.unit.test_stage1_modules import (  # noqa: F401  # pyright: ignore[reportMissingImports]
@@ -263,11 +262,11 @@ def test_history_restores_the_save(
     made = _new_entries(before)
     assert made, "Save to Device Library made no History entry"
     entry = made[0]
-    out = history_model.restore(str(entry["id"]), "before")
+    out = history_restore.restore(str(entry["id"]), "before")
     assert out["ok"], out
     keys = [s["key"] for s in _row(model, guid).get("setups") or []]
     assert setup["key"] not in keys
-    out = history_model.restore(str(entry["id"]), "after")
+    out = history_restore.restore(str(entry["id"]), "after")
     assert out["ok"], out
     keys = [s["key"] for s in _row(model, guid).get("setups") or []]
     assert setup["key"] in keys
@@ -290,7 +289,7 @@ def test_history_restores_the_module_file(
         if (e.get("subject") or {}).get("fileName") == f"{path.parent.name}/module.json"
     ]
     assert made, "the module file change made no History entry"
-    out = history_model.restore(str(made[0]["id"]), "before")
+    out = history_restore.restore(str(made[0]["id"]), "before")
     assert out["ok"], out
     assert json.loads(path.read_bytes()) == json.loads(old)
     if guid == _g(ids.LOGICAL_DEVICE):

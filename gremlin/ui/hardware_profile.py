@@ -20,12 +20,13 @@ from PySide6 import (
 )
 
 import gremlin.ui.type_aliases as ta
+from gremlin.activity_log import trace
 from gremlin.modules import module_file, registry, store
 from gremlin.modules.claim import claim_ids
 from gremlin.modules.registry import is_output_name
 from gremlin.signal import signal
-from gremlin.ui.live_debug import trace
 from gremlin.ui.util import to_local_path
+from gremlin.write_failure import export_failure
 
 QML_IMPORT_NAME = "Gremlin.Device"
 QML_IMPORT_MAJOR_VERSION = 1
@@ -170,49 +171,6 @@ def _pack_in_background(
     except RuntimeError:
         # The Device Pack window closed while it ran: nobody to tell.
         pass
-
-
-def _write_problem(
-    path: Path, fallback: str = "the picture could not be written there"
-) -> str:
-    """Why a file could not be written at path, in a few words."""
-    folder = path.parent
-    if not str(path) or not folder.is_dir():
-        return "the folder does not exist"
-    if path.is_dir():
-        return "a folder has that name"
-    if path.exists():
-        try:
-            with open(path, "r+b"):
-                pass
-        except PermissionError:
-            return "the file is read-only or open in another program"
-        except OSError as exc:
-            return str(exc.strerror or exc)
-    else:
-        import tempfile
-
-        try:
-            with tempfile.TemporaryFile(dir=folder):
-                pass
-        except PermissionError:
-            return "the folder is read-only"
-        except OSError as exc:
-            return str(exc.strerror or exc)
-    return fallback
-
-
-def export_failure(
-    path: Path,
-    lead: str = "Export failed.",
-    reason: str = "",
-    fallback: str = "the picture could not be written there",
-) -> str:
-    """What the Device Mapping Editor says when a file can't be written: which file,
-    which folder and why (07 Q19; templates too, 07 S80)."""
-    path = Path(path)
-    why = reason or _write_problem(path, fallback)
-    return f"{lead} {path.name} could not be written to {path.parent}: {why}."
 
 
 def _missing_template(lead: str, path: Path | None, name: str) -> str:
@@ -435,7 +393,7 @@ def _autosave_before_pack(
     autosave first (10 S16-S17), named after the .gmap's file. Why it could
     not be kept, or "". An output device has none (S16: of a stick).
     target_guid: the chosen row's id (twins share a name, 08 S106a)."""
-    from gremlin.ui import device_pack
+    from gremlin import device_pack
 
     name = " ".join(str(target_name or "").split())
     if not name:
@@ -519,8 +477,8 @@ def _drop_profile_wires(device_name: str, guid: str) -> None:
     """The device's actions leave the profile in memory; the profile is left
     unsaved, so its own Save (with its unfinished-actions check) keeps the
     removal (03 Q4)."""
+    from gremlin.pairing import parse_guid
     from gremlin.shared_state import current_profile
-    from gremlin.ui.input_pairing import parse_guid
 
     profile = current_profile
     if profile is None:
@@ -647,8 +605,8 @@ def _outside_maps(path: Path) -> bool:
 
 
 def _profile_input_ids(guid: str) -> tuple[list[int], list[int], list[int]]:
+    from gremlin import pairing
     from gremlin.types import InputType
-    from gremlin.ui import input_pairing as pairing
 
     buttons: list[int] = []
     axes: list[int] = []
@@ -671,7 +629,7 @@ def _profile_input_ids(guid: str) -> tuple[list[int], list[int], list[int]]:
 
 
 def _output_labels(item) -> str:
-    from gremlin.ui import input_pairing as pairing
+    from gremlin import pairing
 
     labels: list[str] = []
     seen: set[str] = set()
@@ -700,8 +658,8 @@ def _output_labels(item) -> str:
 
 
 def _label_for(guid: str, kind: str, hw_id: int) -> str:
+    from gremlin import pairing
     from gremlin.types import InputType
-    from gremlin.ui import input_pairing as pairing
 
     wanted = {
         "axis": InputType.JoystickAxis,
@@ -746,7 +704,7 @@ def _hook_profile_generation() -> None:
     signal.actionsChanged.connect(_profile_changed)
     signal.inputItemChanged.connect(lambda _index: _profile_changed())
     # Everything else that changes what drives what (Logical Device, OSC,
-    # Library Swap): input_pairing's notice (D-01-OWNER-NOTICES).
+    # Library Swap): pairing's notice (D-01-OWNER-NOTICES).
     signal.bindingsChanged.connect(_profile_changed)
 
 
@@ -758,7 +716,7 @@ def chips_key(guid: str) -> str:
     text = str(guid or "").strip()
     if not text:
         return ""
-    from gremlin.ui import input_pairing as pairing
+    from gremlin import pairing
 
     name = pairing.device_name(text)
     stamp = "-"
@@ -779,7 +737,7 @@ def chips_for_guid(guid: str) -> list[dict]:
     text = str(guid or "").strip()
     if not text:
         return []
-    from gremlin.ui import input_pairing as pairing
+    from gremlin import pairing
 
     name = pairing.device_name(text)
     doc = store.read(name, text) if name else {}
@@ -877,7 +835,7 @@ class HardwareProfile(QtCore.QObject):
         # First: the generation is new before any card asks for its rows.
         _hook_profile_generation()
         # What drives what changed (profile, modes, actions, Logical Device,
-        # OSC, Library Swap; input_pairing's one notice, D-01-OWNER-NOTICES):
+        # OSC, Library Swap; pairing's one notice, D-01-OWNER-NOTICES):
         # the chips follow once the edits stop (07 S73), not on every key
         # typed.
         self._labels_timer = QtCore.QTimer(self)
@@ -1321,7 +1279,7 @@ class HardwareProfile(QtCore.QObject):
         """Device Pack's list: each row says whether it can be exported and
         is marked "(file damaged)" when its module file can't be read
         (08 S106)."""
-        from gremlin.ui.device_pack import pack_devices
+        from gremlin.device_pack import pack_devices
 
         return json.dumps({"ok": True, "devices": pack_devices()})
 
@@ -1332,7 +1290,7 @@ class HardwareProfile(QtCore.QObject):
         files' sizes; the .gmap is built only by Export (08 S49, GL-196: this
         runs at every device change, on the UI thread). With the row's id the
         chosen twin's own file is previewed (08 S106a)."""
-        from gremlin.ui.device_pack import export_refusal, pack_modes, size_text
+        from gremlin.device_pack import export_refusal, pack_modes, size_text
 
         name = " ".join(str(device_name or "").split())
         if not name:
@@ -1380,7 +1338,7 @@ class HardwareProfile(QtCore.QObject):
 
     @QtCore.Slot(str, result=str)
     def peekPackZip(self, zip_url: str) -> str:
-        from gremlin.ui.device_pack import describe_zip
+        from gremlin.device_pack import describe_zip
 
         try:
             src = to_local_path(zip_url)
@@ -1435,7 +1393,7 @@ class HardwareProfile(QtCore.QObject):
         exportPackAsync. options: {"modes": [...] (or absent: all),
         "author", "note", "guid"}: with a guid, that device by its id
         (twins, 08 S106a); without, by name (refused for twins)."""
-        from gremlin.ui.device_pack import assemble, save_pack
+        from gremlin.device_pack import assemble, save_pack
 
         modes, notes, guid = self._pack_options(options)
         built = assemble(
@@ -1459,7 +1417,7 @@ class HardwareProfile(QtCore.QObject):
         it can't be exported (nothing started); {ok: False, busy: True}
         while another export runs (one at a time)."""
         from gremlin import threads
-        from gremlin.ui.device_pack import plan_pack, write_pack
+        from gremlin.device_pack import plan_pack, write_pack
 
         if self._pack_exporting:
             return json.dumps({
@@ -1531,7 +1489,7 @@ class HardwareProfile(QtCore.QObject):
         "items", "outputs", "targetGuid", "createLogical"}; empty: every
         piece the file has onto target_name. "new": a new device folder
         (target_name / targetGuid: "" = the file's device), D-FIXLIST-B2."""
-        from gremlin.ui.device_pack import apply_zip, describe_zip, import_as_new
+        from gremlin.device_pack import apply_zip, describe_zip, import_as_new
 
         chosen: dict | None
         if str(selection or "").strip():
@@ -1570,7 +1528,7 @@ class HardwareProfile(QtCore.QObject):
     def previewPackImport(self, zip_url: str, target_name: str, selection: str) -> str:
         """What Import would replace, for the warning before it.
         selection["target"]: "new" | "existing" (absent: "existing")."""
-        from gremlin.ui.device_pack import preview_import, preview_new
+        from gremlin.device_pack import preview_import, preview_new
 
         try:
             src = to_local_path(zip_url)
@@ -1593,27 +1551,27 @@ class HardwareProfile(QtCore.QObject):
     def undoPackImport(self, force: bool = False) -> str:
         """Restore Import. A file saved again since the import makes it ask
         first ({"ask": True, "changed": [...]}); force: the user said yes."""
-        from gremlin.ui.device_pack import undo_import
+        from gremlin.device_pack import undo_import
 
         return json.dumps(undo_import(bool(force)))
 
     @QtCore.Slot()
     def keepPackImport(self) -> None:
         """The last import stays: Restore Import is no longer offered."""
-        from gremlin.ui.device_pack import drop_import_undo
+        from gremlin.device_pack import drop_import_undo
 
         drop_import_undo()
 
     @QtCore.Slot()
     def dropPackPreview(self) -> None:
         """The Device Pack window closed: its preview pictures go."""
-        from gremlin.ui.device_pack import drop_preview
+        from gremlin.device_pack import drop_preview
 
         drop_preview()
 
     @QtCore.Slot(result=bool)
     def canUndoPackImport(self) -> bool:
-        from gremlin.ui.device_pack import can_undo_import
+        from gremlin.device_pack import can_undo_import
 
         return can_undo_import()
 

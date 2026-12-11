@@ -138,7 +138,7 @@ def test_options_descriptions_use_the_glossary_words() -> None:
 
 
 # | Python display strings (GL-018): the Device Bindings list text built in
-# | binding_catalog.py and hardware_layout.py and the result lines Python
+# | binding_summary.py and hardware_layout.py and the result lines Python
 # | hands to the screens (Auto Mapping Tool, GL-228). The QML check above can't
 # | see them.
 
@@ -201,8 +201,8 @@ def _catalog_strings() -> list[tuple[str, int, str]]:
     # header's "Empty" is the shared group text (control_layout.count_text).
     return [
         entry
-        for name in ("binding_catalog.py", "hardware_layout.py")
-        for entry in _python_strings(_ROOT / "gremlin" / "ui" / name)
+        for name in ("binding_summary.py", "ui/hardware_layout.py")
+        for entry in _python_strings(_ROOT / "gremlin" / name)
     ]
 
 
@@ -232,14 +232,14 @@ def test_device_bindings_list_text_uses_the_glossary_words() -> None:
 
 
 def test_device_bindings_list_type_names_are_the_action_names() -> None:
+    from gremlin import binding_summary
     from gremlin.plugin_manager import PluginManager
-    from gremlin.ui import binding_catalog
 
     tags = PluginManager().tag_map
-    names = binding_catalog.type_filter_names()
+    names = binding_summary.type_filter_names()
     named = [
         (tag, name)
-        for (_key, tag), name in zip(binding_catalog._TYPE_FILTERS, names, strict=True)
+        for (_key, tag), name in zip(binding_summary._TYPE_FILTERS, names, strict=True)
         if tag
     ]
     assert named, "the Type box names no action"

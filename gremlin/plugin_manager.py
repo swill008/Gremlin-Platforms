@@ -9,8 +9,6 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PySide6 import QtQml
-
 from gremlin import (
     error,
     shared_state,
@@ -26,10 +24,6 @@ if TYPE_CHECKING:
     PluginList = list[Plugin]
     PluginDict = dict[str, Plugin]
 
-
-# The QML module every action model and its helper elements live in.
-QML_MODULE = "Gremlin.ActionPlugins"
-
 # The input types an action can be offered for. The type-to-action map has
 # one list for each, so an action naming any other type is refused.
 ACTION_INPUT_TYPES: tuple[InputType, ...] = (
@@ -44,7 +38,8 @@ class PluginManager(metaclass=SingletonMetaclass):
     """Loads the built-in actions in action_plugins/.
 
     These are the only actions: nothing is loaded from a user folder
-    (Rust port decision 1a, 2026-12-11).
+    (Rust port decision 1a, 2026-12-11). Their editors and QML types are the
+    UI's (gremlin.ui.action_models).
     """
 
     def __init__(self) -> None:
@@ -169,18 +164,6 @@ class PluginManager(metaclass=SingletonMetaclass):
                 # Checked before anything is kept, so a bad action is not
                 # left half registered.
                 self._check_plugin(action)
-                type_id = QtQml.qmlRegisterType(
-                    action.model,
-                    QML_MODULE,
-                    1,
-                    0,
-                    action.model.__name__,
-                )
-                if type_id < 0:
-                    raise error.GremlinError(
-                        f"QML type '{action.model.__name__}' could not "
-                        "be registered"
-                    )
                 self._plugins[action.tag] = action
                 logging.getLogger("system").debug(f"Loaded: {action.tag}")
             except Exception as e:
@@ -205,9 +188,6 @@ class PluginManager(metaclass=SingletonMetaclass):
             value = getattr(action, field, None)
             if not isinstance(value, str) or not value:
                 raise error.GremlinError(f"its {field} is empty or not text")
-        model = getattr(action, "model", None)
-        if not isinstance(model, type):
-            raise error.GremlinError("its model is not a class")
         input_types = getattr(action, "input_types", None)
         if not isinstance(input_types, (tuple, list, set, frozenset)):
             raise error.GremlinError("its input types are not a list")
@@ -221,7 +201,7 @@ class PluginManager(metaclass=SingletonMetaclass):
         ):
             raise error.GremlinError("its properties are not a list")
 
-        # Two actions with one tag, name or QML type would replace each other.
+        # Two actions with one tag or name would replace each other.
         for other in self._plugins.values():
             if other.tag == action.tag:
                 raise error.GremlinError(
@@ -229,8 +209,4 @@ class PluginManager(metaclass=SingletonMetaclass):
                 )
             if other.name == action.name:
                 raise error.GremlinError(f"name '{action.name}' is already used")
-            if getattr(other.model, "__name__", None) == model.__name__:
-                raise error.GremlinError(
-                    f"QML type '{model.__name__}' is already used by '{other.name}'"
-                )
 

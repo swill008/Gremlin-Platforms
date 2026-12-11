@@ -100,8 +100,8 @@ def test_forget_device_clears_its_settings_only(setup: list[tuple]) -> None:
 
 
 def test_history_restore_puts_the_settings_back(setup: list[tuple]) -> None:
+    from gremlin import history_restore
     from gremlin.device_forget import forget_device
-    from gremlin.ui import history_model
 
     old = _state()
     forget_device("Old Throttle", _GONE)
@@ -112,7 +112,7 @@ def test_history_restore_puts_the_settings_back(setup: list[tuple]) -> None:
         "subject": subject, "before": before, "after": after,
     }
 
-    ok, _message = history_model._restore_one(entry, "before")
+    ok, _message = history_restore._restore_one(entry, "before")
 
     assert ok
     assert _state() == old

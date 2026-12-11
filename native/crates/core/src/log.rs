@@ -16,7 +16,9 @@ use std::thread;
 use std::time::SystemTime;
 
 use ::log::{Level, LevelFilter, Log, Metadata, Record};
-use chrono::{DateTime, Local};
+use time::format_description::FormatItem;
+use time::macros::format_description;
+use time::{OffsetDateTime, UtcOffset};
 
 use crate::clock::{Clock, SystemClock};
 use crate::error::{GremlinError, Result};
@@ -35,12 +37,18 @@ pub fn level_name(level: Level) -> &'static str {
 
 /// One log line: `2026-12-11 13:09:00    WARNING message` (local time, level right-aligned in 10).
 pub fn format_line(time: SystemTime, level: Level, message: &str) -> String {
-    let local: DateTime<Local> = time.into();
-    format!(
-        "{} {:>10} {message}",
-        local.format("%Y-%m-%d %H:%M:%S"),
-        level_name(level)
-    )
+    format!("{} {:>10} {message}", stamp(time), level_name(level))
+}
+
+const STAMP_FORMAT: &[FormatItem<'static>] =
+    format_description!("[year]-[month]-[day] [hour]:[minute]:[second]");
+
+/// `YYYY-MM-DD HH:MM:SS` in local time. `time` can fail to read the local offset (it
+/// refuses in some multithreaded processes); then the stamp falls back to UTC.
+fn stamp(time: SystemTime) -> String {
+    let utc = OffsetDateTime::from(time);
+    let local = UtcOffset::local_offset_at(utc).map_or(utc, |offset| utc.to_offset(offset));
+    local.format(STAMP_FORMAT).unwrap_or_default()
 }
 
 /// The text of a panic's payload.
@@ -197,8 +205,7 @@ pub(crate) mod tests {
     #[test]
     fn a_line_has_the_python_format() {
         let line = format_line(SystemTime::UNIX_EPOCH, Level::Warn, "hello there");
-        let local: DateTime<Local> = SystemTime::UNIX_EPOCH.into();
-        let stamp = local.format("%Y-%m-%d %H:%M:%S").to_string();
+        let stamp = stamp(SystemTime::UNIX_EPOCH);
         assert_eq!(line, format!("{stamp}    WARNING hello there"));
         assert_eq!(stamp.len(), 19);
         assert!(format_line(SystemTime::UNIX_EPOCH, Level::Info, "x").ends_with("       INFO x"));

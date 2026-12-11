@@ -24,7 +24,7 @@ _FILES = [
     "gremlin/ui/profile.py",
     "gremlin/ui/device.py",
     "gremlin/input_monitor.py",
-    "gremlin/osc_bulk.py",
+    "gremlin/ui/osc_bulk.py",
 ]
 _TIMING = {"time", "monotonic", "sleep", "perf_counter"}
 # Wall-clock reads kept on purpose: (file, function) -> why.

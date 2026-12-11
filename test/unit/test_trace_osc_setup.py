@@ -201,7 +201,7 @@ def test_import_refused_input_has_no_traceback(
 def test_bulk_skip_and_debounce_are_trace_only(
     logs: _Records, traced: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin import osc_bulk
+    from gremlin.ui import osc_bulk
 
     monkeypatch.setattr(
         osc_bulk,

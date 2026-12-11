@@ -16,7 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from gremlin.ui import device_pack, hardware_profile
+from gremlin import device_pack
+from gremlin.ui import hardware_profile
 
 
 def _pack(tmp_path: Path) -> Path:

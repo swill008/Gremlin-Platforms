@@ -4,9 +4,9 @@
 
 """Starting up and moving devices (audit 2).
 
-- A built-in action is checked in full before it is kept: a bad one, one
-  that clashes with another or one QML refuses stops start-up and is not
-  left half registered.
+- A built-in action is checked in full before it is kept: a bad one or one
+  that clashes with another stops start-up and is not left half registered
+  (its editor and QML type: test_action_models.py).
 - The tray icon follows the platform Qt started on, options and all.
 - Swap Devices leaves out and refuses the keyboard, the Logical Device, OSC
   and the Xbox pad.
@@ -48,18 +48,12 @@ _OTHER = uuid.UUID("abababab-cdcd-efef-0101-232323232323")
 # --- Plugin manager ---------------------------------------------------------
 
 _PLUGIN = """
-from PySide6 import QtCore
 from gremlin.types import InputType
-
-
-class {cls}Model(QtCore.QObject):
-    pass
 
 
 class {cls}Data:
     name = {name!r}
     tag = {tag!r}
-    model = {model}
     properties = ()
     input_types = {input_types}
 
@@ -78,7 +72,6 @@ def _write_plugin(
     *,
     name: object = None,
     tag: object = None,
-    model: str | None = None,
     input_types: str = "(InputType.JoystickButton,)",
 ) -> None:
     cls = "".join(part.title() for part in module.split("_"))
@@ -89,7 +82,6 @@ def _write_plugin(
             cls=cls,
             name=module if name is None else name,
             tag=module if tag is None else tag,
-            model=model or f"{cls}Model",
             input_types=input_types,
         ),
         encoding="utf-8",
@@ -108,19 +100,8 @@ def _fresh_manager() -> plugin_manager.PluginManager:
 
 
 @pytest.fixture
-def registered(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """Records QML registrations instead of making them."""
-    names: list[str] = []
-
-    def register(model: object, uri: str, major: int, minor: int, name: str) -> int:
-        if not isinstance(model, type):
-            raise TypeError("not a class")
-        names.append(name)
-        return len(names)
-
-    monkeypatch.setattr(plugin_manager.QtQml, "qmlRegisterType", register)
+def own_path(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "path", list(sys.path))
-    return names
 
 
 @pytest.mark.parametrize(
@@ -131,7 +112,6 @@ def registered(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         {"input_types": "None"},
         {"tag": ""},
         {"name": 5},
-        {"model": "None"},
     ],
     ids=[
         "text-type",
@@ -139,11 +119,11 @@ def registered(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         "no-types",
         "empty-tag",
         "name-not-text",
-        "no-model",
     ],
 )
+@pytest.mark.usefixtures("own_path")
 def test_a_bad_core_plugin_still_raises(
-    tmp_path: pathlib.Path, registered: list[str], fields: dict[str, Any]
+    tmp_path: pathlib.Path, fields: dict[str, Any]
 ) -> None:
     package = f"audit2_core_{uuid.uuid4().hex[:8]}"
     (tmp_path / package).mkdir()
@@ -154,16 +134,14 @@ def test_a_bad_core_plugin_still_raises(
     with pytest.raises(error.GremlinError):
         manager._discover_plugins(tmp_path / package)
     assert manager._plugins == {}
-    assert registered == []
 
 
-def test_a_core_plugin_cant_take_another_ones_tag_name_or_model(
-    tmp_path: pathlib.Path, registered: list[str]
+@pytest.mark.usefixtures("own_path")
+def test_a_core_plugin_cant_take_another_ones_tag_or_name(
+    tmp_path: pathlib.Path,
 ) -> None:
-    core = type(
-        "CoreData", (), {"name": "Macro", "tag": "macro", "model": type("M", (), {})}
-    )
-    for fields in ({"tag": "macro"}, {"name": "Macro"}, {"model": "type('M', (), {})"}):
+    core = type("CoreData", (), {"name": "Macro", "tag": "macro"})
+    for fields in ({"tag": "macro"}, {"name": "Macro"}):
         package = f"audit2_clash_{uuid.uuid4().hex[:8]}"
         (tmp_path / package).mkdir()
         (tmp_path / package / "__init__.py").write_text("", encoding="utf-8")
@@ -174,26 +152,6 @@ def test_a_core_plugin_cant_take_another_ones_tag_name_or_model(
         with pytest.raises(error.GremlinError):
             manager._discover_plugins(tmp_path / package)
         assert manager._plugins == {"macro": core}
-    assert registered == []
-
-
-def test_a_core_plugin_whose_qml_type_fails_is_not_kept(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def refuse(*_args: object) -> int:
-        raise RuntimeError("QML said no")
-
-    monkeypatch.setattr(plugin_manager.QtQml, "qmlRegisterType", refuse)
-    monkeypatch.setattr(sys, "path", list(sys.path))
-    package = f"audit2_no_qml_{uuid.uuid4().hex[:8]}"
-    (tmp_path / package).mkdir()
-    (tmp_path / package / "__init__.py").write_text("", encoding="utf-8")
-    _write_plugin(tmp_path / package, "good")
-    sys.path.insert(0, str(tmp_path))
-    manager = _fresh_manager()
-    with pytest.raises(RuntimeError):
-        manager._discover_plugins(tmp_path / package)
-    assert manager._plugins == {}
 
 
 def test_the_lookup_table_uses_the_shared_input_types() -> None:
