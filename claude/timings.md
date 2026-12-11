@@ -1737,3 +1737,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | To-do audit: lead proof check (13 valid + sample), rebuild todo.md (36 kept), map lines, archive | lead | ~10 min | 2 min (04:22-04:24) | one proof's line numbers corrected (item 55) |
 | 2026-12-11 | Map gap audit: 10 Opus agents (GAP01..GAP12), 201 open gaps, verdict + proof each, + 9 follow-ups | review | 5-10 min (review, parallel) | 8 min (04:28-04:36) incl. follow-ups | first reports 2-5 min each |
 | 2026-12-11 | CI 48759917639 (push 7b68107d) | ci | ~25 min | 29 min (04:03-04:32) | failure: 33 failed + 22 errors, all test_sensitivity_window_e2e (controller_activity is_virtual on stand-in devices), order-dependent |
+| 2026-12-11 | CI failure hunt: leak probe over 59 unit-3 files in CI order | test | 5-8 min (rough guess) | 5 min (04:34-04:39) | named test_snapshot_hold_now as the test leaving the tracker attached |
+| 2026-12-11 | Tracker isolation fix (test/isolation.py, conftest fixture, guard test 3) | fix | 3-8 min (agent fix) | 3 min (05:06-05:09) | lead |
+| 2026-12-11 | Replay of CI run (seed 43112, --parts 3) with the fix | test | 20-30 min | 20 min (05:07-05:27) | only the 5 known golden failures (to-do 156) |

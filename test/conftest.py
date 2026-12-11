@@ -68,6 +68,7 @@ import gremlin.util  # noqa: E402
 gremlin.util.userprofile_path = Mock(return_value=tempfile.mkdtemp())
 
 import fake_input  # noqa: E402  # pyright: ignore[reportMissingImports]
+import isolation  # noqa: E402  # pyright: ignore[reportMissingImports]
 
 import gremlin.ui.backend  # noqa: E402
 import gremlin.windows_event_hook  # noqa: E402
@@ -759,6 +760,14 @@ def _no_threads_left_running() -> Iterator[None]:
     left = [thread.name for thread in new if thread.is_alive()]
     if left:
         pytest.fail(f"The test left threads running: {', '.join(left)}")
+
+
+@pytest.fixture(autouse=True)
+def _no_controller_tracker_left() -> Iterator[None]:
+    """A test may not leave Screen Saver Mode's game controller tracker
+    attached to the joystick events (test/isolation.py)."""
+    yield
+    isolation.forget_controller_tracker()
 
 
 @pytest.fixture(autouse=True)
