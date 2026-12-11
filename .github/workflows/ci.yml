@@ -62,6 +62,8 @@ jobs:
       # parts they ran 23-25 min and unit-2 hit 25 min with no failure
       # (run 45214414772).
       GREMLIN_TEST_PART_LIMIT: "2100"
+      # The Rust tests run in the separate job `rust`, not in this one.
+      GREMLIN_SKIP_RUST: "1"
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -144,3 +146,49 @@ jobs:
           name: gremlin-test-run-log
           path: gremlin-test-run.log
           if-no-files-found: ignore
+
+  # The Rust workspace in native/ (claude/plans/rust-port-process.md section 4,
+  # page 14). Runs beside `check`, so a Rust failure doesn't hide the Python
+  # results. No Qt step yet: there is no cxx-qt code; add jurplel/install-qt-action
+  # (Qt 6.11.2, win64_msvc2022_64) when the first cxx-qt code lands.
+  rust:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      GREMLIN_OFFLINE: "1"
+      CARGO_TERM_COLOR: never
+    defaults:
+      run:
+        shell: bash
+        working-directory: native
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      # The version in native/rust-toolchain.toml (1.100.1), with rustfmt and clippy.
+      - name: Install the Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.1"
+          components: rustfmt, clippy
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace --locked
+
+      - name: Licences, advisories and sources
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: native/Cargo.toml
+          command: check licenses advisories bans sources

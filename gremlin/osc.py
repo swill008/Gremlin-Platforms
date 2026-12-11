@@ -955,8 +955,16 @@ class OscRuntime(QtCore.QObject):
         """Opens the port with the current settings (rebinds when they differ).
         A failure is logged and returned as (title, detail); shown only with
         report (Listen shows it under its own title)."""
+        from gremlin import test_api
         from gremlin.signal import signal as ui_signal
 
+        if test_api.enabled():
+            # Test mode: nothing listens on the network (13 S32).
+            self._bind_failure = None
+            self._unbind()
+            self._port_changed()
+            log.info("OSC listener off in test mode (nothing listens on the network)")
+            return None
         enabled, host, port = self._read_options()
         if not enabled:
             self._bind_failure = None

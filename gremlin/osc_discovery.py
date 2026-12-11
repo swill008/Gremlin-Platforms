@@ -100,6 +100,11 @@ def start() -> None:
     """Follows OSC's server settings from now on (and applies them now).
     Safe to call more than once."""
     global _connected
+    from gremlin import test_api
+
+    if test_api.enabled():
+        logging.getLogger(LOG).info("OSC discovery off in test mode")
+        return
     _make_relay()
     if not _connected:
         from gremlin.signal import signal

@@ -14,24 +14,30 @@ import secrets
 import sys
 import threading
 from collections.abc import Callable, Iterator
-from multiprocessing.connection import Listener
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from gremlin import pipe_wire
 from gremlin_ctl import cli, client
 
 pytestmark = pytest.mark.skipif(os.name != "nt", reason="AF_PIPE is Windows only")
 
 
 class FakeProgram:
-    """Answers control calls on a named pipe like the program does."""
+    """Answers control calls on a gremlin-pipe named pipe like the program
+    does (pipe_wire, link "control")."""
 
-    def __init__(self, handler: Callable[[str, dict], Any], version: int = 1) -> None:
+    def __init__(
+        self,
+        handler: Callable[[str, dict], Any],
+        version: int = client.PROTOCOL_VERSION,
+    ) -> None:
         self.key = secrets.token_bytes(32)
         self.address = r"\\.\pipe\gremlin-ctl-test-" + secrets.token_hex(8)
-        self.listener = Listener(self.address, family="AF_PIPE", authkey=self.key)
+        self.listener = pipe_wire.Listener(self.address, self.key, "control")
+        self.stop = threading.Event()
         self.handler = handler
         self.version = version
         self.requests: list[dict] = []
@@ -39,20 +45,21 @@ class FakeProgram:
         self.thread.start()
 
     def _serve(self) -> None:
-        while True:
+        while not self.stop.is_set():
             try:
-                conn = self.listener.accept()
-            except OSError:
+                conn = self.listener.accept(self.stop)
+            except pipe_wire.PipeError:
+                continue  # a client with the wrong key
+            except Exception:  # noqa: BLE001 - closed
                 return
-            except Exception:  # noqa: BLE001 - a client with the wrong key
-                continue
-            with conn:
+            if conn is None:
+                return
+            try:
                 while True:
                     try:
-                        raw = conn.recv_bytes()
-                    except (EOFError, OSError):
+                        request = conn.recv(timeout=30)
+                    except pipe_wire.PipeError:
                         break
-                    request = json.loads(raw.decode("utf-8"))
                     self.requests.append(request)
                     if request["call"] == "hello":
                         reply = {
@@ -72,13 +79,15 @@ class FakeProgram:
                                 "error": str(e),
                                 "code": getattr(e, "code", "failed"),
                             }
-                    conn.send_bytes(json.dumps(reply).encode("utf-8"))
+                    conn.send(reply)
+            finally:
+                conn.close()
 
     def write_endpoint(self, path: Path, **extra: Any) -> None:  # noqa: ANN401
         data = {
             "address": self.address,
             "key": self.key.hex(),
-            "version": 1,
+            "version": self.version,
             "pid": os.getpid(),
         }
         data.update(extra)
@@ -86,6 +95,7 @@ class FakeProgram:
         path.write_text(json.dumps(data), encoding="utf-8")
 
     def close(self) -> None:
+        self.stop.set()
         self.listener.close()
 
 
@@ -159,13 +169,26 @@ def test_endpoint_defaults_to_user_folder(monkeypatch: pytest.MonkeyPatch) -> No
     )
 
 
-def test_client_imports_no_qt_and_no_gremlin() -> None:
-    source = "".join(
-        p.read_text(encoding="utf-8") for p in Path(client.__file__).parent.glob("*.py")
-    )
-    assert "PySide6" not in source
-    assert "import gremlin\n" not in source and "from gremlin " not in source
-    assert "from gremlin." not in source and "import gremlin." not in source
+def test_client_imports_no_qt_and_from_gremlin_only_the_pipe_module() -> None:
+    """Page 13 section 2: gremlin_ctl imports nothing from gremlin except
+    the pipe module (gremlin/pipe_wire.py, standard library only)."""
+    import ast
+
+    found: set[str] = set()
+    for path in Path(client.__file__).parent.glob("*.py"):
+        source = path.read_text(encoding="utf-8")
+        assert "PySide6" not in source
+        for node in ast.walk(ast.parse(source)):
+            if isinstance(node, ast.Import):
+                found |= {
+                    a.name for a in node.names if a.name.split(".")[0] == "gremlin"
+                }
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                if node.module == "gremlin":
+                    found |= {f"gremlin.{a.name}" for a in node.names}
+                elif node.module.startswith("gremlin."):
+                    found.add(node.module)
+    assert found == {"gremlin.pipe_wire"}
 
 
 def test_connect_hello_and_call(program: FakeProgram) -> None:
@@ -217,14 +240,26 @@ def test_left_over_endpoint_is_not_running(endpoint: Path) -> None:
 
 
 def test_version_mismatch_exit_3(endpoint: Path) -> None:
-    fake = FakeProgram(_answers, version=2)
+    fake = FakeProgram(_answers, version=3)
     fake.write_endpoint(endpoint)
     try:
         code, _, err = _run("state")
     finally:
         fake.close()
     assert code == cli.EXIT_VERSION
-    assert "protocol 2" in err
+    assert "protocol 3; this client speaks 2" in err
+
+
+def test_a_hello_of_another_version_exit_3(endpoint: Path) -> None:
+    """The file agrees but the program's hello doesn't."""
+    fake = FakeProgram(_answers, version=3)
+    fake.write_endpoint(endpoint, version=client.PROTOCOL_VERSION)
+    try:
+        code, _, err = _run("state")
+    finally:
+        fake.close()
+    assert code == cli.EXIT_VERSION
+    assert "protocol 3" in err
 
 
 def test_wrong_key_is_not_running(program: FakeProgram, endpoint: Path) -> None:

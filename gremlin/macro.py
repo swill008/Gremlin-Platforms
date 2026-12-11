@@ -7,6 +7,7 @@ from __future__ import annotations
 import functools
 import itertools
 import logging
+import threading
 import uuid
 from abc import (
     ABC,
@@ -22,6 +23,7 @@ from xml.etree import ElementTree
 
 import dill
 from gremlin import (
+    clock,
     error,
     event_handler,
     mode_manager,
@@ -102,6 +104,10 @@ class MacroExecution:
         self.abort_requested = Event()
         # The Run it was started in (run_scope); set when it starts.
         self.run = 0
+        # Its thread, once started; held: waiting while another macro plays
+        # preemptively (both read by playing_threads()).
+        self.thread: threading.Thread | None = None
+        self.held = False
 
     def request_abort(self) -> None:
         self.abort_requested.set()
@@ -201,7 +207,18 @@ class MacroManager(metaclass=SingletonMetaclass):
 
     def sleep(self, seconds: float) -> None:
         """A Pause played outside a macro run: ends at once on Stop."""
-        self._stopped.wait(max(0.0, seconds))
+        clock.wait(self._stopped, seconds)
+
+    def playing_threads(self) -> list[threading.Thread]:
+        """The threads of the running macros, except those held behind a
+        preemptive macro (test mode waits for these to reach a clock wait
+        or end)."""
+        with self._condition:
+            return [
+                execution.thread
+                for execution in self._running_macros.values()
+                if execution.thread is not None and not execution.held
+            ]
 
     def _is_active(self, macro: Macro) -> bool:
         """On, as the user sees it: waiting, or running without a stop."""
@@ -256,7 +273,7 @@ class MacroManager(metaclass=SingletonMetaclass):
         """Needs the lock."""
         execution.run = run_scope.number()
         self._running_macros[execution.macro.id] = execution
-        threads.start(
+        execution.thread = threads.start(
             "macro",
             self._execute,
             execution,
@@ -281,18 +298,25 @@ class MacroManager(metaclass=SingletonMetaclass):
     def _wait_while_preempted(self, execution: MacroExecution) -> bool:
         """Blocks while a different macro plays preemptively; False when
         the run must end instead."""
-        with self._condition:
-            # In short waits, so a Stop always ends it.
-            while not self._condition.wait_for(
-                lambda: not self._going(execution)
+
+        def may_go() -> bool:
+            return (
+                not self._going(execution)
                 or _preempts_others(execution.macro)
                 or not any(
                     _preempts_others(other.macro)
                     for other in self._running_macros.values()
-                ),
-                timeout=_PREEMPT_POLL,
-            ):
-                pass
+                )
+            )
+
+        with self._condition:
+            execution.held = not may_go()
+            try:
+                # In short waits, so a Stop always ends it.
+                while not self._condition.wait_for(may_go, timeout=_PREEMPT_POLL):
+                    pass
+            finally:
+                execution.held = False
         return self._going(execution)
 
     def _execute(self, execution: MacroExecution) -> None:
@@ -338,7 +362,8 @@ class MacroManager(metaclass=SingletonMetaclass):
         while limit is None or repetition < limit:
             # No delay before the first or after the last repetition; the
             # macro's own stop (and Stop) ends it at once (05 S147, S92).
-            if repetition > 0 and execution.stop_requested.wait(max(0.0, delay)):
+            # On the program's clock (test mode steps it).
+            if repetition > 0 and clock.wait(execution.stop_requested, delay):
                 break
             if not self._steps(execution, sequence):
                 return False
@@ -353,8 +378,9 @@ class MacroManager(metaclass=SingletonMetaclass):
             if not self._wait_while_preempted(execution):
                 return False
             if isinstance(action, PauseAction):
-                # Ends at once on Stop; not under the lock.
-                execution.abort_requested.wait(max(0.0, action.duration))
+                # Ends at once on Stop; not under the lock; on the
+                # program's clock.
+                clock.wait(execution.abort_requested, action.duration)
                 continue
             # Checked again under the lock: Stop may have come since, and
             # its releases must come after this step's output. Bounded: a

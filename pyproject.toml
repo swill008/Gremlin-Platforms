@@ -45,7 +45,7 @@ build-backend = "poetry.core.masonry.api"
 line-length = 88
 indent-width = 4
 target-version = "py313"
-extend-exclude = ["gremlin/user_scripts/", "resources.py", "dist", "doc"]
+extend-exclude = ["gremlin/user_scripts/", "resources.py", "dist", "doc", "rust/spike"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -61,7 +61,7 @@ extend-select = ["ANN", "I", "E501"]
 
 [tool.pyright]
 include = ["action_plugins", "dill", "gremlin", "gremlin_ctl", "joystick_gremlin.py", "vjoy"]
-exclude = ["**/__pycache__", "**/.git", "**/.venv", "**/venv"]
+exclude = ["**/__pycache__", "**/.git", "**/.venv", "**/venv", "rust/spike"]
 reportMissingImports = true
 reportMissingTypeStubs = false
 pythonVersion = "3.13"

@@ -149,9 +149,10 @@ def test_the_switch_opens_the_endpoint_in_the_user_folder(run: dict) -> None:
 
 def test_the_client_reads_state(run: dict) -> None:
     state = step(run, "client")["state"]
-    assert state["api_version"] == 1
+    assert state["api_version"] == 2
     assert state["run"] == "stopped"
     assert state["tracing"] is False
+    assert state["paused"] is False  # S10: actions not paused
     assert isinstance(state["version"], str) and state["version"]
     assert "screen_saver_mode" in state and "health" in state
 
@@ -176,7 +177,7 @@ def test_the_cli_reports_the_state(run: dict) -> None:
     cli = step(run, "cli-state")
     assert cli["code"] == 0, cli
     state = json.loads(cli["stdout"])
-    assert state["api_version"] == 1
+    assert state["api_version"] == 2
     assert state["run"] == "stopped"
 
 
@@ -184,7 +185,7 @@ def test_json_may_follow_the_command(run: dict) -> None:
     """gremlin-ctl state --json, as the plan writes it."""
     cli = step(run, "cli-state-json-after")
     assert cli["code"] == 0, cli
-    assert json.loads(cli["stdout"])["api_version"] == 1
+    assert json.loads(cli["stdout"])["api_version"] == 2
 
 
 def test_with_the_switch_off_the_cli_exits_4_with_the_message(run: dict) -> None:

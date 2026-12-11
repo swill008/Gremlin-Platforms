@@ -24,7 +24,7 @@ decision wins where they disagree). The plan and working rules are in
 - Code that differs from the spec is a gap to fix (failing test first), not a
   spec change.
 - Every commit touching `gremlin/`, `qml/`, `action_plugins/`, `dill/`,
-  `vigem/` or `joystick_gremlin.py` carries `Spec: <page> <S/Q refs>` or
+  `vigem/`, `native/` or `joystick_gremlin.py` carries `Spec: <page> <S/Q refs>` or
   `Spec: none (no behaviour change)`; `test/unit/test_spec_line.py` checks it.
 
 ## Mandatory: test before you push
@@ -177,6 +177,7 @@ poetry run python joystick_gremlin.py
   - `qml/` - QML UI files
   - `vjoy/` — vJoy virtual joystick ctypes wrapper
   - `dill/` — native device input library (DILL.dll) with Python wrapper
+  - `native/` - Rust Cargo workspace (see "Rust code" below)
 - `joystick_gremlin.py` — entry point; initializes devices, Qt engine, plugins
 
 ### Key Singletons
@@ -461,3 +462,100 @@ poetry run ruff check .
 
 Do not block a small fix on a full pyright run if ruff/pytest/import already
 passed. Never push unparsed Python or QML with unmatched braces.
+
+
+## Rust code
+
+The Rust port lives in the Cargo workspace `native/`. These rules mirror the Python ones
+above; where a Python rule has no line here, it applies in spirit. Same change control
+and `Spec:` lines as Python code (a pure move uses `Spec: none (no behaviour change)`).
+
+### Workspace
+
+- `native/Cargo.toml` (workspace, `[workspace.lints]`, shared dependency versions),
+  `Cargo.lock` (committed, the only source of versions; CI builds with `--locked`),
+  `rust-toolchain.toml`, `rustfmt.toml`, `deny.toml`.
+- Crates in `native/crates/`:
+  - `core/` - wiring, profile, modes, clock, threads, errors, log. No Qt, no Windows calls.
+  - `os_win/` - `windows`-crate calls: SendInput, hooks, raw input. `unsafe` lives here.
+  - `drivers/` - dill, vJoy, ViGEm, HidHide wrappers over `libloading`. `unsafe` lives here.
+  - `actions/` - the built-in actions.
+  - `scripting/` - PyO3 embedding and the script bindings. The only crate that takes the GIL.
+  - `ui/` - cxx-qt backend objects.
+  - `app/` - the binary: `main`, start-up, thread wiring.
+- The layer rule (hardware, input module, wiring, output module, driver) is the crate
+  boundary: `core` knows no drivers, only the output code reaches `drivers`.
+
+### Style
+
+- Every `.rs` file starts with `// SPDX-License-Identifier: GPL-3.0-only`; every
+  `Cargo.toml` has `license = "GPL-3.0-only"`.
+- `cargo fmt --check` with the checked-in `rustfmt.toml`.
+- `cargo clippy --all-targets -- -D warnings`. No baseline file. A lint that cannot be
+  met gets a local `#[allow(...)]` with a reason.
+- Naming is standard Rust: `PascalCase` types and traits, `snake_case` functions, modules
+  and files, `SCREAMING_SNAKE_CASE` constants. Where a Rust item replaces a Python one,
+  keep the Python name. Qt-facing names (properties, slots, QML ids) keep the QML rules above.
+- Comments are terse: a `//!` header saying what the module owns, one short `///` line per
+  public item that is not obvious, `// SAFETY:` on every `unsafe`. No comments that
+  restate the code.
+- `println!` and `eprintln!` are banned in program code; log through the `log` crate, target `system`.
+
+### Threads, waits and time
+
+- Start every thread through the one `threads` module in `core`: `threads::start(name, f, stop)`,
+  `threads::timer(name, secs, f)`, `threads::shutdown()`, `threads::running()`. No
+  `std::thread::spawn`, `thread::Builder` or `tokio::spawn` anywhere else. Every thread has a
+  name. The stop request only asks (set a flag, wake a channel) and returns at once.
+- Set an `AtomicBool` running flag before `start`, never inside the thread.
+- Every wait is bounded: no `join()`, `recv()`, `Condvar::wait`, `park()` or lock held across
+  a wait without a timeout. Use `recv_timeout`, `wait_timeout`, `try_lock` plus the stop
+  flag, and log once when a bound runs out. The main thread never waits on a worker that
+  may not end.
+- Time goes through one `Clock` trait in `core` (`now`, `monotonic`, `sleep`, `wait_timeout`).
+  Production uses `SystemClock`; tests use a `VirtualClock` they step. `Instant::now()`,
+  `SystemTime::now()` and `thread::sleep` are banned outside the clock module (clippy
+  `disallowed_methods`).
+
+### Errors and panics
+
+- Library crates return `Result<T, GremlinError>`; `GremlinError` is a `thiserror` enum, one
+  variant per old Python subclass. `anyhow` only in binaries and tests.
+- No `unwrap()` or `expect()` in program code except for a proven invariant, with a message
+  (clippy `unwrap_used` and `expect_used`; tests exempt).
+- A panic hook, installed first in `main`, logs thread name, message and backtrace to
+  `system.log` and `crash.log`. A worker panic is caught at the thread boundary in
+  `threads::start` and logged; a panic on the input thread is fatal and reported.
+
+### unsafe, DLLs and drivers
+
+- `unsafe` only in `os_win` and `drivers`. Every other crate has `#![deny(unsafe_code)]`.
+  Every `unsafe` block has a `// SAFETY:` line saying why it holds.
+- Load DLLs with `libloading` only, in one `dll` module per driver. The vJoy loader
+  refuses `vJoyInterface.dll` unless `GREMLIN_REAL_VJOY=1`.
+- A driver edge is a trait with a fake (`JoystickSource`, `VJoyOutput`, `ViGEmOutput`);
+  tests and the test seam pick the fake at start-up.
+- The dill callback only enqueues: a bounded `try_send`, no blocking, no GIL, no Qt, no
+  info-level logging. A full queue drops the event and counts it. The input thread drains it.
+  Name this rule in a comment at the callback.
+- Driver ABI facts (`test/golden_files/driver_abi.json` is the reference):
+  - vJoy `BOOL` is 4 bytes (`c_long`), not Rust `bool`.
+  - Declare `SendInput` fully (argument and return types). Python leaves it undeclared today.
+  - dill callbacks take their structures by value and run on dill's own thread.
+- `Python::with_gil` appears only in the `scripting` crate and is never held across a wait.
+
+### Qt bridge (cxx-qt, from the stage C spike, `claude/audits/2026-12-11-rust-port-study/RP-SPIKE.md`)
+
+- Use `qint32` and `qint64` for any integer that crosses to Python (signals, properties,
+  slots). Plain Rust integers do not reach PySide6.
+- JS values arrive as `QVariantMap` / `QVariantList` parameters. A plain `QVariant`
+  parameter gets an opaque `QJSValue` that Rust cannot read.
+- Expose Rust objects to Python as `QtObject` (`QObject*`), not as their own type.
+- Every worker-thread hop to the UI is `queue(...).ok()`, so a deleted target does not panic.
+- PySide6 loads first. Add its Qt DLL folder with `os.add_dll_directory` before importing a
+  Rust module. Never put a second Qt (for example `C:\Qt`) on the path; one process, one set
+  of Qt DLLs.
+
+### Dependencies
+
+- `cargo deny check licenses`, plus a `licenses/` entry per crate (GPL-3.0 compatible).

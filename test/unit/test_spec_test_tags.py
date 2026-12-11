@@ -31,10 +31,69 @@ def _tests() -> dict[str, set[str]]:
     return found
 
 
-def _bad_refs(tag: str, tests: dict[str, set[str]]) -> list[str]:
+_RS_TEST = re.compile(
+    r"#\[(?:tokio::)?test[^\]]*\]\s*(?:#\[[^\]]*\]\s*)*(?:async\s+)?fn (\w+)"
+)
+_RS_MOD = re.compile(r"^\s*(?:pub(?:\([\w:]+\))?\s+)?mod\s+(\w+)\s*\{", re.M)
+
+
+def _rust_tests() -> set[str]:
+    """Full cargo test paths, `crate::module::test_name`, found by a text
+    scan of native/ (no Rust parser). The crate is the folder name under
+    native/crates/; the module path comes from the file path (lib.rs,
+    main.rs and mod.rs add nothing) and inline `mod x {` blocks; a file in a
+    crate's tests/ folder is its own test crate with no module path."""
+    found: set[str] = set()
+    native = _ROOT / "native" / "crates"
+    for path in sorted(native.rglob("*.rs")) if native.exists() else []:
+        rel = path.relative_to(native).parts
+        crate, inner = rel[0], list(rel[1:])
+        text = path.read_text(encoding="utf-8")
+        if inner[0] == "tests":
+            mods = [] if len(inner) == 1 else [Path(inner[-1]).stem]
+        else:
+            mods = [Path(p).stem for p in inner[1:]]
+            if mods and mods[-1] in ("lib", "main", "mod"):
+                mods.pop()
+        for m in _RS_TEST.finditer(text):
+            inline = [n for n, _ in _enclosing(text, m.start())]
+            found.add("::".join([crate, *mods, *inline, m.group(1)]))
+    return found
+
+
+def _enclosing(text: str, pos: int) -> list[tuple[str, int]]:
+    """The inline `mod x {` blocks that contain the character at pos."""
+    stack: list[tuple[str, int]] = []
+    depth = 0
+    offset = 0
+    for line in text[:pos].splitlines(keepends=True):
+        opened = _RS_MOD.match(line)
+        if opened:
+            stack.append((opened.group(1), depth))
+        depth += line.count("{") - line.count("}")
+        while stack and depth <= stack[-1][1]:
+            stack.pop()
+        offset += len(line)
+    return stack
+
+
+def _bad_rust_ref(ref: str, tests: set[str]) -> list[str]:
+    """A `rs:crate::module::test_name` part; `*` is a wildcard."""
+    path = ref[len("rs:"):].strip().strip("`")
+    if not path or not fnmatch.filter(tests, path):
+        return [f"no Rust test {path or '(empty)'}"]
+    return []
+
+
+def _bad_refs(
+    tag: str, tests: dict[str, set[str]], rust: set[str] | None = None
+) -> list[str]:
     bad = []
     current = ""
     for part in re.split(r"[,;]\s*", tag):
+        if part.strip().strip("`").startswith("rs:"):
+            bad += _bad_rust_ref(part.strip(), _rust_tests() if rust is None else rust)
+            continue
         text = re.sub(r"\[.*$", "", part).strip().strip("`")
         text = text.rpartition("/")[2]
         m = _REF.match(text)
@@ -81,3 +140,18 @@ def test_a_bad_tag_is_found() -> None:
     assert _bad_refs("test_a::test_one, test_gone", tests) == ["no test_gone in test_a"]
     assert _bad_refs("test_b.py", tests) == ["no file test_b"]
     assert _bad_refs("test_b::test_one", tests) == ["no file test_b"]
+
+
+def test_a_rust_tag_is_checked() -> None:
+    rust = {"core::wiring::merge_two_axes", "core::tests::crate_name"}
+    assert _bad_refs("rs:core::wiring::merge_two_axes", {}, rust) == []
+    assert _bad_refs("rs:core::wiring::*", {}, rust) == []
+    assert _bad_refs("rs:core::wiring::gone", {}, rust) == [
+        "no Rust test core::wiring::gone"
+    ]
+    both = "test_a.py::x, rs:core::tests::crate_name"
+    assert _bad_refs(both, {"test_a": {"x"}}, rust) == []
+
+
+def test_the_rust_scan_finds_cargo_test_paths() -> None:
+    assert "core::tests::crate_name" in _rust_tests()

@@ -1,0 +1,176 @@
+<?xml version='1.0' encoding='utf-8'?>
+<profile version="16">
+    <inputs>
+        <input>
+            <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <action-configuration>
+                <root-action>ff0db669-1cb6-434e-9458-253a796dc70f</root-action>
+                <behavior>button</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>2</input-id>
+            <action-configuration>
+                <root-action>dacdad0b-e621-4478-825f-f7db366be48f</root-action>
+                <behavior>button</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>3</input-id>
+            <action-configuration>
+                <root-action>e460d6e8-af19-4a00-896f-b37ae6cccf84</root-action>
+                <behavior>button</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>4</input-id>
+            <action-configuration>
+                <root-action>aaaaaaaa-0000-4000-8000-000000000001</root-action>
+                <behavior>button</behavior>
+            </action-configuration>
+        </input>
+    </inputs>
+    <settings>
+        <startup-mode>Default</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+    </settings>
+    <library>
+        <action id="ff0db669-1cb6-434e-9458-253a796dc70f" type="root">
+            <actions>
+                <action-id>5439acbc-9d45-4309-aa92-1aaa7adffff3</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value>Root</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="5439acbc-9d45-4309-aa92-1aaa7adffff3" type="pause-resume">
+            <property type="string">
+                <name>operation</name>
+                <value>Pause</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Pause and Resume</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>press</value>
+            </property>
+        </action>
+        <action id="dacdad0b-e621-4478-825f-f7db366be48f" type="root">
+            <actions>
+                <action-id>6ad4cefb-0408-46d8-bbf8-da39934b9c35</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value>Root</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="e460d6e8-af19-4a00-896f-b37ae6cccf84" type="root">
+            <actions>
+                <action-id>7adc2d02-2274-458f-886a-f42d9d38de60</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value>Root</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="7adc2d02-2274-458f-886a-f42d9d38de60" type="pause-resume">
+            <property type="string">
+                <name>operation</name>
+                <value>Toggle</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Pause and Resume</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>press</value>
+            </property>
+        </action>
+        <action id="6ad4cefb-0408-46d8-bbf8-da39934b9c35" type="pause-resume">
+            <property type="string">
+                <name>operation</name>
+                <value>Resume</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Pause and Resume</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>press</value>
+            </property>
+        </action>
+        <action id="aaaaaaaa-0000-4000-8000-000000000001" type="root">
+            <actions>
+                <action-id>aaaaaaaa-0000-4000-8000-000000000002</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value>Root</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="aaaaaaaa-0000-4000-8000-000000000002" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>4</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Map to vJoy</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+    </library>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts />
+    <devices />
+</profile>

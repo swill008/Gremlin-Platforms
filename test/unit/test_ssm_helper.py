@@ -14,11 +14,13 @@ import ast
 import json
 import pathlib
 import subprocess
+import threading
 
 import pytest
 
 import gremlin_device_helper as helper
 from gremlin import device_helper_protocol as protocol
+from gremlin import pipe_wire
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -148,16 +150,34 @@ def test_helper_imports_only_the_protocol_and_driver_modules() -> None:
             )
     assert program <= {
         ("gremlin", ("device_helper_protocol",)),
+        ("gremlin", ("pipe_wire",)),
         ("gremlin", ("driver_jobs", "drivers")),
     }
     assert ("gremlin", ("device_helper_protocol",)) in program
+    assert ("gremlin", ("pipe_wire",)) in program
+
+
+def test_helper_never_unpickles() -> None:
+    """S25: the elevated helper takes JSON only; nothing in it can unpickle
+    (no pickle, no multiprocessing.connection)."""
+    tree = ast.parse((_ROOT / "gremlin_device_helper.py").read_text("utf-8"))
+    for node in ast.walk(tree):
+        names: list[str] = []
+        if isinstance(node, ast.Import):
+            names = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            names = [node.module]
+        for name in names:
+            assert not name.startswith(("pickle", "multiprocessing", "_pickle"))
 
 
 # Serve loop ------------------------------------------------------------------
 
 
 class FakeConn:
-    """Hands out queued requests; then None (nothing waiting) or EOFError."""
+    """A pipe_wire.Connection stand-in: hands out queued requests (an
+    exception in the queue is raised); then PipeError("timeout") (nothing
+    waiting) or PipeError("closed")."""
 
     def __init__(self, requests: list[object], close_after: bool = True) -> None:
         self.requests = list(requests)
@@ -166,15 +186,12 @@ class FakeConn:
         self.polls = 0
         self.closed = False
 
-    def poll(self, timeout: float) -> bool:
+    def recv(self, timeout: float | None) -> object:
         self.polls += 1
-        if self.requests:
-            return True
-        if self.close_after:
-            raise EOFError
-        return False
-
-    def recv(self) -> object:
+        if not self.requests:
+            if self.close_after:
+                raise pipe_wire.PipeError("closed", "the pipe closed")
+            raise pipe_wire.PipeError("timeout", "no frame")
         item = self.requests.pop(0)
         if isinstance(item, BaseException):
             raise item
@@ -258,8 +275,8 @@ def test_serve_reads_the_journal_at_each_request(
     runner = FakeRunner()
 
     class Rewrite(FakeConn):
-        def recv(self) -> object:
-            item = super().recv()
+        def recv(self, timeout: float | None) -> object:
+            item = super().recv(timeout)
             if len(self.requests) == 0:
                 _write_journal(tmp_path, _journal(pad="to be disabled"))
             return item
@@ -311,15 +328,17 @@ def test_serve_bad_requests_never_crash(
             "disable everything",
             {"op": "disable", "ids": PAD},
             {"op": "wipe", "ids": [PAD]},
-            ValueError("unpickling failed"),
+            pipe_wire.PipeError("bad_frame", "not a JSON object"),
+            pipe_wire.PipeError("too_large", "frame over the limit"),
             protocol.make_request("ping", []),
         ]
     )
     reason = helper.serve(conn, journal, runner, lambda: True, poll_s=0)
     assert reason == "closed"
     assert runner.calls == []
-    assert [r["ok"] for r in conn.sent] == [False, False, False, False, True]
+    assert [r["ok"] for r in conn.sent] == [False, False, False, False, False, True]
     assert conn.sent[2]["results"] == {PAD: "refused: unknown operation"}
+    assert conn.sent[3]["error"] == conn.sent[4]["error"] == "bad request"
 
 
 def test_serve_missing_or_broken_journal_allows_nothing(
@@ -403,8 +422,8 @@ def test_main_reads_then_deletes_the_key(
     )
     runner = FakeRunner()
 
-    def connect(pipe: str, authkey: bytes) -> FakeConn:
-        seen.append((pipe, authkey, key.exists()))
+    def connect(pipe: str, authkey: bytes, parent: int) -> FakeConn:
+        seen.append((pipe, authkey, parent, key.exists()))
         return conn
 
     code = helper.main(
@@ -414,7 +433,7 @@ def test_main_reads_then_deletes_the_key(
         parent_alive=lambda: True,
     )
     assert code == 0
-    assert seen == [("abc123", b"\x01secret\xff", False)]
+    assert seen == [("abc123", b"\x01secret\xff", 4242, False)]
     assert not key.exists()
     assert conn.closed
     assert runner.calls == [("disable", PAD)]
@@ -430,7 +449,7 @@ def test_main_empty_or_missing_key_does_not_connect(
     key = tmp_path / "helper.key"
     key.write_bytes(b"")
 
-    def connect(pipe: str, authkey: bytes) -> None:
+    def connect(pipe: str, authkey: bytes, parent: int) -> None:
         raise AssertionError("connected")
 
     assert helper.main(_args(tmp_path, journal, key), connect=connect) == 2
@@ -445,10 +464,30 @@ def test_main_connect_failure_is_an_exit_code(
     key = tmp_path / "helper.key"
     key.write_bytes(b"k")
 
-    def connect(pipe: str, authkey: bytes) -> None:
+    def connect(pipe: str, authkey: bytes, parent: int) -> None:
         raise ConnectionRefusedError("no pipe")
 
     assert helper.main(_args(tmp_path, journal, key), connect=connect) == 3
+
+
+def test_main_pipe_version_mismatch_logs_and_exits_3(
+    tmp_path: pathlib.Path, no_real_pnputil: list
+) -> None:
+    """A Gremlin with another gremlin-pipe version is a broken install: the
+    helper logs "pipe protocol N expected, got M" and exits 3."""
+    journal = _write_journal(tmp_path, {})
+    key = tmp_path / "helper.key"
+    key.write_bytes(b"k")
+
+    def connect(pipe: str, authkey: bytes, parent: int) -> None:
+        raise _version_error(pipe_wire.WIRE_VERSION + 1)
+
+    assert helper.main(_args(tmp_path, journal, key), connect=connect) == 3
+    text = (tmp_path / "logs" / "device_helper.log").read_text("utf-8")
+    assert (
+        f"pipe protocol {pipe_wire.WIRE_VERSION} expected, "
+        f"got {pipe_wire.WIRE_VERSION + 1}" in text
+    )
 
 
 def test_log_path_is_under_the_data_folder(tmp_path: pathlib.Path) -> None:
@@ -478,7 +517,7 @@ def test_main_defaults_to_the_real_runner_which_refuses(
     with pytest.raises(helper.RealRunnerBlocked):
         helper.main(
             _args(tmp_path, journal, key),
-            connect=lambda p, k: conn,
+            connect=lambda p, k, parent: conn,
             parent_alive=lambda: True,
         )
     assert no_real_pnputil == []
@@ -654,4 +693,200 @@ def test_serve_enables_an_old_usb_entry_but_never_disables_one(
     helper.serve(conn, journal, runner, lambda: True, poll_s=0)
     assert runner.calls == [("enable", USB)]
     assert conn.sent[0] == {"ok": True, "results": {USB: "done"}}
+    assert no_real_pnputil == []
+
+
+# The real gremlin-pipe link (S25): both ends in this process ----------------
+#
+# A real pipe_wire pipe on a random name, the helper's main() on a thread,
+# with the fake runner (no pnputil) and the parent check faked. Nothing is
+# elevated and no process starts.
+
+_UNPICKLED: list[str] = []
+
+
+def _unpickled() -> None:
+    _UNPICKLED.append("unpickled")
+
+
+class _Boom:
+    """Unpickling this would call _unpickled()."""
+
+    def __reduce__(self) -> tuple:
+        return (_unpickled, ())
+
+
+def _version_error(got: int) -> pipe_wire.PipeError:
+    """The error pipe_wire.connect raises for another wire version."""
+    return pipe_wire.PipeError(
+        "version_mismatch",
+        f"pipe protocol {pipe_wire.WIRE_VERSION} expected, got {got}",
+    )
+
+
+def _helper_on_a_thread(
+    tmp_path: pathlib.Path, journal: pathlib.Path, runner: FakeRunner
+) -> tuple[pipe_wire.Listener, threading.Thread, dict]:
+    import os
+    import secrets
+
+    name = secrets.token_hex(8)
+    key = secrets.token_bytes(32)
+    key_file = tmp_path / "screen saver mode" / "helper.key"
+    pipe_wire.write_private_file(key_file, key)
+    listener = pipe_wire.Listener(
+        protocol.PIPE_PREFIX + name, key, "helper", allow_admins=True
+    )
+    args = [
+        "--pipe", name, "--journal", str(journal), "--key", str(key_file),
+        "--parent", str(os.getpid()),
+    ]  # fmt: skip
+    out: dict = {}
+
+    def run() -> None:
+        out["code"] = helper.main(args, runner=runner, parent_alive=lambda: True)
+
+    thread = threading.Thread(target=run, name="test helper", daemon=True)
+    thread.start()
+    return listener, thread, out
+
+
+def test_real_pipe_pickled_request_is_refused_and_never_unpickled(
+    tmp_path: pathlib.Path, no_real_pnputil: list
+) -> None:
+    """The hole the old link had: the elevated helper unpickled whatever
+    reached it. Now a pickled payload is just a frame that is not a JSON
+    object: answered "bad request", never decoded, the link stays up."""
+    import os
+    import pickle
+    import struct
+
+    _UNPICKLED.clear()
+    journal = _write_journal(tmp_path, _journal(pad="to be disabled"))
+    runner = FakeRunner()
+    listener, thread, out = _helper_on_a_thread(tmp_path, journal, runner)
+    stop = threading.Event()
+    try:
+        conn = listener.accept(stop, 10.0, expect_pid=os.getpid())
+        assert conn is not None
+        for payload in (pickle.dumps(_Boom()), pickle.dumps(_Boom(), protocol=0)):
+            conn._write_raw(struct.pack(">I", len(payload)) + payload)
+            assert conn.recv(10.0) == {
+                "ok": False,
+                "results": {},
+                "error": "bad request",
+            }
+        conn.send(protocol.make_request("disable", [PAD]))
+        assert conn.recv(10.0) == {"ok": True, "results": {PAD: "done"}}
+        conn.send(protocol.make_request("quit", []))
+        assert conn.recv(10.0) == {"ok": True, "results": {}}
+        thread.join(10.0)
+        assert not thread.is_alive()
+        conn.close()
+    finally:
+        stop.set()
+        listener.close()
+    assert out["code"] == 0
+    assert _UNPICKLED == []
+    assert runner.calls == [("disable", PAD)]
+    assert no_real_pnputil == []
+
+
+def test_real_pipe_helper_refuses_a_pipe_not_held_by_its_parent(
+    tmp_path: pathlib.Path, no_real_pnputil: list
+) -> None:
+    """--parent names Gremlin: a pipe served by another process is refused
+    (wrong_process) before any key is shown; exit 3."""
+    import os
+    import secrets
+
+    journal = _write_journal(tmp_path, {})
+    name = secrets.token_hex(8)
+    key = secrets.token_bytes(32)
+    key_file = tmp_path / "screen saver mode" / "helper.key"
+    pipe_wire.write_private_file(key_file, key)
+    listener = pipe_wire.Listener(
+        protocol.PIPE_PREFIX + name, key, "helper", allow_admins=True
+    )
+    try:
+        args = [
+            "--pipe", name, "--journal", str(journal), "--key", str(key_file),
+            "--parent", str(os.getpid() + 1),
+        ]  # fmt: skip
+        code = helper.main(args, runner=FakeRunner(), parent_alive=lambda: True)
+    finally:
+        listener.close()
+    assert code == 3
+    text = (tmp_path / "logs" / "device_helper.log").read_text("utf-8")
+    assert "Could not connect to Gremlin" in text and "wrong_process" in text
+
+
+def test_real_pipe_disabler_to_helper_end_to_end(
+    tmp_path: pathlib.Path, no_real_pnputil: list
+) -> None:
+    """The program side (DeviceDisabler) and the helper over a real
+    gremlin-pipe: start (key file, accept with the helper's pid, ping), a
+    disable checked against the journal, then quit."""
+    import os
+    import shlex
+
+    from gremlin import device_disable as dd
+
+    status: dict[str, str] = {PAD: dd.ENABLED}
+    runs: dict = {}
+
+    def runner(op: str, device_id: str) -> str:
+        status[device_id] = dd.DISABLED if op == "disable" else dd.ENABLED
+        return "done"
+
+    class _Proc:
+        pid = os.getpid()
+
+        def running(self) -> bool:
+            return True
+
+        def close(self) -> None:
+            pass
+
+    def launch(file: str, parameters: str) -> _Proc:
+        parts = [p.strip('"') for p in shlex.split(parameters, posix=False)]
+        args = parts[parts.index("--pipe") :]
+
+        def run() -> None:
+            runs["code"] = helper.main(args, runner=runner, parent_alive=lambda: True)
+
+        runs["thread"] = threading.Thread(target=run, daemon=True)
+        runs["thread"].start()
+        return _Proc()
+
+    def listen(address: str, key: bytes) -> pipe_wire.Listener:
+        return pipe_wire.Listener(address, key, "helper", allow_admins=True)
+
+    journal_file = tmp_path / "screen saver mode" / "devices.json"
+    key_file = tmp_path / "screen saver mode" / "helper.key"
+    disabler = dd.DeviceDisabler(
+        journal_file=str(journal_file),
+        key_file=str(key_file),
+        launcher=launch,
+        listener_factory=listen,
+        status_reader=lambda i: status.get(i, dd.NOT_PRESENT),
+        connect_timeout_s=10.0,
+    )
+    got: list[tuple[bool, str]] = []
+    done = threading.Event()
+    disabler.start_helper(lambda ok, error: (got.append((ok, error)), done.set()))
+    try:
+        assert done.wait(15.0)
+        assert got == [(True, "")]
+        assert not key_file.exists()  # the helper read it, then deleted it
+        disabler.disable([("Pad", PAD)])
+        assert disabler.wait_idle(15.0)
+        assert status[PAD] == dd.DISABLED
+        entry = json.loads(journal_file.read_text("utf-8"))[PAD]
+        assert entry["state"] == "disabled"
+    finally:
+        disabler.stop_helper()
+    runs["thread"].join(10.0)
+    assert not runs["thread"].is_alive()
+    assert runs["code"] == 0
     assert no_real_pnputil == []

@@ -289,15 +289,17 @@ tester_exe = EXE(
 helper_name = "Gremlin Device Helper"
 helper_hidden_imports = [
     "gremlin.device_helper_protocol",
+    "gremlin.pipe_wire",
 ]
 helper_excludes = list(exclude_imports) + ["PySide6", "tkinter"]
 
 # gremlin-ctl: a fourth exe in the same folder, a console command line for
 # the control pipe (claude/plans/control-api-contract.md). Standard library
-# only, no Qt and nothing from gremlin; it shares _internal and has its own
-# small PYZ. The tester-only build leaves it out.
+# only, no Qt and nothing from gremlin but the pipe module
+# (gremlin/pipe_wire.py, standard library only); it shares _internal and has
+# its own small PYZ. The tester-only build leaves it out.
 ctl_name = "gremlin-ctl"
-ctl_excludes = list(exclude_imports) + ["PySide6", "tkinter", "gremlin"]
+ctl_excludes = list(exclude_imports) + ["PySide6", "tkinter"]
 
 if tester_only:
     COLLECT(
@@ -385,7 +387,12 @@ else:
         pathex=[SPECPATH],
         binaries=[],
         datas=[],
-        hiddenimports=["gremlin_ctl", "gremlin_ctl.cli", "gremlin_ctl.client"],
+        hiddenimports=[
+            "gremlin_ctl",
+            "gremlin_ctl.cli",
+            "gremlin_ctl.client",
+            "gremlin.pipe_wire",
+        ],
         excludes=ctl_excludes,
         hookspath=[],
         hooksconfig={},

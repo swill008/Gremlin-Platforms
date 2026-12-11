@@ -1,0 +1,121 @@
+<?xml version='1.0' encoding='utf-8'?>
+<profile version="16">
+    <inputs>
+        <input>
+            <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <action-configuration>
+                <root-action>9b97e8fa-49f6-4e0e-9f9c-bd245ef921cd</root-action>
+                <behavior>button</behavior>
+            </action-configuration>
+        </input>
+    </inputs>
+    <settings>
+        <startup-mode>Default</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+    </settings>
+    <library>
+        <action id="65ec5eac-dff7-4eff-8e99-0704e2120bda" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>True</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Map to vJoy</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="65651695-92ff-4799-b0a1-6c1de60d753b" type="root">
+            <actions>
+                <action-id>65ec5eac-dff7-4eff-8e99-0704e2120bda</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value>Root</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="5e5bf781-5f7b-48c0-b726-e3cb278c113a" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Map to vJoy</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="2b33c005-5271-4f0c-851a-64ad07fdceca" type="smart-toggle">
+            <actions>
+                <action-id>5e5bf781-5f7b-48c0-b726-e3cb278c113a</action-id>
+            </actions>
+            <property type="float">
+                <name>delay</name>
+                <value>0.2</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Smart Toggle</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="9b97e8fa-49f6-4e0e-9f9c-bd245ef921cd" type="root">
+            <actions>
+                <action-id>2b33c005-5271-4f0c-851a-64ad07fdceca</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value>Root</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+    </library>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts />
+    <devices />
+</profile>

@@ -13,11 +13,11 @@ import os
 import secrets
 import threading
 from collections.abc import Iterator
-from multiprocessing.connection import Listener
 from pathlib import Path
 
 import pytest
 
+from gremlin import pipe_wire
 from gremlin_ctl import client
 
 pytestmark = pytest.mark.skipif(os.name != "nt", reason="AF_PIPE is Windows only")
@@ -32,23 +32,28 @@ class Pipe:
         self.mode = mode
         self.key = secrets.token_bytes(32)
         self.address = r"\\.\pipe\gremlin-ctl-client-test-" + secrets.token_hex(8)
-        self.listener = Listener(self.address, family="AF_PIPE", authkey=self.key)
+        self.listener = pipe_wire.Listener(self.address, self.key, "control")
         self.done = threading.Event()
         threading.Thread(target=self._serve, daemon=True).start()
 
     def _serve(self) -> None:
         try:
-            conn = self.listener.accept()
+            conn = self.listener.accept(self.done)
         except Exception:  # noqa: BLE001 - closed, or a client with the wrong key
             return
-        with conn:
+        if conn is None:
+            return
+        try:
             while True:
                 try:
-                    request = json.loads(conn.recv_bytes().decode("utf-8"))
-                except (EOFError, OSError):
+                    request = conn.recv(timeout=30)
+                except pipe_wire.PipeError:
                     return
                 if request["call"] == "hello":
-                    reply = {"ok": True, "result": {"version": 1}}
+                    reply = {
+                        "ok": True,
+                        "result": {"version": client.PROTOCOL_VERSION},
+                    }
                 elif self.mode == "close":
                     return
                 elif self.mode == "silent":
@@ -60,10 +65,16 @@ class Pipe:
                         "error": "No such thing.",
                         "code": "not_found",
                     }
-                conn.send_bytes(json.dumps(reply).encode("utf-8"))
+                conn.send(reply)
+        finally:
+            conn.close()
 
     def write(self, path: Path, **extra: object) -> None:
-        data = {"address": self.address, "key": self.key.hex(), "version": 1}
+        data = {
+            "address": self.address,
+            "key": self.key.hex(),
+            "version": client.PROTOCOL_VERSION,
+        }
         data.update(extra)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data), encoding="utf-8")
@@ -117,7 +128,7 @@ def test_a_left_over_file_of_another_version_is_not_running(endpoint: Path) -> N
     endpoint.parent.mkdir(parents=True)
     endpoint.write_text(
         json.dumps(
-            {"address": r"\\.\pipe\none", "key": "00", "version": 2, "pid": 0x7FFFFFF0}
+            {"address": r"\\.\pipe\none", "key": "00", "version": 1, "pid": 0x7FFFFFF0}
         ),
         encoding="utf-8",
     )
@@ -148,10 +159,50 @@ def test_version_text_suits_any_client(endpoint: Path) -> None:
     """The MCP server shows it too: no 'use the gremlin-ctl that came with'."""
     fake = Pipe("error")
     try:
-        fake.write(endpoint, version=2)
+        fake.write(endpoint, version=1)
         with pytest.raises(client.VersionMismatch) as e:
             client.connect()
     finally:
         fake.close()
+    assert "speaks control protocol 1; this client speaks 2" in str(e.value)
     assert "gremlin-ctl" not in str(e.value)
     assert "Use a client from the same Gremlin-Platforms version." in str(e.value)
+
+
+def test_a_pipe_owned_by_another_process_is_refused(endpoint: Path) -> None:
+    """S12: the pipe must belong to the process endpoint.json names; a live
+    process that isn't the pipe's owner (here this test's parent) is
+    refused before the key is used."""
+    fake = Pipe("error")
+    try:
+        fake.write(endpoint, pid=os.getppid())
+        with pytest.raises(client.NotRunning, match="doesn't belong") as e:
+            client.connect()
+        assert not isinstance(e.value, client.VersionMismatch)
+    finally:
+        fake.close()
+
+
+def test_a_wire_version_refusal_is_a_version_mismatch(
+    endpoint: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The handshake's own version (pipe_wire's version_mismatch) is exit 3
+    with the version text, not "not running"."""
+
+    def refuse(*_args: object, **_kwargs: object) -> None:
+        raise pipe_wire.PipeError("version_mismatch", "the server speaks 9")
+
+    monkeypatch.setattr(pipe_wire, "connect", refuse)
+    endpoint.parent.mkdir(parents=True, exist_ok=True)
+    endpoint.write_text(
+        json.dumps(
+            {
+                "address": r"\\.\pipe\none",
+                "key": "00" * 32,
+                "version": client.PROTOCOL_VERSION,
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(client.VersionMismatch, match="the server speaks 9"):
+        client.connect()

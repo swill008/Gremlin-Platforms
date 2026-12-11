@@ -1,0 +1,813 @@
+{
+  "_note": "The interface the Python code declares today (64-bit Windows). Regenerate only on purpose: python test/golden_files/make_driver_abi.py",
+  "dill": {
+    "callbacks": {
+      "C_DEVICE_CHANGE_CALLBACK": {
+        "argtypes": [
+          "_DeviceSummary",
+          "c_ubyte"
+        ],
+        "convention": "cdecl",
+        "restype": "void"
+      },
+      "C_EVENT_CALLBACK": {
+        "argtypes": [
+          "_JoystickInputData"
+        ],
+        "convention": "cdecl",
+        "restype": "void"
+      }
+    },
+    "dll": "dill.dll",
+    "functions": {
+      "device_exists": {
+        "argtypes": [
+          "_GUID"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_bool"
+      },
+      "get_axis": {
+        "argtypes": [
+          "_GUID",
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_long"
+      },
+      "get_button": {
+        "argtypes": [
+          "_GUID",
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_bool"
+      },
+      "get_device_count": {
+        "argtypes": [],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_ulong"
+      },
+      "get_device_information_by_guid": {
+        "argtypes": [
+          "_GUID"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "_DeviceSummary"
+      },
+      "get_device_information_by_index": {
+        "argtypes": [
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "_DeviceSummary"
+      },
+      "get_hat": {
+        "argtypes": [
+          "_GUID",
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_long"
+      },
+      "init": {
+        "argtypes": [],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "void"
+      },
+      "set_device_change_callback": {
+        "argtypes": [
+          "callback"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "void"
+      },
+      "set_input_event_callback": {
+        "argtypes": [
+          "callback"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "void"
+      }
+    },
+    "structures": {
+      "_AxisMap": {
+        "alignment": 4,
+        "fields": [
+          {
+            "name": "linear_index",
+            "offset": 0,
+            "size": 4,
+            "type": "c_ulong"
+          },
+          {
+            "name": "axis_index",
+            "offset": 4,
+            "size": 4,
+            "type": "c_ulong"
+          }
+        ],
+        "kind": "struct",
+        "pack": null,
+        "size": 8
+      },
+      "_DeviceSummary": {
+        "alignment": 4,
+        "fields": [
+          {
+            "name": "device_guid",
+            "offset": 0,
+            "size": 16,
+            "type": "_GUID"
+          },
+          {
+            "name": "vendor_id",
+            "offset": 16,
+            "size": 4,
+            "type": "c_ulong"
+          },
+          {
+            "name": "product_id",
+            "offset": 20,
+            "size": 4,
+            "type": "c_ulong"
+          },
+          {
+            "name": "joystick_id",
+            "offset": 24,
+            "size": 4,
+            "type": "c_ulong"
+          },
+          {
+            "name": "name",
+            "offset": 28,
+            "size": 260,
+            "type": "c_char[260]"
+          },
+          {
+            "name": "axis_count",
+            "offset": 288,
+            "size": 4,
+            "type": "c_ulong"
+          },
+          {
+            "name": "button_count",
+            "offset": 292,
+            "size": 4,
+            "type": "c_ulong"
+          },
+          {
+            "name": "hat_count",
+            "offset": 296,
+            "size": 4,
+            "type": "c_ulong"
+          },
+          {
+            "name": "axis_map",
+            "offset": 300,
+            "size": 64,
+            "type": "_AxisMap[8]"
+          }
+        ],
+        "kind": "struct",
+        "pack": null,
+        "size": 364
+      },
+      "_GUID": {
+        "alignment": 4,
+        "fields": [
+          {
+            "name": "Data1",
+            "offset": 0,
+            "size": 4,
+            "type": "c_ulong"
+          },
+          {
+            "name": "Data2",
+            "offset": 4,
+            "size": 2,
+            "type": "c_ushort"
+          },
+          {
+            "name": "Data3",
+            "offset": 6,
+            "size": 2,
+            "type": "c_ushort"
+          },
+          {
+            "name": "Data4",
+            "offset": 8,
+            "size": 8,
+            "type": "c_ubyte[8]"
+          }
+        ],
+        "kind": "struct",
+        "pack": null,
+        "size": 16
+      },
+      "_JoystickInputData": {
+        "alignment": 4,
+        "fields": [
+          {
+            "name": "device_guid",
+            "offset": 0,
+            "size": 16,
+            "type": "_GUID"
+          },
+          {
+            "name": "input_type",
+            "offset": 16,
+            "size": 1,
+            "type": "c_ubyte"
+          },
+          {
+            "name": "input_index",
+            "offset": 17,
+            "size": 1,
+            "type": "c_ubyte"
+          },
+          {
+            "name": "value",
+            "offset": 20,
+            "size": 4,
+            "type": "c_long"
+          }
+        ],
+        "kind": "struct",
+        "pack": null,
+        "size": 24
+      }
+    }
+  },
+  "pointer_size": 8,
+  "vigem": {
+    "callbacks": {},
+    "dll": "ViGEmClient.dll",
+    "functions": {
+      "vigem_alloc": {
+        "argtypes": [],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_void_p"
+      },
+      "vigem_connect": {
+        "argtypes": [
+          "c_void_p"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_ulong"
+      },
+      "vigem_disconnect": {
+        "argtypes": [
+          "c_void_p"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "void"
+      },
+      "vigem_free": {
+        "argtypes": [
+          "c_void_p"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "void"
+      },
+      "vigem_target_add": {
+        "argtypes": [
+          "c_void_p",
+          "c_void_p"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_ulong"
+      },
+      "vigem_target_free": {
+        "argtypes": [
+          "c_void_p"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "void"
+      },
+      "vigem_target_get_index": {
+        "argtypes": [
+          "c_void_p"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_ulong"
+      },
+      "vigem_target_is_attached": {
+        "argtypes": [
+          "c_void_p"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_bool"
+      },
+      "vigem_target_remove": {
+        "argtypes": [
+          "c_void_p",
+          "c_void_p"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_ulong"
+      },
+      "vigem_target_set_pid": {
+        "argtypes": [
+          "c_void_p",
+          "c_ushort"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "void"
+      },
+      "vigem_target_set_vid": {
+        "argtypes": [
+          "c_void_p",
+          "c_ushort"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "void"
+      },
+      "vigem_target_x360_alloc": {
+        "argtypes": [],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_void_p"
+      },
+      "vigem_target_x360_get_user_index": {
+        "argtypes": [
+          "c_void_p",
+          "c_void_p",
+          "c_void_p"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_ulong"
+      },
+      "vigem_target_x360_update": {
+        "argtypes": [
+          "c_void_p",
+          "c_void_p",
+          "XUSB_REPORT"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_ulong"
+      }
+    },
+    "structures": {
+      "XUSB_REPORT": {
+        "alignment": 2,
+        "fields": [
+          {
+            "name": "wButtons",
+            "offset": 0,
+            "size": 2,
+            "type": "c_ushort"
+          },
+          {
+            "name": "bLeftTrigger",
+            "offset": 2,
+            "size": 1,
+            "type": "c_ubyte"
+          },
+          {
+            "name": "bRightTrigger",
+            "offset": 3,
+            "size": 1,
+            "type": "c_ubyte"
+          },
+          {
+            "name": "sThumbLX",
+            "offset": 4,
+            "size": 2,
+            "type": "c_short"
+          },
+          {
+            "name": "sThumbLY",
+            "offset": 6,
+            "size": 2,
+            "type": "c_short"
+          },
+          {
+            "name": "sThumbRX",
+            "offset": 8,
+            "size": 2,
+            "type": "c_short"
+          },
+          {
+            "name": "sThumbRY",
+            "offset": 10,
+            "size": 2,
+            "type": "c_short"
+          }
+        ],
+        "kind": "struct",
+        "pack": null,
+        "size": 12
+      }
+    }
+  },
+  "vjoy": {
+    "callbacks": {},
+    "dll": "vJoyInterface.dll",
+    "functions": {
+      "AcquireVJD": {
+        "argtypes": [
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_bool"
+      },
+      "GetOwnerPid": {
+        "argtypes": [
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_long"
+      },
+      "GetVJDAxisExist": {
+        "argtypes": [
+          "c_ulong",
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_long"
+      },
+      "GetVJDAxisMax": {
+        "argtypes": [
+          "c_ulong",
+          "c_ulong",
+          "c_void_p"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_bool"
+      },
+      "GetVJDAxisMin": {
+        "argtypes": [
+          "c_ulong",
+          "c_ulong",
+          "c_void_p"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_bool"
+      },
+      "GetVJDButtonNumber": {
+        "argtypes": [
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_long"
+      },
+      "GetVJDContPovNumber": {
+        "argtypes": [
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_long"
+      },
+      "GetVJDDiscPovNumber": {
+        "argtypes": [
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_long"
+      },
+      "GetVJDStatus": {
+        "argtypes": [
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_long"
+      },
+      "GetvJoyManufacturerString": {
+        "argtypes": [],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_wchar_p"
+      },
+      "GetvJoyProductString": {
+        "argtypes": [],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_wchar_p"
+      },
+      "GetvJoySerialNumberString": {
+        "argtypes": [],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_wchar_p"
+      },
+      "GetvJoyVersion": {
+        "argtypes": [],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_short"
+      },
+      "RelinquishVJD": {
+        "argtypes": [
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "void"
+      },
+      "ResetAll": {
+        "argtypes": [],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "void"
+      },
+      "ResetButtons": {
+        "argtypes": [
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_bool"
+      },
+      "ResetPovs": {
+        "argtypes": [
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_bool"
+      },
+      "ResetVJD": {
+        "argtypes": [
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_bool"
+      },
+      "SetAxis": {
+        "argtypes": [
+          "c_long",
+          "c_ulong",
+          "c_ulong"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_bool"
+      },
+      "SetBtn": {
+        "argtypes": [
+          "c_bool",
+          "c_ulong",
+          "c_ubyte"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_bool"
+      },
+      "SetContPov": {
+        "argtypes": [
+          "c_ulong",
+          "c_ulong",
+          "c_ubyte"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_bool"
+      },
+      "SetDiscPov": {
+        "argtypes": [
+          "c_long",
+          "c_ulong",
+          "c_ubyte"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_bool"
+      },
+      "UpdateVJD": {
+        "argtypes": [
+          "c_ulong",
+          "c_void_p"
+        ],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_bool"
+      },
+      "vJoyEnabled": {
+        "argtypes": [],
+        "convention": "cdecl",
+        "declared": true,
+        "restype": "c_bool"
+      }
+    },
+    "structures": {}
+  },
+  "windows": {
+    "callbacks": {},
+    "dll": "user32.dll",
+    "functions": {
+      "user32.GetKeyboardLayout": {
+        "argtypes": [
+          "c_ulong"
+        ],
+        "convention": "stdcall",
+        "declared": true,
+        "restype": "c_void_p"
+      },
+      "user32.MapVirtualKeyExW": {
+        "argtypes": [
+          "c_ulong",
+          "c_ulong",
+          "c_void_p"
+        ],
+        "convention": "stdcall",
+        "declared": true,
+        "restype": "c_ulong"
+      },
+      "user32.SendInput": {
+        "argtypes": null,
+        "convention": "stdcall",
+        "declared": false,
+        "restype": "c_long"
+      },
+      "user32.ToUnicodeEx": {
+        "argtypes": [
+          "c_ulong",
+          "c_ulong",
+          "POINTER(c_char)",
+          "POINTER(c_wchar)",
+          "c_long",
+          "c_ulong",
+          "c_void_p"
+        ],
+        "convention": "stdcall",
+        "declared": true,
+        "restype": "c_long"
+      },
+      "user32.VkKeyScanExW": {
+        "argtypes": [
+          "c_wchar",
+          "c_void_p"
+        ],
+        "convention": "stdcall",
+        "declared": true,
+        "restype": "c_short"
+      }
+    },
+    "structures": {
+      "_INPUT": {
+        "alignment": 8,
+        "fields": [
+          {
+            "name": "type",
+            "offset": 0,
+            "size": 4,
+            "type": "c_ulong"
+          },
+          {
+            "name": "union",
+            "offset": 8,
+            "size": 32,
+            "type": "_INPUTunion"
+          }
+        ],
+        "kind": "struct",
+        "pack": null,
+        "size": 40
+      },
+      "_INPUTunion": {
+        "alignment": 8,
+        "fields": [
+          {
+            "name": "mi",
+            "offset": 0,
+            "size": 32,
+            "type": "_MOUSEINPUT"
+          },
+          {
+            "name": "ki",
+            "offset": 0,
+            "size": 24,
+            "type": "_KEYBDINPUT"
+          }
+        ],
+        "kind": "union",
+        "pack": null,
+        "size": 32
+      },
+      "_KEYBDINPUT": {
+        "alignment": 8,
+        "fields": [
+          {
+            "name": "wVk",
+            "offset": 0,
+            "size": 2,
+            "type": "c_ushort"
+          },
+          {
+            "name": "wScan",
+            "offset": 2,
+            "size": 2,
+            "type": "c_ushort"
+          },
+          {
+            "name": "dwFlags",
+            "offset": 4,
+            "size": 4,
+            "type": "c_ulong"
+          },
+          {
+            "name": "time",
+            "offset": 8,
+            "size": 4,
+            "type": "c_ulong"
+          },
+          {
+            "name": "wExtraInfo",
+            "offset": 16,
+            "size": 8,
+            "type": "POINTER(c_ulong)"
+          }
+        ],
+        "kind": "struct",
+        "pack": null,
+        "size": 24
+      },
+      "_MOUSEINPUT": {
+        "alignment": 8,
+        "fields": [
+          {
+            "name": "dx",
+            "offset": 0,
+            "size": 4,
+            "type": "c_long"
+          },
+          {
+            "name": "dy",
+            "offset": 4,
+            "size": 4,
+            "type": "c_long"
+          },
+          {
+            "name": "mouseData",
+            "offset": 8,
+            "size": 4,
+            "type": "c_ulong"
+          },
+          {
+            "name": "dwFlags",
+            "offset": 12,
+            "size": 4,
+            "type": "c_ulong"
+          },
+          {
+            "name": "time",
+            "offset": 16,
+            "size": 4,
+            "type": "c_ulong"
+          },
+          {
+            "name": "dwExtraInfo",
+            "offset": 24,
+            "size": 8,
+            "type": "POINTER(c_ulong)"
+          }
+        ],
+        "kind": "struct",
+        "pack": null,
+        "size": 32
+      }
+    }
+  },
+  "wintypes": {
+    "DWORD": "c_ulong",
+    "HANDLE": "c_void_p",
+    "HKL": "c_void_p",
+    "LONG": "c_long",
+    "ULONG": "c_ulong",
+    "WORD": "c_ushort"
+  }
+}

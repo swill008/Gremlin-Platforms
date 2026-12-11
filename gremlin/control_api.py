@@ -8,11 +8,14 @@ pipe (claude/plans/control-api.md, control-api-contract.md).
 
 Only while Options › General › "Allow control from other programs" is on
 (off at first; only the user changes it, never a call). The pipe has a new
-random name and a 32-byte key each time it opens, the same method as the
-device helper (gremlin/device_disable.py); both are written to
-<user folder>/api/endpoint.json, which goes when the pipe closes.
+random name and a 32-byte key each time it opens; both are written to
+<user folder>/api/endpoint.json (readable by the user only), which goes when
+the pipe closes. The pipe speaks the gremlin-pipe protocol shared with the
+device helper (gremlin/pipe_wire.py, claude/plans/rust-port-pipe-protocol.md):
+current user only, the key checked both ways in the handshake, every read
+and write bounded.
 
-One JSON request per message, {"call", "args"}; the answer is {"ok": true,
+One JSON request per frame, {"call", "args"}; the answer is {"ok": true,
 "result"} or {"ok": false, "error", "code"} (CODES). Calls come from
 register(), each declaring its arguments (Arg), checked before it runs: the
 ones here, and the window and menu command ones registered at attach_ui().
@@ -45,9 +48,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-from gremlin import clock, threads
+from gremlin import clock, pipe_wire, threads
 
-PROTOCOL_VERSION = 1
+# The calls' version (hello, endpoint.json); the handshake has its own
+# (pipe_wire.WIRE_VERSION).
+PROTOCOL_VERSION = 2
+LINK = "control"
 PIPE_PREFIX = "\\\\.\\pipe\\gremlin-platforms-api-"
 SWITCH_KEY = ("global", "control", "allow-other-programs")
 SWITCH_DESCRIPTION = (
@@ -59,13 +65,12 @@ SWITCH_REFUSED_TEXT = "Only the user can change this setting, in Options › Gen
 ENDPOINT_FOLDER = "api"
 ENDPOINT_NAME = "endpoint.json"
 
-# Limits: a request's size, the key handshake, an idle connection, the
-# connections served at once, and the wait for another call to finish.
+# Limits: a request's size, an idle connection, the connections served at
+# once, and the wait for another call to finish. The handshake and every
+# write are bounded by pipe_wire.IO_TIMEOUT_S.
 MAX_REQUEST_BYTES = 1024 * 1024
-HANDSHAKE_S = 5.0
 IDLE_S = 120.0
 MAX_CONNECTIONS = 4
-POLL_S = 0.5
 DEFAULT_TIMEOUT_S = 10.0
 LONG_TIMEOUT_S = 30.0
 LOG_LINES_MAX = 2000
@@ -403,22 +408,25 @@ def _run(name: str, entry: _Call, args: dict) -> dict:
         _busy.release()
 
 
+def handle_request(request: object) -> dict:
+    """One request (a frame's JSON object) to its answer."""
+    if not isinstance(request, dict) or not isinstance(request.get("call"), str):
+        return _error('A request is {"call": name, "args": {}}.', "bad_args")
+    return dispatch(request["call"], request.get("args"))
+
+
 def handle_bytes(data: bytes) -> bytes:
-    """One request message to its answer message (UTF-8 JSON both)."""
+    """One request's UTF-8 JSON to its answer's, size checked as the pipe
+    checks a frame."""
     if len(data) > MAX_REQUEST_BYTES:
         reply: dict = _too_large()
     else:
         try:
             request = json.loads(bytes(data).decode("utf-8"))
         except (UnicodeDecodeError, ValueError):
-            reply = _error("The request isn't JSON.", "bad_args")
+            reply = _not_json()
         else:
-            if not isinstance(request, dict) or not isinstance(
-                request.get("call"), str
-            ):
-                reply = _error('A request is {"call": name, "args": {}}.', "bad_args")
-            else:
-                reply = dispatch(request["call"], request.get("args"))
+            reply = handle_request(request)
     return json.dumps(reply, ensure_ascii=False).encode("utf-8")
 
 
@@ -427,18 +435,23 @@ def _too_large() -> dict:
     return _error("The request is over 1 MB.", "too_large")
 
 
+def _not_json() -> dict:
+    return _error("The request isn't JSON.", "bad_args")
+
+
 # --- the pipe -------------------------------------------------------------------
 
 
 class Listener(Protocol):
-    def accept(self) -> Any: ...  # noqa: ANN401 - a Connection
+    # A connection that passed the key check, or None once stop is set.
+    def accept(self, stop: threading.Event) -> Any: ...  # noqa: ANN401
 
     def close(self) -> None: ...
 
 
-ListenerFactory = Callable[[str], Listener]
-# (connection, key) -> True when the client proved it has the key.
-Handshake = Callable[[Any, bytes], bool]
+# (address, key) -> a listener whose accept() returns connections that have
+# passed the key check.
+ListenerFactory = Callable[[str, bytes], Listener]
 
 
 def _under_test() -> bool:
@@ -450,78 +463,21 @@ class RealPipeBlocked(RuntimeError):
 
 
 class _PipeListener:
-    """A named pipe listener without a handshake of its own: the key check
-    runs on the connection's thread with time limits (_handshake), so a
-    client that connects and says nothing never holds up the next one.
-    close() wakes a waiting accept() by connecting to it."""
+    """The gremlin-pipe listener (gremlin/pipe_wire.py, link "control"):
+    current user only, remote clients refused, the key checked both ways in
+    the handshake with bounded reads. accept() waits on the connect and the
+    stop event together, so close() needs no wake-up connection."""
 
-    def __init__(self, address: str) -> None:
+    def __init__(self, address: str, key: bytes) -> None:
         if _under_test():
             raise RealPipeBlocked("control API pipe opened from a test")
-        from multiprocessing.connection import Listener as MpListener
+        self._listener = pipe_wire.Listener(address, key, LINK)
 
-        self._address = address
-        self._listener = MpListener(address, family="AF_PIPE")
-        self._closed = False
-        self._accepting = False
-
-    def accept(self) -> Any:  # noqa: ANN401 - a Connection
-        self._accepting = True
-        try:
-            conn = self._listener.accept()
-        finally:
-            self._accepting = False
-        if self._closed:
-            conn.close()
-            raise OSError("listener closed")
-        return conn
+    def accept(self, stop: threading.Event) -> pipe_wire.Connection | None:
+        return self._listener.accept(stop)
 
     def close(self) -> None:
-        if self._closed:
-            return
-        self._closed = True
-        if self._accepting:
-            try:
-                from multiprocessing.connection import Client
-
-                Client(self._address, family="AF_PIPE").close()
-            except Exception:
-                pass
-        try:
-            self._listener.close()
-        except Exception:
-            pass
-
-
-class _Bounded:
-    """A connection whose every read waits at most limit seconds."""
-
-    def __init__(self, conn: Any, limit: float) -> None:  # noqa: ANN401
-        self._conn = conn
-        self._limit = limit
-
-    def send_bytes(self, data: bytes) -> None:
-        self._conn.send_bytes(data)
-
-    def recv_bytes(self, maxlength: int | None = None) -> bytes:
-        if not self._conn.poll(self._limit):
-            raise TimeoutError("no answer in the handshake")
-        return self._conn.recv_bytes(maxlength)
-
-
-def _handshake(conn: Any, key: bytes) -> bool:  # noqa: ANN401
-    """The key check multiprocessing's Listener(authkey=key) does, both
-    ways, each read bounded (a Client(authkey=key) passes it)."""
-    from multiprocessing.connection import answer_challenge, deliver_challenge
-
-    bounded = _Bounded(conn, HANDSHAKE_S)
-    try:
-        deliver_challenge(bounded, key)  # type: ignore[arg-type]
-        answer_challenge(bounded, key)  # type: ignore[arg-type]
-        return True
-    except Exception as error:
-        _log.warning(f"API: a connection was refused ({type(error).__name__})")
-        return False
+        self._listener.close()
 
 
 def endpoint_path() -> Path:
@@ -544,14 +500,14 @@ def _write_endpoint(address: str, key: bytes) -> None:
             "pid": os.getpid(),
         }
     )
+    # Written whole, readable by the user only (S12), then moved into place
+    # (a rename keeps the file's access list).
     temp = path.with_name(path.name + ".tmp")
     try:
         temp.unlink()
     except FileNotFoundError:
         pass
-    fd = os.open(str(temp), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        fh.write(text)
+    pipe_wire.write_private_file(temp, text.encode("utf-8"))
     os.replace(temp, path)
 
 
@@ -567,11 +523,10 @@ def _remove_endpoint() -> None:
 class _Server:
     """One open pipe: its accept thread and the connections it serves."""
 
-    def __init__(self, factory: ListenerFactory, handshake: Handshake) -> None:
+    def __init__(self, factory: ListenerFactory) -> None:
         self.address = PIPE_PREFIX + secrets.token_hex(16)
         self.key = secrets.token_bytes(32)
-        self._handshake = handshake
-        self._listener = factory(self.address)
+        self._listener = factory(self.address, self.key)
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self._conns: set[Any] = set()
@@ -582,11 +537,22 @@ class _Server:
     def _accept_loop(self) -> None:
         while not self._stop.is_set():
             try:
-                conn = self._listener.accept()
+                conn = self._listener.accept(self._stop)
+            except pipe_wire.PipeError as error:
+                # One client failed the handshake (or left during it); the
+                # listener carries on.
+                if self._stop.is_set():
+                    return
+                _log.warning(f"API: a connection was refused ({error.code})")
+                if error.code == "os_error":
+                    self._stop.wait(0.1)  # no busy loop on a repeating fault
+                continue
             except Exception:
                 if not self._stop.is_set():
                     _log.warning("API: the pipe stopped listening", exc_info=True)
                 return
+            if conn is None:
+                return  # stopped
             if self._stop.is_set():
                 _close(conn)
                 return
@@ -605,25 +571,28 @@ class _Server:
                 stop=lambda c=conn: _close(c),
             )
 
-    def _serve(self, conn: Any) -> None:  # noqa: ANN401
+    def _serve(self, conn: Any) -> None:  # noqa: ANN401 - a pipe_wire.Connection
         try:
-            if not self._handshake(conn, self.key):
-                return
-            idle_from = clock.monotonic()
             while not self._stop.is_set():
-                if not conn.poll(POLL_S):
-                    if clock.monotonic() - idle_from > IDLE_S:
+                try:
+                    request = conn.recv(timeout=IDLE_S, max_size=MAX_REQUEST_BYTES)
+                except pipe_wire.PipeError as error:
+                    # Over 1 MB or not a JSON object: answered, and the
+                    # connection stays open (S9). Over the hard cap the pipe
+                    # is already closed and the answer's send fails.
+                    if error.code == "too_large":
+                        reply = _too_large()
+                    elif error.code == "bad_frame":
+                        reply = _not_json()
+                    else:
+                        return  # idle too long, closed, or stopped
+                else:
+                    if self._stop.is_set():
                         return
-                    continue
-                # No maxlength: past it multiprocessing closes the pipe
-                # unanswered; handle_bytes answers "too_large" instead (S9).
-                data = conn.recv_bytes()
-                if self._stop.is_set():
-                    return
-                conn.send_bytes(handle_bytes(data))
-                idle_from = clock.monotonic()
-        except (EOFError, OSError, TimeoutError):
-            pass  # the client went away or stopped answering
+                    reply = handle_request(request)
+                conn.send(reply)
+        except pipe_wire.PipeError:
+            pass  # the client went away or stopped reading
         except Exception:
             _log.exception("API: a connection failed")
         finally:
@@ -656,20 +625,15 @@ _server: _Server | None = None
 _started = False
 _watching = False
 _factory: ListenerFactory | None = None
-_handshake_fn: Handshake | None = None
 
 
-def start(
-    listener_factory: ListenerFactory | None = None,
-    handshake: Handshake | None = None,
-) -> None:
+def start(listener_factory: ListenerFactory | None = None) -> None:
     """At program start: the pipe opens while the switch is on, and follows
     it (Options, History Restore) until stop()."""
-    global _started, _watching, _factory, _handshake_fn
+    global _started, _watching, _factory
     with _state_lock:
         _started = True
         _factory = listener_factory
-        _handshake_fn = handshake
         if not _watching:
             try:
                 from gremlin.signal import signal
@@ -696,7 +660,7 @@ def apply() -> None:
 def _open() -> None:
     global _server
     try:
-        server = _Server(_factory or _PipeListener, _handshake_fn or _handshake)
+        server = _Server(_factory or _PipeListener)
     except Exception:
         _log.exception("API: the pipe could not open")
         return
@@ -865,6 +829,8 @@ def _state(_args: dict) -> dict:
         "profile_name": _guarded(lambda: backend.windowTitle),
         "unsaved": _guarded(lambda: bool(backend.profileContainsUnsavedChanges)),
         "run": _guarded(lambda: _run_state(backend)),
+        # Actions paused (Pause / Resume), S10.
+        "paused": _guarded(lambda: bool(backend.gremlinPaused)),
         "mode": _guarded(lambda: backend.currentMode),
         "tracing": trace.enabled(),
         "health": _guarded(health.broken_count),

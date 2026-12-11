@@ -1754,3 +1754,36 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | Full run #2 (part limit 2400; 8 failed: 5 known goldens, 2 load flakes, 1 old-photo sample fixed by lead) | test | 8-10 min | 11 min | 10:57-11:08, lead |
 | 2026-12-11 | Build + silent install + live check (clean start, old setting removed, test calls refused, Run start/stop) | build | ~3 min | 3 min | 11:09-11:12, lead |
 | 2026-12-11 | Stage B follow-ups: CI on rust-port, test mode opens control, S12 wording | lead fix | 3-8 min | 9 min | 12:25-12:28 |
+| 2026-12-11 | T-CLOCK: Run timers follow the fake clock (threads.py, test_api.py) | refactor | 5-10 min | 5 min | 12:30-12:35 |
+| 2026-12-11 | Toolchain install: Rust (rustup), MSVC check (already there), Qt 6.11.2 msvc2022_64 (direct archives) | install | rough guess 15-40 min | 5 min | 12:33-12:38; aqtinstall 3.3.0 cannot read Qt 6.11 new folder layout |
+| 2026-12-11 | T-SUITE: behaviour suite pilot (22 tests, harness) | agent feature | 3-8 min | 18 min | 12:30-12:48; harness work runs over the feature quote |
+| 2026-12-11 | D-PROCESS: stage D process proposal | read-only study | 5-10 min | 2 min | 12:40-12:42 |
+| 2026-12-11 | E-PIPE: stage E pipe protocol proposal | read-only study | 5-10 min | 4 min | 12:40-12:44 |
+| 2026-12-11 | Program build + installer | build | ~3 min | 2 min | 12:44-12:46 |
+| 2026-12-11 | C-SPIKE: stage C PySide6 + cxx-qt one-process spike (36 checks pass) | spike | rough guess 30-60 min | 11 min | 12:40-12:51; first cargo build 63 s, rebuild 6 s |
+| 2026-12-11 | Quick tests (--changed; threads.py change picked ~6,900 tests) | test | ~3 min | 10 min | 12:40-12:50; 5 known rig_editor_golden failures only (to-do 156) |
+| 2026-12-11 | Quick tests (--changed; threads.py change picked ~6,900 tests) | test | ~3 min | 10 min | 12:40-12:50; 5 known rig_editor_golden failures only (to-do 156) |
+| 2026-12-11 | F-STOP: audio player stop under fake clock | agent fix | 3-8 min | 1 min | 12:50-12:51 |
+| 2026-12-11 | B-UNTIMED: 5 untimed behaviour files (19 tests) | agent feature | 3-8 min | 3 min | 12:49-12:52 |
+| 2026-12-11 | B-TIMED: timed behaviour files (18 pass, 27 macro xfail) | agent feature | 3-8 min | 7 min | 12:49-12:56 |
+| 2026-12-11 | F-ABI: golden driver layouts (9 structs, 53 functions, 2 callbacks) | agent feature | 3-8 min | 2 min | 12:55-12:57 |
+| 2026-12-11 | G-SURFACE: golden script interface (script_api.json) | agent feature | 3-8 min | 4 min | 12:55-12:59 |
+| 2026-12-11 | A-VJOY: 4 new behaviour files (44 tests) | agent feature | 3-8 min | 4 min | 12:54-12:58 |
+| 2026-12-11 | H-ORDER: stage H screen order proposal | read-only study | 5-10 min | 4 min | 12:55-12:59 |
+| 2026-12-11 | D-STD: Rust standards in AGENTS.md | agent docs | 3-8 min | 1 min | 13:00-13:01 |
+| 2026-12-11 | T-GAPS: test mode skips second-copy check, OSC off | agent fix | 3-8 min | 4 min | 13:00-13:04 |
+| 2026-12-11 | M-CLOCK: macro waits on the fake clock, settle on send_input | refactor | 5-10 min | 9 min | 12:56-13:05 |
+| 2026-12-11 | T-GAPS follow-up: test.reset rests stick, fake vJoy 8 axes | agent fix | 3-8 min | 1 min | 13:06-13:07 |
+| 2026-12-11 | P-CTL: control API + gremlin-ctl on pipe_wire, state paused | agent feature | rough guess 20-40 min | 8 min | 13:00-13:08 |
+| 2026-12-11 | P-WIRE: gremlin/pipe_wire.py + 34 tests + golden handshake | agent feature | rough guess 20-40 min | 9 min | 12:59-13:08 |
+| 2026-12-11 | D-BUILD: native/ workspace (7 crates), guards, Rust part, CI rust job, map page 14 | agent feature | 3-8 min | 9 min | 13:00-13:09 |
+| 2026-12-11 | P-HELPER: Device Helper on pipe_wire, pickle gone | agent feature | rough guess 20-40 min | 9 min | 13:00-13:09 |
+| 2026-12-11 | A-OTHER: Xbox, mouse, change-mode behaviour tests | agent feature | 3-8 min | 13 min | 12:55-13:08 |
+| 2026-12-11 | A-MORE: logical device, load profile, description behaviour tests | agent feature | 3-8 min | 4 min | 13:06-13:10 |
+| 2026-12-11 | MM-FIX: mouse motion loop wakes on stop under fake clock | agent fix | 3-8 min | 1 min | 13:10-13:11 |
+| 2026-12-11 | V-FIX: fake ViGEm success code, Xbox behaviour tests on | agent fix | 3-8 min | 1 min | 13:10-13:11 |
+| 2026-12-11 | F-SPLIT: core-to-UI import split plan | read-only study | 5-10 min | 5 min | 13:06-13:11 |
+| 2026-12-11 | Build + installer + silent install + live test (pipe v2, helper, endpoint ACL) | build | ~3 min | 3 min | 13:12-13:15 |
+| 2026-12-11 | E-CORE: Rust threads, clock (virtual), log, panic hook, errors (28 tests) | agent feature | rough guess 20-40 min | 6 min | 13:09-13:15 |
+| 2026-12-11 | E-WIRE: Rust gremlin-pipe twin (core::wire, os_win::pipe), golden + interop both ways | agent feature | rough guess 20-40 min | 10 min | 13:09-13:19 |
+| 2026-12-11 | Quick tests (--changed, 8,200 tests + behaviour + rust), fixes for 3 | test | ~10 min | 10 min + 6 min fixes | 13:12-13:28; 5 known rig_editor_golden only |

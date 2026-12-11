@@ -21,7 +21,7 @@ _ROOT = Path(__file__).resolve().parents[2]
 _THIS = "test/unit/test_spec_line.py"
 _PROGRAM = (
     "gremlin/", "qml/", "action_plugins/", "dill/", "vigem/", "vjoy/", "theme/",
-    "gremlin_ctl/",
+    "gremlin_ctl/", "native/",
 )
 _PROGRAM_FILES = ("joystick_gremlin.py", "input_tester.py")
 _SPEC = re.compile(r"^Spec:\s*\S", re.MULTILINE)
@@ -89,4 +89,6 @@ def test_the_rule_reads_spec_lines() -> None:
     assert _touches_program(["joystick_gremlin.py"])
     assert _touches_program(["vjoy/vjoy.py"])
     assert _touches_program(["theme/Gremlin/Menus/ContextMenu.qml"])
+    assert _touches_program(["native/crates/core/src/lib.rs"])
+    assert _touches_program(["native/Cargo.lock"])
     assert not _touches_program(["claude/todo.md", "test/unit/x.py"])

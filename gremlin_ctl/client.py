@@ -6,8 +6,11 @@
 
 While "Allow control from other programs" is on, the program writes
 %USERPROFILE%/Gremlin Platforms/api/endpoint.json with the pipe address and
-key. A request is UTF-8 JSON {"call", "args"}; the answer is {"ok": true,
-"result"} or {"ok": false, "error", "code"}. One call at a time per connection.
+key. The pipe speaks the gremlin-pipe protocol (gremlin/pipe_wire.py, the
+only gremlin module this package imports): a key handshake both ways, then
+one JSON object per frame. A request is {"call", "args"}; the answer is
+{"ok": true, "result"} or {"ok": false, "error", "code"}. One call at a time
+per connection.
 
     with connect() as client:
         print(client.call("state"))
@@ -19,12 +22,13 @@ import ctypes
 import json
 import os
 import threading
-from multiprocessing.connection import Client as _PipeClient
-from multiprocessing.connection import Connection
 from pathlib import Path
 from typing import Any
 
-PROTOCOL_VERSION = 1
+from gremlin import pipe_wire
+
+PROTOCOL_VERSION = 2
+LINK = "control"
 USER_DATA_FOLDER = "Gremlin Platforms"
 # Points the client at another endpoint.json (tests, a second user folder).
 ENDPOINT_ENV = "GREMLIN_CTL_ENDPOINT"
@@ -142,45 +146,57 @@ def _process_alive(pid: int) -> bool:
         kernel32.CloseHandle(handle)
 
 
-def _open_pipe(address: str, key: bytes, timeout_s: float) -> Connection:
-    """Connects and authenticates within timeout_s (the handshake itself has
-    no time limit, so it runs on a thread)."""
-    box: dict[str, Any] = {}
+OUT_OF_DATE_TEXT = (
+    "The endpoint file is out of date (the pipe refused the key). "
+    "Turn Options › General › Control › Allow control from other "
+    "programs off and on again, or restart Gremlin-Platforms."
+)
 
-    def work() -> None:
-        try:
-            box["conn"] = _PipeClient(address, family="AF_PIPE", authkey=key)
-        except BaseException as e:  # noqa: BLE001 - handed back to the caller
-            box["error"] = e
 
-    thread = threading.Thread(target=work, name="gremlin-ctl-connect", daemon=True)
-    thread.start()
-    thread.join(timeout_s)
-    if thread.is_alive():
-        raise NotRunning(_not_running(f"no answer within {timeout_s:g} s"))
-    error = box.get("error")
-    if error is not None:
-        if isinstance(error, (FileNotFoundError, ConnectionError, EOFError)):
-            raise NotRunning(_not_running()) from None
-        if type(error).__name__ == "AuthenticationError":
-            raise NotRunning(
-                "The endpoint file is out of date (the pipe refused the key). "
-                "Turn Options › General › Control › Allow control from other "
-                "programs off and on again, or restart Gremlin-Platforms."
+def _open_pipe(
+    address: str, key: bytes, timeout_s: float, expect_pid: int | None = None
+) -> pipe_wire.Connection:
+    """Connects and runs the key handshake both ways within timeout_s; the
+    pipe must belong to expect_pid (endpoint.json's pid) when given."""
+    try:
+        return pipe_wire.connect(
+            address, key, LINK, timeout=timeout_s, expect_pid=expect_pid
+        )
+    except pipe_wire.PipeError as error:
+        code = error.code
+        if code == "auth_failed":
+            raise NotRunning(OUT_OF_DATE_TEXT) from None
+        if code == "version_mismatch":
+            raise VersionMismatch(
+                f"Gremlin-Platforms speaks another pipe protocol ({error}); "
+                f"this client speaks {pipe_wire.WIRE_VERSION}. Use a client from "
+                "the same Gremlin-Platforms version."
             ) from None
-        if isinstance(error, OSError):
-            raise NotRunning(_not_running(str(error))) from None
-        raise error
-    return box["conn"]
+        if code == "timeout":
+            reason = f"no answer within {timeout_s:g} s"
+            raise NotRunning(_not_running(reason)) from None
+        if code == "wrong_process":
+            raise NotRunning(
+                _not_running(
+                    "the pipe doesn't belong to the program its endpoint file names"
+                )
+            ) from None
+        # 2: no pipe of that name (the program is gone).
+        if code == "closed" or getattr(error, "winerror", 0) == 2:
+            raise NotRunning(_not_running()) from None
+        raise NotRunning(_not_running(str(error))) from None
 
 
 class Client:
     """One connection to the program. Use connect() to make one."""
 
     def __init__(
-        self, conn: Connection, *, call_timeout_s: float = DEFAULT_CALL_TIMEOUT_S
+        self,
+        conn: pipe_wire.Connection,
+        *,
+        call_timeout_s: float = DEFAULT_CALL_TIMEOUT_S,
     ) -> None:
-        self._conn: Connection | None = conn
+        self._conn: pipe_wire.Connection | None = conn
         self._lock = threading.Lock()
         self.call_timeout_s = call_timeout_s
         self.program_version = ""
@@ -193,20 +209,17 @@ class Client:
             conn = self._conn
             if conn is None:
                 raise StoppedAnswering()
-            request = json.dumps({"call": name, "args": args}).encode("utf-8")
             try:
-                conn.send_bytes(request)
-                if not conn.poll(self.call_timeout_s):
-                    self._drop()
-                    raise StoppedAnswering()
-                raw = conn.recv_bytes()
-            except (OSError, EOFError):
+                conn.send({"call": name, "args": args})
+                reply = conn.recv(timeout=self.call_timeout_s)
+            except pipe_wire.PipeError as error:
+                if error.code == "bad_frame":  # read whole; the pipe is fine
+                    text = f"Unreadable answer to '{name}': {error}."
+                    raise CallError(text) from None
+                # No answer in time, the pipe closed, or a write that
+                # couldn't finish: the call may have run.
                 self._drop()
                 raise StoppedAnswering() from None
-        try:
-            reply = json.loads(raw.decode("utf-8"))
-        except ValueError as e:
-            raise CallError(f"Unreadable answer to '{name}': {e}.") from None
         if not isinstance(reply, dict) or "ok" not in reply:
             raise CallError(f"Unreadable answer to '{name}'.")
         if not reply["ok"]:
@@ -243,7 +256,7 @@ class Client:
         if conn is not None:
             try:
                 conn.close()
-            except OSError:
+            except (OSError, pipe_wire.PipeError):
                 pass
 
     def close(self) -> None:
@@ -276,7 +289,9 @@ def connect(timeout_s: float = 5.0, *, endpoint: Path | str | None = None) -> Cl
         key = bytes.fromhex(str(info["key"]))
     except ValueError:
         raise Off(_off("endpoint key unreadable")) from None
-    client = Client(_open_pipe(str(info["address"]), key, timeout_s))
+    # The pipe must belong to the program that wrote the file (S12).
+    expect_pid = pid if isinstance(pid, int) and pid > 0 else None
+    client = Client(_open_pipe(str(info["address"]), key, timeout_s, expect_pid))
     try:
         hello = client.call("hello")
     except StoppedAnswering:

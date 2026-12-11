@@ -79,16 +79,15 @@ def player(monkeypatch: pytest.MonkeyPatch) -> object:
     p._playback_mode = "Overlap"
     p._is_ready = True
     p._lock = threading.Lock()
+    p._wake = threading.Event()
     return p
 
 
 def _one_round(player: object, monkeypatch: pytest.MonkeyPatch) -> None:
-    from gremlin import audio_player
-
     def stop(_seconds: float) -> None:
         player._is_ready = False
 
-    monkeypatch.setattr(audio_player.clock, "sleep", stop)
+    monkeypatch.setattr(player._wake, "wait", stop)
     player._is_ready = True
     player._playback()
 

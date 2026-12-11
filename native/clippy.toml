@@ -1,0 +1,8 @@
+# Time goes through the Clock in the core crate (claude/plans/rust-port-process.md).
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+disallowed-methods = [
+    { path = "std::time::Instant::now", reason = "use the core crate's Clock" },
+    { path = "std::time::SystemTime::now", reason = "use the core crate's Clock" },
+    { path = "std::thread::sleep", reason = "use the core crate's Clock" },
+]

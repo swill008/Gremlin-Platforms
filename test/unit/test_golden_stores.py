@@ -286,7 +286,7 @@ def test_recovery_copy_has_path_time_and_xml() -> None:
 def test_endpoint_json_fields_for_outside_readers() -> None:
     doc = _json("api/endpoint.json")
     assert list(doc) == ["address", "key", "version", "pid"]  # type: ignore[arg-type]
-    assert doc["version"] == 1 and isinstance(doc["pid"], int)  # type: ignore[index]
+    assert doc["version"] == 2 and isinstance(doc["pid"], int)  # type: ignore[index]
     assert bytes.fromhex(doc["key"]) == bytes(range(16))  # type: ignore[index]
 
 

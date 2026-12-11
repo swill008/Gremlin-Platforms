@@ -127,9 +127,11 @@ def test_periodic_callbacks_run_on_the_program_clock(
     assert len(calls) >= 4
 
 
-def test_the_sound_loop_waits_on_the_program_clock(
+def test_the_sound_loop_waits_on_its_own_wake_event_not_the_clock(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Real time, so a stop wakes it at once even on the test mode's fake
+    # clock; the clock's sleep is never used.
     from gremlin import clock
 
     player = audio_player.AudioPlayer.__new__(audio_player.AudioPlayer)
@@ -138,19 +140,25 @@ def test_the_sound_loop_waits_on_the_program_clock(
     player._lock = threading.Lock()
     player._playback_mode = "Overlap"
     player._is_ready = True
-    slept: list[float] = []
+    player._wake = threading.Event()
+    waited: list[float] = []
 
-    def fake_sleep(seconds: float) -> None:
-        slept.append(seconds)
+    def fake_wait(seconds: float) -> bool:
+        waited.append(seconds)
         player._is_ready = False
+        return False
 
-    monkeypatch.setattr(clock, "sleep", fake_sleep)
+    def no_clock_sleep(_seconds: float) -> None:
+        raise AssertionError("the sound loop must not sleep on the clock")
+
+    monkeypatch.setattr(clock, "sleep", no_clock_sleep)
+    monkeypatch.setattr(player._wake, "wait", fake_wait)
     loop = threading.Thread(target=player._playback, daemon=True)
     loop.start()
     loop.join(2.0)
     player._is_ready = False
     loop.join(1.0)
-    assert slept == [0.01]
+    assert waited == [0.01]
 
 
 # --- GL-278: the sound queue is locked -------------------------------------

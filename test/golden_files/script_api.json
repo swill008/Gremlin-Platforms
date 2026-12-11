@@ -1,0 +1,3824 @@
+{
+  "callback_parameter_names": [
+    "joy",
+    "keyboard",
+    "osc",
+    "vjoy"
+  ],
+  "callback_parameter_objects": {
+    "gremlin.modules.inputs.ScriptJoystick": {
+      "bases": [],
+      "kind": "class",
+      "members": {},
+      "module": "gremlin.modules.inputs"
+    },
+    "gremlin.modules.inputs.ScriptKeyboard": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "is_pressed": {
+          "kind": "method",
+          "parameters": {
+            "key": "positional_or_keyword keyboard.Key | str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, key: 'keyboard.Key | str') -> 'bool'"
+        }
+      },
+      "module": "gremlin.modules.inputs"
+    },
+    "gremlin.modules.inputs._ScriptAxis": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "value": {
+          "kind": "property",
+          "settable": false
+        }
+      },
+      "module": "gremlin.modules.inputs",
+      "parameters": {
+        "axis_id": "positional_or_keyword int",
+        "device_guid": "positional_or_keyword Any",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, device_guid: 'Any', axis_id: 'int') -> 'None'"
+    },
+    "gremlin.modules.inputs._ScriptButton": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "is_pressed": {
+          "kind": "property",
+          "settable": false
+        }
+      },
+      "module": "gremlin.modules.inputs",
+      "parameters": {
+        "button_id": "positional_or_keyword int",
+        "device_guid": "positional_or_keyword Any",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, device_guid: 'Any', button_id: 'int') -> 'None'"
+    },
+    "gremlin.modules.inputs._ScriptDevice": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "axis": {
+          "kind": "method",
+          "parameters": {
+            "index": "positional_or_keyword int",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, index: 'int') -> '_ScriptAxis'"
+        },
+        "button": {
+          "kind": "method",
+          "parameters": {
+            "index": "positional_or_keyword int",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, index: 'int') -> '_ScriptButton'"
+        },
+        "hat": {
+          "kind": "method",
+          "parameters": {
+            "index": "positional_or_keyword int",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, index: 'int') -> '_ScriptHat'"
+        }
+      },
+      "module": "gremlin.modules.inputs",
+      "parameters": {
+        "device_guid": "positional_or_keyword Any",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, device_guid: 'Any') -> 'None'"
+    },
+    "gremlin.modules.inputs._ScriptHat": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "direction": {
+          "kind": "property",
+          "settable": false
+        }
+      },
+      "module": "gremlin.modules.inputs",
+      "parameters": {
+        "device_guid": "positional_or_keyword Any",
+        "hat_id": "positional_or_keyword int",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, device_guid: 'Any', hat_id: 'int') -> 'None'"
+    },
+    "gremlin.modules.output.ScriptVJoy": {
+      "bases": [],
+      "kind": "class",
+      "members": {},
+      "module": "gremlin.modules.output"
+    },
+    "gremlin.modules.output._ScriptAxis": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "value": {
+          "kind": "property",
+          "settable": true
+        }
+      },
+      "module": "gremlin.modules.output",
+      "parameters": {
+        "axis_id": "positional_or_keyword int",
+        "self": "positional_or_keyword",
+        "vjoy_id": "positional_or_keyword int"
+      },
+      "signature": "(self, vjoy_id: 'int', axis_id: 'int') -> 'None'"
+    },
+    "gremlin.modules.output._ScriptButton": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "is_pressed": {
+          "kind": "property",
+          "settable": true
+        }
+      },
+      "module": "gremlin.modules.output",
+      "parameters": {
+        "button_id": "positional_or_keyword int",
+        "self": "positional_or_keyword",
+        "vjoy_id": "positional_or_keyword int"
+      },
+      "signature": "(self, vjoy_id: 'int', button_id: 'int') -> 'None'"
+    },
+    "gremlin.modules.output._ScriptDevice": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "axis": {
+          "kind": "method",
+          "parameters": {
+            "axis_id": "positional_or_keyword int | None = None",
+            "linear_index": "positional_or_keyword int | None = None",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, axis_id: 'int | None' = None, linear_index: 'int | None' = None) -> '_ScriptAxis'"
+        },
+        "button": {
+          "kind": "method",
+          "parameters": {
+            "index": "positional_or_keyword int",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, index: 'int') -> '_ScriptButton'"
+        },
+        "hat": {
+          "kind": "method",
+          "parameters": {
+            "index": "positional_or_keyword int",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, index: 'int') -> '_ScriptHat'"
+        },
+        "vjoy_id": {
+          "kind": "instance attribute"
+        }
+      },
+      "module": "gremlin.modules.output",
+      "parameters": {
+        "self": "positional_or_keyword",
+        "vjoy_id": "positional_or_keyword int"
+      },
+      "signature": "(self, vjoy_id: 'int') -> 'None'"
+    },
+    "gremlin.modules.output._ScriptHat": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "direction": {
+          "kind": "property",
+          "settable": true
+        }
+      },
+      "module": "gremlin.modules.output",
+      "parameters": {
+        "hat_id": "positional_or_keyword int",
+        "self": "positional_or_keyword",
+        "vjoy_id": "positional_or_keyword int"
+      },
+      "signature": "(self, vjoy_id: 'int', hat_id: 'int') -> 'None'"
+    }
+  },
+  "gremlin.clock": {
+    "monotonic": {
+      "kind": "function",
+      "module": "gremlin.clock",
+      "parameters": {},
+      "signature": "() -> 'float'"
+    },
+    "now": {
+      "kind": "function",
+      "module": "gremlin.clock",
+      "parameters": {},
+      "signature": "() -> 'float'"
+    },
+    "sleep": {
+      "kind": "function",
+      "module": "gremlin.clock",
+      "parameters": {
+        "seconds": "positional_or_keyword float"
+      },
+      "signature": "(seconds: 'float') -> 'None'"
+    }
+  },
+  "gremlin.keyboard": {
+    "Key": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "is_extended": {
+          "kind": "property",
+          "settable": false
+        },
+        "lookup_name": {
+          "kind": "property",
+          "settable": true
+        },
+        "name": {
+          "kind": "property",
+          "settable": false
+        },
+        "scan_code": {
+          "kind": "property",
+          "settable": false
+        },
+        "virtual_code": {
+          "kind": "property",
+          "settable": false
+        }
+      },
+      "module": "gremlin.keyboard",
+      "parameters": {
+        "is_extended": "positional_or_keyword bool",
+        "name": "positional_or_keyword str",
+        "scan_code": "positional_or_keyword int",
+        "self": "positional_or_keyword",
+        "virtual_code": "positional_or_keyword int"
+      },
+      "signature": "(self, name: 'str', scan_code: 'int', is_extended: 'bool', virtual_code: 'int') -> 'None'"
+    },
+    "key_from_code": {
+      "kind": "function",
+      "module": "gremlin.keyboard",
+      "parameters": {
+        "is_extended": "positional_or_keyword bool",
+        "scan_code": "positional_or_keyword int"
+      },
+      "signature": "(scan_code: 'int', is_extended: 'bool') -> 'Key'"
+    },
+    "key_from_name": {
+      "kind": "function",
+      "module": "gremlin.keyboard",
+      "parameters": {
+        "name": "positional_or_keyword str"
+      },
+      "signature": "(name: 'str') -> 'Key'"
+    }
+  },
+  "gremlin.macro": {
+    "CountRepeat": {
+      "bases": [
+        "AbstractRepeat"
+      ],
+      "kind": "class",
+      "members": {
+        "count": {
+          "kind": "instance attribute"
+        },
+        "delay": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'ElementTree.Element'"
+        }
+      },
+      "module": "gremlin.macro",
+      "parameters": {
+        "count": "positional_or_keyword int = 1",
+        "delay": "positional_or_keyword float = 0.1",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, count: 'int' = 1, delay: 'float' = 0.1) -> 'None'"
+    },
+    "HoldRepeat": {
+      "bases": [
+        "AbstractRepeat"
+      ],
+      "kind": "class",
+      "members": {
+        "delay": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'ElementTree.Element'"
+        }
+      },
+      "module": "gremlin.macro",
+      "parameters": {
+        "delay": "positional_or_keyword float = 0.1",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, delay: 'float' = 0.1) -> 'None'"
+    },
+    "JoystickAction": {
+      "bases": [
+        "AbstractAction"
+      ],
+      "kind": "class",
+      "members": {
+        "axis_mode": {
+          "kind": "instance attribute"
+        },
+        "create": {
+          "kind": "classmethod",
+          "parameters": {
+            "cls": "positional_or_keyword"
+          },
+          "signature": "(cls) -> 'JoystickAction'"
+        },
+        "device_guid": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "input_id": {
+          "kind": "instance attribute"
+        },
+        "input_type": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "references": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'Iterable[refs.Reference]'"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "tag": {
+          "kind": "attribute",
+          "type": "str"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'ElementTree.Element'"
+        },
+        "value": {
+          "kind": "instance attribute"
+        }
+      },
+      "module": "gremlin.macro",
+      "parameters": {
+        "axis_mode": "positional_or_keyword AxisMode = <AxisMode.Absolute: 1>",
+        "device_guid": "positional_or_keyword uuid.UUID",
+        "input_id": "positional_or_keyword int | uuid.UUID",
+        "input_type": "positional_or_keyword InputType",
+        "self": "positional_or_keyword",
+        "value": "positional_or_keyword bool | float | tuple[int, int]"
+      },
+      "signature": "(self, device_guid: 'uuid.UUID', input_type: 'InputType', input_id: 'int | uuid.UUID', value: 'bool | float | tuple[int, int]', axis_mode: 'AxisMode' = <AxisMode.Absolute: 1>) -> 'None'"
+    },
+    "KeyAction": {
+      "bases": [
+        "AbstractAction"
+      ],
+      "kind": "class",
+      "members": {
+        "create": {
+          "kind": "classmethod",
+          "parameters": {
+            "cls": "positional_or_keyword"
+          },
+          "signature": "(cls) -> 'KeyAction'"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "is_pressed": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "key": {
+          "kind": "instance attribute"
+        },
+        "references": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'Iterable[refs.Reference]'"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "tag": {
+          "kind": "attribute",
+          "type": "str"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'ElementTree.Element'"
+        }
+      },
+      "module": "gremlin.macro",
+      "parameters": {
+        "is_pressed": "positional_or_keyword bool",
+        "key": "positional_or_keyword Key | None",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, key: 'Key | None', is_pressed: 'bool') -> 'None'"
+    },
+    "LogicalDeviceAction": {
+      "bases": [
+        "AbstractAction"
+      ],
+      "kind": "class",
+      "members": {
+        "axis_mode": {
+          "kind": "instance attribute"
+        },
+        "create": {
+          "kind": "classmethod",
+          "parameters": {
+            "cls": "positional_or_keyword"
+          },
+          "signature": "(cls) -> 'LogicalDeviceAction'"
+        },
+        "current_identifier": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'LogicalDevice.Input.Identifier | None'"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "input_id": {
+          "kind": "property",
+          "settable": true
+        },
+        "input_type": {
+          "kind": "property",
+          "settable": true
+        },
+        "is_missing": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "references": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'Iterable[refs.Reference]'"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "tag": {
+          "kind": "attribute",
+          "type": "str"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'ElementTree.Element'"
+        },
+        "uid": {
+          "kind": "property",
+          "settable": true
+        },
+        "value": {
+          "kind": "instance attribute"
+        }
+      },
+      "module": "gremlin.macro",
+      "parameters": {
+        "axis_mode": "positional_or_keyword AxisMode = <AxisMode.Absolute: 1>",
+        "input_id": "positional_or_keyword int | None",
+        "input_type": "positional_or_keyword InputType",
+        "self": "positional_or_keyword",
+        "value": "positional_or_keyword bool | float | tuple[int, int]"
+      },
+      "signature": "(self, input_type: 'InputType', input_id: 'int | None', value: 'bool | float | tuple[int, int]', axis_mode: 'AxisMode' = <AxisMode.Absolute: 1>) -> 'None'"
+    },
+    "Macro": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "action": {
+          "kind": "method",
+          "parameters": {
+            "is_pressed": "positional_or_keyword bool",
+            "key": "positional_or_keyword Key | str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, key: 'Key | str', is_pressed: 'bool') -> 'None'"
+        },
+        "add_action": {
+          "kind": "method",
+          "parameters": {
+            "action": "positional_or_keyword AbstractAction",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, action: 'AbstractAction') -> 'None'"
+        },
+        "id": {
+          "kind": "property",
+          "settable": false
+        },
+        "is_exclusive": {
+          "kind": "instance attribute"
+        },
+        "is_preempting": {
+          "kind": "instance attribute"
+        },
+        "pause": {
+          "kind": "method",
+          "parameters": {
+            "duration": "positional_or_keyword float",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, duration: 'float') -> 'None'"
+        },
+        "press": {
+          "kind": "method",
+          "parameters": {
+            "key": "positional_or_keyword Key",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, key: 'Key') -> 'None'"
+        },
+        "release": {
+          "kind": "method",
+          "parameters": {
+            "key": "positional_or_keyword Key",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, key: 'Key') -> 'None'"
+        },
+        "repeat": {
+          "kind": "instance attribute"
+        },
+        "sequence": {
+          "kind": "property",
+          "settable": false
+        },
+        "tap": {
+          "kind": "method",
+          "parameters": {
+            "key": "positional_or_keyword Key",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, key: 'Key') -> 'None'"
+        }
+      },
+      "module": "gremlin.macro",
+      "parameters": {
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self) -> 'None'"
+    },
+    "MacroManager": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "default_delay": {
+          "kind": "instance attribute"
+        },
+        "playing_threads": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'list[threading.Thread]'"
+        },
+        "run_macro": {
+          "kind": "method",
+          "parameters": {
+            "chain": "positional_or_keyword tuple = ()",
+            "macro": "positional_or_keyword Macro",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, macro: 'Macro', chain: 'tuple' = ()) -> 'None'"
+        },
+        "sleep": {
+          "kind": "method",
+          "parameters": {
+            "seconds": "positional_or_keyword float",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, seconds: 'float') -> 'None'"
+        },
+        "start": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None'"
+        },
+        "stop": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None'"
+        },
+        "stop_macro": {
+          "kind": "method",
+          "parameters": {
+            "macro": "positional_or_keyword Macro",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, macro: 'Macro') -> 'None'"
+        },
+        "toggle_macro": {
+          "kind": "method",
+          "parameters": {
+            "chain": "positional_or_keyword tuple = ()",
+            "macro": "positional_or_keyword Macro",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, macro: 'Macro', chain: 'tuple' = ()) -> 'None'"
+        }
+      },
+      "module": "gremlin.macro",
+      "parameters": {
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self) -> 'None'"
+    },
+    "MouseButtonAction": {
+      "bases": [
+        "AbstractAction"
+      ],
+      "kind": "class",
+      "members": {
+        "button": {
+          "kind": "instance attribute"
+        },
+        "create": {
+          "kind": "classmethod",
+          "parameters": {
+            "cls": "positional_or_keyword"
+          },
+          "signature": "(cls) -> 'MouseButtonAction'"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "is_pressed": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "references": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'Iterable[refs.Reference]'"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "tag": {
+          "kind": "attribute",
+          "type": "str"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'ElementTree.Element'"
+        }
+      },
+      "module": "gremlin.macro",
+      "parameters": {
+        "button": "positional_or_keyword MouseButton",
+        "is_pressed": "positional_or_keyword bool",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, button: 'MouseButton', is_pressed: 'bool') -> 'None'"
+    },
+    "MouseMotionAction": {
+      "bases": [
+        "AbstractAction"
+      ],
+      "kind": "class",
+      "members": {
+        "create": {
+          "kind": "classmethod",
+          "parameters": {
+            "cls": "positional_or_keyword"
+          },
+          "signature": "(cls) -> 'MouseMotionAction'"
+        },
+        "dx": {
+          "kind": "instance attribute"
+        },
+        "dy": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "references": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'Iterable[refs.Reference]'"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "tag": {
+          "kind": "attribute",
+          "type": "str"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'ElementTree.Element'"
+        }
+      },
+      "module": "gremlin.macro",
+      "parameters": {
+        "dx": "positional_or_keyword float | int",
+        "dy": "positional_or_keyword float | int",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, dx: 'float | int', dy: 'float | int') -> 'None'"
+    },
+    "OscAction": {
+      "bases": [
+        "AbstractAction"
+      ],
+      "kind": "class",
+      "members": {
+        "create": {
+          "kind": "classmethod",
+          "parameters": {
+            "cls": "positional_or_keyword"
+          },
+          "signature": "(cls) -> 'OscAction'"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "input_type": {
+          "kind": "instance attribute"
+        },
+        "is_missing": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "references": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'Iterable[refs.Reference]'"
+        },
+        "row": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'OscRow | None'"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "tag": {
+          "kind": "attribute",
+          "type": "str"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'ElementTree.Element'"
+        },
+        "uid": {
+          "kind": "instance attribute"
+        },
+        "value": {
+          "kind": "instance attribute"
+        }
+      },
+      "module": "gremlin.macro",
+      "parameters": {
+        "input_type": "positional_or_keyword InputType",
+        "self": "positional_or_keyword",
+        "uid": "positional_or_keyword str | None",
+        "value": "positional_or_keyword bool | float"
+      },
+      "signature": "(self, uid: 'str | None', input_type: 'InputType', value: 'bool | float') -> 'None'"
+    },
+    "PauseAction": {
+      "bases": [
+        "AbstractAction"
+      ],
+      "kind": "class",
+      "members": {
+        "create": {
+          "kind": "classmethod",
+          "parameters": {
+            "cls": "positional_or_keyword"
+          },
+          "signature": "(cls) -> 'PauseAction'"
+        },
+        "duration": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "references": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'Iterable[refs.Reference]'"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "tag": {
+          "kind": "attribute",
+          "type": "str"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'ElementTree.Element'"
+        }
+      },
+      "module": "gremlin.macro",
+      "parameters": {
+        "duration": "positional_or_keyword float",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, duration: 'float') -> 'None'"
+    },
+    "ToggleRepeat": {
+      "bases": [
+        "AbstractRepeat"
+      ],
+      "kind": "class",
+      "members": {
+        "delay": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'ElementTree.Element'"
+        }
+      },
+      "module": "gremlin.macro",
+      "parameters": {
+        "delay": "positional_or_keyword float = 0.1",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, delay: 'float' = 0.1) -> 'None'"
+    },
+    "VJoyAction": {
+      "bases": [
+        "AbstractAction"
+      ],
+      "kind": "class",
+      "members": {
+        "axis_mode": {
+          "kind": "instance attribute"
+        },
+        "create": {
+          "kind": "classmethod",
+          "parameters": {
+            "cls": "positional_or_keyword"
+          },
+          "signature": "(cls) -> 'VJoyAction'"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "input_id": {
+          "kind": "instance attribute"
+        },
+        "input_type": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "references": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'Iterable[refs.Reference]'"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "tag": {
+          "kind": "attribute",
+          "type": "str"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'ElementTree.Element'"
+        },
+        "value": {
+          "kind": "instance attribute"
+        },
+        "vjoy_id": {
+          "kind": "instance attribute"
+        }
+      },
+      "module": "gremlin.macro",
+      "parameters": {
+        "axis_mode": "positional_or_keyword AxisMode = <AxisMode.Absolute: 1>",
+        "input_id": "positional_or_keyword int",
+        "input_type": "positional_or_keyword InputType",
+        "self": "positional_or_keyword",
+        "value": "positional_or_keyword bool | float | tuple[int, int]",
+        "vjoy_id": "positional_or_keyword int"
+      },
+      "signature": "(self, vjoy_id: 'int', input_type: 'InputType', input_id: 'int', value: 'bool | float | tuple[int, int]', axis_mode: 'AxisMode' = <AxisMode.Absolute: 1>) -> 'None'"
+    }
+  },
+  "gremlin.types": {
+    "Event": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "clone": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'Event'"
+        },
+        "device_guid": {
+          "kind": "instance attribute"
+        },
+        "event_type": {
+          "kind": "instance attribute"
+        },
+        "identifier": {
+          "kind": "instance attribute"
+        },
+        "is_pressed": {
+          "kind": "instance attribute"
+        },
+        "ld_chain": {
+          "kind": "instance attribute"
+        },
+        "mode": {
+          "kind": "instance attribute"
+        },
+        "osc_address": {
+          "kind": "instance attribute"
+        },
+        "raw_value": {
+          "kind": "instance attribute"
+        },
+        "synthetic": {
+          "kind": "instance attribute"
+        },
+        "t_rx": {
+          "kind": "instance attribute"
+        },
+        "value": {
+          "kind": "instance attribute"
+        }
+      },
+      "module": "gremlin.types",
+      "parameters": {
+        "device_guid": "positional_or_keyword uuid.UUID",
+        "event_type": "positional_or_keyword InputType",
+        "identifier": "positional_or_keyword int | ScanCode",
+        "is_pressed": "positional_or_keyword bool | None = None",
+        "ld_chain": "positional_or_keyword tuple = ()",
+        "mode": "positional_or_keyword str",
+        "osc_address": "positional_or_keyword str | None = None",
+        "raw_value": "positional_or_keyword float | bool | HatDirection | None = None",
+        "self": "positional_or_keyword",
+        "synthetic": "positional_or_keyword bool = False",
+        "value": "positional_or_keyword float | HatDirection | None = None"
+      },
+      "signature": "(self, event_type: 'InputType', identifier: 'int | ScanCode', device_guid: 'uuid.UUID', mode: 'str', value: 'float | HatDirection | None' = None, is_pressed: 'bool | None' = None, raw_value: 'float | bool | HatDirection | None' = None, synthetic: 'bool' = False, osc_address: 'str | None' = None, ld_chain: 'tuple' = ()) -> 'None'"
+    },
+    "HatDirection": {
+      "bases": [
+        "Enum"
+      ],
+      "enum_members": {
+        "Center": "(0, 0)",
+        "East": "(1, 0)",
+        "North": "(0, 1)",
+        "NorthEast": "(1, 1)",
+        "NorthWest": "(-1, 1)",
+        "South": "(0, -1)",
+        "SouthEast": "(1, -1)",
+        "SouthWest": "(-1, -1)",
+        "West": "(-1, 0)"
+      },
+      "kind": "enum",
+      "members": {
+        "name": {
+          "kind": "attribute",
+          "type": "property"
+        },
+        "to_enum": {
+          "kind": "staticmethod",
+          "parameters": {
+            "value": "positional_or_keyword str | tuple[int, int]"
+          },
+          "signature": "(value: 'str | tuple[int, int]') -> 'HatDirection'"
+        },
+        "to_string": {
+          "kind": "staticmethod",
+          "parameters": {
+            "value": "positional_or_keyword HatDirection"
+          },
+          "signature": "(value: 'HatDirection') -> 'str'"
+        },
+        "value": {
+          "kind": "attribute",
+          "type": "property"
+        }
+      },
+      "module": "gremlin.types",
+      "parameters": {
+        "args": "var_positional",
+        "kwds": "var_keyword",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, *args, **kwds)"
+    },
+    "InputType": {
+      "bases": [
+        "Enum"
+      ],
+      "enum_members": {
+        "Invalid": 7,
+        "JoystickAxis": 2,
+        "JoystickButton": 3,
+        "JoystickHat": 4,
+        "Keyboard": 1,
+        "Mouse": 5,
+        "VirtualButton": 6
+      },
+      "kind": "enum",
+      "members": {
+        "name": {
+          "kind": "attribute",
+          "type": "property"
+        },
+        "to_enum": {
+          "kind": "staticmethod",
+          "parameters": {
+            "value": "positional_or_keyword str"
+          },
+          "signature": "(value: 'str') -> 'InputType'"
+        },
+        "to_string": {
+          "kind": "staticmethod",
+          "parameters": {
+            "value": "positional_or_keyword InputType"
+          },
+          "signature": "(value: 'InputType') -> 'str'"
+        },
+        "value": {
+          "kind": "attribute",
+          "type": "property"
+        }
+      },
+      "module": "gremlin.types",
+      "parameters": {
+        "args": "var_positional",
+        "kwds": "var_keyword",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, *args, **kwds)"
+    }
+  },
+  "gremlin.user_script": {
+    "AbstractVariable": {
+      "bases": [
+        "EditNoted",
+        "ABC"
+      ],
+      "kind": "class",
+      "members": {
+        "description": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "is_optional": {
+          "kind": "instance attribute"
+        },
+        "is_set": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "name": {
+          "kind": "instance attribute"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None | ElementTree.Element'"
+        },
+        "value": {
+          "kind": "property",
+          "settable": true
+        },
+        "xml_tag": {
+          "kind": "attribute",
+          "type": "str"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "description": "positional_or_keyword str = ''",
+        "is_optional": "positional_or_keyword bool = True",
+        "name": "positional_or_keyword str | None = None",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, name: 'str | None' = None, description: 'str' = '', is_optional: 'bool' = True) -> 'None'"
+    },
+    "BoolVariable": {
+      "bases": [
+        "AbstractVariable"
+      ],
+      "kind": "class",
+      "members": {
+        "description": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "is_optional": {
+          "kind": "instance attribute"
+        },
+        "is_set": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "name": {
+          "kind": "instance attribute"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None | ElementTree.Element'"
+        },
+        "value": {
+          "kind": "property",
+          "settable": true
+        },
+        "xml_tag": {
+          "kind": "attribute",
+          "type": "str"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "description": "positional_or_keyword str",
+        "initial_value": "positional_or_keyword bool",
+        "is_optional": "positional_or_keyword bool",
+        "name": "positional_or_keyword str",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, name: 'str', description: 'str', is_optional: 'bool', initial_value: 'bool') -> 'None'"
+    },
+    "CallbackRegistry": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "add": {
+          "kind": "method",
+          "parameters": {
+            "callback": "positional_or_keyword Callable",
+            "event": "positional_or_keyword Event",
+            "mode": "positional_or_keyword str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, callback: 'Callable', event: 'Event', mode: 'str') -> 'None'"
+        },
+        "clear": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None'"
+        },
+        "registry": {
+          "kind": "property",
+          "settable": false
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self) -> 'None'"
+    },
+    "EditNoted": {
+      "bases": [],
+      "kind": "class",
+      "members": {},
+      "module": "gremlin.edits"
+    },
+    "Event": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "clone": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'Event'"
+        },
+        "device_guid": {
+          "kind": "instance attribute"
+        },
+        "event_type": {
+          "kind": "instance attribute"
+        },
+        "identifier": {
+          "kind": "instance attribute"
+        },
+        "is_pressed": {
+          "kind": "instance attribute"
+        },
+        "ld_chain": {
+          "kind": "instance attribute"
+        },
+        "mode": {
+          "kind": "instance attribute"
+        },
+        "osc_address": {
+          "kind": "instance attribute"
+        },
+        "raw_value": {
+          "kind": "instance attribute"
+        },
+        "synthetic": {
+          "kind": "instance attribute"
+        },
+        "t_rx": {
+          "kind": "instance attribute"
+        },
+        "value": {
+          "kind": "instance attribute"
+        }
+      },
+      "module": "gremlin.types",
+      "parameters": {
+        "device_guid": "positional_or_keyword uuid.UUID",
+        "event_type": "positional_or_keyword InputType",
+        "identifier": "positional_or_keyword int | ScanCode",
+        "is_pressed": "positional_or_keyword bool | None = None",
+        "ld_chain": "positional_or_keyword tuple = ()",
+        "mode": "positional_or_keyword str",
+        "osc_address": "positional_or_keyword str | None = None",
+        "raw_value": "positional_or_keyword float | bool | HatDirection | None = None",
+        "self": "positional_or_keyword",
+        "synthetic": "positional_or_keyword bool = False",
+        "value": "positional_or_keyword float | HatDirection | None = None"
+      },
+      "signature": "(self, event_type: 'InputType', identifier: 'int | ScanCode', device_guid: 'uuid.UUID', mode: 'str', value: 'float | HatDirection | None' = None, is_pressed: 'bool | None' = None, raw_value: 'float | bool | HatDirection | None' = None, synthetic: 'bool' = False, osc_address: 'str | None' = None, ld_chain: 'tuple' = ()) -> 'None'"
+    },
+    "FloatVariable": {
+      "bases": [
+        "AbstractVariable"
+      ],
+      "kind": "class",
+      "members": {
+        "description": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "is_optional": {
+          "kind": "instance attribute"
+        },
+        "is_set": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "max_value": {
+          "kind": "property",
+          "settable": false
+        },
+        "min_value": {
+          "kind": "property",
+          "settable": false
+        },
+        "name": {
+          "kind": "instance attribute"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None | ElementTree.Element'"
+        },
+        "value": {
+          "kind": "property",
+          "settable": true
+        },
+        "xml_tag": {
+          "kind": "attribute",
+          "type": "str"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "description": "positional_or_keyword str",
+        "initial_value": "positional_or_keyword float",
+        "is_optional": "positional_or_keyword bool",
+        "max_value": "positional_or_keyword float",
+        "min_value": "positional_or_keyword float",
+        "name": "positional_or_keyword str",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, name: 'str', description: 'str', is_optional: 'bool', initial_value: 'float', min_value: 'float', max_value: 'float') -> 'None'"
+    },
+    "HatDirection": {
+      "bases": [
+        "Enum"
+      ],
+      "enum_members": {
+        "Center": "(0, 0)",
+        "East": "(1, 0)",
+        "North": "(0, 1)",
+        "NorthEast": "(1, 1)",
+        "NorthWest": "(-1, 1)",
+        "South": "(0, -1)",
+        "SouthEast": "(1, -1)",
+        "SouthWest": "(-1, -1)",
+        "West": "(-1, 0)"
+      },
+      "kind": "enum",
+      "members": {
+        "name": {
+          "kind": "attribute",
+          "type": "property"
+        },
+        "to_enum": {
+          "kind": "staticmethod",
+          "parameters": {
+            "value": "positional_or_keyword str | tuple[int, int]"
+          },
+          "signature": "(value: 'str | tuple[int, int]') -> 'HatDirection'"
+        },
+        "to_string": {
+          "kind": "staticmethod",
+          "parameters": {
+            "value": "positional_or_keyword HatDirection"
+          },
+          "signature": "(value: 'HatDirection') -> 'str'"
+        },
+        "value": {
+          "kind": "attribute",
+          "type": "property"
+        }
+      },
+      "module": "gremlin.types",
+      "parameters": {
+        "args": "var_positional",
+        "kwds": "var_keyword",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, *args, **kwds)"
+    },
+    "InputType": {
+      "bases": [
+        "Enum"
+      ],
+      "enum_members": {
+        "Invalid": 7,
+        "JoystickAxis": 2,
+        "JoystickButton": 3,
+        "JoystickHat": 4,
+        "Keyboard": 1,
+        "Mouse": 5,
+        "VirtualButton": 6
+      },
+      "kind": "enum",
+      "members": {
+        "name": {
+          "kind": "attribute",
+          "type": "property"
+        },
+        "to_enum": {
+          "kind": "staticmethod",
+          "parameters": {
+            "value": "positional_or_keyword str"
+          },
+          "signature": "(value: 'str') -> 'InputType'"
+        },
+        "to_string": {
+          "kind": "staticmethod",
+          "parameters": {
+            "value": "positional_or_keyword InputType"
+          },
+          "signature": "(value: 'InputType') -> 'str'"
+        },
+        "value": {
+          "kind": "attribute",
+          "type": "property"
+        }
+      },
+      "module": "gremlin.types",
+      "parameters": {
+        "args": "var_positional",
+        "kwds": "var_keyword",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, *args, **kwds)"
+    },
+    "IntegerVariable": {
+      "bases": [
+        "AbstractVariable"
+      ],
+      "kind": "class",
+      "members": {
+        "description": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "is_optional": {
+          "kind": "instance attribute"
+        },
+        "is_set": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "max_value": {
+          "kind": "property",
+          "settable": false
+        },
+        "min_value": {
+          "kind": "property",
+          "settable": false
+        },
+        "name": {
+          "kind": "instance attribute"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None | ElementTree.Element'"
+        },
+        "value": {
+          "kind": "property",
+          "settable": true
+        },
+        "xml_tag": {
+          "kind": "attribute",
+          "type": "str"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "description": "positional_or_keyword str",
+        "initial_value": "positional_or_keyword int",
+        "is_optional": "positional_or_keyword bool",
+        "max_value": "positional_or_keyword int",
+        "min_value": "positional_or_keyword int",
+        "name": "positional_or_keyword str",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, name: 'str', description: 'str', is_optional: 'bool', initial_value: 'int', min_value: 'int', max_value: 'int') -> 'None'"
+    },
+    "JoystickDecorator": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "axis": {
+          "kind": "instance attribute"
+        },
+        "button": {
+          "kind": "instance attribute"
+        },
+        "device_guid": {
+          "kind": "instance attribute"
+        },
+        "hat": {
+          "kind": "instance attribute"
+        },
+        "mode": {
+          "kind": "instance attribute"
+        },
+        "name": {
+          "kind": "instance attribute"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "device_guid": "positional_or_keyword str",
+        "mode": "positional_or_keyword str",
+        "name": "positional_or_keyword str",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, name: 'str', device_guid: 'str', mode: 'str') -> 'None'"
+    },
+    "JoystickPlugin": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "install": {
+          "kind": "method",
+          "parameters": {
+            "callback": "positional_or_keyword Callable",
+            "partial_fn": "positional_or_keyword Callable",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, callback: 'Callable', partial_fn: 'Callable') -> 'Callable'"
+        },
+        "joystick": {
+          "kind": "attribute",
+          "type": "ScriptJoystick"
+        },
+        "keyword": {
+          "kind": "instance attribute"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self) -> 'None'"
+    },
+    "KeyboardPlugin": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "install": {
+          "kind": "method",
+          "parameters": {
+            "callback": "positional_or_keyword Callable",
+            "partial_fn": "positional_or_keyword Callable",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, callback: 'Callable', partial_fn: 'Callable') -> 'Callable'"
+        },
+        "keyboard": {
+          "kind": "attribute",
+          "type": "ScriptKeyboard"
+        },
+        "keyword": {
+          "kind": "instance attribute"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self) -> 'None'"
+    },
+    "KeyboardVariable": {
+      "bases": [
+        "AbstractVariable"
+      ],
+      "kind": "class",
+      "members": {
+        "decorator": {
+          "kind": "method",
+          "parameters": {
+            "mode": "positional_or_keyword ModeVariable",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, mode: 'ModeVariable') -> 'Callable'"
+        },
+        "description": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "is_optional": {
+          "kind": "instance attribute"
+        },
+        "is_set": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "name": {
+          "kind": "instance attribute"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None | ElementTree.Element'"
+        },
+        "value": {
+          "kind": "property",
+          "settable": true
+        },
+        "xml_tag": {
+          "kind": "attribute",
+          "type": "str"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "description": "positional_or_keyword str",
+        "is_optional": "positional_or_keyword bool",
+        "name": "positional_or_keyword str",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, name: 'str', description: 'str', is_optional: 'bool') -> 'None'"
+    },
+    "LogicalDevice": {
+      "bases": [
+        "LogicalRows"
+      ],
+      "kind": "class",
+      "members": {
+        "Axis": {
+          "kind": "class"
+        },
+        "Button": {
+          "kind": "class"
+        },
+        "Hat": {
+          "kind": "class"
+        },
+        "Input": {
+          "kind": "class"
+        },
+        "axis": {
+          "kind": "method",
+          "parameters": {
+            "index": "positional_or_keyword int",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, index: 'int') -> 'Axis'"
+        },
+        "axis_count": {
+          "kind": "property",
+          "settable": false
+        },
+        "bind": {
+          "kind": "method",
+          "parameters": {
+            "rows": "positional_or_keyword LogicalRows",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, rows: 'LogicalRows') -> 'None'"
+        },
+        "button": {
+          "kind": "method",
+          "parameters": {
+            "index": "positional_or_keyword int",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, index: 'int') -> 'Button'"
+        },
+        "button_count": {
+          "kind": "property",
+          "settable": false
+        },
+        "by_uid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword",
+            "uid": "positional_or_keyword str"
+          },
+          "signature": "(self, uid: 'str') -> 'Input | None'"
+        },
+        "create": {
+          "kind": "method",
+          "parameters": {
+            "group": "positional_or_keyword str = ''",
+            "input_id": "positional_or_keyword int | None = None",
+            "label": "positional_or_keyword str | None = None",
+            "self": "positional_or_keyword",
+            "type": "positional_or_keyword InputType",
+            "uid": "positional_or_keyword str | None = None",
+            "user_label": "positional_or_keyword str = ''"
+          },
+          "signature": "(self, type: 'InputType', input_id: 'int | None' = None, label: 'str | None' = None, user_label: 'str' = '', group: 'str' = '', uid: 'str | None' = None) -> 'Input'"
+        },
+        "create_many": {
+          "kind": "method",
+          "parameters": {
+            "count": "positional_or_keyword int",
+            "group": "positional_or_keyword str = ''",
+            "self": "positional_or_keyword",
+            "type": "positional_or_keyword InputType",
+            "user_label": "positional_or_keyword str = ''"
+          },
+          "signature": "(self, type: 'InputType', count: 'int', group: 'str' = '', user_label: 'str' = '') -> 'list[Input]'"
+        },
+        "delete": {
+          "kind": "method",
+          "parameters": {
+            "identifier_or_label": "positional_or_keyword Input.Identifier | str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, identifier_or_label: 'Input.Identifier | str') -> 'None'"
+        },
+        "delete_group": {
+          "kind": "method",
+          "parameters": {
+            "name": "positional_or_keyword str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, name: 'str') -> 'None'"
+        },
+        "device_guid": {
+          "kind": "attribute",
+          "type": "UUID"
+        },
+        "dirty": {
+          "kind": "property",
+          "settable": false
+        },
+        "ensure_group": {
+          "kind": "method",
+          "parameters": {
+            "name": "positional_or_keyword str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, name: 'str') -> 'str'"
+        },
+        "exists": {
+          "kind": "method",
+          "parameters": {
+            "identifier_or_label": "positional_or_keyword Input.Identifier | str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, identifier_or_label: 'Input.Identifier | str') -> 'bool'"
+        },
+        "group_names": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'list[str]'"
+        },
+        "hat": {
+          "kind": "method",
+          "parameters": {
+            "index": "positional_or_keyword int",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, index: 'int') -> 'Hat'"
+        },
+        "hat_count": {
+          "kind": "property",
+          "settable": false
+        },
+        "identifier_of_uid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword",
+            "uid": "positional_or_keyword str"
+          },
+          "signature": "(self, uid: 'str') -> 'Input.Identifier | None'"
+        },
+        "inputs_of_type": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword",
+            "type_list": "positional_or_keyword list[InputType] = []"
+          },
+          "signature": "(self, type_list: 'list[InputType]' = []) -> 'list[Input]'"
+        },
+        "labels_of_type": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword",
+            "type_list": "positional_or_keyword list[InputType] = []"
+          },
+          "signature": "(self, type_list: 'list[InputType]' = []) -> 'list[str]'"
+        },
+        "load_dict": {
+          "kind": "method",
+          "parameters": {
+            "data": "positional_or_keyword dict",
+            "keep_unreadable": "keyword_only bool = False",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, data: 'dict', *, keep_unreadable: 'bool' = False) -> 'None'"
+        },
+        "load_warnings": {
+          "kind": "property",
+          "settable": false
+        },
+        "mark_saved": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None'"
+        },
+        "memento": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'dict'"
+        },
+        "move_group_before": {
+          "kind": "method",
+          "parameters": {
+            "before": "positional_or_keyword str | None",
+            "name": "positional_or_keyword str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, name: 'str', before: 'str | None') -> 'None'"
+        },
+        "ordered": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'list[Input]'"
+        },
+        "place": {
+          "kind": "method",
+          "parameters": {
+            "before": "positional_or_keyword Input.Identifier | None = None",
+            "group": "positional_or_keyword str",
+            "identifier_or_label": "positional_or_keyword Input.Identifier | str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, identifier_or_label: 'Input.Identifier | str', group: 'str', before: 'Input.Identifier | None' = None) -> 'None'"
+        },
+        "rename_group": {
+          "kind": "method",
+          "parameters": {
+            "new_name": "positional_or_keyword str",
+            "old_name": "positional_or_keyword str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_name: 'str', new_name: 'str') -> 'None'"
+        },
+        "reset": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None'"
+        },
+        "reset_values": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None'"
+        },
+        "restore": {
+          "kind": "method",
+          "parameters": {
+            "memo": "positional_or_keyword dict",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, memo: 'dict') -> 'None'"
+        },
+        "set_groups": {
+          "kind": "method",
+          "parameters": {
+            "names": "positional_or_keyword list[str]",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, names: 'list[str]') -> 'None'"
+        },
+        "set_label": {
+          "kind": "method",
+          "parameters": {
+            "new_label": "positional_or_keyword str",
+            "old_label": "positional_or_keyword str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_label: 'str', new_label: 'str') -> 'None'"
+        },
+        "set_member_group": {
+          "kind": "method",
+          "parameters": {
+            "group": "positional_or_keyword str",
+            "identifier_or_label": "positional_or_keyword Input.Identifier | str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, identifier_or_label: 'Input.Identifier | str', group: 'str') -> 'None'"
+        },
+        "set_user_label": {
+          "kind": "method",
+          "parameters": {
+            "identifier_or_label": "positional_or_keyword Input.Identifier | str",
+            "self": "positional_or_keyword",
+            "text": "positional_or_keyword str"
+          },
+          "signature": "(self, identifier_or_label: 'Input.Identifier | str', text: 'str') -> 'None'"
+        },
+        "shows": {
+          "kind": "method",
+          "parameters": {
+            "rows": "positional_or_keyword LogicalRows",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, rows: 'LogicalRows') -> 'bool'"
+        },
+        "sort_groups": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None'"
+        },
+        "sort_within": {
+          "kind": "method",
+          "parameters": {
+            "key_name": "positional_or_keyword str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, key_name: 'str') -> 'None'"
+        },
+        "to_dict": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'dict'"
+        },
+        "uid_of": {
+          "kind": "method",
+          "parameters": {
+            "input_id": "positional_or_keyword int",
+            "input_type": "positional_or_keyword InputType",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, input_type: 'InputType', input_id: 'int') -> 'str | None'"
+        },
+        "unreadable": {
+          "kind": "property",
+          "settable": false
+        }
+      },
+      "module": "gremlin.logical_device",
+      "parameters": {
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self) -> 'None'"
+    },
+    "LogicalDeviceVariable": {
+      "bases": [
+        "AbstractVariable"
+      ],
+      "kind": "class",
+      "members": {
+        "create_decorator": {
+          "kind": "method",
+          "parameters": {
+            "mode": "positional_or_keyword str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, mode: 'str') -> 'JoystickDecorator'"
+        },
+        "decorator": {
+          "kind": "method",
+          "parameters": {
+            "mode": "positional_or_keyword ModeVariable",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, mode: 'ModeVariable') -> 'Callable'"
+        },
+        "description": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "is_missing": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "is_optional": {
+          "kind": "instance attribute"
+        },
+        "is_set": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "name": {
+          "kind": "instance attribute"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None | ElementTree.Element'"
+        },
+        "uid": {
+          "kind": "property",
+          "settable": true
+        },
+        "valid_types": {
+          "kind": "property",
+          "settable": false
+        },
+        "value": {
+          "kind": "property",
+          "settable": true
+        },
+        "xml_tag": {
+          "kind": "attribute",
+          "type": "str"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "description": "positional_or_keyword str",
+        "is_optional": "positional_or_keyword bool",
+        "name": "positional_or_keyword str",
+        "self": "positional_or_keyword",
+        "valid_types": "positional_or_keyword list[InputType]"
+      },
+      "signature": "(self, name: 'str', description: 'str', is_optional: 'bool', valid_types: 'list[InputType]') -> 'None'"
+    },
+    "ModeVariable": {
+      "bases": [
+        "AbstractVariable"
+      ],
+      "kind": "class",
+      "members": {
+        "description": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "is_optional": {
+          "kind": "instance attribute"
+        },
+        "is_set": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "name": {
+          "kind": "instance attribute"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None | ElementTree.Element'"
+        },
+        "value": {
+          "kind": "property",
+          "settable": true
+        },
+        "xml_tag": {
+          "kind": "attribute",
+          "type": "str"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "description": "positional_or_keyword str",
+        "is_optional": "positional_or_keyword bool",
+        "name": "positional_or_keyword str",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, name: 'str', description: 'str', is_optional: 'bool') -> 'None'"
+    },
+    "NO_MODE": {
+      "kind": "constant",
+      "value": ""
+    },
+    "OscDevice": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "device_guid": {
+          "kind": "attribute",
+          "type": "UUID"
+        },
+        "find_address": {
+          "kind": "method",
+          "parameters": {
+            "address": "positional_or_keyword str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, address: 'str') -> 'OscRow | None'"
+        },
+        "rows": {
+          "kind": "instance attribute"
+        }
+      },
+      "module": "gremlin.osc",
+      "parameters": {
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self) -> 'None'"
+    },
+    "OscInputVariable": {
+      "bases": [
+        "AbstractVariable"
+      ],
+      "kind": "class",
+      "members": {
+        "choices": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'list[OscRow]'"
+        },
+        "create_decorator": {
+          "kind": "method",
+          "parameters": {
+            "mode": "positional_or_keyword str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, mode: 'str') -> 'JoystickDecorator'"
+        },
+        "decorator": {
+          "kind": "method",
+          "parameters": {
+            "mode": "positional_or_keyword ModeVariable",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, mode: 'ModeVariable') -> 'Callable'"
+        },
+        "description": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "is_missing": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "is_optional": {
+          "kind": "instance attribute"
+        },
+        "is_set": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "name": {
+          "kind": "instance attribute"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None | ElementTree.Element'"
+        },
+        "uid": {
+          "kind": "property",
+          "settable": true
+        },
+        "valid_types": {
+          "kind": "property",
+          "settable": false
+        },
+        "value": {
+          "kind": "property",
+          "settable": true
+        },
+        "xml_tag": {
+          "kind": "attribute",
+          "type": "str"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "description": "positional_or_keyword str",
+        "is_optional": "positional_or_keyword bool",
+        "name": "positional_or_keyword str",
+        "self": "positional_or_keyword",
+        "valid_types": "positional_or_keyword list[InputType] | None = None"
+      },
+      "signature": "(self, name: 'str', description: 'str', is_optional: 'bool', valid_types: 'list[InputType] | None' = None) -> 'None'"
+    },
+    "OscPlugin": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "install": {
+          "kind": "method",
+          "parameters": {
+            "callback": "positional_or_keyword Callable",
+            "partial_fn": "positional_or_keyword Callable",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, callback: 'Callable', partial_fn: 'Callable') -> 'Callable'"
+        },
+        "keyword": {
+          "kind": "instance attribute"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self) -> 'None'"
+    },
+    "OscRow": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "address": {
+          "kind": "property",
+          "settable": false
+        },
+        "cmd_mode": {
+          "kind": "attribute",
+          "type": "str"
+        },
+        "deadzone": {
+          "kind": "attribute",
+          "type": "tuple"
+        },
+        "delay_ms": {
+          "kind": "attribute",
+          "type": "NoneType"
+        },
+        "enc_accel": {
+          "kind": "attribute",
+          "type": "str"
+        },
+        "enc_format": {
+          "kind": "attribute",
+          "type": "str"
+        },
+        "enc_output": {
+          "kind": "attribute",
+          "type": "str"
+        },
+        "enc_step": {
+          "kind": "attribute",
+          "type": "float"
+        },
+        "identifier": {
+          "kind": "property",
+          "settable": false
+        },
+        "invert": {
+          "kind": "attribute",
+          "type": "bool"
+        },
+        "is_pattern": {
+          "kind": "property",
+          "settable": false
+        },
+        "match_key": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'tuple'"
+        },
+        "mode": {
+          "kind": "attribute",
+          "type": "str"
+        },
+        "range_max": {
+          "kind": "attribute",
+          "type": "float"
+        },
+        "range_min": {
+          "kind": "attribute",
+          "type": "float"
+        },
+        "source": {
+          "kind": "attribute",
+          "type": "int"
+        },
+        "trigger": {
+          "kind": "attribute",
+          "type": "NoneType"
+        }
+      },
+      "module": "gremlin.osc_rows",
+      "parameters": {
+        "cmd_mode": "positional_or_keyword str = 'message'",
+        "data": "positional_or_keyword list[str] = <factory>",
+        "deadzone": "positional_or_keyword tuple[float, float] = (0.0, 0.0)",
+        "delay_ms": "positional_or_keyword int | None = None",
+        "enc_accel": "positional_or_keyword str = 'off'",
+        "enc_format": "positional_or_keyword str = 'auto'",
+        "enc_output": "positional_or_keyword str = 'axis'",
+        "enc_step": "positional_or_keyword float = 0.05",
+        "input_id": "positional_or_keyword int",
+        "input_type": "positional_or_keyword InputType",
+        "invert": "positional_or_keyword bool = False",
+        "label": "positional_or_keyword str",
+        "mode": "positional_or_keyword str = 'button'",
+        "range_max": "positional_or_keyword float = 1.0",
+        "range_min": "positional_or_keyword float = 0.0",
+        "self": "positional_or_keyword",
+        "source": "positional_or_keyword int = 0",
+        "trigger": "positional_or_keyword bool | None = None",
+        "uid": "positional_or_keyword str"
+      },
+      "signature": "(self, uid: 'str', input_type: 'InputType', input_id: 'int', label: 'str', mode: 'str' = 'button', cmd_mode: 'str' = 'message', data: 'list[str]' = <factory>, source: 'int' = 0, range_min: 'float' = 0.0, range_max: 'float' = 1.0, trigger: 'bool | None' = None, delay_ms: 'int | None' = None, enc_format: 'str' = 'auto', enc_step: 'float' = 0.05, enc_output: 'str' = 'axis', invert: 'bool' = False, deadzone: 'tuple[float, float]' = (0.0, 0.0), enc_accel: 'str' = 'off') -> None"
+    },
+    "PeriodicRegistry": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "add": {
+          "kind": "method",
+          "parameters": {
+            "callback": "positional_or_keyword Callable",
+            "interval": "positional_or_keyword float",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, callback: 'Callable', interval: 'float') -> 'None'"
+        },
+        "clear": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None'"
+        },
+        "start": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None'"
+        },
+        "stop": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None'"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self) -> 'None'"
+    },
+    "PhysicalInputVariable": {
+      "bases": [
+        "AbstractVariable"
+      ],
+      "kind": "class",
+      "members": {
+        "Identifier": {
+          "kind": "attribute",
+          "type": "TypeAliasType"
+        },
+        "create_decorator": {
+          "kind": "method",
+          "parameters": {
+            "mode": "positional_or_keyword str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, mode: 'str') -> 'JoystickDecorator'"
+        },
+        "decorator": {
+          "kind": "method",
+          "parameters": {
+            "mode": "positional_or_keyword ModeVariable",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, mode: 'ModeVariable') -> 'Callable'"
+        },
+        "description": {
+          "kind": "instance attribute"
+        },
+        "device_guid": {
+          "kind": "property",
+          "settable": false
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "input_id": {
+          "kind": "property",
+          "settable": false
+        },
+        "input_type": {
+          "kind": "property",
+          "settable": false
+        },
+        "is_optional": {
+          "kind": "instance attribute"
+        },
+        "is_set": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "name": {
+          "kind": "instance attribute"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None | ElementTree.Element'"
+        },
+        "valid_types": {
+          "kind": "property",
+          "settable": false
+        },
+        "value": {
+          "kind": "property",
+          "settable": true
+        },
+        "xml_tag": {
+          "kind": "attribute",
+          "type": "str"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "description": "positional_or_keyword str",
+        "is_optional": "positional_or_keyword bool",
+        "name": "positional_or_keyword str",
+        "self": "positional_or_keyword",
+        "valid_types": "positional_or_keyword list[InputType]"
+      },
+      "signature": "(self, name: 'str', description: 'str', is_optional: 'bool', valid_types: 'list[InputType]') -> 'None'"
+    },
+    "PropertyType": {
+      "bases": [
+        "Enum"
+      ],
+      "enum_members": {
+        "ActionActivationMode": 17,
+        "AxisMode": 13,
+        "AxisRange": 8,
+        "AxisValue": 5,
+        "Bool": 4,
+        "Dict": 21,
+        "Float": 3,
+        "FloatRange": 7,
+        "HatDirection": 14,
+        "InputType": 9,
+        "Int": 2,
+        "IntRange": 6,
+        "KeyboardKey": 10,
+        "List": 15,
+        "MouseInput": 11,
+        "Path": 20,
+        "Point2D": 18,
+        "ScriptVariableType": 19,
+        "Selection": 16,
+        "String": 1,
+        "UUID": 12
+      },
+      "kind": "enum",
+      "members": {
+        "name": {
+          "kind": "attribute",
+          "type": "property"
+        },
+        "to_enum": {
+          "kind": "staticmethod",
+          "parameters": {
+            "value": "positional_or_keyword str"
+          },
+          "signature": "(value: 'str') -> 'PropertyType'"
+        },
+        "to_string": {
+          "kind": "staticmethod",
+          "parameters": {
+            "value": "positional_or_keyword PropertyType"
+          },
+          "signature": "(value: 'PropertyType') -> 'str'"
+        },
+        "value": {
+          "kind": "attribute",
+          "type": "property"
+        }
+      },
+      "module": "gremlin.types",
+      "parameters": {
+        "args": "var_positional",
+        "kwds": "var_keyword",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, *args, **kwds)"
+    },
+    "Script": {
+      "bases": [
+        "EditNoted"
+      ],
+      "kind": "class",
+      "members": {
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword",
+            "wait": "positional_or_keyword bool = False"
+          },
+          "signature": "(self, node: 'ElementTree.Element', wait: 'bool' = False) -> 'None'"
+        },
+        "get_variable": {
+          "kind": "method",
+          "parameters": {
+            "name": "positional_or_keyword str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, name: 'str') -> 'AbstractVariable'"
+        },
+        "has_variable": {
+          "kind": "method",
+          "parameters": {
+            "name": "positional_or_keyword str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, name: 'str') -> 'bool'"
+        },
+        "id": {
+          "kind": "property",
+          "settable": false
+        },
+        "is_configured": {
+          "kind": "property",
+          "settable": false
+        },
+        "load_error": {
+          "kind": "property",
+          "settable": true
+        },
+        "name": {
+          "kind": "instance attribute"
+        },
+        "path": {
+          "kind": "instance attribute"
+        },
+        "reload": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "retry": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "shown_load_error": {
+          "kind": "property",
+          "settable": false
+        },
+        "shown_variables": {
+          "kind": "property",
+          "settable": false
+        },
+        "starting": {
+          "kind": "property",
+          "settable": false
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'ElementTree.Element'"
+        },
+        "variable_registry": {
+          "kind": "attribute",
+          "type": "ScriptVariableRegistry"
+        },
+        "variables": {
+          "kind": "property",
+          "settable": true
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "name": "positional_or_keyword str = ''",
+        "path": "positional_or_keyword Path = WindowsPath('.')",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, path: 'Path' = WindowsPath('.'), name: 'str' = '') -> 'None'"
+    },
+    "ScriptOsc": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "send": {
+          "kind": "method",
+          "parameters": {
+            "address": "positional_or_keyword str",
+            "self": "positional_or_keyword",
+            "target_name": "positional_or_keyword str",
+            "types": "keyword_only list[str] | tuple[str, ...] | None = None",
+            "values": "var_positional object"
+          },
+          "signature": "(self, target_name: 'str', address: 'str', *values: 'object', types: 'list[str] | tuple[str, ...] | None' = None) -> 'bool'"
+        }
+      },
+      "module": "gremlin.user_script"
+    },
+    "ScriptVariableRegistry": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "clear": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None'"
+        },
+        "get": {
+          "kind": "method",
+          "parameters": {
+            "name": "positional_or_keyword str",
+            "script_id": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, script_id: 'uuid.UUID', name: 'str') -> 'AbstractVariable | None'"
+        },
+        "keep_only": {
+          "kind": "method",
+          "parameters": {
+            "script_ids": "positional_or_keyword set[uuid.UUID]",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, script_ids: 'set[uuid.UUID]') -> 'None'"
+        },
+        "register_script": {
+          "kind": "method",
+          "parameters": {
+            "script": "positional_or_keyword Script",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, script: 'Script') -> 'None'"
+        },
+        "remove_script": {
+          "kind": "method",
+          "parameters": {
+            "script": "positional_or_keyword Script",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, script: 'Script') -> 'None'"
+        },
+        "set": {
+          "kind": "method",
+          "parameters": {
+            "script_id": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword",
+            "variable": "positional_or_keyword AbstractVariable"
+          },
+          "signature": "(self, script_id: 'uuid.UUID', variable: 'AbstractVariable') -> 'None'"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self) -> 'None'"
+    },
+    "SelectionVariable": {
+      "bases": [
+        "AbstractVariable"
+      ],
+      "kind": "class",
+      "members": {
+        "description": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "is_optional": {
+          "kind": "instance attribute"
+        },
+        "is_set": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "name": {
+          "kind": "instance attribute"
+        },
+        "options": {
+          "kind": "property",
+          "settable": false
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None | ElementTree.Element'"
+        },
+        "value": {
+          "kind": "property",
+          "settable": true
+        },
+        "xml_tag": {
+          "kind": "attribute",
+          "type": "str"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "default_index": "positional_or_keyword int = 0",
+        "description": "positional_or_keyword str",
+        "is_optional": "positional_or_keyword bool",
+        "name": "positional_or_keyword str",
+        "option_list": "positional_or_keyword list[str]",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, name: 'str', description: 'str', is_optional: 'bool', option_list: 'list[str]', default_index: 'int' = 0) -> 'None'"
+    },
+    "StringVariable": {
+      "bases": [
+        "AbstractVariable"
+      ],
+      "kind": "class",
+      "members": {
+        "description": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "is_optional": {
+          "kind": "instance attribute"
+        },
+        "is_set": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "name": {
+          "kind": "instance attribute"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None | ElementTree.Element'"
+        },
+        "value": {
+          "kind": "property",
+          "settable": true
+        },
+        "xml_tag": {
+          "kind": "attribute",
+          "type": "str"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "description": "positional_or_keyword str",
+        "initial_value": "positional_or_keyword str",
+        "is_optional": "positional_or_keyword bool",
+        "name": "positional_or_keyword str",
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self, name: 'str', description: 'str', is_optional: 'bool', initial_value: 'str') -> 'None'"
+    },
+    "TOP_LEVEL_TIME_LIMIT": {
+      "kind": "constant",
+      "value": 5.0
+    },
+    "VJoyPlugin": {
+      "bases": [],
+      "kind": "class",
+      "members": {
+        "install": {
+          "kind": "method",
+          "parameters": {
+            "callback": "positional_or_keyword Callable",
+            "partial_fn": "positional_or_keyword Callable",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, callback: 'Callable', partial_fn: 'Callable') -> 'Callable'"
+        },
+        "keyword": {
+          "kind": "instance attribute"
+        },
+        "vjoy": {
+          "kind": "attribute",
+          "type": "ScriptVJoy"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self) -> 'None'"
+    },
+    "VirtualInputVariable": {
+      "bases": [
+        "AbstractVariable"
+      ],
+      "kind": "class",
+      "members": {
+        "description": {
+          "kind": "instance attribute"
+        },
+        "from_xml": {
+          "kind": "method",
+          "parameters": {
+            "node": "positional_or_keyword ElementTree.Element",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, node: 'ElementTree.Element') -> 'None'"
+        },
+        "input_id": {
+          "kind": "property",
+          "settable": false
+        },
+        "input_type": {
+          "kind": "property",
+          "settable": false
+        },
+        "is_optional": {
+          "kind": "instance attribute"
+        },
+        "is_set": {
+          "kind": "instance attribute"
+        },
+        "is_valid": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'bool'"
+        },
+        "name": {
+          "kind": "instance attribute"
+        },
+        "remap": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword",
+            "value": "positional_or_keyword float | bool | HatDirection"
+          },
+          "signature": "(self, value: 'float | bool | HatDirection') -> 'None'"
+        },
+        "swap_uuid": {
+          "kind": "method",
+          "parameters": {
+            "new_uuid": "positional_or_keyword uuid.UUID",
+            "old_uuid": "positional_or_keyword uuid.UUID",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, old_uuid: 'uuid.UUID', new_uuid: 'uuid.UUID') -> 'bool'"
+        },
+        "to_xml": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None | ElementTree.Element'"
+        },
+        "valid_types": {
+          "kind": "property",
+          "settable": false
+        },
+        "value": {
+          "kind": "property",
+          "settable": true
+        },
+        "vjoy_id": {
+          "kind": "property",
+          "settable": false
+        },
+        "xml_tag": {
+          "kind": "attribute",
+          "type": "str"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "description": "positional_or_keyword str",
+        "is_optional": "positional_or_keyword bool",
+        "name": "positional_or_keyword str",
+        "self": "positional_or_keyword",
+        "valid_types": "positional_or_keyword list[InputType]"
+      },
+      "signature": "(self, name: 'str', description: 'str', is_optional: 'bool', valid_types: 'list[InputType]') -> 'None'"
+    },
+    "callback_registry": {
+      "bases": [],
+      "kind": "object",
+      "members": {
+        "add": {
+          "kind": "method",
+          "parameters": {
+            "callback": "positional_or_keyword Callable",
+            "event": "positional_or_keyword Event",
+            "mode": "positional_or_keyword str",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, callback: 'Callable', event: 'Event', mode: 'str') -> 'None'"
+        },
+        "clear": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None'"
+        },
+        "registry": {
+          "kind": "property",
+          "settable": false
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self) -> 'None'"
+    },
+    "clamp_value": {
+      "kind": "function",
+      "module": "gremlin.user_script",
+      "parameters": {
+        "max_val": "positional_or_keyword float",
+        "min_val": "positional_or_keyword float",
+        "value": "positional_or_keyword float"
+      },
+      "signature": "(value: 'float', min_val: 'float', max_val: 'float') -> 'float'"
+    },
+    "cycle_modes": {
+      "kind": "function",
+      "module": "gremlin.user_script",
+      "parameters": {
+        "names": "positional_or_keyword list[str]"
+      },
+      "signature": "(names: 'list[str]') -> 'None'"
+    },
+    "describe_load_error": {
+      "kind": "function",
+      "module": "gremlin.user_script",
+      "parameters": {
+        "error_": "positional_or_keyword BaseException",
+        "path": "positional_or_keyword Path"
+      },
+      "signature": "(error_: 'BaseException', path: 'Path') -> 'str'"
+    },
+    "forget_other_scripts": {
+      "kind": "function",
+      "module": "gremlin.user_script",
+      "parameters": {
+        "scripts": "positional_or_keyword list[Script]"
+      },
+      "signature": "(scripts: 'list[Script]') -> 'None'"
+    },
+    "keyboard": {
+      "kind": "function",
+      "module": "gremlin.user_script",
+      "parameters": {
+        "key": "positional_or_keyword str | gremlin.keyboard.Key",
+        "mode": "positional_or_keyword str"
+      },
+      "signature": "(key: 'str | gremlin.keyboard.Key', mode: 'str') -> 'Callable'"
+    },
+    "log_once": {
+      "kind": "function",
+      "module": "gremlin.log_once",
+      "parameters": {
+        "key": "positional_or_keyword object",
+        "level": "positional_or_keyword int",
+        "logger": "positional_or_keyword str",
+        "message": "positional_or_keyword str"
+      },
+      "signature": "(logger: 'str', key: 'object', level: 'int', message: 'str') -> 'None'"
+    },
+    "note_edit": {
+      "kind": "function",
+      "module": "gremlin.edits",
+      "parameters": {},
+      "signature": "() -> 'None'"
+    },
+    "osc": {
+      "bases": [],
+      "kind": "object",
+      "members": {
+        "send": {
+          "kind": "method",
+          "parameters": {
+            "address": "positional_or_keyword str",
+            "self": "positional_or_keyword",
+            "target_name": "positional_or_keyword str",
+            "types": "keyword_only list[str] | tuple[str, ...] | None = None",
+            "values": "var_positional object"
+          },
+          "signature": "(self, target_name: 'str', address: 'str', *values: 'object', types: 'list[str] | tuple[str, ...] | None' = None) -> 'bool'"
+        }
+      },
+      "module": "gremlin.user_script"
+    },
+    "periodic": {
+      "kind": "function",
+      "module": "gremlin.user_script",
+      "parameters": {
+        "interval": "positional_or_keyword float"
+      },
+      "signature": "(interval: 'float') -> 'Callable'"
+    },
+    "periodic_registry": {
+      "bases": [],
+      "kind": "object",
+      "members": {
+        "add": {
+          "kind": "method",
+          "parameters": {
+            "callback": "positional_or_keyword Callable",
+            "interval": "positional_or_keyword float",
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self, callback: 'Callable', interval: 'float') -> 'None'"
+        },
+        "clear": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None'"
+        },
+        "start": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None'"
+        },
+        "stop": {
+          "kind": "method",
+          "parameters": {
+            "self": "positional_or_keyword"
+          },
+          "signature": "(self) -> 'None'"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self) -> 'None'"
+    },
+    "previous_mode": {
+      "kind": "function",
+      "module": "gremlin.user_script",
+      "parameters": {},
+      "signature": "() -> 'None'"
+    },
+    "rename_mode_settings": {
+      "kind": "function",
+      "module": "gremlin.user_script",
+      "parameters": {
+        "new_name": "positional_or_keyword str",
+        "old_name": "positional_or_keyword str",
+        "script": "positional_or_keyword Script"
+      },
+      "signature": "(script: 'Script', old_name: 'str', new_name: 'str') -> 'None'"
+    },
+    "resolve_logical_reference": {
+      "kind": "function",
+      "module": "gremlin.logical_device",
+      "parameters": {
+        "input_id": "positional_or_keyword int | None",
+        "input_type": "positional_or_keyword InputType | None",
+        "uid": "positional_or_keyword str | None"
+      },
+      "signature": "(uid: 'str | None', input_type: 'InputType | None', input_id: 'int | None') -> 'tuple[LogicalDevice.Input.Identifier | None, str | None]'"
+    },
+    "start_notifier": {
+      "bases": [
+        "QObject"
+      ],
+      "kind": "object",
+      "members": {
+        "blockSignals": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "childEvent": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "children": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "codeDone": {
+          "kind": "attribute",
+          "type": "Signal"
+        },
+        "connect": {
+          "kind": "staticmethod",
+          "parameters": null,
+          "signature": null
+        },
+        "connectNotify": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "customEvent": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "deleteLater": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "destroyed": {
+          "kind": "attribute",
+          "type": "Signal"
+        },
+        "disconnect": {
+          "kind": "staticmethod",
+          "parameters": null,
+          "signature": null
+        },
+        "disconnectNotify": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "dumpObjectInfo": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "dumpObjectTree": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "dynamicPropertyNames": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "emit": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "event": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "eventFilter": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "findChild": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "findChildren": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "inherits": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "installEventFilter": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "isQmlExposed": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "isQuickItemType": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "isSignalConnected": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "isWidgetType": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "isWindowType": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "killTimer": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "limitStart": {
+          "kind": "attribute",
+          "type": "Signal"
+        },
+        "metaObject": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "moveToThread": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "objectName": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "objectNameChanged": {
+          "kind": "attribute",
+          "type": "Signal"
+        },
+        "parent": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "property": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "receivers": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "removeEventFilter": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "sender": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "senderSignalIndex": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "setObjectName": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "setParent": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "setProperty": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "signalsBlocked": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "startTimer": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "started": {
+          "kind": "attribute",
+          "type": "Signal"
+        },
+        "staticMetaObject": {
+          "kind": "attribute",
+          "type": "QMetaObject"
+        },
+        "thread": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "timerEvent": {
+          "kind": "attribute",
+          "type": "method_descriptor"
+        },
+        "tr": {
+          "kind": "attribute",
+          "type": "classmethod_descriptor"
+        }
+      },
+      "module": "gremlin.user_script",
+      "parameters": {
+        "self": "positional_or_keyword"
+      },
+      "signature": "(self) -> 'None'"
+    },
+    "switch_mode": {
+      "kind": "function",
+      "module": "gremlin.user_script",
+      "parameters": {
+        "name": "positional_or_keyword str"
+      },
+      "signature": "(name: 'str') -> 'None'"
+    }
+  },
+  "gremlin.user_script (incidental star-import names, not interface)": [
+    "ABC",
+    "Any",
+    "Callable",
+    "ElementTree",
+    "OSC_DEVICE_UUID",
+    "Path",
+    "QtCore",
+    "abstractmethod",
+    "annotations",
+    "clock",
+    "copy",
+    "dill",
+    "error",
+    "functools",
+    "gremlin",
+    "heapq",
+    "importlib",
+    "inputs",
+    "inspect",
+    "logging",
+    "numbers",
+    "osc_output",
+    "osc_pattern",
+    "output",
+    "override",
+    "random",
+    "run_scope",
+    "shared_state",
+    "string",
+    "sys",
+    "threading",
+    "threads",
+    "trace",
+    "types",
+    "util",
+    "uuid",
+    "weakref"
+  ]
+}

@@ -559,3 +559,38 @@ def test_gc_untraced_input_writes_no_mouse_line(
     run.event_handler.process_event(_button(3, True))
     run.event_handler.process_event(_button(3, False))
     assert _mouse_lines() == []
+
+
+def test_stop_ends_the_loop_while_it_paces_on_a_stepped_clock(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test mode: clock.sleep only ends when the fake clock is stepped, so a
+    loop pacing with it outlived stop() and a second Run doubled the motion.
+    The loop paces with clock.wait on its stop event instead."""
+    from gremlin import clock
+
+    now = [0.0]
+    monkeypatch.setattr(clock, "monotonic", lambda: now[0])
+    # A sleep that never ends by itself (the clock is not stepped).
+    monkeypatch.setattr(clock, "sleep", lambda seconds: threading.Event().wait(30))
+    monkeypatch.setattr(
+        clock, "wait", lambda event, seconds: event.wait(30)
+    )
+    sent: list[tuple[int, int]] = []
+    monkeypatch.setattr(
+        sendinput, "mouse_relative_motion", lambda dx, dy: sent.append((dx, dy))
+    )
+    motion = sendinput.MouseMotionManager()
+    motion.start()
+    motion.set_velocity(_key(1), sendinput.Vector2(100000.0, 0.0))
+    thread = motion._thread
+    assert thread is not None
+    # Let the loop reach its pacing wait.
+    deadline = time.monotonic() + 2.0
+    while not sent and time.monotonic() < deadline:
+        now[0] += 0.01
+        time.sleep(0.01)
+    started = time.monotonic()
+    motion.stop()
+    assert time.monotonic() - started < 1.0
+    assert not thread.is_alive()

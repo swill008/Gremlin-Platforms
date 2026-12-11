@@ -1,0 +1,56 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/os_win",
+    "crates/drivers",
+    "crates/actions",
+    "crates/scripting",
+    "crates/ui",
+    "crates/app",
+]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+
+# Shared dependency versions; crates use `name.workspace = true`.
+[workspace.dependencies]
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+log = "0.4.35"
+thiserror = "2.0.21"
+# gremlin-pipe (core wire.rs, os_win pipe.rs)
+getrandom = "0.4.4"
+hex = "0.4.3"
+hmac = "0.12.1"
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+sha2 = "0.10.9"
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+] }
+
+# Rust code rules: claude/plans/rust-port-process.md section 1.
+# `cargo clippy --workspace --all-targets --locked -- -D warnings` turns every
+# warn below into an error in CI.
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+disallowed_methods = "warn"
+
+[profile.release]
+panic = "unwind"

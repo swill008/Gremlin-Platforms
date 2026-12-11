@@ -9,6 +9,9 @@ fingerprint recipes; the layout may differ).
 |---|---|---|---|
 | `profile/` | profile XML files | `profile/make_samples.py` | `test/unit/test_golden_profile.py` |
 | `stores/` | store files (JSON, XML) | see its own notes | `test/unit/test_golden_stores.py` |
+| `script_api.json` | the interface user scripts use: `gremlin.user_script` and the modules scripts import (names, signatures, defaults, class members); the Rust-hosted `gremlin` package must offer it | `python test/unit/test_golden_script_api.py --update` (temporary USERPROFILE) | `test/unit/test_golden_script_api.py` |
+| `driver_abi.json` | the driver binary interface as the Python code declares it: dill, vJoy, ViGEm and SendInput structures (size, alignment, field offsets), DLL functions and callbacks (64-bit); the Rust declarations must match | `python test/golden_files/make_driver_abi.py` | `test/unit/test_golden_driver_abi.py` |
+| `pipe_wire_handshake.json` | gremlin-pipe 1 handshake vectors: for a fixed key and fixed nonces, the HMAC input texts, the client and server MACs (links `control` and `helper`) and the exact encoded bytes of every handshake frame; the Rust pipe module must produce the same bytes | `python test/unit/test_pipe_wire.py --update` | `test/unit/test_pipe_wire.py` |
 
 `compare.py` is the shared check: `same_xml(a_path, b_path)` and
 `same_json(a, b)` return a list of differences (empty when the two mean the

@@ -217,6 +217,9 @@ class MouseMotionManager:
         self._send_done = threading.Event()
         self._send_done.set()
         self._is_running = False
+        # Set by stop(): the pacing wait ends at once, and in test mode the
+        # wait follows the fake clock (clock.wait) yet a stop still wakes it.
+        self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
 
     def set_velocity(self, key: MotionKey, velocity: Vector2) -> None:
@@ -284,12 +287,14 @@ class MouseMotionManager:
         # Set here, not in the thread: a stop() right after start() must not
         # be undone when the thread starts.
         self._is_running = True
+        self._stop_event.clear()
         self._thread = threads.start(
             "mouse motion", self._control_loop, stop=self._ask_to_stop
         )
 
     def _ask_to_stop(self) -> None:
         self._is_running = False
+        self._stop_event.set()  # wakes a loop pacing its next tick
         self._has_sources.set()  # wakes an idle loop
 
     def stop(self) -> None:
@@ -350,7 +355,7 @@ class MouseMotionManager:
                     mouse_relative_motion(delta_x, delta_y)
                 finally:
                     self._send_done.set()
-            clock.sleep(max(0.0, next_tick - clock.monotonic()))
+            clock.wait(self._stop_event, max(0.0, next_tick - clock.monotonic()))
 
 
 def _whole(value: float) -> int:

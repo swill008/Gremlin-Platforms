@@ -6,8 +6,9 @@ the Options switch, the pipe and endpoint.json, the key, the call registry,
 time limits, the switch's own key refused, Options changes into History
 "(by API)", and the system log line of every call.
 
-The pipe is a real named pipe (a fresh random name each time it opens, so
-never the running program's); gremlin_ctl.client talks to it from a worker
+The pipe is a real gremlin-pipe named pipe (gremlin/pipe_wire.py; a fresh
+random name each time it opens, so never the running program's);
+gremlin_ctl.client talks to it from a worker
 thread while this (main) thread runs the events the main-thread calls
 need. endpoint.json lands in the tests' temporary user folder
 (gremlin.util.userprofile_path, test/conftest.py).
@@ -22,14 +23,13 @@ import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
-from multiprocessing.connection import Client as PipeClient
 from pathlib import Path
 from typing import Any
 
 import pytest
 from PySide6 import QtCore
 
-from gremlin import control_api
+from gremlin import control_api, pipe_wire
 from gremlin.config import Configuration
 from gremlin_ctl import client as ctl
 
@@ -154,11 +154,11 @@ def test_switch_on_opens_the_pipe_and_writes_the_endpoint(api: Path) -> None:
     assert info["address"].startswith(r"\\.\pipe\gremlin-platforms-api-")
     assert info["address"] == control_api.address()
     assert len(bytes.fromhex(info["key"])) == 32
-    assert info["version"] == control_api.PROTOCOL_VERSION == 1
+    assert info["version"] == control_api.PROTOCOL_VERSION == 2
     assert info["pid"] == os.getpid()
     with _off_main(lambda: ctl.connect(endpoint=api)) as client:
         hello = _off_main(lambda: client.call("hello"))
-    assert hello["version"] == 1
+    assert hello["version"] == 2
     assert isinstance(hello["program_version"], str)
 
 
@@ -174,8 +174,10 @@ def test_switch_off_closes_the_pipe_and_removes_the_endpoint(
     with pytest.raises(ctl.Off):
         ctl.connect(endpoint=api)
     # Nothing listens on the old address any more.
-    with pytest.raises(OSError):
-        _off_main(lambda: PipeClient(address, family="AF_PIPE", authkey=b"x" * 32))
+    with pytest.raises(pipe_wire.PipeError):
+        _off_main(
+            lambda: pipe_wire.connect(address, b"x" * 32, "control", timeout=1.0)
+        )
 
 
 def test_a_new_pipe_each_time_it_opens(api: Path) -> None:
@@ -191,21 +193,97 @@ def test_a_new_pipe_each_time_it_opens(api: Path) -> None:
 def test_a_wrong_key_is_refused_and_the_right_one_still_works(
     api: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    from multiprocessing import AuthenticationError
-
     _switch(True)
     info = json.loads(api.read_text(encoding="utf-8"))
     with caplog.at_level(logging.WARNING, logger="system"):
-        with pytest.raises((AuthenticationError, EOFError, OSError)):
+        with pytest.raises(pipe_wire.PipeError) as refused:
             _off_main(
-                lambda: PipeClient(
-                    info["address"], family="AF_PIPE", authkey=b"\0" * 32
-                )
+                lambda: pipe_wire.connect(info["address"], b"\0" * 32, "control")
             )
         _pump(200)
-    assert any("connection was refused" in r.getMessage() for r in caplog.records)
+    assert refused.value.code == "auth_failed"
+    assert any(
+        "connection was refused (auth_failed)" in r.getMessage()
+        for r in caplog.records
+    )
     with _off_main(lambda: ctl.connect(endpoint=api)) as client:
-        assert _off_main(lambda: client.call("hello"))["version"] == 1
+        assert _off_main(lambda: client.call("hello"))["version"] == 2
+
+
+def test_the_helper_links_key_is_refused_on_the_control_pipe(api: Path) -> None:
+    """The link name is part of the key check: the right key on the wrong
+    link ("helper") is refused."""
+    _switch(True)
+    info = json.loads(api.read_text(encoding="utf-8"))
+    key = bytes.fromhex(info["key"])
+    with pytest.raises(pipe_wire.PipeError) as refused:
+        _off_main(lambda: pipe_wire.connect(info["address"], key, "helper"))
+    assert refused.value.code == "auth_failed"
+
+
+def test_endpoint_json_is_written_readable_by_the_user_only(
+    api: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """S12: written through pipe_wire.write_private_file (a current-user-only
+    access list), then moved into place."""
+    written: list[Path] = []
+    real = pipe_wire.write_private_file
+
+    def spy(path: str | os.PathLike, data: bytes) -> None:
+        written.append(Path(path))
+        real(path, data)
+
+    monkeypatch.setattr(pipe_wire, "write_private_file", spy)
+    _switch(True)
+    assert [p.name for p in written] == ["endpoint.json.tmp"]
+    assert api.exists() and not written[0].exists()
+
+
+def test_a_frame_that_is_not_a_json_object_is_answered_and_the_pipe_stays_open(
+    api: Path,
+) -> None:
+    """S9: every request gets an answer; a frame the program can't read is
+    bad_args and the next call on the same connection still works."""
+    _switch(True)
+    info = json.loads(api.read_text(encoding="utf-8"))
+    key = bytes.fromhex(info["key"])
+
+    def talk() -> tuple[dict, dict]:
+        conn = pipe_wire.connect(info["address"], key, "control")
+        try:
+            body = b"[1, 2]"
+            conn._write_raw(len(body).to_bytes(4, "big") + body)  # noqa: SLF001
+            first = conn.recv(timeout=10)
+            conn.send({"call": "hello", "args": {}})
+            return first, conn.recv(timeout=10)
+        finally:
+            conn.close()
+
+    first, second = _off_main(talk)
+    assert first["ok"] is False and first["code"] == "bad_args"
+    assert second["ok"] is True and second["result"]["version"] == 2
+
+
+def test_an_idle_connection_is_dropped(
+    api: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """IDLE_S: a client that says nothing after the handshake is let go."""
+    monkeypatch.setattr(control_api, "IDLE_S", 0.3)
+    _switch(True)
+    info = json.loads(api.read_text(encoding="utf-8"))
+    key = bytes.fromhex(info["key"])
+
+    def wait_idle() -> str:
+        conn = pipe_wire.connect(info["address"], key, "control")
+        try:
+            conn.recv(timeout=5)
+        except pipe_wire.PipeError as error:
+            return error.code
+        finally:
+            conn.close()
+        return "answered"
+
+    assert _off_main(wait_idle) == "closed"
 
 
 # --- calls -------------------------------------------------------------------
@@ -294,7 +372,7 @@ def test_a_slow_main_thread_call_times_out_and_the_program_keeps_answering(
     assert time.monotonic() - started < 5.0
     _pump(100)
     assert _off_main(lambda: connected.call("test.quick")) == "quick"
-    assert _off_main(lambda: connected.call("hello"))["version"] == 1
+    assert _off_main(lambda: connected.call("hello"))["version"] == 2
 
 
 # --- Options -------------------------------------------------------------------
@@ -1066,7 +1144,7 @@ def test_a_request_over_1_mb_is_answered_too_large(
             _off_main(lambda: connected.call("hello", pad="x" * (1100 * 1024)))
     assert getattr(caught.value, "code", "too_large") == "too_large"
     assert any("over 1 MB" in r.getMessage() for r in caplog.records)
-    assert _off_main(lambda: connected.call("hello"))["version"] == 1
+    assert _off_main(lambda: connected.call("hello"))["version"] == 2
 
 
 def test_profile_load_refuses_a_relative_path(switched_on: None) -> None:
@@ -1174,3 +1252,46 @@ def test_option_set_refuses_a_value_of_the_wrong_kind(
     assert reply["code"] == "bad_args", reply
     assert reply["error"].startswith("'") and reply["error"].endswith("."), reply
     assert cfg.value(*parts) == before
+
+
+# --- state: paused (S10, D-13-TEST-MODE-GAPS) -------------------------------------
+
+
+@pytest.mark.parametrize("paused", [True, False])
+def test_state_says_whether_actions_are_paused(
+    switched_on: None, monkeypatch: pytest.MonkeyPatch, paused: bool
+) -> None:
+    """S10: `paused` is the Pause / Resume state (Backend.gremlinPaused)."""
+    from types import SimpleNamespace
+
+    backend = SimpleNamespace(
+        gremlinPaused=paused,
+        gremlinStarting=False,
+        gremlinActive=True,
+        profilePath=lambda: "",
+        windowTitle="",
+        profileContainsUnsavedChanges=False,
+        currentMode="Default",
+    )
+    monkeypatch.setattr(control_api, "_backend", lambda: backend)
+    reply = control_api.dispatch("state", {})
+    assert reply["ok"] is True, reply
+    assert reply["result"]["paused"] is paused
+    assert reply["result"]["api_version"] == 2
+
+
+def test_backend_paused_follows_the_event_handler(qapp: object) -> None:
+    """The value state reads: paused while the event handler skips actions."""
+    from gremlin import event_handler
+    from gremlin.ui.backend import Backend
+
+    handler = event_handler.EventHandler()
+    before = handler.process_callbacks
+    read = Backend.klass.gremlinPaused.fget  # type: ignore[attr-defined]
+    try:
+        handler.process_callbacks = False
+        assert read(None) is True
+        handler.process_callbacks = True
+        assert read(None) is False
+    finally:
+        handler.process_callbacks = before

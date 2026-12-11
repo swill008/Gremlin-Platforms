@@ -4,14 +4,16 @@
 
 """The messages between Gremlin and Gremlin Device Helper (S25).
 
-Gremlin listens on PIPE_PREFIX + a random name (multiprocessing.connection,
-family AF_PIPE, random authkey); the helper connects and answers each
-request with {"ok": bool, "results": {id: "done" | "refused: ..." |
-"error: ..."}}.
+Gremlin listens on PIPE_PREFIX + a random name (gremlin.pipe_wire, link
+"helper", a random key); the helper connects and answers each request, a
+JSON object {"op", "ids"}, with {"ok": bool, "results": {id: "done" |
+"refused: ..." | "error: ..."}}, plus "error": "bad request" | "unknown
+operation" when the request is malformed.
 
 The helper only acts on ids the journal (S22) lists in the matching state,
 so a request can never disable or enable any other device. Imports nothing
-from the rest of the program: the helper ships with this module only.
+from the rest of the program: the helper's pipe mode ships with this module
+and gremlin.pipe_wire only.
 """
 
 from __future__ import annotations

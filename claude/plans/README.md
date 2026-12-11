@@ -8,6 +8,11 @@
 | `ps-match-contract.md` | Photoshop-match handles and keys (built in 3515b8cd) |
 | `click-zone-contract.md` | Whole-view click zone and the 1.2x grid (built in b4f3ff13) |
 | `rust-port.md` | Plan 2026-12-11 (not approved to build): Rust port in stages (2a, 3a keep Python scripts, 4a this repo, 5b code freeze); builds on the 2026-11-18 study; first stages are probes and moving the input path off the Qt thread in Python; open: reason for Rust, freeze scope |
+| `rust-port-process.md` | Proposal 2026-12-11 (stage D; approved as recommended 2026-12-11): Rust coding standards for AGENTS.md, program map and guard tests for Rust files, test tags, cargo in run_tests and CI, `native/` workspace layout |
+| `rust-port-pipe-protocol.md` | Proposal 2026-12-11 (stage E; approved as recommended 2026-12-11, D-PIPE-PROTOCOL): one language-neutral pipe protocol (length + JSON, HMAC handshake) replacing multiprocessing.connection and pickle for the control API, gremlin-ctl and the Device Helper |
+| `rust-port-screen-order.md` | Proposal 2026-12-11 (stage H, not decided): order to move the UI screens to Rust one at a time; 26 screens with bridge sizes; pilot = What's New; risks (core imports 9 UI files, device.py types, Python signal hub) |
+| `pipe-wire-contract.md` | Contract 2026-12-11 (D-PIPE-PROTOCOL, approved design): the API of `gremlin/pipe_wire.py` that the control API and Device Helper agents build against |
+| `rust-port-core-ui-split.md` | Plan 2026-12-11 (stage F prerequisite, not decided): 45 core-to-UI import sites in 22 files (plus 78 in action_plugins), 16 splits in 4 waves (S1-S15 no behaviour change; S16 action editor models needs the user), a guard test against new core-to-UI imports; 3 open questions |
 | `rust-middle-path-study.md` | Read-only study 2026-11-18: keep Python, move hot paths to Rust via PyO3 - evidence, candidates, build changes, staged plan |
 | `fix-plans/README.md` | 2026-11-19 merged plan: blank window (tray) fix, Window/Timing tracing, controls on their own thread; 10 helper reports |
 | `driver-setup-installer.md` | Planning 2026-11-21: vJoy, ViGEmBus, HidHide tick boxes in the installer (bundled + newer-version download, vJoy layout choice, update tick box); answers 1c 2c 3b 4b 5a 6a 7a 8a 9a 10a 11a 12a 13a 14a; spec written to 01 and 06 (page 12 held) |

@@ -7,7 +7,7 @@
 Threads used to be started anonymously ("Thread-12") and nothing could stop
 them all: the program ended through os._exit, and a script or test that
 ended any other way waited for them forever. Start every thread through
-start(), timer() or thread_timer() instead. Each one gets a readable name
+start(), timer(), thread_timer() or main_timer() instead. Each one gets a readable name
 and is listed while it runs, with the request that stops it, so shutdown()
 can stop them all and say which didn't stop.
 
@@ -243,15 +243,113 @@ class QtTimer:
 MainTimer = QtTimer
 
 
+# | Test mode (gremlin/test_api.py) sets a clock that only its step moves.
+# | While one is set, thread_timer() and main_timer() wait on it: the clock's
+# | step fires each ClockTimer when its time comes, on the thread that would
+# | have run it. Normal mode never sets one; the only cost is the None check.
+
+
+class _TimerClock(Protocol):
+    def add_timer(self, timer: ClockTimer) -> None: ...
+
+
+_timer_clock: _TimerClock | None = None
+_clock_timers: set[ClockTimer] = set()
+
+
+def use_clock(clock: _TimerClock | None) -> None:
+    """thread_timer() and main_timer() wait on clock from now on (None: on
+    real time again)."""
+    global _timer_clock
+    _timer_clock = clock
+
+
+class ClockTimer:
+    """A one-shot timer on the test clock (cancel() / is_alive() like
+    QtTimer). The clock sets due and order and calls fire() when its time
+    comes."""
+
+    def __init__(
+        self,
+        name: str,
+        seconds: float,
+        function: Callable[..., Any],
+        args: tuple,
+        clock: _TimerClock,
+        on_loop: bool,
+    ) -> None:
+        self.name = PREFIX + name
+        self.seconds = float(seconds)
+        self.due = 0.0
+        self.order = 0
+        self._function = function
+        self._args = args
+        self._ident = threading.get_ident()
+        # The thread's poster when it has an event loop; else the function
+        # runs on a new named thread, like timer().
+        self._poster = _poster_here() if on_loop else None
+        self._alive = True
+        with _LOCK:
+            _clock_timers.add(self)
+        clock.add_timer(self)
+
+    def _take(self) -> bool:
+        with _LOCK:
+            if not self._alive:
+                return False
+            self._alive = False
+            _clock_timers.discard(self)
+            return True
+
+    def cancel(self) -> None:
+        self._take()
+
+    def is_alive(self) -> bool:
+        return self._alive
+
+    def fire(self, timeout: float) -> bool:
+        """Runs the function on its thread (taken there, so a cancel queued
+        before it on that thread still wins) and waits up to timeout for it
+        to finish. False if it didn't finish in time."""
+        done = threading.Event()
+
+        def job() -> None:
+            try:
+                if self._take():
+                    self._function(*self._args)
+            finally:
+                done.set()
+
+        if threading.get_ident() == self._ident:
+            try:
+                job()
+            except Exception:
+                logging.getLogger("system").exception(f"{self.name} failed")
+            return True
+        if self._poster is not None:
+            self._poster.posted.emit(job)
+        else:
+            start(self.name[len(PREFIX) :], job)
+        return done.wait(timeout)
+
+
+# What thread_timer() and main_timer() return: cancel() / is_alive().
+TimerHandle = QtTimer | threading.Timer | ClockTimer
+
+
 def thread_timer(
     name: str, seconds: float, function: Callable[..., Any], *args: object
-) -> QtTimer | threading.Timer:
+) -> TimerHandle:
     """Calls function(*args) after seconds on the calling thread, when that
     thread has a Qt event loop (the input thread for a Run's timers, the
     main thread); from any other thread on a named timer thread (timer()).
+    In test mode a timer of over 0 s waits on the test clock (use_clock).
 
     cancel() works from any thread.
     """
+    clock = _timer_clock
+    if clock is not None and seconds > 0:
+        return ClockTimer(name, seconds, function, args, clock, has_event_loop())
     if has_event_loop():
         return QtTimer(name, seconds, function, args)
     return timer(name, seconds, function, *args)
@@ -259,14 +357,21 @@ def thread_timer(
 
 def main_timer(
     name: str, seconds: float, function: Callable[..., Any], *args: object
-) -> QtTimer | threading.Timer:
+) -> TimerHandle:
     """Calls function(*args) on the main thread after seconds.
 
     For timers of the window (UI only; a Run's timers use thread_timer
     through run_scope.timer). Made from another thread (no event loop there
-    to run it), it falls back to timer().
+    to run it), it falls back to timer(). In test mode a timer of over 0 s
+    waits on the test clock (use_clock).
     """
-    if threading.current_thread() is not threading.main_thread():
+    on_main = threading.current_thread() is threading.main_thread()
+    clock = _timer_clock
+    if clock is not None and seconds > 0:
+        return ClockTimer(
+            name, seconds, function, args, clock, on_main and has_event_loop()
+        )
+    if not on_main:
         return timer(name, seconds, function, *args)
     return QtTimer(name, seconds, function, args)
 
@@ -448,11 +553,12 @@ def assert_input(what: str) -> None:
 
 
 def running() -> list[str]:
-    """The names of the program's threads (and Qt timers) that are still
-    running."""
+    """The names of the program's threads (and Qt and test clock timers)
+    that are still running."""
     with _LOCK:
         names = [t.name for t in _live if t.is_alive()]
         names += [t.name for t in _qt_timers if t.is_alive()]
+        names += [t.name for t in _clock_timers if t.is_alive()]
     return sorted(names)
 
 
@@ -464,6 +570,9 @@ def shutdown(timeout: float = 2.0) -> list[str]:
     with _LOCK:
         threads = list(_live.items())
         qt_timers = list(_qt_timers)
+        clock_timers = list(_clock_timers)
+    for clock_timer in clock_timers:
+        clock_timer.cancel()
     # Each is stopped on its own thread (queued there before that thread is
     # asked to stop below, so it is stopped first).
     for qt_timer in qt_timers:

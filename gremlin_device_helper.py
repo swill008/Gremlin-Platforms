@@ -10,9 +10,11 @@
 The only part of Gremlin with administrator rights. Gremlin starts it with
 Windows' confirmation; exactly one mode runs.
 
-Pipe mode: it connects back to Gremlin's private pipe with the authkey from
-the key file (read, then deleted) and disables or enables the game-input
-devices the journal lists, one `pnputil` run each (it also enables a
+Pipe mode: it connects back to Gremlin's private pipe (gremlin-pipe, link
+"helper": a key handshake with the key from the key file, read then
+deleted, then JSON frames; the pipe must belong to --parent) and disables
+or enables the game-input devices the journal lists, one `pnputil` run
+each (it also enables a
 physical USB device an older journal still lists, never disables one). It
 ends on "quit", when the connection closes or when Gremlin's process is
 gone.
@@ -22,8 +24,10 @@ with every job "waiting", runs the jobs in order and rewrites the results
 at each state change, with `finished` true at the end. Exit 0 when the
 results were written, 2 for a bad job file.
 
-Imports from the program only gremlin.device_helper_protocol, plus
-gremlin.drivers and gremlin.driver_jobs (loaded only in jobs mode).
+Imports from the program only gremlin.device_helper_protocol and
+gremlin.pipe_wire, plus gremlin.drivers and gremlin.driver_jobs (loaded only
+in jobs mode). Nothing it receives is unpickled: a frame that is not a JSON
+object gets the "bad request" answer.
 """
 
 from __future__ import annotations
@@ -36,11 +40,11 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Callable
-from multiprocessing.connection import Client
 from pathlib import Path
 from typing import Any, Protocol
 
 from gremlin import device_helper_protocol as protocol
+from gremlin import pipe_wire
 
 PNPUTIL_TIMEOUT_S = 30
 POLL_S = 1.0
@@ -53,11 +57,10 @@ log = logging.getLogger("gremlin.device_helper")
 
 
 class Connection(Protocol):
-    """What the serve loop needs of a multiprocessing Connection."""
+    """What the serve loop needs of a pipe_wire.Connection."""
 
-    def poll(self, timeout: float) -> bool: ...
-    def recv(self) -> object: ...
-    def send(self, obj: object) -> None: ...
+    def recv(self, timeout: float | None) -> dict: ...
+    def send(self, obj: dict) -> None: ...
     def close(self) -> None: ...
 
 
@@ -116,7 +119,7 @@ def setup_log(path: Path) -> None:
 
 
 def read_key(path: str | Path) -> bytes:
-    """The authkey (the file's bytes as written); the file is deleted
+    """The key (the file's bytes as written); the file is deleted
     whether or not it could be read."""
     key_path = Path(path)
     try:
@@ -243,29 +246,35 @@ def serve(
     while True:
         if not parent_alive():
             return "parent gone"
+        req: object
         try:
-            if not conn.poll(poll_s):
-                continue
-            req = conn.recv()
-        except (EOFError, OSError):
-            return "closed"
-        except Exception as error:  # noqa: BLE001 - a bad message, not a crash
+            req = conn.recv(poll_s)
+        except pipe_wire.PipeError as error:
+            if error.code == "timeout":
+                continue  # nothing yet; check the parent again
+            if error.code not in ("bad_frame", "too_large"):
+                return "closed"
+            # Not a JSON object (or too big): never decoded any other way.
             log.warning("Could not read a request: %s", error)
             req = None
+        except (EOFError, OSError):
+            return "closed"
         response = handle(req, journal_path, runner)
         try:
             conn.send(response)
-        except (EOFError, OSError):
+        except (pipe_wire.PipeError, EOFError, OSError):
             return "closed"
         if isinstance(req, dict) and req.get("op") == "quit":
             return "quit"
 
 
-def _connect(pipe: str, authkey: bytes) -> Connection:
+def _connect(pipe: str, key: bytes, parent: int) -> Connection:
+    """The helper link to Gremlin's pipe; the pipe's server must be the
+    parent process."""
     address = (
         pipe if pipe.startswith(protocol.PIPE_PREFIX) else protocol.PIPE_PREFIX + pipe
     )
-    return Client(address, family="AF_PIPE", authkey=authkey)
+    return pipe_wire.connect(address, key, "helper", expect_pid=parent)
 
 
 def jobs_log_path() -> Path:
@@ -334,7 +343,7 @@ def run_jobs(
 def main(
     argv: list[str] | None = None,
     *,
-    connect: Callable[[str, bytes], Connection] | None = None,
+    connect: Callable[[str, bytes, int], Connection] | None = None,
     runner: Runner | None = None,
     parent_alive: Callable[[], bool] | None = None,
     run_job: Callable[..., Any] | None = None,
@@ -358,15 +367,22 @@ def main(
         pass
     log.info("Started for process %d", args.parent)
     try:
-        authkey = read_key(args.key)
+        key = read_key(args.key)
     except OSError as error:
         log.error("Could not read the key file: %s", error)
         return 2
-    if not authkey:
+    if not key:
         log.error("The key file was empty")
         return 2
     try:
-        conn = (connect or _connect)(args.pipe, authkey)
+        conn = (connect or _connect)(args.pipe, key, args.parent)
+    except pipe_wire.PipeError as error:
+        if error.code == "version_mismatch":
+            # pipe_wire's text: "pipe protocol N expected, got M".
+            log.error("%s", error.message)
+        else:
+            log.error("Could not connect to Gremlin: %s", error)
+        return 3
     except Exception as error:  # noqa: BLE001
         log.error("Could not connect to Gremlin: %s", error)
         return 3

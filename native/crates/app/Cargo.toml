@@ -1,0 +1,10 @@
+[package]
+name = "gremlin_app"
+description = "The program binary: main, start-up and thread wiring."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

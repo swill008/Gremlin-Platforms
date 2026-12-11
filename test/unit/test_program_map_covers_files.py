@@ -62,6 +62,21 @@ def _is_trivial_init(path: Path) -> bool:
     return True
 
 
+_TRIVIAL_RS_LINE = re.compile(
+    r"^\s*(?://.*|(?:pub(?:\([\w:]+\))?\s+)?mod\s+\w+\s*;|pub\s+use\s+[^;]+;|#!?\[[^\]]*\])?\s*$"
+)
+
+
+def _is_trivial_mod(path: Path) -> bool:
+    """A lib.rs or mod.rs with nothing but comments, `mod x;`, `pub use`
+    lines and attributes."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        return False
+    return all(_TRIVIAL_RS_LINE.match(line) for line in text.splitlines())
+
+
 def _rel(path: Path) -> str:
     return path.relative_to(_ROOT).as_posix()
 
@@ -115,6 +130,20 @@ def _program_units() -> list[tuple[str, list[str]]]:
         if path.suffix in (".qml", ".js"):
             file_unit(path, _rel(path.parent) + "/")
 
+    # The Rust workspace (page 14): each .rs file, Cargo.toml, build.rs and
+    # the tool configs, or a folder above it inside native/.
+    native = _ROOT / "native"
+    for path in sorted(native.rglob("*")):
+        if "target" in path.relative_to(native).parts or not path.is_file():
+            continue
+        if path.suffix == ".rs" or path.name in (
+                "Cargo.toml", "build.rs", "rustfmt.toml", "clippy.toml",
+                "deny.toml", "rust-toolchain.toml"):
+            if path.name in ("lib.rs", "mod.rs") and _is_trivial_mod(path):
+                continue
+            file_unit(path, *(_rel(p) + "/" for p in path.parents
+                              if native in p.parents))
+
     units.append(("joystick_gremlin.py", ["joystick_gremlin.py"]))
     units.append(("input_tester.py", ["input_tester.py"]))
     units.append(("dill/", ["dill/"]))
@@ -160,3 +189,40 @@ def test_every_program_file_is_on_a_map_page() -> None:
             lines.append(f"\n{folder}/ ({len(missing[folder])})")
             lines.extend(f"  - {unit}" for unit in missing[folder])
         raise AssertionError("\n".join(lines))
+
+
+_MAP_FILE_NAME = re.compile(r"\.(?:py|rs|qml|js)$")
+
+
+def test_every_path_a_files_section_names_exists() -> None:
+    """The other direction: a line for a deleted or moved file is stale."""
+    text = _files_sections()
+    gone = []
+    # The file entries: lines that start with a backticked path. A line that
+    # says the file was removed names it on purpose.
+    for line in text.splitlines():
+        lead = re.match(r"^- `([^`\n]+)`", line)
+        if lead is None or "removed" in line:
+            continue
+        token = lead.group(1).strip()
+        if "/" not in token or "*" in token or " " in token:
+            continue
+        if not _PATHLIKE.match(token) or not _MAP_FILE_NAME.search(token):
+            continue
+        if not (_ROOT / token).exists():
+            gone.append(token)
+    # Only full repo paths are checked: a name with a folder that is not a
+    # repo top-level folder is a short form (`ui/util.py`) and is skipped.
+    tops = {p.name for p in _ROOT.iterdir() if p.is_dir()}
+    gone = [g for g in gone if g.split("/")[0] in tops]
+    assert not gone, "Named in a Files section but not on disk:\n" + "\n".join(gone)
+
+
+def test_a_trivial_module_file_is_recognised(tmp_path: Path) -> None:
+    trivial = tmp_path / "mod.rs"
+    trivial.write_text(
+        "// SPDX\n//! doc\npub mod a;\nmod b;\npub use a::X;\n", encoding="utf-8")
+    real = tmp_path / "lib.rs"
+    real.write_text("pub mod a;\nfn f() {}\n", encoding="utf-8")
+    assert _is_trivial_mod(trivial)
+    assert not _is_trivial_mod(real)

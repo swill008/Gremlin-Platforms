@@ -14,7 +14,10 @@ on the pipe (gremlin_ctl.client) then
   vJoy 1's axis back with test.read_outputs, from the fake vJoy driver;
 - puts the fake devices at rest with test.reset;
 - steps the program's clock with test.step_clock: a thread in
-  clock.sleep(0.5) wakes on the step that reaches its time, not before.
+  clock.sleep(0.5) wakes on the step that reaches its time, not before;
+  a Tempo on button 1 (long press over 0.6 s: vJoy button 6) holds vJoy
+  button 6 only once the clock is stepped past 0.6 s, however long the
+  button is held in real time (its timer waits on the clock, S35).
 
 The harness's own vJoy stand-in (FakeVJoy above the output module) is taken
 out, so the real output module and vjoy/ write to test mode's fake driver.
@@ -71,6 +74,26 @@ def _map_axis(j: Journey) -> None:
     item.add_item_binding().root_action.insert_action(action, "children")
 
 
+_TEMPO_S = 0.6
+
+
+def _tempo(j: Journey) -> None:
+    """A Tempo on the stick's button 1: short vJoy button 5, long 6."""
+    catalog = j.open_device_bindings("pjoy_pro")
+    j.open_input(catalog, "button", 1)
+    root = j.pane_actions(catalog)[0]
+    root.appendAction("Tempo", "children")
+    tempo = root.getActions("children")[0]
+    tempo.threshold = _TEMPO_S
+    for container, target in (("short", 5), ("long", 6)):
+        tempo.appendAction("Map to vJoy", container)
+        editor = tempo.getActions(container)[0]
+        editor.vjoyDeviceId = 1
+        editor.vjoyInputId = target
+    catalog.commitPane()
+    catalog.endPane()
+
+
 def story(j: Journey) -> None:
     from gremlin import clock, control_api, test_api
     from gremlin.modules import output
@@ -83,6 +106,7 @@ def story(j: Journey) -> None:
     out["enabled"] = test_api.enabled()
     output._vjoy_proxy = lambda: VJoyProxy  # noqa: SLF001  (the real output path)
     _map_axis(j)
+    _tempo(j)
     j.save_and_reopen("test-api")
 
     control_api._under_test = lambda: False  # noqa: SLF001
@@ -125,6 +149,15 @@ def story(j: Journey) -> None:
             found["step-100"] = client.step_clock(100)
             thread.join(5)
             found["woke-at-500"] = woke.is_set()
+            # The Tempo's timer waits on the clock, not on real time.
+            client.send_input("pJoy Pro", "button", 1, True)
+            found["tempo-pressed"] = client.read_outputs()["vjoy"]["1"]["buttons"]
+            found["tempo-step-500"] = client.step_clock(500)
+            found["tempo-at-500"] = client.read_outputs()["vjoy"]["1"]["buttons"]
+            found["tempo-step-200"] = client.step_clock(200)
+            found["tempo-at-700"] = client.read_outputs()["vjoy"]["1"]["buttons"]
+            client.send_input("pJoy Pro", "button", 1, False)
+            found["tempo-released"] = client.read_outputs()["vjoy"]["1"]["buttons"]
             found["reset"] = client.reset_test()
             found["after-reset"] = client.read_outputs()
             found["run.stop"] = client.call("run.stop")
@@ -194,8 +227,21 @@ def test_step_clock_wakes_a_sleep_when_its_time_comes(run: dict) -> None:
     assert found["step-100"]["elapsed_ms"] == 500
     assert found["step-100"]["woken"] >= 1
     assert found["woke-at-500"] is True
-    assert "Tempo (action_plugins/tempo)" in found["step-100"]["real_time_kinds"]
-    assert isinstance(found["step-100"]["real_time_timers"], list)
+    assert found["step-100"]["real_time_kinds"] == []
+    assert found["step-100"]["real_time_timers"] == []
+
+
+def test_a_tempo_long_press_comes_only_when_the_clock_is_stepped(
+    run: dict,
+) -> None:
+    """13 S35: the Run's timers wait on the fake clock."""
+    found = _client(run)
+    assert found["tempo-pressed"] == [], found
+    assert found["tempo-at-500"] == [], found
+    assert found["tempo-step-500"]["timers"] >= 1, found
+    assert found["tempo-step-200"]["fired"] >= 1, found
+    assert found["tempo-at-700"] == [6], found
+    assert found["tempo-released"] == [], found
 
 
 def test_reset_puts_the_fake_devices_at_rest(run: dict) -> None:

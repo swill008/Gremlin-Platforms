@@ -11,10 +11,12 @@ from __future__ import annotations
 import ctypes
 import threading
 import time
+from collections.abc import Iterator
 
 import pytest
 
 from gremlin import control_api, test_api
+from gremlin.macro import Macro, MacroManager
 
 _CALLS = ("test.send_input", "test.read_outputs", "test.step_clock", "test.reset")
 
@@ -113,6 +115,145 @@ def test_a_step_wakes_a_loop_once_per_due_sleep() -> None:
     thread.join(5)
 
 
+# --- the Run's timers on the fake clock (S35) ---------------------------------
+
+
+@pytest.fixture
+def fake_timers() -> Iterator[test_api.FakeClock]:
+    """threads.thread_timer / main_timer wait on a fake clock meanwhile."""
+    from gremlin import threads
+
+    clock = test_api.FakeClock(0.0, 0.0)
+    threads.use_clock(clock)
+    try:
+        yield clock
+    finally:
+        threads.use_clock(None)
+
+
+def test_run_timers_fire_only_when_stepped_past_their_time_in_order(
+    fake_timers: test_api.FakeClock,
+) -> None:
+    from gremlin import run_scope, threads
+
+    fired: list[tuple[str, float]] = []
+
+    def note(name: str) -> None:
+        fired.append((name, round(fake_timers.monotonic(), 3)))
+
+    def chain() -> None:
+        note("chain")
+        threads.thread_timer("test made in a step", 0.04, note, "made-in-step")
+
+    late = run_scope.timer("test late", 0.3, note, "late")
+    first = threads.thread_timer("test first", 0.1, note, "first")
+    threads.thread_timer("test tie", 0.1, note, "tie")
+    threads.main_timer("test chain", 0.2, chain)
+    assert fake_timers.timers() == 4
+    fake_timers.step(0.05)
+    assert fired == []
+    assert late.is_alive() and first.is_alive()
+    fake_timers.step(0.2)
+    # The timer the chain made at 0.2 is due at 0.24, inside this step.
+    assert fired == [
+        ("first", 0.1),
+        ("tie", 0.1),
+        ("chain", 0.2),
+        ("made-in-step", 0.24),
+    ]
+    assert fake_timers.fired == 4
+    assert not first.is_alive()
+    fake_timers.step(0.1)
+    assert fired[4:] == [("late", 0.3)]
+    assert not late.is_alive()
+    assert fake_timers.timers() == 0
+
+
+def test_a_timer_made_in_a_step_and_due_within_it_fires_in_that_step(
+    fake_timers: test_api.FakeClock,
+) -> None:
+    from gremlin import threads
+
+    fired: list[float] = []
+
+    def again() -> None:
+        fired.append(round(fake_timers.monotonic(), 3))
+        if len(fired) < 3:
+            threads.thread_timer("test again", 0.1, again)
+
+    threads.thread_timer("test again", 0.1, again)
+    fake_timers.step(0.35)
+    assert fired == [0.1, 0.2, 0.3]
+    assert fake_timers.timers() == 0
+
+
+def test_a_cancelled_fake_clock_timer_never_fires(
+    fake_timers: test_api.FakeClock,
+) -> None:
+    from gremlin import run_scope, threads
+
+    fired: list[str] = []
+    plain = threads.thread_timer("test cancelled", 0.1, fired.append, "plain")
+    run = run_scope.timer("test cancelled run", 0.1, fired.append, "run")
+    assert "Gremlin-Platforms: test cancelled" in threads.running()
+    plain.cancel()
+    run.cancel()
+    assert not plain.is_alive() and not run.is_alive()
+    assert "Gremlin-Platforms: test cancelled" not in threads.running()
+    fake_timers.step(1.0)
+    assert fired == []
+    assert fake_timers.fired == 0
+
+
+def test_a_fake_clock_timer_runs_on_the_thread_that_would_have_run_it(
+    fake_timers: test_api.FakeClock, input_thread_running: None
+) -> None:
+    """A timer made on the input thread runs there; one made on a plain
+    thread (no event loop) runs on a named timer thread, as timer() would."""
+    from gremlin import input_thread, run_scope, threads
+
+    seen: dict[str, str | bool] = {}
+
+    def on_input() -> None:
+        seen["input"] = input_thread.is_input_thread()
+
+    def on_plain() -> None:
+        seen["plain"] = threading.current_thread().name
+
+    input_thread.call_wait(
+        lambda: run_scope.timer("test input timer", 0.1, on_input), timeout=2.0
+    )
+    maker = threading.Thread(
+        target=lambda: threads.thread_timer("test plain timer", 0.1, on_plain)
+    )
+    maker.start()
+    maker.join(2.0)
+    assert seen == {}
+    # Stepped from another thread (as the control API's listener does).
+    stepper = threading.Thread(target=fake_timers.step, args=(0.1,))
+    stepper.start()
+    stepper.join(5.0)
+    assert seen == {
+        "input": True,
+        "plain": "Gremlin-Platforms: test plain timer",
+    }
+
+
+def test_without_the_fake_clock_timers_wait_on_real_time() -> None:
+    from gremlin import threads
+
+    assert threads._timer_clock is None  # noqa: SLF001
+    t = threads.thread_timer("test real", 60.0, lambda: None)
+    try:
+        assert not isinstance(t, threads.ClockTimer)
+    finally:
+        t.cancel()
+
+
+def test_no_run_timer_waits_on_real_time_in_test_mode() -> None:
+    assert test_api.REAL_TIME_TIMERS == ()
+
+
 # --- the fake vJoy driver ---------------------------------------------------------
 
 
@@ -168,3 +309,192 @@ def test_wrong_input_values_are_bad_args(kind: str, value: object) -> None:
     with pytest.raises(control_api.CallError) as error:
         test_api._raw_value(kind, value)  # noqa: SLF001
     assert error.value.code == "bad_args"
+
+
+def test_stopping_the_audio_player_does_not_wait_on_the_fake_clock(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The playback thread paces itself in real time (an Event wait a stop
+    # wakes), so a stop returns at once with the fake clock installed.
+    from gremlin import audio_player, clock
+
+    fake = test_api.FakeClock(0.0, 0.0)
+    monkeypatch.setattr(clock, "now", fake.now)
+    monkeypatch.setattr(clock, "monotonic", fake.monotonic)
+    monkeypatch.setattr(clock, "sleep", fake.sleep)
+    player = object.__new__(audio_player.AudioPlayer)
+    player._play_list = []
+    player._currently_playing = []
+    player._playback_mode = "Overlap"
+    player._is_ready = False
+    player._lock = threading.Lock()
+    player._playback_thread = None
+    player._wake = threading.Event()
+    player.start()
+    time.sleep(0.2)  # the thread is in its pacing wait
+    began = time.monotonic()
+    player.stop()
+    took = time.monotonic() - began
+    assert took < 1.0
+    assert player._playback_thread is not None
+    assert not player._playback_thread.is_alive()
+
+
+# --- macros on the fake clock (S35) -------------------------------------------
+
+
+@pytest.fixture
+def fake_macros(
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[tuple[test_api.FakeClock, MacroManager]]:
+    """The macro manager on a fake clock (as test mode installs it)."""
+    from gremlin import clock
+
+    fake = test_api.FakeClock(0.0, 0.0)
+    for name in ("now", "monotonic", "sleep", "wait"):
+        monkeypatch.setattr(clock, name, getattr(fake, name))
+    fake.settle_hook = lambda: test_api.settle_macros(fake)
+    manager = MacroManager()
+    old_delay = manager.default_delay
+    manager.default_delay = 0.0
+    manager.start()
+    try:
+        yield fake, manager
+    finally:
+        manager.stop()
+        manager.default_delay = old_delay
+
+
+def _noting_macro(ran: list[str], *steps: str | float) -> Macro:
+    from gremlin.macro import PauseAction
+
+    macro = Macro()
+    for step in steps:
+        if isinstance(step, str):
+            macro.add_action(lambda s=step: ran.append(s))
+        else:
+            macro.add_action(PauseAction(step))
+    return macro
+
+
+def test_a_macro_pause_follows_the_fake_clock(
+    fake_macros: tuple[test_api.FakeClock, MacroManager],
+) -> None:
+    # The Pause waited on real time (an Event wait), so stepping the clock
+    # past it did nothing and the macro ran on after its real seconds.
+    fake, manager = fake_macros
+    ran: list[str] = []
+    macro = _noting_macro(ran, "a", 30.0, "b", 0.5, "c")
+    manager.run_macro(macro)
+    # Played up to its first Pause, and waiting there on the clock.
+    assert test_api.settle_macros(fake)
+    assert ran == ["a"]
+    assert fake.sleeping() == 1
+    fake.step(29.9)
+    assert ran == ["a"]
+    # Each step answers once the macro waits again or has ended.
+    fake.step(0.1)
+    assert ran == ["a", "b"]
+    fake.step(0.5)
+    assert ran == ["a", "b", "c"]
+    assert test_api.settle_macros(fake)
+    assert manager.playing_threads() == []
+
+
+def test_a_macro_repeat_delay_follows_the_fake_clock(
+    fake_macros: tuple[test_api.FakeClock, MacroManager],
+) -> None:
+    from gremlin.macro import CountRepeat
+
+    fake, manager = fake_macros
+    ran: list[str] = []
+    macro = _noting_macro(ran, "a")
+    macro.repeat = CountRepeat(count=3, delay=10.0)
+    manager.run_macro(macro)
+    assert test_api.settle_macros(fake)
+    assert ran == ["a"]
+    fake.step(9.9)
+    assert ran == ["a"]
+    fake.step(20.1)  # both delays, in one step
+    assert ran == ["a", "a", "a"]
+
+
+def test_stop_ends_a_macro_pause_at_once_on_the_fake_clock(
+    fake_macros: tuple[test_api.FakeClock, MacroManager],
+) -> None:
+    fake, manager = fake_macros
+    ran: list[str] = []
+    manager.run_macro(_noting_macro(ran, "a", 30.0, "b"))
+    assert test_api.settle_macros(fake)
+    threads_now = manager.playing_threads()
+    assert len(threads_now) == 1
+    began = time.monotonic()
+    manager.stop()
+    threads_now[0].join(2.0)
+    assert not threads_now[0].is_alive()
+    assert time.monotonic() - began < 1.0
+    assert ran == ["a"]
+
+
+# --- test.reset rests the sticks' inputs (13 S36) ----------------------------------
+
+
+def test_the_fake_vjoy_has_all_eight_axes() -> None:
+    driver = test_api.FakeVJoyDriver((1,))
+    fns = driver.functions()
+    assert fns["AcquireVJD"](1)
+    for usage in range(0x30, 0x38):
+        assert fns["GetVJDAxisExist"](1, usage)
+        assert fns["SetAxis"](32767, 1, usage)
+    assert sorted(driver.read()["1"]["axes"]) == [str(n) for n in range(1, 9)]
+
+
+def test_reset_sends_the_moved_inputs_back_at_rest_through_the_callback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import dill
+
+    seen: list[tuple[int, int, int]] = []
+    monkeypatch.setattr(
+        dill.DILL,
+        "input_event_callback_fn",
+        lambda data: seen.append((data.input_type, data.input_index, data.value)),
+        raising=False,
+    )
+    monkeypatch.setattr(test_api, "_enabled", True)
+    monkeypatch.setattr(test_api, "_vjoy", test_api.FakeVJoyDriver((1,)))
+    monkeypatch.setattr(test_api, "_vigem", test_api.FakeViGEm())
+    monkeypatch.setattr(test_api, "_sent", test_api.SentInput())
+    monkeypatch.setattr(test_api, "_moved", {})
+    guid = test_api._guid(1, False)  # noqa: SLF001
+    test_api._deliver(guid, 1, 2, 12000)  # noqa: SLF001  axis 2 moved
+    test_api._deliver(guid, 2, 7, 1)  # noqa: SLF001  button 7 down
+    test_api._deliver(guid, 3, 1, 9000)  # noqa: SLF001  hat 1 right
+    test_api._deliver(guid, 1, 3, 0)  # noqa: SLF001  at rest: not remembered
+    seen.clear()
+    assert test_api._reset({}) == {"reset": True}  # noqa: SLF001
+    assert sorted(seen) == [(1, 2, 0), (2, 7, 0), (3, 1, -1)]
+    seen.clear()
+    test_api._reset({})  # noqa: SLF001
+    assert seen == []  # already at rest
+
+
+def test_the_fake_vigem_answers_with_the_programs_success_code() -> None:
+    from vigem import xbox
+
+    fake = test_api.FakeViGEm()
+    lib = fake.dll()
+    bus = lib.vigem_alloc()
+    assert lib.vigem_connect(bus) == xbox.VIGEM_OK
+    target = lib.vigem_target_x360_alloc()
+    assert lib.vigem_target_add(bus, target) == xbox.VIGEM_OK
+    index = ctypes.c_ulong(9)
+    assert (
+        lib.vigem_target_x360_get_user_index(bus, target, ctypes.byref(index))
+        == xbox.VIGEM_OK
+    )
+    assert index.value == 0
+    report = xbox.XUSB_REPORT(0x1000, 0, 0, 0, 0, 0, 0)
+    assert lib.vigem_target_x360_update(bus, target, report) == xbox.VIGEM_OK
+    assert fake.read()["1"]["wButtons"] == 0x1000
+    assert lib.vigem_target_remove(bus, target) == xbox.VIGEM_OK

@@ -36,7 +36,7 @@ _ROOT = pathlib.Path(__file__).parents[1]
 # Where the program's Python lives (and joystick_gremlin.py at the top).
 _CODE = ["gremlin", "action_plugins", "vjoy", "vigem", "dill", "test"]
 _QML = ["qml", "theme"]
-_TESTS = ["test/unit", "test/action_interaction", "test/integration"]
+_TESTS = ["test/unit", "test/action_interaction", "test/integration", "test/behaviour"]
 # Imported by nearly everything: not searched through.
 _HUBS = {"joystick_gremlin", "test.unit.conftest", "test.conftest"}
 # Steps from a changed module to the tests that use it.
@@ -46,6 +46,30 @@ _IMPORT = re.compile(
 )
 _SPLIT = re.compile(r"[\s,()]+")
 _WHOLE_APP = re.compile(r"JoystickGremlinApp\(|qml/Main\.qml|\"Main\.qml\"")
+
+
+def rust_crate_of(rel: str) -> str | None:
+    """The cargo package a changed file under native/ belongs to (from the
+    nearest Cargo.toml below native/), "" for a workspace-wide file
+    (native/Cargo.toml, Cargo.lock, toolchain and tool configs), None for a
+    file that cargo tests don't depend on."""
+    if not rel.startswith("native/"):
+        return None
+    path = _ROOT / rel
+    if path.suffix == ".rs" or path.name == "Cargo.toml" or path.name == "build.rs":
+        for folder in [path.parent, *path.parents]:
+            if folder == _ROOT / "native":
+                break
+            manifest = folder / "Cargo.toml"
+            if manifest.is_file():
+                m = re.search(r'^name\s*=\s*"([^"]+)"', manifest.read_text(
+                    encoding="utf-8", errors="replace"), re.M)
+                if m:
+                    return m.group(1)
+        return ""
+    if path.name in ("Cargo.lock", "rust-toolchain.toml", "clippy.toml"):
+        return ""
+    return None
 
 
 def changed_files() -> list[str]:
@@ -163,7 +187,12 @@ def choose(changed: list[str]) -> tuple[list[str], list[str]]:
 
     for rel in changed:
         name = rel.split("/")[-1]
-        if rel in tests:
+        crate = rust_crate_of(rel)
+        if crate is not None:
+            # A Rust change: run_tests.py runs cargo test for that crate
+            # ("native:<package>"), or the whole workspace ("native").
+            pick(f"native:{crate}" if crate else "native", f"{rel} changed")
+        elif rel in tests:
             pick(rel, "changed")
         elif name == "conftest.py":
             folder = rel.rsplit("/", 1)[0]

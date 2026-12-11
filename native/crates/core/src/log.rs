@@ -1,0 +1,280 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The system log: every `log` record as one line in a file and a ring buffer of recent
+//! lines, in the Python system log's format (`%(asctime)s %(levelname)10s %(message)s`).
+//! Also the panic hook, which logs a panic with its thread, place and backtrace.
+
+use std::any::Any;
+use std::backtrace::Backtrace;
+use std::collections::VecDeque;
+use std::fs::{File, OpenOptions};
+use std::io::Write;
+use std::panic;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::SystemTime;
+
+use ::log::{Level, LevelFilter, Log, Metadata, Record};
+use chrono::{DateTime, Local};
+
+use crate::clock::{Clock, SystemClock};
+use crate::error::{GremlinError, Result};
+use crate::sync::lock;
+
+/// The level's name as Python's logging writes it.
+pub fn level_name(level: Level) -> &'static str {
+    match level {
+        Level::Error => "ERROR",
+        Level::Warn => "WARNING",
+        Level::Info => "INFO",
+        Level::Debug => "DEBUG",
+        Level::Trace => "TRACE",
+    }
+}
+
+/// One log line: `2026-12-11 13:09:00    WARNING message` (local time, level right-aligned in 10).
+pub fn format_line(time: SystemTime, level: Level, message: &str) -> String {
+    let local: DateTime<Local> = time.into();
+    format!(
+        "{} {:>10} {message}",
+        local.format("%Y-%m-%d %H:%M:%S"),
+        level_name(level)
+    )
+}
+
+/// The text of a panic's payload.
+pub fn panic_text(payload: &(dyn Any + Send)) -> String {
+    if let Some(text) = payload.downcast_ref::<&str>() {
+        (*text).to_owned()
+    } else if let Some(text) = payload.downcast_ref::<String>() {
+        text.clone()
+    } else {
+        "(no message)".to_owned()
+    }
+}
+
+/// The system log: a file (optional) and the last `capacity` lines in memory.
+pub struct SystemLog {
+    file: Mutex<Option<File>>,
+    ring: Mutex<VecDeque<String>>,
+    capacity: usize,
+    level: LevelFilter,
+    clock: Arc<dyn Clock>,
+}
+
+fn open_append(path: &Path) -> Result<File> {
+    OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .map_err(|source| GremlinError::Io {
+            context: format!("Could not open {}", path.display()),
+            source,
+        })
+}
+
+impl SystemLog {
+    /// A log that appends to `path` (none: memory only), keeps `capacity` lines and drops
+    /// records below `level`. Lines carry real time.
+    pub fn new(path: Option<&Path>, capacity: usize, level: LevelFilter) -> Result<Self> {
+        let file = path.map(open_append).transpose()?;
+        Ok(Self {
+            file: Mutex::new(file),
+            ring: Mutex::new(VecDeque::with_capacity(capacity.min(4096))),
+            capacity,
+            level,
+            clock: Arc::new(SystemClock),
+        })
+    }
+
+    /// The same log with its time read from `clock`.
+    pub fn with_clock(mut self, clock: Arc<dyn Clock>) -> Self {
+        self.clock = clock;
+        self
+    }
+
+    /// The lines in memory, oldest first.
+    pub fn lines(&self) -> Vec<String> {
+        lock(&self.ring).iter().cloned().collect()
+    }
+
+    /// Writes one line (to the file and the ring).
+    pub fn write(&self, level: Level, message: &str) {
+        let line = format_line(self.clock.now(), level, message);
+        if let Some(file) = lock(&self.file).as_mut() {
+            // A failed log write has nowhere to be reported.
+            let _ = writeln!(file, "{line}");
+        }
+        let mut ring = lock(&self.ring);
+        if self.capacity > 0 {
+            if ring.len() == self.capacity {
+                ring.pop_front();
+            }
+            ring.push_back(line);
+        }
+    }
+}
+
+impl Log for SystemLog {
+    fn enabled(&self, metadata: &Metadata<'_>) -> bool {
+        metadata.level() <= self.level
+    }
+
+    fn log(&self, record: &Record<'_>) {
+        if self.enabled(record.metadata()) {
+            self.write(record.level(), &record.args().to_string());
+        }
+    }
+
+    fn flush(&self) {
+        if let Some(file) = lock(&self.file).as_mut() {
+            let _ = file.flush();
+        }
+    }
+}
+
+/// Makes `log` the process's logger (once per process).
+pub fn init(log: SystemLog) -> Result<&'static SystemLog> {
+    let level = log.level;
+    let log: &'static SystemLog = Box::leak(Box::new(log));
+    ::log::set_logger(log).map_err(|_| GremlinError::LoggerInstalled)?;
+    ::log::set_max_level(level);
+    Ok(log)
+}
+
+/// Logs every panic (thread name, message, place, backtrace) to the system log and, when
+/// given, appends it to `crash_log`; then runs the hook that was there before.
+/// Installed first in `main`.
+pub fn install_panic_hook(crash_log: Option<PathBuf>) {
+    let previous = panic::take_hook();
+    panic::set_hook(Box::new(move |info| {
+        let current = thread::current();
+        let name = current.name().unwrap_or("(unnamed thread)");
+        let place = info.location().map_or_else(
+            || "an unknown place".to_owned(),
+            |l| format!("{}:{}:{}", l.file(), l.line(), l.column()),
+        );
+        let text = format!(
+            "Panic on {name} at {place}: {}\n{}",
+            panic_text(info.payload()),
+            Backtrace::force_capture()
+        );
+        ::log::error!(target: "system", "{text}");
+        if let Some(path) = &crash_log {
+            if let Ok(mut file) = open_append(path) {
+                let line = format_line(SystemClock.now(), Level::Error, &text);
+                let _ = writeln!(file, "{line}");
+            }
+        }
+        previous(info);
+    }));
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::clock::VirtualClock;
+    use crate::threads;
+    use std::sync::OnceLock;
+    use std::time::Duration;
+
+    /// The process logger for tests (installed once; tests look for their own lines).
+    pub(crate) fn test_log() -> &'static SystemLog {
+        static LOG: OnceLock<&'static SystemLog> = OnceLock::new();
+        LOG.get_or_init(|| {
+            let log = SystemLog::new(None, 10_000, LevelFilter::Debug).unwrap();
+            init(log).unwrap()
+        })
+    }
+
+    fn temp_path(name: &str) -> PathBuf {
+        let path = std::env::temp_dir().join(format!("gremlin_core_{}_{name}", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        path
+    }
+
+    #[test]
+    fn a_line_has_the_python_format() {
+        let line = format_line(SystemTime::UNIX_EPOCH, Level::Warn, "hello there");
+        let local: DateTime<Local> = SystemTime::UNIX_EPOCH.into();
+        let stamp = local.format("%Y-%m-%d %H:%M:%S").to_string();
+        assert_eq!(line, format!("{stamp}    WARNING hello there"));
+        assert_eq!(stamp.len(), 19);
+        assert!(format_line(SystemTime::UNIX_EPOCH, Level::Info, "x").ends_with("       INFO x"));
+    }
+
+    #[test]
+    fn records_go_to_the_file_and_the_ring() {
+        let path = temp_path("file.log");
+        let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::ZERO);
+        let log = SystemLog::new(Some(&path), 2, LevelFilter::Info)
+            .unwrap()
+            .with_clock(Arc::new(clock.clone()));
+        log.write(Level::Info, "one");
+        clock.step(Duration::from_secs(61));
+        log.write(Level::Error, "two");
+        log.write(Level::Info, "three");
+        let lines = log.lines();
+        assert_eq!(lines.len(), 2);
+        assert!(lines[0].ends_with("      ERROR two"));
+        assert!(lines[1].ends_with("       INFO three"));
+        let file = std::fs::read_to_string(&path).unwrap();
+        let file_lines: Vec<&str> = file.lines().collect();
+        assert_eq!(file_lines.len(), 3);
+        assert_eq!(
+            file_lines[0],
+            format_line(SystemTime::UNIX_EPOCH, Level::Info, "one")
+        );
+        assert_eq!(
+            file_lines[1],
+            format_line(
+                SystemTime::UNIX_EPOCH + Duration::from_secs(61),
+                Level::Error,
+                "two"
+            )
+        );
+        drop(log);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn records_below_the_level_are_dropped() {
+        let log = SystemLog::new(None, 10, LevelFilter::Info).unwrap();
+        let debug = Record::builder()
+            .level(Level::Debug)
+            .args(format_args!("quiet"))
+            .build();
+        log.log(&debug);
+        assert!(log.lines().is_empty());
+    }
+
+    #[test]
+    fn the_facade_reaches_the_installed_log() {
+        let log = test_log();
+        ::log::info!(target: "system", "facade line 5521");
+        assert!(log
+            .lines()
+            .iter()
+            .any(|l| l.ends_with("INFO facade line 5521")));
+    }
+
+    #[test]
+    fn the_panic_hook_logs_thread_place_and_message() {
+        let log = test_log();
+        let crash = temp_path("crash.log");
+        install_panic_hook(Some(crash.clone()));
+        let handle = threads::start("hook test", || panic!("hooked panic 9902"), None).unwrap();
+        assert!(handle.wait(Duration::from_secs(5)));
+        let line = log
+            .lines()
+            .into_iter()
+            .find(|l| l.contains("hooked panic 9902") && l.contains("Panic on"))
+            .expect("the hook logged the panic");
+        assert!(line.contains("Panic on Gremlin-Platforms: hook test at "));
+        assert!(line.contains("log.rs:"));
+        let crash_text = std::fs::read_to_string(&crash).unwrap();
+        assert!(crash_text.contains("hooked panic 9902"));
+        let _ = std::fs::remove_file(&crash);
+    }
+}

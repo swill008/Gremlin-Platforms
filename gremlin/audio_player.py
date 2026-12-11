@@ -140,6 +140,10 @@ class AudioPlayer(metaclass=SingletonMetaclass):
 
         self._is_ready = False
         self._playback_thread: threading.Thread | None = None
+        # The playback thread's pacing wait. Real time, not gremlin.clock: a
+        # stop wakes it at once, even when the clock is the test mode's fake
+        # one that nobody steps.
+        self._wake = threading.Event()
 
     def refresh(self) -> None:
         """Refreshes the configuration by reading the playback-mode value."""
@@ -153,12 +157,14 @@ class AudioPlayer(metaclass=SingletonMetaclass):
             # Set here, not in the thread: a stop() right after start() must
             # not be undone when the thread starts.
             self._is_ready = True
+            self._wake.clear()
             self._playback_thread = threads.start(
                 "audio player", self._playback, stop=self._ask_to_stop
             )
 
     def _ask_to_stop(self) -> None:
         self._is_ready = False
+        self._wake.set()
         with self._lock:
             self._play_list = []
             playing = list(self._currently_playing)
@@ -225,7 +231,7 @@ class AudioPlayer(metaclass=SingletonMetaclass):
             if sample is not None and self._playback_mode == "Sequential":
                 sample.block(lambda: self._is_ready)
             self._close_finished()
-            clock.sleep(0.01)
+            self._wake.wait(0.01)
         self._close_all()
 
     def _close_finished(self) -> None:

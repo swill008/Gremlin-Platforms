@@ -41,6 +41,7 @@ import os
 import pathlib
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -52,7 +53,12 @@ from typing import Any
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import proc_tree  # noqa: E402  (test/)
 
-FOLDERS = ["test/unit", "test/action_interaction", "test/integration", "test/journeys"]
+FOLDERS = [
+    "test/unit", "test/action_interaction", "test/integration", "test/journeys",
+    # The behaviour suite: the program in test mode, driven through the
+    # control API only (test/behaviour/README.md).
+    "test/behaviour",
+]
 # 8 cores: 6 unit parts and the other folders. Full runs, 2026-10-10: about
 # 3 min with 6 parts, the longest unit parts held up by two files split over
 # every part (each part rebuilt their 35 s module fixture). Since a file's
@@ -592,7 +598,7 @@ def main() -> int:
             print("No test touches these changes.")
             return 0
     else:
-        targets = args.targets or FOLDERS
+        targets = args.targets or [*FOLDERS, *_default_rust()]
     _wait_for_other_run()
     try:
         return _run_and_report(targets, args)
@@ -623,12 +629,106 @@ def real_vjoy_parts() -> list[Part]:
                  real_vjoy=True)]
 
 
+# The Rust workspace (native/, page 14): a "rust" part beside the pytest
+# parts. Targets: "native" (the whole workspace) or "native:<package>" (from
+# --changed). A full run (no targets) includes it when cargo is installed.
+RUST_FOLDER = _ROOT / "native"
+
+
+def _cargo() -> str | None:
+    found = shutil.which("cargo")
+    if found:
+        return found
+    home = pathlib.Path.home() / ".cargo" / "bin" / "cargo.exe"
+    return str(home) if home.is_file() else None
+
+
+def _default_rust() -> list[str]:
+    """The Rust part in a full run, unless GREMLIN_SKIP_RUST=1 (CI's Python
+    job: the Rust job runs it)."""
+    return [] if os.environ.get("GREMLIN_SKIP_RUST") == "1" else ["native"]
+
+
+def _split_rust(targets: list[str]) -> tuple[list[str], list[str]]:
+    """(pytest targets, Rust targets)."""
+    rust = [t for t in targets if t == "native" or t.startswith("native:")]
+    return [t for t in targets if t not in rust], rust
+
+
+class RustPart:
+    """cargo test in native/, running beside the pytest parts. Never loads
+    the real vJoy (GREMLIN_REAL_VJOY is removed) and keeps its test threads
+    few so it doesn't fight the Python parts for cores."""
+
+    name = "rust"
+
+    def __init__(self, targets: list[str], quick: bool = False) -> None:
+        self.targets = targets
+        self.quick = quick
+        self.process: subprocess.Popen | None = None
+        self.output = pathlib.Path(tempfile.gettempdir()) / "gremlin-rust-test.log"
+        self.summary = "not run"
+        self.ok = True
+        self.took = 0.0
+        self.began = 0.0
+
+    def command(self, cargo: str) -> list[str]:
+        packages = sorted({t.split(":", 1)[1] for t in self.targets if ":" in t})
+        whole = "native" in self.targets or not packages
+        cmd = [cargo, "test", "--locked", "--color", "never"]
+        cmd += ["--workspace"] if whole else [a for p in packages for a in ("-p", p)]
+        return cmd + ["--", "--test-threads=2"]
+
+    def start(self) -> None:
+        cargo = _cargo()
+        if cargo is None:
+            self.summary = "SKIPPED: cargo is not installed (install rustup)"
+            print(f"rust: {self.summary}", flush=True)
+            return
+        env = {k: v for k, v in os.environ.items() if k != REAL_VJOY_ENV}
+        env["PYTHONUNBUFFERED"] = "1"
+        self.began = time.monotonic()
+        with self.output.open("w", encoding="utf-8") as out:
+            print(f"rust: {' '.join(self.command(cargo))}", flush=True)
+            self.process = subprocess.Popen(
+                self.command(cargo), cwd=RUST_FOLDER, env=env,
+                stdout=out, stderr=subprocess.STDOUT,
+            )
+
+    def finish(self) -> None:
+        """Wait (bounded by the part limit) and print the output."""
+        if self.process is None:
+            return
+        try:
+            code = self.process.wait(timeout=LIMIT_S)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            code = None
+        self.took = time.monotonic() - self.began
+        text = self.output.read_text(encoding="utf-8", errors="replace")
+        for line in text.splitlines():
+            print(f"rust: {line}", flush=True)
+        results = re.findall(r"test result: (\w+)[.] (\d+) passed; (\d+) failed", text)
+        passed_n = sum(int(r[1]) for r in results)
+        failed_n = sum(int(r[2]) for r in results)
+        if code is None:
+            self.ok, self.summary = False, f"STOPPED after {LIMIT_S} s"
+        else:
+            self.ok = code == 0
+            tail = "" if self.ok else f", exit code {code}"
+            self.summary = f"{passed_n} passed, {failed_n} failed{tail}"
+            if self.ok and not results:
+                self.summary = "0 passed (no test result lines)"
+
+
 def _run_and_report(targets: list[str], args: argparse.Namespace) -> int:
+    targets, rust_targets = _split_rust(targets)
+    rust = RustPart(rust_targets, args.quick) if rust_targets else None
     if args.real_vjoy:
         print(REAL_VJOY_NOTE, flush=True)
         parts = real_vjoy_parts()
     else:
-        parts = plan(targets, args.parts)
+        parts = plan(targets, args.parts) if targets else []
     extra = _order_options(args)
     with _LOG.open("w", encoding="utf-8") as log:
         print(f"Log: {_LOG}", flush=True)
@@ -637,7 +737,11 @@ def _run_and_report(targets: list[str], args: argparse.Namespace) -> int:
             note = f"Random order, seed {seed} (repeat with --seed {seed})"
             print(note, flush=True)
             log.write(note + "\n")
-        slow, took = run(parts, args.quick, log, extra)
+        if rust is not None:
+            rust.start()
+        slow, took = run(parts, args.quick, log, extra) if parts else ([], 0.0)
+        if rust is not None:
+            rust.finish()
         failed = [node for p in parts for node in p.failed]
         if not args.failed or not failed:
             _save(_failed_file(), failed)
@@ -647,6 +751,8 @@ def _run_and_report(targets: list[str], args: argparse.Namespace) -> int:
             _save("file-setup.json", _known_setup() | setup)
         out = ["", f"=== All done in {int(took) // 60:02d}:{int(took) % 60:02d}"]
         out += [f"  {p.name:<11} {p.summary} ({p.took:.0f} s)" for p in parts]
+        if rust is not None:
+            out.append(f"  {rust.name:<11} {rust.summary} ({rust.took:.0f} s)")
         if failed:
             out.append(f"Failed ({len(failed)}), rerun with --failed:")
             out += [f"  {node}" for node in failed]
@@ -661,7 +767,8 @@ def _run_and_report(targets: list[str], args: argparse.Namespace) -> int:
         for line in out:
             print(line, flush=True)
             log.write(line + "\n")
-    return 0 if passed(parts, failed) else 1
+    rust_ok = rust is None or rust.ok
+    return 0 if passed(parts, failed) and rust_ok else 1
 
 
 def exit_hang_report(parts: list[Part]) -> list[str]:

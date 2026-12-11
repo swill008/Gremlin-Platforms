@@ -1677,10 +1677,7 @@ class _Conn:
             W["status"][i] = "disabled" if op == "disable" else "enabled"
         self._answer = {"ok": True, "results": {i: "done" for i in ids}}
 
-    def poll(self, timeout: float = 0.0) -> bool:
-        return True
-
-    def recv(self) -> dict:
+    def recv(self, timeout: float | None) -> dict:
         return self._answer
 
     def close(self) -> None:
@@ -1689,7 +1686,7 @@ class _Conn:
 
 class _Listener:
     """The pipe's listening end: accept() returns once the launcher ran
-    (bounded), close() wakes it."""
+    (bounded); its stop event or close() wakes it."""
 
     def __init__(self, address: str, authkey: bytes) -> None:
         import threading
@@ -1698,10 +1695,15 @@ class _Listener:
         self.closed = False
         W["listener"] = self
 
-    def accept(self) -> _Conn:
+    def accept(
+        self,
+        stop: Any,  # noqa: ANN401 - a threading.Event
+        timeout: float | None = None,
+        expect_pid: int | None = None,
+    ) -> _Conn | None:
         self.launched.wait(30.0)
-        if self.closed or not self.launched.is_set():
-            raise OSError("closed")
+        if self.closed or stop.is_set() or not self.launched.is_set():
+            return None
         return _Conn()
 
     def close(self) -> None:

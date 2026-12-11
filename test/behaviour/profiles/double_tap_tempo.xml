@@ -1,0 +1,215 @@
+<?xml version='1.0' encoding='utf-8'?>
+<profile version="16">
+    <inputs>
+        <input>
+            <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <action-configuration>
+                <root-action>ea3ebb75-7fd0-4033-b484-1520da28edc4</root-action>
+                <behavior>button</behavior>
+            </action-configuration>
+        </input>
+    </inputs>
+    <settings>
+        <startup-mode>Default</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+    </settings>
+    <library>
+        <action id="38b7057e-0c26-4d64-97f6-cd3afd47ae95" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Map to vJoy</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="b298048d-4267-4ae7-8ca0-31e5528d3764" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>2</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Map to vJoy</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="668b1940-ef1b-4f4a-9ae4-8d5c7485a89e" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>3</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Map to vJoy</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="bb7e1ea2-dca4-4ca1-8ab3-0dda38d570f9" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>4</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Map to vJoy</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="f8a21077-58df-44a5-8329-d82746030170" type="tempo">
+            <short-actions>
+                <action-id>668b1940-ef1b-4f4a-9ae4-8d5c7485a89e</action-id>
+            </short-actions>
+            <long-actions>
+                <action-id>bb7e1ea2-dca4-4ca1-8ab3-0dda38d570f9</action-id>
+            </long-actions>
+            <property type="float">
+                <name>threshold</name>
+                <value>0.1</value>
+            </property>
+            <property type="string">
+                <name>activate-on</name>
+                <value>release</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Tempo</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="23234ac9-9ad0-4a6b-9af7-791f451ae1c4" type="tempo">
+            <short-actions>
+                <action-id>38b7057e-0c26-4d64-97f6-cd3afd47ae95</action-id>
+            </short-actions>
+            <long-actions>
+                <action-id>b298048d-4267-4ae7-8ca0-31e5528d3764</action-id>
+            </long-actions>
+            <property type="float">
+                <name>threshold</name>
+                <value>0.1</value>
+            </property>
+            <property type="string">
+                <name>activate-on</name>
+                <value>release</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Tempo</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="6c1c778f-7dd3-4ac1-b47b-90cd492157f6" type="double-tap">
+            <single-actions>
+                <action-id>23234ac9-9ad0-4a6b-9af7-791f451ae1c4</action-id>
+            </single-actions>
+            <double-actions>
+                <action-id>f8a21077-58df-44a5-8329-d82746030170</action-id>
+            </double-actions>
+            <property type="float">
+                <name>threshold</name>
+                <value>0.1</value>
+            </property>
+            <property type="string">
+                <name>activate-on</name>
+                <value>exclusive</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Double Tap</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="ea3ebb75-7fd0-4033-b484-1520da28edc4" type="root">
+            <actions>
+                <action-id>6c1c778f-7dd3-4ac1-b47b-90cd492157f6</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value>Root</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+    </library>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts />
+    <devices />
+</profile>

@@ -17,13 +17,17 @@ pipe's format):
 
 - test.send_input {device, kind, id, value}: a stick input, handed to the
   joystick driver's callback as dill.dll would (spec 06 S100-S105);
-  answers once the input thread has handled what it queued.
+  answers once the input thread has handled what it queued and any macro
+  it started has played up to its first Pause or delay (or ended).
 - test.read_outputs {}: vJoy devices, Xbox pads, and keys and mouse
   input sent since the last test.reset.
 - test.step_clock {ms}: moves the fake clock; code waiting in
-  clock.sleep wakes when its time comes. Timers on Qt's or Python's own
-  clock (REAL_TIME_TIMERS) don't follow it; the answer lists the ones
-  waiting.
+  clock.sleep wakes and the Run's timers (threads.thread_timer and
+  main_timer, so run_scope.timer: Tempo, Double Tap, Smart Toggle, pulse
+  release, vJoy keep-alive) fire when their time comes, in time order, each
+  on the thread that would have run it. Macro Pauses and delays wait in
+  clock.wait, so they follow it too; a step answers once each macro waits
+  again or has ended.
 - test.reset {}: forgets the sent keys and mouse input and puts the fake
   vJoy devices and Xbox pads back at rest.
 """
@@ -40,17 +44,10 @@ from typing import Any
 ENV = "GREMLIN_TEST_API"
 FLAG = "--test-api"
 
-# Run timers that wait on Qt's clock (threads.thread_timer, run_scope.timer)
-# or a threading.Timer, not gremlin.clock: test.step_clock doesn't move
-# them (RP-CORE finding 3).
-REAL_TIME_TIMERS = (
-    "Tempo (action_plugins/tempo)",
-    "Double Tap (action_plugins/double_tap)",
-    "Smart Toggle (action_plugins/smart_toggle)",
-    "pulse release (gremlin/base_classes.py)",
-    "vJoy keep-alive (gremlin/modules/output.py)",
-    "Load Profile hand-off (action_plugins/load_profile)",
-)
+# Run timers that test.step_clock doesn't move: none since the Run's
+# timers wait on the fake clock (threads.use_clock). Kept for the answer's
+# real_time_kinds.
+REAL_TIME_TIMERS: tuple[str, ...] = ()
 
 # The longest a fake sleep waits in real time, so a thread nobody steps
 # still ends (bounded waits, AGENTS.md); and the wait for a woken thread
@@ -59,10 +56,12 @@ SLEEP_LIMIT_S = 5.0
 SETTLE_LIMIT_S = 2.0
 STEP_LIMIT = 100_000
 INPUT_WAIT_S = 5.0
+# How often a clock.wait looks at its event (a macro's stop or Stop).
+EVENT_POLL_S = 0.005
 
 # The fake devices: the axes (HID usages X, Y, Z, RZ, SL0, SL1), buttons and
 # hats of test/fake_hardware's "vJoy Device"; vJoy 2 on gets 8 buttons fewer.
-_VJOY_AXIS_USAGES = (0x30, 0x31, 0x32, 0x35, 0x36, 0x37)
+_VJOY_AXIS_USAGES = (0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37)
 _ALL_AXIS_USAGES = (0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37)
 _VJOY_AXIS_MAX = 32767
 _VJOY_HATS = 2
@@ -91,8 +90,11 @@ class FakeClock:
     """now / monotonic / sleep for gremlin.clock that only step() moves.
 
     sleep() waits until step() reaches its time (or SLEEP_LIMIT_S of real
-    time pass). step() wakes the sleepers in time order and waits, per
-    wake, until that thread sleeps again or ends."""
+    time pass). Timers (threads.ClockTimer, add_timer) are due at the
+    clock's time when made plus their seconds. step() wakes the sleepers and
+    fires the due timers in time order (ties: the order they were made),
+    and waits, per wake, until that thread sleeps again or ends, and per
+    timer, until its function has finished."""
 
     def __init__(self, start_now: float, start_monotonic: float) -> None:
         self._now0 = start_now
@@ -102,6 +104,11 @@ class FakeClock:
         # thread -> (wake time, which sleep)
         self._sleepers: dict[threading.Thread, tuple[float, int]] = {}
         self._seq = 0
+        self._timers: list[Any] = []  # threads.ClockTimer
+        self.fired = 0  # timers the last step fired
+        # Called after each wake in step() (and before the first): waits
+        # for threads that aren't sleepers yet, e.g. settle_macros.
+        self.settle_hook: Callable[[], object] | None = None
 
     def now(self) -> float:
         with self._cond:
@@ -116,10 +123,20 @@ class FakeClock:
             return self._elapsed
 
     def sleep(self, seconds: float) -> None:
-        if seconds <= 0:
+        self._sleep(seconds, None)
+
+    def wait(self, event: threading.Event, seconds: float) -> bool:
+        """clock.wait: a sleep that event ends at once (looked at every
+        EVENT_POLL_S of real time, so a stop never waits for a step)."""
+        self._sleep(seconds, event)
+        return event.is_set()
+
+    def _sleep(self, seconds: float, event: threading.Event | None) -> None:
+        if seconds <= 0 or (event is not None and event.is_set()):
             return
         me = threading.current_thread()
         limit = time.monotonic() + SLEEP_LIMIT_S
+        poll = 0.25 if event is None else EVENT_POLL_S
         with self._cond:
             self._seq += 1
             wake_at = self._elapsed + float(seconds)
@@ -127,10 +144,12 @@ class FakeClock:
             self._cond.notify_all()
             try:
                 while self._elapsed < wake_at:
+                    if event is not None and event.is_set():
+                        break
                     left = limit - time.monotonic()
                     if left <= 0:
                         break
-                    self._cond.wait(min(left, 0.25))
+                    self._cond.wait(min(left, poll))
             finally:
                 self._sleepers.pop(me, None)
                 self._cond.notify_all()
@@ -138,6 +157,25 @@ class FakeClock:
     def sleeping(self) -> int:
         with self._cond:
             return len(self._sleepers)
+
+    def is_sleeping(self, thread: threading.Thread) -> bool:
+        with self._cond:
+            return thread in self._sleepers
+
+    def add_timer(self, timer: Any) -> None:  # noqa: ANN401
+        """A threads.ClockTimer, due seconds from now."""
+        with self._cond:
+            self._seq += 1
+            timer.due = self._elapsed + timer.seconds
+            timer.order = self._seq
+            self._timers = [t for t in self._timers if t.is_alive()]
+            self._timers.append(timer)
+            self._cond.notify_all()
+
+    def timers(self) -> int:
+        """Timers waiting for their time."""
+        with self._cond:
+            return sum(1 for t in self._timers if t.is_alive())
 
     def _settle(self, woken: list[tuple[threading.Thread, int]]) -> None:
         """Waits until each woken thread sleeps again (a new sleep) or has
@@ -157,10 +195,15 @@ class FakeClock:
                 self._cond.wait(min(left, 0.02))
 
     def step(self, seconds: float) -> int:
-        """Moves the clock on by seconds; returns how many sleeps ended."""
+        """Moves the clock on by seconds; returns how many sleeps ended
+        (fired: how many timers ran). A timer made meanwhile that comes due
+        within the step fires in it too."""
         woken_total = 0
+        fired = 0
         with self._cond:
             target = self._elapsed + max(0.0, float(seconds))
+        if self.settle_hook is not None:
+            self.settle_hook()
         for _ in range(STEP_LIMIT):
             with self._cond:
                 due = [
@@ -168,13 +211,27 @@ class FakeClock:
                     for t, (at, seq) in self._sleepers.items()
                     if at <= target
                 ]
-                if not due:
+                self._timers = [t for t in self._timers if t.is_alive()]
+                times = [at for at, _, _ in due]
+                times += [t.due for t in self._timers if t.due <= target]
+                if not times:
                     break
-                self._elapsed = max(self._elapsed, min(at for at, _, _ in due))
+                self._elapsed = max(self._elapsed, min(times))
                 woken = [(t, seq) for at, t, seq in due if at <= self._elapsed]
+                firing = sorted(
+                    (t for t in self._timers if t.due <= self._elapsed),
+                    key=lambda t: (t.due, t.order),
+                )
+                self._timers = [t for t in self._timers if t not in firing]
                 self._cond.notify_all()
+            for timer in firing:
+                timer.fire(SETTLE_LIMIT_S)
+                fired += 1
             woken_total += len(woken)
             self._settle(woken)
+            if self.settle_hook is not None:
+                self.settle_hook()
+        self.fired = fired
         with self._cond:
             self._elapsed = max(self._elapsed, target)
             self._cond.notify_all()
@@ -184,6 +241,27 @@ class FakeClock:
 _clock: FakeClock | None = None
 
 
+def settle_macros(fake: FakeClock, limit_s: float = SETTLE_LIMIT_S) -> bool:
+    """Waits until every playing macro (macro.MacroManager) is in a clock
+    wait or has ended, up to limit_s of real time: a macro an input or a
+    step started has played its steps up to its first Pause or delay before
+    the call answers. False if one was still busy at the limit."""
+    from gremlin.macro import MacroManager
+
+    limit = time.monotonic() + limit_s
+    while True:
+        busy = [
+            t
+            for t in MacroManager().playing_threads()
+            if t.is_alive() and not fake.is_sleeping(t)
+        ]
+        if not busy:
+            return True
+        if time.monotonic() >= limit:
+            return False
+        time.sleep(0.002)
+
+
 def _install_clock() -> FakeClock:
     from gremlin import clock
 
@@ -191,6 +269,11 @@ def _install_clock() -> FakeClock:
     clock.now = fake.now  # type: ignore[assignment]
     clock.monotonic = fake.monotonic  # type: ignore[assignment]
     clock.sleep = fake.sleep  # type: ignore[assignment]
+    clock.wait = fake.wait  # type: ignore[assignment]
+    from gremlin import threads
+
+    threads.use_clock(fake)
+    fake.settle_hook = lambda: settle_macros(fake)
     return fake
 
 
@@ -406,6 +489,10 @@ def _install_vjoy(driver: FakeVJoyDriver) -> None:
 # --- the fake ViGEm client ----------------------------------------------------
 
 
+# The program's ViGEm success code (vigem.xbox.VIGEM_OK); 0 is not success.
+_VIGEM_OK = 0x20000000
+
+
 class FakeViGEm:
     """ViGEmClient.dll: the bus is there, pads plug in, reports are kept."""
 
@@ -431,14 +518,14 @@ class FakeViGEm:
                 slot = len(self.slots) + 1
                 self.slots[int(target)] = slot
                 self.reports[slot] = _empty_report()
-            return 0
+            return _VIGEM_OK
 
         def remove(bus: int, target: int) -> int:
             with self._lock:
                 slot = self.slots.pop(int(target), None)
                 if slot is not None:
                     self.reports.pop(slot, None)
-            return 0
+            return _VIGEM_OK
 
         def update(bus: int, target: int, report: Any) -> int:  # noqa: ANN401
             with self._lock:
@@ -448,19 +535,19 @@ class FakeViGEm:
                         name: int(getattr(report, name))
                         for name, _ in report._fields_
                     }
-            return 0
+            return _VIGEM_OK
 
         def user_index(bus: int, target: int, ref: Any) -> int:  # noqa: ANN401
             slot = self.slots.get(int(target))
             if slot is None:
                 return 0xE0000001
             _set_out(ref, slot - 1)
-            return 0
+            return _VIGEM_OK
 
         functions: dict[str, Callable[..., Any]] = {
             "vigem_alloc": lambda: 1,
             "vigem_free": lambda bus: None,
-            "vigem_connect": lambda bus: 0,
+            "vigem_connect": lambda bus: _VIGEM_OK,
             "vigem_disconnect": lambda bus: None,
             "vigem_target_x360_alloc": alloc_target,
             "vigem_target_free": lambda target: None,
@@ -614,9 +701,12 @@ def _summary(
     import dill
 
     axis_map = (dill._AxisMap * 8)()  # noqa: SLF001
-    for i, (linear, axis) in enumerate(
-        [(1, 1), (2, 2), (3, 3), (4, 6), (5, 7), (6, 8), (7, 0), (8, 0)]
-    ):
+    layout = (
+        [(i, i) for i in range(1, 9)]  # vJoy: X, Y, Z, RX, RY, RZ, SL0, SL1
+        if virtual
+        else [(1, 1), (2, 2), (3, 3), (4, 6), (5, 7), (6, 8), (7, 0), (8, 0)]
+    )
+    for i, (linear, axis) in enumerate(layout):
         axis_map[i] = dill._AxisMap(linear_index=linear, axis_index=axis)  # noqa: SLF001
     return dill._DeviceSummary(  # noqa: SLF001
         device_guid=guid,
@@ -624,7 +714,7 @@ def _summary(
         product_id=0xBEAD if virtual else 0x0001,
         joystick_id=joystick_id,
         name=name.encode("utf-8"),
-        axis_count=6,
+        axis_count=8 if virtual else 6,
         button_count=buttons,
         hat_count=2,
         axis_map=axis_map,
@@ -787,22 +877,33 @@ def _raw_value(kind: str, value: Any) -> tuple[int, int]:  # noqa: ANN401
     return 3, _XY_HAT[(int(value[0]), int(value[1]))]
 
 
-def _send_input(args: dict) -> dict:
+# Inputs sent that are not at rest: (guid bytes, type, index) -> guid.
+# test.reset puts them back through the same callback path (13 S36).
+_moved: dict[tuple[bytes, int, int], Any] = {}
+_REST = {1: 0, 2: 0, 3: -1}  # axis 0, button up, hat centred
+
+
+def _deliver(guid: Any, input_type: int, index: int, raw: int) -> bool:  # noqa: ANN401
+    """One input through the driver's callback, then the input thread;
+    False if the input thread didn't answer in time."""
     import dill
     from gremlin import input_thread
     from gremlin.control_api import CallError, time_left
 
-    guid = _find_device(args["device"])
-    input_type, raw = _raw_value(args["kind"], args["value"])
     callback = dill.DILL.input_event_callback_fn
     if callback is None:
         raise CallError("The joystick driver has no listener yet.", "not_ready")
     data = dill._JoystickInputData(  # noqa: SLF001
         device_guid=guid.ctypes if hasattr(guid, "ctypes") else guid,
         input_type=input_type,
-        input_index=int(args["id"]),
+        input_index=index,
         value=raw,
     )
+    key = (bytes(data.device_guid), input_type, index)
+    if raw == _REST[input_type]:
+        _moved.pop(key, None)
+    else:
+        _moved[key] = guid
     callback(data)
     # The input thread handles what the driver's callback queued before
     # this (one queue, in order).
@@ -812,7 +913,17 @@ def _send_input(args: dict) -> dict:
             input_thread.call_wait(lambda: None, timeout=min(INPUT_WAIT_S, time_left()))
         except TimeoutError:
             handled = False
-    return {"device": str(guid), "raw": raw, "handled": handled}
+    return handled
+
+
+def _send_input(args: dict) -> dict:
+    guid = _find_device(args["device"])
+    input_type, raw = _raw_value(args["kind"], args["value"])
+    handled = _deliver(guid, input_type, int(args["id"]), raw)
+    # A macro the input started has played up to its first wait (or
+    # ended) before the answer; settled: False if one was still busy.
+    settled = handled and _clock is not None and settle_macros(_clock)
+    return {"device": str(guid), "raw": raw, "handled": handled, "settled": settled}
 
 
 def _read_outputs(_args: dict) -> dict:
@@ -826,21 +937,6 @@ def _read_outputs(_args: dict) -> dict:
     }
 
 
-def _waiting_timers() -> list[str]:
-    """Timers on Qt's or Python's own clock that are waiting now."""
-    from gremlin import threads
-
-    names = []
-    with threads._LOCK:  # noqa: SLF001
-        for t in list(threads._live):  # noqa: SLF001
-            if isinstance(t, threading.Timer) and t.is_alive():
-                names.append(t.name)
-        for t in list(threads._qt_timers):  # noqa: SLF001
-            if t.is_alive():
-                names.append(t.name)
-    return sorted(names)
-
-
 def _step_clock(args: dict) -> dict:
     assert _clock is not None
     woken = _clock.step(int(args["ms"]) / 1000.0)
@@ -848,7 +944,9 @@ def _step_clock(args: dict) -> dict:
         "elapsed_ms": round(_clock.elapsed() * 1000),
         "woken": woken,
         "sleeping": _clock.sleeping(),
-        "real_time_timers": _waiting_timers(),
+        "fired": _clock.fired,
+        "timers": _clock.timers(),
+        "real_time_timers": [],
         "real_time_kinds": list(REAL_TIME_TIMERS),
     }
 
@@ -858,6 +956,12 @@ def _reset(_args: dict) -> dict:
     _sent.reset()
     _vjoy.reset()
     _vigem.reset()
+    # The sticks' inputs at rest, through the driver callback as
+    # test.send_input does (the program's input state follows).
+    for (_, input_type, index), guid in sorted(
+        _moved.items(), key=lambda kv: kv[0][1:]
+    ):
+        _deliver(guid, input_type, index, _REST[input_type])
     return {"reset": True}
 
 

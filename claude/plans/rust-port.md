@@ -110,3 +110,9 @@ Study: claude/audits/2026-12-11-rust-port-study/README.md.
 
 Stage order: the study's A-J table replaces the stages above. A (decisions) is done.
 Rough guess (no timing data): 4-6 months of daily sessions.
+
+## Progress (2026-12-11)
+- A: decisions done. B: one-time code and plugins removed, test commands, golden files (9b4f0b2b); Run timers on the fake clock; behaviour suite test/behaviour/ (pilot 22 tests, second wave running).
+- C: spike done (claude/audits/2026-12-11-rust-port-study/RP-SPIKE.md): PySide6 6.11.2 and cxx-qt 0.10 share one process and one set of Qt DLLs; screens can move one at a time. Rules found: qint32/qint64 for integers, QVariantMap/QVariantList for JS values, os.add_dll_directory(PySide6) before importing the Rust module, never a second Qt on the path.
+- Toolchain on the PC: Rust 1.100.1 (msvc), MSVC 14.44 Build Tools, Qt 6.11.2 msvc2022_64 at C:\Qt\6.11.2\msvc2022_64.
+- D and E: proposals written, not decided (claude/plans/rust-port-process.md, rust-port-pipe-protocol.md).

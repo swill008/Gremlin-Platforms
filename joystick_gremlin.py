@@ -1303,6 +1303,13 @@ def _check_second_copy() -> tuple[QtCore.QLockFile | None, bool]:
     scan; otherwise the scan runs once.
     """
     global _scan_cache
+    if _test_api.requested():
+        # Test mode starts beside the user's own copy: no lock, no scan, no
+        # question (13 S32). A skipped check is not a second instance.
+        logging.getLogger("system").info(
+            "Test mode: second-copy check skipped (no instance lock)"
+        )
+        return None, True
     _scan_cache = {}
     try:
         lock = acquire_instance_lock()

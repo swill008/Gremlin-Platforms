@@ -1,0 +1,162 @@
+<?xml version='1.0' encoding='utf-8'?>
+<profile version="16">
+    <inputs>
+        <input>
+            <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <action-configuration>
+                <root-action>52605c67-31de-4ac4-a77b-da5896b0f8af</root-action>
+                <behavior>button</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>2</input-id>
+            <action-configuration>
+                <root-action>eb4cbcb5-e9f4-4c55-9bf8-59a7fe6fad99</root-action>
+                <behavior>button</behavior>
+            </action-configuration>
+        </input>
+    </inputs>
+    <settings>
+        <startup-mode>Default</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+    </settings>
+    <library>
+        <action id="dc1ef494-3755-4202-9aea-697e5424d738" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Map to vJoy</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="196c977f-8b65-46b6-9271-e2f1d6bbcc20" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>2</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>button</value>
+            </property>
+            <property type="bool">
+                <name>button-inverted</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Map to vJoy</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="cf19460e-4bed-4451-8d62-407ebd429585" type="double-tap">
+            <single-actions>
+                <action-id>dc1ef494-3755-4202-9aea-697e5424d738</action-id>
+            </single-actions>
+            <double-actions>
+                <action-id>196c977f-8b65-46b6-9271-e2f1d6bbcc20</action-id>
+            </double-actions>
+            <property type="float">
+                <name>threshold</name>
+                <value>0.1</value>
+            </property>
+            <property type="string">
+                <name>activate-on</name>
+                <value>combined</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Double Tap</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="12f4d060-51ca-4b73-853c-497430730d07" type="double-tap">
+            <single-actions>
+                <action-id>dc1ef494-3755-4202-9aea-697e5424d738</action-id>
+            </single-actions>
+            <double-actions>
+                <action-id>196c977f-8b65-46b6-9271-e2f1d6bbcc20</action-id>
+            </double-actions>
+            <property type="float">
+                <name>threshold</name>
+                <value>0.1</value>
+            </property>
+            <property type="string">
+                <name>activate-on</name>
+                <value>exclusive</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value>Double Tap</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="eb4cbcb5-e9f4-4c55-9bf8-59a7fe6fad99" type="root">
+            <actions>
+                <action-id>cf19460e-4bed-4451-8d62-407ebd429585</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value>Root</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="52605c67-31de-4ac4-a77b-da5896b0f8af" type="root">
+            <actions>
+                <action-id>12f4d060-51ca-4b73-853c-497430730d07</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value>Root</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+    </library>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts />
+    <devices />
+</profile>

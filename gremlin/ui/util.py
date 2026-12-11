@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import itertools
 import logging
-import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -79,7 +78,7 @@ class InputListenerModel(QtCore.QObject):
         self._multiple_inputs = False
         # Esc held 1 s cancels listening (a main-thread timer: it touches
         # Qt signals and the mouse hook).
-        self._abort_timer: threads.MainTimer | threading.Timer | None = None
+        self._abort_timer: threads.TimerHandle | None = None
         # Whether this listener holds the shared mouse hook.
         self._mouse_hooked = False
         # Whether its signals are connected (listening right now).

@@ -15,7 +15,8 @@ touched.
 All the Windows work runs on one program thread, one job at a time, so a
 re-enable always comes after the disable it undoes. Four seams keep tests away from
 Windows: the elevation launcher, the pipe listener, the status reader and the
-device watch; the real ones refuse to run under pytest.
+device watch; the real ones refuse to run under pytest. The pipe speaks
+gremlin-pipe (gremlin.pipe_wire): a key handshake, then JSON frames.
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ import threading
 from collections.abc import Callable, Iterable
 from typing import Any, Protocol
 
-from gremlin import clock, threads, trace, util
+from gremlin import clock, pipe_wire, threads, trace, util
 from gremlin import device_helper_protocol as protocol
 
 FOLDER_NAME = "screen saver mode"
@@ -251,18 +252,31 @@ def device_status(device_id: str) -> str:
 
 
 class Connection(Protocol):
-    def send(self, obj: object) -> None: ...
-    def recv(self) -> object: ...
-    def poll(self, timeout: float = 0.0) -> bool: ...
+    """What the disabler needs of a pipe_wire.Connection."""
+
+    def send(self, obj: dict) -> None: ...
+    def recv(self, timeout: float | None) -> dict: ...
     def close(self) -> None: ...
 
 
 class Listener(Protocol):
-    def accept(self) -> Connection: ...
+    """What the disabler needs of a pipe_wire.Listener."""
+
+    def accept(
+        self,
+        stop: threading.Event,
+        timeout: float | None = None,
+        expect_pid: int | None = None,
+    ) -> Connection | None: ...
     def close(self) -> None: ...
 
 
 class Process(Protocol):
+    """The launched helper. pid: its process id when it is the process that
+    connects (None when unknown: then any client with the key may)."""
+
+    pid: int | None
+
     def running(self) -> bool: ...
     def close(self) -> None: ...
 
@@ -291,8 +305,14 @@ def helper_command(pipe: str, journal: str, key: str) -> tuple[str, str]:
 
 
 class _ElevatedProcess:
-    def __init__(self, handle: int) -> None:
+    def __init__(self, handle: int, own_process: bool) -> None:
         self._handle = handle
+        self.pid: int | None = None
+        if handle and own_process:
+            k32 = ctypes.WinDLL("kernel32")
+            k32.GetProcessId.argtypes = [ctypes.c_void_p]
+            k32.GetProcessId.restype = ctypes.c_ulong
+            self.pid = int(k32.GetProcessId(ctypes.c_void_p(handle))) or None
 
     def running(self) -> bool:
         if not self._handle:
@@ -305,6 +325,21 @@ class _ElevatedProcess:
         if self._handle:
             ctypes.WinDLL("kernel32").CloseHandle(ctypes.c_void_p(self._handle))
             self._handle = 0
+
+
+def _connects_itself(file: str) -> bool:
+    """The launched file is the process that connects: the helper exe, or
+    a Python that is not a virtual environment's python.exe (that one only
+    starts the real interpreter as a child, with another process id)."""
+    if getattr(sys, "frozen", False):
+        return True
+
+    def norm(path: str) -> str:
+        return os.path.normcase(os.path.abspath(path))
+
+    if norm(file) != norm(sys.executable):
+        return True
+    return norm(file) == norm(getattr(sys, "_base_executable", sys.executable))
 
 
 def _real_launcher(file: str, parameters: str) -> Process:
@@ -332,55 +367,16 @@ def _real_launcher(file: str, parameters: str) -> Process:
         if error == ERROR_CANCELLED:
             raise Refused()
         raise OSError(error, "ShellExecuteExW failed")
-    return _ElevatedProcess(info.hProcess or 0)
+    return _ElevatedProcess(info.hProcess or 0, _connects_itself(file))
 
 
-class _PipeListener:
-    """multiprocessing.connection.Listener on a named pipe. close() wakes a
-    waiting accept() (it waits without a limit) by connecting to it, without
-    the key handshake, and only while accept() waits: once the helper is
-    connected nothing would answer a handshake, and quitting hung on it
-    (found on the user's PC 2026-11-16)."""
-
-    def __init__(self, address: str, authkey: bytes) -> None:
-        if _under_test():
-            raise RealCallBlocked("device_disable pipe listener called from a test")
-        from multiprocessing.connection import Listener as MpListener
-
-        self._address = address
-        self._authkey = authkey
-        self._listener = MpListener(address, family="AF_PIPE", authkey=authkey)
-        self._closed = False
-        self._accepting = False
-
-    def accept(self) -> Connection:
-        self._accepting = True
-        try:
-            conn = self._listener.accept()
-        finally:
-            self._accepting = False
-        if self._closed:
-            conn.close()
-            raise OSError("listener closed")
-        return conn
-
-    def close(self) -> None:
-        if self._closed:
-            return
-        self._closed = True
-        if self._accepting:
-            try:
-                from multiprocessing.connection import Client
-
-                # No authkey: no handshake to wait for; the waiting accept()
-                # fails its own handshake and returns.
-                Client(self._address, family="AF_PIPE").close()
-            except Exception:
-                pass
-        try:
-            self._listener.close()
-        except Exception:
-            pass
+def _pipe_listener(address: str, authkey: bytes) -> Listener:
+    """The helper pipe (gremlin-pipe, link "helper"): the current user and
+    elevated administrators may open it, as the helper runs elevated
+    (S25). Created before the helper starts."""
+    if _under_test():
+        raise RealCallBlocked("device_disable pipe listener called from a test")
+    return pipe_wire.Listener(address, authkey, "helper", allow_admins=True)
 
 
 def _real_watch(on_arrival: Callable[[str], None]) -> Watch:
@@ -442,7 +438,7 @@ class DeviceDisabler:
         self._journal_file = journal_file
         self._key_file = key_file
         self._launcher = launcher or _real_launcher
-        self._listener_factory = listener_factory or _PipeListener
+        self._listener_factory = listener_factory or _pipe_listener
         self._status = status_reader or device_status
         self._connect_timeout_s = connect_timeout_s
         self._watch_factory = watch_factory or _real_watch
@@ -554,19 +550,13 @@ class DeviceDisabler:
         address = protocol.PIPE_PREFIX + name
         authkey = secrets.token_bytes(32)
         key = self._key()
-        _write_key(key, authkey)
+        # The pipe exists before the helper starts, so it can connect at once.
         listener = self._listener_factory(address, authkey)
-        accepted: dict[str, Any] = {}
-        got = threading.Event()
-
-        def accept() -> None:
-            try:
-                accepted["conn"] = listener.accept()
-            except Exception as exc:
-                accepted["error"] = exc
-            got.set()
-
-        threads.start("Device helper accept", accept, stop=listener.close)
+        try:
+            _write_key(key, authkey)
+        except OSError as exc:
+            self._give_up(listener, key)
+            return False, f"The helper could not start ({exc})."
         file, parameters = helper_command(
             name, self._journal_file or journal_path(), key
         )
@@ -579,19 +569,53 @@ class DeviceDisabler:
         except (OSError, ValueError) as exc:
             self._give_up(listener, key)
             return False, f"The helper could not start ({exc})."
-        deadline = clock.monotonic() + self._connect_timeout_s
+        stop = threading.Event()
+        accepted: dict[str, Any] = {}
+        got = threading.Event()
+        timeout_s = self._connect_timeout_s
+        expect_pid = getattr(process, "pid", None)
+
+        def accept() -> None:
+            # Only the launched helper is accepted; another process that
+            # opens the pipe first (wrong process or wrong key) is turned
+            # away and the wait goes on until stop.
+            try:
+                while not stop.is_set():
+                    try:
+                        conn = listener.accept(stop, timeout_s, expect_pid)
+                    except pipe_wire.PipeError as exc:
+                        accepted["error"] = exc
+                        if exc.code in ("wrong_process", "auth_failed"):
+                            _log.warning(
+                                "Screen Saver Mode: device helper pipe: %s", exc
+                            )
+                            continue
+                        return
+                    if conn is not None:
+                        accepted["conn"] = conn
+                    return
+            except Exception as exc:
+                accepted["error"] = exc
+            finally:
+                got.set()
+
+        threads.start("Device helper accept", accept, stop=stop.set)
+        deadline = clock.monotonic() + timeout_s
         while not got.wait(0.25):
             if not process.running():
                 got.wait(0.5)  # it may have connected just before ending
                 if not got.is_set():
+                    stop.set()
                     self._give_up(listener, key, process)
                     return False, HELPER_ENDED_TEXT
                 break
             if clock.monotonic() >= deadline:
+                stop.set()
                 self._give_up(listener, key, process)
                 return False, NO_CONNECTION_TEXT
         conn = accepted.get("conn")
         if conn is None:
+            stop.set()
             self._give_up(listener, key, process)
             return False, f"The helper did not connect ({accepted.get('error')})."
         with self._lock:
@@ -662,10 +686,14 @@ class DeviceDisabler:
             return None
         try:
             conn.send(request)
-            if not conn.poll(timeout_s):
-                raise TimeoutError("no answer in time")
-            answer = conn.recv()
-        except (OSError, EOFError, TimeoutError, ValueError) as exc:
+            answer = conn.recv(timeout_s)
+        except (
+            pipe_wire.PipeError,
+            OSError,
+            EOFError,
+            TimeoutError,
+            ValueError,
+        ) as exc:
             _log.warning(
                 "Screen Saver Mode: device helper gone (%s): %s", request["op"], exc
             )
@@ -1094,16 +1122,14 @@ def _call(callback: Callable[[bool, str], None], ok: bool, error: str) -> None:
 
 
 def _write_key(path: str, authkey: bytes) -> None:
-    """The authkey's bytes, in a file made fresh (an old one is removed);
-    the helper reads it, then deletes it."""
+    """The key's bytes, in a file made fresh (an old one is removed) that
+    only the current user can open; the helper reads it, then deletes it."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     try:
         os.remove(path)
     except FileNotFoundError:
         pass
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "wb") as fh:
-        fh.write(authkey)
+    pipe_wire.write_private_file(path, authkey)
 
 
 _manager: DeviceDisabler | None = None

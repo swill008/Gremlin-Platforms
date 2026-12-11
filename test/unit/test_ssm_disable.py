@@ -13,12 +13,13 @@ import os
 import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import IO, Any
+from typing import IO
 
 import pytest
 
 from gremlin import device_disable as dd
 from gremlin import device_helper_protocol as protocol
+from gremlin import pipe_wire
 
 KB = "HID\\VID_046D&PID_C52B&MI_00\\7&1A2B3C4D&0&0000"
 PAD = "HID\\VID_045E&PID_0B13\\8&2222&0&0000"
@@ -69,12 +70,10 @@ class FakeConn:
             results[device_id] = "done"
         self.answer = {"ok": True, "results": results}
 
-    def poll(self, timeout: float = 0.0) -> bool:
-        return self.answer is not None
-
-    def recv(self) -> dict:
+    def recv(self, timeout: float | None) -> dict:
         answer, self.answer = self.answer, None
-        assert answer is not None
+        if answer is None:
+            raise pipe_wire.PipeError("timeout", "no answer in time")
         return answer
 
     def close(self) -> None:
@@ -82,14 +81,26 @@ class FakeConn:
 
 
 class FakeListener:
+    """A pipe_wire.Listener stand-in. Without a connection, accept() waits
+    for its stop event (bounded) and returns None, as the real one does."""
+
     def __init__(self, conn: FakeConn | None) -> None:
         self.conn = conn
         self.closed = threading.Event()
+        self.accepts: list[tuple[float | None, int | None]] = []
+        self.stop: threading.Event | None = None
 
-    def accept(self) -> FakeConn:
+    def accept(
+        self,
+        stop: threading.Event,
+        timeout: float | None = None,
+        expect_pid: int | None = None,
+    ) -> FakeConn | None:
+        self.stop = stop
+        self.accepts.append((timeout, expect_pid))
         if self.conn is None:
-            self.closed.wait(5)
-            raise OSError("listener closed")
+            stop.wait(5)
+            return None
         return self.conn
 
     def close(self) -> None:
@@ -97,8 +108,9 @@ class FakeListener:
 
 
 class FakeProcess:
-    def __init__(self) -> None:
+    def __init__(self, pid: int | None = 4321) -> None:
         self.alive = True
+        self.pid = pid
 
     def running(self) -> bool:
         return self.alive
@@ -549,7 +561,7 @@ def test_real_seams_refuse_under_pytest() -> None:
     with pytest.raises(dd.RealCallBlocked):
         dd._real_launcher("x.exe", "")
     with pytest.raises(dd.RealCallBlocked):
-        dd._PipeListener(protocol.PIPE_PREFIX + "test", b"k" * 32)
+        dd._pipe_listener(protocol.PIPE_PREFIX + "test", b"k" * 32)
 
 
 def test_manager_is_one_instance_with_real_seams() -> None:
@@ -557,7 +569,7 @@ def test_manager_is_one_instance_with_real_seams() -> None:
     assert one is dd.manager()
     assert one._launcher is dd._real_launcher
     assert one._status is dd.device_status
-    assert one._listener_factory is dd._PipeListener
+    assert one._listener_factory is dd._pipe_listener
 
 
 def test_helper_command_from_source_runs_the_script() -> None:
@@ -574,75 +586,92 @@ def test_helper_command_frozen_uses_the_exe(monkeypatch: pytest.MonkeyPatch) -> 
     assert dd.HELPER_SCRIPT not in params
 
 
-# ----- the real pipe listener's close (found on the user's PC 2026-11-16)
+# ----- the accept wait: only the launched helper, woken by its stop event
 
 
-class _MpListener:
-    def __init__(self) -> None:
-        self.closed = False
-
-    def close(self) -> None:
-        self.closed = True
-
-
-def _pipe_listener(accepting: bool) -> tuple[Any, _MpListener]:
-    """A _PipeListener without a real pipe (its constructor refuses tests)."""
-    listener = object.__new__(dd._PipeListener)
-    inner = _MpListener()
-    listener._address = protocol.PIPE_PREFIX + "test"
-    listener._authkey = b"k" * 32
-    listener._listener = inner
-    listener._closed = False
-    listener._accepting = accepting
-    return listener, inner
+def test_accept_expects_the_launched_helpers_pid(env: Env) -> None:
+    disabler, windows, _ = env
+    assert _start(disabler) == (True, "")
+    assert windows.listener is not None
+    assert windows.listener.accepts == [(disabler._connect_timeout_s, 4321)]
 
 
-def test_close_after_the_helper_connected_does_not_wait(
+def test_no_connection_sets_the_stop_event_without_a_self_connect(
+    env: Env,
+) -> None:
+    """The waiting accept is woken by its stop event; nothing connects to
+    the pipe to wake it (the old self-connect hung quitting, 2026-11-16)."""
+    disabler, windows, _ = env
+    windows.connect = False
+    assert _start(disabler) == (False, dd.NO_CONNECTION_TEXT)
+    assert windows.listener is not None and windows.listener.stop is not None
+    assert windows.listener.stop.is_set()
+    assert windows.listener.closed.is_set()
+
+
+def test_another_process_is_turned_away_and_the_wait_goes_on(env: Env) -> None:
+    """A process other than the launched helper (wrong pid or wrong key) is
+    refused by pipe_wire; the disabler keeps waiting for the helper."""
+    disabler, windows, _ = env
+    real_listen = windows.listen
+
+    def listen(address: str, authkey: bytes) -> FakeListener:
+        listener = real_listen(address, authkey)
+        errors = [
+            pipe_wire.PipeError("wrong_process", "not the helper"),
+            pipe_wire.PipeError("auth_failed", "wrong key"),
+        ]
+        real_accept = listener.accept
+
+        def accept(
+            stop: threading.Event,
+            timeout: float | None = None,
+            expect_pid: int | None = None,
+        ) -> FakeConn | None:
+            if errors:
+                raise errors.pop(0)
+            return real_accept(stop, timeout, expect_pid)
+
+        listener.accept = accept  # type: ignore[method-assign]
+        return listener
+
+    disabler._listener_factory = listen
+    assert _start(disabler) == (True, "")
+    assert disabler.helper_running()
+
+
+def test_a_failed_handshake_from_the_helper_is_reported(env: Env) -> None:
+    disabler, windows, _ = env
+    real_listen = windows.listen
+
+    def listen(address: str, authkey: bytes) -> FakeListener:
+        listener = real_listen(address, authkey)
+
+        def accept(*args: object, **kwargs: object) -> None:
+            raise pipe_wire.PipeError("closed", "the helper hung up")
+
+        listener.accept = accept  # type: ignore[method-assign]
+        return listener
+
+    disabler._listener_factory = listen
+    ok, error = _start(disabler)
+    assert not ok and error.startswith("The helper did not connect (")
+
+
+def test_launched_venv_python_has_no_pid_to_check(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Quitting with the helper connected hung: close() connected to its own
-    pipe and waited for a key handshake nobody answers."""
-    import multiprocessing.connection as mpc
-
-    calls: list[object] = []
-    never = threading.Event()
-
-    def client(*args: object, **kwargs: object) -> None:
-        calls.append(kwargs.get("authkey"))
-        never.wait(5)  # the handshake that never comes
-        raise OSError("no answer")
-
-    monkeypatch.setattr(mpc, "Client", client)
-    listener, inner = _pipe_listener(accepting=False)
-    done = threading.Event()
-    worker = threading.Thread(target=lambda: (listener.close(), done.set()))
-    worker.start()
-    finished = done.wait(2)
-    never.set()
-    worker.join(6)
-    assert finished, "close() waited on its own pipe"
-    assert calls == [] and inner.closed
-
-
-def test_close_while_waiting_wakes_accept_without_a_handshake(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    import multiprocessing.connection as mpc
-
-    calls: list[object] = []
-
-    class _Conn:
-        def close(self) -> None:
-            pass
-
-    def client(*args: object, **kwargs: object) -> _Conn:
-        calls.append(kwargs.get("authkey"))
-        return _Conn()
-
-    monkeypatch.setattr(mpc, "Client", client)
-    listener, inner = _pipe_listener(accepting=True)
-    listener.close()
-    assert calls == [None] and inner.closed
+    """A virtual environment's python.exe only starts the real interpreter
+    as a child: its pid is not the one that connects."""
+    venv = r"C:\venv\Scripts\python.exe"
+    monkeypatch.setattr(dd.sys, "executable", venv)
+    monkeypatch.setattr(
+        dd.sys, "_base_executable", r"C:\Python\python.exe", raising=False
+    )
+    assert not dd._connects_itself(venv)
+    assert dd._connects_itself(r"C:\Program\Gremlin Device Helper.exe")
+    monkeypatch.setattr(dd.sys, "_base_executable", venv, raising=False)
+    assert dd._connects_itself(venv)
 
 
 # Restart-pending disables and enables (S34, D-12-SSM-PENDING-RESTART) -------

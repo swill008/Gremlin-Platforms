@@ -1,0 +1,60 @@
+{
+  "kind": "control.hardware",
+  "device": "Logical Device",
+  "direction": "source",
+  "boundName": "Logical Device",
+  "boundGuidLocal": "F0AF472F8E17493BA1EB7333EE8543F2",
+  "logical-device": {
+    "controls": [
+      {
+        "type": "axis",
+        "id": 1,
+        "label": "Axis 1",
+        "user-label": "",
+        "group": "",
+        "hide-system": false
+      },
+      {
+        "type": "axis",
+        "id": 2,
+        "label": "Axis 2",
+        "user-label": "",
+        "group": "",
+        "hide-system": false
+      },
+      {
+        "type": "button",
+        "id": 1,
+        "label": "Button 1",
+        "user-label": "",
+        "group": "",
+        "hide-system": false
+      },
+      {
+        "type": "button",
+        "id": 2,
+        "label": "Button 2",
+        "user-label": "",
+        "group": "",
+        "hide-system": false
+      },
+      {
+        "type": "button",
+        "id": 3,
+        "label": "Button 3",
+        "user-label": "",
+        "group": "",
+        "hide-system": false
+      },
+      {
+        "type": "hat",
+        "id": 1,
+        "label": "Hat 1",
+        "user-label": "",
+        "group": "",
+        "hide-system": false
+      }
+    ],
+    "groups": []
+  }
+}
