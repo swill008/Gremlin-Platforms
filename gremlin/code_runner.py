@@ -883,7 +883,9 @@ def profile_snapshot(open_profile: profile.Profile) -> profile.Profile:
     scripts are not copied: reading them again would start their top-level
     code a second time; the Run reloads them from the open profile's list.
     """
-    root = ElementTree.fromstring(open_profile._xml_text())
+    # Read with its unfinished actions, then pruned as a save prunes: left out
+    # of the text, their parents couldn't be read (J1D2-RECOVERY-UNFINISHED).
+    root = ElementTree.fromstring(open_profile._xml_text(keep_unfinished=True))
     for node in root.findall("./scripts"):
         root.remove(node)
     copy = profile.Profile(bind=False)
@@ -891,6 +893,7 @@ def profile_snapshot(open_profile: profile.Profile) -> profile.Profile:
     # The same file, or none for a profile never saved.
     copy.fpath = open_profile.fpath
     copy.scripts = open_profile.scripts
+    copy.library.prune_for_save()
     return copy
 
 

@@ -345,6 +345,10 @@ fn step(world: &World, op: &[Value]) -> Value {
         "profile_names" => json!(host.profile_names()),
         "mode_names" => json!(host.mode_names()),
         "unfinished" => json!(host.unfinished_actions()),
+        "snapshot" => match host.snapshot_text() {
+            Ok(text) => json!({"sha1": sha1_hex(text.as_bytes(), 40)}),
+            Err(LoadIssue { class, text }) => json!({"class": class, "text": text}),
+        },
         "recovery_saved" => {
             host.recovery_saved(text_of(full(world, &arg(1)).as_ref()).as_deref());
             Value::Null
@@ -384,7 +388,7 @@ fn step(world: &World, op: &[Value]) -> Value {
             };
             let delay = op[3].as_f64().unwrap();
             model.edit_settings(|s| s.macro_default_delay = Some(delay));
-            let xml = model.xml_text();
+            let xml = model.xml_text_keeping_unfinished();
             let where_ = text_of(path.as_ref()).unwrap_or_default();
             let doc = json!({"path": where_, "savedAt": op[4], "xml": xml});
             let key = profile_recovery_key(&where_, &cwd());
@@ -630,7 +634,7 @@ fn a_save_during_a_load_writes_one_whole_profile() {
     .unwrap();
     w.host
         .with_open(|m| m.edit_settings(|s| s.macro_default_delay = Some(0.2)));
-    let before = w.host.snapshot_text();
+    let before = w.host.with_open(|m| m.xml_text());
     let host = Arc::clone(&w.host);
     let src = source.clone();
     let loader = spawn("profile load", move || host.load(&src).map(|_| ()));
@@ -1058,4 +1062,44 @@ mod hooks {
         host.mark_clean();
         assert!(host.load_warnings().is_empty());
     }
+}
+
+/// The rule for hub subscribers during a Library change (page 14 J1-D2): a subscriber that
+/// reads the open profile subscribes with `Delivery::Queued`; it runs after the change has
+/// let go of the profile and reads the finished state. A notice sent from inside the change
+/// (as a Device Pack import may) reaches it the same way, never while the profile is held.
+#[test]
+fn a_queued_subscriber_reads_the_finished_change() {
+    let w = world("queued", 0);
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let (host, s) = (Arc::downgrade(&w.host), Arc::clone(&seen));
+    w.hub.subscribe(
+        Topic::ProfileChanged,
+        Delivery::Queued,
+        Arc::new(move |_| {
+            if let Some(host) = host.upgrade() {
+                let delay = host.with_open(|m| m.settings().macro_default_delay);
+                lock(&s).push(delay);
+            }
+        }),
+    );
+    let open: &dyn OpenProfile = w.host.as_ref();
+    let hub = Arc::clone(&w.hub);
+    open.with(&mut |profile| {
+        let profile = profile.unwrap();
+        profile.edit_settings(|s| s.macro_default_delay = Some(0.5));
+        // Sent while the change holds the profile: queued, so nothing reads it yet.
+        hub.send(
+            Notice::Plain(Topic::ProfileChanged),
+            gremlin_core::notices::Origin::Rust,
+        );
+        profile.edit_settings(|s| s.macro_default_delay = Some(0.9));
+    });
+    open.announce();
+    assert!(
+        lock(&seen).is_empty(),
+        "nothing ran while the change held the profile"
+    );
+    w.main.run_pending();
+    assert_eq!(*lock(&seen), vec![Some(0.9)]);
 }

@@ -317,7 +317,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:31:10",
-       "xml_sha1": "5fe4c5c5856201030bce3e7e2b5b956882b169e3"
+       "xml_sha1": "b860f556b0c7ef81315b53b4d07dc4b387dee667"
       }
      ]
     },
@@ -333,7 +333,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:31:10",
-       "xml_sha1": "5fe4c5c5856201030bce3e7e2b5b956882b169e3"
+       "xml_sha1": "b860f556b0c7ef81315b53b4d07dc4b387dee667"
       }
      ]
     },
@@ -351,7 +351,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:31:10",
-       "xml_sha1": "5fe4c5c5856201030bce3e7e2b5b956882b169e3"
+       "xml_sha1": "b860f556b0c7ef81315b53b4d07dc4b387dee667"
       }
      ]
     },
@@ -367,7 +367,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:31:10",
-       "xml_sha1": "5fe4c5c5856201030bce3e7e2b5b956882b169e3"
+       "xml_sha1": "b860f556b0c7ef81315b53b4d07dc4b387dee667"
       }
      ]
     },
@@ -508,6 +508,16 @@
     },
     {
      "op": [
+      "snapshot"
+     ],
+     "answer": {
+      "sha1": "7db84c5f5f5b0b76b53c93e09b7af76a7a08d897"
+     },
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
       "crash_copy",
       "ops.xml",
       "macro_delay",
@@ -515,7 +525,7 @@
       "2026-12-01T09:00:00"
      ],
      "answer": {
-      "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+      "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
      },
      "events": [
       [
@@ -532,7 +542,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
       }
      ]
     },
@@ -552,7 +562,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
       }
      ]
     },
@@ -568,7 +578,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
       }
      ]
     },
@@ -584,7 +594,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
       }
      ]
     },
@@ -593,14 +603,14 @@
       "restore",
       "ops.xml"
      ],
-     "answer": "unreadable",
+     "answer": "restored",
      "events": [
       [
        "trace",
        "READ",
        "Profile",
        "from_xml",
-       "{ROOT}\\recovery\\profile-ops-c32ccae86aa7066c.restoring.xml",
+       "{ROOT}\\recovery\\profile-ops-f8c5422100c421d4.restoring.xml",
        "ok"
       ]
      ],
@@ -609,7 +619,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
       }
      ]
     },
@@ -618,8 +628,8 @@
       "unsaved"
      ],
      "answer": [
-      false,
-      false
+      true,
+      true
      ],
      "events": [],
      "copies": [
@@ -627,7 +637,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
       }
      ]
     },
@@ -636,18 +646,14 @@
       "offer",
       "ops.xml"
      ],
-     "answer": {
-      "path": "{ROOT}\\ops.xml",
-      "name": "ops.xml",
-      "savedAt": "2026-12-01T09:00:00"
-     },
+     "answer": null,
      "events": [],
      "copies": [
       {
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
       }
      ]
     },
@@ -662,7 +668,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
       }
      ]
     },
@@ -691,8 +697,8 @@
      "answer": {
       "ok": true,
       "file": {
-       "sha1": "1127243f91b825c8a13ff3db7d0aacd512609bf8",
-       "length": 9818
+       "sha1": "e5b474432281c4aa239a7720b381985285dd67f5",
+       "length": 9761
       }
      },
      "events": [
@@ -704,7 +710,7 @@
        "record_save",
        "{ROOT}\\ops.xml",
        "3fc0767ac92ea3e670a3f0d3595a629b9083a5a7",
-       "f95f7541bc9e438163a72b5b762ccf31747a97da"
+       "b5ca7f0651b462ffb9640c754afe52a2f3304722"
       ],
       [
        "trace",
@@ -811,7 +817,7 @@
        "READ",
        "Profile",
        "from_xml",
-       "{ROOT}\\recovery\\profile-ops-c32ccae86aa7066c.restoring.xml",
+       "{ROOT}\\recovery\\profile-ops-f8c5422100c421d4.restoring.xml",
        "ok"
       ]
      ],
@@ -1174,6 +1180,15 @@
     "warned.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs/><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library><action id=\"aaaaaaaa-0000-4000-8000-0000000000ff\" type=\"no-such-action\"><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action></library><modes><mode>Default</mode><mode>Default</mode><mode>  </mode></modes><scripts/><devices/></profile>",
     "dangling_button.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>{11111111-1111-4111-8111-111111111111}</device-id><input-type>button</input-type><mode>Default</mode><input-id>3</input-id><action-configuration><root-action>AAAAAAAA-0000-4000-8000-000000000001</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library/><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
     "dangling_key.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>{11111111-1111-4111-8111-111111111111}</device-id><input-type>key</input-type><mode>Default</mode><input-id>286</input-id><action-configuration><root-action>AAAAAAAA-0000-4000-8000-000000000001</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library/><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    "bad_delay.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>x</macro-default-delay></settings><library></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    "empty_delay.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay/></settings><library></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    "bad_version.xml": "<?xml version=\"1.0\" ?><profile version=\"x\"><inputs></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    "bad_vjoy_input.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><vjoy-input-id>x</vjoy-input-id></settings><library></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    "bad_initial.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><vjoy-initial-value><vjoy-id>1</vjoy-id><axis-id>2</axis-id><value>y</value></vjoy-initial-value></settings><library></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    "no_axis_id.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><vjoy-initial-value><vjoy-id>1</vjoy-id><value>0.5</value></vjoy-initial-value></settings><library></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    "no_type_and_dangling.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>2</input-id><action-configuration><root-action>bbbbbbbb-0000-4000-8000-000000000002</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library><action id=\"aaaaaaaa-0000-4000-8000-000000000001\"/></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    "duplicate_and_dangling.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>2</input-id><action-configuration><root-action>bbbbbbbb-0000-4000-8000-000000000002</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library><action id=\"AAAAAAAA-0000-4000-8000-000000000001\" type=\"root\"><actions/><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000001\" type=\"root\"><actions/><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    "settings_and_dangling.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>2</input-id><action-configuration><root-action>bbbbbbbb-0000-4000-8000-000000000002</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode></settings><library></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
     "no_settings.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs/><settings/><library/><modes><mode>Default</mode></modes><scripts/><devices/></profile>"
    },
    "steps": [
@@ -1536,6 +1551,195 @@
        "Profile",
        "from_xml",
        "{ROOT}\\no_settings.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "bad_delay.xml"
+     ],
+     "answer": {
+      "class": "ValueError",
+      "text": "could not convert string to float: 'x'"
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\bad_delay.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "empty_delay.xml"
+     ],
+     "answer": {
+      "class": "TypeError",
+      "text": "float() argument must be a string or a real number, not 'NoneType'"
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\empty_delay.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "bad_version.xml"
+     ],
+     "answer": {
+      "class": "ValueError",
+      "text": "invalid literal for int() with base 10: 'x'"
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\bad_version.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "bad_vjoy_input.xml"
+     ],
+     "answer": {
+      "class": "ValueError",
+      "text": "invalid literal for int() with base 10: 'x'"
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\bad_vjoy_input.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "bad_initial.xml"
+     ],
+     "answer": {
+      "class": "ValueError",
+      "text": "could not convert string to float: 'y'"
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\bad_initial.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "no_axis_id.xml"
+     ],
+     "answer": {
+      "class": "ProfileError",
+      "text": "'Element vjoy-initial-value has no subelement with name axis-id'"
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\no_axis_id.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "no_type_and_dangling.xml"
+     ],
+     "answer": {
+      "class": "ProfileError",
+      "text": "'Incomplete library action specification'"
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\no_type_and_dangling.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "duplicate_and_dangling.xml"
+     ],
+     "answer": {
+      "class": "ProfileError",
+      "text": "\"Duplicate library action entry with id 'aaaaaaaa-0000-4000-8000-000000000001'\""
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\duplicate_and_dangling.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "settings_and_dangling.xml"
+     ],
+     "answer": {
+      "class": "ProfileError",
+      "text": "'Element settings has no subelement with name macro-default-delay'"
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\settings_and_dangling.xml",
        "ok"
       ]
      ],

@@ -11,12 +11,15 @@ clock). Recorded per step: the answer, the events the owner sends outside itself
 (`activity_log.trace`, `search_index.note_saved`, `history_profile.record_save`, the other
 files' saves), the profile file's bytes after a save and the recovery folder's copies.
 
-`native/crates/app/src/profile_host/testdata/expected.json` was made by the Python of commit
-4cb9187a (the last commit before the port; the Python stays the reference):
+`native/crates/app/src/profile_host/testdata/expected.json` is made by the program's Python:
+commit 4cb9187a (the last commit before the port) plus the J1-D2 fix of
+J1D2-RECOVERY-UNFINISHED (a recovery copy and the Run's copy keep the unfinished actions so
+they read back; the user's rule: a Python bug the port finds is fixed in both programs).
+With `--old <copy of 4cb9187a>` the steps that read a copy of a profile with an unfinished
+action inside another give "unreadable" / a ProfileError instead (the bug).
 
-    git archive 4cb9187a gremlin action_plugins dill vigem vjoy | tar -x -C <old>
     set USERPROFILE=%TEMP%\\gs
-    python test/golden_files/make_profile_host_expected.py --old <old>
+    python test/golden_files/make_profile_host_expected.py
 
 The Rust test (`profile_host/tests.rs`) replays the same scenarios and compares. Paths are
 written with `{ROOT}` for the run's temporary folder. Never run with the real data folder.
@@ -48,6 +51,69 @@ SETTINGS = (
 )
 BROKEN = "<profile version='16'><inputs></profile>"
 OLD_VERSION = '<?xml version="1.0" ?><profile version="13"><inputs/></profile>'
+
+
+def profile_text(
+    settings: str = "", library: str = "", inputs: str = "", version: str = "16"
+) -> str:
+    """A small profile file (the fixture settings unless others are given)."""
+    return (
+        f'<?xml version="1.0" ?><profile version="{version}"><inputs>{inputs}</inputs>'
+        f"{settings or SETTINGS}<library>{library}</library>"
+        "<modes><mode>Default</mode></modes><scripts/><devices/></profile>"
+    )
+
+
+DANGLING_INPUT = (
+    "<input><device-id>11111111-1111-4111-8111-111111111111</device-id>"
+    "<input-type>button</input-type><mode>Default</mode><input-id>2</input-id>"
+    "<action-configuration><root-action>bbbbbbbb-0000-4000-8000-000000000002</root-action>"
+    "<behavior>button</behavior></action-configuration></input>"
+)
+ROOT_ACTION = (
+    '<action id="{id}" type="root"><actions/>'
+    '<property type="string"><name>action-label</name><value></value></property>'
+    '<property type="activation-mode"><name>activation-mode</name><value>disallowed</value>'
+    "</property></action>"
+)
+UNREADABLE = {
+    "bad_delay.xml": profile_text(
+        "<settings><startup-mode>Last Active</startup-mode>"
+        "<macro-default-delay>x</macro-default-delay></settings>"
+    ),
+    "empty_delay.xml": profile_text(
+        "<settings><startup-mode>Last Active</startup-mode><macro-default-delay/></settings>"
+    ),
+    "bad_version.xml": profile_text(version="x"),
+    "bad_vjoy_input.xml": profile_text(
+        "<settings><startup-mode>Last Active</startup-mode>"
+        "<macro-default-delay>0.05</macro-default-delay><vjoy-input-id>x</vjoy-input-id>"
+        "</settings>"
+    ),
+    "bad_initial.xml": profile_text(
+        "<settings><startup-mode>Last Active</startup-mode>"
+        "<macro-default-delay>0.05</macro-default-delay><vjoy-initial-value><vjoy-id>1"
+        "</vjoy-id><axis-id>2</axis-id><value>y</value></vjoy-initial-value></settings>"
+    ),
+    "no_axis_id.xml": profile_text(
+        "<settings><startup-mode>Last Active</startup-mode>"
+        "<macro-default-delay>0.05</macro-default-delay><vjoy-initial-value><vjoy-id>1"
+        "</vjoy-id><value>0.5</value></vjoy-initial-value></settings>"
+    ),
+    "no_type_and_dangling.xml": profile_text(
+        library='<action id="aaaaaaaa-0000-4000-8000-000000000001"/>',
+        inputs=DANGLING_INPUT,
+    ),
+    "duplicate_and_dangling.xml": profile_text(
+        library=ROOT_ACTION.format(id="AAAAAAAA-0000-4000-8000-000000000001")
+        + ROOT_ACTION.format(id="aaaaaaaa-0000-4000-8000-000000000001"),
+        inputs=DANGLING_INPUT,
+    ),
+    "settings_and_dangling.xml": profile_text(
+        "<settings><startup-mode>Last Active</startup-mode></settings>",
+        inputs=DANGLING_INPUT,
+    ),
+}
 
 
 def dangling(kind: str, number: int) -> str:
@@ -117,6 +183,7 @@ def scenarios(ops_text: str) -> list[dict]:
             "files": {"ops.xml": ops_text},
             "ops": [
                 ["load", "ops.xml"],
+                ["snapshot"],
                 ["crash_copy", "ops.xml", "macro_delay", 0.75, "2026-12-01T09:00:00"],
                 ["offer", "ops.xml"],
                 ["offer", ""],
@@ -159,6 +226,7 @@ def scenarios(ops_text: str) -> list[dict]:
                 "warned.xml": WARNED,
                 "dangling_button.xml": dangling("button", 3),
                 "dangling_key.xml": dangling("key", 286),
+                **UNREADABLE,
                 "no_settings.xml": '<?xml version="1.0" ?><profile version="16"><inputs/><settings/><library/><modes><mode>Default</mode></modes><scripts/><devices/></profile>',
             },
             "ops": [
@@ -190,12 +258,16 @@ def scenarios(ops_text: str) -> list[dict]:
                 ["load", "dangling_button.xml"],
                 ["load", "dangling_key.xml"],
                 ["load", "no_settings.xml"],
+                *[["load", name] for name in UNREADABLE],
                 ["unsaved"],
                 ["mode_names"],
                 ["save", "warned_out.xml"],
             ],
         },
     ]
+
+
+KEEP: dict = {}
 
 
 def sha(data: bytes) -> str:
@@ -238,6 +310,14 @@ def run(old: Path | None) -> dict:
     from gremlin.modules import store as module_store
 
     ops_text = OPS_IN.read_text(encoding="utf-8")
+    global KEEP
+    import inspect
+
+    KEEP = (
+        {"keep_unfinished": True}
+        if "keep_unfinished" in inspect.signature(profile.Profile._xml_text).parameters
+        else {}
+    )
     out: dict = {
         "options_macro_delay": profile.options_macro_delay(),
         # savedAt is local time (datetime.fromtimestamp): the zone this record was made in.
@@ -364,6 +444,14 @@ def run(old: Path | None) -> dict:
                     }
                 elif kind == "mode_names":
                     answer = state.profile.modes.mode_names()
+                elif kind == "snapshot":
+                    from gremlin import code_runner
+
+                    try:
+                        text = code_runner.profile_snapshot(state.profile)._xml_text()
+                        answer = {"sha1": sha(text.encode())}
+                    except Exception as e:  # noqa: BLE001
+                        answer = {"class": type(e).__name__, "text": str(e)}
                 elif kind == "unfinished":
                     answer = state.profile.library.unfinished_actions()
                 elif kind == "recovery_saved":
@@ -386,7 +474,7 @@ def run(old: Path | None) -> dict:
                     else:
                         scratch.mark_clean()
                     scratch.settings.macro_default_delay = op[3]
-                    xml = scratch._xml_text()
+                    xml = scratch._xml_text(**KEEP)
                     doc = {
                         "path": str(full(op[1]) or "") if op[1] else "",
                         "savedAt": op[4],

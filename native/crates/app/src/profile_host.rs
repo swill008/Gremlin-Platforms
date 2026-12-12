@@ -45,8 +45,8 @@ use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory};
 use gremlin_core::module_file_io;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 use gremlin_core::profile_model::{
-    load_failure, normalize_uuid, note_outside_edit, ActionRules, CreateEnv, ItemRef, LoadContext,
-    OscLookup, ProfileModel,
+    normalize_uuid, note_outside_edit, ActionRules, CreateEnv, ItemRef, LoadContext, OscLookup,
+    ProfileModel,
 };
 use gremlin_core::profile_xml::Element;
 use gremlin_core::recovery::{Offer, ProfileRecovery, RecoveryTimer, INTERVAL};
@@ -438,7 +438,7 @@ impl ProfileHost {
     ) -> Result<ProfileModel, LoadIssue> {
         let body = text.strip_prefix('\u{feff}').unwrap_or(text);
         let parsed = gremlin_core::profile_xml::parse_element(body).is_ok();
-        let result = ProfileModel::load(body, fpath, &self.load_context());
+        let result = ProfileModel::load_python(body, fpath, &self.load_context());
         self.env.trace(
             "READ",
             "Profile",
@@ -451,11 +451,11 @@ impl ProfileHost {
                 self.bind(&mut model);
                 Ok(model)
             }
-            Err(error) => {
-                let (class, text) = load_failure(body, &error);
-                if class != "ParseError" {
-                    // A GremlinError is logged where Python made it (`error.GremlinError`).
-                    ::log::error!(target: "system", "{}", error_value(&error));
+            Err((class, text)) => {
+                if class == "ProfileError" {
+                    // A GremlinError is logged where Python made it (`error.GremlinError`):
+                    // its value, `str()` without the quotes `repr` added.
+                    ::log::error!(target: "system", "{}", unquoted(&text));
                 }
                 Err(LoadIssue { class, text })
             }
@@ -596,10 +596,22 @@ impl ProfileHost {
         lock(&self.slots).open.unfinished_actions()
     }
 
-    /// `code_runner.profile_snapshot(self.profile)`: the open profile's text, for the Run's
-    /// own copy.
-    pub fn snapshot_text(&self) -> String {
-        lock(&self.slots).open.xml_text()
+    /// `code_runner.profile_snapshot(self.profile)`: the Run's own copy, as text: read from
+    /// the open profile's text with its unfinished actions, then pruned as a save prunes
+    /// (J1D2-RECOVERY-UNFINISHED: left out of the text, their parents couldn't be read).
+    /// Why the copy couldn't be read, as Python raised it.
+    pub fn snapshot_text(&self) -> Result<String, LoadIssue> {
+        let (text, fpath) = {
+            let slots = lock(&self.slots);
+            (
+                slots.open.xml_text_keeping_unfinished(),
+                slots.open.fpath().map(Path::to_path_buf),
+            )
+        };
+        let mut copy = ProfileModel::load_python(&text, fpath, &self.load_context())
+            .map_err(|(class, text)| LoadIssue { class, text })?;
+        copy.prune_for_save();
+        Ok(copy.xml_text())
     }
 
     /// `device_initialization._profile_names`: device id (upper case) -> name, of the
@@ -681,11 +693,12 @@ impl ProfileHost {
         let fpath = open.fpath().map(|p| p.to_string_lossy().into_owned());
         let snapshot = open.saved_snapshot().map(str::to_owned);
         let model: &ProfileModel = open;
-        lock(&self.recovery).tick(
+        lock(&self.recovery).tick_copy(
             id,
             count,
             fpath.as_deref(),
-            || model.xml_text(),
+            &|| model.xml_text(),
+            &|| model.xml_text_keeping_unfinished(),
             snapshot.as_deref(),
         );
     }
@@ -811,12 +824,13 @@ impl ProfileHost {
     }
 }
 
-/// The text a `GremlinError` was made with (what Python's constructor logs).
-fn error_value(error: &gremlin_core::error::GremlinError) -> String {
-    match error {
-        gremlin_core::error::GremlinError::Profile(m)
-        | gremlin_core::error::GremlinError::Gremlin(m) => m.clone(),
-        other => other.to_string(),
+/// The value a `GremlinError` was made with, from its `str()` (`repr(value)`).
+fn unquoted(text: &str) -> &str {
+    let quoted = |q: char| text.len() >= 2 && text.starts_with(q) && text.ends_with(q);
+    if quoted('\'') || quoted('"') {
+        &text[1..text.len() - 1]
+    } else {
+        text
     }
 }
 

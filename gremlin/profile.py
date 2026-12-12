@@ -1443,21 +1443,30 @@ class Library:
                         action.remove_action(i, selector)
                         changed = True
 
-    def to_xml(self, used: set[uuid.UUID] | None = None) -> ElementTree.Element:
+    def to_xml(
+        self, used: set[uuid.UUID] | None = None, keep_unfinished: bool = False
+    ) -> ElementTree.Element:
         """Returns an XML node encoding the content of this library.
 
         Invalid actions are left out of the node. They stay in the open
         profile until prune_for_save is called. used: when given, only
         these actions are written (the profile passes the ones its inputs
         use, so deleted, replaced and draft actions don't reach the file).
+        keep_unfinished: unfinished actions are written too (a recovery
+        copy and the Run's copy, which must read back whole:
+        J1D2-RECOVERY-UNFINISHED).
 
         Returns:
             XML node holding the instance's content
         """
         node = ElementTree.Element("library")
-        for action in [n for n in self._actions.values() if n.is_valid()]:
+        for action in [
+            n for n in self._actions.values() if keep_unfinished or n.is_valid()
+        ]:
             if used is None or action.id in used:
-                node.append(action.to_xml())
+                written = action.to_xml(keep_invalid=keep_unfinished)
+                if written is not None:
+                    node.append(written)
         return node
 
     def _parse_xml_action(self, action: ElementTree.Element) -> None:
@@ -1799,8 +1808,10 @@ class Profile:
             trace("SAVE", "Profile", "to_xml", fpath, "incomplete")
             raise SaveIncomplete(fpath, failed)
 
-    def _xml_text(self) -> str:
-        """The profile as pretty XML text, exactly as to_xml writes it."""
+    def _xml_text(self, keep_unfinished: bool = False) -> str:
+        """The profile as pretty XML text, exactly as to_xml writes it.
+        keep_unfinished: with the unfinished actions an input uses, so the
+        text reads back whole (a recovery copy, the Run's copy)."""
         root = ElementTree.Element("profile")
         root.set("version", str(Profile.current_version))
 
@@ -1818,7 +1829,7 @@ class Profile:
         root.append(self.settings.to_xml())
         # Only what an input uses: what was deleted or replaced (kept in
         # memory for Undo) and editor drafts stay out of the file.
-        root.append(self.library.to_xml(self.actions_in_use()))
+        root.append(self.library.to_xml(self.actions_in_use(), keep_unfinished))
         root.append(self.modes.to_xml())
         root.append(self.scripts.to_xml())
         root.append(self.device_database.to_xml())

@@ -231,14 +231,14 @@ fn a_profile_save_is_recorded_in_history() {
     let w = world("recorder", 0);
     let h = history(&w.dir.0.join("history"), Arc::new(w.clock.clone()));
     let recorder = crate::profile_host::HistoryRecorder::new(Arc::clone(&h), Default::default());
-    let before = w.host.snapshot_text();
+    let before = w.host.with_open(|m| m.xml_text());
     w.host
         .with_open(|m| m.edit_settings(|s| s.startup_mode = "Default".into()));
     gremlin_core::library_profiles::ProfileHistory::record_save(
         &recorder,
         "C:/p/one.xml",
         Some(&before),
-        &w.host.snapshot_text(),
+        &w.host.with_open(|m| m.xml_text()),
     );
     h.flush();
     let titles: Vec<String> = h

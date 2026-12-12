@@ -248,3 +248,48 @@ def test_app_open_offers_not_now_keeps_discard_deletes(run: dict) -> None:
 def test_app_clean_close_removes_the_copy(run: dict) -> None:
     assert run["closing-kept"] is True
     assert run["after-close"] is False
+
+
+# J1D2-RECOVERY-UNFINISHED (2026-12-12, fixed in both programs): a profile with an
+# unfinished action inside another (a Play Sound with no file in a Chain) left the
+# unfinished action out of its copy, so the parent couldn't be read back and Restore
+# said "The unsaved edits could not be read.".
+_UNFINISHED = (
+    _HERE.parents[1] / "native/crates/core/src/profile_model/testdata/ops_in.xml"
+)
+
+
+def test_a_copy_of_a_profile_with_an_unfinished_action_inside_reads_back(
+    tmp_path: Path,
+) -> None:
+    p = Profile()
+    p.from_xml(_UNFINISHED)
+    assert p.library.unfinished_actions(), "the fixture holds unfinished actions"
+    p.settings.macro_default_delay = 0.5
+    first = profile_recovery.ProfileRecovery(lambda: tmp_path / "recovery")
+    first.tick(p)
+    # The next session (after a crash) offers the copy and Restore reads it back,
+    # unfinished actions and all, as it was being edited.
+    later = profile_recovery.ProfileRecovery(lambda: tmp_path / "recovery")
+    opened = Profile()
+    opened.from_xml(_UNFINISHED)
+    assert later.offer_for(_UNFINISHED) is not None
+    restored = later.restore(_UNFINISHED, opened)
+    assert restored is not None
+    assert restored.settings.macro_default_delay == 0.5
+    assert restored.library.unfinished_actions() == p.library.unfinished_actions()
+    assert restored.has_unsaved_changes()
+
+
+def test_the_runs_copy_of_a_profile_with_an_unfinished_action_inside_runs() -> None:
+    from gremlin import code_runner
+
+    p = Profile()
+    p.from_xml(_UNFINISHED)
+    before = p._xml_text()
+    copy = code_runner.profile_snapshot(p)
+    # The Run leaves the unfinished actions out, as a save does; the open profile keeps
+    # them.
+    assert copy.library.unfinished_actions() == []
+    assert p._xml_text() == before
+    assert p.library.unfinished_actions()
