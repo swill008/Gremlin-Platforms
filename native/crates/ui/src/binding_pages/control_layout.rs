@@ -672,6 +672,9 @@ pub struct Step {
     pub after: Value,
     pub links: Vec<Link>,
     pub label: String,
+    /// The OSC page's `feedbackOnly` mark on a step (Undo and Redo of it work while a profile
+    /// runs); false for every other page.
+    pub feedback_only: bool,
 }
 
 /// What the pane's draft holds (`gremlin.profile.Draft`).
@@ -864,6 +867,15 @@ pub trait Page: ProfileAccess {
     fn rows_at_end(&mut self, _base: &Row) -> Vec<Row> {
         Vec::new()
     }
+    /// [`Page::rows_at_end`] with the filter in force (the OSC page's bottom group follows it).
+    fn rows_at_end_filtered(&mut self, base: &Row, _filter: &Filter) -> Vec<Row> {
+        self.rows_at_end(base)
+    }
+    /// Child rows a page adds to a parent's `childCount` besides its actions (the OSC page's
+    /// feedback rows, Python's `_row` override).
+    fn extra_child_count(&self, _item: &Item) -> i64 {
+        0
+    }
     /// The profile's input behind a parent row in `mode` (Python `_real_item` with the
     /// shown mode set to `mode`).
     fn real_item(&self, item: &Item, mode: &str) -> Option<InputKey> {
@@ -909,6 +921,11 @@ pub trait Page: ProfileAccess {
     fn announce(&mut self, _links: &[Link]) {}
     fn sort_system_label(&self) -> String {
         "Sort by System Name".into()
+    }
+    /// True while the page lets an edit through a running profile (the OSC page's feedback
+    /// steps, `_refused` returning False).
+    fn edit_lock_bypassed(&self) -> bool {
+        false
     }
     /// A group row's text under its name, over the parents it shows (`_counts` and
     /// `count_text`; the Keyboard page says "N keys").
@@ -1000,6 +1017,8 @@ pub struct ControlLayout<P: Page> {
     just_undid: bool,
     writing: bool,
     pane: Pane,
+    /// How many steps were ever pushed (a push is told from "the same top step" by it).
+    pushed: u64,
 }
 
 type Entry = (Item, Vec<Row>, Vec<Row>, Details);
@@ -1034,6 +1053,7 @@ impl<P: Page> ControlLayout<P> {
             just_undid: false,
             writing: false,
             pane: Pane::empty(),
+            pushed: 0,
         }
     }
 
@@ -1079,6 +1099,49 @@ impl<P: Page> ControlLayout<P> {
     }
     pub fn undo_depth(&self) -> (usize, usize) {
         (self.undo.len(), self.redo.len())
+    }
+    /// How many steps were ever pushed ("the top step is a new one" is a change of this).
+    pub fn pushed(&self) -> u64 {
+        self.pushed
+    }
+    /// The top Undo (or Redo) step's `feedbackOnly` mark.
+    pub fn top_feedback_only(&self, redo: bool) -> bool {
+        let steps = if redo { &self.redo } else { &self.undo };
+        steps.last().is_some_and(|s| s.feedback_only)
+    }
+    /// Marks the top Undo step `feedbackOnly`.
+    pub fn mark_top_feedback_only(&mut self) {
+        if let Some(step) = self.undo.last_mut() {
+            step.feedback_only = true;
+        }
+    }
+    /// Changes one shown row in place and sends the one-row change (the OSC page's `_on_live`:
+    /// `self._rows[index].update(...)` then `dataChanged`).
+    pub fn update_row(&mut self, index: usize, change: impl FnOnce(&mut Row)) {
+        let Some(row) = self.rows.get_mut(index) else {
+            return;
+        };
+        change(row);
+        let rows = vec![row.clone()];
+        self.page
+            .rows_changed(RowChange::Changed { first: index, rows });
+    }
+    /// A step the page made outside `apply` (the OSC page's `_on_external`: an edit made in a
+    /// window): pushed like `apply`'s, the Redo steps dropped.
+    pub fn push_external_step(&mut self, before: Value, after: Value, label: &str) {
+        self.undo.push(Step {
+            before,
+            after,
+            links: Vec::new(),
+            label: label.to_owned(),
+            feedback_only: false,
+        });
+        self.pushed += 1;
+        if self.undo.len() > 50 {
+            self.undo.remove(0);
+        }
+        self.redo.clear();
+        self.just_undid = false;
     }
 
     fn emit(&mut self, event: Event) {
@@ -1176,7 +1239,7 @@ impl<P: Page> ControlLayout<P> {
 
     /// `_refused`: the edit lock.
     pub fn refused(&mut self) -> bool {
-        if !self.page.editing_locked() {
+        if self.page.edit_lock_bypassed() || !self.page.editing_locked() {
             return false;
         }
         self.emit(Event::Log(
@@ -1221,7 +1284,9 @@ impl<P: Page> ControlLayout<P> {
             after,
             links,
             label: label.to_owned(),
+            feedback_only: false,
         });
+        self.pushed += 1;
         self.just_undid = false;
         if self.undo.len() > 50 {
             self.undo.remove(0);
@@ -1529,7 +1594,7 @@ impl<P: Page> ControlLayout<P> {
                     row.group_name = item.group_str().to_owned();
                     row.system_name = item.system_name.clone();
                     row.user_name = item.second_name.clone();
-                    row.child_count = children.len() as i64;
+                    row.child_count = children.len() as i64 + self.page.extra_child_count(item);
                     row.cant_send = found.cant_send.clone();
                     row.binding_count = found.binding_count;
                     row.binding_targets = found.binding_targets.clone();
@@ -1549,7 +1614,7 @@ impl<P: Page> ControlLayout<P> {
             }
         }
         let base = self.new_row();
-        rows.extend(self.page.rows_at_end(&base));
+        rows.extend(self.page.rows_at_end_filtered(&base, &self.filter));
         self.publish(rows.clone());
         let alive: Vec<&str> = rows.iter().map(|r| r.key.as_str()).collect();
         self.selected.retain(|k| alive.contains(&k.as_str()));
