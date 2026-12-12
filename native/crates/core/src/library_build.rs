@@ -261,7 +261,7 @@ pub(crate) fn export_failure(
 }
 
 /// `Path.as_uri()` of an absolute path ("" for a relative one, where Python raises).
-pub(crate) fn as_uri(path: &Path) -> String {
+pub fn as_uri(path: &Path) -> String {
     let text = path.display().to_string().replace('\\', "/");
     let bytes = text.as_bytes();
     let quote = |s: &str| {
