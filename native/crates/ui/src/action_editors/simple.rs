@@ -511,6 +511,36 @@ pub const MODELS: &[ModelSpec] = &[
         notifies: &[],
     },
     ModelSpec {
+        name: "map_to_logical_device",
+        props: &[
+            p(
+                "logicalInputType",
+                "logical_input_type",
+                "logicalInputIdentifierChanged",
+                Rule::ReadOnly,
+            ),
+            p(
+                "axisMode",
+                "axis_mode",
+                "axisModeChanged",
+                Rule::LowerEnum(&["absolute", "relative"], "Invalid AxisMode in lookup"),
+            ),
+            p(
+                "axisScaling",
+                "axis_scaling",
+                "axisScalingChanged",
+                Rule::Plain,
+            ),
+            p(
+                "buttonInverted",
+                "button_inverted",
+                "buttonInvertedChanged",
+                Rule::Plain,
+            ),
+        ],
+        notifies: &[],
+    },
+    ModelSpec {
         name: "root",
         props: &[],
         notifies: &[],
@@ -635,6 +665,11 @@ impl SimpleEditor {
             || self.spec.notifies.contains(&signal)
         {
             self.out.push(Effect::ActionsChanged);
+        }
+        // Map to Logical Device's control picker follows the identifier (connected in the
+        // model's constructor, before any listener).
+        if self.spec.name == "map_to_logical_device" && signal == "logicalInputIdentifierChanged" {
+            self.out.push(Effect::Signal("picker.changed"));
         }
         self.out.push(Effect::Signal(signal));
     }
@@ -942,6 +977,22 @@ impl SimpleEditor {
                     e.set_field("target_modes", Val::L(modes.clone()));
                     e.check_modes(modes.len())?;
                     e.emit("modelChanged");
+                }
+                Ok(None)
+            }
+            ("map_to_logical_device", "setLogicalInputIdentifier") => {
+                // `logicalInputIdentifier = InputIdentifier(logical device, type, id)`.
+                let kind = match args.first() {
+                    Some(v) => s(v),
+                    None => String::new(),
+                };
+                let id = index(1);
+                let same = Val::S(kind.clone()) == e.current("logical_input_type")
+                    && Val::I(id) == e.current("logical_input_id");
+                if !same {
+                    e.set_field("logical_input_id", Val::I(id));
+                    e.set_field("logical_input_type", Val::S(kind));
+                    e.emit("logicalInputIdentifierChanged");
                 }
                 Ok(None)
             }

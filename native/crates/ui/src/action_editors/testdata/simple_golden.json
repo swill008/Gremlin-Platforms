@@ -62898,6 +62898,3871 @@
 ]
 },
 {
+"model": "map_to_logical_device",
+"name": "map_to_logical_device-24-0",
+"initial": {
+"logical_input_type": {
+"s": "axis"
+},
+"logical_input_id": {
+"i": 1
+},
+"axis_mode": {
+"s": "absolute"
+},
+"axis_scaling": {
+"f": "1.0"
+},
+"button_inverted": {
+"b": false
+}
+},
+"first_mode": "Default",
+"enumeration_index": 7,
+"state0": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+},
+"steps": [
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "2.0"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": ""
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.995"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.995"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "2.0"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "axis"
+},
+{
+"i": 2
+}
+]
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "axis"
+},
+{
+"i": 2
+}
+]
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "axis"
+},
+{
+"i": 2
+}
+]
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "1.0"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "nan"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "axis"
+},
+{
+"i": 3
+}
+]
+],
+[
+"set",
+"axisMode",
+{
+"s": "release"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "hat"
+},
+{
+"i": 3
+}
+]
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "button"
+},
+{
+"i": 1
+}
+]
+],
+[
+"set",
+"axisMode",
+{
+"s": "Button"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Resume"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "button"
+},
+{
+"i": 3
+}
+]
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "button"
+},
+{
+"i": 2
+}
+]
+],
+[
+"set",
+"axisMode",
+{
+"s": "Default"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Switch"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "hat"
+},
+{
+"i": 2
+}
+]
+],
+[
+"set",
+"axisMode",
+{
+"s": "exclusive"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "button"
+},
+{
+"i": 1
+}
+]
+],
+[
+"set",
+"axisScaling",
+{
+"f": "1e-09"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.995"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "axis"
+},
+{
+"i": 3
+}
+]
+],
+[
+"set",
+"axisMode",
+{
+"s": "Cycle"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "axis"
+},
+{
+"i": 2
+}
+]
+]
+],
+"results": [
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "False"
+}
+}
+}
+]
+},
+{
+"model": "map_to_logical_device",
+"name": "map_to_logical_device-24-1",
+"initial": {
+"logical_input_type": {
+"s": "axis"
+},
+"logical_input_id": {
+"i": 0
+},
+"axis_mode": {
+"s": "absolute"
+},
+"axis_scaling": {
+"f": "1.0"
+},
+"button_inverted": {
+"b": false
+}
+},
+"first_mode": "Default",
+"enumeration_index": 7,
+"state0": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "0",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+},
+"steps": [
+[
+"set",
+"axisScaling",
+{
+"f": "0.3"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.995"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "axis"
+},
+{
+"i": 3
+}
+]
+],
+[
+"set",
+"axisMode",
+{
+"s": "b c"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "button"
+},
+{
+"i": 2
+}
+]
+],
+[
+"set",
+"axisMode",
+{
+"s": "Resume"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "button"
+},
+{
+"i": 1
+}
+]
+],
+[
+"set",
+"axisMode",
+{
+"s": "start"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "axis"
+},
+{
+"i": 3
+}
+]
+],
+[
+"set",
+"axisScaling",
+{
+"f": "1e-09"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "hat"
+},
+{
+"i": 1
+}
+]
+],
+[
+"set",
+"axisMode",
+{
+"s": "center"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "hat"
+},
+{
+"i": 2
+}
+]
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "hat"
+},
+{
+"i": 3
+}
+]
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "hat"
+},
+{
+"i": 3
+}
+]
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.0"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "axis"
+},
+{
+"i": 2
+}
+]
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.995"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "axis"
+},
+{
+"i": 2
+}
+]
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "hat"
+},
+{
+"i": 3
+}
+]
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "1.0"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "axis"
+},
+{
+"i": 1
+}
+]
+],
+[
+"set",
+"axisMode",
+{
+"s": "press"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "end"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Cycle"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "hat"
+},
+{
+"i": 2
+}
+]
+],
+[
+"set",
+"axisScaling",
+{
+"f": "1e-09"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "1.0"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Pause"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "combined"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "button"
+},
+{
+"i": 3
+}
+]
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "axis"
+},
+{
+"i": 1
+}
+]
+],
+[
+"set",
+"axisMode",
+{
+"s": "Motion"
+}
+]
+],
+"results": [
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.3",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "0",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.3",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "0",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "0",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+}
+]
+},
+{
+"model": "map_to_logical_device",
+"name": "map_to_logical_device-24-2",
+"initial": {
+"logical_input_type": {
+"s": "axis"
+},
+"logical_input_id": {
+"i": 8
+},
+"axis_mode": {
+"s": "absolute"
+},
+"axis_scaling": {
+"f": "0.25"
+},
+"button_inverted": {
+"b": false
+}
+},
+"first_mode": "Default",
+"enumeration_index": 7,
+"state0": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.25",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "8",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.25",
+"button_inverted": "False"
+}
+},
+"steps": [
+[
+"set",
+"axisScaling",
+{
+"f": "0.5"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.25"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "nan"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "button"
+},
+{
+"i": 3
+}
+]
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "button"
+},
+{
+"i": 3
+}
+]
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "hat"
+},
+{
+"i": 2
+}
+]
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "hat"
+},
+{
+"i": 1
+}
+]
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.005"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.005"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Combat"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "button"
+},
+{
+"i": 1
+}
+]
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "hat"
+},
+{
+"i": 1
+}
+]
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "hat"
+},
+{
+"i": 3
+}
+]
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.005"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.3"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "-1.0"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "axis"
+},
+{
+"i": 1
+}
+]
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "button"
+},
+{
+"i": 2
+}
+]
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.005"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "1e-09"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "hat"
+},
+{
+"i": 2
+}
+]
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "button"
+},
+{
+"i": 3
+}
+]
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.25"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Bogus"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "1e-09"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "-1.0"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "axis"
+},
+{
+"i": 2
+}
+]
+],
+[
+"set",
+"axisMode",
+{
+"s": "Resume"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Default"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Bogus"
+}
+],
+[
+"call",
+"setLogicalInputIdentifier",
+[
+{
+"s": "axis"
+},
+{
+"i": 1
+}
+]
+]
+],
+"results": [
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "8",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "8",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.25",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "8",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.25",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "8",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "8",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "8",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "True",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "True",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "True",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.3",
+"buttonInverted": "True",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.3",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "-1.0",
+"buttonInverted": "True",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "-1.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "-1.0",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "-1.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "-1.0",
+"buttonInverted": "True",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "-1.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "True",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "True",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True",
+"logicalInputType": "'hat'"
+},
+"fields": {
+"logical_input_type": "'hat'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.25",
+"buttonInverted": "True",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.25",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "0.25",
+"buttonInverted": "True",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.25",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "-1.0",
+"buttonInverted": "True",
+"logicalInputType": "'button'"
+},
+"fields": {
+"logical_input_type": "'button'",
+"logical_input_id": "3",
+"axis_mode": "'absolute'",
+"axis_scaling": "-1.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "-1.0",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "-1.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "-1.0",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "-1.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "-1.0",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "-1.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "-1.0",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "2",
+"axis_mode": "'absolute'",
+"axis_scaling": "-1.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:picker.changed",
+"sig:logicalInputIdentifierChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"axisMode": "'absolute'",
+"axisScaling": "-1.0",
+"buttonInverted": "True",
+"logicalInputType": "'axis'"
+},
+"fields": {
+"logical_input_type": "'axis'",
+"logical_input_id": "1",
+"axis_mode": "'absolute'",
+"axis_scaling": "-1.0",
+"button_inverted": "True"
+}
+}
+}
+]
+},
+{
 "model": "root",
 "name": "root-24-0",
 "initial": {},

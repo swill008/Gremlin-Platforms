@@ -204,6 +204,19 @@ MODELS: dict[str, dict[str, Any]] = {
         props=[("label", "s"), ("operation", "s")],
         fields=[("label", "s"), ("operation", "mo")],
     ),
+    "map_to_logical_device": dict(
+        it=InputType.JoystickAxis,
+        props=[("axisMode", "s"), ("axisScaling", "f"), ("buttonInverted", "b")],
+        readonly=[("logicalInputType", "s")],
+        fields=[
+            ("logical_input_type", "it"),
+            ("logical_input_id", "i"),
+            ("axis_mode", "am"),
+            ("axis_scaling", "f"),
+            ("button_inverted", "b"),
+        ],
+        calls=[("setLogicalInputIdentifier", ["t", "n"])],
+    ),
     "root": dict(it=InputType.JoystickButton, props=[], fields=[]),
 }
 
@@ -235,6 +248,8 @@ POOLS: dict[str, list[Any]] = {
     ],
     "l": [[], ["Default"], ["A", "B"], ["Default", "Combat", "Extra"]],
     "b": [True, False],
+    "t": ["axis", "button", "hat"],
+    "n": [1, 2, 3],
 }
 
 
@@ -363,6 +378,8 @@ def run_scenario(name: str, spec: dict, seed: int, variant: int) -> dict:
         if m.methodType() == QtCore.QMetaMethod.MethodType.Signal:
             sig = bytes(m.name().data()).decode()
             getattr(model, sig).connect(lambda *a, n=sig: rec.append(f"sig:{n}"))
+    if hasattr(model, "_picker"):
+        model._picker.changed.connect(lambda: rec.append("sig:picker.changed"))
     program_signal.actionsChanged.connect(
         lambda *a: rec.append("program:actionsChanged")
     )
@@ -412,7 +429,16 @@ def run_scenario(name: str, spec: dict, seed: int, variant: int) -> dict:
             ]
             steps.append(["call", op[1], [typed(a) for a in args]])
             try:
-                ret = getattr(model, op[1])(*args)
+                if op[1] == "setLogicalInputIdentifier":
+                    import dill
+
+                    from gremlin.ui.device import InputIdentifier
+
+                    model.logicalInputIdentifier = InputIdentifier(
+                        dill.UUID_LogicalDevice, InputType.to_enum(args[0]), args[1]
+                    )
+                else:
+                    ret = getattr(model, op[1])(*args)
             except Exception as e:  # noqa: BLE001
                 err = f"{type(e).__name__}: {e}"
         results.append(
