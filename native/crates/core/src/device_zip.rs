@@ -226,7 +226,8 @@ fn entry_json(value: &Value) -> Vec<u8> {
 
 // ---- picture references (store.normal_ref and friends) -------------------------------
 
-fn is_outside_ref(text: &str) -> bool {
+/// `store._is_outside_ref`: a `file:` URL or an absolute path.
+pub fn is_outside_ref(text: &str) -> bool {
     if text.to_lowercase().starts_with("file:") {
         return true;
     }

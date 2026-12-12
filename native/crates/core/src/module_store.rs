@@ -71,6 +71,23 @@ pub trait ModuleStoreHooks: Send + Sync {
 
     /// A log line the store writes (`syslog.warning`).
     fn warn(&self, _message: &str) {}
+
+    /// A log line the store writes at error level (`syslog.exception`; no Python traceback,
+    /// user 2026-12-12).
+    fn error(&self, _message: &str) {}
+
+    /// `_reload_internal(path)`: after a module file was replaced as a whole, the internal
+    /// devices kept in their own module file (the Logical Device, OSC) read it again.
+    fn reload_internal(&self, _path: &Path) {}
+}
+
+/// Why [`ModuleStore::replace`] wrote nothing.
+#[derive(Debug)]
+pub enum ReplaceError {
+    /// The module file there is damaged (Python's `ModuleFileDamaged`).
+    Damaged(ModuleFileDamaged),
+    /// The write failed (Python's `OSError`).
+    Io(WriteError),
 }
 
 /// Hooks that do nothing.
@@ -372,6 +389,32 @@ impl ModuleStore {
     /// The store's clock.
     pub fn clock(&self) -> &dyn Clock {
         self.clock.as_ref()
+    }
+
+    /// `replace`: writes a whole file (import, Device Pack, Undo, History Restore, and the
+    /// backups they keep). A damaged module file is not written over unless `force`: Undo and
+    /// Restore put back exactly what was there.
+    pub fn replace(
+        &self,
+        path: &Path,
+        data: &[u8],
+        who: &str,
+        force: bool,
+    ) -> Result<(), ReplaceError> {
+        if !force && self.history.is_module_file(path) {
+            let reason = module_file_io::damage_reason(path);
+            if !reason.is_empty() {
+                return Err(ReplaceError::Damaged(ModuleFileDamaged::new(path, &reason)));
+            }
+        }
+        let who = if who.is_empty() { "Module files" } else { who };
+        if let Err(error) = self.write(path, data, None) {
+            self.hooks.trace("SAVE", who, "replace", path, "error");
+            return Err(ReplaceError::Io(error));
+        }
+        self.hooks.trace("SAVE", who, "replace", path, "ok");
+        self.hooks.reload_internal(path);
+        Ok(())
     }
 
     /// `_write_id`: a device folder's `device.json`.
