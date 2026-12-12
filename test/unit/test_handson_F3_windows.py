@@ -77,8 +77,9 @@ def test_calibration_waits_for_a_stick_not_plugged_in(
 
 def test_the_device_type_reads_back() -> None:
     """A QML property needs a getter: without one QML drops the value."""
-    from gremlin.ui.device import DeviceListModel
+    from gremlin.ui import device_models
 
-    meta = DeviceListModel.staticMetaObject
+    model = device_models.new_list_model()
+    meta = model.metaObject()
     prop = meta.property(meta.indexOfProperty("deviceType"))
     assert prop.isReadable() and prop.isWritable()

@@ -724,6 +724,18 @@ def auto_mapping_tool_changed() -> None:
     """One of Python's notices (profileChanged, configChanged, moduleFilesChanged,
     the device change): every live list reads again."""
 
+# H25 (main window): InputIdentifier (gremlin/ui/input_identifier.py)
+def set_identifier_backend(backend: object) -> None:
+    """Installs the facts an InputIdentifier's label and linear index read:
+    `osc_label(type, id)`, `shown_name(guid)`, `input_label(type, id, guid)`
+    and `device_info(guid) -> (axes, buttons, hats, [axis ids])`."""
+
+def new_identifier(parent: int) -> int:
+    """A new InputIdentifier as a QObject address, owned by the QObject at
+    `parent` (0: the caller owns it)."""
+
+def identifiers_names_changed() -> None:
+    """signal.deviceNamesChanged: every identifier sends `changed` now."""
 # ---- H16: Live Log Reader, Trace tab, Save Diagnostics, red debug mode -------------
 
 # H16: Live Log Reader (LiveLog, DebugLog, InputMonitor, TraceView, TraceSwitch),

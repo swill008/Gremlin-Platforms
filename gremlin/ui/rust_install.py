@@ -3320,10 +3320,10 @@ class _ScriptsBackend:
 
         from gremlin.logical_device import LogicalDevice
         from gremlin.types import InputType
-        from gremlin.ui.device import InputIdentifier
+        from gremlin.ui import input_identifier
 
         owner = cast(Any, shiboken6.wrapInstance(parent, QtCore.QObject))
-        made = InputIdentifier(
+        made = input_identifier.make(
             LogicalDevice.device_guid, InputType.to_enum(input_type), input_id, owner
         )
         return int(shiboken6.getCppPointer(made)[0])
@@ -3333,9 +3333,11 @@ class _ScriptsBackend:
         import shiboken6
 
         from gremlin.types import InputType
+        from gremlin.ui import input_identifier
 
         found = shiboken6.wrapInstance(address, QtCore.QObject)
-        return (InputType.to_string(found.input_type), int(found.input_id))  # type: ignore[attr-defined]
+        _guid, input_type, input_id = input_identifier.fields(found)
+        return (InputType.to_string(cast(Any, input_type)), int(input_id))
 
     # ---- OSC input ----
 
@@ -3354,9 +3356,9 @@ class _ScriptsBackend:
     # ---- physical input ----
 
     def physical_label(self, handle: int) -> str:
-        from gremlin.ui.device import InputIdentifier
+        from gremlin.ui import input_identifier
 
-        return str(InputIdentifier(*self._var(handle).value).label)
+        return input_identifier.label(input_identifier.make(*self._var(handle).value))
 
     def set_physical(
         self, handle: int, device_guid: str, event_type: str, identifier: int
@@ -6802,7 +6804,8 @@ def _edit_lock_owner() -> int:
     owner = getattr(getattr(backend, "Backend", None), "instance", None)
     if owner is None:
         return 0
-    return int(shiboken6.getCppPointer(owner)[0])
+    # The Python face of the Rust Backend: its QObject is `.object`.
+    return int(shiboken6.getCppPointer(getattr(owner, "object", owner))[0])
 
 
 @_default_install

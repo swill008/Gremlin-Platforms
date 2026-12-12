@@ -79,7 +79,7 @@ generators working).
 | TMP-28 | Builds `gremlin_ui.pyd` and puts it next to the Python sources | `tools/build_ui.py` | J3 (the switch) | open | Packaging then follows `rust-port-packaging.md`. |
 | TMP-29 | Hybrid test helpers: one module per Rust screen or editor that loads the extension, installs a Python backend and drives the QML models | `test/rust_*.py`, `test/fake_tray.py` | J3 (the switch) | open | Re-pointed to the control API window tools first where a test covers behaviour (D-RUST-J-WINDOW-TESTS); retired where it tests Python internals. |
 | TMP-30 | Hybrid tests: Python-versus-Rust parity and bridge tests, the GIL regression, the install-twice guard | `test/unit/test_*rust*.py`, `test/unit/test_install_connects_once.py` | J3 (the switch) | open | `test_rust_backend_gil.py` is the RUST-UI-GIL regression; it ends with the PySide shell. Same re-point rule as TMP-29. |
-| TMP-31 | Frozen copies of Python modules, the references the screens' golden tests were made from | `native/crates/ui/src/**/testdata/frozen_*.py` | stays as a test reference until the user says so | kept | D-RUST-J-PY-SOURCES: not program code, not shipped. |
+| TMP-31 | Frozen copies of Python modules, the references the screens' golden tests were made from | `native/crates/ui/src/**/testdata/frozen_*.py`, `test/unit/frozen_backend.py`, `test/unit/frozen_input_identifier.py` | stays as a test reference until the user says so | kept | D-RUST-J-PY-SOURCES: not program code, not shipped. |
 | TMP-32 | Golden generators and goldens that run the frozen Python | `native/crates/ui/src/**/testdata/gen_*.py`, `native/crates/ui/src/**/testdata/golden.json` | stays as a test reference until the user says so | kept | Same rule as TMP-31. |
 
 | TMP-33 | Rust facades of the J1-F owners: settings, `logs.txt`, the log files | `native/crates/ui/src/facade/activity_log.rs`, `native/crates/ui/src/facade/config.rs`, `native/crates/ui/src/facade/log_file.rs` | J3 (the switch) | open | J1 group F. The owners (`core/src/config.rs`, `activity_log.rs`, `log_file.rs`) are permanent. Merged as 5s. |
@@ -90,12 +90,20 @@ generators working).
 | TMP-37 | `dead_code` allows on the runtime's normal entry and readers that only the switch calls: `Runtime::build(&AppContext)`, `Options::no_hooks`, `Runtime::device_error` and its field | `native/crates/app/src/runtime/mod.rs` | J3 (the switch) | open | J1 group C (J1-C1). The code is permanent; only the allows go, when `main` builds the full `AppContext` and the shell reads the failed scan (`MainFailure.qml`). |
 | TMP-38 | Test mode's build from what `main` holds today (`TestInputs`, `Runtime::build_test_mode`): no `AppContext` yet | `native/crates/app/src/runtime/mod.rs`, `native/crates/app/src/main.rs` | J3 (the switch) | open | J1 group C (J1-C1). Missing for a full `AppContext`: a `LogicalStoreOwner` (moves with J2 wave 3) and the app's History host, `StoreEnv`, `ModuleHistoryEnv`, `OscFilesHooks` and `LogicalFileHooks` implementations. Then `main` calls `Runtime::build` and this goes. |
 | TMP-39 | `dead_code` allows on the device list's readers for the screens: `vjoy_devices`, `information_devices`, `vjoy_problems`, `NOTE_LEFT_OUT`, `NOTE_OWN_PAD`, `Runtime::devices` | `native/crates/app/src/runtime/devices.rs`, `native/crates/app/src/runtime/mod.rs` | J2 Device Information | open | J1 group C (J1-C1). The readers are permanent (Python `device_initialization`'s); the allows go when the Device Information and vJoy screens' Rust backends read them. |
+| TMP-40 | `DeviceModuleMarker`: keeps the QML module `Gremlin.Device` registered | `gremlin/ui/device.py` | J3 (the switch) | open | Remove sooner when the 41 QML files stop importing `Gremlin.Device`. |
+| TMP-41 | The Python face of the Rust `Backend` (`_Relay`, `_SignalProxy`, state shims) | `gremlin/ui/backend.py` | J3 (the switch) | open | H25 part b. |
+| TMP-42 | `BackendHost`: what the Rust Backend calls out to in Python | `gremlin/ui/backend_host.py` | J3 | open | H25 part b. |
+| TMP-43 | The Python face of the Rust `UIState` | `gremlin/ui/ui_state.py` | J3 | open | H25 part b. |
+| TMP-44 | The Python face of the Rust `InputIdentifier` | `gremlin/ui/input_identifier.py` | J3 | open | H25 part b. |
+| TMP-45 | Python facts and signal forwarding behind the Rust device models | `gremlin/ui/device_models.py` | J3 | open | H25 part b. |
+| TMP-46 | `wrap` / `adopt` of Rust objects made from Python | `gremlin/ui/rust_objects.py` | J3 | open | H25 part b. |
+| TMP-47 | Test shim: the real Backend with stand-ins | `test/unit/backend_fakes.py` | J3 | open | H25 part b. |
 ## Summary
 
 | Removed at | Open | Removed | Kept |
 |---|---|---|---|
 | J2 screen backends (TMP-25, 26, 39) | 3 | 0 | 0 |
-| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38) | 34 | 0 | 0 |
+| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 47) | 42 | 0 | 0 |
 | stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
 
 Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final

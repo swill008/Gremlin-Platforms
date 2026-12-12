@@ -199,15 +199,15 @@ def test_a_recorded_axis_is_a_copy(module: str, cls: str, prop: str, attr: str) 
     import importlib
 
     from gremlin.ui import input_identifier
-    from gremlin.ui.device import InputIdentifier
 
     data = getattr(importlib.import_module(f"action_plugins.{module}"), cls)(
         InputType.JoystickAxis
     )
     model = _model_of(_binding_model(data), data)
-    current = InputIdentifier(_STICK, InputType.JoystickAxis, 3)
+    current = input_identifier.make(_STICK, InputType.JoystickAxis, 3)
     model.setProperty(prop, current)
-    current.input_id = 5  # the page's current input moves on
+    # the page's current input moves on
+    input_identifier.set_fields(current, _STICK, InputType.JoystickAxis, 5)
     stored = getattr(data, attr)
     assert not isinstance(stored, QtCore.QObject)
     assert (stored.device_guid, stored.input_id) == (_STICK, 3)

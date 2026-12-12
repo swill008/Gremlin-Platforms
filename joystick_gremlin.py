@@ -1241,7 +1241,7 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         # any QML loads; the program refuses to start otherwise.
         # TEMP (TMP-7): removed at J3 (the switch); hybrid module load and installs
         from gremlin import rust_ui
-        from gremlin.ui import rust_install
+        from gremlin.ui import device_models, rust_install
 
         try:
             rust_ui.load()
@@ -1276,8 +1276,10 @@ class JoystickGremlinApp(QtWidgets.QApplication):
             run_profile=self.backend.run_profile,
         )
         self.backend.newProfile()
-        self.engine.rootContext().setContextProperty("backend", self.backend)
-        self.engine.rootContext().setContextProperty("uiState", self.backend.ui_state)
+        self.engine.rootContext().setContextProperty("backend", self.backend.object)
+        self.engine.rootContext().setContextProperty(
+            "uiState", self.backend.ui_state.object
+        )
         self.engine.rootContext().setContextProperty("signal", gremlin.signal.signal)
         # Window tracing (01 S176, S178): windowTrace before Main.qml loads.
         rust_install.window_trace_expose(self.engine)
@@ -1299,6 +1301,9 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         # changes, which tests must not start); install_defaults() skips it.
         rust_install.install_hardware_layout(device_events=True)
         rust_install.install_defaults()
+        # The device strip, Device Information, the inputs of a device and the Logical
+        # Device selector (02): the Rust models, through Python.
+        device_models.install()
         # The Update window (01 S115-S118): the Rust UpdateModel, `updater` in QML.
         self.updater = rust_install.new_update_model(self)
         self.engine.rootContext().setContextProperty("updater", self.updater)

@@ -78,7 +78,7 @@ def _logical(j: Journey) -> None:
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
     import rust_layout  # pyright: ignore[reportMissingImports]
 
-    state = j.backend.uiState
+    state = j.backend.ui_state
     state.setCurrentRoom("configuration")
     state.setCurrentTab("logical")
     model = j.wait_until(

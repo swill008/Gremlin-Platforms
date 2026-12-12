@@ -47,23 +47,24 @@ def test_selector_with_valid_types_button_lists_only_buttons(
 ) -> None:
     import gremlin.ui.device  # noqa: F401  (registers Gremlin.Device)
     import gremlin.ui.model_factory  # noqa: F401  (registers Gremlin.UI)
+    from gremlin.ui import device_models
 
+    device_models.install()
     engine = QtQml.QQmlEngine()
     component = QtQml.QQmlComponent(engine)
-    # Made through the factory as every page now does (memory fix); QML
-    # still sets validTypes itself, which is what the getter must allow.
+    # A Rust model made by QML itself; QML sets validTypes, which the getter must allow.
     component.setData(
-        b"import QtQuick\nimport Gremlin.Device\nimport Gremlin.UI\n"
-        b"QtObject {\n  id: root\n"
-        b"  readonly property QtObject m:\n"
-        b'    ModelFactory.create("LogicalDeviceSelectorModel", root)\n'
+        b"import QtQuick\nimport Gremlin.Backend\n"
+        b"Item {\n  id: root\n"
+        b"  LogicalDeviceSelectorModel { id: m }\n"
         b'  Component.onCompleted: m.validTypes = ["button"]\n}',
         QtCore.QUrl(),
     )
     holder = component.create()
     assert holder is not None, component.errorString()
-    model = QtQml.QQmlProperty.read(holder, "m")
-    assert model is not None
+    found = holder.findChild(QtCore.QAbstractListModel)
+    assert found is not None
+    model = device_models.as_model(found)
     try:
         assert model.rowCount() == 1  # 2 (axis and button) when QML drops it
         assert model.property("validTypes") == ["button"]

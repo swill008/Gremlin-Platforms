@@ -25,6 +25,7 @@ import time
 import types
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 
@@ -35,7 +36,7 @@ import pytest
 from gremlin import config, history, history_modules, history_restore, util
 from gremlin.modules import module_file
 from gremlin.modules import store as module_store
-from gremlin.ui import backend, update_model
+from gremlin.ui import update_model
 from test.unit._device_folders import ensure_dir
 
 _ROOT = pathlib.Path(__file__).parents[2]
@@ -193,7 +194,11 @@ def test_a_line_separator_in_a_name_keeps_the_entry(store: Path) -> None:
 
 
 # Backend is a singleton wrapper; the method lives on the class inside it.
-_AUTOLOAD = backend.Backend.klass._active_process_changed_cb
+def _AUTOLOAD(stub: Any, path: str) -> None:  # noqa: N802, ANN401
+    """The real Backend's auto-load for a program coming to the front."""
+    from test.unit.backend_fakes import call
+
+    call(stub, "_active_process_changed_cb", path)
 
 
 @pytest.mark.parametrize("keep_running", [False, True])

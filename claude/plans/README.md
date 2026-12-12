@@ -8,6 +8,7 @@
 | `ps-match-contract.md` | Photoshop-match handles and keys (built in 3515b8cd) |
 | `click-zone-contract.md` | Whole-view click zone and the 1.2x grid (built in b4f3ff13) |
 | `rust-port.md` | Plan 2026-12-11 (not approved to build): Rust port in stages (2a, 3a keep Python scripts, 4a this repo, 5b code freeze); builds on the 2026-11-18 study; first stages are probes and moving the input path off the Qt thread in Python; open: reason for Rust, freeze scope |
+| `rust-port-temporary-code.md` | Tracker of `TEMP (TMP-n)` comments in code (temporary adapters, markers, test shims): what, files, when it goes (H25 part b rows TMP-251 to TMP-258) |
 | `rust-port-process.md` | Proposal 2026-12-11 (stage D; approved as recommended 2026-12-11): Rust coding standards for AGENTS.md, program map and guard tests for Rust files, test tags, cargo in run_tests and CI, `native/` workspace layout |
 | `rust-port-pipe-protocol.md` | Proposal 2026-12-11 (stage E; approved as recommended 2026-12-11, D-PIPE-PROTOCOL): one language-neutral pipe protocol (length + JSON, HMAC handshake) replacing multiprocessing.connection and pickle for the control API, gremlin-ctl and the Device Helper |
 | `rust-port-screen-order.md` | Plan 2026-12-11 (stage H; approved as recommended 2026-12-11): order to move the UI screens to Rust one at a time; 26 screens with bridge sizes; pilot = What's New; risks (core imports 9 UI files, device.py types, Python signal hub) |

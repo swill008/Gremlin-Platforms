@@ -36,8 +36,9 @@ from action_plugins.condition.comparator import (
 from gremlin import device_aliases, edits, osc_persist
 from gremlin.signal import signal as program_signal
 from gremlin.types import InputType, LogicalOperator
+from gremlin.ui import input_identifier
 from gremlin.ui.action_model import SequenceIndex
-from gremlin.ui.device import InputIdentifier
+from test.unit.frozen_input_identifier import InputIdentifier as FrozenIdentifier
 
 _GEN = (
     Path(__file__).resolve().parents[2]
@@ -200,11 +201,10 @@ def _drive(gen: ModuleType, make: Any, rust: bool, variant: int, seed: int) -> l
                 ident = m.logicalInputIdentifier
                 if ident is None:  # a Rust read that raised logs it and reads null
                     raise IndexError
-                d["logical"] = [
-                    InputType.to_string(ident.input_type),
-                    ident.input_id,
-                    str(ident.device_guid),
-                ]
+                guid, kind, number = input_identifier.fields(
+                    getattr(ident, "qobject", ident)
+                )
+                d["logical"] = [InputType.to_string(kind), number, str(guid)]
             except Exception as e:  # noqa: BLE001
                 d["logical"] = f"!{type(e).__name__}"
         return d
@@ -352,7 +352,11 @@ def _drive(gen: ModuleType, make: Any, rust: bool, variant: int, seed: int) -> l
                 if c is not None:
                     t = rng.choice(["axis", "button", "hat"])
                     n = rng.choice([1, 1, 2])
-                    ident = InputIdentifier(uuid.UUID(gen.LD_GUID), gen.IT[t], n)
+                    ident = (
+                        input_identifier.make(uuid.UUID(gen.LD_GUID), gen.IT[t], n)
+                        if rust
+                        else FrozenIdentifier(uuid.UUID(gen.LD_GUID), gen.IT[t], n)
+                    )
                     call = lambda c=c, i=ident: setattr(  # noqa: E731
                         model.conditions[c], "logicalInputIdentifier", i
                     )

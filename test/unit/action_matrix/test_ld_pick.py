@@ -31,8 +31,12 @@ KINDS = {
 
 
 def _target(case: Any) -> tuple:  # noqa: ANN401
-    value = case.model().logicalInputIdentifier
-    return (value.input_type, value.input_id)
+    from gremlin.ui import input_identifier
+
+    _guid, input_type, input_id = input_identifier.fields(
+        case.model().logicalInputIdentifier
+    )
+    return (input_type, input_id)
 
 
 @pytest.mark.parametrize("kind", sorted(KINDS))

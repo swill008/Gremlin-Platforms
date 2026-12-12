@@ -177,7 +177,7 @@ def _open_osc_page(j: Journey) -> Any:  # noqa: ANN401
     """Opens the OSC card's page as a click on its Home card does; returns
     the page's own OscLayoutModel."""
 
-    state = j.backend.uiState
+    state = j.backend.ui_state
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
     j.wait_until(lambda: state.currentTab == "osc", "the OSC page")
     return j.wait_until(lambda: _find_layout(j), "the OSC page's layout model")
@@ -355,7 +355,7 @@ def _part_monitor(j: Journey) -> None:
     # Leaving the page lets the port go (OP8).
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("keyboard"))')
     j.wait_until(
-        lambda: j.backend.uiState.currentTab == "keyboard", "the Keyboard page"
+        lambda: j.backend.ui_state.currentTab == "keyboard", "the Keyboard page"
     )
     j.settle()
     out["4:left-page"] = [runtime.is_open(), len(runtime._holders)]

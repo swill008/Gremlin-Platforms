@@ -16,10 +16,11 @@ from unittest import mock
 sys.path.append(".")
 
 import pytest
+from PySide6 import QtCore
 
 from gremlin.logical_device import LogicalDevice
 from gremlin.types import InputType
-from gremlin.ui.device import InputIdentifier
+from gremlin.ui import input_identifier
 
 B = InputType.JoystickButton
 
@@ -38,8 +39,8 @@ def reset_logical() -> Iterator[None]:
     LogicalDevice().reset()
 
 
-def _pick(number: int) -> InputIdentifier:
-    return InputIdentifier(LogicalDevice.device_guid, B, number)
+def _pick(number: int) -> QtCore.QObject:
+    return input_identifier.make(LogicalDevice.device_guid, B, number)
 
 
 def _step_model() -> tuple[object, object]:
@@ -60,11 +61,11 @@ class _RustVariable:
         self._model, self._list = rust_scripts.variable_model(variable)
 
     @property
-    def logicalInputIdentifier(self) -> InputIdentifier:  # noqa: N802
+    def logicalInputIdentifier(self) -> QtCore.QObject:  # noqa: N802
         return self._model.property("logicalInputIdentifier")  # type: ignore[return-value]
 
     @logicalInputIdentifier.setter
-    def logicalInputIdentifier(self, value: InputIdentifier) -> None:  # noqa: N802
+    def logicalInputIdentifier(self, value: QtCore.QObject) -> None:  # noqa: N802
         self._model.setProperty("logicalInputIdentifier", value)
 
 
@@ -85,7 +86,7 @@ def test_choosing_a_control_stores_its_uid(make) -> None:  # noqa: ANN001
     model.logicalInputIdentifier = _pick(second.id)
     assert data.uid == second.uid
     shown = model.logicalInputIdentifier
-    assert (shown.input_type, shown.input_id) == (B, second.id)
+    assert input_identifier.fields(shown)[1:] == (B, second.id)
 
 
 @pytest.mark.parametrize("make", [_step_model, _variable_model])

@@ -61,9 +61,9 @@ def buttons(qapp: object) -> Iterator[list]:
 
 
 def _identifier(control: object) -> object:
-    from gremlin.ui.device import InputIdentifier
+    from gremlin.ui import input_identifier
 
-    return InputIdentifier(
+    return input_identifier.make(
         LogicalDevice().device_guid,
         control.type,  # type: ignore[attr-defined]
         control.id,  # type: ignore[attr-defined]
@@ -89,7 +89,10 @@ def test_pick_is_a_signal_and_the_outside_binding_survives(buttons: list) -> Non
     try:
         selector = host.findChild(QtCore.QObject, "sel")
         assert selector is not None
-        model = selector.findChild(gremlin.ui.device.LogicalDeviceSelectorModel)
+        from gremlin.ui import device_models
+
+        found = selector.findChild(QtCore.QAbstractListModel)
+        model = found and device_models.as_model(found)
         assert model is not None
 
         host.setProperty("value", held[0])
@@ -99,10 +102,9 @@ def test_pick_is_a_signal_and_the_outside_binding_survives(buttons: list) -> Non
         # The user picks the third button (the combo box's onActivated).
         model.setProperty("currentIndex", 2)
         picked = host.property("picked")
-        assert (picked.input_type, picked.input_id) == (
-            buttons[2].type,
-            buttons[2].id,
-        )
+        from gremlin.ui import input_identifier
+
+        assert input_identifier.fields(picked)[1:] == (buttons[2].type, buttons[2].id)
         # The selector didn't overwrite its own bound property.
         assert selector.property("logicalInputIdentifier") is held[0]
 

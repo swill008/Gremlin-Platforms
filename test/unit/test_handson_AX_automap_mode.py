@@ -39,7 +39,7 @@ def story(j: Journey) -> None:
     profile.modes.add_mode(PARENT)
     profile.modes.set_parent("Default", PARENT)
     signal.signal.modesChanged.emit()
-    j.backend.uiState.setCurrentMode(PARENT)
+    j.backend.ui_state.setCurrentMode(PARENT)
 
     j.ev(
         'Helpers.createComponent("DialogAutoMappingTool.qml", '

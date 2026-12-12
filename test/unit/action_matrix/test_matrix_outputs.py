@@ -96,9 +96,12 @@ def _fields(case: Case) -> list[dict]:
 
 
 def _get(case: Case, name: str) -> Any:  # noqa: ANN401
+    from gremlin.ui import input_identifier
+
     value = getattr(case.model(), name)
-    if hasattr(value, "input_id"):  # an InputIdentifier
-        return (value.input_type, value.input_id)
+    if input_identifier.is_identifier(value):
+        _guid, input_type, input_id = input_identifier.fields(value)
+        return (input_type, input_id)
     return value
 
 
@@ -156,9 +159,9 @@ def _logical_control(kind: str) -> Any:  # noqa: ANN401
 
 def _identifier(control: Any) -> Any:  # noqa: ANN401
     from gremlin.logical_device import LogicalDevice
-    from gremlin.ui.device import InputIdentifier
+    from gremlin.ui import input_identifier
 
-    return InputIdentifier(LogicalDevice().device_guid, control.type, control.id)
+    return input_identifier.make(LogicalDevice().device_guid, control.type, control.id)
 
 
 # Changed values per field (others: harness dummy-like rules below).
@@ -229,18 +232,27 @@ def _check_fields(case: Case) -> tuple[bool, list]:
 
 
 def _get_want(value: Any) -> Any:  # noqa: ANN401
-    if hasattr(value, "input_id"):
-        return (value.input_type, value.input_id)
+    from gremlin.ui import input_identifier
+
+    if input_identifier.is_identifier(value):
+        _guid, input_type, input_id = input_identifier.fields(value)
+        return (input_type, input_id)
     return value
+
+
+def input_identifier_is(value: Any) -> bool:  # noqa: ANN401
+    from gremlin.ui import input_identifier
+
+    return input_identifier.is_identifier(value)
 
 
 def _restore_value(before: Any, value: Any) -> Any:  # noqa: ANN401
     """The old value in the form the setter takes."""
-    if isinstance(before, tuple) and hasattr(value, "input_id"):
+    if isinstance(before, tuple) and input_identifier_is(value):
         from gremlin.logical_device import LogicalDevice
-        from gremlin.ui.device import InputIdentifier
+        from gremlin.ui import input_identifier
 
-        return InputIdentifier(LogicalDevice().device_guid, before[0], before[1])
+        return input_identifier.make(LogicalDevice().device_guid, before[0], before[1])
     return before
 
 

@@ -57,18 +57,14 @@ QML_IMPORT_MAJOR_VERSION = 1
 FACTORY_ONLY: frozenset[str] = frozenset(
     {
         # Stage 1 (claude/plans/memory-qml-factory.md section 3)
-        "Device",
         "InputTesterLink",
         "ModeHierarchyModel",
         "ModeListModel",
         # Stage 2 (section 4)
-        "DeviceAxisSeries",
-        "DeviceListModel",
         "DeviceNames",
         "FolderMemory",
         "HistoryModel",
         "HidHideModel",
-        "LogicalDeviceSelectorModel",
         "OscBulkCapture",
         "OscDeviceManagementModel",
         "OscModuleSetupLink",
