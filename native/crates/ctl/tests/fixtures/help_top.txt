@@ -17,7 +17,7 @@ positional arguments:
     trace            turn tracing on or off, or show it
     log              the last lines of the system or trace log
     windows          the program's windows
-    window           open, close, read, screenshot, press or type in a window
+    window           open, close, read, screenshot or act in a window
     call             make any call by name (args as a JSON object)
     help             this help: the commands and what they do
 

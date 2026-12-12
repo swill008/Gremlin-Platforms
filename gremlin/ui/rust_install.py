@@ -11838,6 +11838,9 @@ def window_call_close(args: dict | None) -> dict[str, Any]:
 
 
 def window_call_read(args: dict | None) -> dict[str, Any]:
+    if (args or {}).get("details"):
+        # 13 S42: the details come from the window tools (window_plumbing/tools.rs).
+        return window_tool_call("window.read", args)
     module = rust_ui.load()
     window = _find_window(_w_arg(args, "window", "window.read"))
     rows: list[dict[str, Any]] = []
@@ -11925,6 +11928,26 @@ def window_call_type(args: dict | None) -> dict[str, Any]:
     return {"text": module.cw_field_text(field)}
 
 
+def window_tool_call(name: str, args: dict | None) -> Any:  # noqa: ANN401
+    """A window tool (13 S38-S45): the rules and the Qt work are Rust and C++
+    shared with the Rust program (window_plumbing/tools.rs,
+    ui_shim/src/window_tools.cpp); a change writes its "... by API" line."""
+    import json
+
+    ok, text, code, log = rust_ui.load().window_tool_call(
+        name, json.dumps(args or {}), program_title()
+    )
+    if not ok:
+        _raise(text, code)
+    if log:
+        _api_log(log)
+    return json.loads(text)
+
+
+def _tool(name: str, fn_name: str) -> Callable[..., Any]:
+    return _named(lambda args: window_tool_call(name, args), fn_name)
+
+
 def _w_guard(fn: Any) -> Any:  # noqa: ANN401
     """Checks the call runs on the main thread (WindowError is already
     control_api's CallError)."""
@@ -11958,7 +11981,9 @@ def register_window_api_calls(control_api: object, backend: object = None) -> No
          "Closes a window {window} (not the main window).", {"window": window}),
         ("window.read", _named(window_call_read, "call_read"), 10.0,
          "A window's shown text, buttons, checks and fields {window}.",
-         {"window": window}),
+         {"window": window,
+          "details": Arg("bool", help="also geometry, colour, focus, selection,"
+                         " tool tips, popups, values and named items (13 S42)")}),
         ("window.screenshot", _named(window_call_screenshot, "call_screenshot"), 30.0,
          "A PNG of one window {window, path}.",
          {"window": window,
@@ -11973,6 +11998,40 @@ def register_window_api_calls(control_api: object, backend: object = None) -> No
           "field": Arg("str", required=True, help="its objectName or placeholder text"),
           "text": Arg("str", required=True, allow_empty=True,
                       help='the text; "" clears the field')}),
+        # The window tools for the screen tests (13 S38-S44).
+        ("window.key", _tool("window.key", "call_key"), 10.0,
+         "Presses keys in a window {window, keys, item?}.",
+         {"window": window,
+          "keys": Arg("str", required=True,
+                      help='key names separated by spaces, e.g. "Ctrl+F Esc"'),
+          "item": Arg("str", help="an item that takes the focus first")}),
+        ("window.click", _tool("window.click", "call_click"), 10.0,
+         "Clicks an item or a point in a window {window, at, button?, count?}.",
+         {"window": window,
+          "at": Arg("any", required=True,
+                    help="an item's objectName or text, or a point [x, y]"),
+          "button": Arg("str", choices=("left", "right", "middle"),
+                        help="left (default), right or middle"),
+          "count": Arg("int", min=1, max=2,
+                       help="1 (default) or 2 for a double click")}),
+        ("window.drag", _tool("window.drag", "call_drag"), 10.0,
+         "Drags from one item or point to another {window, from, to, button?}.",
+         {"window": window,
+          "from": Arg("any", required=True, help="an item or a point [x, y]"),
+          "to": Arg("any", required=True, help="an item or a point [x, y]"),
+          "button": Arg("str", choices=("left", "right", "middle"),
+                        help="left (default), right or middle")}),
+        ("window.resize", _tool("window.resize", "call_resize"), 10.0,
+         "Resizes a window {window, width, height}.",
+         {"window": window,
+          "width": Arg("int", required=True, min=1, max=10000, help="pixels"),
+          "height": Arg("int", required=True, min=1, max=10000, help="pixels")}),
+        ("window.set", _tool("window.set", "call_set"), 10.0,
+         "Sets a combo box, spin box, slider or tab bar {window, item, value}.",
+         {"window": window,
+          "item": Arg("str", required=True, help="its objectName"),
+          "value": Arg("any", required=True,
+                       help="an entry's text or index, or a number")}),
     )  # fmt: skip
     for name, fn, timeout_s, summary, args in calls:
         register(

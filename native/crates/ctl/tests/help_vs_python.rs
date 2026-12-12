@@ -84,7 +84,10 @@ fn help_json_lists_the_commands() {
 }
 
 const TOP_USAGE: &str = "usage: gremlin-ctl [-h] [--json] [--timeout TIMEOUT] COMMAND ...\n";
-const WINDOW_USAGE: &str = "usage: gremlin-ctl window [-h]\n                          {open,close,read,screenshot,press,type} target\n                          [rest ...]\n";
+const WINDOW_USAGE: &str = "usage: gremlin-ctl window [-h]
+                          {open,close,read,screenshot,press,type,key,click,drag,resize,set}
+                          target [rest ...]
+";
 
 fn wrong(args: &[&str], usage: &str, message: &str) {
     let (code, out, err) = run(args);
@@ -144,6 +147,32 @@ fn usage_errors_match_python() {
         &["window", "type", "a"],
         WINDOW_USAGE,
         "window type takes 3 argument(s)",
+    );
+    // The window tools (13 S39-S44), captured from the Python CLI.
+    wrong(
+        &["window", "key", "W"],
+        WINDOW_USAGE,
+        "window key takes 2-3 argument(s)",
+    );
+    wrong(
+        &["window", "click", "W", "a", "b", "c", "d"],
+        WINDOW_USAGE,
+        "window click takes 2-4 argument(s)",
+    );
+    wrong(
+        &["window", "resize", "W", "x", "5"],
+        WINDOW_USAGE,
+        "WIDTH must be a whole number: 'x'",
+    );
+    wrong(
+        &["window", "read", "W", "more"],
+        WINDOW_USAGE,
+        "window read takes only the word details",
+    );
+    wrong(
+        &["window", "bogus", "W"],
+        WINDOW_USAGE,
+        "argument action: invalid choice: 'bogus' (choose from 'open', 'close', 'read', 'screenshot', 'press', 'type', 'key', 'click', 'drag', 'resize', 'set')",
     );
     wrong(
         &["option", "set", "a/b/c"],

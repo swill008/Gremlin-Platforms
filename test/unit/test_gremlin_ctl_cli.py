@@ -318,6 +318,52 @@ def test_wrong_key_is_not_running(program: FakeProgram, endpoint: Path) -> None:
             "window.type",
             {"window": "Options", "field": "Name", "text": "abc"},
         ),
+        # The window tools (13 S39-S44).
+        (
+            ["window", "read", "Options", "details"],
+            "window.read",
+            {"window": "Options", "details": True},
+        ),
+        (
+            ["window", "key", "History", "Ctrl+F Esc"],
+            "window.key",
+            {"window": "History", "keys": "Ctrl+F Esc"},
+        ),
+        (
+            ["window", "key", "History", "a", "searchBox"],
+            "window.key",
+            {"window": "History", "keys": "a", "item": "searchBox"},
+        ),
+        (
+            ["window", "click", "History", "historyEntry:3"],
+            "window.click",
+            {"window": "History", "at": "historyEntry:3"},
+        ),
+        (
+            ["window", "click", "History", "10,20.5", "right", "2"],
+            "window.click",
+            {"window": "History", "at": [10, 20.5], "button": "right", "count": 2},
+        ),
+        (
+            ["window", "drag", "Curve", "5,5", "handle"],
+            "window.drag",
+            {"window": "Curve", "from": [5, 5], "to": "handle"},
+        ),
+        (
+            ["window", "resize", "Options", "800", "600"],
+            "window.resize",
+            {"window": "Options", "width": 800, "height": 600},
+        ),
+        (
+            ["window", "set", "Options", "modeBox", "Flying"],
+            "window.set",
+            {"window": "Options", "item": "modeBox", "value": "Flying"},
+        ),
+        (
+            ["window", "set", "Options", "countBox", "7"],
+            "window.set",
+            {"window": "Options", "item": "countBox", "value": 7},
+        ),
         (["call", "x.y", '{"n": 2}'], "x.y", {"n": 2}),
     ],
 )
@@ -372,6 +418,10 @@ def test_bad_arguments_exit_2(program: FakeProgram) -> None:
         ["log", "-n", "0"],
         ["log", "-n", "2001"],
         ["log", "-n", "-5"],
+        ["window", "key", "History"],
+        ["window", "click", "History", "a", "left", "1", "extra"],
+        ["window", "resize", "Options", "wide", "600"],
+        ["window", "read", "Options", "everything"],
     ):
         code, out, err = _run(*argv)
         assert code == cli.EXIT_USAGE == 2, argv

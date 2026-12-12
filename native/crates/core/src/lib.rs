@@ -64,6 +64,7 @@ pub mod search_query;
 pub mod store_host;
 pub mod stores;
 pub mod sync;
+pub mod test_drivers; // 13 S47: test mode's fake driver states
 pub mod threads;
 pub mod trace;
 pub mod updater;

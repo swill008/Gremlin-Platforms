@@ -153,15 +153,17 @@ def _build_parser() -> _Parser:
 
     p = add(
         "window",
-        "open, close, read, screenshot, press or type in a window",
+        "open, close, read, screenshot or act in a window",
         _window_request,
     )
-    p.add_argument(
-        "action", choices=["open", "close", "read", "screenshot", "press", "type"]
-    )
+    p.add_argument("action", choices=list(_WINDOW_ARGS))
     p.add_argument("target", help="command id (open) or window title")
     p.add_argument(
-        "rest", nargs="*", help="screenshot: FILE.png; press: BUTTON; type: FIELD TEXT"
+        "rest",
+        nargs="*",
+        help="screenshot: FILE.png; press: BUTTON; type: FIELD TEXT; read: "
+        "[details]; key: KEYS [ITEM]; click: AT [BUTTON [COUNT]]; drag: FROM TO; "
+        "resize: WIDTH HEIGHT; set: ITEM VALUE (AT, FROM, TO: an item or X,Y)",
     )
 
     p = add("call", "make any call by name (args as a JSON object)", _call_request)
@@ -228,21 +230,76 @@ def _option_request(a: argparse.Namespace) -> Request:
     return "option.set", {"key": a.key, "value": _parse_value(a.value)}
 
 
-def _window_request(a: argparse.Namespace) -> Request:
-    need = {"open": 0, "close": 0, "read": 0, "screenshot": 1, "press": 1, "type": 2}[
-        a.action
-    ]
-    if len(a.rest) != need:
-        raise _UsageError(f"window {a.action} takes {need + 1} argument(s)")
+# Each window action's words after the window: (fewest, most) (13 S10, S39-S44).
+_WINDOW_ARGS = {
+    "open": (0, 0),
+    "close": (0, 0),
+    "read": (0, 1),
+    "screenshot": (1, 1),
+    "press": (1, 1),
+    "type": (2, 2),
+    "key": (1, 2),
+    "click": (1, 3),
+    "drag": (2, 2),
+    "resize": (2, 2),
+    "set": (2, 2),
+}
+
+
+def _where(text: str) -> str | list[float]:
+    """An item's name, or a point "X,Y" as [x, y]."""
+    parts = text.split(",")
+    if len(parts) == 2:
+        try:
+            return [float(n) if "." in n else int(n) for n in parts]
+        except ValueError:
+            pass
+    return text
+
+
+def _whole(text: str, what: str) -> int:
+    try:
+        return int(text)
+    except ValueError:
+        raise _UsageError(f"{what} must be a whole number: {text!r}") from None
+
+
+def _window_request(a: argparse.Namespace) -> Request:  # noqa: PLR0911
+    low, high = _WINDOW_ARGS[a.action]
+    if not low <= len(a.rest) <= high:
+        counts = f"{low + 1}" if low == high else f"{low + 1}-{high + 1}"
+        raise _UsageError(f"window {a.action} takes {counts} argument(s)")
     if a.action == "open":
         return "window.open", {"id": a.target}
     args: dict[str, Any] = {"window": a.target}
+    rest = a.rest
     if a.action == "screenshot":
-        args["path"] = str(Path(a.rest[0]).resolve())
+        args["path"] = str(Path(rest[0]).resolve())
     elif a.action == "press":
-        args["button"] = a.rest[0]
+        args["button"] = rest[0]
     elif a.action == "type":
-        args["field"], args["text"] = a.rest
+        args["field"], args["text"] = rest
+    elif a.action == "read" and rest:
+        if rest[0] != "details":
+            raise _UsageError("window read takes only the word details")
+        args["details"] = True
+    elif a.action == "key":
+        args["keys"] = rest[0]
+        if len(rest) > 1:
+            args["item"] = rest[1]
+    elif a.action == "click":
+        args["at"] = _where(rest[0])
+        if len(rest) > 1:
+            args["button"] = rest[1]
+        if len(rest) > 2:
+            args["count"] = _whole(rest[2], "COUNT")
+    elif a.action == "drag":
+        args["from"], args["to"] = _where(rest[0]), _where(rest[1])
+    elif a.action == "resize":
+        args["width"] = _whole(rest[0], "WIDTH")
+        args["height"] = _whole(rest[1], "HEIGHT")
+    elif a.action == "set":
+        args["item"], args["value"] = rest[0], _parse_value(rest[1])
     return f"window.{a.action}", args
 
 

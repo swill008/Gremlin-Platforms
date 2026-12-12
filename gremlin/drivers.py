@@ -277,7 +277,24 @@ def compare(a: str, b: str) -> int:
     return (left > right) - (left < right)
 
 
+# Test mode's fake driver states (13 S47, test.set_driver): key -> "installed",
+# "missing" or "old"; empty otherwise, so the registry is read. The Rust
+# readers keep theirs in gremlin_core::test_drivers (test_api sets both).
+_TEST_STATES: dict[str, str] = {}
+OLD_TEST_VERSION = "0.1"
+
+
+def set_test_state(key: str, state: str) -> None:
+    """test.set_driver only (test mode)."""
+    _TEST_STATES[key] = state
+
+
 def installed_version(key: str, reg: Registry | None = None) -> str:
+    state = _TEST_STATES.get(key)
+    if state is not None:
+        return {"installed": DRIVERS[key].bundled_version, "old": OLD_TEST_VERSION}.get(
+            state, ""
+        )
     reg = _reg(reg)
     if key == "vjoy":
         return reg.value(VJOY_UNINSTALL, "DisplayVersion") or ""

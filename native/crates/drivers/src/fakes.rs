@@ -131,7 +131,8 @@ pub fn stick_axis_raw(value: f64) -> i32 {
 /// Its `send_*` calls are what `test.send_input` sends.
 #[derive(Debug)]
 pub struct FakeJoystickSource {
-    devices: Vec<DeviceSummary>,
+    /// The driver's list; `plug` / `unplug` change it (13 S47).
+    devices: Mutex<Vec<DeviceSummary>>,
     queue: Mutex<Option<EventQueue>>,
 }
 
@@ -164,8 +165,57 @@ impl FakeJoystickSource {
             ));
         }
         Self {
-            devices,
+            devices: Mutex::new(devices),
             queue: Mutex::new(None),
+        }
+    }
+
+    /// `test.plug` (13 S47): a stick of `axes` (DirectInput axes 1..=axes), `buttons` and
+    /// `hats` with GUID seed `seed` joins the list and its "connected" event is sent.
+    pub fn plug(&self, name: &str, seed: u32, axes: u32, buttons: u32, hats: u32) -> Guid {
+        let guid = test_guid(seed, false);
+        let mut device = {
+            let devices = lock(&self.devices);
+            summary(
+                name,
+                guid,
+                false,
+                u32::try_from(devices.len()).unwrap_or(u32::MAX),
+                buttons,
+            )
+        };
+        for (i, slot) in device.axis_map.iter_mut().enumerate() {
+            let linear = u32::try_from(i).unwrap_or(0) + 1;
+            slot.linear_index = linear;
+            slot.axis_index = if linear <= axes { linear } else { 0 };
+        }
+        device.axis_count = axes;
+        device.hat_count = hats;
+        lock(&self.devices).push(device);
+        self.push(DriverEvent::DeviceChange(
+            Box::new(device),
+            crate::events::DEVICE_CONNECTED,
+        ));
+        guid
+    }
+
+    /// `test.unplug` (13 S47): the device leaves the list and its "disconnected" event is
+    /// sent; false when it isn't listed.
+    pub fn unplug(&self, guid: Guid) -> bool {
+        let gone = {
+            let mut devices = lock(&self.devices);
+            let at = devices.iter().position(|d| d.device_guid == guid);
+            at.map(|i| devices.remove(i))
+        };
+        match gone {
+            Some(device) => {
+                self.push(DriverEvent::DeviceChange(
+                    Box::new(device),
+                    crate::events::DEVICE_DISCONNECTED,
+                ));
+                true
+            }
+            None => false,
         }
     }
 
@@ -194,8 +244,9 @@ impl FakeJoystickSource {
 
     /// A device-change event for listed device `position`.
     pub fn send_device_change(&self, position: usize, action: u8) -> bool {
-        match self.devices.get(position) {
-            Some(device) => self.push(DriverEvent::DeviceChange(Box::new(*device), action)),
+        let device = lock(&self.devices).get(position).copied();
+        match device {
+            Some(device) => self.push(DriverEvent::DeviceChange(Box::new(device), action)),
             None => false,
         }
     }
@@ -209,7 +260,7 @@ impl FakeJoystickSource {
 
 impl JoystickSource for FakeJoystickSource {
     fn devices(&self) -> Vec<DeviceSummary> {
-        self.devices.clone()
+        lock(&self.devices).clone()
     }
 
     fn start(&self, queue: EventQueue) -> Result<()> {

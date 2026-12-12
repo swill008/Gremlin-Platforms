@@ -435,3 +435,45 @@ pub const CAUSE_TRAY_CLICK: &str = "tray click";
 pub const CAUSE_QUIT: &str = "quit";
 pub const REASON_VISIBILITY: &str = "visibility";
 pub const REASON_EXPOSE: &str = "expose";
+/// Shell_NotifyIcon's NIF_TIP: the notify call sets the icon's tool tip.
+pub const NIF_TIP: u64 = 0x0004;
+
+/// `test.read_tray` (13 S46): the tray icon's state from what a tray made without its
+/// Windows icon recorded (`system_tray_calls`): shown (`icon_present`), the tool tip of the
+/// last add or modify that set one (NIF_TIP), and the menu last shown (separators left out), each entry's text,
+/// enabled and checked.
+pub fn read_state(calls: &serde_json::Value, shown: bool, trayed: bool) -> serde_json::Value {
+    use serde_json::{json, Value};
+    let list = calls.as_array().cloned().unwrap_or_default();
+    let tooltip = list
+        .iter()
+        .rev()
+        .find(|c| {
+            c["call"] == "notify"
+                && (c["op"] == "add" || c["op"] == "modify")
+                && c["flags"].as_u64().is_some_and(|f| f & NIF_TIP != 0)
+        })
+        .and_then(|c| c["tip"].as_str())
+        .unwrap_or("")
+        .to_owned();
+    let menu: Vec<Value> = list
+        .iter()
+        .rev()
+        .find(|c| c["call"] == "menu")
+        .and_then(|c| c["items"].as_array().cloned())
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|entry| {
+            let flags = entry.get(0)?.as_u64()? as u32;
+            if flags & MF_SEPARATOR != 0 {
+                return None;
+            }
+            Some(json!({
+                "text": entry.get(2)?.as_str()?,
+                "enabled": flags & MF_GRAYED == 0,
+                "checked": flags & MF_CHECKED != 0,
+            }))
+        })
+        .collect();
+    json!({"shown": shown, "trayed": trayed, "tooltip": tooltip, "menu": menu})
+}

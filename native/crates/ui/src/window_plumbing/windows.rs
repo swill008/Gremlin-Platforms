@@ -173,7 +173,8 @@ pub struct Row {
     pub placeholder: Option<String>,
 }
 
-fn row(item: &Item, up: &[&Item], kind: Kind) -> Row {
+/// One `window.read` row of `item` (its ancestors `up`) as `kind`.
+pub fn row(item: &Item, up: &[&Item], kind: Kind) -> Row {
     Row {
         kind,
         name: name(item, up),
