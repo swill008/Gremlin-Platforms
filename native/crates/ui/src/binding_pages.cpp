@@ -7,6 +7,53 @@
 
 #include <QtCore/QMetaObject>
 #include <QtCore/QObject>
+#include <QtCore/QPointer>
+
+#include <algorithm>
+#include <mutex>
+#include <vector>
+
+namespace {
+std::mutex g_live_lock;
+
+std::vector<QPointer<QObject>>& live_models()
+{
+    static std::vector<QPointer<QObject>> list;
+    return list;
+}
+} // namespace
+
+void gremlin_ui_layout_register(const ControlLayoutModel& model)
+{
+    std::lock_guard<std::mutex> hold(g_live_lock);
+    auto& list = live_models();
+    list.erase(std::remove_if(list.begin(), list.end(),
+                              [](const QPointer<QObject>& p) { return p.isNull(); }),
+               list.end());
+    list.push_back(QPointer<QObject>(const_cast<ControlLayoutModel*>(&model)));
+}
+
+void gremlin_ui_layout_deliver(const QString& what, const QString& first, const QString& second)
+{
+    std::vector<QPointer<QObject>> copy;
+    {
+        std::lock_guard<std::mutex> hold(g_live_lock);
+        auto& list = live_models();
+        list.erase(std::remove_if(list.begin(), list.end(),
+                                  [](const QPointer<QObject>& p) { return p.isNull(); }),
+                   list.end());
+        copy = list;
+    }
+    for (const auto& entry : copy) {
+        // A handler for an earlier model may have deleted this one: the QPointer says so.
+        QObject* object = entry.data();
+        if (object == nullptr) {
+            continue;
+        }
+        QMetaObject::invokeMethod(object, "_onNotice", Qt::AutoConnection, Q_ARG(QString, what),
+                                  Q_ARG(QString, first), Q_ARG(QString, second));
+    }
+}
 
 // The connection Python's EditLock made at construction:
 // Backend.instance.activityChanged -> lockedChanged (direct, so QML hears Run and Stop at once).

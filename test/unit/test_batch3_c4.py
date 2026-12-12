@@ -56,9 +56,9 @@ def _model_of(binding_model: Any, data: Any) -> Any:  # noqa: ANN401
 
 
 def _catalog_texts() -> list[str]:
-    # The list text: the helpers and the page's model (05 S121).
+    # The list text: the helpers (the page's model is Rust now, 05 S121).
     texts = []
-    for name in ("binding_summary.py", "ui/hardware_layout.py"):
+    for name in ("binding_summary.py",):
         tree = ast.parse((_ROOT / "gremlin" / name).read_text("utf-8"))
         texts += [
             node.value
@@ -133,10 +133,9 @@ def test_action_kinds_name_real_actions() -> None:
 
 
 def test_the_quick_editor_is_gone() -> None:
-    from gremlin.ui.hardware_layout import HardwareLayoutModel
-
+    rust = (_ROOT / "native/crates/ui/src/hardware_layout_model.rs").read_text("utf-8")
     for name in ("vjoyDevices", "addSequence", "noteOpenRow", "refreshOpenRow"):
-        assert not hasattr(HardwareLayoutModel, name), name
+        assert name not in rust, name
     qml = (_ROOT / "qml/DeviceBindingsPage.qml").read_text("utf-8")
     for word in ("openSequence", "editingHid", "quickHid", "armReveal"):
         assert word not in qml, word

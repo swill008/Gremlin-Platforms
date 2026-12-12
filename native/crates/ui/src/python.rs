@@ -2172,9 +2172,9 @@ impl crate::binding_catalog::EditLockBackend for PyEditLockBackend {
 // --- H24 part A: the binding pages' profile backend ---
 
 /// An input key as the profile backend takes it: `(device, type name, id, mode)`.
-type PyKey = (String, &'static str, i64, String);
+pub(crate) type PyKey = (String, &'static str, i64, String);
 
-fn py_key(key: &crate::binding_pages::control_layout::InputKey) -> PyKey {
+pub(crate) fn py_key(key: &crate::binding_pages::control_layout::InputKey) -> PyKey {
     (
         key.device.clone(),
         key.kind.name(),
@@ -2200,18 +2200,28 @@ fn rust_key(
 /// [`LayoutHost`]: crate::binding_pages::qt_base::LayoutHost
 pub(crate) struct PyLayoutProfile {
     backend: Py<PyAny>,
-    guid: String,
+    /// The page's device; the Device Bindings page follows its device (`set_guid`).
+    guid: std::sync::Mutex<String>,
 }
 
 impl PyLayoutProfile {
     pub(crate) fn new(backend: Py<PyAny>, guid: &str) -> Self {
         Self {
             backend,
-            guid: guid.to_owned(),
+            guid: std::sync::Mutex::new(guid.to_owned()),
         }
     }
 
-    fn call<T>(
+    fn guid(&self) -> String {
+        self.guid.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// The page shows another device (its uuid text).
+    pub(crate) fn set_guid(&self, guid: &str) {
+        guid.clone_into(&mut self.guid.lock().unwrap_or_else(|e| e.into_inner()));
+    }
+
+    pub(crate) fn call<T>(
         &self,
         name: &str,
         args: impl for<'py> pyo3::call::PyCallArgs<'py>,
@@ -2233,7 +2243,7 @@ impl PyLayoutProfile {
         })
     }
 
-    fn call_res<T>(
+    pub(crate) fn call_res<T>(
         &self,
         name: &str,
         args: impl for<'py> pyo3::call::PyCallArgs<'py>,
@@ -2292,7 +2302,7 @@ impl crate::binding_pages::control_layout::ProfileAccess for PyLayoutProfile {
     fn device_bound_modes(&self) -> Vec<String> {
         self.call(
             "device_bound_modes",
-            (self.guid.as_str(),),
+            (self.guid().as_str(),),
             Vec::new(),
             |v| v.extract(),
         )
@@ -2383,14 +2393,14 @@ impl crate::binding_pages::control_layout::ProfileAccess for PyLayoutProfile {
     }
     fn device_inputs(&self) -> Vec<crate::binding_pages::control_layout::InputKey> {
         let keys: Vec<(String, String, i64, String)> =
-            self.call("device_inputs", (self.guid.as_str(),), Vec::new(), |v| {
+            self.call("device_inputs", (self.guid().as_str(),), Vec::new(), |v| {
                 v.extract()
             });
         keys.into_iter().filter_map(rust_key).collect()
     }
     fn drop_inputs(&mut self, keys: &[crate::binding_pages::control_layout::InputKey]) {
         let keys: Vec<PyKey> = keys.iter().map(py_key).collect();
-        self.call("drop_inputs", (self.guid.as_str(), keys), (), |_| Ok(()));
+        self.call("drop_inputs", (self.guid().as_str(), keys), (), |_| Ok(()));
     }
     fn draft_open(
         &mut self,
@@ -2469,6 +2479,14 @@ fn new_control_layout_test_model(
     Ok(crate::control_layout_model::new_address(driver, host))
 }
 
+/// The program's notice to every Device Bindings (binding page) model: `what` is `profile`,
+/// `modeRenamed` (old, new), `modeDeleted` (name), `cantSend`, `config`, `devices`, `input`
+/// (the index) or `pending` (what, device). At once on the Qt thread, queued from any other.
+#[pyfunction]
+fn layout_notice(what: &str, first: &str, second: &str) {
+    crate::hardware_layout_model::notice(what, first, second);
+}
+
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
@@ -2535,5 +2553,10 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H24 (binding pages)
     m.add_function(wrap_pyfunction!(set_edit_lock_backend, m)?)?;
     m.add_function(wrap_pyfunction!(new_control_layout_test_model, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::binding_pages::hardware_python::set_hardware_backend,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(layout_notice, m)?)?;
     Ok(())
 }

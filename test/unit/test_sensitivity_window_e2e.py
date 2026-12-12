@@ -361,8 +361,9 @@ def rig(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> Iterator[Rig]:
-    from gremlin.ui import hardware_layout
-    from gremlin.ui.hardware_layout import HardwareLayoutModel
+    from gremlin.modules import hardware
+    from gremlin.ui import rust_install
+    from test.unit.hardware_page_helper import HardwarePage
 
     writes = Writes()
     monkeypatch.setattr(runtime, "should_forward", _gate)
@@ -399,8 +400,10 @@ def rig(
         axis_map=[SimpleNamespace(axis_index=n) for n in (1, 2, 3, 6, 7, 8)],
         device_guid=SimpleNamespace(uuid=_STICK),
     )
-    monkeypatch.setattr(hardware_layout.hardware, "device_info", lambda guid: device)
-    monkeypatch.setattr(hardware_layout, "_mapping_for", lambda device: None)
+    monkeypatch.setattr(hardware, "device_info", lambda guid: device)
+    monkeypatch.setattr(
+        rust_install._HardwareBackend, "mapping_name", lambda self, g, k, h: None
+    )
     monkeypatch.setattr(
         history_modules, "note_write", lambda path, text, old=None: None
     )
@@ -417,7 +420,7 @@ def rig(
     opened.from_xml(path)
     shared_state.current_profile = opened
 
-    page = HardwareLayoutModel()
+    page = HardwarePage()
     page.setDevice(_GUID, _NAME)
     made = Rig(tmp_path, writes, page)
     try:

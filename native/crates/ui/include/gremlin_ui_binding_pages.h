@@ -19,5 +19,12 @@ ControlLayoutModel* gremlin_ui_new_control_layout_model();
 // it has none.
 bool gremlin_ui_layout_emit(ControlLayoutModel& model, const QString& name);
 
+// Lists a page model (any subclass of the base) so the program's notices reach it.
+void gremlin_ui_layout_register(const ControlLayoutModel& model);
+
+// Calls `_onNotice(what, first, second)` on every listed model: at once when the caller is
+// the model's thread, queued from any other. A model without that method is skipped.
+void gremlin_ui_layout_deliver(const QString& what, const QString& first, const QString& second);
+
 // The QObject* at `address` (0: none).
 QObject* gremlin_ui_layout_pane(std::size_t address);

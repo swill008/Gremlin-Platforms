@@ -342,6 +342,17 @@ def new_control_layout_test_model(
     backend (gremlin.ui.rust_install._LayoutProfileBackend); its QObject*
     address."""
 
+def set_hardware_backend(factory: Callable[[], object]) -> None:
+    """The Device Bindings page's Python side: a callable that returns a new
+    backend (gremlin.ui.rust_install._HardwareBackend) for each
+    HardwareLayoutModel."""
+
+def layout_notice(what: str, first: str, second: str) -> None:
+    """The program's notice to every Device Bindings model: profile,
+    modeRenamed (old, new), modeDeleted (name), cantSend, config, devices,
+    input (the index) or pending (what, device); at once on the Qt thread,
+    queued from any other."""
+
 # ---- H14: Tools > Device Library ---------------------------------------------------
 
 class DeviceLibraryBackend:

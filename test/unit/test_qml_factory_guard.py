@@ -84,7 +84,7 @@ def test_the_scan_finds_the_registered_types() -> None:
     names = _registered()
     # Rust-port stage H moves types out of Python as their screens move.
     assert len(names) > 80, sorted(names)
-    assert "HardwareLayoutModel" in names
+    assert "DeviceLiveState" in names
 
 
 def test_no_qml_file_declares_a_registered_type() -> None:

@@ -63,7 +63,7 @@ def test_binding_targets_list_destinations() -> None:
     )
     assert boxes == ["vJoy 3 · Button 9", "vJoy 3 · Button 10"]
     qml = _PAGE.read_text(encoding="utf-8")
-    py = src + (_ROOT / "gremlin/ui/hardware_layout.py").read_text(encoding="utf-8")
+    py = src
     # The quick editor and its row refresh are gone (05 Q18).
     assert "function openSequence" not in qml
     assert "noteOpenRow" not in qml

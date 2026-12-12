@@ -952,7 +952,6 @@ def part_history(app: joystick_gremlin.JoystickGremlinApp, out: dict) -> None:
     # button 1 has an action, so the page lists it).
     from gremlin.plugin_manager import PluginManager
     from gremlin.types import InputType
-    from gremlin.ui.hardware_layout import HardwareLayoutModel
 
     backend = app.backend
     saved = _HOME / "profiles" / "open profile.xml"
@@ -986,7 +985,15 @@ def part_history(app: joystick_gremlin.JoystickGremlinApp, out: dict) -> None:
         page = ev_in(root, "deviceBindingsPane()")
         if not isinstance(page, QtCore.QObject) or not page.property("guid"):
             return None
-        layout = page.findChild(HardwareLayoutModel)
+        layout = next(
+            (
+                c
+                for c in page.findChildren(QtCore.QObject)
+                if c.inherits("ControlLayoutModel")
+                and c.property("typeFilterKeys") is not None
+            ),
+            None,
+        )
         if layout is None:
             return None
         names = {int(k): bytes(v).decode() for k, v in layout.roleNames().items()}

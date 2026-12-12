@@ -268,6 +268,8 @@ macro_rules! forward_profile {
 
 pub mod control_layout; // 05 S142: the shared row model of the control pages
 pub mod hardware_layout; // 05 S121-S131: the Device Bindings page
+#[cfg(feature = "qt")]
+pub mod hardware_python; // 05 S142: the Device Bindings page's Python side
 pub mod keyboard_layout; // 05 S128: the Keyboard page
 pub mod live_follow; // 05 S131: live tint and follow
 pub mod logical_layout; // 05 S142, S131: the Logical Device page

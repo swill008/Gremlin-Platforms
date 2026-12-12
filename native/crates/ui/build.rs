@@ -27,6 +27,7 @@ fn main() {
             // H24 (binding pages)
             "src/binding_catalog.rs",
             "src/control_layout_model.rs",
+            "src/hardware_layout_model.rs",
             // H14 (Device Library window)
             "src/device_library_model.rs",
             // H13 (Screen Saver Mode window)

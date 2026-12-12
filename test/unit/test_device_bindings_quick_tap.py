@@ -55,16 +55,17 @@ def _row(model: Any, key: str) -> dict:  # noqa: ANN401
 def story(j: Journey) -> None:
     import json
 
+    from _harness import find_models
+
     from gremlin.config import Configuration
     from gremlin.signal import signal
-    from gremlin.ui.hardware_layout import HardwareLayoutModel
 
     out = j.out
     uid = j.stick(STICK).device_guid.uuid
     j.ev(f"openDeviceBindingsForCard(_moduleModel.cardMap({json.dumps('pjoy_pro')}))")
 
     def page() -> Any:  # noqa: ANN401
-        for model in j.win.findChildren(HardwareLayoutModel):
+        for model in find_models(j.win):
             if _same_guid(model.property("guid"), uid) and model.property(
                 "parentCount"
             ):

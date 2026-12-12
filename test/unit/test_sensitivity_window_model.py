@@ -83,8 +83,9 @@ def gate(monkeypatch: pytest.MonkeyPatch) -> Any:  # noqa: ANN401
 def page(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, gate: object
 ) -> Iterator[tuple[Any, Profile]]:
-    from gremlin.ui import hardware_layout
-    from gremlin.ui.hardware_layout import HardwareLayoutModel
+    from gremlin.modules import hardware
+    from gremlin.ui import rust_install
+    from test.unit.hardware_page_helper import HardwarePage
 
     folder = tmp_path / "modules"
     folder.mkdir()
@@ -101,8 +102,10 @@ def page(
         },
         GUID,
     )
-    monkeypatch.setattr(hardware_layout.hardware, "device_info", lambda guid: _device())
-    monkeypatch.setattr(hardware_layout, "_mapping_for", lambda device: None)
+    monkeypatch.setattr(hardware, "device_info", lambda guid: _device())
+    monkeypatch.setattr(
+        rust_install._HardwareBackend, "mapping_name", lambda self, g, k, h: None
+    )
     monkeypatch.setattr(
         history_modules, "note_write", lambda path, text, old=None: None
     )
@@ -111,7 +114,7 @@ def page(
     saved = shared_state.current_profile
     profile = Profile()
     shared_state.current_profile = profile
-    model = HardwareLayoutModel()
+    model = HardwarePage()
     model.setDevice(GUID, NAME)
     yield model, profile
     # Windows go with the test: their signal connections go with them.

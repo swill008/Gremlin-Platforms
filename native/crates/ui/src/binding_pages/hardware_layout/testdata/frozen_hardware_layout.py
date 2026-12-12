@@ -1,5 +1,11 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
+# ruff: noqa
+# pyright: basic
+# FROZEN, TEST-ONLY copy of the Python Device Bindings page model as it was before the page's
+# model moved to Rust (gremlin/ui/hardware_layout.py at commit 7f57da24). Only gen_golden.py in
+# this folder imports it, to regenerate golden.json; the program never does. Do not edit it: the
+# golden file is Python's behaviour, and this is that Python.
 """The Device Bindings page's rows on the shared control page base
 (D-05-CFG-PAGE, 05 S121-S131).
 

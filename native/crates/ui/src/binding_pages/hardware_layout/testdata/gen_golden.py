@@ -2,7 +2,7 @@
 # ruff: noqa: ANN001, ANN002, ANN003, ANN201, ANN202, ANN204, E501
 """Writes golden.json for binding_pages::hardware_layout (H24 part 2).
 
-Drives the real gremlin.ui.hardware_layout.HardwareLayoutModel and its store over fakes for the
+Drives the frozen Python HardwareLayoutModel (frozen_hardware_layout.py here) and its store over fakes for the
 device, its module file (claim, layout, names), the device database and the profile. Same method
 as control_layout's generator (it reuses its fakes).
 
@@ -19,11 +19,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 sys.path.insert(0, str(HERE.parents[7]))
+sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE.parents[2] / "control_layout" / "testdata"))
 
+import frozen_hardware_layout as hl  # noqa: E402
 import gen_golden as base  # noqa: E402
 
-import gremlin.ui.hardware_layout as hl  # noqa: E402
 from gremlin.signal import signal  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 

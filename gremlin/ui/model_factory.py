@@ -62,7 +62,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "DebugLog",
         "Device",
         "DeviceLiveState",
-        "HardwareLayoutModel",
         "InputMonitor",
         "InputTesterLink",
         "LiveLog",

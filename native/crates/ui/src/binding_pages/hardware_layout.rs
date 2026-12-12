@@ -107,6 +107,10 @@ pub trait HardwareEnv {
         names: &[(String, String)],
         device_name: &str,
     );
+    /// The page's device uuid after each [`HardwareStore::load`]: the profile questions the
+    /// page asks without a device (`device_bound_modes`, `device_inputs`) follow it, as
+    /// Python's `_device_guid()` did.
+    fn follow_device(&self, _uuid: &str) {}
 }
 
 fn normalize(raw: &KeyLayout) -> KeyLayout {
@@ -236,6 +240,7 @@ impl HardwareStore {
                 self.names.push((key, pytext::strip(&name).to_owned()));
             }
         }
+        env.follow_device(&self.device_uuid(env));
     }
 
     /// `device_uuid`.

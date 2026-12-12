@@ -125,9 +125,8 @@ Item {
     // +---------------------------------------------------------------------
     // | Models
 
-    // Made by ModelFactory (PySide6 never frees QML-made Python objects,
-    // PYSIDE-1407); the page is the parent, so they go with it.
-    readonly property HardwareLayoutModel _layout: ModelFactory.create("HardwareLayoutModel", _root, {})
+    // The page's rows: the Rust HardwareLayoutModel (Gremlin.Backend).
+    readonly property HardwareLayoutModel _layout: HardwareLayoutModel {}
     Connections {
         target: _layout
         // Its mode was deleted, or the device changed (the model closed the draft).
