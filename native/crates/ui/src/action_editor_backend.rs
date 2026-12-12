@@ -44,8 +44,17 @@ use crate::profile_qml::action_tree::BindingTree;
 use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::{with_open, ProfilePort};
 
+pub mod axis_pair;
 pub mod fields;
+pub mod map_to_keyboard;
+pub mod map_to_logical_device;
+pub mod map_to_xbox;
+pub mod merge_axis;
+pub mod rest_world;
+pub mod send_osc;
 
+#[cfg(test)]
+mod rest_tests;
 #[cfg(test)]
 mod tests;
 
