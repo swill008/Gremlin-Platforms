@@ -348,6 +348,7 @@ impl HotPlugSink for EngineHotPlug {
         if let Some(engine) = self.0.upgrade() {
             engine.modules.on_device_change();
             engine.output.notify_cant_send();
+            engine.screen_saver.device_change();
         }
     }
 }
@@ -447,8 +448,9 @@ pub struct Engine {
     pump_stop: Arc<AtomicBool>,
     pump_done_signal: Signal,
     pump_thread: Mutex<Option<ThreadHandle>>,
-    /// Screen Saver Mode on fakes, off (`state.screen_saver_mode`).
-    screen_saver: gremlin_core::screen_saver::ScreenSaverMode,
+    /// Screen Saver Mode (`state.screen_saver_mode`): on fakes in test mode, real in normal
+    /// mode (SSM-REAL, `crate::ssm`).
+    screen_saver: Arc<crate::ssm::Ssm>,
     me: Weak<Engine>,
 }
 
@@ -614,7 +616,19 @@ impl Engine {
         gremlin_actions::register_all(&mut factory);
         factory.set_vjoy_reader(Arc::new(ModuleReader(output.clone())));
         factory.set_osc_runtime(osc.clone());
-        let clock_for_ssm = Arc::clone(&clock);
+        // Screen Saver Mode: its device journal is in the data folder (Python `util.data_folder`).
+        let screen_saver = crate::ssm::Ssm::build(
+            Arc::clone(&clock),
+            Arc::clone(&main) as Arc<dyn MainThread>,
+            live.map(|l| l.hooks),
+            Path::new(
+                &gremlin_core::data_folder::DataFolders::new(
+                    user_folder.parent().unwrap_or(user_folder),
+                    Some(Arc::clone(&config)),
+                )
+                .data_folder(),
+            ),
+        );
         scripts::register(&mut factory);
         let engine = Arc::new_cyclic(|me| Self {
             time: clock,
@@ -661,7 +675,7 @@ impl Engine {
             pump_stop: Arc::new(AtomicBool::new(false)),
             pump_done_signal: Signal::new(),
             pump_thread: Mutex::new(None),
-            screen_saver: crate::ssm::build(clock_for_ssm),
+            screen_saver,
             me: me.clone(),
         });
         // The program's own keys come back as keyboard input (Python test mode's
@@ -709,7 +723,7 @@ impl Engine {
     /// Ends the input thread (bounded).
     pub fn shutdown(&self) {
         self.stop_keyboard_hook();
-        self.screen_saver.shutdown();
+        self.screen_saver.end();
         self.keys.0.stop();
         self.hook_queue.close();
         self.source.stop();
@@ -1139,7 +1153,7 @@ impl Engine {
             // The tracer (core::trace) and the open profile's Health count.
             "tracing": gremlin_core::trace::global().enabled(),
             "health": health,
-            "screen_saver_mode": crate::ssm::state(&self.screen_saver),
+            "screen_saver_mode": self.screen_saver.state(),
         })
     }
 
@@ -1575,9 +1589,9 @@ impl Engine {
         self.host.close_speech();
     }
 
-    /// S9: Screen Saver Mode ends.
-    pub(crate) fn screen_saver_shutdown(&self) {
-        self.screen_saver.shutdown();
+    /// Screen Saver Mode's one instance (the shell's window and tray, the runtime's steps).
+    pub(crate) fn screen_saver(&self) -> &Arc<crate::ssm::Ssm> {
+        &self.screen_saver
     }
 
     /// S12 (`output.reset_drivers`): every vJoy released, every pad unplugged.

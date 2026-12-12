@@ -106,6 +106,20 @@ impl SsmManager for Mgr {
     fn stop_detection(&self) {
         self.0.call(json!(["stop_detection"]));
     }
+    // The program's calls (`program/tests.rs` covers them).
+    fn set_device_hooks(&self, before: Option<BeforePowerOff>, after: Option<AfterInput>) {
+        self.0.call(json!([
+            "set_device_hooks",
+            before.is_some(),
+            after.is_some()
+        ]));
+    }
+    fn turn_off_now(&self) {
+        self.0.call(json!(["turn_off_now"]));
+    }
+    fn shutdown(&self) {
+        self.0.call(json!(["shutdown"]));
+    }
 }
 
 struct Helper(Arc<World>);
@@ -126,6 +140,25 @@ impl HelperDisabler for Helper {
     }
     fn pending_names(&self) -> Vec<String> {
         lock(&self.0.names).clone()
+    }
+    // The program's calls (`program/tests.rs` covers them).
+    fn disable(&self, devices: &[(String, String)]) -> Arc<dyn PowerOffWait> {
+        self.0.call(json!(["disable", devices]));
+        Arc::new(
+            gremlin_core::screen_saver::device_disable::SwitchRecord::new(
+                devices.len(),
+                Box::new(|| false),
+            ),
+        )
+    }
+    fn on_device_arrival(&self) {
+        self.0.call(json!(["on_device_arrival"]));
+    }
+    fn stop_helper(&self) {
+        self.0.call(json!(["stop_helper"]));
+    }
+    fn recover_at_start(&self) {
+        self.0.call(json!(["recover_at_start"]));
     }
 }
 
@@ -150,6 +183,12 @@ impl Scans for FakeScans {
     fn set_ignored(&self, name: &str, ignored: bool, kind: &str) -> Result<(bool, String), String> {
         self.0.call(json!(["set_ignored", name, ignored, kind]));
         lock(&self.0.ignore).take().expect("an ignore outcome")
+    }
+    fn present(&self) -> Result<Vec<PresentDevice>, String> {
+        Ok(Vec::new())
+    }
+    fn device_name(&self, device: &PresentDevice) -> String {
+        device.description.clone()
     }
 }
 

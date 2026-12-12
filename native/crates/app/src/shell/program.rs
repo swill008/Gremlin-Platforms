@@ -6,9 +6,8 @@
 //! section 3). Test mode (D-RUST-J-TESTMODE) is this same program over the fakes: the runtime
 //! is built by `Runtime::build_test_mode` and the control API is on.
 //!
-//! What is not built yet fails loudly (TODO lines naming their TMP row): normal mode's runtime
-//! over the real drivers (TMP-82), the screens without a Rust backend and the main window's
-//! Python QML types (TMP-80; the plan's section 2).
+//! What is not built yet fails loudly (TODO lines naming their TMP row): the screens without a
+//! Rust backend and the main window's Python QML types (TMP-80; the plan's section 2).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -196,13 +195,6 @@ impl AppProgram {
                     Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
                 )
                 .map_err(|e| StartupError::new("The program could not start.", e))?;
-                // TEMP (TMP-82): removed at J3 (the engine's keys, hooks, hosts, OSC and Screen
-                // Saver Mode over the real ones)
-                ::log::error!(
-                    target: "system",
-                    "TODO (TMP-82): normal mode runs on the real drivers, keys, mouse, keyboard hook, \
-                     sound, speech, commands and OSC, but Screen Saver Mode is the test one"
-                );
                 Runtime::build_with(
                     TestInputs {
                         clock: Arc::clone(&self.clock),
@@ -267,6 +259,9 @@ impl AppProgram {
             backends::osc_companion::real_holder(),
             tracer,
         );
+        // Screen Saver Mode (12): the window's backend over the one mode and its disabler; its
+        // program calls (start at step 85, shutdown at S9) go to the runtime's part.
+        crate::ssm::window::install(engine.screen_saver(), config, notices, &self.clock);
         // TEMP (TMP-80): removed at J3 (every screen's install(..) called here)
         ::log::error!(
             target: "system",
@@ -315,7 +310,6 @@ const NOT_INSTALLED: &[&str] = &[
     "History",
     "Configure Module",
     "Device Mapping Editor",
-    "Screen Saver Mode",
     "Live Log, Trace, Save Diagnostics, debug mode",
     "tray",
 ];

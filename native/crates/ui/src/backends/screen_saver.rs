@@ -19,9 +19,10 @@
 //! [`OptionRegistrar`] (registering the twelve settings, implemented for `Config`). The
 //! trace line sink is a function the app gives (the tracer's `screen_saver`).
 //!
-//! Not here (the app's, J3): `start` (applying the saved settings once at start, following
-//! `configChanged`, the device hooks, the arrival retry) and `shutdown`: they are the
-//! program's wiring of the core, not the window's backend (gap J2W5-SSM-START).
+//! The program's calls of the same Python module (`start`, `shutdown`, the device hooks, the
+//! arrival retry, the tray's calls, the helper's stop and the recovery at start) are in
+//! [`program`] (SSM-REAL): they share this backend's helper state and last apply, as the one
+//! Python module did.
 //!
 //! Differences from Python: a core call that cannot fail here (the manager's `apply`, the
 //! disabler's reads, the keyboard and mouse list) has no "raised" path; a failure of the
@@ -37,10 +38,12 @@ use gremlin_core::clock::Clock;
 use gremlin_core::config::{Config, PropertyType, Value as Setting};
 use gremlin_core::owners::ConfigOwner;
 use gremlin_core::screen_saver::disabler::{DeviceDisabler, DoneFn};
-use gremlin_core::screen_saver::{ScreenSaverMode, Settings, Status};
+use gremlin_core::screen_saver::{
+    AfterInput, BeforePowerOff, PowerOffWait, ScreenSaverMode, Settings, Status,
+};
 use gremlin_core::sync::lock;
 use gremlin_core::trace::Tracer;
-use gremlin_os_win::hid_report_scan;
+use gremlin_os_win::hid_report_scan::{self, PresentDevice, Win32Hid};
 use gremlin_os_win::power_requests::{self, ElevatedRunner, ProgramRequest};
 use gremlin_os_win::process_paths;
 use serde_json::Value;
@@ -70,6 +73,12 @@ pub trait SsmManager: Send + Sync {
     fn set_activity_listener(&self, listener: Option<Listener1>);
     fn start_detection(&self) -> bool;
     fn stop_detection(&self);
+    /// The device hooks (S21, S23); `None` clears them.
+    fn set_device_hooks(&self, before: Option<BeforePowerOff>, after: Option<AfterInput>);
+    /// The tray's Turn displays off now (S40).
+    fn turn_off_now(&self);
+    /// At quit (S9): the mode's listener and timer end.
+    fn shutdown(&self);
 }
 
 impl SsmManager for ScreenSaverMode {
@@ -112,6 +121,15 @@ impl SsmManager for ScreenSaverMode {
     fn stop_detection(&self) {
         ScreenSaverMode::stop_detection(self);
     }
+    fn set_device_hooks(&self, before: Option<BeforePowerOff>, after: Option<AfterInput>) {
+        ScreenSaverMode::set_device_hooks(self, before, after);
+    }
+    fn turn_off_now(&self) {
+        ScreenSaverMode::turn_off_now(self);
+    }
+    fn shutdown(&self) {
+        ScreenSaverMode::shutdown(self);
+    }
 }
 
 /// The device disabler and its helper as the window uses them.
@@ -123,6 +141,14 @@ pub trait HelperDisabler: Send + Sync {
     fn enable_pending(&self);
     /// The devices the journal lists as still to be enabled, by name.
     fn pending_names(&self) -> Vec<String>;
+    /// Disables `(name, id)` devices, async (S21); the record counts them.
+    fn disable(&self, devices: &[(String, String)]) -> Arc<dyn PowerOffWait>;
+    /// A device came back: retry what is still to be enabled (S23).
+    fn on_device_arrival(&self);
+    /// At quit (S11): running jobs end (bounded), the helper is told to quit.
+    fn stop_helper(&self);
+    /// At start (S24): the journal's devices not yet enabled are enabled again.
+    fn recover_at_start(&self);
 }
 
 impl HelperDisabler for DeviceDisabler {
@@ -152,6 +178,18 @@ impl HelperDisabler for DeviceDisabler {
             })
             .collect()
     }
+    fn disable(&self, devices: &[(String, String)]) -> Arc<dyn PowerOffWait> {
+        DeviceDisabler::disable(self, devices)
+    }
+    fn on_device_arrival(&self) {
+        DeviceDisabler::on_device_arrival(self);
+    }
+    fn stop_helper(&self) {
+        DeviceDisabler::stop_helper(self);
+    }
+    fn recover_at_start(&self) {
+        DeviceDisabler::recover_at_start(self);
+    }
 }
 
 /// The scans the Devices and Programs / System tabs run on program threads.
@@ -171,6 +209,10 @@ pub trait Scans: Send + Sync {
     }
     /// `power_requests.set_ignored(name, ignored, kind=kind)`.
     fn set_ignored(&self, name: &str, ignored: bool, kind: &str) -> Result<(bool, String), String>;
+    /// `hid_report_scan.present()`: the HID devices connected now (none opened).
+    fn present(&self) -> Result<Vec<PresentDevice>, String>;
+    /// `hid_report_scan.device_name(device)`: opens the device to read its name.
+    fn device_name(&self, device: &PresentDevice) -> String;
 }
 
 /// The real scans: Windows' HID reports and `powercfg` through the elevation seam.
@@ -209,6 +251,15 @@ impl Scans for RealScans {
             &ElevatedRunner,
             &|_| {},
         ))
+    }
+    fn present(&self) -> Result<Vec<PresentDevice>, String> {
+        let api = Win32Hid::new().map_err(|e| e.message)?;
+        hid_report_scan::present(&api).map_err(|e| e.message)
+    }
+    fn device_name(&self, device: &PresentDevice) -> String {
+        Win32Hid::new()
+            .map(|api| hid_report_scan::device_name(device, &api))
+            .unwrap_or_default()
     }
 }
 
@@ -272,6 +323,8 @@ struct Inner {
     helper: Mutex<(bool, bool)>, // (refused, starting)
     ignored: Mutex<HashMap<String, Vec<String>>>,
     off_timer_on: Mutex<Option<bool>>,
+    /// The program's follows (`start` / `shutdown`).
+    program: Mutex<program::Follows>,
 }
 
 /// The Screen Saver Mode window over the program's owners.
@@ -311,6 +364,7 @@ impl RustScreenSaverBackend {
                 helper: Mutex::new((false, false)),
                 ignored: Mutex::new(HashMap::new()),
                 off_timer_on: Mutex::new(None),
+                program: Mutex::new(program::Follows::default()),
             }),
         }
     }
@@ -819,5 +873,6 @@ pub fn install(backend: Arc<RustScreenSaverBackend>) {
     crate::screen_saver_state::set_backend(backend);
 }
 
+pub mod program;
 #[cfg(test)]
 mod tests;

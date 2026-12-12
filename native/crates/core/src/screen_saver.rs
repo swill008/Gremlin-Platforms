@@ -736,8 +736,10 @@ enum Ev {
     Failed(u64, String),
 }
 
-type BeforePowerOff = Box<dyn Fn() -> Option<Arc<dyn PowerOffWait>> + Send>;
-type AfterInput = Box<dyn Fn() + Send>;
+/// The device hook run just before the first power-off of an idle period (S21).
+pub type BeforePowerOff = Box<dyn Fn() -> Option<Arc<dyn PowerOffWait>> + Send>;
+/// The device hook run at the first counted input after it (S23).
+pub type AfterInput = Box<dyn Fn() + Send>;
 type PressListener = Arc<dyn Fn(&str, &str) + Send + Sync>;
 type ActivityListener = Arc<dyn Fn(&str) + Send + Sync>;
 type AwayBase = (f64, u64, f64, f64);
