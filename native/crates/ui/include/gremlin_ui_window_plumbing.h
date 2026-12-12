@@ -113,12 +113,9 @@ QString gremlin_ui_cw_folder(const QString& path);
 // grabWindow() and save: "null" (an empty picture), "nosave", or "<width>x<height>".
 QString gremlin_ui_cw_grab(int32_t window, const QString& path);
 
-// ---- Leaving a text box (01 S134; was gremlin/ui/leave_text.py LeaveTextFilter) -----------
+// ---- Leaving a text box: see gremlin_ui_leave_text.h ------------------------------------
 
-// Installs the application-wide filter on the application at `app` (owned by it, as
-// Python's was); its QObject address. Esc or a press outside the text box being typed in
-// leaves it, keeping what was typed; see src/window_plumbing.cpp for the exact rules.
-uint64_t gremlin_ui_leave_text_install(uint64_t app);
+#include "gremlin_ui_leave_text.h"
 
 // Sets the engine's root context property `name` to the QObject at `object`.
 void gremlin_ui_set_context_property(uint64_t engine, const QString& name, uint64_t object);

@@ -61,6 +61,8 @@ FOLDERS = [
     # The window parity suite: the program's windows driven through the
     # control API's window calls only (test/parity_ui/README.md).
     "test/parity_ui",
+    # The stand-alone QML piece tests, run by Qt Quick Test (test/qml/runner).
+    "test/qml",
 ]
 # 8 cores: 6 unit parts and the other folders. Full runs, 2026-10-10: about
 # 3 min with 6 parts, the longest unit parts held up by two files split over

@@ -2472,7 +2472,7 @@ mod tests {
 
     #[test]
     fn path_values_are_normalised_as_python_does() {
-        let cases: [(&str, &str); 20] = [
+        let cases: [(&str, &str); 28] = [
             ("", "."),
             (".", "."),
             ("a/b", "a\\b"),
@@ -2496,6 +2496,15 @@ mod tests {
             ),
             ("  spaced  ", "  spaced  "),
             ("a\\\\b", "a\\b"),
+            // UNC shares with a colon, recorded from Python's `str(Path(text))` (J2W1B-UNC-COLON).
+            ("//localhost/C:/a.py", "\\\\localhost\\C:\\a.py"),
+            ("//localhost/C:", "\\\\localhost\\C:\\"),
+            ("//localhost/C:/", "\\\\localhost\\C:\\"),
+            ("//srv/sh:are/x/y", "\\\\srv\\sh:are\\x\\y"),
+            ("//srv/C:x", "\\\\srv\\C:x\\"),
+            ("//?/C:/a", "\\\\?\\C:\\a"),
+            ("//srv/share/C:/a", "\\\\srv\\share\\C:\\a"),
+            ("//localhost/c:/a/../b.py", "\\\\localhost\\c:\\a\\..\\b.py"),
         ];
         for (text, want) in cases {
             assert_eq!(normalise_path(text), want, "{text:?}");
