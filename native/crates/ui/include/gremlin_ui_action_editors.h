@@ -3,6 +3,7 @@
 // defined in src/action_editors.cpp.
 #pragma once
 
+#include <QtCore/QList>
 #include <QtCore/QVariant>
 #include <cstddef>
 #include <cstdint>
@@ -15,3 +16,12 @@ QVariant gremlin_ui_editor_object_variant(std::size_t address);
 // Emits the signal `name` of the QObject at `address` at once (no argument / one double).
 void gremlin_ui_editor_emit(std::size_t address, const QString& name);
 void gremlin_ui_editor_emit_double(std::size_t address, const QString& name, double value);
+// Response Curve's Deadzone and dot objects, children of `parent`; their addresses.
+std::size_t gremlin_ui_new_rc_deadzone(std::size_t parent, std::uint64_t handle);
+std::size_t gremlin_ui_new_rc_point(std::size_t parent, std::uint64_t handle, std::uint64_t id);
+// Calls the invokable `name` of the QObject at `address` after `ms` ms (QTimer single shot).
+void gremlin_ui_editor_later(std::size_t address, std::int32_t ms, const QString& name);
+// Calls the slot or invokable `name` of the QObject at `address` at once with `args`
+// (converted to its parameter types); its return value. `found`: there was such a method.
+QVariant gremlin_ui_editor_invoke(std::size_t address, const QString& name,
+                                  const QList<QVariant>& args, bool& found);

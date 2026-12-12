@@ -28,6 +28,7 @@ from typing import Any
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
 from PySide6 import QtCore
+from rust_response_curve import editor as _ed  # pyright: ignore[reportMissingImports]
 
 import dill
 from gremlin import (
@@ -984,7 +985,7 @@ def make_advanced(win: Any, which: str) -> Any:  # noqa: ANN401
     assert win.setKind(which, "advanced")
     QtCore.QCoreApplication.processEvents()
     assert getattr(win, f"{which}Kind") == "advanced"
-    editor = getattr(win, f"{which}CurveEditor")
+    editor = _ed(getattr(win, f"{which}CurveEditor"))
     assert editor is not None, f"no {which} curve editor"
     assert len(editor.controlPoints) == 3
     # Picking a type loads its default S (05 S169): (-1,-1), (-0.5,..),
@@ -1123,7 +1124,7 @@ def test_advanced_cancel_leaves_the_profile(rig: Rig) -> None:
     QtCore.QCoreApplication.processEvents()
     saved = rc_points(children(A_X)[0])
     win = rig.open(A_X)
-    win.normalCurveEditor.setControlPoint(0.5, 0.9, BENT_INDEX, False)
+    _ed(win.normalCurveEditor).setControlPoint(0.5, 0.9, BENT_INDEX, False)
     QtCore.QCoreApplication.processEvents()
     assert win.dirty
     rig.open(A_Y)
@@ -1144,8 +1145,8 @@ def test_advanced_reopen_reads_back(rig: Rig) -> None:
     win = rig.open(A_X)
     assert win.hasSensitivity
     assert win.normalKind == "advanced"
-    assert win.normalCurveEditor is not None
-    assert len(win.normalCurveEditor.controlPoints) == len(bent_points())
+    assert _ed(win.normalCurveEditor) is not None
+    assert len(_ed(win.normalCurveEditor).controlPoints) == len(bent_points())
     check_graph(win.graphNormal, bent)
     assert not win.dirty
 
@@ -1194,7 +1195,7 @@ def two_advanced(win: Any, works: str) -> tuple[Any, Any]:  # noqa: ANN401
     win.quickPick("precision", "Linear")
     assert win.setKind("precision", "advanced")
     QtCore.QCoreApplication.processEvents()
-    precision = win.precisionCurveEditor
+    precision = _ed(win.precisionCurveEditor)
     assert precision is not None, "no precision curve editor"
     assert capture_button(win, B_PREC)
     _set(win, "works", works)
@@ -1282,7 +1283,7 @@ def test_advanced_editor_live_dot_without_precision(rig: Rig) -> None:
     win = rig.open(A_X)
     normal = make_advanced(win, "normal")
     assert not win.precisionOn
-    assert win.precisionCurveEditor is None
+    assert _ed(win.precisionCurveEditor) is None
     x = feed(win, A_X, int(0.5 * 32767))
     assert editor_follows(normal, x, bent(x), True), _state(normal)
     assert list(normal.extraCurves) == []
@@ -1303,7 +1304,7 @@ def test_advanced_editors_live_dot_run_on(rig: Rig) -> None:
     rig.run()
     win = rig.open(A_X)
     assert win.running
-    normal, precision = win.normalCurveEditor, win.precisionCurveEditor
+    normal, precision = _ed(win.normalCurveEditor), _ed(win.precisionCurveEditor)
     assert normal is not None and precision is not None
     sent = rig.move(A_X, int(0.5 * 32767), A_X)
     x = stick_value(A_X)
@@ -1381,26 +1382,26 @@ def test_advanced_edit_is_kept_across_basic_and_reopen_reads_saved(rig: Rig) -> 
     win.quickPick("normal", "Linear")
     assert win.setKind("normal", "advanced")
     QtCore.QCoreApplication.processEvents()
-    win.normalCurveEditor.setControlPoint(0.5, BENT, BENT_INDEX, False)
+    _ed(win.normalCurveEditor).setControlPoint(0.5, BENT, BENT_INDEX, False)
     QtCore.QCoreApplication.processEvents()
     assert win.setKind("normal", "basic")
     assert win.setKind("normal", "advanced")
     QtCore.QCoreApplication.processEvents()
-    assert ed_points(win.normalCurveEditor)[BENT_INDEX][1] == pytest.approx(BENT)
+    assert ed_points(_ed(win.normalCurveEditor))[BENT_INDEX][1] == pytest.approx(BENT)
 
     assert win.save()
     QtCore.QCoreApplication.processEvents()
     win = rig.open(A_X)  # read back from the profile: starts as it was
     assert win.normalKind == "advanced"
-    win.normalCurveEditor.setControlPoint(0.5, 0.9, BENT_INDEX, False)
+    _ed(win.normalCurveEditor).setControlPoint(0.5, 0.9, BENT_INDEX, False)
     QtCore.QCoreApplication.processEvents()
     assert win.setKind("normal", "basic")  # no question; the edit is kept
     assert win.setKind("normal", "advanced")
     QtCore.QCoreApplication.processEvents()
-    assert ed_points(win.normalCurveEditor)[BENT_INDEX][1] == pytest.approx(0.9)
+    assert ed_points(_ed(win.normalCurveEditor))[BENT_INDEX][1] == pytest.approx(0.9)
     rig.open(A_Y)  # Cancel drops it
     win = rig.open(A_X)
-    assert ed_points(win.normalCurveEditor)[BENT_INDEX][1] == pytest.approx(BENT)
+    assert ed_points(_ed(win.normalCurveEditor))[BENT_INDEX][1] == pytest.approx(BENT)
 
 
 def test_remove_is_one_undo_step_and_keeps_the_rest(rig: Rig) -> None:
@@ -1583,25 +1584,25 @@ def test_undo_of_an_advanced_point_edit(rig: Rig) -> None:
     win = rig.open(A_X)
     editor = make_advanced(win, "normal")
     step(win)
-    bent_pts = ed_points(win.normalCurveEditor)
+    bent_pts = ed_points(_ed(win.normalCurveEditor))
     assert bent_pts == pytest.approx(bent_points())
 
-    win.normalCurveEditor.setControlPoint(0.5, 0.9, BENT_INDEX, False)
+    _ed(win.normalCurveEditor).setControlPoint(0.5, 0.9, BENT_INDEX, False)
     QtCore.QCoreApplication.processEvents()
     step(win)
-    moved = ed_points(win.normalCurveEditor)
+    moved = ed_points(_ed(win.normalCurveEditor))
     assert moved[BENT_INDEX][1] == pytest.approx(0.9)
 
     win.undo()
     QtCore.QCoreApplication.processEvents()
     assert win.normalKind == "advanced"
-    assert ed_points(win.normalCurveEditor) == pytest.approx(bent_pts)
+    assert ed_points(_ed(win.normalCurveEditor)) == pytest.approx(bent_pts)
     check_graph(win.graphNormal, bent)
     assert win.dirty
 
     win.redo()
     QtCore.QCoreApplication.processEvents()
-    assert ed_points(win.normalCurveEditor)[BENT_INDEX][1] == pytest.approx(0.9)
+    assert ed_points(_ed(win.normalCurveEditor))[BENT_INDEX][1] == pytest.approx(0.9)
     assert tags(A_X) == ["axis-sensitivity", "map-to-vjoy"], "nothing saved yet"
 
     win.undo()
@@ -1684,11 +1685,11 @@ def test_reset_advanced_to_straight_line(rig: Rig) -> None:
     win.resetToLinear("normal")
     QtCore.QCoreApplication.processEvents()
     assert win.normalKind == "advanced"
-    pts = ed_points(win.normalCurveEditor)
+    pts = ed_points(_ed(win.normalCurveEditor))
     assert all(abs(x - y) < 1e-6 for x, y in pts), pts
     win.undo()
     QtCore.QCoreApplication.processEvents()
-    assert ed_points(win.normalCurveEditor) == pytest.approx(bent_points())
+    assert ed_points(_ed(win.normalCurveEditor)) == pytest.approx(bent_points())
 
 
 def test_copy_normal_to_precision_then_save(rig: Rig) -> None:
@@ -1736,7 +1737,7 @@ def test_copy_advanced_normal_to_precision(rig: Rig) -> None:
     win.copyCurve("normal", "precision")
     QtCore.QCoreApplication.processEvents()
     assert win.precisionKind == "advanced"
-    assert ed_points(win.precisionCurveEditor) == pytest.approx(bent_points())
+    assert ed_points(_ed(win.precisionCurveEditor)) == pytest.approx(bent_points())
     assert win.save()
     QtCore.QCoreApplication.processEvents()
     cond = children(A_X)[0]
@@ -1778,7 +1779,8 @@ from PySide6 import QtCore, QtGui, QtQml, QtQuick, QtTest  # noqa: E402
 import gremlin.ui.model_factory  # noqa: E402, F401
 import gremlin.ui.window_placement  # noqa: E402, F401
 import gremlin.ui.sensitivity_window as sw  # noqa: E402, F401
-import action_plugins.response_curve.model as rc  # noqa: E402
+import action_plugins.response_curve.model as rc  # noqa: E402, F401
+from gremlin import rust_ui  # noqa: E402
 
 warnings: list[str] = []
 QtCore.qInstallMessageHandler(lambda m, c, msg: warnings.append(msg))
@@ -1800,9 +1802,8 @@ QtQml.qmlRegisterSingletonType(
     "Gremlin.Style", 1, 0, "Style",
 )
 QtCore.QDir.addSearchPath("core_plugins", str(ROOT / "action_plugins"))
-QtQml.qmlRegisterType(
-    rc.ResponseCurveModel, "Gremlin.ActionPlugins", 1, 0, "ResponseCurveModel"
-)
+# The editor's QML types (ResponseCurveModel, Deadzone) are the Rust module's.
+rust_ui.load()
 
 
 def settle(ms: int = 200) -> None:
@@ -1932,7 +1933,7 @@ def safe(fn):
 
 XS = [-1.0, -0.8, -0.45, -0.1, 0.0, 0.25, 0.5, 0.9, 1.0]
 def curve():
-    return model._editors["normal"]._data.curve
+    return model._editors["normal"].action_data.curve
 def values():
     c = curve()
     return [safe(lambda x=x: float(c(x))) for x in XS]
@@ -2169,7 +2170,7 @@ def ed_():
     return model._editors["normal"]
 
 def curve():
-    return model._editors["normal"]._data.curve
+    return model._editors["normal"].action_data.curve
 
 def pts():
     return [(round(p.center.x, 6), round(p.center.y, 6))
@@ -2413,7 +2414,7 @@ def controls():
             if cls(it).startswith(("PointControl", "HandleControl"))]
 
 def curve():
-    return model._editors["normal"]._data.curve
+    return model._editors["normal"].action_data.curve
 
 XS = [-1.0, -0.8, -0.45, -0.1, 0.0, 0.25, 0.5, 0.9, 1.0]
 def safe(fn):
@@ -2780,7 +2781,7 @@ def ed_():
     return model._editors["normal"]
 
 def curve():
-    return ed_()._data.curve
+    return ed_().action_data.curve
 
 def snap():
     """Per point: [x, y, handle-left y or None, handle-right y or None]."""
@@ -3035,7 +3036,7 @@ def controls():
             if cls(it).startswith(("PointControl", "HandleControl"))]
 
 def curve():
-    return model._editors["normal"]._data.curve
+    return model._editors["normal"].action_data.curve
 
 def pts():
     cs = [getattr(p, "center", p) for p in curve().control_points()]
@@ -3261,7 +3262,7 @@ def test_round5_save_while_basic_writes_basic_and_while_advanced_the_curve(
     assert win.setKind("normal", "advanced")
     QtCore.QCoreApplication.processEvents()
     assert win.normalKind == "advanced"
-    assert ed_points(win.normalCurveEditor) == pytest.approx(bent_points())
+    assert ed_points(_ed(win.normalCurveEditor)) == pytest.approx(bent_points())
     assert win.save()
     QtCore.QCoreApplication.processEvents()
     assert tags(A_X) == ["response-curve", "map-to-vjoy"]
@@ -3284,7 +3285,7 @@ def test_round5_cancel_after_edits_reopens_the_saved_state(rig: Rig) -> None:
     assert not win.dirty
     assert win.setKind("normal", "advanced")
     QtCore.QCoreApplication.processEvents()
-    pts5 = ed_points(win.normalCurveEditor)
+    pts5 = ed_points(_ed(win.normalCurveEditor))
     assert len(pts5) == 3, f"the dropped Advanced edits came back: {pts5}"
 
 
@@ -3294,41 +3295,41 @@ def test_round5_undo_steps_back_through_switch_and_type_change(rig: Rig) -> None
     step(win)
     assert win.setKind("normal", "advanced")  # a
     step(win)
-    editor = win.normalCurveEditor
+    editor = _ed(win.normalCurveEditor)
     editor.setControlPoint(0.0, 0.2, 1, False)  # b: shape
     step(win)
-    shaped = ed_points(win.normalCurveEditor)
+    shaped = ed_points(_ed(win.normalCurveEditor))
     assert editor.curveType == "Cubic Bezier Spline"
     assert win.setKind("normal", "basic")  # c
     step(win)
     assert win.setKind("normal", "advanced")  # d
     step(win)
-    assert ed_points(win.normalCurveEditor) == pytest.approx(shaped)
-    win.normalCurveEditor.curveType = "Cubic Spline"  # e
+    assert ed_points(_ed(win.normalCurveEditor)) == pytest.approx(shaped)
+    _ed(win.normalCurveEditor).curveType = "Cubic Spline"  # e
     step(win)
-    assert win.normalCurveEditor.curveType == "Cubic Spline"
+    assert _ed(win.normalCurveEditor).curveType == "Cubic Spline"
 
     win.undo()  # e
     QtCore.QCoreApplication.processEvents()
     assert win.normalKind == "advanced"
-    assert win.normalCurveEditor.curveType == "Cubic Bezier Spline"
-    assert ed_points(win.normalCurveEditor) == pytest.approx(shaped)
+    assert _ed(win.normalCurveEditor).curveType == "Cubic Bezier Spline"
+    assert ed_points(_ed(win.normalCurveEditor)) == pytest.approx(shaped)
     win.undo()  # d
     QtCore.QCoreApplication.processEvents()
     assert win.normalKind == "basic"
     win.undo()  # c
     QtCore.QCoreApplication.processEvents()
     assert win.normalKind == "advanced"
-    assert ed_points(win.normalCurveEditor) == pytest.approx(shaped)
+    assert ed_points(_ed(win.normalCurveEditor)) == pytest.approx(shaped)
     win.undo()  # b
     QtCore.QCoreApplication.processEvents()
-    assert ed_points(win.normalCurveEditor) != pytest.approx(shaped)
+    assert ed_points(_ed(win.normalCurveEditor)) != pytest.approx(shaped)
     win.undo()  # a
     QtCore.QCoreApplication.processEvents()
     assert win.normalKind == "basic"
     win.redo()
     win.redo()
     QtCore.QCoreApplication.processEvents()
-    assert ed_points(win.normalCurveEditor) == pytest.approx(shaped)
+    assert ed_points(_ed(win.normalCurveEditor)) == pytest.approx(shaped)
     assert redo_all(win) == 3
-    assert win.normalCurveEditor.curveType == "Cubic Spline"
+    assert _ed(win.normalCurveEditor).curveType == "Cubic Spline"

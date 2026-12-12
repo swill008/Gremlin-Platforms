@@ -29,9 +29,9 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[6]
 sys.path.insert(0, str(ROOT))
 
+import frozen_response_curve_model as rc_model  # noqa: E402
 from PySide6 import QtCore  # noqa: E402
 
-import action_plugins.response_curve.model as rc_model  # noqa: E402
 from action_plugins.response_curve import ResponseCurveData  # noqa: E402
 from gremlin import edits, spline, trace  # noqa: E402
 from gremlin.signal import signal as program_signal  # noqa: E402

@@ -16,6 +16,7 @@ UI code: it reads the profile's data and the binding model."""
 
 from __future__ import annotations
 
+import functools
 import itertools
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, cast
@@ -40,6 +41,7 @@ _records: dict[int, _Record] = {}
 # Per action tag: what the editor's own functions are (name -> function of
 # the record and the call's arguments), the QML file and the behavior.
 _TAG_CALLS: dict[str, dict[str, Callable[..., Any]]] = {}
+_TAG_METHODS: dict[str, dict[str, Callable[..., Any]]] = {}
 
 
 class _Record:
@@ -47,12 +49,14 @@ class _Record:
 
     def __init__(
         self,
+        handle: int,
         tag: str,
         data: AbstractActionData,
         binding: InputItemBindingModel,
         index: SequenceIndex,
         parent_index: SequenceIndex,
     ) -> None:
+        self.handle = handle
         self.tag = tag
         self.data = data
         self.binding = binding
@@ -61,6 +65,8 @@ class _Record:
         # The action appendAction's library.create made, for insert_action.
         self.pending: AbstractActionData | None = None
         self.qobject: QtCore.QObject | None = None
+        # The binding model's (or owner's) view of the editor.
+        self.view: RustEditor | None = None
         # Editor-specific state the Python side keeps (e.g. the curve last read).
         self.extra: dict[str, object] = {}
 
@@ -69,6 +75,18 @@ def _address(obj: object) -> int:
     """The QObject address of an editor model QML gets (a Python model's
     own, a Rust one's qobject)."""
     return int(shiboken6.getCppPointer(qml_object(obj))[0])
+
+
+def editor_of(qobject: QtCore.QObject | None) -> RustEditor | None:
+    """The RustEditor whose model is `qobject` (what QML or a Qt property
+    handed back), None for none."""
+    if qobject is None:
+        return None
+    address = int(shiboken6.getCppPointer(qobject)[0])
+    for rec in _records.values():
+        if rec.qobject is not None and _address(rec.qobject) == address:
+            return rec.view
+    return None
 
 
 def qml_object(model: object) -> QtCore.QObject:
@@ -284,6 +302,12 @@ def install() -> None:
         _installed = True
 
 
+def register_methods(tag: str, methods: dict[str, Callable[..., Any]]) -> None:
+    """Python-side methods of an action's RustEditor (called with the editor
+    first), e.g. Response Curve's keptCurves."""
+    _TAG_METHODS[tag] = methods
+
+
 def register_tag(tag: str, calls: dict[str, Callable[..., Any]]) -> None:
     """An action's editor-specific backend functions (`qml_path`, `behavior`
     and the editor's own data reads and writes)."""
@@ -325,41 +349,106 @@ class RustEditor:
     def dispose(self) -> None:
         """Disconnects from the binding model before being discarded."""
         self._binding.behaviorChanged.disconnect(self._behavior_connection)
+        rec = _records.get(self.handle)
+        own = _TAG_CALLS.get(rec.tag, {}).get("dispose") if rec is not None else None
+        if own is not None and rec is not None:
+            own(rec)
 
     def __getattr__(self, name: str) -> object:
-        """Any other Qt property of the model (tests and owners read them)."""
+        """The model's Qt properties, signals and slots by name (owners and
+        tests use them as they used the Python model's), then QObject's own."""
         if name.startswith("_"):
             raise AttributeError(name)
-        meta = self.qobject.metaObject()
-        if meta.indexOfProperty(name) < 0:
+        qobject = self.__dict__["qobject"]
+        meta = qobject.metaObject()
+        if meta.indexOfProperty(name) >= 0:
+            return _view(qobject.property(name))
+        rec = _records.get(self.__dict__["handle"])
+        own = _TAG_METHODS.get(rec.tag, {}).get(name) if rec is not None else None
+        if own is not None:
+            return functools.partial(own, self)
+        found = _meta_method(qobject, name)
+        if found is not None:
+            return found
+        return getattr(qobject, name)
+
+    def __setattr__(self, name: str, value: object) -> None:
+        if name in {"handle", "qobject"} or name.startswith("_"):
+            super().__setattr__(name, value)
+            return
+        qobject = self.__dict__["qobject"]
+        if qobject.metaObject().indexOfProperty(name) < 0:
             raise AttributeError(name)
-        return self.qobject.property(name)
+        qobject.setProperty(name, value)
+
+
+def _view(value: object) -> object:
+    """A property's value for Python code: a Rust sub-object (or a list of
+    them, Response Curve's dots) as an ObjectView."""
+    if isinstance(value, QtCore.QObject):
+        return ObjectView(value)
+    if isinstance(value, list):
+        return [ObjectView(v) if isinstance(v, QtCore.QObject) else v for v in value]
+    return value
+
+
+class ObjectView:
+    """A Rust sub-object (Response Curve's Deadzone) as Python code reads it:
+    properties, signals and slots by name."""
+
+    def __init__(self, qobject: QtCore.QObject) -> None:
+        self.__dict__["qobject"] = qobject
+
+    def __getattr__(self, name: str) -> object:
+        qobject = self.__dict__["qobject"]
+        if qobject.metaObject().indexOfProperty(name) >= 0:
+            return _view(qobject.property(name))
+        found = _meta_method(qobject, name)
+        if found is not None:
+            return found
+        return getattr(qobject, name)
+
+    def __setattr__(self, name: str, value: object) -> None:
+        self.__dict__["qobject"].setProperty(name, value)
+
+
+class _DynSignal:
+    """A signal of a Rust QObject, connected through its signature."""
+
+    def __init__(self, qobject: QtCore.QObject, signature: str) -> None:
+        self._qobject = qobject
+        self._signature = signature
+
+    def connect(self, slot: Callable[..., object]) -> object:
+        return QtCore.QObject.connect(
+            self._qobject, QtCore.SIGNAL(self._signature), slot
+        )
+
+    def disconnect(self, slot: Callable[..., object]) -> object:
+        return QtCore.QObject.disconnect(
+            self._qobject, QtCore.SIGNAL(self._signature), slot
+        )
+
+
+def _meta_method(qobject: QtCore.QObject, name: str) -> object:
+    """A signal (as a connectable) or a slot / invokable (as a callable) of
+    the object's own class, or None."""
+    meta = qobject.metaObject()
+    for i in range(meta.methodOffset(), meta.methodCount()):
+        m = meta.method(i)
+        if bytes(m.name().data()).decode() != name:
+            continue
+        if m.methodType() == QtCore.QMetaMethod.MethodType.Signal:
+            return _DynSignal(qobject, bytes(m.methodSignature().data()).decode())
+        return functools.partial(invoke, qobject, name)
+    return None
 
 
 def invoke(obj: QtCore.QObject, method: str, *args: object) -> object:
-    """Calls a Rust model's slot or invokable at once on this thread."""
-    meta = obj.metaObject()
-    for i in range(meta.methodOffset(), meta.methodCount()):
-        m = meta.method(i)
-        name = bytes(m.name().data()).decode()
-        if name == method and m.parameterCount() == len(args):
-            arguments = [
-                QtCore.Q_ARG(_qt_type(m.parameterType(j)), a)
-                for j, a in enumerate(args)
-            ]
-            return QtCore.QMetaObject.invokeMethod(
-                obj, method, QtCore.Qt.ConnectionType.DirectConnection, *arguments
-            )
-    raise AttributeError(f"{obj.metaObject().className()} has no method {method}")
-
-
-def _qt_type(type_id: int) -> type | str:
-    return {
-        QtCore.QMetaType.Type.Bool.value: bool,
-        QtCore.QMetaType.Type.Int.value: int,
-        QtCore.QMetaType.Type.Double.value: float,
-        QtCore.QMetaType.Type.QString.value: str,
-    }.get(type_id, "QVariant")
+    """Calls a Rust model's slot or invokable at once on this thread (by its
+    parameter types, as QML does) and gives its value."""
+    address = int(shiboken6.getCppPointer(obj)[0])
+    return rust_ui.load().editor_invoke(address, method, list(args))
 
 
 class RustModel:
@@ -376,14 +465,15 @@ class RustModel:
         binding_model: InputItemBindingModel,
         action_index: SequenceIndex,
         parent_index: SequenceIndex,
-        parent: QtCore.QObject,
+        parent: QtCore.QObject | None,
     ) -> RustEditor:
         install()
         handle = next(_handles)
-        rec = _Record(self.tag, data, binding_model, action_index, parent_index)
+        rec = _Record(handle, self.tag, data, binding_model, action_index, parent_index)
         _records[handle] = rec
+        parent_address = 0 if parent is None else shiboken6.getCppPointer(parent)[0]
         address = rust_ui.load().new_action_editor(
-            self.tag, handle, int(shiboken6.getCppPointer(parent)[0])
+            self.tag, handle, int(parent_address)
         )
         if not address:
             del _records[handle]
@@ -392,4 +482,6 @@ class RustModel:
         rec.qobject = qobject
         # The record goes with the model (Qt frees it with its parent).
         qobject.destroyed.connect(lambda *_a, h=handle: _records.pop(h, None))
-        return RustEditor(handle, qobject)
+        view = RustEditor(handle, qobject)
+        rec.view = view
+        return view

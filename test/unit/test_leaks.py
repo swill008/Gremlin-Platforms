@@ -172,14 +172,13 @@ def _curve_model() -> Any:  # noqa: ANN401
 
 
 def test_reading_control_points_does_not_make_new_objects() -> None:
-    from action_plugins.response_curve.model import ControlPoint
-
     model = _curve_model()
     for _ in range(100):
         points = model.controlPoints
         _ = model.deadzone
     children = model.findChildren(QtCore.QObject)
-    assert len([c for c in children if isinstance(c, ControlPoint)]) == len(points)
+    dots = [c for c in children if c.metaObject().className() == "ControlPoint"]
+    assert len(dots) == len(points)
     # the points, one Deadzone and the model's one live-feed QTimer
     timers = [c for c in children if isinstance(c, QtCore.QTimer)]
     assert len(timers) <= 1

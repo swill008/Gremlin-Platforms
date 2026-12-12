@@ -176,6 +176,31 @@ impl ResponseCurveEditor {
         })
     }
 
+    /// The data was changed by someone else (the Sensitivity window, Undo): the editor takes
+    /// it in without an edit of its own. `new_object`: the data holds another curve object
+    /// (Python's `is not` test), so the dots are made anew.
+    pub fn adopt(&mut self, curve: Curve, deadzone: [f64; 4], new_object: bool) {
+        self.curve = curve;
+        self.deadzone = deadzone;
+        if new_object {
+            self.curve_gen += 1;
+        }
+    }
+
+    /// The values the dot objects hold now (the dots QML was given, by index).
+    pub fn cached_views(&self) -> &[PointView] {
+        &self.cache
+    }
+
+    /// Bumped whenever the editor put another curve object into the data.
+    pub fn curve_generation(&self) -> u64 {
+        self.curve_gen
+    }
+
+    pub fn is_detached(&self) -> bool {
+        self.detached
+    }
+
     /// The owner changed the data's deadzone itself.
     pub fn set_deadzone_raw(&mut self, deadzone: [f64; 4]) {
         self.deadzone = deadzone;

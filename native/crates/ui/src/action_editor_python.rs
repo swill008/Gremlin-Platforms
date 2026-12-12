@@ -7,6 +7,7 @@
 
 use std::sync::Arc;
 
+use cxx_qt_lib::{QList, QMap, QMapPair_QString_QVariant, QString, QVariant};
 use pyo3::prelude::*;
 use pyo3::IntoPyObjectExt;
 use serde_json::Value;
@@ -74,8 +75,127 @@ fn new_action_editor(tag: &str, handle: u64, parent: usize) -> usize {
     crate::action_editor_models::new_editor(tag, handle, parent)
 }
 
+/// Calls the slot `name` of the editor object at `address` with `args` (lists, dicts and
+/// numbers as JSON-like values); its value. Raises AttributeError for no such method.
+#[pyfunction]
+fn editor_invoke(
+    py: Python<'_>,
+    address: usize,
+    name: &str,
+    args: Vec<Bound<'_, PyAny>>,
+) -> PyResult<Py<PyAny>> {
+    let mut list = QList::<QVariant>::default();
+    for arg in &args {
+        list.append(variant_of_py(arg));
+    }
+    match crate::action_editor_models::invoke(address, name, &list) {
+        Some(v) => py_of_variant(py, &v),
+        None => Err(pyo3::exceptions::PyAttributeError::new_err(format!(
+            "no method {name}"
+        ))),
+    }
+}
+
+/// A Python value as PySide hands it to a slot (a float keeps NaN and infinities).
+fn variant_of_py(obj: &Bound<'_, PyAny>) -> QVariant {
+    use pyo3::types::{PyBool, PyDict, PyFloat, PyInt, PyList, PyString, PyTuple};
+    if obj.is_none() {
+        QVariant::default()
+    } else if let Ok(b) = obj.cast::<PyBool>() {
+        QVariant::from(&b.is_true())
+    } else if obj.cast::<PyInt>().is_ok() {
+        match obj.extract::<i64>() {
+            Ok(i) => match i32::try_from(i) {
+                Ok(small) => QVariant::from(&small),
+                Err(_) => QVariant::from(&i),
+            },
+            Err(_) => QVariant::from(&obj.extract::<f64>().unwrap_or(f64::NAN)),
+        }
+    } else if obj.cast::<PyFloat>().is_ok() {
+        QVariant::from(&obj.extract::<f64>().unwrap_or(f64::NAN))
+    } else if let Ok(t) = obj.cast::<PyString>() {
+        QVariant::from(&QString::from(t.to_string().as_str()))
+    } else if let Ok(d) = obj.cast::<PyDict>() {
+        let mut map = QMap::<QMapPair_QString_QVariant>::default();
+        for (k, v) in d.iter() {
+            map.insert(QString::from(k.to_string().as_str()), variant_of_py(&v));
+        }
+        QVariant::from(&map)
+    } else if obj.cast::<PyList>().is_ok() || obj.cast::<PyTuple>().is_ok() {
+        let mut list = QList::<QVariant>::default();
+        if let Ok(items) = obj.try_iter() {
+            for item in items.flatten() {
+                list.append(variant_of_py(&item));
+            }
+        }
+        QVariant::from(&list)
+    } else {
+        QVariant::from(&QString::from(obj.to_string().as_str()))
+    }
+}
+
+/// A slot's return value for Python.
+fn py_of_variant(py: Python<'_>, v: &QVariant) -> PyResult<Py<PyAny>> {
+    Ok(match v.type_name() {
+        "bool" => v.value::<bool>().unwrap_or(false).into_py_any(py)?,
+        "int" | "qlonglong" | "short" | "uint" => v.value::<i64>().unwrap_or(0).into_py_any(py)?,
+        "double" | "float" => v.value::<f64>().unwrap_or(f64::NAN).into_py_any(py)?,
+        "QString" => v
+            .value::<QString>()
+            .map(|t| t.to_string())
+            .unwrap_or_default()
+            .into_py_any(py)?,
+        _ => py.None(),
+    })
+}
+
+/// Response Curve: an axis value for the editor `handle`'s live dot (`_on_event`, after
+/// Python checked the event).
+#[pyfunction]
+fn rc_live_event(handle: u64, value: f64) {
+    crate::action_editor_models::rc_live_event(handle, value);
+}
+
+/// Response Curve's `keptCurves()`: `[(type name, curve)]`, each curve as `rc_write` takes
+/// it (`{"kind", "symmetric", "points" | "knots"}`).
+#[pyfunction]
+fn rc_kept_curves(py: Python<'_>, handle: u64) -> PyResult<Vec<(String, Py<PyAny>)>> {
+    let kept = crate::action_editor_models::rc_kept_curves(handle).unwrap_or_default();
+    kept.into_iter()
+        .map(|(name, curve)| Ok((name, py_of_json(py, &curve)?)))
+        .collect()
+}
+
+/// Response Curve's `restoreKept(kept)` from `rc_kept_curves` items; raises as Python did
+/// (`KeyError` for an unknown type name).
+#[pyfunction]
+fn rc_restore_kept(handle: u64, kept: Vec<(String, Bound<'_, PyAny>)>) -> PyResult<()> {
+    use crate::action_editors::curve::Kind;
+    let mut items = Vec::new();
+    for (name, curve) in kept {
+        // `by_name[n]`: an unknown type name is a KeyError of the name.
+        if Kind::from_name(&name).is_none() {
+            return Err(pyo3::exceptions::PyKeyError::new_err(name));
+        }
+        items.push((name, json_of_py(&curve)));
+    }
+    crate::action_editor_models::rc_restore_kept(handle, items)
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.text))
+}
+
+/// Response Curve's `widget_size` (the editor's own number; tests read it).
+#[pyfunction]
+fn rc_widget_size(handle: u64) -> i64 {
+    crate::action_editor_models::rc_widget_size(handle)
+}
+
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_action_editor_backend, m)?)?;
     m.add_function(wrap_pyfunction!(new_action_editor, m)?)?;
+    m.add_function(wrap_pyfunction!(editor_invoke, m)?)?;
+    m.add_function(wrap_pyfunction!(rc_live_event, m)?)?;
+    m.add_function(wrap_pyfunction!(rc_widget_size, m)?)?;
+    m.add_function(wrap_pyfunction!(rc_kept_curves, m)?)?;
+    m.add_function(wrap_pyfunction!(rc_restore_kept, m)?)?;
     Ok(())
 }

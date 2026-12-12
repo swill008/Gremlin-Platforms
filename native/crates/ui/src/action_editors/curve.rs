@@ -166,6 +166,34 @@ impl Curve {
         Ok(curve)
     }
 
+    /// A curve exactly as Python holds it: the points in their order, untouched, and the
+    /// Symmetric flag. A Bezier curve's lookup is built from its points (none when that
+    /// fails: Python's data then holds no usable lookup either).
+    pub fn from_parts(kind: Kind, symmetric: bool, points: Vec<P>, knots: Vec<Knot>) -> Curve {
+        let fitted = if kind == Kind::CubicBezierSpline {
+            to_math(&knots).and_then(|c| CubicBezierSpline::from_controls(&c).ok())
+        } else {
+            None
+        };
+        Curve {
+            kind,
+            symmetric,
+            points,
+            knots,
+            fitted,
+        }
+    }
+
+    /// Whether `fit()` builds the lookup from the points now (the point curves always do).
+    pub fn fits(&self) -> bool {
+        if self.kind != Kind::CubicBezierSpline {
+            return true;
+        }
+        let mut ordered = self.knots.clone();
+        py_sort(&mut ordered, |k| k.center.x.v);
+        to_math(&ordered).is_some_and(|c| CubicBezierSpline::from_controls(&c).is_ok())
+    }
+
     pub fn is_symmetric(&self) -> bool {
         self.symmetric
     }
