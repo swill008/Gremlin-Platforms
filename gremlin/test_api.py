@@ -23,7 +23,8 @@ pipe's format):
   it started has played up to its first Pause or delay (or ended).
 - test.read_outputs {}: vJoy devices (with their changes since the last
   test.reset, in order), Xbox pads, and keys and mouse input sent since
-  the last test.reset.
+  the last test.reset; answers once the keys still being sent have been
+  sent.
 - test.step_clock {ms}: moves the fake clock; code waiting in
   clock.sleep wakes and the Run's timers (threads.thread_timer and
   main_timer, so run_scope.timer: Tempo, Double Tap, Smart Toggle, pulse
@@ -1045,6 +1046,9 @@ def _send_input(args: dict) -> dict:
 
 def _read_outputs(_args: dict) -> dict:
     assert _vjoy is not None and _vigem is not None and _sent is not None
+    # Keys an input sent go out on the keyboard sender thread, after
+    # test.send_input answered: wait for them (bounded) before reading.
+    _settle_keys()
     sent = _sent.read()
     return {
         "vjoy": _vjoy.read(),

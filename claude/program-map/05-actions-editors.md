@@ -629,6 +629,8 @@ Planned feature SENSITIVITY-FROM-CARD (recorded 2026-12-11, planning only; plan 
 
 ## 10. Known gaps
 
+- EDITOR-VIEW-IDENTIFIER (fixed 2026-12-12, MAIN-HEALTH): a Rust editor's Python face wrapped an `InputIdentifier` property (Map to Logical Device's `logicalInputIdentifier`, Merge Axis and Dual Axis Deadzone's axes) as an `ObjectView`, so `input_identifier.fields` read `None, None`. `_view` now hands an identifier back as itself. [test: action_matrix/test_ld_pick.py, test_matrix_axis.py, test_matrix_outputs.py]
+
 **Code differs from the spec or a rule**
 
 | # | Gap | Where |

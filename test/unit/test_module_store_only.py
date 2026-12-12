@@ -74,6 +74,9 @@ _ALLOWED = {
     # Device Mapping Editor templates, their exports and the photo cache (07): not
     # module files, but written safely with the shared atomic writer.
     ("gremlin/ui/hardware_profile.py", "writes with module_file directly"),
+    # The same writes, now made for the Rust HardwareProfile and Device Pack
+    # models through their Python backends (TMP-6 hybrid installs).
+    ("gremlin/ui/rust_install.py", "writes with module_file directly"),
     # .gmap / .gtemplate files the user exports, and imported templates
     # (07 S110, 08 S111): not module files, written with the safe writer.
     ("gremlin/modules/device_zip.py", "writes with module_file directly"),

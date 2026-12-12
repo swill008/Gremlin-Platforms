@@ -11792,21 +11792,14 @@ def _w_pick(window: int, name: str, kinds: tuple[str, ...], what: str) -> int:
 
 
 def _w_backend(given: object) -> Any:  # noqa: ANN401
-    """The program's Backend: given, else the QML engines' "backend"."""
+    """The program's Backend (its Python face, which has command_list and
+    run_command_id): given, else the application's `backend`. The QML
+    context's "backend" is the Rust object, which Python can't call by name."""
     if given is not None:
         return given
-    from PySide6 import QtGui, QtQuick
+    from PySide6 import QtGui
 
-    for window in QtGui.QGuiApplication.topLevelWindows():
-        if not isinstance(window, QtQuick.QQuickWindow) or not window.title().strip():
-            continue
-        engine = QtQml.qmlEngine(window)
-        if engine is None:
-            continue
-        value = engine.rootContext().contextProperty("backend")
-        if value is not None:
-            return value
-    return None
+    return getattr(QtGui.QGuiApplication.instance(), "backend", None)
 
 
 def window_call_list(_args: dict | None = None) -> list[dict[str, Any]]:

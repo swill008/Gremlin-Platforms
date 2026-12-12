@@ -72,6 +72,8 @@ def _calls(path: Path) -> Iterator[ast.Call]:
 # belongs to Tracing, not to a Run: it flushes itself at Stop.
 _NOT_A_RUN = {
     "gremlin/ui/util.py",
+    # The Rust pages' installs (Listen's hold-Esc moved here from util.py).
+    "gremlin/ui/rust_install.py",
     "gremlin/screen_saver_mode.py",
     "gremlin/trace_timing.py",
 }
@@ -90,7 +92,10 @@ def test_no_main_thread_timer_outside_run_scope() -> None:
 
 def test_no_single_shot_timer_in_actions_or_base_classes() -> None:
     files = [_ROOT / "gremlin" / "base_classes.py"]
-    files += sorted((_ROOT / "action_plugins").rglob("*.py"))
+    # An action's model.py is its editor (UI, S16): no Run reaches it.
+    files += sorted(
+        p for p in (_ROOT / "action_plugins").rglob("*.py") if p.name != "model.py"
+    )
     found = [
         f"{_rel(p)}:{c.lineno}"
         for p in files

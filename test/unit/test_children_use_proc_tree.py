@@ -38,6 +38,10 @@ _ALLOWED = {
     "unit/test_device_reset_core.py": "cmd.exe batch, as the program runs it",
     # Being changed by another agent (CRASH-G2, 2026-10-10); move it to
     # proc_tree when that work lands, then drop this line.
+    # A generator run by hand (not a test): it measures what Qt's own
+    # startDetached writes as the command line; its child is a probe that
+    # exits at once.
+    "golden_files/make_launcher_expected.py": "measures QProcess.startDetached",
     "unit/test_handson_G2_options_labels.py": "in progress elsewhere (CRASH-G2)",
 }
 

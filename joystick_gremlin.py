@@ -118,8 +118,50 @@ os.environ["QT_FILE_SELECTORS"] = ",".join(
     filter(None, [os.environ.get("QT_FILE_SELECTORS", ""), "Universal"])
 )
 
+
+def _platform_argument(argv: list[str]) -> str | None:
+    """The value of a -platform (or --platform) argument, if there is one."""
+    for i, arg in enumerate(argv[:-1]):
+        if arg in ("-platform", "--platform"):
+            return argv[i + 1]
+    return None
+
+
+def running_offscreen() -> bool:
+    """True when the program runs off-screen (tests, screenshot checks).
+
+    The one check for everything that reaches outside the program's own
+    windows: keyboard and mouse hooks, Windows message boxes, closing
+    another copy, HidHide, the tray icon. Once Qt has started, the platform
+    it started on decides; before that, the -platform argument or
+    QT_QPA_PLATFORM. Either can be a fallback list ("offscreen;minimal"),
+    where Qt starts on the first entry, and options after ':'
+    ("offscreen:configfile=...") don't count.
+    """
+    app = QtCore.QCoreApplication.instance()
+    if isinstance(app, QtGui.QGuiApplication):
+        return app.platformName() == "offscreen"
+    platform = _platform_argument(sys.argv)
+    if platform is None:
+        platform = os.environ.get("QT_QPA_PLATFORM", "")
+    first = platform.split(";", 1)[0]
+    return first.split(":", 1)[0].strip().lower() == "offscreen"
+
+
+def _no_hooks_offscreen() -> None:
+    """Off-screen, no keyboard or mouse hook is installed on the PC."""
+    if running_offscreen():
+        gremlin.windows_event_hook.enabled = False
+
+
+# A module that installs a Rust page at import (TMP-6) makes the first EventListener,
+# which starts the hooks: off-screen they must be off before any of them loads.
 if _startup_failure is None:
     try:
+        import gremlin.windows_event_hook
+
+        _no_hooks_offscreen()
+
         import gremlin.util
 
         sys.path.insert(0, gremlin.util.data_folder())
@@ -228,41 +270,6 @@ def exception_hook(
     except RuntimeError:
         pass
     gremlin.error_report.pass_on(exception_type, value, trace)
-
-
-def _platform_argument(argv: list[str]) -> str | None:
-    """The value of a -platform (or --platform) argument, if there is one."""
-    for i, arg in enumerate(argv[:-1]):
-        if arg in ("-platform", "--platform"):
-            return argv[i + 1]
-    return None
-
-
-def running_offscreen() -> bool:
-    """True when the program runs off-screen (tests, screenshot checks).
-
-    The one check for everything that reaches outside the program's own
-    windows: keyboard and mouse hooks, Windows message boxes, closing
-    another copy, HidHide, the tray icon. Once Qt has started, the platform
-    it started on decides; before that, the -platform argument or
-    QT_QPA_PLATFORM. Either can be a fallback list ("offscreen;minimal"),
-    where Qt starts on the first entry, and options after ':'
-    ("offscreen:configfile=...") don't count.
-    """
-    app = QtCore.QCoreApplication.instance()
-    if isinstance(app, QtGui.QGuiApplication):
-        return app.platformName() == "offscreen"
-    platform = _platform_argument(sys.argv)
-    if platform is None:
-        platform = os.environ.get("QT_QPA_PLATFORM", "")
-    first = platform.split(";", 1)[0]
-    return first.split(":", 1)[0].strip().lower() == "offscreen"
-
-
-def _no_hooks_offscreen() -> None:
-    """Off-screen, no keyboard or mouse hook is installed on the PC."""
-    if running_offscreen():
-        gremlin.windows_event_hook.enabled = False
 
 
 def _message_box(text: str, title: str, flags: int) -> int:

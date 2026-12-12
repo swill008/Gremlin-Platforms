@@ -139,6 +139,9 @@ Test-only commands (decided 2026-12-11, user approved, D-13-TEST-API; for tests 
 
 ## 10. Known gaps
 
+- TEST-READ-KEYS-RACE (fixed 2026-12-12, MAIN-HEALTH): `test.read_outputs` answered before the keyboard sender thread had sent the keys an input queued, so `test/behaviour/test_map_to_keyboard.py` failed about 1 run in 9 (the key list was short or a key showed up in the next read). It now waits (bounded, `_settle_keys`) for the keys still being sent. [test: test_test_api.py::test_read_outputs_waits_for_the_keys_still_being_sent]
+- WINDOW-OPEN-RUST-BACKEND (fixed 2026-12-12, MAIN-HEALTH): `window.open` read the QML context's `backend`, which is the Rust object and has no `command_list` for Python, so it always answered "The menu commands aren't ready yet" since batch 6a. It now uses the application's Python Backend. [test: test_profile_settings.py::test_initial_value_boxes_are_reachable_by_the_api]
+
 - TEST-SETTLE-RESTART (fixed 2026-12-11, CF2-MACRO, CI run 48871486956): `settle_macros` counted a macro whose repeat-delay wait had just been ended by a stop as settled, so `test.send_input` could answer before the restarted run played (05 S147, S35). `FakeClock` now records each waiting thread's event and `is_waiting(thread)` is true only while that event is unset; settle uses it. [test: test/behaviour/test_macro_scheduling.py::test_toggle_macro_restarts_after_toggling_off, ::test_hold_macro_restarts_after_release]
 
 - ~~CTL-NOT-TRIED~~ (closed 2026-11-23): S1-S24 tried live on the installed program with `gremlin-ctl.exe` and the MCP tools on the user's PC (claude/audits/2026-11-23-control-api-sweep/: CLI 137/138, MCP 44/44); the findings became CTL-RUN-UNKNOWN, CTL-USAGE-EXIT, CTL-INITIAL-VALUES and D-13-SWEEP.

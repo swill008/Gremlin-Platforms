@@ -170,10 +170,14 @@ def test_load_refuses_a_second_qt(monkeypatch: pytest.MonkeyPatch) -> None:
     from gremlin import rust_ui
 
     rust_ui.load()
-    monkeypatch.setattr(rust_ui, "_module", None)
-    monkeypatch.setattr(
-        rust_ui, "pyside_qtcore_path",
-        lambda: r"C:\Qt\6.11.2\msvc2022_64\bin\Qt6Core.dll",
-    )
-    with pytest.raises(rust_ui.RustUiError, match="two Qt6Core.dll files"):
-        rust_ui.load()
+    # Undone before the test ends: the suite's own teardown (the History
+    # writer) loads the module again and must find the real Qt.
+    with monkeypatch.context() as patch:
+        patch.setattr(rust_ui, "_module", None)
+        patch.setattr(
+            rust_ui,
+            "pyside_qtcore_path",
+            lambda: r"C:\Qt\6.11.2\msvc2022_64\bin\Qt6Core.dll",
+        )
+        with pytest.raises(rust_ui.RustUiError, match="two Qt6Core.dll files"):
+            rust_ui.load()

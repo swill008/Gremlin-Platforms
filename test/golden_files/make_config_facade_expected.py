@@ -117,9 +117,10 @@ def run(config: ModuleType, folder: Path) -> list:
 
     history.record = record  # type: ignore[assignment]
     config.use(trace=trace, title=title)
-    signal.showNotification.connect(
-        lambda head, text: out.append(["notice", head, clean(text)])
-    )
+    def on_notice(head: str, text: str) -> None:
+        out.append(["notice", head, clean(text)])
+
+    signal.showNotification.connect(on_notice)
 
     def call(name: str, function: Any, *args: Any) -> Any:  # noqa: ANN401
         try:
@@ -389,7 +390,7 @@ def run(config: ModuleType, folder: Path) -> list:
     finally:
         history.record = real_record  # type: ignore[assignment]
         deferred_write._scheduler = real_scheduler
-        signal.showNotification.disconnect()
+        signal.showNotification.disconnect(on_notice)
         system.removeHandler(handler)
         system.setLevel(old_level)
         system.propagate = old_propagate

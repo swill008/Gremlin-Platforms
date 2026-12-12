@@ -32,9 +32,9 @@ class AxisRef(EditNoted):
         if source is None:
             return cls()
         # The one reader of an identifier QObject (others give their attributes).
-        from gremlin.ui import input_identifier
+        from gremlin import input_fields
 
-        return cls(*input_identifier.fields(source))
+        return cls(*input_fields.fields(source))
 
     @property
     def is_valid(self) -> bool:

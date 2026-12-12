@@ -202,8 +202,11 @@ def _editors(j, shots: pathlib.Path) -> None:  # noqa: ANN001
     model, editor = _editor(j, catalog, "Condition", "ConditionAction")
     cond = ca.VJoyCondition()
     cond.start_on(VJOY, InputType.JoystickButton, BUTTON)
-    model._data.conditions.append(cond)
-    model.conditionsChanged.emit()
+    # The Rust editor reads the data; its conditionsChanged tells it the list moved.
+    from PySide6 import QtCore as _QtCore
+
+    model.action_data.conditions.append(cond)
+    _QtCore.QMetaObject.invokeMethod(model.qobject, "conditionsChanged")
     selector = j.wait_until(lambda: _selector_in(j, editor), "the vJoy condition")
     j.QTest.qWait(400)
     out["condition"] = _measure(j, selector, shots / "cond95_condition.png", editor)
