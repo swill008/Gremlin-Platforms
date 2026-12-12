@@ -27,6 +27,8 @@ const QT_FILES: &[&str] = &[
     "src/osc_server_model.rs",
     "src/osc_companion_model.rs",
     "src/osc_feedback_model.rs",
+    // QML-PROFILE (the Gremlin.Profile types of gremlin/ui/profile.py)
+    "src/profile_qml_model.rs",
 ];
 
 /// C++ files of those models.
@@ -41,6 +43,8 @@ const QT_CPP: &[&str] = &[
     "src/osc_monitor_live.cpp",
     // J2-W3A
     "src/osc_live.cpp",
+    // QML-PROFILE
+    "src/profile_qml.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).

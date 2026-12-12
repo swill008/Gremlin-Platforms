@@ -1,0 +1,718 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Golden tests: the same steps as `test/golden_files/make_profile_qml_expected.py` drove
+//! the Python models through, over the Rust profile model. Each step's log (notices, the
+//! model's own signals, row events, running-mode and main-window calls) must read as
+//! Python's, in order, and so must the answers, the rows and the saved profile.
+//!
+//! The hub is the test's [`Bus`]: a notice is logged by the fake port and handed to the
+//! models that follow it, in the order they were made (Python's connection order).
+
+use std::sync::{Mutex, MutexGuard};
+use std::time::Duration;
+
+use gremlin_core::event::{HatDirection, InputType};
+use gremlin_core::notices::{Notice, Topic};
+use gremlin_core::profile_model::library_ops::ItemRef;
+use gremlin_core::profile_model::InputKey;
+use gremlin_core::py_repr::str_repr;
+use serde_json::{json, Value};
+
+use super::bindings::{BindingAt, InputItem, ItemBinding};
+use super::buttons::{HatDirections, VirtualButton};
+use super::fake::{load, FakePort};
+use super::modes::{clear_deletes, ModeHierarchy, ModeList};
+use super::selection::{reuse_or_replace, Reuse, Selection};
+use super::settings::{InitialValues, OutputVjoys, ProfileSettings, StartupModes, VjoyModes};
+use super::{with_open, Out, ProfilePort};
+
+const GOLDEN: &str = include_str!("../../../../../test/golden_files/profile_qml_expected.json");
+const STICK: &str = "11111111-1111-4111-8111-111111111111";
+
+fn golden() -> Value {
+    serde_json::from_str(GOLDEN).expect("golden JSON")
+}
+
+/// The Undo Delete Mode list is one per program: the tests that use it run one at a time.
+static SERIAL: Mutex<()> = Mutex::new(());
+
+fn serial() -> MutexGuard<'static, ()> {
+    SERIAL.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// A model that follows notices.
+trait Follower {
+    fn on_notice(&mut self, port: &FakePort, notice: &Notice) -> Vec<Out>;
+}
+
+/// The hub of a test: replays a rule's outs into the port's log and the followers.
+struct Bus<'a> {
+    port: &'a FakePort,
+    followers: Vec<Box<dyn Follower + 'a>>,
+}
+
+impl<'a> Bus<'a> {
+    fn new(port: &'a FakePort) -> Self {
+        Self {
+            port,
+            followers: Vec::new(),
+        }
+    }
+
+    fn replay(&mut self, outs: Vec<Out>) {
+        for out in outs {
+            match out {
+                Out::Signal(name) => self.port.note(format!("signal:{name}")),
+                Out::Reset => self.port.note("reset"),
+                Out::RowsRemoved(a, b) => self.port.note(format!("rowsRemoved:{a},{b}")),
+                Out::RowsMoved {
+                    source,
+                    destination,
+                } => self.port.note(format!("rowsMoved:{source},{destination}")),
+                Out::Notice(n) => self.notice(n),
+            }
+        }
+    }
+
+    fn notice(&mut self, notice: Notice) {
+        self.port.send(notice.clone());
+        let mut followers = std::mem::take(&mut self.followers);
+        for f in &mut followers {
+            let outs = f.on_notice(self.port, &notice);
+            self.replay(outs);
+        }
+        self.followers = followers;
+    }
+}
+
+struct ListFollower<'a>(&'a Mutex<ModeList>);
+impl Follower for ListFollower<'_> {
+    fn on_notice(&mut self, port: &FakePort, n: &Notice) -> Vec<Out> {
+        match n.topic() {
+            Topic::ProfileChanged | Topic::ModesChanged => self.0.lock().unwrap().reset(port),
+            _ => Vec::new(),
+        }
+    }
+}
+
+struct HierFollower;
+impl Follower for HierFollower {
+    fn on_notice(&mut self, _port: &FakePort, n: &Notice) -> Vec<Out> {
+        if n.topic() == Topic::ProfileChanged {
+            ModeHierarchy.on_profile_changed()
+        } else {
+            Vec::new()
+        }
+    }
+}
+
+fn mode_rows(list: &Mutex<ModeList>) -> Value {
+    Value::Array(
+        list.lock()
+            .unwrap()
+            .rows()
+            .iter()
+            .map(|r| json!([r.name, r.parent_name, r.depth]))
+            .collect(),
+    )
+}
+
+fn check_step(section: &str, i: usize, expected: &Value, field: &str, actual: &Value) {
+    assert_eq!(
+        &expected[field], actual,
+        "{section} step {i} ({}): {field}",
+        expected["call"]
+    );
+}
+
+#[test]
+fn modes_match_the_python_models_step_by_step() {
+    let _guard = serial();
+    clear_deletes();
+    let gold = golden();
+    let port = FakePort::with_file("actions_all.xml");
+    let list = Mutex::new(ModeList::new(&port));
+    let hier = ModeHierarchy;
+    let mut bus = Bus::new(&port);
+    bus.followers.push(Box::new(ListFollower(&list)));
+    bus.followers.push(Box::new(HierFollower));
+
+    let steps = gold["modes"]["steps"].as_array().expect("steps");
+    for (i, step) in steps.iter().enumerate() {
+        let call = step["call"].as_str().unwrap_or_default();
+        let parts: Vec<&str> = call.split('|').collect();
+        let answer: Value = match parts[0] {
+            "start" => Value::Null,
+            "nameTaken" => json!(hier.name_taken(&port, parts[1], parts[2])),
+            "newMode" => {
+                let outs = hier.new_mode(&port, parts[1]).expect("newMode");
+                bus.replay(outs);
+                Value::Null
+            }
+            "renameMode" => {
+                let outs = hier
+                    .rename_mode(&port, parts[1], parts[2])
+                    .expect("renameMode");
+                bus.replay(outs);
+                Value::Null
+            }
+            "bindingCount" => json!(hier.binding_count(&port, parts[1])),
+            "validParents" => Value::Array(
+                hier.valid_parents(&port, parts[1])
+                    .expect("validParents")
+                    .into_iter()
+                    .map(|v| json!({ "value": v }))
+                    .collect(),
+            ),
+            "setParent" => {
+                let outs = hier
+                    .set_parent(&port, parts[1], parts[2])
+                    .expect("setParent");
+                bus.replay(outs);
+                Value::Null
+            }
+            "deleteMode" => {
+                let outs = hier.delete_mode(&port, parts[1]).expect("deleteMode");
+                bus.replay(outs);
+                Value::Null
+            }
+            "undoDelete" => {
+                let (answer, outs) = hier.undo_delete(&port);
+                // Python's str(GremlinError) is the repr of its text; the Rust program shows
+                // the text itself (Python bug log: PY-UNDO-MODE-QUOTES).
+                bus.replay(
+                    outs.into_iter()
+                        .map(|o| match o {
+                            Out::Notice(Notice::ShowNotification { title, text }) => {
+                                Out::Notice(Notice::ShowNotification {
+                                    title,
+                                    text: str_repr(&text),
+                                })
+                            }
+                            o => o,
+                        })
+                        .collect(),
+                );
+                json!(if answer.is_empty() {
+                    answer
+                } else {
+                    str_repr(&answer)
+                })
+            }
+            "profileChanged" => {
+                bus.notice(Notice::Plain(Topic::ProfileChanged));
+                Value::Null
+            }
+            other => panic!("unknown step {other}"),
+        };
+        check_step("modes", i, step, "answer", &answer);
+        let log: Vec<String> = port.take();
+        // The notification text was logged as Python's repr above.
+        check_step("modes", i, step, "log", &json!(log));
+        check_step("modes", i, step, "rows", &mode_rows(&list));
+        check_step(
+            "modes",
+            i,
+            step,
+            "can_undo",
+            &json!(hier.can_undo_delete(&port)),
+        );
+        check_step(
+            "modes",
+            i,
+            step,
+            "undo_name",
+            &json!(hier.undo_delete_name(&port)),
+        );
+    }
+    assert_eq!(
+        port.xml(),
+        gold["modes"]["xml"].as_str().unwrap_or_default()
+    );
+    clear_deletes();
+}
+
+struct StartupFollower<'a>(&'a Mutex<StartupModes>);
+impl Follower for StartupFollower<'_> {
+    fn on_notice(&mut self, port: &FakePort, n: &Notice) -> Vec<Out> {
+        match n.topic() {
+            Topic::ProfileChanged | Topic::ModesChanged => self.0.lock().unwrap().reset(port),
+            _ => Vec::new(),
+        }
+    }
+}
+
+struct SettingsFollower;
+impl Follower for SettingsFollower {
+    fn on_notice(&mut self, _port: &FakePort, n: &Notice) -> Vec<Out> {
+        match n.topic() {
+            Topic::ProfileChanged | Topic::ConfigChanged => ProfileSettings.changed(),
+            _ => Vec::new(),
+        }
+    }
+}
+
+struct VjoyFollower<'a>(&'a Mutex<VjoyModes>);
+impl Follower for VjoyFollower<'_> {
+    fn on_notice(&mut self, port: &FakePort, n: &Notice) -> Vec<Out> {
+        if n.topic() == Topic::ProfileChanged {
+            self.0.lock().unwrap().reset(port)
+        } else {
+            Vec::new()
+        }
+    }
+}
+
+struct OutputsFollower<'a>(&'a Mutex<OutputVjoys>);
+impl Follower for OutputsFollower<'_> {
+    fn on_notice(&mut self, port: &FakePort, n: &Notice) -> Vec<Out> {
+        if n.topic() == Topic::ProfileChanged {
+            self.0.lock().unwrap().reset(port)
+        } else {
+            Vec::new()
+        }
+    }
+}
+
+fn vjoy_of(gold: &Value) -> Vec<(i64, Vec<i64>)> {
+    let map = gold["vjoy"].as_object().expect("vjoy");
+    map.iter()
+        .map(|(k, v)| {
+            (
+                k.parse().expect("vjoy id"),
+                v.as_array()
+                    .expect("axes")
+                    .iter()
+                    .filter_map(Value::as_i64)
+                    .collect(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn settings_match_the_python_models_step_by_step() {
+    let gold = golden();
+    let mut port = FakePort::with_file("actions_all.xml");
+    port.options_delay = gold["options_delay"].as_f64().expect("options delay");
+    port.vjoy = vjoy_of(&gold);
+    let port = port;
+    let startup = Mutex::new(StartupModes::new(&port));
+    let settings = ProfileSettings;
+    let vmodes = Mutex::new(VjoyModes::new(&port));
+    let outs = Mutex::new(OutputVjoys::new(&port));
+    let mut bus = Bus::new(&port);
+    bus.followers.push(Box::new(StartupFollower(&startup)));
+    bus.followers.push(Box::new(SettingsFollower));
+    bus.followers.push(Box::new(VjoyFollower(&vmodes)));
+    bus.followers.push(Box::new(OutputsFollower(&outs)));
+
+    let initial = |outs: &Mutex<OutputVjoys>| -> Value {
+        Value::Array(
+            outs.lock()
+                .unwrap()
+                .devices()
+                .iter()
+                .map(|d| {
+                    let sub = InitialValues::new(d.clone());
+                    let rows: Vec<Value> = (0..sub.row_count())
+                        .map(|r| json!([sub.label(r), sub.value(&port, r)]))
+                        .collect();
+                    json!([d.vjoy_id, rows])
+                })
+                .collect(),
+        )
+    };
+
+    for (i, step) in gold["settings"]["steps"]
+        .as_array()
+        .expect("steps")
+        .iter()
+        .enumerate()
+    {
+        let call = step["call"].as_str().unwrap_or_default();
+        let answer: Value = match call {
+            "start" => Value::Null,
+            "startup=2" | "startup=0" => {
+                let index = call[8..].parse().expect("index");
+                let o = startup
+                    .lock()
+                    .unwrap()
+                    .set_current_index(&port, index)
+                    .expect("startup");
+                bus.replay(o);
+                Value::Null
+            }
+            "delay=0.25" | "delay=-1" => {
+                let value: f64 = call[6..].parse().expect("delay");
+                bus.replay(settings.set_macro_default_delay(&port, value));
+                Value::Null
+            }
+            "from_options=true" | "from_options=false" => {
+                bus.replay(settings.set_macro_delay_from_options(&port, call.ends_with("true")));
+                Value::Null
+            }
+            "vjoy[1].isInput=true" | "vjoy[0].isInput=false" => {
+                let row = usize::from(call.starts_with("vjoy[1]"));
+                *port.running.lock().unwrap() = row == 0;
+                let o = vmodes
+                    .lock()
+                    .unwrap()
+                    .set_is_input(&port, row, row == 1)
+                    .expect("isInput");
+                bus.replay(o);
+                *port.running.lock().unwrap() = false;
+                json!(true)
+            }
+            "initial[0][1]=0.5" | "initial[0][0]=-2" => {
+                let row = usize::from(call.starts_with("initial[0][1]"));
+                let value = if row == 1 { 0.5 } else { -2.0 };
+                let device = outs.lock().unwrap().devices()[0].clone();
+                json!(InitialValues::new(device).set_value(&port, row, value))
+            }
+            "modesChanged" => {
+                with_open(&port, |m| m.add_mode("Alpha"))
+                    .expect("profile")
+                    .expect("add");
+                bus.notice(Notice::Plain(Topic::ModesChanged));
+                Value::Null
+            }
+            "configChanged" => {
+                bus.notice(Notice::Plain(Topic::ConfigChanged));
+                Value::Null
+            }
+            other => panic!("unknown step {other}"),
+        };
+        check_step("settings", i, step, "answer", &answer);
+        check_step("settings", i, step, "log", &json!(port.take()));
+        let st = startup.lock().unwrap();
+        let rows: Vec<Value> = st
+            .names()
+            .iter()
+            .enumerate()
+            .map(|(n, name)| json!([name, n]))
+            .collect();
+        check_step("settings", i, step, "startup_rows", &json!(rows));
+        check_step(
+            "settings",
+            i,
+            step,
+            "startup_index",
+            &json!(st.current_index(&port)),
+        );
+        drop(st);
+        check_step(
+            "settings",
+            i,
+            step,
+            "delay",
+            &json!(settings.macro_default_delay(&port)),
+        );
+        check_step(
+            "settings",
+            i,
+            step,
+            "from_options",
+            &json!(settings.macro_delay_from_options(&port)),
+        );
+        let vm = vmodes.lock().unwrap();
+        let vrows: Vec<Value> = (0..vm.devices().len())
+            .map(|r| json!([vm.devices()[r].vjoy_id, vm.is_input(&port, r)]))
+            .collect();
+        drop(vm);
+        check_step("settings", i, step, "vjoy_rows", &json!(vrows));
+        check_step("settings", i, step, "outputs", &initial(&outs));
+    }
+    assert_eq!(
+        port.xml(),
+        gold["settings"]["xml"].as_str().unwrap_or_default()
+    );
+}
+
+#[test]
+fn label_value_lists_match_the_python_model() {
+    let gold = golden();
+    let sel_gold = &gold["selection"];
+    let strings = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+    let mut sel = Selection::new(
+        strings(&["One", "Two", "Three"]),
+        strings(&["1", "2", "3"]),
+        strings(&["a", "b"]),
+        strings(&["i"]),
+    );
+    let port = FakePort::new(None);
+    let mut bus = Bus::new(&port);
+    for (i, step) in sel_gold["steps"]
+        .as_array()
+        .expect("steps")
+        .iter()
+        .enumerate()
+    {
+        let call = step["call"].as_str().unwrap_or_default();
+        if let Some(value) = call.strip_prefix("value=") {
+            bus.replay(sel.set_current_value(value));
+        }
+        check_step("selection", i, step, "log", &json!(port.take()));
+        let rows: Vec<Value> = (0..sel.row_count())
+            .map(|r| {
+                let (l, v, b, ic) = sel.row(r).expect("row");
+                json!([l, v, b, ic])
+            })
+            .collect();
+        check_step("selection", i, step, "rows", &json!(rows));
+        check_step("selection", i, step, "value", &json!(sel.current_value()));
+        check_step("selection", i, step, "index", &json!(sel.current_index()));
+    }
+    let same = reuse_or_replace(
+        Some(&sel),
+        strings(&["One", "Two", "Three"]),
+        strings(&["1", "2", "3"]),
+        strings(&["a", "b"]),
+    );
+    assert_eq!(json!(same == Reuse::Keep), sel_gold["reuse_same"]);
+    let made = |r: Reuse| -> Value {
+        let Reuse::Replace(s) = r else {
+            panic!("a new list")
+        };
+        let rows: Vec<(String, String)> = (0..s.row_count())
+            .map(|i| {
+                let (l, v, ..) = s.row(i).expect("row");
+                (l.to_owned(), v.to_owned())
+            })
+            .collect();
+        let bootstrap: Vec<String> = (0..s.row_count())
+            .map(|i| s.row(i).expect("row").2.to_owned())
+            .filter(|b| !b.is_empty())
+            .collect();
+        json!([
+            rows.iter().map(|r| r.0.clone()).collect::<Vec<_>>(),
+            rows.iter().map(|r| r.1.clone()).collect::<Vec<_>>(),
+            bootstrap,
+            s.current_index()
+        ])
+    };
+    let replaced = reuse_or_replace(
+        Some(&sel),
+        strings(&["Three", "Four"]),
+        strings(&["3", "4"]),
+        Vec::new(),
+    );
+    assert_eq!(made(replaced), sel_gold["replaced"]);
+    let fresh = reuse_or_replace(None, strings(&["X"]), strings(&["x"]), Vec::new());
+    assert_eq!(made(fresh), sel_gold["fresh"]);
+}
+
+fn key(kind: InputType, id: i64) -> InputKey {
+    InputKey::new(STICK, kind, id, "Default")
+}
+
+fn roots_of(port: &FakePort, item: &InputItem) -> Value {
+    json!(item.roots(port))
+}
+
+#[test]
+fn bindings_and_virtual_buttons_match_the_python_models_step_by_step() {
+    let gold = golden();
+    let steps = gold["bindings"]["steps"].as_array().expect("steps");
+    // The ids Python's uuid4 gave the new bindings (its load used some first).
+    let first: u64 = steps[0]["roots"][0]
+        .as_str()
+        .and_then(|s| s.rsplit('-').next())
+        .and_then(|n| n.parse().ok())
+        .expect("first id");
+    let mut model = load("actions_all.xml");
+    let mut n = first - 1;
+    model.set_id_source(move || {
+        n += 1;
+        format!("00000000-0000-4000-8000-{n:012}")
+    });
+    let port = FakePort::new(Some(model));
+    let button9 = key(InputType::JoystickButton, 9);
+    with_open(&port, |m| {
+        for _ in 0..3 {
+            m.add_binding(&button9);
+        }
+    });
+    let item = InputItem::new(ItemRef::Input(button9), 7);
+    let mut bus = Bus::new(&port);
+
+    let axis_key = key(InputType::JoystickAxis, 1);
+    let hat_key = key(InputType::JoystickHat, 1);
+    let first_root = |k: &InputKey| {
+        with_open(&port, |m| {
+            m.input(k).expect("input").bindings[0].root_action.clone()
+        })
+        .expect("profile")
+    };
+    let axis = ItemBinding::new(
+        BindingAt {
+            item: ItemRef::Input(axis_key.clone()),
+            root: first_root(&axis_key),
+        },
+        None,
+    );
+    let hat = ItemBinding::new(
+        BindingAt {
+            item: ItemRef::Input(hat_key.clone()),
+            root: first_root(&hat_key),
+        },
+        None,
+    );
+    let vb = VirtualButton::new(axis.at().clone());
+    let hv = VirtualButton::new(hat.at().clone());
+    let mut hd = HatDirections::default();
+
+    for (i, step) in steps.iter().enumerate() {
+        let call = step["call"].as_str().unwrap_or_default();
+        let parts: Vec<&str> = call.split('|').collect();
+        let answer: Value = match parts[0] {
+            "start" => json!(item.row_count(&port)),
+            "drop" => {
+                if let Some(mv) = item.plan_drop(&port, parts[1], parts[2], parts[3]) {
+                    item.apply_drop(&port, mv).expect("drop");
+                    bus.replay(vec![Out::RowsMoved {
+                        source: mv.source,
+                        destination: mv.destination,
+                    }]);
+                }
+                Value::Null
+            }
+            "delete" => {
+                let row = item.delete_row(&port, parts[1]).expect("a row");
+                let outs = item.delete(&port, row).expect("delete");
+                bus.replay(
+                    std::iter::once(Out::RowsRemoved(row, row))
+                        .chain(outs)
+                        .collect(),
+                );
+                Value::Null
+            }
+            "axis.inputType" => json!(axis.input_type(&port)),
+            "axis.behavior" => json!(axis.behavior(&port)),
+            "hat.behavior" => {
+                let answer = json!(hat.behavior(&port));
+                // The generator then made the hat a button and dropped what that logged.
+                hat.set_behavior(&port, "button").expect("hat behavior");
+                answer
+            }
+            "axis.actionCount" => json!(axis.action_count(&port)),
+            "axis.behavior=axis" | "axis.behavior=button" => {
+                let outs = axis
+                    .set_behavior(&port, &call["axis.behavior=".len()..])
+                    .expect("behavior");
+                bus.replay(outs);
+                if call.ends_with("button") {
+                    json!(axis.action_count(&port))
+                } else {
+                    Value::Null
+                }
+            }
+            "vb.read" => json!([
+                vb.lower_limit(&port),
+                vb.upper_limit(&port),
+                vb.direction(&port)
+            ]),
+            "vb.lower=0.25" => {
+                bus.replay(vb.set_lower_limit(&port, 0.25).expect("lower"));
+                json!(vb.lower_limit(&port))
+            }
+            "vb.upper=2" => {
+                bus.replay(vb.set_upper_limit(&port, 2.0).expect("upper"));
+                json!(vb.upper_limit(&port))
+            }
+            "vb.direction=Below" | "vb.direction=below" => {
+                bus.replay(vb.set_direction(&port, &call[13..]).expect("direction"));
+                json!(vb.direction(&port))
+            }
+            "hat.north=true" | "hat.north=false" | "hat.east=true" => {
+                let dir = if call.starts_with("hat.north") {
+                    HatDirection::North
+                } else {
+                    HatDirection::East
+                };
+                bus.replay(
+                    hv.set_hat_state(&port, dir, call.ends_with("true"))
+                        .expect("hat"),
+                );
+                json!([
+                    hv.hat_state(&port, HatDirection::North),
+                    hv.hat_state(&port, HatDirection::East)
+                ])
+            }
+            "hd.southwest=true" => {
+                bus.replay(hd.set_state(HatDirection::SouthWest, true));
+                let names: Vec<String> = hd.directions.iter().map(|d| format!("{d:?}")).collect();
+                json!([hd.state(HatDirection::SouthWest), names])
+            }
+            other => panic!("unknown step {other}"),
+        };
+        if parts[0] == "hat.behavior" {
+            check_step("bindings", i, step, "answer", &answer);
+            check_step("bindings", i, step, "log", &json!(Vec::<String>::new()));
+            port.take();
+        } else {
+            check_step("bindings", i, step, "answer", &answer);
+            check_step("bindings", i, step, "log", &json!(port.take()));
+        }
+        check_step("bindings", i, step, "roots", &roots_of(&port, &item));
+    }
+    assert_eq!(
+        port.xml(),
+        gold["bindings"]["xml"].as_str().unwrap_or_default()
+    );
+}
+
+#[test]
+fn edits_are_refused_while_the_profile_runs() {
+    let port = FakePort::with_file("actions_all.xml");
+    let button1 = key(InputType::JoystickButton, 1);
+    let item = InputItem::new(ItemRef::Input(button1.clone()), 0);
+    let roots = item.roots(&port);
+    *port.locked.lock().unwrap() = true;
+    let before = port.xml();
+    assert_eq!(item.delete_row(&port, &roots[0]), None);
+    let binding = ItemBinding::new(
+        BindingAt {
+            item: ItemRef::Input(button1),
+            root: roots[0].clone(),
+        },
+        Some(0),
+    );
+    assert_eq!(
+        binding.set_behavior(&port, "axis").expect("refused"),
+        Vec::new()
+    );
+    assert_eq!(port.xml(), before);
+}
+
+#[test]
+fn warnings_refresh_for_their_own_input_at_most_every_tenth_of_a_second() {
+    let at = BindingAt {
+        item: ItemRef::Input(key(InputType::JoystickButton, 1)),
+        root: String::new(),
+    };
+    let mut b = ItemBinding::new(at, Some(3));
+    let ms = Duration::from_millis;
+    let changed = vec![Out::Signal("userFeedbackChanged")];
+    assert_eq!(b.on_input_item_changed(3, ms(1000)), changed);
+    assert_eq!(b.on_input_item_changed(4, ms(2000)), Vec::new());
+    assert_eq!(b.on_input_item_changed(3, ms(1050)), Vec::new());
+    assert_eq!(b.on_input_item_changed(3, ms(1100)), Vec::new());
+    assert_eq!(b.on_input_item_changed(3, ms(1101)), changed);
+    let mut orphan = ItemBinding::new(b.at().clone(), None);
+    assert_eq!(orphan.on_input_item_changed(3, ms(5000)), Vec::new());
+}
+
+#[test]
+fn no_open_profile_answers_empty() {
+    let port = FakePort::new(None);
+    assert!(ModeList::new(&port).rows().is_empty());
+    assert!(!ModeHierarchy.name_taken(&port, "x", ""));
+    assert_eq!(
+        ModeHierarchy.new_mode(&port, "x").expect("no profile"),
+        Vec::new()
+    );
+    assert_eq!(ModeHierarchy.binding_count(&port, "x"), 0);
+    assert_eq!(StartupModes::new(&port).names(), ["Last Active"]);
+    assert!(port.take().is_empty());
+}
