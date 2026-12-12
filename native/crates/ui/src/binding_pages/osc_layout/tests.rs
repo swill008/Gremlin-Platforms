@@ -45,6 +45,8 @@ struct OFake {
     send_ok: Cell<bool>,
     write_fails: Cell<bool>,
     companion_fails: Cell<bool>,
+    nested: Cell<bool>,
+    notices: RefCell<Vec<OscNotice>>,
 }
 
 fn pairs(v: &Value) -> Vec<(String, String)> {
@@ -127,6 +129,8 @@ impl OFake {
             send_ok: Cell::new(sc.get("send_ok").and_then(Value::as_bool).unwrap_or(true)),
             write_fails: Cell::new(false),
             companion_fails: Cell::new(false),
+            nested: Cell::new(false),
+            notices: RefCell::new(Vec::new()),
         }
     }
     fn put(&self, line: String) {
@@ -199,8 +203,32 @@ impl ProfileAccess for OFake {
 }
 
 impl OscBackend for OFake {
+    fn take_notices(&self) -> Vec<OscNotice> {
+        std::mem::take(&mut *self.notices.borrow_mut())
+    }
     fn event(&self, event: &Event) {
         self.put(event_line(event));
+    }
+    fn rows_changed(&self, change: RowChange) {
+        let line = event_line(&change.event());
+        match change {
+            RowChange::Changed { roles, .. } if !roles.is_empty() => {
+                let names: Vec<String> = crate::binding_pages::control_layout::ROLES
+                    .iter()
+                    .map(|r| (*r).to_owned())
+                    .chain(extra_defaults().into_iter().map(|(n, _)| n))
+                    .collect();
+                let shown: Vec<&str> = roles
+                    .iter()
+                    .map(|r| {
+                        names[(r - crate::binding_pages::control_layout::USER_ROLE - 1) as usize]
+                            .as_str()
+                    })
+                    .collect();
+                self.put(format!("{line}[{}]", shown.join(",")));
+            }
+            _ => self.put(line),
+        }
     }
     fn osc_event(&self, event: &OscEvent) {
         self.put(match event {
@@ -412,6 +440,9 @@ impl OscBackend for OFake {
                 _ => {}
             }
         }
+        if self.nested.get() {
+            self.notices.borrow_mut().push(OscNotice::Modified);
+        }
         String::new()
     }
     fn has_actions(&self, uid: &str) -> bool {
@@ -549,6 +580,7 @@ fn run_op(m: &mut Model, op: &Value) -> Res<Value> {
                     "send_ok" => b.send_ok.set(v.as_bool().unwrap()),
                     "write_fails" => b.write_fails.set(v.as_bool().unwrap()),
                     "companion_fails" => b.companion_fails.set(v.as_bool().unwrap()),
+                    "nested" => b.nested.set(v.as_bool().unwrap()),
                     "seen" => {
                         *b.seen.borrow_mut() = v
                             .as_array()

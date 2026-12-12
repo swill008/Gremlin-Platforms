@@ -267,6 +267,9 @@ def odm() -> types.SimpleNamespace:
                 "range_max",
             ):
                 setattr(row, key, value)
+        if S.get("nested"):
+            # Python's signal runs the model's handler inside the call.
+            S["model"]._on_external()
         return ""
 
     ns.update_settings = update_settings
@@ -515,15 +518,20 @@ def run_scenario(sc: dict) -> dict:
     install(sc["setup"])
     base.GUID = OSC_UUID
     m = OPage(sc["setup"])
+    S["model"] = m
     base.connect(m)
     m.feedbackMessageChanged.connect(lambda: LOG.append("feedbackMessageChanged"))
     m.feedbackEditorChanged.connect(lambda: LOG.append("feedbackEditorChanged"))
     m.stampChanged.connect(lambda: LOG.append("stampChanged"))
     m.followInput.connect(lambda k: LOG.append(f"followInput|{k}"))
     m.dataChanged.disconnect()
-    m.dataChanged.connect(
-        lambda a, b, roles=None: LOG.append(f"dataChanged({a.row()},{b.row()})")
-    )
+    names = {int(k): bytes(v.data()).decode() for k, v in m.roleNames().items()}
+
+    def changed(a, b, roles=None) -> None:
+        shown = ",".join(names[int(r)] for r in roles or [])
+        LOG.append(f"dataChanged({a.row()},{b.row()})" + (f"[{shown}]" if shown else ""))
+
+    m.dataChanged.connect(changed)
     LOG.clear()
     out = {"name": sc["name"], "setup": sc["setup"], "steps": []}
     last_rows = [dict(r) for r in m._rows]
@@ -976,6 +984,13 @@ def scenarios() -> list[dict]:
             {"op": "setInverted", "args": ["parent:button:77", True]},
             {"op": "copyForCompanion", "args": ["parent:button:1"]},
             {"op": "copyForCompanion", "args": ["parent:button:77"]},
+            {"op": "set_osc", "osc": {"nested": True}},
+            {"op": "edit_note", "label": "From a window"},
+            {"op": "changeAddress", "args": ["parent:button:1", "/nested"]},
+            {"op": "applySettings", "args": [["parent:button:1", "parent:button:2"], {"trigger": False}]},
+            {"op": "setInverted", "args": ["parent:axis:1", True]},
+            {"op": "undo"},
+            {"op": "set_osc", "osc": {"nested": False}},
             {"op": "set_state", "state": {"locked": True}},
             {"op": "changeAddress", "args": ["parent:button:1", "/blocked"]},
             {

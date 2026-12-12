@@ -108,8 +108,29 @@ pub enum OscEvent {
     FollowInput(String),
 }
 
+/// A notice of the program that came in while a call into Python ran (Python ran its handler
+/// inside that call, nested in the page's step).
+#[derive(Debug, Clone, PartialEq)]
+pub enum OscNotice {
+    /// `oscDeviceModified`.
+    Modified,
+    /// `oscFeedbackChanged`.
+    FeedbackChanged,
+    /// `logicalDeviceModified`.
+    LogicalChanged,
+    /// `oscDeviceReloaded`.
+    FileRead,
+    /// `liveChanged(uid)`.
+    Live(String),
+}
+
 /// What the OSC page needs from the program (each call one Python owner's function).
 pub trait OscBackend: ProfileAccess {
+    /// The notices that came in during the last call into Python, oldest first (the page
+    /// runs their handlers right after the call, nested in its step, as Python did).
+    fn take_notices(&self) -> Vec<OscNotice> {
+        Vec::new()
+    }
     fn event(&self, event: &Event);
     /// The engine's row hook ([`Page::rows_changed`]); the default sends the row event.
     fn rows_changed(&self, change: RowChange) {
@@ -1607,6 +1628,25 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
 
     // --- Notices.
 
+    /// Runs the handlers of the notices a call into Python caused, in order (nested).
+    fn drain_notices(&mut self) {
+        loop {
+            let notices = self.page.b.take_notices();
+            if notices.is_empty() {
+                return;
+            }
+            for notice in notices {
+                match notice {
+                    OscNotice::Modified => self.on_osc_modified(),
+                    OscNotice::FeedbackChanged => self.on_feedback_changed(),
+                    OscNotice::LogicalChanged => self.on_logical_changed(),
+                    OscNotice::FileRead => self.on_file_read(),
+                    OscNotice::Live(uid) => self.on_live(&uid),
+                }
+            }
+        }
+    }
+
     /// `_on_feedback_changed`.
     pub fn on_feedback_changed(&mut self) {
         if self.writing() || self.page.fb_writing {
@@ -1679,7 +1719,11 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
                 subtitle = Some(self.page.subtitle_of(row));
             }
         }
-        self.update_row(index, |row| {
+        let mut names: Vec<&str> = LIVE_ROLES.to_vec();
+        if subtitle.is_some() {
+            names.push("subtitle");
+        }
+        self.update_row(index, &names, |row| {
             for (name, value) in fields {
                 row.set(&name, value);
             }
@@ -1775,8 +1819,13 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         };
         let (uid, old) = (row.uid.clone(), row.label.clone());
         let mut error: Option<String> = None;
-        let done = self.apply(&format!("Change Address of {old}"), |page| {
-            error = Some(page.b.update_settings(&uid, &json!({ "address": address })));
+        let done = self.apply_engine(&format!("Change Address of {old}"), |e| {
+            error = Some(
+                e.page
+                    .b
+                    .update_settings(&uid, &json!({ "address": address })),
+            );
+            e.drain_notices();
             Ok(Vec::new())
         })?;
         if !done {
@@ -1859,9 +1908,10 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         } else {
             format!("Edit Settings of {} inputs", targets.len())
         };
-        let done = self.apply(&label, |page| {
+        let done = self.apply_engine(&label, |e| {
             for (uid, address) in &targets {
-                let why = page.b.update_settings(uid, &src);
+                let why = e.page.b.update_settings(uid, &src);
+                e.drain_notices();
                 if !why.is_empty() {
                     refused.push(format!("{address}: {why}"));
                 }
@@ -1888,8 +1938,9 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         let (uid, address) = (row.uid.clone(), row.label.clone());
         let mut error = String::new();
         let state = if on { "On" } else { "Off" };
-        let done = self.apply(&format!("Turn Invert {state} \u{b7} {address}"), |page| {
-            error = page.b.update_settings(&uid, &json!({ "invert": on }));
+        let done = self.apply_engine(&format!("Turn Invert {state} \u{b7} {address}"), |e| {
+            error = e.page.b.update_settings(&uid, &json!({ "invert": on }));
+            e.drain_notices();
             Ok(Vec::new())
         })?;
         Ok(done && error.is_empty())
@@ -1957,13 +2008,15 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         let top = self.pushed();
         let mut result: Option<String> = None;
         let outcome = self.feedback_step(|e| {
-            e.apply(label, |page| {
-                let mut rows = page.b.read_feedback();
-                let out = change(&page.b, &mut rows);
+            e.apply_engine(label, |e| {
+                let mut rows = e.page.b.read_feedback();
+                let out = change(&e.page.b, &mut rows);
                 if !out.is_empty() {
-                    page.b
+                    e.page
+                        .b
                         .write_feedback(&rows)
                         .map_err(|m| Raise::new("OSError", &m))?;
+                    e.drain_notices();
                 }
                 result = Some(out);
                 Ok(Vec::new())

@@ -720,7 +720,12 @@ pub enum Event {
 #[derive(Debug, Clone, PartialEq)]
 pub enum RowChange {
     /// Rows `first ..= first + rows.len() - 1` now read `rows` (`dataChanged`).
-    Changed { first: usize, rows: Vec<Row> },
+    /// `roles`: the role ids that changed (empty: all of them).
+    Changed {
+        first: usize,
+        rows: Vec<Row>,
+        roles: Vec<i32>,
+    },
     /// Rows `first ..= last` went (`rowsRemoved`).
     Removed { first: usize, last: usize },
     /// `rows` were inserted at `first` (`rowsInserted`).
@@ -731,7 +736,7 @@ impl RowChange {
     /// The row event Python's model sent for this change.
     pub fn event(&self) -> Event {
         match self {
-            Self::Changed { first, rows } => Event::DataChanged(*first, first + rows.len() - 1),
+            Self::Changed { first, rows, .. } => Event::DataChanged(*first, first + rows.len() - 1),
             Self::Removed { first, last } => Event::RowsRemoved(*first, *last),
             Self::Inserted { first, rows } => Event::RowsInserted(*first, first + rows.len() - 1),
         }
@@ -1117,14 +1122,23 @@ impl<P: Page> ControlLayout<P> {
     }
     /// Changes one shown row in place and sends the one-row change (the OSC page's `_on_live`:
     /// `self._rows[index].update(...)` then `dataChanged`).
-    pub fn update_row(&mut self, index: usize, change: impl FnOnce(&mut Row)) {
+    pub fn update_row(&mut self, index: usize, roles: &[&str], change: impl FnOnce(&mut Row)) {
+        let names = self.role_names();
+        let ids: Vec<i32> = roles
+            .iter()
+            .filter_map(|r| names.iter().position(|n| n == r))
+            .map(|i| USER_ROLE + 1 + i as i32)
+            .collect();
         let Some(row) = self.rows.get_mut(index) else {
             return;
         };
         change(row);
         let rows = vec![row.clone()];
-        self.page
-            .rows_changed(RowChange::Changed { first: index, rows });
+        self.page.rows_changed(RowChange::Changed {
+            first: index,
+            rows,
+            roles: ids,
+        });
     }
     /// A step the page made outside `apply` (the OSC page's `_on_external`: an edit made in a
     /// window): pushed like `apply`'s, the Redo steps dropped.
@@ -1251,6 +1265,17 @@ impl<P: Page> ControlLayout<P> {
 
     /// `_apply`: `edit` runs as one Undo step named `label`. `Ok(false)`: refused (running).
     pub fn apply(&mut self, label: &str, edit: impl FnOnce(&mut P) -> Res<Vec<Link>>) -> Res<bool> {
+        self.apply_engine(label, |e| edit(&mut e.page))
+    }
+
+    /// [`Self::apply`] with the whole engine in `edit`: a notice the page's own write caused
+    /// (Python ran its handler inside the write) can be handled at that point, nested in the
+    /// step (the OSC page's `update_settings`).
+    pub fn apply_engine(
+        &mut self,
+        label: &str,
+        edit: impl FnOnce(&mut Self) -> Res<Vec<Link>>,
+    ) -> Res<bool> {
         let size = self.undo.len();
         let done = self.apply_step(label, edit)?;
         if done && !self.undo.is_empty() && (self.undo.len() != size || self.redo.is_empty()) {
@@ -1267,13 +1292,13 @@ impl<P: Page> ControlLayout<P> {
     fn apply_step(
         &mut self,
         label: &str,
-        edit: impl FnOnce(&mut P) -> Res<Vec<Link>>,
+        edit: impl FnOnce(&mut Self) -> Res<Vec<Link>>,
     ) -> Res<bool> {
         if self.refused() {
             return Ok(false);
         }
         let before = self.page.memento();
-        let links = edit(&mut self.page)?;
+        let links = edit(self)?;
         let after = self.page.memento();
         if before == after && links.is_empty() {
             self.changed();
@@ -1646,6 +1671,7 @@ impl<P: Page> ControlLayout<P> {
             self.page.rows_changed(RowChange::Changed {
                 first: start,
                 rows: rows[start..start + common].to_vec(),
+                roles: Vec::new(),
             });
         }
         if old_end > new_end {
