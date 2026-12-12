@@ -51,6 +51,11 @@ pub mod osc_server; // J2-W3A
 #[cfg(test)]
 pub(crate) mod osc_test_files; // J2-W3A: OSC's file in memory, for the tests
 
+// J2-W6 (Modules, Xbox page, Device Map and photo maker, the pages' edit lock): one block.
+pub mod device_map_pairing; // J2-W6
+pub mod edit_lock; // J2-W6
+pub mod xbox_page; // J2-W6
+
 /// The clipboard (`search_model._set_clipboard`): text goes on it, on the GUI thread only.
 /// The app implements it over Qt's clipboard; Search and Health take it as a port.
 pub trait Clipboard: Send + Sync {

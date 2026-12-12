@@ -416,3 +416,58 @@ impl crate::backends::Clipboard for FakeClipboard {
         lock(&self.0).push(text.to_owned());
     }
 }
+
+/// The program's facts with nothing in them (two Xbox pads, no vJoy, no OSC): for tests that
+/// read a profile's uses and look at what they send, not at whether it works.
+pub struct NoFacts;
+
+impl Facts for NoFacts {
+    fn plugged(&self, _: &str, _: &str) -> bool {
+        true
+    }
+    fn device_name(&self, _: &str) -> String {
+        String::new()
+    }
+    fn vjoy_off(&self, _: u32) -> bool {
+        true
+    }
+    fn vjoy_claim(&self, _: u32) -> gremlin_core::modules::Claim {
+        gremlin_core::modules::Claim::default()
+    }
+    fn vjoy_driver_ids(
+        &self,
+        _: u32,
+        _: gremlin_core::modules::Kind,
+    ) -> std::collections::BTreeSet<u32> {
+        std::collections::BTreeSet::new()
+    }
+    fn xbox_pad_count(&self) -> u32 {
+        2
+    }
+    fn xbox_pad_label(&self, pad: u32) -> String {
+        format!("Xbox 360 {pad}")
+    }
+    fn xbox_available(&self) -> bool {
+        true
+    }
+    fn osc_target_ids(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn osc_output_enabled(&self) -> bool {
+        false
+    }
+    fn osc_input(&self, _: &str) -> Option<(InputType, i64)> {
+        None
+    }
+    fn file_accessible(&self, _: &str) -> bool {
+        false
+    }
+    fn logical(&self) -> LogicalDevice {
+        LogicalDevice::new(Vec::new())
+    }
+    fn key_name(&self, _: u32, _: bool) -> String {
+        String::new()
+    }
+}
+
+impl UsageFacts for NoFacts {}
