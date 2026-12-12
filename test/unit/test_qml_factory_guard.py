@@ -87,7 +87,6 @@ def test_the_scan_finds_the_registered_types() -> None:
     # Python until the last screens move.
     assert {"ActionModel", "UIState"} <= set(names), sorted(names)
     assert len(names) > 40, sorted(names)
-    assert "HardwareLayoutModel" in names
 
 
 def test_no_qml_file_declares_a_registered_type() -> None:

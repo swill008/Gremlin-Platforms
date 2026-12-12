@@ -306,7 +306,8 @@ def _page(s, out: pathlib.Path) -> None:  # noqa: ANN001
 
     find_js = _bindings_module()._FIND
     app, engine, warnings = s._engine(out)  # noqa: F841
-    import gremlin.ui.logical_layout  # noqa: F401
+    from gremlin.ui import rust_install
+    rust_install.install_logical_layout()
     import gremlin.ui.profile  # noqa: F401
     from gremlin import plugin_manager, shared_state
     from gremlin.logical_device import LogicalDevice

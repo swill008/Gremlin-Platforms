@@ -160,9 +160,9 @@ def _part_row(j: Journey, fake: Any) -> None:  # noqa: ANN401
         return None
 
     p = j.wait_until(page, "the stick's Device Bindings page")
-    from gremlin.ui.hardware_layout import HardwareLayoutModel
+    from _harness import find_model
 
-    layout = j.wait_until(lambda: p.findChild(HardwareLayoutModel), "the page's model")
+    layout = j.wait_until(lambda: find_model(p), "the page's model")
     j.wait_until(lambda: (layout.property("parentCount") or 0) > 0, "the page's rows")
     key = "parent:button:2"
     j.ev(

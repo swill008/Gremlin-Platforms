@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 import QtQuick.Dialogs
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
@@ -40,7 +41,7 @@ Item {
     property alias _picked: _tree.picked
 
     // The one edit lock (06 S13, S82): nothing is edited while the profile runs.
-    readonly property EditLock _lock: ModelFactory.create("EditLock", _root, {})
+    readonly property EditLock _lock: EditLock {}
     readonly property bool editorLocked: _lock.locked
 
     // Same rules as the Undo and Redo menu items. A focused text field keeps these keys.
@@ -69,9 +70,8 @@ Item {
 
     function _finishClose() { _pane.finishClose() }
 
-    // Made by ModelFactory (PySide6 never frees QML-made Python objects,
-    // PYSIDE-1407); the page is the parent, so it goes with it.
-    readonly property LogicalLayoutModel _layout: ModelFactory.create("LogicalLayoutModel", _root, {})
+    // The Rust page model (Gremlin.Backend); QML frees it with the page.
+    readonly property LogicalLayoutModel _layout: LogicalLayoutModel {}
     // Its mode was deleted (the model said so and closed the draft).
     Connections {
         target: _layout

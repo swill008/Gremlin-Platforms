@@ -65,7 +65,7 @@ def _j11() -> Any:  # noqa: ANN401
 
 def _device_switch(j: Journey) -> None:
     """pJoy Pro's page, then the Throttle card: the rows at once."""
-    from gremlin.ui.hardware_layout import HardwareLayoutModel
+    from _harness import find_model
 
     layout = j.open_device_bindings("pjoy_pro")
     j.settle()
@@ -75,7 +75,7 @@ def _device_switch(j: Journey) -> None:
     }
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("throttle"))')
     page = j.ev("deviceBindingsPane()")
-    now = page.findChild(HardwareLayoutModel)
+    now = find_model(page)
     at_once = {
         "guid": str(now.property("guid")),
         "deviceName": str(now.property("deviceName")),

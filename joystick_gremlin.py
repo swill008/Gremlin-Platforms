@@ -178,11 +178,7 @@ if _startup_failure is None:
         import gremlin.ui.trace_model  # noqa: F401
         import gremlin.ui.input_tester_model  # noqa: F401  # Tools › Input Tester…
         import gremlin.ui.sensitivity_window  # noqa: F401
-        import gremlin.ui.binding_catalog  # noqa: F401  # Device-Configuration-Macro Change
         import gremlin.ui.search_model  # noqa: F401  # Search (D-01-SEARCH-INDEX)
-        import gremlin.ui.keyboard_layout  # noqa: F401
-        import gremlin.ui.hardware_layout  # noqa: F401
-        import gremlin.ui.logical_layout  # noqa: F401
         import gremlin.ui.osc_layout  # noqa: F401
         import gremlin.ui.module_pairing  # noqa: F401
         import gremlin.ui.shell_option  # noqa: F401
@@ -1302,6 +1298,12 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         rust_install.install_history()
         # Home cards and Configure Module (03): the Rust module models, through Python.
         rust_install.install_modules()
+        # The pages' edit lock (06 S13): the Rust EditLock reads editing_locked().
+        rust_install.install_edit_lock()
+        # The Device Bindings page (05 S121-S131): the Rust HardwareLayoutModel.
+        rust_install.install_hardware_layout(device_events=True)
+        # The Logical Device page (05 S131): the Rust LogicalLayoutModel's Python side.
+        rust_install.install_logical_layout()
         # Tools > Screen Saver Mode (12): the Rust ScreenSaverModeModel, through Python.
         rust_install.install_screen_saver()
         # Search (01 S157-S170): the Rust SearchModel works through Python's index.
@@ -1331,6 +1333,9 @@ class JoystickGremlinApp(QtWidgets.QApplication):
 
         # The vJoy Viewer (03 S122): the Rust models work through Python's pairing.
         rust_install.install_viewer()
+        # The Keyboard page (05 S128): the Rust KeyboardLayoutModel, over Python's
+        # profile, the Keyboard module file's layout and the key events.
+        rust_install.install_keyboard()
         # The Update window (01 S115-S118): the Rust UpdateModel, `updater` in QML.
         self.updater = rust_install.new_update_model(self)
         self.engine.rootContext().setContextProperty("updater", self.updater)

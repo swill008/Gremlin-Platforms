@@ -94,7 +94,7 @@ def test_the_targets() -> None:
 
 
 def test_device_bindings_rows(module: Any) -> None:  # noqa: ANN401
-    from gremlin.ui.hardware_layout import HardwareLayoutModel
+    from test.unit.hardware_page_helper import HardwarePage
 
     saved = shared_state.current_profile
     profile = Profile()
@@ -104,7 +104,7 @@ def test_device_bindings_rows(module: Any) -> None:  # noqa: ANN401
     made = _bind(real, 3, 4) + _bind(real, 5)
     one = profile.get_input_item(STICK, InputType.JoystickButton, 2, "Default", True)
     single = _bind(one, 7)
-    model = HardwareLayoutModel()
+    model = HardwarePage()
     try:
         model.setDevice(GUID, NAME)
         rows = _summaries(model)
@@ -131,8 +131,7 @@ def test_device_bindings_rows(module: Any) -> None:  # noqa: ANN401
         rows = _summaries(model)
         assert rows["parent:button:1"] == (2, [_dest(a) for a in made[:2]])
         # Another mode shows that mode's actions: none here.
-        model._mode = "Nowhere"
-        model._rebuild()
+        model.setMode("Nowhere")
         assert _summaries(model)["parent:button:1"] == (0, [])
     finally:
         model.endPane()
@@ -143,15 +142,17 @@ def test_device_bindings_rows(module: Any) -> None:  # noqa: ANN401
 
 
 def test_keyboard_row(modules: Any) -> None:  # noqa: ANN401
+    from rust_keyboard_layout import (
+        RustKeyboardPage as KeyboardLayoutModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     import dill
     from gremlin.modules import store
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel, keyboard_store
 
     old = shared_state.current_profile
     profile = Profile()
     shared_state.current_profile = profile
     store.discard_pending("")
-    keyboard_store().load()
     real = profile.get_input_item(
         dill.UUID_Keyboard, InputType.Keyboard, (30, False), "Default", True
     )
@@ -164,7 +165,6 @@ def test_keyboard_row(modules: Any) -> None:  # noqa: ANN401
         model.endPane()
         model.deleteLater()
         store.discard_pending("")
-        keyboard_store().load()
         shared_state.current_profile = old
 
 
@@ -172,7 +172,9 @@ def test_keyboard_row(modules: Any) -> None:  # noqa: ANN401
 
 
 def test_logical_row(qapp: object) -> None:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().load_dict({"controls": [], "groups": []})
     old = shared_state.current_profile
@@ -506,8 +508,8 @@ def module(
 ) -> Iterator[pathlib.Path]:
     """The stick's input module (as test_hardware_layout's), buttons 1-3."""
     from gremlin import history_modules
-    from gremlin.modules import store
-    from gremlin.ui import hardware_layout
+    from gremlin.modules import hardware, store
+    from gremlin.ui import rust_install
 
     folder = tmp_path / "modules"
     folder.mkdir()
@@ -526,8 +528,10 @@ def module(
         },
         GUID,
     )
-    monkeypatch.setattr(hardware_layout.hardware, "device_info", lambda guid: _device())
-    monkeypatch.setattr(hardware_layout, "_mapping_for", lambda device: None)
+    monkeypatch.setattr(hardware, "device_info", lambda guid: _device())
+    monkeypatch.setattr(
+        rust_install._HardwareBackend, "mapping_name", lambda self, g, k, h: None
+    )
     monkeypatch.setattr(
         history_modules, "note_write", lambda path, text, old=None: None
     )

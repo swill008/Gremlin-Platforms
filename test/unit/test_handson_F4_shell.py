@@ -101,7 +101,8 @@ def s40(j: Journey) -> None:
 def _keyboard_pane(j: Journey) -> object:
     """The Keyboard page opened, F added (Add Key, then F) and its pane
     edited but not OK'd. Returns the pane's leave question."""
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel
+    import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.ui.util import InputListenerModel
 
     state = j.backend.uiState
@@ -109,7 +110,7 @@ def _keyboard_pane(j: Journey) -> object:
     j.wait_until(lambda: state.currentTab == "keyboard", "the Keyboard page")
     page = j.wait_until(lambda: j.ev("keyboardPane()"), "the Keyboard page item")
     layout = j.wait_until(
-        lambda: page.findChild(KeyboardLayoutModel), "the page's layout model"
+        lambda: rust_keyboard_layout.find_in(page), "the page's layout model"
     )
     add_key = j.wait_until(
         lambda: next(

@@ -262,14 +262,16 @@ def test_a_filter_counts_what_it_still_shows(model: _Model) -> None:
 def keyboard(
     profile: Profile, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[Any]:
+    from rust_keyboard_layout import (
+        RustKeyboardPage as KeyboardLayoutModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     from gremlin.modules import store
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel, keyboard_store
 
     folder = tmp_path / "modules"
     folder.mkdir()
     monkeypatch.setattr(store, "folder", lambda: folder)
     store.discard_pending("")
-    keyboard_store().load()
     model = KeyboardLayoutModel()
     try:
         yield model
@@ -277,7 +279,6 @@ def keyboard(
         model.endPane()
         model.deleteLater()
         store.discard_pending("")
-        keyboard_store().load()
 
 
 def test_keyboard_page_reads_other_modes_through_its_own_items(

@@ -68,8 +68,8 @@ _PAGE_MISSING = [
     what
     for what, there in (
         (
-            "gremlin/ui/hardware_layout.py",
-            (ROOT / "gremlin/ui/hardware_layout.py").exists(),
+            "native/crates/ui/src/hardware_layout_model.rs",
+            (ROOT / "native/crates/ui/src/hardware_layout_model.rs").exists(),
         ),
         ("qml/DeviceBindingsPage.qml", (ROOT / "qml/DeviceBindingsPage.qml").exists()),
         ("a QML page using HardwareLayoutModel", _qml_uses("HardwareLayoutModel")),
@@ -99,11 +99,8 @@ _KEYS_MISSING = [
     for what, there in (
         ("qml/KeyboardPage.qml", (ROOT / "qml/KeyboardPage.qml").exists()),
         (
-            "gremlin/ui/keyboard_layout.py KeyboardLayoutModel",
-            "class KeyboardLayoutModel"
-            in (ROOT / "gremlin/ui/keyboard_layout.py").read_text(encoding="utf-8")
-            if (ROOT / "gremlin/ui/keyboard_layout.py").exists()
-            else False,
+            "native/crates/ui/src/keyboard_layout_model.rs KeyboardLayoutModel",
+            (ROOT / "native/crates/ui/src/keyboard_layout_model.rs").exists(),
         ),
     )
     if not there
@@ -188,15 +185,15 @@ def _same_guid(a: object, b: object) -> bool:
 
 def _open_page(j: Journey, slug: str, guid: object) -> Any:  # noqa: ANN401
     """Opens the Device Bindings page from the stick's Home card; returns
-    the page's HardwareLayoutModel showing that stick."""
+    the page's Rust HardwareLayoutModel showing that stick."""
     import json
 
-    from gremlin.ui.hardware_layout import HardwareLayoutModel
+    from _harness import find_models
 
     j.ev(f"openDeviceBindingsForCard(_moduleModel.cardMap({json.dumps(slug)}))")
 
     def find() -> Any:  # noqa: ANN401
-        for model in j.win.findChildren(HardwareLayoutModel):
+        for model in find_models(j.win):
             if _same_guid(model.property("guid"), guid) and model.property(
                 "parentCount"
             ):
@@ -442,9 +439,10 @@ def _part_switch(j: Journey, page: Any, second: Any) -> None:  # noqa: ANN401
 
 def _part_keyboard(j: Journey) -> None:
     """7: the Keyboard page: add a key, give it an action, group it."""
+    import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
+
     import dill
     from gremlin.types import InputType
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel
 
     out = j.out
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("keyboard"))')
@@ -452,14 +450,14 @@ def _part_keyboard(j: Journey) -> None:
         lambda: j.backend.uiState.currentTab == "keyboard", "the Keyboard page"
     )
     page = j.wait_until(
-        lambda: j.win.findChild(KeyboardLayoutModel), "the Keyboard page's model"
+        lambda: rust_keyboard_layout.find_in(j.win), "the Keyboard page's model"
     )
     view = j.wait_until(
         lambda: next(
             (
                 it
                 for it in j.walk(j.win.contentItem())
-                if it.property("layoutModel") is page and it.isVisible()
+                if it.property("layoutModel") is page.m and it.isVisible()
             ),
             None,
         ),

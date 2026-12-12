@@ -8,7 +8,8 @@ window's backend, the Reset Devices window's backend, the Drivers window's
 backend, the HidHide window's backend, the History window's backend, the
 Screen Saver Mode window's backend, the Search window's backend, the Health
 window's backend, the Auto Mapping Tool's lists, the Scripts page's backend,
-the Update model and the Device Library model with its backend.
+the pages' edit lock, the Update model and the Device Library model with its
+backend.
 
 vJoy Viewer's backend and the Update model.
 UI code: it reads the option modules.
@@ -19,14 +20,18 @@ from __future__ import annotations
 import contextlib
 import logging
 import types
+import uuid
 import weakref
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from PySide6 import QtCore
 
 from gremlin import rust_ui
+
+if TYPE_CHECKING:
+    from gremlin.profile import Draft, InputItem, Profile
 
 _xbox_connected = False
 _options_connected = False
@@ -6554,3 +6559,1709 @@ def install_modules(backend: object | None = None) -> None:
         if input_thread.is_inline()
         else QtCore.Qt.ConnectionType.QueuedConnection,
     )
+
+
+def _edit_lock_owner() -> int:
+    """`Backend.instance`'s QObject* address, 0 before the backend exists."""
+    import sys
+
+    import shiboken6
+
+    backend = sys.modules.get("gremlin.ui.backend")
+    owner = getattr(getattr(backend, "Backend", None), "instance", None)
+    if owner is None:
+        return 0
+    return int(shiboken6.getCppPointer(owner)[0])
+
+
+def install_edit_lock() -> None:
+    """Connects the Rust EditLock (the pages' edit lock, 06 S13) to the rule
+    (gremlin.binding_summary.editing_locked) and to the backend's Run and Stop
+    (each new lock follows `Backend.instance.activityChanged`, as the Python
+    one did). The app does it at start-up, before any QML loads; installing
+    again replaces the first."""
+    from gremlin.binding_summary import editing_locked
+
+    rust_ui.load().set_edit_lock_backend(editing_locked, _edit_lock_owner)
+
+
+# ---- H24 part A: the binding pages' profile backend (05 S142) -------------------
+
+
+_Key = tuple[str, str, int, str]
+
+
+def _no_input(key: _Key | None) -> Exception:
+    from gremlin import error
+
+    return error.GremlinError(f"No input {key!r} in the open profile")
+
+
+class _LayoutProfileBackend:
+    """The open profile as the Rust binding pages ask it (native/crates/ui
+    python.rs `PyLayoutProfile`, the engine's ProfileAccess, and its
+    LayoutHost): one call per question, named as the Rust side calls it.
+    Inputs cross as (device guid text, input type name, input id, mode); a
+    snapshot as JSON text. `profile` reads the profile (the open one when
+    None); tests give their own. The pane's InputItemModel stays Python: it
+    is made here over the open draft, its address handed back."""
+
+    def __init__(self, profile: Callable[[], Profile | None] | None = None) -> None:
+        self._profile_of = profile
+        # The pane's open draft (one at a time) and its InputItemModels.
+        self._draft: Draft | None = None
+        self.pane_shadow: InputItem | None = None
+        self._panes: dict[int, QtCore.QObject] = {}
+
+    def _profile(self) -> Profile | None:
+        if self._profile_of is not None:
+            return self._profile_of()
+        from gremlin import shared_state
+
+        return shared_state.current_profile
+
+    # Keys
+
+    @staticmethod
+    def _guid(text: str) -> uuid.UUID:
+        return uuid.UUID(text)
+
+    @staticmethod
+    def _key_of(item: InputItem) -> _Key:
+        from gremlin.types import InputType
+
+        kind, input_id = item.input_type, item.input_id
+        if kind is None:
+            raise _no_input(None)
+        if kind == InputType.Keyboard:
+            # A keyboard key's id is its ScanCode (scan code, extended) as the
+            # Keyboard module's claim holds it: key_id (extended in bit 16).
+            from gremlin.modules.claim import key_id_of
+
+            input_id = key_id_of(input_id)
+        if not isinstance(input_id, int):
+            raise _no_input(None)
+        name = InputType.to_string(kind)
+        return (str(item.device_id), name, input_id, str(item.mode))
+
+    def _python_key(self, key: _Key) -> tuple:
+        from gremlin.types import InputType
+
+        guid, kind, input_id, mode = key
+        kind = InputType.to_enum(kind)
+        if kind == InputType.Keyboard:
+            # Back to the profile's ScanCode: key_code of the key id.
+            from gremlin.key_names import key_code
+
+            return (self._guid(guid), kind, key_code(int(input_id)), mode)
+        return (self._guid(guid), kind, int(input_id), mode)
+
+    def _item(self, key: _Key | None, create: bool = False) -> InputItem | None:
+        profile = self._profile()
+        if key is None or profile is None:
+            return None
+        guid, kind, input_id, mode = self._python_key(key)
+        return profile.get_input_item(
+            guid, kind, input_id, mode, create_if_missing=create
+        )
+
+    # The profile
+
+    def has_profile(self) -> bool:
+        return self._profile() is not None
+
+    @staticmethod
+    def editing_locked() -> bool:
+        from gremlin.binding_summary import editing_locked
+
+        return bool(editing_locked())
+
+    def mode_names(self) -> list[str]:
+        profile = self._profile()
+        return list(profile.modes.mode_names()) if profile is not None else []
+
+    def device_bound_modes(self, guid: str) -> list[str]:
+        profile = self._profile()
+        if profile is None:
+            return []
+        items = profile.inputs.get(self._guid(guid), [])
+        return list(dict.fromkeys(str(i.mode) for i in items if i.action_sequences))
+
+    def find_input(self, guid: str, kind: str, input_id: int, mode: str) -> _Key | None:
+        item = self._item((guid, kind, input_id, mode))
+        return self._key_of(item) if item is not None else None
+
+    def create_input(
+        self, guid: str, kind: str, input_id: int, mode: str
+    ) -> _Key | None:
+        item = self._item((guid, kind, input_id, mode), create=True)
+        return self._key_of(item) if item is not None else None
+
+    def sequences(self, key: _Key | None) -> list[tuple[int, str, str]]:
+        from gremlin.binding_summary import sequences_for_item
+
+        return list(sequences_for_item(self._item(key)))
+
+    def leaves(self, key: _Key | None) -> list[tuple[str, str, str]]:
+        from gremlin.binding_summary import item_leaves
+
+        return list(item_leaves(self._item(key)))
+
+    def scan(self, key: _Key | None) -> tuple[dict[int, str], int, list[str], bool]:
+        # ONE OWNER NOTE: input_scan moves with gremlin/ui/control_layout.py's
+        # removal (part E); until then it is read from there.
+        from gremlin.ui.control_layout import input_scan
+
+        found = input_scan(self._item(key))
+        return (
+            dict(found.cant),
+            int(found.not_found),
+            list(found.devices),
+            bool(found.condition),
+        )
+
+    def sequence_count(self, key: _Key) -> int:
+        item = self._item(key)
+        return len(item.action_sequences) if item is not None else 0
+
+    def snapshot(self, key: _Key) -> str | None:
+        import json
+
+        profile = self._profile()
+        item = self._item(key)
+        if profile is None or item is None:
+            return None
+        copy = profile.library.snapshot(item)
+        return None if copy is None else json.dumps(copy)
+
+    def restore_input(self, key: _Key, side: str | None, check_only: bool) -> None:
+        import json
+
+        profile = self._profile()
+        if profile is None:
+            return
+        copy = None if side is None else json.loads(side)
+        profile.library.restore(self._python_key(key), copy, check_only=check_only)
+
+    def remove_binding(self, key: _Key, index: int) -> None:
+        profile = self._profile()
+        item = self._item(key)
+        if profile is None or item is None:
+            return
+        binding = item.action_sequences[index]
+        item.remove_item_binding(binding)
+        profile.library.release([binding.root_action])
+
+    def device_inputs(self, guid: str) -> list[_Key]:
+        profile = self._profile()
+        if profile is None:
+            return []
+        return [self._key_of(i) for i in profile.inputs.get(self._guid(guid), [])]
+
+    def drop_inputs(self, guid: str, keys: list[_Key]) -> None:
+        profile = self._profile()
+        if profile is None:
+            return
+        wanted = {tuple(k) for k in keys}
+        device = self._guid(guid)
+        doomed = [
+            i for i in profile.inputs.get(device, []) if self._key_of(i) in wanted
+        ]
+        if doomed:
+            profile.drop_inputs(device, doomed)
+
+    # The pane's draft
+
+    def _draft_info(self, draft: Draft) -> tuple[bool, int, str, str]:
+        from gremlin.profile import bindings_fingerprint
+
+        self._draft = draft
+        self.pane_shadow = draft.item
+        sequences = draft.item.action_sequences
+        return (
+            bool(draft.whole),
+            len(sequences),
+            bindings_fingerprint(sequences),
+            str(draft.item.mode),
+        )
+
+    def draft_open(
+        self, real: _Key | None, seq: int | None, key: _Key, blank: bool
+    ) -> tuple[bool, int, str, str]:
+        profile = self._profile()
+        if profile is None:
+            raise _no_input(key)
+        draft = profile.library.draft(
+            self._item(real), seq, key=self._python_key(key), blank=blank
+        )
+        return self._draft_info(draft)
+
+    def draft_reopen(self, real: _Key, only: int | None) -> tuple[bool, int, str, str]:
+        item = self._item(real)
+        if item is None:
+            raise _no_input(real)
+        return self._draft_info(item.library.draft(item, only))
+
+    def draft_state(self) -> tuple[int, str] | None:
+        from gremlin.profile import bindings_fingerprint
+
+        if self._draft is None:
+            return None
+        sequences = self._draft.item.action_sequences
+        return (len(sequences), bindings_fingerprint(sequences))
+
+    def draft_commit(self, real: _Key, place: int | None) -> int:
+        item = self._item(real)
+        if item is None or self._draft is None:
+            raise _no_input(real)
+        # DraftOutdated leaves the draft open, as the Python model's did.
+        index = int(item.library.commit(self._draft, item, place))
+        self._draft = None
+        return index
+
+    def draft_discard(self) -> None:
+        draft, self._draft = self._draft, None
+        self.pane_shadow = None
+        if draft is not None:
+            draft.library.discard(draft)
+
+    # The program's side of a page model
+
+    def make_pane_model(self, model: int) -> int:
+        """InputItemModel(draft.item, 0, model) over the open draft."""
+        import shiboken6
+
+        from gremlin.ui.profile import InputItemModel
+
+        if self.pane_shadow is None:
+            return 0
+        pane = InputItemModel(self.pane_shadow, 0, rust_ui.wrap(model))
+        address = int(shiboken6.getCppPointer(pane)[0])
+        self._panes[address] = pane
+        return address
+
+    def drop_pane_model(self, pane: int) -> None:
+        model = self._panes.pop(int(pane), None)
+        if model is not None:
+            model.deleteLater()
+
+    def mode_renamed(self, old: str, new: str) -> None:
+        """The open pane's item follows a renamed mode (the engine's steps
+        follow it themselves)."""
+        shadow = self.pane_shadow
+        if shadow is not None and shadow.mode == old:
+            shadow.mode = new
+
+    @staticmethod
+    def notify(title: str, text: str) -> None:
+        from gremlin.signal import signal
+
+        signal.showNotification.emit(title, text)
+
+    @staticmethod
+    def actions_changed() -> None:
+        from gremlin.signal import signal
+
+        signal.actionsChanged.emit()
+
+
+# ---- H24 part C: the Keyboard page (05 S128, S131) ---------------------------------
+
+
+class _NoticeForwarder(QtCore.QObject):
+    """The program's change notices every binding-page model took from the
+    signal hub in its constructor (control_layout's __init__): one connection
+    here hands each to every live Rust page model, in their creation order,
+    now (native/crates/ui control_layout_model.rs `deliver_notice`)."""
+
+    @QtCore.Slot()
+    def on_profile(self) -> None:
+        rust_ui.load().layout_notice("_on_profile", "", "")
+
+    @QtCore.Slot(str, str)
+    def on_mode_renamed(self, old: str, new: str) -> None:
+        rust_ui.load().layout_notice("_on_mode_renamed", old, new)
+
+    @QtCore.Slot(str)
+    def on_mode_deleted(self, name: str) -> None:
+        rust_ui.load().layout_notice("_on_mode_deleted", name, "")
+
+    @QtCore.Slot()
+    def on_cant_send(self) -> None:
+        rust_ui.load().layout_notice("_on_cant_send", "", "")
+
+
+_notices: _NoticeForwarder | None = None
+
+
+def connect_layout_notices() -> None:
+    """Connects the signal hub's notices to the Rust page models (once; every
+    page's backend calls it)."""
+    global _notices
+    if _notices is not None:
+        return
+    from gremlin.signal import signal
+
+    _notices = _NoticeForwarder()
+    signal.profileChanged.connect(_notices.on_profile)
+    signal.modeRenamed.connect(_notices.on_mode_renamed)
+    signal.modeDeleted.connect(_notices.on_mode_deleted)
+    # What can be sent changed: the output layer's one notice.
+    signal.cantSendChanged.connect(_notices.on_cant_send)
+
+
+def disconnect_layout_notices() -> None:
+    """Takes the connections back (tests; the app keeps them for its run)."""
+    global _notices
+    forwarder, _notices = _notices, None
+    if forwarder is None:
+        return
+    from gremlin.signal import signal
+
+    for notice, slot in (
+        (signal.profileChanged, forwarder.on_profile),
+        (signal.modeRenamed, forwarder.on_mode_renamed),
+        (signal.modeDeleted, forwarder.on_mode_deleted),
+        (signal.cantSendChanged, forwarder.on_cant_send),
+    ):
+        with contextlib.suppress(RuntimeError, TypeError):
+            notice.disconnect(slot)
+    forwarder.deleteLater()
+
+
+class _KeyForwarder(QtCore.QObject):
+    """Hands the Keyboard module's key events to the Rust Keyboard models
+    (every live one counts them): the slot the Python model had, on the main
+    thread."""
+
+    @QtCore.Slot(object)
+    def on_key(self, event: object) -> None:
+        from gremlin import threads
+        from gremlin.modules.claim import key_id_of
+
+        threads.assert_main("KeyboardLayoutModel._on_key")
+        ident = key_id_of(getattr(event, "identifier", None))
+        if ident is None:
+            return
+        rust_ui.load().keyboard_key(
+            ident,
+            bool(event.is_pressed),  # type: ignore[attr-defined]
+            bool(getattr(event, "synthetic", False)),
+        )
+
+
+class _KeyboardBackend(_LayoutProfileBackend):
+    """The Keyboard page's questions (native/crates/ui binding_pages/
+    keyboard_python.rs): the Keyboard module file's layout and names (the
+    store's unsaved layouts), the key table and the Notes, on top of the
+    profile questions. Keys cross as (scan code, extended) pairs and key ids."""
+
+    DEVICE_NAME = "Keyboard"
+    KEY_PREFIX = "key:"
+
+    def __init__(self, profile: Callable[[], Profile | None] | None = None) -> None:
+        super().__init__(profile)
+        self._forwarder: _KeyForwarder | None = None
+
+    @staticmethod
+    def guid_text() -> str:
+        import dill
+
+        return str(dill.UUID_Keyboard)
+
+    def attach(self) -> None:
+        """Connects the Keyboard module's key events (once): queued to the
+        main thread, none merged (each press and release counts)."""
+        if self._forwarder is not None:
+            return
+        from gremlin import input_thread
+        from gremlin.modules.runtime import InputModuleRuntime
+
+        connect_layout_notices()
+        self._forwarder = _KeyForwarder()
+        InputModuleRuntime().key_event.connect(
+            self._forwarder.on_key,
+            QtCore.Qt.ConnectionType.AutoConnection
+            if input_thread.is_inline()
+            else QtCore.Qt.ConnectionType.QueuedConnection,
+        )
+
+    def detach(self) -> None:
+        """Takes the connections `attach` made back (tests; the app keeps them
+        for its whole run)."""
+        forwarder, self._forwarder = self._forwarder, None
+        if forwarder is None:
+            return
+        from gremlin.modules.runtime import InputModuleRuntime
+
+        with contextlib.suppress(RuntimeError, TypeError):
+            InputModuleRuntime().key_event.disconnect(forwarder.on_key)
+        forwarder.deleteLater()
+        disconnect_layout_notices()
+
+    # The Keyboard module file's layout and names
+
+    def layout(self) -> tuple[list[str], list[str], list[tuple[str, str]]]:
+        from gremlin.modules import store
+
+        layout = store.layout_for(self.guid_text(), self.DEVICE_NAME)
+        return (
+            list(layout["groups"]),
+            list(layout["order"]),
+            list(layout["group_of"].items()),
+        )
+
+    def friendly_name_for(self, ident: int) -> str:
+        from gremlin.modules import store
+
+        return store.friendly_name_for(
+            self.guid_text(), self.KEY_PREFIX + str(ident), self.DEVICE_NAME
+        )
+
+    def friendly_name(self, ident: int) -> str:
+        from gremlin.modules import store
+
+        return store.friendly_name(
+            self.guid_text(), self.KEY_PREFIX + str(ident), self.DEVICE_NAME
+        )
+
+    def set_pending(
+        self,
+        groups: list[str],
+        order: list[str],
+        group_of: list[tuple[str, str]],
+        names: list[tuple[str, str]],
+    ) -> None:
+        from gremlin.modules import store
+
+        store.set_pending_layout(
+            self.guid_text(),
+            store.normalize_layout(
+                {"groups": groups, "order": order, "group_of": dict(group_of)}
+            ),
+            dict(names),
+            self.DEVICE_NAME,
+        )
+
+    # The key table and the profile's keys
+
+    def profile_codes(self) -> list[tuple[int, bool]]:
+        """Every key of the profile, any mode, in profile order."""
+        import dill
+        from gremlin.modules.claim import key_id_of
+
+        profile = self._profile()
+        items = (
+            profile.inputs.get(dill.UUID_Keyboard, []) if profile is not None else []
+        )
+        codes: list[tuple[int, bool]] = []
+        for item in items:
+            code = tuple(item.input_id)  # type: ignore[arg-type]
+            if key_id_of(code) is not None:
+                codes.append((int(code[0]), bool(code[1])))
+        return codes
+
+    @staticmethod
+    def key_name(scan: int, extended: bool) -> str:
+        from gremlin.key_names import key_name
+
+        return key_name((scan, extended))
+
+    @staticmethod
+    def virtual_code(scan: int, extended: bool) -> int | None:
+        from gremlin import keyboard
+
+        try:
+            return int(keyboard.key_from_code(scan, extended).virtual_code)
+        except Exception:  # noqa: BLE001 - an unknown key sorts last
+            return None
+
+    def item_note(self, key: _Key | None) -> str:
+        from gremlin.binding_summary import item_note
+
+        return item_note(self._item(key))
+
+    @staticmethod
+    def follow_state() -> tuple[bool, bool, bool]:
+        """What may_follow reads: Options "Input highlighting", the hold on
+        highlighting and Run."""
+        from gremlin import shared_state
+        from gremlin.config import Configuration
+
+        return (
+            bool(Configuration().value("ui", "general", "input-highlighting")),
+            bool(shared_state.suspend_input_highlighting()),
+            bool(shared_state.runtime_active()),
+        )
+
+    def pending_changed(self, what: str, guid: str) -> None:
+        """store's listener: the unsaved Keyboard layout was dropped or
+        replaced (also by another writer): the models read it again."""
+        import dill
+        from gremlin.modules import ids
+
+        if what not in ("discarded", "replaced"):
+            return
+        if guid and ids.guid_key(guid) != ids.guid_key(dill.UUID_Keyboard):
+            return
+        rust_ui.load().keyboard_pending()
+
+
+_keyboard_backend: _KeyboardBackend | None = None
+
+
+def install_keyboard(backend: object | None = None) -> object:
+    """Connects the Rust KeyboardLayoutModel (the Keyboard page) to the
+    profile, the Keyboard module file's layout and the key events. The app does
+    it at start-up, before any QML loads; `backend` is for tests (a
+    `_KeyboardBackend` over their profile); installing again replaces the
+    backend. Returns the backend."""
+    from gremlin.modules import store
+
+    global _keyboard_backend
+    made = backend if backend is not None else _KeyboardBackend()
+    rust_ui.load().set_keyboard_backend(made)
+    if _keyboard_backend is not None:
+        store.remove_pending_listener(_keyboard_backend.pending_changed)
+        _keyboard_backend.detach()
+    store.add_pending_listener(made.pending_changed)  # type: ignore[attr-defined]
+    _keyboard_backend = made  # type: ignore[assignment]
+    return made
+
+
+# ---- H24 part D: the Device Bindings page's backend (05 S121-S131, S142) ---------
+
+
+# The Device Bindings page models' backends by the model's address (for tests).
+hardware_backends: weakref.WeakValueDictionary[int, _HardwareBackend] = (
+    weakref.WeakValueDictionary()
+)
+
+
+class _HardwareBackend(_LayoutProfileBackend):
+    """What the Rust HardwareLayoutModel asks of the program (native/crates/ui
+    binding_pages/hardware_python.rs `PyHardwareBackend`), one object per
+    model: the device, its input module file's claim, layout and names, the
+    names of the inputs, and the page's own notes. Each call is the one
+    Python's HardwareLayoutStore / HardwareLayoutModel made at that point."""
+
+    def __init__(self, profile: Callable[[], Profile | None] | None = None) -> None:
+        super().__init__(profile)
+        self._device: object | None = None
+        self._mapping: object | None = None
+        self._mapping_read = False
+        # The edit the Sensitivity window set for `applyEdit` (it runs inside
+        # the page's Undo step).
+        self.pending_edit: Callable[[], None] | None = None
+
+    def run_edit(self) -> None:
+        if self.pending_edit is not None:
+            self.pending_edit()
+
+    def bind(self, model: int) -> None:
+        """The model this backend serves (its QObject* address); the backend
+        of a model is found in `hardware_backends`."""
+        hardware_backends[int(model)] = self
+        connect_layout_notices()
+
+    # The device and its module file
+
+    def device_info(
+        self, guid: str
+    ) -> tuple[list[int], int, int, int] | None:
+        from gremlin.modules import hardware
+
+        self._mapping, self._mapping_read = None, False
+        try:
+            self._device = hardware.device_info(guid)
+        except Exception:  # noqa: BLE001 - not connected: no rows
+            self._device = None
+        device = self._device
+        if device is None:
+            return None
+        return (
+            [int(axis.axis_index) for axis in device.axis_map],  # type: ignore[attr-defined]
+            int(device.axis_count),  # type: ignore[attr-defined]
+            int(device.button_count),  # type: ignore[attr-defined]
+            int(device.hat_count),  # type: ignore[attr-defined]
+        )
+
+    def device_uuid(self, guid: str) -> str | None:
+        nested = getattr(getattr(self._device, "device_guid", None), "uuid", None)
+        return str(nested) if isinstance(nested, uuid.UUID) else None
+
+    @staticmethod
+    def _path(guid: str, device_name: str) -> Path | None:
+        from gremlin.modules import store
+
+        if not guid:
+            return None
+        if device_name:
+            return store.module_file(device_name, guid)  # type: ignore[no-any-return]
+        # By id only: the folder holding the id (03 S1), never one by name.
+        folder = store.dir_of_id(guid)
+        return store.module_file_in(folder) if folder is not None else None  # type: ignore[no-any-return]
+
+    def claim(
+        self, guid: str, device_name: str
+    ) -> tuple[list[tuple[str, list[int]]], list[tuple[str, int, str]]]:
+        """(claimed ids by kind, your names (kind, id, name))."""
+        from gremlin.modules import store
+        from gremlin.modules.claim import claim_friendly, claim_ids, read_claim
+
+        path = self._path(guid, device_name)
+        doc = store.read_path(path) if path is not None and path.is_file() else {}
+        claim = read_claim(doc) if doc else {}
+        ids: list[tuple[str, list[int]]] = []
+        friendly: list[tuple[str, int, str]] = []
+        for kind in ("axis", "button", "hat"):
+            claimed = [int(hid) for hid in claim_ids(claim, kind)]
+            ids.append((kind, claimed))
+            friendly.extend(
+                (kind, hid, str(claim_friendly(claim, kind, hid) or ""))
+                for hid in claimed
+            )
+        return ids, friendly
+
+    def mapping_name(self, guid: str, kind: str, hid: int) -> str | None:
+        """The device database's name of an input; None: use the plain one."""
+        from gremlin.modules.claim import type_of
+
+        if self._device is None:
+            return None
+        if not self._mapping_read:
+            self._mapping_read = True
+            try:
+                from gremlin.input_cache import DeviceDatabase
+
+                self._mapping = DeviceDatabase().get_mapping(self._device)
+            except Exception:  # noqa: BLE001 - no names: the plain ones are used
+                self._mapping = None
+        if self._mapping is None:
+            return None
+        try:
+            return str(self._mapping.input_name((type_of(kind), int(hid))))  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001 - the plain name instead
+            return None
+
+    @staticmethod
+    def plain_name(kind: str, hid: int) -> str:
+        from gremlin import common
+        from gremlin.modules.claim import type_of
+
+        return common.input_to_ui_string(type_of(kind), int(hid))  # type: ignore[no-any-return]
+
+    @staticmethod
+    def layout_for(
+        guid: str, device_name: str
+    ) -> tuple[list[str], list[str], list[tuple[str, str]]]:
+        """The unsaved layout, else the file's: (groups, order, group_of)."""
+        from gremlin.modules import store
+
+        layout = store.layout_for(guid, device_name) if guid else {}
+        return (
+            list(layout.get("groups", [])),
+            list(layout.get("order", [])),
+            list(dict(layout.get("group_of", {})).items()),
+        )
+
+    @staticmethod
+    def pending_names(guid: str) -> list[tuple[str, str]] | None:
+        from gremlin.modules import store
+
+        pending = store.pending_layout(guid) if guid else None
+        if not pending:
+            return None
+        return list(dict(pending.get("names", {})).items())
+
+    @staticmethod
+    def set_pending(
+        guid: str,
+        groups: list[str],
+        order: list[str],
+        group_of: list[tuple[str, str]],
+        names: list[tuple[str, str]],
+        device_name: str,
+    ) -> None:
+        """Holds the layout and names unsaved until File > Save (CS1)."""
+        from gremlin.modules import store
+
+        layout = {"groups": groups, "order": order, "group_of": dict(group_of)}
+        store.set_pending_layout(guid, layout, dict(names), device_name)
+
+    # The page's own notes
+
+    def item_note(self, key: _Key | None, indices: list[int] | None) -> str:
+        from gremlin.binding_summary import item_note
+
+        return item_note(self._item(key), indices)
+
+    def sequence_leaves(self, key: _Key, index: int) -> list[tuple[str, str, str]]:
+        from gremlin.binding_summary import collect_leaves
+
+        item = self._item(key)
+        sequences = getattr(item, "action_sequences", None) or []
+        root = sequences[index].root_action
+        return list(collect_leaves(root)) if root is not None else []
+
+    def sequence_is_simple(self, key: _Key | None, index: int) -> bool:
+        from gremlin.binding_summary import sequence_is_simple
+
+        return bool(sequence_is_simple(self._item(key), index))
+
+    @staticmethod
+    def type_filter_names() -> list[str]:
+        from gremlin.binding_summary import type_filter_names
+
+        return list(type_filter_names())
+
+    @staticmethod
+    def input_item_changed(index: int) -> None:
+        """`signal.inputItemChanged.emit(index)`: the other views hear it."""
+        from gremlin.signal import signal
+
+        signal.inputItemChanged.emit(int(index))
+
+
+_hardware_connected = False
+
+
+def install_hardware_layout(
+    profile: Callable[[], Profile | None] | None = None,
+    backend: Callable[[], object] | None = None,
+    device_events: bool = False,
+) -> None:
+    """Connects the Rust HardwareLayoutModel (the Device Bindings page) to the
+    program: a backend per model, and the program's notices to every model: the
+    shared hub (`connect_layout_notices`: profile, modes, what can be sent) and
+    this page's own (input changes, the config, device changes and the module
+    store's held changes), sent through the same `layout_notice`. The app does
+    it at start-up, before
+    any QML loads (with `device_events`: it follows the device change events
+    of the input listener, which starts its threads); `profile` and `backend`
+    are for tests; installing again replaces the backend."""
+    from gremlin.signal import signal
+
+    module = rust_ui.load()
+    module.set_hardware_backend(backend or (lambda: _HardwareBackend(profile)))
+    connect_layout_notices()
+    global _hardware_connected
+    if _hardware_connected:
+        return
+    _hardware_connected = True
+
+    def notice(what: str, first: str = "", second: str = "") -> None:
+        module.layout_notice(what, first, second)
+
+    signal.inputItemChanged.connect(
+        lambda index: notice("_on_input_changed", str(index))
+    )
+    signal.configChanged.connect(lambda *_: notice("_on_config_changed"))
+    if device_events:
+        try:
+            from gremlin import event_handler
+
+            event_handler.EventListener().device_change_event.connect(
+                lambda *_: notice("_on_devices_changed")
+            )
+        except Exception:  # noqa: BLE001 - no device events
+            logging.getLogger("system").exception(
+                "Device Bindings page: no device change events"
+            )
+    from gremlin.modules import store
+
+    store.add_pending_listener(lambda what, guid: notice("_on_pending", what, guid))
+
+
+def layout_call(model: QtCore.QObject, name: str, *args: object) -> object:
+    """A slot of a Rust page model as a QML expression (PySide6 cannot call a
+    Rust slot that takes or returns an int directly), for Python code that
+    holds the model (the Sensitivity window)."""
+    import json
+
+    from PySide6 import QtQml
+
+    context = QtQml.QQmlEngine.contextForObject(model)
+    text = ", ".join(json.dumps(a) for a in args)
+    value, _ = QtQml.QQmlExpression(context, model, f"{name}({text})").evaluate()
+    return value
+
+
+def hardware_backend_of(model: QtCore.QObject) -> _HardwareBackend | None:
+    """The Python backend of a Device Bindings model."""
+    import shiboken6
+
+    return hardware_backends.get(int(shiboken6.getCppPointer(model)[0]))
+
+
+# ---- H24 part b: the Logical Device page (05 S131, S142) ------------------------
+
+
+def _record_out(record: dict) -> dict:
+    """A link record as JSON-able data: enums by value (a type), an axis mode
+    by name, a key's id as a list."""
+    from gremlin.types import AxisMode, InputType
+
+    out = dict(record)
+    for name in ("src_type", "logical_type", "behavior"):
+        if isinstance(out.get(name), InputType):
+            out[name] = out[name].value
+    if isinstance(out.get("axis_mode"), AxisMode):
+        out["axis_mode"] = AxisMode.to_string(out["axis_mode"])
+    if isinstance(out.get("src_id"), tuple):
+        out["src_id"] = list(out["src_id"])
+    return out
+
+
+def _record_in(data: dict) -> dict:
+    """What `_record_out` made, back as the model's link record."""
+    from gremlin.types import AxisMode, InputType
+
+    record = dict(data)
+    for name in ("src_type", "logical_type", "behavior"):
+        if isinstance(record.get(name), int):
+            record[name] = InputType(record[name])
+    if isinstance(record.get("axis_mode"), str):
+        record["axis_mode"] = AxisMode.to_enum(record["axis_mode"])
+    return record
+
+
+def _logical_kind_of(event_type: object) -> str | None:
+    from gremlin.types import InputType
+
+    return {
+        InputType.JoystickAxis: "axis",
+        InputType.JoystickButton: "button",
+        InputType.JoystickHat: "hat",
+    }.get(event_type)  # type: ignore[arg-type]
+
+
+class _LogicalRelay(QtCore.QObject):
+    """One Rust `LogicalLayoutModel`'s side of the program's signals only this
+    page hears (its store changed or was reloaded, an input event): each is
+    passed on as a call of the model's slot, directly. The hub below receives
+    the signals once and calls every live relay in creation order. The notices
+    every binding page hears (profile, modes, what can be sent) come through
+    the shared hub (`connect_layout_notices`)."""
+
+    def __init__(self, address: int, guid: str) -> None:
+        super().__init__()
+        self._address = address
+        self._guid = guid
+
+    def _call(self, name: str, *args: str) -> None:
+        rust_ui.load().logical_invoke(self._address, name, list(args))
+
+    def on_external(self) -> None:
+        self._call("notice", "_on_external")
+
+    def on_reloaded(self) -> None:
+        self._call("notice", "_on_reloaded")
+
+    def on_input(self, event: object) -> None:
+        import json
+
+        from gremlin import threads
+        from gremlin.modules.ids import guid_key
+        from gremlin.types import InputType
+
+        threads.assert_main("LogicalLayoutModel._on_input")
+        if guid_key(str(event.device_guid)) != guid_key(self._guid):  # type: ignore[attr-defined]
+            return
+        event_type = event.event_type  # type: ignore[attr-defined]
+        kind = _logical_kind_of(event_type)
+        if kind is None:
+            return
+        value: str | None = None
+        pressed = False
+        centered = True
+        if event_type == InputType.JoystickAxis:
+            try:
+                value = repr(float(event.value or 0.0))  # type: ignore[attr-defined]
+            except (TypeError, ValueError):
+                value = None
+        elif event_type == InputType.JoystickButton:
+            pressed = bool(event.is_pressed)  # type: ignore[attr-defined]
+        else:
+            raw = getattr(event.value, "value", event.value)  # type: ignore[attr-defined]
+            centered = raw in (None, (0, 0))
+        self._call(
+            "onInput",
+            json.dumps(
+                {
+                    "type": InputType.to_string(event_type),
+                    "id": event.identifier,  # type: ignore[attr-defined]
+                    "value": value,
+                    "pressed": pressed,
+                    "hat_centered": centered,
+                    "synthetic": bool(getattr(event, "synthetic", False)),
+                }
+            ),
+        )
+
+
+# The page backend of each live Logical Device model, by its address (tests read
+# `pane_shadow` and the like from it).
+_logical_backends: dict[int, _LogicalPageBackend] = {}
+
+
+class _LogicalHub(QtCore.QObject):
+    """The program's notices, connected once for all Logical Device models and
+    delivered to every live one in creation order."""
+
+    @staticmethod
+    def _relays() -> list[_LogicalRelay]:
+        import shiboken6
+
+        return [
+            b.relay
+            for b in list(_logical_backends.values())
+            if b.relay is not None and shiboken6.isValid(b.relay)
+        ]
+
+    @QtCore.Slot()
+    def on_external(self) -> None:
+        for r in self._relays():
+            r.on_external()
+
+    @QtCore.Slot()
+    def on_reloaded(self) -> None:
+        for r in self._relays():
+            r.on_reloaded()
+
+    @QtCore.Slot(object)
+    def on_input(self, event: object) -> None:
+        for r in self._relays():
+            r.on_input(event)
+
+
+_logical_hub: _LogicalHub | None = None
+
+
+def _connect_logical_hub() -> None:
+    """Connects the program's signals to the hub, once."""
+    global _logical_hub
+    if _logical_hub is not None:
+        return
+    from gremlin import input_thread
+    from gremlin.modules.runtime import InputModuleRuntime
+    from gremlin.signal import signal
+
+    hub = _LogicalHub()
+    _logical_hub = hub
+    signal.logicalDeviceModified.connect(hub.on_external)
+    signal.logicalDeviceReloaded.connect(hub.on_reloaded)
+    # Emitted on the input thread: queued, so the slot runs on the main
+    # thread (tests: Auto; thread-ui.md 1.1).
+    InputModuleRuntime().event.connect(  # pyright: ignore[reportAttributeAccessIssue]
+        hub.on_input,
+        QtCore.Qt.ConnectionType.AutoConnection
+        if input_thread.is_inline()
+        else QtCore.Qt.ConnectionType.QueuedConnection,
+    )
+
+
+class _LogicalPageBackend(_LayoutProfileBackend):
+    """The Logical Device page as the Rust `LogicalLayoutModel` asks it
+    (native/crates/ui binding_pages/logical_python.rs): the Logical Device's
+    store, the links (`Map to Logical Device` actions inside the profile's
+    bindings), devices, claims, OSC rows and the keyboard table. One call per
+    question; items and records cross as tuples and JSON text. A link source is
+    named by its place in the last `links_for` answer (its handle)."""
+
+    def __init__(self, profile: Callable[[], Profile | None] | None = None) -> None:
+        super().__init__(profile)
+        from gremlin.logical_device import LogicalDevice
+
+        self._logical = LogicalDevice()
+        self._links: list[tuple] = []
+        self.relay: _LogicalRelay | None = None
+
+    # The model's connections to the program
+
+    def attach(self, address: int) -> None:
+        """Makes the relay of the model at `address` (its notices come through
+        the hub), before the model's first rebuild."""
+        # No Python wrapper of the model is made (shiboken keeps one per address and
+        # hands a dead one to a later object there); the relay knows its address.
+        self.relay = _LogicalRelay(address, self.device_guid())
+        _logical_backends[address] = self
+        self._address = address
+        connect_layout_notices()
+        _connect_logical_hub()
+
+    def closed(self) -> None:
+        """The model is gone (the Rust page was dropped): its relay goes with it."""
+        _logical_backends.pop(getattr(self, "_address", 0), None)
+        relay, self.relay = self.relay, None
+        if relay is not None:
+            relay.deleteLater()
+
+    # The page's store
+
+    def device_guid(self) -> str:
+        return str(self._logical.device_guid)
+
+    @staticmethod
+    def emit_store_changed() -> None:
+        from gremlin.signal import signal
+
+        signal.logicalDeviceModified.emit()
+
+    @staticmethod
+    def _ident(text: str):  # noqa: ANN205
+        from gremlin.logical_device import LogicalDevice
+        from gremlin.types import InputType
+
+        kind, _, number = text.rpartition("-")
+        return LogicalDevice.Input.Identifier(InputType.to_enum(kind), int(number))
+
+    @staticmethod
+    def _item_tuple(item: object) -> tuple:
+        from gremlin.types import InputType
+
+        return (
+            InputType.to_string(item.type),  # type: ignore[attr-defined]
+            item.id,  # type: ignore[attr-defined]
+            item.group or None,  # type: ignore[attr-defined]
+            item.system_name,  # type: ignore[attr-defined]
+            item.second_name,  # type: ignore[attr-defined]
+            item.label,  # type: ignore[attr-defined]
+            item.row_title,  # type: ignore[attr-defined]
+            item.choice_label,  # type: ignore[attr-defined]
+            bool(getattr(item, "hide_system", False)),
+        )
+
+    def store_memento(self) -> str:
+        import json
+
+        memo = self._logical.memento()
+        return json.dumps(
+            {
+                "groups": memo["groups"],
+                "inputs": [
+                    {**entry, "type": entry["type"].value} for entry in memo["inputs"]
+                ],
+            }
+        )
+
+    def store_restore(self, text: str) -> None:
+        import json
+
+        from gremlin.types import InputType
+
+        memo = json.loads(text)
+        memo["inputs"] = [
+            {**entry, "type": InputType(entry["type"])} for entry in memo["inputs"]
+        ]
+        self._logical.restore(memo)
+
+    def group_names(self) -> list[str]:
+        return list(self._logical.group_names())
+
+    def store_items(self) -> list[tuple]:
+        return [self._item_tuple(item) for item in self._logical.ordered()]
+
+    def store_exists(self, identifier: str) -> bool:
+        return bool(self._logical.exists(self._ident(identifier)))
+
+    def store_item(self, identifier: str) -> tuple | None:
+        from gremlin.error import GremlinError
+
+        try:
+            return self._item_tuple(self._logical[self._ident(identifier)])
+        except (KeyError, GremlinError):
+            return None
+
+    def store_ensure_group(self, name: str) -> None:
+        self._logical.ensure_group(name)
+
+    def store_rename_group(self, old: str, new: str) -> None:
+        self._logical.rename_group(old, new)
+
+    def store_delete_group(self, name: str) -> None:
+        self._logical.delete_group(name)
+
+    def store_place(
+        self, identifier: str, group: str | None, before: str | None
+    ) -> None:
+        self._logical.place(
+            self._ident(identifier),
+            group,  # type: ignore[arg-type]
+            self._ident(before) if before is not None else None,
+        )
+
+    def store_move_group_before(self, name: str, before: str | None) -> None:
+        self._logical.move_group_before(name, before)
+
+    def store_sort_within(self, how: str) -> None:
+        self._logical.sort_within(how)
+
+    def store_sort_groups(self) -> None:
+        self._logical.sort_groups()
+
+    def store_set_user_label(self, identifier: str, text: str) -> None:
+        self._logical.set_user_label(self._ident(identifier), text)
+
+    def store_delete(self, identifier: str) -> None:
+        self._logical.delete(self._ident(identifier))
+
+    def store_set_hide_system(self, identifier: str, hide: bool) -> None:
+        self._logical[self._ident(identifier)].hide_system = hide
+
+    def create_many(self, kind: str, count: int, group: str, user_name: str) -> None:
+        from gremlin.types import InputType
+
+        self._logical.create_many(InputType.to_enum(kind), int(count), group, user_name)
+
+    # Hardware links (Assign Hardware, writer rows)
+
+    def _input_items(self) -> list:
+        profile = self._profile()
+        if profile is None:
+            return []
+        rows: list = []
+        for items in profile.inputs.values():
+            rows.extend(items)
+        return rows
+
+    def _links_for(self, kind: object, input_id: int) -> list[tuple]:
+        found = []
+        for item in self._input_items():
+            if item.device_id == self._logical.device_guid:
+                continue
+            for binding in item.action_sequences or []:
+                root = binding.root_action
+                if root is None:
+                    continue
+                kids, _selectors = root.get_actions()
+                for child in kids:
+                    child = cast("Any", child)
+                    if getattr(child, "tag", "") != "map-to-logical-device":
+                        continue
+                    if child.logical_input_type != kind or int(
+                        child.logical_input_id
+                    ) != int(input_id):
+                        continue
+                    found.append((item, binding, child))
+        return found
+
+    def links_for(self, kind_name: str, input_id: int) -> list[tuple]:
+        from gremlin.types import AxisMode, InputType
+
+        kind = InputType.to_enum(kind_name)
+        self._links = self._links_for(kind, input_id)
+        rows = []
+        for handle, (item, _binding, action) in enumerate(self._links):
+            raw = item.input_id
+            scan, ext = (
+                (int(raw[0]), bool(raw[1]))
+                if isinstance(raw, tuple)
+                else (int(raw), None)
+            )
+            axis_mode = (
+                AxisMode.to_string(getattr(action, "axis_mode", AxisMode.Absolute))
+                if kind == InputType.JoystickAxis
+                else ""
+            )
+            rows.append(
+                (
+                    handle,
+                    str(item.device_id),
+                    InputType.to_string(item.input_type),
+                    scan,
+                    ext,
+                    str(item.mode or ""),
+                    str(action.id),
+                    axis_mode,
+                    float(getattr(action, "axis_scaling", 1.0) or 0.0),
+                    bool(getattr(action, "button_inverted", False)),
+                )
+            )
+        return rows
+
+    def _link_record(
+        self, item, action, op: str, binding=None  # noqa: ANN001
+    ) -> dict:
+        from xml.etree import ElementTree
+
+        from gremlin.types import AxisMode
+
+        record = {
+            "op": op,
+            "guid": str(item.device_id),
+            "src_type": item.input_type,
+            "src_id": item.input_id,
+            "mode": item.mode,
+            "logical_type": action.logical_input_type,
+            "logical_id": int(action.logical_input_id),
+            "axis_mode": getattr(action, "axis_mode", AxisMode.Absolute),
+            "scale": float(getattr(action, "axis_scaling", 1.0) or 1.0),
+            "invert": bool(getattr(action, "button_inverted", False)),
+        }
+        if self.is_osc(item.device_id):
+            record["osc_uid"] = getattr(item, "osc_uid", None) or self._osc_uid_of(
+                item.input_type, item.input_id
+            )
+        # Where the link sits: Undo puts it back into that binding, with its
+        # behaviour (a button-behaviour link on an axis stays one).
+        if (
+            binding is not None
+            and binding.root_action is not None
+            and binding in item.action_sequences
+        ):
+            kids = binding.root_action.get_actions()[0]
+            record["binding_index"] = item.action_sequences.index(binding)
+            record["behavior"] = binding.behavior
+            record["alone"] = len(kids) == 1
+            record["child_index"] = next(
+                (i for i, kid in enumerate(kids) if kid is action), len(kids)
+            )
+            if binding.virtual_button is not None:
+                record["virtual_button"] = ElementTree.tostring(
+                    binding.virtual_button.to_xml(), encoding="unicode"
+                )
+            node = action.to_xml(True)
+            if node is not None:
+                record["action"] = ElementTree.tostring(node, encoding="unicode")
+        return record
+
+    def link_record(self, handle: int, op: str) -> str:
+        import json
+
+        item, binding, action = self._links[handle]
+        return json.dumps(_record_out(self._link_record(item, action, op, binding)))
+
+    @staticmethod
+    def _virtual_button(item, behavior, text):  # noqa: ANN001, ANN205
+        """The binding's virtual button kept in a link record, or None."""
+        from xml.etree import ElementTree
+
+        from gremlin import error
+        from gremlin.profile import VirtualAxisButton, VirtualHatButton
+        from gremlin.types import InputType
+
+        if text is None or behavior != InputType.JoystickButton:
+            return None
+        if item.input_type == InputType.JoystickAxis:
+            button: VirtualAxisButton | VirtualHatButton = VirtualAxisButton()
+        elif item.input_type == InputType.JoystickHat:
+            button = VirtualHatButton()
+        else:
+            return None
+        try:
+            button.from_xml(ElementTree.fromstring(text))
+        except (ElementTree.ParseError, error.GremlinError, ValueError):
+            return None
+        return button
+
+    def _add_link(self, record: dict):  # noqa: ANN202
+        from xml.etree import ElementTree
+
+        from gremlin import error
+        from gremlin.types import AxisMode, DataInsertionMode, InputType
+
+        profile = self._profile()
+        if profile is None:
+            return None
+        try:
+            guid = uuid.UUID(str(record["guid"]))
+        except ValueError:
+            return None
+        src_type = record["src_type"]
+        src_id = record["src_id"]
+        if isinstance(src_id, list):
+            src_id = tuple(src_id)
+        osc_uid = None
+        if self.is_osc(guid):
+            found = self._osc_ref(record, src_type, src_id)
+            if found is None:
+                return None
+            src_type, src_id, osc_uid = found
+        item = profile.get_input_item(
+            guid, src_type, src_id, str(record["mode"]), create_if_missing=True
+        )
+        if item is None:
+            return None
+        if osc_uid:
+            item.osc_uid = osc_uid  # type: ignore[attr-defined]
+        logical_type = record["logical_type"]
+        logical_id = int(record["logical_id"])
+        for _item, _binding, _action in self._links_for(logical_type, logical_id):
+            if (
+                _item.device_id == item.device_id
+                and _item.input_type == item.input_type
+                and _item.input_id == item.input_id
+                and _item.mode == item.mode
+            ):
+                return None
+        # The binding it was taken from: still there unless the link was
+        # its only action; else a new one with the old behaviour.
+        index = record.get("binding_index")
+        behavior = record.get("behavior") or src_type
+        virtual = self._virtual_button(item, behavior, record.get("virtual_button"))
+        if behavior != src_type and virtual is None:
+            behavior = src_type
+        binding = None
+        if (
+            index is not None
+            and not record.get("alone")
+            and 0 <= index < len(item.action_sequences)
+            and item.action_sequences[index].behavior == behavior
+        ):
+            binding = item.action_sequences[index]
+        # In the library of the input it goes on (GL-102).
+        action: Any = item.library.create("Map to Logical Device", behavior, item=item)
+        if action is None:
+            return None
+        action.logical_input_type = logical_type
+        action.logical_input_id = logical_id
+        if logical_type == InputType.JoystickAxis:
+            action.axis_mode = record.get("axis_mode", AxisMode.Absolute)
+            action.axis_scaling = float(record.get("scale", 1.0))
+        if logical_type == InputType.JoystickButton:
+            action.button_inverted = bool(record.get("invert", False))
+        if record.get("action"):
+            # Everything the link had (its label too), under the new id.
+            try:
+                node = ElementTree.fromstring(record["action"])
+                node.set("id", str(action.id))
+                action.from_xml(node, profile.library)
+            except (ElementTree.ParseError, error.GremlinError, ValueError):
+                pass
+        if binding is None:
+            binding = item.add_item_binding()
+            binding.behavior = behavior
+            binding.virtual_button = virtual
+            if index is not None:
+                item.action_sequences.remove(binding)
+                item.action_sequences.insert(
+                    min(max(int(index), 0), len(item.action_sequences)), binding
+                )
+            binding.root_action.insert_action(  # pyright: ignore[reportOptionalMemberAccess]
+                action, "children"
+            )
+        elif binding.root_action is not None:
+            kids = binding.root_action.get_actions()[0]
+            position = min(max(int(record.get("child_index", len(kids))), 0), len(kids))
+            binding.root_action.insert_action(
+                action, "children", DataInsertionMode.Prepend, position
+            )
+        return action
+
+    def _remove_link(self, record: dict) -> bool:
+        profile = self._profile()
+        if profile is None:
+            return False
+        try:
+            guid = uuid.UUID(str(record["guid"]))
+        except ValueError:
+            return False
+        src_id = record["src_id"]
+        if isinstance(src_id, list):
+            src_id = tuple(src_id)
+        src_type = record["src_type"]
+        if self.is_osc(guid):
+            found = self._osc_ref(record, src_type, src_id)
+            if found is None:
+                return False
+            src_type, src_id, _uid = found
+        item = profile.get_input_item(
+            guid, src_type, src_id, str(record["mode"]), create_if_missing=False
+        )
+        if item is None:
+            return False
+        logical_type = record["logical_type"]
+        logical_id = int(record["logical_id"])
+        for binding in list(item.action_sequences or []):
+            root = binding.root_action
+            if root is None:
+                continue
+            kids, selectors = root.get_actions()
+            for index in range(len(kids) - 1, -1, -1):
+                child = cast("Any", kids[index])
+                if getattr(child, "tag", "") != "map-to-logical-device":
+                    continue
+                if child.logical_input_type != logical_type or int(
+                    child.logical_input_id
+                ) != logical_id:
+                    continue
+                root.remove_action(index, selectors[index])
+                profile.library.release([child])
+                if not root.get_actions()[0]:
+                    item.remove_item_binding(binding)
+                    profile.library.release([root])
+                return True
+        return False
+
+    def add_link(self, text: str) -> bool:
+        import json
+
+        return self._add_link(_record_in(json.loads(text))) is not None
+
+    def remove_link(self, text: str) -> bool:
+        import json
+
+        return self._remove_link(_record_in(json.loads(text)))
+
+    def detach_links(self, kind_name: str, input_id: int) -> list[str]:
+        import json
+
+        from gremlin.types import InputType
+
+        records = []
+        for item, binding, action in list(
+            self._links_for(InputType.to_enum(kind_name), input_id)
+        ):
+            records.append(
+                json.dumps(
+                    _record_out(self._link_record(item, action, "remove", binding))
+                )
+            )
+            root = binding.root_action
+            kids, selectors = root.get_actions()
+            for index, child in enumerate(list(kids)):
+                if child is action:
+                    root.remove_action(index, selectors[index])
+                    profile = self._profile()
+                    if profile is not None:
+                        profile.library.release([child])
+                    break
+            if root is not None and not root.get_actions()[0]:
+                item.remove_item_binding(binding)
+                profile = self._profile()
+                if profile is not None:
+                    profile.library.release([root])
+        return records
+
+    @staticmethod
+    def _osc_ref(record: dict, src_type: object, src_id: object):  # noqa: ANN205
+        """An Assign Hardware link from an OSC input, by its permanent id
+        ("osc_uid"; D-09-OSC-FILE 2): its current type and number. None: OSC's
+        file doesn't have it (never re-targeted by number)."""
+        from gremlin.osc_persist import resolve_osc_reference
+
+        ident, uid = resolve_osc_reference(
+            record.get("osc_uid") or None, src_type, int(src_id)  # type: ignore[arg-type]
+        )
+        if ident is None:
+            return None
+        return ident.type, int(ident.id), uid
+
+    @staticmethod
+    def _osc_uid_of(src_type: object, src_id: object) -> str | None:
+        from gremlin.osc_persist import osc_rows
+
+        try:
+            return osc_rows().uid_of(src_type, int(src_id))  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            return None
+
+    def osc_uid_of(self, kind_name: str, src_id_json: str) -> str | None:
+        import json
+
+        from gremlin.types import InputType
+
+        return self._osc_uid_of(InputType.to_enum(kind_name), json.loads(src_id_json))
+
+    @staticmethod
+    def is_osc(guid: object) -> bool:
+        from gremlin.modules.ids import guid_key
+        from gremlin.ui.module_model import OSC_GUID
+
+        return guid_key(str(guid)) == guid_key(OSC_GUID)
+
+    @staticmethod
+    def keyboard_guid() -> str:
+        import dill
+
+        return str(dill.UUID_Keyboard)
+
+    @staticmethod
+    def device_name(guid: str) -> str:
+        import dill
+        from gremlin import device_initialization
+
+        try:
+            parsed = uuid.UUID(guid)
+        except ValueError:
+            return "Device"
+        if parsed == dill.UUID_Keyboard:
+            return "Keyboard"
+        try:
+            device = device_initialization.device_for_uuid(parsed)
+        except Exception:
+            return "Device"
+        return device.name or "Device"
+
+    @staticmethod
+    def key_name(scan: int, extended: bool) -> str | None:
+        from gremlin import keyboard
+
+        try:
+            return keyboard.key_from_code(scan, bool(extended)).name
+        except Exception:
+            return None
+
+    def _action_by_id(self, action_id: str):  # noqa: ANN202
+        profile = self._profile()
+        if profile is None or not action_id:
+            return None
+        try:
+            return profile.library.get_action(uuid.UUID(action_id))
+        except Exception:
+            return None
+
+    def action_exists(self, action_id: str) -> bool:
+        return self._action_by_id(action_id) is not None
+
+    def set_axis_mode(self, action_id: str, mode: str) -> None:
+        from gremlin.types import AxisMode
+
+        action = self._action_by_id(action_id)
+        if action is not None:
+            action.axis_mode = AxisMode.to_enum(mode)
+
+    def set_axis_scaling(self, action_id: str, scale: float) -> None:
+        action = self._action_by_id(action_id)
+        if action is not None:
+            action.axis_scaling = float(scale)
+
+    def set_button_inverted(self, action_id: str, inverted: bool) -> None:
+        action = self._action_by_id(action_id)
+        if action is not None:
+            action.button_inverted = bool(inverted)
+
+    # Assign Hardware
+
+    def assign_modules(self) -> list[tuple]:
+        """Saved source input modules; Logical Device is never a writer
+        source: `(name, guid, bus, claimed ids by kind, friendly names)`."""
+        from gremlin import device_initialization, keyboard, shared_state
+        from gremlin.modules import store
+        from gremlin.modules.claim import (
+            claim_friendly,
+            claim_ids,
+            key_id,
+            read_claim,
+        )
+        from gremlin.modules.ids import guid_key
+        from gremlin.modules.registry import module_direction
+        from gremlin.ui.module_model import KEYBOARD_GUID, LOGICAL_GUID, OSC_GUID
+
+        rows: list[dict] = []
+        seen: set[str] = set()
+        logical = guid_key(LOGICAL_GUID)
+
+        def add(name: str, guid: str, bus: str) -> None:
+            key = guid_key(guid) or name.lower()
+            if key in seen or key == logical:
+                return
+            if bus == "osc":
+                # OSC's inputs are the rows in its file (D-09-OSC-FILE), never a
+                # claim.
+                seen.add(key)
+                rows.append({"name": name, "guid": guid, "bus": bus, "claim": {}})
+                return
+            # By name and id (twin sticks each have their own file, 03 S77).
+            if not store.exists(name, guid):
+                return
+            doc = store.read(name, guid)
+            if module_direction(doc, name=name) == "dest" and bus != "vjoy-input":
+                return
+            seen.add(key)
+            rows.append(
+                {"name": name, "guid": guid, "bus": bus, "claim": read_claim(doc)}
+            )
+
+        for dev in device_initialization.physical_devices():
+            add(dev.name, str(dev.device_guid.uuid), "hid")
+        add("Keyboard", KEYBOARD_GUID, "keyboard")
+        add("OSC", OSC_GUID, "osc")
+        vjoy_as_input = {}
+        if shared_state.current_profile:
+            vjoy_as_input = dict(
+                shared_state.current_profile.settings.vjoy_as_input or {}
+            )
+        for vdev in device_initialization.vjoy_devices():
+            if not vjoy_as_input.get(vdev.vjoy_id, False):
+                continue
+            add(f"vJoy {vdev.vjoy_id}", str(vdev.device_guid.uuid), "vjoy-input")
+        rows.sort(key=lambda row: row["name"].lower())
+
+        out = []
+        for row in rows:
+            claim = row["claim"]
+            ids = [
+                (word, claim_ids(claim, word))
+                for word in ("button", "axis", "hat", "key")
+            ]
+            friendly: list[tuple[str, int, str]] = []
+            if row["bus"] != "osc":
+                for word, numbers in ids:
+                    if word == "key":
+                        continue
+                    for number in numbers:
+                        text = claim_friendly(claim, word, number)
+                        if text:
+                            friendly.append((word, number, text))
+            if row["bus"] == "keyboard":
+                for key in keyboard.g_name_to_key.values():
+                    hid = key_id(key.scan_code, key.is_extended)
+                    text = claim_friendly(claim, "key", hid)
+                    if text:
+                        friendly.append(("key", hid, text))
+            out.append((row["name"], row["guid"], row["bus"], ids, friendly))
+        return out
+
+    @staticmethod
+    def keyboard_keys() -> list[tuple[int, bool, str]]:
+        from gremlin import keyboard
+
+        return [
+            (int(key.scan_code), bool(key.is_extended), key.name)
+            for key in keyboard.g_name_to_key.values()
+        ]
+
+    @staticmethod
+    def osc_rows() -> list[tuple[str, int, str]]:
+        from gremlin.osc_persist import osc_rows
+        from gremlin.types import InputType
+
+        return [
+            (InputType.to_string(row.input_type), int(row.input_id), row.label)
+            for row in osc_rows().rows()
+        ]
+
+    @staticmethod
+    def follow_state() -> tuple[bool, bool, bool]:
+        from gremlin import shared_state
+        from gremlin.config import Configuration
+
+        return (
+            bool(Configuration().value("ui", "general", "input-highlighting")),
+            bool(shared_state.suspend_input_highlighting()),
+            bool(shared_state.runtime_active()),
+        )
+
+
+def _make_logical_backend(address: int) -> _LogicalPageBackend:
+    """The factory the Rust `LogicalLayoutModel` calls as QML makes one."""
+    backend = _LogicalPageBackend()
+    backend.attach(address)
+    return backend
+
+
+def logical_backend_of(model: QtCore.QObject) -> _LogicalPageBackend | None:
+    """The page backend of a Rust `LogicalLayoutModel` (its `pane_shadow` and the
+    like); tests read it."""
+    import shiboken6
+
+    return _logical_backends.get(int(shiboken6.getCppPointer(model)[0]))
+
+
+def install_logical_layout() -> None:
+    """Gives the Rust Logical Device page model (`LogicalLayoutModel {}` in
+    LogicalPage.qml) the factory for its Python side. The app does it at
+    start-up, before any QML loads; installing again replaces the first."""
+    rust_ui.load().set_logical_layout_backend(_make_logical_backend)

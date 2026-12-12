@@ -334,16 +334,14 @@ def test_s24_ok_with_nothing_changed_makes_no_undo_step(
 def test_s35_undo_keeps_the_last_fifty_steps(pane: tuple[Any, Profile]) -> None:
     model, profile = pane
     for step in range(55):
-        action = _real(profile).action_sequences[0].root_action.get_actions()[0][0]
-        model._set_sequences(
-            _real(profile), lambda a=action, n=10 + step: setattr(a, "vjoy_input_id", n)
-        )
+        model.addGroup(f"Group {step}")
     assert len(model._undo) == 50
     for _ in range(50):
         model.undo()
     assert not model.canUndo
-    # The oldest step kept is the sixth change (14 -> 15).
-    assert _outs(_real(profile))[0] == 14
+    # The oldest step kept is the sixth change: the first five groups stay.
+    names = [g["name"] for g in model.groups if g["name"]]
+    assert names == [f"Group {n}" for n in range(5)]
 
 
 def test_s36_undo_waits_while_an_action_is_open_in_the_pane(

@@ -88,27 +88,15 @@ def test_catalog_delete_names_its_step(catalog: tuple[object, Profile]) -> None:
     # The row's Delete (right-click menu, S126).
     assert model.deleteAction(_KEY, 0)
     assert model.lastChange == "Last change: Delete action from Button 1"
-    # A step with no name: no text.
-    item = profile.get_input_item(
-        _STICK, InputType.JoystickButton, 1, "Default", create_if_missing=True
-    )
-    _map(item, 4)
-
-    def drop() -> list[dict]:
-        before = model._snapshot(item)
-        binding = item.action_sequences[0]
-        item.remove_item_binding(binding)
-        profile.library.release([binding.root_action])
-        return [{"op": "input", "key": model._input_key(item), "before": before,
-                 "after": model._snapshot(item)}]
-
-    assert model._apply(drop)
-    assert model.lastChange == "" and model.undoTip == ""
+    # (A step with no name gives no text: the Rust engine's golden tests drive
+    # an unnamed step; the page's own steps are all named.)
 
 
 @pytest.fixture
 def logical() -> Iterator[object]:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().reset()
     profile = Profile()

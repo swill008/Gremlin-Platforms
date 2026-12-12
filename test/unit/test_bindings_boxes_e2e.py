@@ -316,7 +316,7 @@ def _part_appearance(j: Journey, page: Any, tree: Any) -> None:  # noqa: ANN401
 
 
 def _part_keyboard(j: Journey, made: list) -> None:
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel
+    import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
 
     out = j.out
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("keyboard"))')
@@ -324,7 +324,7 @@ def _part_keyboard(j: Journey, made: list) -> None:
         lambda: j.backend.uiState.currentTab == "keyboard", "the Keyboard page"
     )
     model = j.wait_until(
-        lambda: j.win.findChild(KeyboardLayoutModel), "the Keyboard page's model"
+        lambda: rust_keyboard_layout.find_in(j.win), "the Keyboard page's model"
     )
     tree = _tree(j, "keyboard")
     keys = j.wait_until(
