@@ -14,6 +14,7 @@ use crate::calibration::{AxisInfo, CalibrationBackend, DeviceInfo, ModuleRow};
 use crate::drivers_window::{BackendError, DriversBackend, LaunchError, Process as DriversProcess}; // H8
 use crate::hidhide_window::{DillDevice, Game, HidHideBackend, Row, TesterRead}; // H9
 use crate::history_window::{HistoryBackend, Item as HistoryItem}; // H12
+use crate::input_viewer_window::{DeviceRow, Kind as ViewerKind, MappedRow, ViewerBackend}; // H17
 use crate::option_models::OptionBackend;
 use crate::options_window::{
     AutoLoad, DisplayGroup, EntryRole, GroupRow, Key, OptionsBackend as OptionsWindowBackend,
@@ -1672,6 +1673,179 @@ impl HistoryBackend for PyHistoryBackend {
     }
 }
 
+// ---- H17: the vJoy Viewer (kept apart from the other screens' blocks) -----------------------
+
+/// Installs the Python side of the vJoy Viewer (02 S122): one object with the methods
+/// `device_rows() -> list[(guid, name, device_name, pair_label, dest_empty)]`,
+/// `mapped_rows(guid, device_name, kind) -> list[(identifier, label, vjoy_id, vjoy_input,
+/// vjoy_label, vjoy_guid, dest_claimed)]` (kind "axis" or "button"), `hardware_key(guid) ->
+/// str | None`, `watched_vjoy(guid) -> list[(guid key, vjoy id)]`, `gremlin_running() -> bool`
+/// and `vjoy_state(vjoy_id) -> list[(kind, number, value)]`. Replaces an earlier one.
+#[pyfunction]
+fn set_viewer_backend(backend: Py<PyAny>) {
+    crate::input_viewer_window::set_backend(std::sync::Arc::new(PyViewerBackend { backend }));
+}
+
+/// Python's signal hub or the device list told the viewer's models something changed: 0
+/// bindingsChanged, 1 configChanged, 2 deviceNamesChanged, 3 a device change, 4
+/// logicalDeviceModified.
+#[pyfunction]
+fn viewer_notice(kind: i32) {
+    crate::input_viewer_model::notice(kind);
+}
+
+/// An input module event for the viewer's live cards (any thread): the event's device key
+/// (`guid_key`), "axis" / "button" / "hat" / other, its number (None when it is not one), an
+/// axis value, a button's state, the hat value as ("pair", a, b) / ("pair_bad", ..) /
+/// ("neutral", ..) / ("other", ..) and whether the connection is a queued one (Python's, when
+/// the input thread is not inline; otherwise the call is direct on the Qt thread).
+#[pyfunction]
+#[pyo3(signature = (device_key, kind, identifier, value, pressed, hat, hat_a, hat_b, queued = false))]
+#[allow(clippy::too_many_arguments)]
+fn viewer_event(
+    device_key: &str,
+    kind: &str,
+    identifier: Option<i64>,
+    value: Option<f64>,
+    pressed: Option<bool>,
+    hat: &str,
+    hat_a: f64,
+    hat_b: f64,
+    queued: bool,
+) {
+    crate::input_viewer_model::event(
+        device_key, kind, identifier, value, pressed, hat, hat_a, hat_b, queued,
+    );
+}
+
+/// [`ViewerBackend`] over one Python object. A raising call is logged and reads as nothing (the
+/// Python models let the exception go to Qt, which printed it and went on).
+struct PyViewerBackend {
+    backend: Py<PyAny>,
+}
+
+impl PyViewerBackend {
+    fn call<T>(
+        &self,
+        name: &str,
+        default: T,
+        run: impl for<'py> FnOnce(&Bound<'py, PyAny>, Python<'py>) -> PyResult<Bound<'py, PyAny>>,
+        extract: impl FnOnce(Bound<'_, PyAny>) -> PyResult<T>,
+    ) -> T {
+        with_gil(|py| {
+            run(self.backend.bind(py), py)
+                .and_then(extract)
+                .unwrap_or_else(|e| {
+                    if is_guard(py, &e) {
+                        panic!("{}", e.value(py));
+                    }
+                    log::error!("vJoy Viewer: {name} raised: {}", e.value(py));
+                    default
+                })
+        })
+    }
+}
+
+impl ViewerBackend for PyViewerBackend {
+    fn device_rows(&self) -> Vec<DeviceRow> {
+        self.call(
+            "device_rows",
+            Vec::new(),
+            |b, _| b.call_method0("device_rows"),
+            |v| {
+                v.extract::<Vec<(String, String, String, String, bool)>>()
+                    .map(|rows| {
+                        rows.into_iter()
+                            .map(
+                                |(guid, name, device_name, pair_label, dest_empty)| DeviceRow {
+                                    guid,
+                                    name,
+                                    device_name,
+                                    pair_label,
+                                    dest_empty,
+                                },
+                            )
+                            .collect()
+                    })
+            },
+        )
+    }
+
+    fn mapped_rows(&self, guid: &str, device_name: &str, kind: ViewerKind) -> Vec<MappedRow> {
+        let word = match kind {
+            ViewerKind::Axis => "axis",
+            ViewerKind::Button => "button",
+        };
+        self.call(
+            "mapped_rows",
+            Vec::new(),
+            |b, _| b.call_method1("mapped_rows", (guid, device_name, word)),
+            |v| {
+                v.extract::<Vec<(i64, String, i64, i64, String, String, bool)>>()
+                    .map(|rows| {
+                        rows.into_iter()
+                            .map(
+                                |(
+                                    identifier,
+                                    label,
+                                    vjoy_id,
+                                    vjoy_input,
+                                    vjoy_label,
+                                    vjoy_guid,
+                                    dest_claimed,
+                                )| MappedRow {
+                                    identifier,
+                                    label,
+                                    vjoy_id,
+                                    vjoy_input,
+                                    vjoy_label,
+                                    vjoy_guid,
+                                    dest_claimed,
+                                },
+                            )
+                            .collect()
+                    })
+            },
+        )
+    }
+
+    fn hardware_key(&self, guid: &str) -> Option<String> {
+        self.call(
+            "hardware_key",
+            None,
+            |b, _| b.call_method1("hardware_key", (guid,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn watched_vjoy(&self, guid: &str) -> Vec<(String, i64)> {
+        self.call(
+            "watched_vjoy",
+            Vec::new(),
+            |b, _| b.call_method1("watched_vjoy", (guid,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn gremlin_running(&self) -> bool {
+        self.call(
+            "gremlin_running",
+            false,
+            |b, _| b.call_method0("gremlin_running"),
+            |v| v.extract(),
+        )
+    }
+
+    fn vjoy_state(&self, vjoy_id: i64) -> Vec<(String, i64, f64)> {
+        self.call(
+            "vjoy_state",
+            Vec::new(),
+            |b, _| b.call_method1("vjoy_state", (vjoy_id,)),
+            |v| v.extract(),
+        )
+    }
+}
+
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
@@ -1719,5 +1893,9 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H12 (History window)
     m.add_function(wrap_pyfunction!(set_history_backend, m)?)?;
     m.add_function(wrap_pyfunction!(history_written, m)?)?;
+    // H17 (vJoy Viewer)
+    m.add_function(wrap_pyfunction!(set_viewer_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(viewer_notice, m)?)?;
+    m.add_function(wrap_pyfunction!(viewer_event, m)?)?;
     Ok(())
 }

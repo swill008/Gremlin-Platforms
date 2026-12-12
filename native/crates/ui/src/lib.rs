@@ -87,6 +87,10 @@ pub mod hidhide_model;
 #[cfg(feature = "qt")]
 pub mod history_model;
 
+// H17 (vJoy Viewer)
+#[cfg(feature = "qt")]
+pub mod input_viewer_model;
+
 #[cfg(feature = "qt")]
 mod python;
 

@@ -77,8 +77,11 @@ def _rows(model: object) -> dict[str, tuple[str, str]]:
 
 
 def test_a_renamed_twin_shows_its_new_name(qtbot: object, twins: None) -> None:
+    from rust_viewer import (
+        ModulePairDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     from gremlin import device_aliases
-    from gremlin.ui.module_pairing import ModulePairDeviceModel
 
     device_aliases.set_alias(_TWO, "Right Twin")
     model = ModulePairDeviceModel()
@@ -91,8 +94,11 @@ def test_a_renamed_twin_shows_its_new_name(qtbot: object, twins: None) -> None:
 
 
 def test_a_rename_reaches_an_open_list(qtbot: object, twins: None) -> None:
+    from rust_viewer import (
+        ModulePairDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     from gremlin import device_aliases
-    from gremlin.ui.module_pairing import ModulePairDeviceModel
 
     model = ModulePairDeviceModel()
     try:

@@ -327,3 +327,50 @@ def set_history_backend(backend: HistoryBackend) -> None:
 def history_written() -> None:
     """The History writer wrote an entry (any thread): every live HistoryModel
     reads again once 300 ms pass without another write."""
+
+# ---- H17: the vJoy Viewer ---------------------------------------------------------
+
+class ViewerBackend:
+    """The object set_viewer_backend takes
+    (gremlin.ui.rust_install._ViewerBackend)."""
+
+    def device_rows(self) -> list[tuple[str, str, str, str, bool]]:
+        """(guid, shown name, raw module name, pair label, destination empty) of each
+        source module with vJoy wires, in the order found."""
+    def mapped_rows(
+        self, guid: str, device_name: str, kind: str
+    ) -> list[tuple[int, str, int, int, str, str, bool]]:
+        """(identifier, label, vJoy id, vJoy input, vJoy label, vJoy guid, claimed) of
+        the
+        wired axes ("axis") or buttons ("button") of a source module."""
+    def hardware_key(self, guid: str) -> str | None: ...
+    def watched_vjoy(self, guid: str) -> list[tuple[str, int]]:
+        """(guid key, vJoy id) of the vJoy devices the source's wires send to."""
+    def gremlin_running(self) -> bool: ...
+    def vjoy_state(self, vjoy_id: int) -> list[tuple[str, int, float]]:
+        """("axis" or "button", number, value) of the claimed outputs."""
+
+def set_viewer_backend(backend: ViewerBackend) -> None:
+    """Installs the Python side of the vJoy Viewer (03 S122); replaces an earlier one. A
+    call that raises is logged and reads as nothing."""
+
+def viewer_notice(kind: int) -> None:
+    """The models' notices: 0 bindingsChanged, 1 configChanged, 2 deviceNamesChanged, 3
+    a
+    device change, 4 logicalDeviceModified. Each model's slot runs at once on the Qt
+    thread, queued from another thread."""
+
+def viewer_event(
+    device_key: str,
+    kind: str,
+    identifier: int | None,
+    value: float | None,
+    pressed: bool | None,
+    hat: str,
+    hat_a: float,
+    hat_b: float,
+    queued: bool = False,
+) -> None:
+    """One input module event for every live PairLiveThrottle (any thread). `queued` is
+    Python's queued connection (the input thread is not inline)."""
+

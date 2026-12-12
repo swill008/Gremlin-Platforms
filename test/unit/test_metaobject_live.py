@@ -22,7 +22,6 @@ from PySide6 import QtCore
 
 from gremlin.signal import signal
 from gremlin.ui.live_input import DeviceLiveState
-from gremlin.ui.pair_live import PairLiveThrottle
 from test.unit.metaobject_helper import (
     broken_static_metaobjects,
     metaobject_addresses,
@@ -32,7 +31,6 @@ from test.unit.metaobject_helper import (
 
 TYPES: dict[str, Callable[[QtCore.QObject], QtCore.QObject]] = {
     "DeviceLiveState": DeviceLiveState,
-    "PairLiveThrottle": PairLiveThrottle,
 }
 
 

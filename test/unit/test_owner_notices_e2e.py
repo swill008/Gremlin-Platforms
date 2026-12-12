@@ -58,6 +58,7 @@ import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "test" / "journeys"))
+sys.path.insert(0, str(ROOT / "test"))
 from _harness import (  # noqa: E402  # pyright: ignore[reportMissingImports]
     RIG,
     Journey,
@@ -328,9 +329,12 @@ def _part_device_rename(j: Journey) -> None:
 
 
 def _part_ld_rename(j: Journey) -> None:
+    from rust_viewer import (
+        ModulePairButtonModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     from gremlin.logical_device import LogicalDevice
     from gremlin.ui.logical_layout import LogicalLayoutModel
-    from gremlin.ui.module_pairing import ModulePairButtonModel
     from gremlin.ui.xbox_output_list import XboxOutputListModel
 
     out = j.out
@@ -346,8 +350,8 @@ def _part_ld_rename(j: Journey) -> None:
     _actions_edited()
     j.settle()
     pairs = ModulePairButtonModel()
-    pairs.setProperty("guid", str(ld_uid))
-    pairs.setProperty("deviceName", "Logical Device")
+    pairs.guid = str(ld_uid)
+    pairs.deviceName = "Logical Device"
     xbox = XboxOutputListModel()
     j.settle()
     out["ld:pairs-before"] = [r["label"] for r in _rows(pairs)]

@@ -23,7 +23,7 @@ import uuid
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
-import shiboken6
+import rust_viewer  # pyright: ignore[reportMissingImports]  (test/)
 import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin.event_handler import EventListener
@@ -32,7 +32,6 @@ from gremlin.modules.ids import guid_key
 from gremlin.modules.runtime import InputModuleRuntime
 from gremlin.types import Event, InputType
 from gremlin.ui import hardware_profile
-from gremlin.ui.pair_live import PairLiveThrottle
 from test.unit._device_folders import put_module
 
 _ROOT = pathlib.Path(__file__).parents[2]
@@ -136,9 +135,9 @@ def test_presses_come_only_from_the_input_module_feed(
     except (RuntimeError, TypeError):
         pass
     listener.joystick_event.connect(runtime._on_hid)
-    live = PairLiveThrottle()
+    live = rust_viewer.PairLiveThrottle()
     try:
-        live.setProperty("guid", str(guid))
+        live.guid = str(guid)
         for number in (2, 3):
             listener.joystick_event.emit(Event(
                 InputType.JoystickButton, number, guid, "Default", is_pressed=True))
@@ -149,7 +148,7 @@ def test_presses_come_only_from_the_input_module_feed(
     finally:
         # deleteLater waits for an event loop that may never run here, and a
         # card left alive answers every later bindings notice (CI 38277644763).
-        shiboken6.delete(live)
+        live.delete()
 
 
 # +-------------------------------------------------------------------------

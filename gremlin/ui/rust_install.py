@@ -5,8 +5,8 @@
 """Feeds the Rust UI module's models (Rust port stage H): the What's New
 model, the Xbox Setup backend, the Options rows' backend, the Calibration
 window's backend, the Reset Devices window's backend, the Drivers window's
-backend, the HidHide window's backend, the History window's backend and the
-Update model.
+backend, the HidHide window's backend, the History window's backend, the
+vJoy Viewer's backend and the Update model.
 UI code: it reads the option modules.
 The loader itself is gremlin/rust_ui.py (core)."""
 
@@ -1405,3 +1405,237 @@ def install_history(backend: object | None = None) -> None:
     if not _history_connected:
         history.add_written_listener(module.history_written)
         _history_connected = True
+
+
+# ---- vJoy Viewer (H17, 03 S122) ----------------------------------------------------
+
+_viewer_connected = False
+
+
+def _vjoy_ids_by_guid() -> dict[str, int]:
+    """vJoy number for each vJoy device, keyed by its comparison GUID."""
+    from gremlin import device_initialization
+    from gremlin.modules.ids import guid_key
+
+    try:
+        devices = list(device_initialization.vjoy_devices() or [])
+    except Exception:
+        return {}
+    return {
+        guid_key(dev.device_guid): int(dev.vjoy_id)
+        for dev in devices
+        if getattr(dev, "vjoy_id", 0) and getattr(dev, "device_guid", None)
+    }
+
+
+def _gremlin_running() -> bool:
+    from gremlin import event_handler
+
+    try:
+        return bool(event_handler.EventListener().gremlin_active)
+    except Exception:
+        return False
+
+
+class _ViewerBackend:
+    """What the Rust vJoy Viewer models (ModulePairDeviceModel, ModulePairAxisModel,
+    ModulePairButtonModel, PairLiveThrottle) need from Python: the module files, the
+    pairing, the claims and the output module. The rows come in the order found; the
+    Rust
+    models sort them (input_viewer_window.rs)."""
+
+    @staticmethod
+    def device_rows() -> list[tuple[str, str, str, str, bool]]:
+        from gremlin.ui import module_pairing
+
+        return [
+            (
+                str(r["guid"]),
+                str(r["name"]),
+                str(r["deviceName"]),
+                str(r["pairLabel"]),
+                bool(r["destEmpty"]),
+            )
+            for r in module_pairing.device_rows()
+        ]
+
+    @staticmethod
+    def mapped_rows(
+        guid: str, device_name: str, kind: str
+    ) -> list[tuple[int, str, int, int, str, str, bool]]:
+        from gremlin.types import InputType
+        from gremlin.ui import module_pairing
+
+        input_type = (
+            InputType.JoystickAxis if kind == "axis" else InputType.JoystickButton
+        )
+        return [
+            (
+                int(r["identifier"]),
+                str(r["label"]),
+                int(r["vjoyId"]),
+                int(r["vjoyInput"]),
+                str(r["vjoyLabel"]),
+                str(r["vjoyGuid"]),
+                bool(r["destClaimed"]),
+            )
+            for r in module_pairing._module_pair_rows(guid, device_name, input_type)
+        ]
+
+    @staticmethod
+    def hardware_key(guid: str) -> str | None:
+        from gremlin import pairing
+        from gremlin.modules.ids import guid_key
+
+        uid = pairing._guid(guid)
+        return guid_key(uid) if uid is not None else None
+
+    @staticmethod
+    def watched_vjoy(guid: str) -> list[tuple[str, int]]:
+        """The vJoy devices this source's wires send to."""
+        from gremlin import pairing
+        from gremlin.modules.ids import guid_key
+        from gremlin.types import InputType
+
+        watched: set[str] = set()
+        kinds = (
+            InputType.JoystickAxis,
+            InputType.JoystickButton,
+            InputType.JoystickHat,
+        )
+        for kind in kinds:
+            for row in pairing._mapped_rows(guid, kind):
+                vg = guid_key(row.get("vjoyGuid", ""))
+                if vg:
+                    watched.add(vg)
+        return [
+            (key, vid) for key, vid in _vjoy_ids_by_guid().items() if key in watched
+        ]
+
+    @staticmethod
+    def gremlin_running() -> bool:
+        return _gremlin_running()
+
+    @staticmethod
+    def vjoy_state(vjoy_id: int) -> list[tuple[str, int, float]]:
+        from gremlin.modules import output
+
+        return [
+            (str(kind), int(ident), float(value))
+            for (kind, ident), value in output.vjoy_state(vjoy_id).items()
+        ]
+
+
+def viewer_event_args(
+    event: object,
+) -> tuple[str, str, int | None, float | None, bool | None, str, float, float]:
+    """An input module event as the Rust PairLiveThrottle takes it: the device key,
+    "axis" /
+    "button" / "hat" / "other", its number (None when it is not one), an axis value
+    (None when
+    it is not a number), a button's state (None when unreadable), and the hat value as
+    ("pair", a, b), ("pair_bad", 0, 0), ("neutral", 0, 0) or ("other", 0, 0)."""
+    from gremlin.modules.ids import guid_key
+    from gremlin.types import InputType
+
+    kind = getattr(event, "event_type", None)
+    word = {
+        InputType.JoystickAxis: "axis",
+        InputType.JoystickButton: "button",
+        InputType.JoystickHat: "hat",
+    }.get(kind, "other")  # type: ignore[arg-type]
+    try:
+        identifier: int | None = int(event.identifier)  # type: ignore[attr-defined]
+    except Exception:
+        identifier = None
+    value: float | None = None
+    if word == "axis":
+        try:
+            value = float(event.value)  # type: ignore[attr-defined]
+        except Exception:
+            value = None
+    pressed: bool | None = None
+    if word == "button":
+        try:
+            pressed = bool(event.is_pressed)  # type: ignore[attr-defined]
+        except Exception:
+            pressed = None
+    hat = "neutral"
+    hat_a = hat_b = 0.0
+    if word == "hat":
+        val = getattr(event, "value", None)
+        if isinstance(val, (list, tuple)) and len(val) >= 2:
+            try:
+                hat, hat_a, hat_b = "pair", float(val[0]), float(val[1])
+            except Exception:
+                hat = "pair_bad"
+        elif val not in (None, 0, 0.0, "center", "Center", "neutral"):
+            hat = "other"
+    return (
+        guid_key(getattr(event, "device_guid", None)),
+        word,
+        identifier,
+        value,
+        pressed,
+        hat,
+        hat_a,
+        hat_b,
+    )
+
+
+def _viewer_live_forward(module: object) -> object:
+    """The input module feed as the Rust PairLiveThrottle takes it."""
+    from gremlin import input_thread
+
+    def forward(event: object) -> None:
+        (key, word, identifier, value, pressed, hat, hat_a, hat_b) = viewer_event_args(
+            event
+        )
+        module.viewer_event(  # type: ignore[attr-defined]
+            key,
+            word,
+            identifier,
+            value,
+            pressed,
+            hat,
+            hat_a,
+            hat_b,
+            not input_thread.is_inline(),
+        )
+
+    return forward
+
+
+def install_viewer(backend: object | None = None) -> None:
+    """Connects the Rust vJoy Viewer models to the module files, the pairing and the
+    output
+    module, to the signal hub's notices, to the device list's changes and to the input
+    module
+    feed. The app does it at start-up, before any QML loads; `backend` is for tests (a
+    fake
+    with the same methods); installing again replaces the backend."""
+    from gremlin import event_handler
+    from gremlin.modules.runtime import InputModuleRuntime
+    from gremlin.signal import signal
+
+    module = rust_ui.load()
+    module.set_viewer_backend(backend if backend is not None else _ViewerBackend())
+    global _viewer_connected
+    if _viewer_connected:
+        return
+    _viewer_connected = True
+    signal.bindingsChanged.connect(lambda *a: module.viewer_notice(0))
+    signal.configChanged.connect(lambda *a: module.viewer_notice(1))
+    # The user's names for devices (03 S122a; D-01-OWNER-NOTICES 3a).
+    signal.deviceNamesChanged.connect(lambda *a: module.viewer_notice(2))
+    event_handler.EventListener().device_change_event.connect(
+        lambda *a: module.viewer_notice(3)
+    )
+    signal.logicalDeviceModified.connect(lambda *a: module.viewer_notice(4))
+    # Claimed inputs only: the input module feed, not raw hardware. It is emitted on the
+    # input thread; the Rust side queues it to the main thread unless the input thread
+    # is
+    # inline (thread-ui.md 1.1).
+    InputModuleRuntime().event.connect(  # pyright: ignore[reportAttributeAccessIssue]
+        _viewer_live_forward(module)
+    )

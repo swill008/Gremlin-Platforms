@@ -64,12 +64,6 @@ def _make_live() -> object:
     return DeviceLiveState()
 
 
-def _make_pair() -> object:
-    from gremlin.ui.pair_live import PairLiveThrottle
-
-    return PairLiveThrottle()
-
-
 def _make_xbox() -> object:
     from gremlin.ui.xbox_viewer import XboxPadLive
 
@@ -92,7 +86,6 @@ def _make_modules() -> object:
     ("make", "name"),
     [
         (_make_live, "_on_event"),
-        (_make_pair, "_on_event"),
         (_make_xbox, "_on_event"),
         (_make_logical, "_on_input"),
         (_make_modules, "_on_joy"),

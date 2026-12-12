@@ -42,9 +42,14 @@ def test_raw_hardware_listeners_are_only_the_allowed_ones() -> None:
 
 
 def test_viewers_and_live_values_use_the_claimed_feed() -> None:
-    for rel in ("gremlin/ui/live_input.py", "gremlin/ui/pair_live.py",
-                "gremlin/ui/xbox_viewer.py"):
+    for rel in ("gremlin/ui/live_input.py", "gremlin/ui/xbox_viewer.py"):
         text = (_ROOT / rel).read_text(encoding="utf-8")
         assert re.search(
             r"InputModuleRuntime\(\)\.event\.connect\(\s*self\._on_event", text
         ), rel
+    # The vJoy Viewer's cards are Rust now: the feed reaches them through Python's one
+    # forwarder (rust_install.install_viewer), never raw hardware.
+    text = (_ROOT / "gremlin/ui/rust_install.py").read_text(encoding="utf-8")
+    assert re.search(
+        r"InputModuleRuntime\(\)\.event\.connect\([^)]*_viewer_live_forward", text
+    )

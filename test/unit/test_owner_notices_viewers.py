@@ -87,21 +87,27 @@ def _resets_after(
 
 
 def _module_pair_device() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.module_pairing import ModulePairDeviceModel
+    from rust_viewer import (
+        ModulePairDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return ModulePairDeviceModel()
+    return ModulePairDeviceModel()  # type: ignore[return-value]
 
 
 def _module_pair_buttons() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.module_pairing import ModulePairButtonModel
+    from rust_viewer import (
+        ModulePairButtonModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return ModulePairButtonModel()
+    return ModulePairButtonModel()  # type: ignore[return-value]
 
 
 def _module_pair_axes() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.module_pairing import ModulePairAxisModel
+    from rust_viewer import (
+        ModulePairAxisModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return ModulePairAxisModel()
+    return ModulePairAxisModel()  # type: ignore[return-value]
 
 
 def _viewer_devices() -> QtCore.QAbstractItemModel:
