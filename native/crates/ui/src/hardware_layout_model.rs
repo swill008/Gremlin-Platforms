@@ -415,6 +415,12 @@ impl qobject::HardwareLayoutModel {
                     e.on_pending(&first, &second)
                 });
             }
+            // The OSC page's own notices: not this page's.
+            "_on_external"
+            | "_on_feedback_changed"
+            | "_on_logical_changed"
+            | "_on_file_read"
+            | "_on_live" => {}
             other => log::error!("Device Bindings page: unknown notice {other}"),
         }
     }

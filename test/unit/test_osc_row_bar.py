@@ -62,6 +62,22 @@ def _row(j: Journey, key: str) -> Any:  # noqa: ANN401
     return None
 
 
+def _find_layout(j: Journey) -> Any:  # noqa: ANN401
+    """The OSC page's Rust OscLayoutModel, shown as the Python model."""
+    import pathlib
+    import sys
+
+
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+    from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]
+
+    found = rust_models.find_page_models(j.win, "OscLayoutModel")
+    if found:
+        return OscPage.wrap(found[0])
+    return None
+
+
 def story(j: Journey) -> None:
     from pythonosc.udp_client import SimpleUDPClient
 
@@ -69,14 +85,13 @@ def story(j: Journey) -> None:
     from gremlin.config import Configuration
     from gremlin.osc import OscDevice
     from gremlin.ui.osc_device_model import OscDeviceManagementModel
-    from gremlin.ui.osc_layout import OscLayoutModel
 
     _loopback_listener()
     out = j.out
     runtime = osc.OscRuntime()
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
     j.wait_until(lambda: j.backend.uiState.currentTab == "osc", "the OSC page")
-    page = j.wait_until(lambda: j.win.findChild(OscLayoutModel), "the OSC model")
+    page = j.wait_until(lambda: _find_layout(j), "the OSC model")
     add = j.win.findChild(OscDeviceManagementModel) or OscDeviceManagementModel()
     assert add.createConfiguredInput({"address": FADER, "mode": "axis"})
     assert add.createConfiguredInput({"address": BUTTON, "mode": "button"})

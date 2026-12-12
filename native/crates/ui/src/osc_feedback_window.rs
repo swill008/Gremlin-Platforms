@@ -34,7 +34,7 @@ const FLAGS: [&str; 5] = [
     "resend_profile",
     "sync_enabled",
 ];
-const SOURCE_KINDS: [&str; 7] = [
+pub(crate) const SOURCE_KINDS: [&str; 7] = [
     "mode",
     "vjoy_button",
     "vjoy_axis",
@@ -43,7 +43,7 @@ const SOURCE_KINDS: [&str; 7] = [
     "action_state",
     "paused",
 ];
-const VALUE_TYPES: [&str; 5] = ["auto", "int", "float", "bool", "text"];
+pub(crate) const VALUE_TYPES: [&str; 5] = ["auto", "int", "float", "bool", "text"];
 const TEMPLATES: [&str; 3] = ["companion_variable", "companion_text", "companion_color"];
 
 /// `KIND_LABELS`.

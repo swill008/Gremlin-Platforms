@@ -36,6 +36,7 @@ fn main() {
             "src/binding_catalog.rs",
             "src/control_layout_model.rs",
             "src/hardware_layout_model.rs",
+            "src/osc_layout_model.rs",
             "src/keyboard_layout_model.rs",
             "src/logical_layout_model.rs",
             // H14 (Device Library window)

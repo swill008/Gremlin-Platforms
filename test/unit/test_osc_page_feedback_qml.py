@@ -100,12 +100,27 @@ def _setup(j: Journey) -> str:
     return f"parent:button:{row.input_id}"
 
 
+def _find_layout(j: Journey) -> Any:  # noqa: ANN401
+    """The OSC page's Rust OscLayoutModel, shown as the Python model."""
+    import pathlib
+    import sys
+
+
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+    from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]
+
+    found = rust_models.find_page_models(j.win, "OscLayoutModel")
+    if found:
+        return OscPage.wrap(found[0])
+    return None
+
+
 def _open_page(j: Journey) -> tuple[Any, Any]:  # noqa: ANN401
-    from gremlin.ui.osc_layout import OscLayoutModel
 
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
     j.wait_until(lambda: j.backend.uiState.currentTab == "osc", "the OSC page")
-    layout = j.wait_until(lambda: j.win.findChild(OscLayoutModel), "the layout model")
+    layout = j.wait_until(lambda: _find_layout(j), "the layout model")
     page = j.wait_until(lambda: _page(j), "the OscPage item")
     return page, layout
 

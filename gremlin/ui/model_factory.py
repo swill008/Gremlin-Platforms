@@ -73,7 +73,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "LogicalDeviceSelectorModel",
         "OscBulkCapture",
         "OscDeviceManagementModel",
-        "OscLayoutModel",
         "OscModuleSetupLink",
         "OutputModuleDevices",
         "OutputVJoyListModel",

@@ -1,0 +1,935 @@
+[
+ [
+  "addRow",
+  true,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/gremlin/mode",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "auto"
+    }
+   ],
+   "message": "",
+   "targetChoices": [
+    "Default",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "50",
+   "sync": "/gremlin/sync",
+   "resendRun": true
+  }
+ ],
+ [
+  "setSetting",
+  false,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/gremlin/mode",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "auto"
+    }
+   ],
+   "message": "Messages per second is a whole number, 1 or more.",
+   "targetChoices": [
+    "Default",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "50",
+   "sync": "/gremlin/sync",
+   "resendRun": true
+  }
+ ],
+ [
+  "setSetting",
+  true,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/gremlin/mode",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "auto"
+    }
+   ],
+   "message": "",
+   "targetChoices": [
+    "Default",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/gremlin/sync",
+   "resendRun": true
+  }
+ ],
+ [
+  "setSetting",
+  false,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/gremlin/mode",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "auto"
+    }
+   ],
+   "message": "An OSC address starts with / and has no spaces, e.g. /fire.",
+   "targetChoices": [
+    "Default",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/gremlin/sync",
+   "resendRun": true
+  }
+ ],
+ [
+  "setSetting",
+  true,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/gremlin/mode",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "auto"
+    }
+   ],
+   "message": "",
+   "targetChoices": [
+    "Default",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/sync",
+   "resendRun": true
+  }
+ ],
+ [
+  "setSetting",
+  true,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/gremlin/mode",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "auto"
+    }
+   ],
+   "message": "",
+   "targetChoices": [
+    "Default",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/sync",
+   "resendRun": false
+  }
+ ],
+ [
+  "setRowValue",
+  false,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/gremlin/mode",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "auto"
+    }
+   ],
+   "message": "An OSC address starts with / and has no spaces, e.g. /fire.",
+   "targetChoices": [
+    "Default",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/sync",
+   "resendRun": false
+  }
+ ],
+ [
+  "setRowValue",
+  true,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/fire",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "auto"
+    }
+   ],
+   "message": "",
+   "targetChoices": [
+    "Default",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/sync",
+   "resendRun": false
+  }
+ ],
+ [
+  "setRowValue",
+  true,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/fire",
+     "device": 2,
+     "enabled": true,
+     "input": 1,
+     "kind": "vjoy_button",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "auto"
+    }
+   ],
+   "message": "",
+   "targetChoices": [
+    "Default",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/sync",
+   "resendRun": false
+  }
+ ],
+ [
+  "setRowValue",
+  true,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/fire",
+     "device": 2,
+     "enabled": true,
+     "input": 7,
+     "kind": "vjoy_button",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "auto"
+    }
+   ],
+   "message": "",
+   "targetChoices": [
+    "Default",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/sync",
+   "resendRun": false
+  }
+ ],
+ [
+  "setRowValue",
+  true,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/fire",
+     "device": 2,
+     "enabled": true,
+     "input": 7,
+     "kind": "vjoy_button",
+     "max": "1",
+     "min": "15",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "auto"
+    }
+   ],
+   "message": "",
+   "targetChoices": [
+    "Default",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/sync",
+   "resendRun": false
+  }
+ ],
+ [
+  "setRowValue",
+  true,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/fire",
+     "device": 2,
+     "enabled": true,
+     "input": 7,
+     "kind": "vjoy_button",
+     "max": "1",
+     "min": "15",
+     "offValue": "",
+     "onValue": "3",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "auto"
+    }
+   ],
+   "message": "",
+   "targetChoices": [
+    "Default",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/sync",
+   "resendRun": false
+  }
+ ],
+ [
+  "setRowValue",
+  true,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/fire",
+     "device": 2,
+     "enabled": true,
+     "input": 7,
+     "kind": "vjoy_button",
+     "max": "1",
+     "min": "15",
+     "offValue": "#abc123",
+     "onValue": "3",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "auto"
+    }
+   ],
+   "message": "",
+   "targetChoices": [
+    "Default",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/sync",
+   "resendRun": false
+  }
+ ],
+ [
+  "setRowValue",
+  true,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/fire",
+     "device": 2,
+     "enabled": true,
+     "input": 7,
+     "kind": "vjoy_button",
+     "max": "1",
+     "min": "15",
+     "offValue": "#abc123",
+     "onValue": "3",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "bool"
+    }
+   ],
+   "message": "",
+   "targetChoices": [
+    "Default",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/sync",
+   "resendRun": false
+  }
+ ],
+ [
+  "addTemplateRow",
+  "Turn on Companion's OSC Listener (Settings \u203a OSC) first.",
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/fire",
+     "device": 2,
+     "enabled": true,
+     "input": 7,
+     "kind": "vjoy_button",
+     "max": "1",
+     "min": "15",
+     "offValue": "#abc123",
+     "onValue": "3",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "bool"
+    },
+    {
+     "action": "",
+     "address": "/location/1/2/3/style/text",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Companion",
+     "template": "companion_text",
+     "type": "text"
+    }
+   ],
+   "message": "",
+   "targetChoices": [
+    "Default",
+    "Companion",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/sync",
+   "resendRun": false
+  }
+ ],
+ [
+  "addTemplateRow",
+  "A color is #rrggbb, e.g. #2a7a46.",
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/fire",
+     "device": 2,
+     "enabled": true,
+     "input": 7,
+     "kind": "vjoy_button",
+     "max": "1",
+     "min": "15",
+     "offValue": "#abc123",
+     "onValue": "3",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "bool"
+    },
+    {
+     "action": "",
+     "address": "/location/1/2/3/style/text",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Companion",
+     "template": "companion_text",
+     "type": "text"
+    }
+   ],
+   "message": "A color is #rrggbb, e.g. #2a7a46.",
+   "targetChoices": [
+    "Default",
+    "Companion",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/sync",
+   "resendRun": false
+  }
+ ],
+ [
+  "addTemplateRow",
+  "Create the custom variable in Companion first.",
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/fire",
+     "device": 2,
+     "enabled": true,
+     "input": 7,
+     "kind": "vjoy_button",
+     "max": "1",
+     "min": "15",
+     "offValue": "#abc123",
+     "onValue": "3",
+     "showUnder": "",
+     "target": "Reply to sender",
+     "template": "",
+     "type": "bool"
+    },
+    {
+     "action": "",
+     "address": "/location/1/2/3/style/text",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Companion",
+     "template": "companion_text",
+     "type": "text"
+    },
+    {
+     "action": "",
+     "address": "/custom-variable/m/value",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Companion",
+     "template": "companion_variable",
+     "type": "text"
+    }
+   ],
+   "message": "",
+   "targetChoices": [
+    "Default",
+    "Companion",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/sync",
+   "resendRun": false
+  }
+ ],
+ [
+  "removeRow",
+  true,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/location/1/2/3/style/text",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Companion",
+     "template": "companion_text",
+     "type": "text"
+    },
+    {
+     "action": "",
+     "address": "/custom-variable/m/value",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Companion",
+     "template": "companion_variable",
+     "type": "text"
+    }
+   ],
+   "message": "",
+   "targetChoices": [
+    "Default",
+    "Companion",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/sync",
+   "resendRun": false
+  }
+ ],
+ [
+  "removeRow",
+  false,
+  {
+   "rows": [
+    {
+     "action": "",
+     "address": "/location/1/2/3/style/text",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Companion",
+     "template": "companion_text",
+     "type": "text"
+    },
+    {
+     "action": "",
+     "address": "/custom-variable/m/value",
+     "device": "",
+     "enabled": true,
+     "input": "",
+     "kind": "mode",
+     "max": "1",
+     "min": "0",
+     "offValue": "",
+     "onValue": "",
+     "showUnder": "",
+     "target": "Companion",
+     "template": "companion_variable",
+     "type": "text"
+    }
+   ],
+   "message": "",
+   "targetChoices": [
+    "Default",
+    "Companion",
+    "Reply to sender"
+   ],
+   "vjoyChoices": [
+    {
+     "text": "vJoy 2",
+     "value": 2
+    },
+    {
+     "text": "vJoy 3",
+     "value": 3
+    }
+   ],
+   "rate": "20",
+   "sync": "/sync",
+   "resendRun": false
+  }
+ ],
+ [
+  "file",
+  [
+   {
+    "enabled": true,
+    "source": {
+     "kind": "mode",
+     "device": null,
+     "input": null
+    },
+    "target": "Companion",
+    "address": "/location/1/2/3/style/text",
+    "min": 0.0,
+    "max": 1.0,
+    "type": "text",
+    "template": "companion_text"
+   },
+   {
+    "enabled": true,
+    "source": {
+     "kind": "mode",
+     "device": null,
+     "input": null
+    },
+    "target": "Companion",
+    "address": "/custom-variable/m/value",
+    "min": 0.0,
+    "max": 1.0,
+    "type": "text",
+    "template": "companion_variable"
+   }
+  ],
+  {}
+ ]
+]

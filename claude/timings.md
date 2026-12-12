@@ -2219,3 +2219,8 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | PREMERGE-A: action editors group A merged onto 5g (worktree) | agent merge | 45 min | 18 min | 04:04-04:22 |
 | 2026-12-12 | OSC-LAYOUT: merged 5g, null-model cause (test helper delete) fixed, OscFeedbackModel Python class deleted (worktree) | agent page model | 45 min | 27 min | 04:01-04:28 |
 | 2026-12-12 | MERGE-ACTA: action editors group A merged into main; map 05/14 | agent merge | 25 min | 14 min | 04:22-04:36 |
+| 2026-12-12 | H25: Device + LogicalDeviceSelectorModel Rust models; wrapInstance audit list (worktree) | agent screen port | 45 min | 32 min | 04:07-04:39 |
+| 2026-12-12 | MAP-PASS: map pass after batches 5b-5i (gaps, owners, README counts) | agent docs | 20 min | 6 min | 04:40-04:46 |
+| 2026-12-12 | PREMERGE-OSC: OSC layout merged onto 5h (worktree) | agent merge | 30 min | 19 min | 04:31-04:50 |
+| 2026-12-12 | PREMERGE-ACT2: Mouse + LD + group C merged into B+D, bridge regenerated (27 editors) (worktree) | agent merge | 35 min | 43 min | 04:16-04:59 |
+| 2026-12-12 | MERGE-OSC: OSC layout merged into main; map 09/14 | agent merge | 20 min | 14 min | 04:51-05:05 |

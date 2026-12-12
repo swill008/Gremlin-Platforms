@@ -23,6 +23,7 @@ from rust_osc import (
     OscMonitorModel,  # pyright: ignore[reportMissingImports]  (test/)
     OscServerModel,  # pyright: ignore[reportMissingImports]  (test/)
 )
+from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import osc_device_file, osc_traffic, shared_state
 from gremlin.osc import OscDevice, OscRuntime
@@ -30,7 +31,6 @@ from gremlin.profile import Profile
 from gremlin.types import InputType
 from gremlin.ui import osc_device_model
 from gremlin.ui.osc_device_model import OscDeviceManagementModel
-from gremlin.ui.osc_layout import OscLayoutModel, settings_line
 from test.unit._osc_page import close_osc_page
 
 
@@ -45,12 +45,12 @@ def modules(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture
-def page(qapp: object, modules: Path) -> Iterator[OscLayoutModel]:
+def page(qapp: object, modules: Path) -> Iterator[OscPage]:
     OscDevice().rows.reset()
     OscRuntime().reset_live()
     saved = shared_state.current_profile
     shared_state.current_profile = Profile()
-    model = OscLayoutModel()
+    model = OscPage()
     yield model
     close_osc_page(model)
     OscDevice().rows.reset()
@@ -72,7 +72,7 @@ def _key(address: str) -> str:
     return f"parent:{word}:{row.input_id}"
 
 
-def _parent(model: OscLayoutModel, address: str) -> dict:
+def _parent(model: OscPage, address: str) -> dict:
     names = {int(k): bytes(v.data()).decode() for k, v in model.roleNames().items()}
     key = _key(address)
     for r in range(model.rowCount()):
@@ -93,7 +93,7 @@ def _row(address: str) -> Any:  # noqa: ANN401
 
 
 def test_axis_parent_row_offers_invert_and_a_button_does_not(
-    page: OscLayoutModel,
+    page: OscPage,
 ) -> None:
     _add("/fader", mode="axis")
     _add("/knob", mode="encoder", enc_output="axis")
@@ -104,12 +104,12 @@ def test_axis_parent_row_offers_invert_and_a_button_does_not(
     assert _parent(page, "/fader")["inverted"] is False
 
 
-def test_invert_check_box_is_one_undo_step(page: OscLayoutModel) -> None:
+def test_invert_check_box_is_one_undo_step(page: OscPage) -> None:
     _add("/fader", mode="axis")
     assert page.setInverted(_key("/fader"), True) is True
     assert _row("/fader").invert is True
     assert _parent(page, "/fader")["inverted"] is True
-    assert "Inverted" in settings_line(_row("/fader"))
+    assert "Inverted" in _parent(page, "/fader")["subtitle"]
     assert page.property("lastChange") == "Last change: Turn Invert On · /fader"
     page.undo()
     assert _row("/fader").invert is False
@@ -118,13 +118,13 @@ def test_invert_check_box_is_one_undo_step(page: OscLayoutModel) -> None:
     assert _row("/fader").invert is True
 
 
-def test_invert_is_refused_on_a_button(page: OscLayoutModel) -> None:
+def test_invert_is_refused_on_a_button(page: OscPage) -> None:
     _add("/btn", mode="button")
     assert page.setInverted(_key("/btn"), True) is False
     assert _row("/btn").invert is False
 
 
-def test_edit_settings_deadzone_on_several_axes(page: OscLayoutModel) -> None:
+def test_edit_settings_deadzone_on_several_axes(page: OscPage) -> None:
     _add("/a", mode="axis")
     _add("/b", mode="axis")
     keys = [_key("/a"), _key("/b")]
@@ -136,7 +136,7 @@ def test_edit_settings_deadzone_on_several_axes(page: OscLayoutModel) -> None:
     assert page.applySettings(keys, {"deadzone_low": -0.1, "deadzone_high": 0.2}) == ""
     assert _row("/a").deadzone == (-0.1, 0.2)
     assert _row("/b").deadzone == (-0.1, 0.2)
-    assert "Deadzone: -0.1..0.2" in settings_line(_row("/a"))
+    assert "Deadzone: -0.1..0.2" in _parent(page, "/a")["subtitle"]
 
     # Only high changed on /a: low stays its own; then the pair differs.
     assert page.applySettings([_key("/a")], {"deadzone_high": 0.3}) == ""
@@ -150,14 +150,14 @@ def test_edit_settings_deadzone_on_several_axes(page: OscLayoutModel) -> None:
     assert _row("/a").deadzone == (-0.1, 0.2)
 
 
-def test_bad_deadzone_is_refused_with_a_reason(page: OscLayoutModel) -> None:
+def test_bad_deadzone_is_refused_with_a_reason(page: OscPage) -> None:
     _add("/a", mode="axis")
     why = page.applySettings([_key("/a")], {"deadzone_low": 0.5})
     assert "Deadzone low must be from -0.99 to 0." in why
     assert _row("/a").deadzone == (0.0, 0.0)
 
 
-def test_shaping_is_not_offered_when_a_button_is_chosen(page: OscLayoutModel) -> None:
+def test_shaping_is_not_offered_when_a_button_is_chosen(page: OscPage) -> None:
     _add("/a", mode="axis")
     _add("/btn", mode="button")
     shared = page.editSettingsFor([_key("/a"), _key("/btn")])
@@ -171,22 +171,25 @@ def test_shaping_is_not_offered_when_a_button_is_chosen(page: OscLayoutModel) ->
 # -- Encoder acceleration (S164) ---------------------------------------------
 
 
-def test_accel_preset_from_the_add_window_is_saved(page: OscLayoutModel) -> None:
+def test_accel_preset_from_the_add_window_is_saved(page: OscPage) -> None:
     manage = OscDeviceManagementModel()
     assert [c["value"] for c in osc_device_model.ENC_ACCEL_CHOICES] == [
-        "off", "low", "medium", "high",
+        "off",
+        "low",
+        "medium",
+        "high",
     ]
     assert manage.createConfiguredInput(
         {"address": "/enc", "mode": "encoder", "enc_accel": "Medium"}
     )
     assert _row("/enc").enc_accel == "medium"
     assert osc_device_model.settings_of(_row("/enc"))["enc_accel"] == "medium"
-    assert "Acceleration: Medium" in settings_line(_row("/enc"))
+    assert "Acceleration: Medium" in _parent(page, "/enc")["subtitle"]
     saved = OscDevice().rows.to_dict()["inputs"]
     assert [r["enc_accel"] for r in saved] == ["medium"]
 
 
-def test_accel_preset_in_edit_settings(page: OscLayoutModel) -> None:
+def test_accel_preset_in_edit_settings(page: OscPage) -> None:
     _add("/enc", mode="encoder")
     key = _key("/enc")
     assert page.editSettingsFor([key])["enc_accel"] == "off"
@@ -199,9 +202,13 @@ def test_accel_preset_in_edit_settings(page: OscLayoutModel) -> None:
 # -- TouchOSC layout (S162) --------------------------------------------------
 
 
-def _node(kind: str, name: str, args: str = "<partial><type>VALUE</type>"
-          "<conversion>FLOAT</conversion><value>x</value><scaleMin>0</scaleMin>"
-          "<scaleMax>1</scaleMax></partial>") -> str:
+def _node(
+    kind: str,
+    name: str,
+    args: str = "<partial><type>VALUE</type>"
+    "<conversion>FLOAT</conversion><value>x</value><scaleMin>0</scaleMin>"
+    "<scaleMax>1</scaleMax></partial>",
+) -> str:
     path = (
         "<partial><type>CONSTANT</type><conversion>STRING</conversion>"
         "<value>/</value><scaleMin>0</scaleMin><scaleMax>1</scaleMax></partial>"
@@ -219,7 +226,8 @@ def _node(kind: str, name: str, args: str = "<partial><type>VALUE</type>"
 
 def _tosc(tmp_path: Path) -> Path:
     body = (
-        _node("FADER", "vol") + _node("BUTTON", "go")
+        _node("FADER", "vol")
+        + _node("BUTTON", "go")
         + '<node ID="id-l" type="LABEL"><properties><property type="s"><key>name'
         "</key><value>title</value></property></properties><values/><messages/>"
         "<children/></node>"
@@ -231,7 +239,7 @@ def _tosc(tmp_path: Path) -> Path:
 
 
 def test_touchosc_preview_lists_rows_ticked_and_skipped(
-    page: OscLayoutModel, tmp_path: Path
+    page: OscPage, tmp_path: Path
 ) -> None:
     _add("/go", mode="button")
     manage = OscDeviceManagementModel()
@@ -244,7 +252,7 @@ def test_touchosc_preview_lists_rows_ticked_and_skipped(
 
 
 def test_touchosc_import_adds_the_chosen_rows_as_one_undo_step(
-    page: OscLayoutModel, tmp_path: Path
+    page: OscPage, tmp_path: Path
 ) -> None:
     _add("/go", mode="button")
     manage = OscDeviceManagementModel()
@@ -263,9 +271,7 @@ def test_touchosc_import_adds_the_chosen_rows_as_one_undo_step(
     assert OscDevice().find_address("/go") is not None
 
 
-def test_touchosc_refused_file_reports_why(
-    page: OscLayoutModel, tmp_path: Path
-) -> None:
+def test_touchosc_refused_file_reports_why(page: OscPage, tmp_path: Path) -> None:
     bad = tmp_path / "bad.tosc"
     bad.write_bytes(b"not a layout")
     manage = OscDeviceManagementModel()
@@ -284,7 +290,8 @@ def test_server_tab_allow_list_add_validate_remove(qapp: object, modules: Path) 
     assert server.addSender("10.0.0.5") is True
     assert server.property("allowSenders") == ["192.168.1.0/24", "10.0.0.5"]
     assert osc_device_file.read_server()["allow_senders"] == [
-        "192.168.1.0/24", "10.0.0.5",
+        "192.168.1.0/24",
+        "10.0.0.5",
     ]
     assert server.addSender("not an address") is False
     assert "192.168.1.5" in server.property("message")

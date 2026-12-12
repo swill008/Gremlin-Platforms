@@ -26,8 +26,9 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 if TYPE_CHECKING:
+    from rust_osc_layout import OscPage as Page  # pyright: ignore[reportMissingImports]
+
     from gremlin.ui.osc_device_model import OscDeviceManagementModel as Model
-    from gremlin.ui.osc_layout import OscLayoutModel as Page
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -373,17 +374,18 @@ def page(
     model: Model, tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[Page]:
     """The OSC page's model: Edit Settings… applies through it (S146)."""
+    from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]
+
     from gremlin import shared_state
     from gremlin.modules import store
     from gremlin.profile import Profile
-    from gremlin.ui.osc_layout import OscLayoutModel
     from test.unit._osc_page import close_osc_page
 
     folder = tmp_path / "modules"
     folder.mkdir()
     monkeypatch.setattr(store, "folder", lambda: folder)
     shared_state.current_profile = Profile()
-    p = OscLayoutModel()
+    p = OscPage()
     yield p
     close_osc_page(p)
 

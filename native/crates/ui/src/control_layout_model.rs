@@ -359,6 +359,15 @@ impl QtSink for ModelSink<'_> {
             .as_mut()
             .data_changed(&top, &bottom, &QList::<i32>::default());
     }
+    fn data_changed_roles(&mut self, first: usize, last: usize, roles: &[i32]) {
+        let top = self.model.index(row(first), 0, &QModelIndex::default());
+        let bottom = self.model.index(row(last), 0, &QModelIndex::default());
+        let mut list = QList::<i32>::default();
+        for r in roles {
+            list.append(*r);
+        }
+        self.model.as_mut().data_changed(&top, &bottom, &list);
+    }
     fn begin_reset(&mut self) {
         self.model.as_mut().begin_reset_model();
     }

@@ -5657,5 +5657,9 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(device_photo_want, m)?)?;
     // H24 part b: action editor models
     crate::action_editor_python::register(m)?;
+    m.add_function(wrap_pyfunction!(
+        crate::binding_pages::osc_python::set_osc_layout_backend,
+        m
+    )?)?;
     Ok(())
 }

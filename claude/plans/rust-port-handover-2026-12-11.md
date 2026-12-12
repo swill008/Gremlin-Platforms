@@ -204,3 +204,5 @@ H24-LAYOUT-MODEL found the engine can't run under Qt as written (ControlLayout h
 - 04:14 TEST-SIGNAL-RECEIVERS-GREW on Merge Axis/Dual Axis Deadzone/Macro helper tests: test-only, Python grows the same (LEAK-EDITORS). A simple owner-delete fixture didn't clear them (HELPER-OWNERS). Parked: revisit in the end-of-port test pass.
 - 04:19 batch 5h committed locally (Device Mapping Editor). Next main merges: fu20-actmain (group A on 5g, PREMERGE-A) -> then action-editor combine (actBD+mouse+ld, actC) -> osclayout -> H25.
 - 04:29 OSC layout done on fu20-osclayout (32e06eec, on 5g). Merge into main after MERGE-ACTA.
+- 04:38 batch 5i committed locally 2c932b76 (action editors group A). H21B started (Sensitivity window model, wt/h21b from 2c932b76).
+- 04:51 flaky under load: test_rust_hardware_profile::test_the_labels_timer_restarts_and_fires_once_after_the_edits (100 ms labels timer). Queue an Opus race check when a slot frees.
