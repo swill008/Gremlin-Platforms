@@ -28,6 +28,11 @@ tmp = pathlib.Path(tempfile.mkdtemp(prefix="logfeed-gen-"))
 os.environ["USERPROFILE"] = str(tmp / "home")
 os.environ["HOME"] = str(tmp / "home")
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin import log_feed, log_level  # noqa: E402
 
 SAVED = {"level": None}

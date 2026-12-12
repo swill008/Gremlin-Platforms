@@ -32,6 +32,10 @@ tmp = pathlib.Path(tempfile.mkdtemp(prefix="modpair-gen-"))
 os.environ["USERPROFILE"] = str(tmp / "home")
 os.environ["HOME"] = str(tmp / "home")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import gremlin.windows_event_hook  # noqa: E402
+
+# No keyboard or mouse hook, ever (as test/conftest.py).
+gremlin.windows_event_hook.enabled = False
 import gremlin.profile  # noqa: E402
 from gremlin import device_aliases, device_initialization, pairing, shared_state, util  # noqa: E402
 from gremlin.modules import claim, device_class, hardware, output, registry, store  # noqa: E402

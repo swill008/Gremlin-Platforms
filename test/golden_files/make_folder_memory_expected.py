@@ -27,7 +27,11 @@ ROOT = Path(__file__).resolve().parents[2]
 os.environ["USERPROFILE"] = tempfile.mkdtemp(prefix="folder_memory_")
 sys.path.insert(0, str(ROOT))
 
-import joystick_gremlin  # noqa: E402, F401
+import gremlin.windows_event_hook  # noqa: E402
+
+# No keyboard or mouse hook, ever (as test/conftest.py).
+gremlin.windows_event_hook.enabled = False
+
 from gremlin.ui import folder_memory  # noqa: E402
 
 OUT = ROOT / "test" / "golden_files" / "folder_memory_expected.json"

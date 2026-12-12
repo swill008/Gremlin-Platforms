@@ -32,6 +32,11 @@ os.environ["ProgramFiles"] = r"C:\PF"
 os.environ["SystemRoot"] = r"C:\WIN"
 sys.path.insert(0, str(ROOT))
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 import gremlin_device_helper as helper  # noqa: E402
 from gremlin import device_helper_protocol as protocol  # noqa: E402
 from gremlin import driver_jobs, drivers  # noqa: E402

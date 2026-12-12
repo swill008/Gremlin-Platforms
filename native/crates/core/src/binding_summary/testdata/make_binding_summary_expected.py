@@ -39,6 +39,11 @@ source = source.replace("os.chdir(ROOT)", f"os.chdir({str(OLD)!r})")
 shared: dict = {"__name__": "usages_gen"}
 exec(compile(source, str(USAGES), "exec"), shared)  # noqa: S102
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 import gremlin.profile  # noqa: E402
 from action_plugins.axis_sensitivity import AxisSensitivityData  # noqa: E402
 from action_plugins.condition import ConditionData  # noqa: E402

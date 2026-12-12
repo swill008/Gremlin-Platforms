@@ -61,6 +61,11 @@ _stub = types.ModuleType("gremlin.ui.rust_install")
 _stub.install_viewer = lambda: None  # type: ignore[attr-defined]
 sys.modules["gremlin.ui.rust_install"] = _stub
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin.ui import device_photo, util  # noqa: E402
 from gremlin.ui import hardware_profile as hp  # noqa: E402
 from gremlin.ui.debug_mode import FRAME_NAME  # noqa: E402

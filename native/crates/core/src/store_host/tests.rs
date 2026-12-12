@@ -344,3 +344,89 @@ fn a_delete_while_a_folder_sync_runs_ends_with_one_whole_state() {
     let text = std::fs::read_to_string(temp.0.join(dir).join("device.json")).unwrap();
     assert!(serde_json::from_str::<serde_json::Value>(&text).is_ok());
 }
+
+/// Readers that open the file while a save swaps it in never see an empty module (the swap
+/// gave them "not found" or "access denied" for an instant, and the read answered `{}`).
+/// A stress: on the old read it failed in about a third of 400-save runs; 1500 saves with
+/// eight readers make a miss all but certain.
+#[test]
+fn a_read_during_a_swap_never_comes_back_empty() {
+    let (host, temp, _log) = host("read-swap", false);
+    let path = temp.0.join("OSC").join("module.json");
+    host.update_path(
+        &path,
+        &mut |d| {
+            d.insert("a".into(), json!(1));
+            true
+        },
+        "T",
+        true,
+    )
+    .unwrap();
+    let empties = std::sync::atomic::AtomicUsize::new(0);
+    let done = std::sync::atomic::AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        for _ in 0..8 {
+            scope.spawn(|| {
+                while !done.load(std::sync::atomic::Ordering::SeqCst) {
+                    if host.read_path(&path).is_empty() {
+                        empties.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    }
+                }
+            });
+        }
+        for i in 0..1500 {
+            host.update_path(
+                &path,
+                &mut |d| {
+                    d.insert("a".into(), json!(i));
+                    true
+                },
+                "T",
+                true,
+            )
+            .unwrap();
+        }
+        done.store(true, std::sync::atomic::Ordering::SeqCst);
+    });
+    assert_eq!(empties.load(std::sync::atomic::Ordering::SeqCst), 0);
+}
+
+/// The swap's two transient refusals are tried again; anything else, and a file that stays
+/// absent, answer as before.
+#[test]
+fn a_read_tries_again_only_for_the_swaps_two_refusals_and_only_so_long() {
+    use std::io::{Error, ErrorKind};
+    let path = std::path::Path::new("module.json");
+    for refusal in [ErrorKind::NotFound, ErrorKind::PermissionDenied] {
+        let mut calls = 0;
+        let got = super::read_whole_with(path, |_| {
+            calls += 1;
+            if calls < 3 {
+                Err(Error::from(refusal))
+            } else {
+                Ok(b"{}".to_vec())
+            }
+        });
+        assert_eq!(got.unwrap(), b"{}", "{refusal:?}");
+        assert_eq!(calls, 3);
+    }
+    let mut calls = 0;
+    let got = super::read_whole_with(path, |_| {
+        calls += 1;
+        Err(Error::from(ErrorKind::InvalidData))
+    });
+    assert_eq!(got.unwrap_err().kind(), ErrorKind::InvalidData);
+    assert_eq!(calls, 1, "another error is not retried");
+    let mut calls = 0;
+    let got = super::read_whole_with(path, |_| {
+        calls += 1;
+        Err(Error::from(ErrorKind::NotFound))
+    });
+    assert_eq!(got.unwrap_err().kind(), ErrorKind::NotFound);
+    assert_eq!(
+        calls,
+        super::SWAP_READ_TURNS,
+        "a missing file ends after the bounded turns"
+    );
+}

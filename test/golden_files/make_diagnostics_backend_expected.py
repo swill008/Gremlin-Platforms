@@ -35,6 +35,11 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6 import QtCore  # noqa: E402
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin import clock, diagnostics as diag, input_tester_link, shared_state  # noqa: E402
 from gremlin import trace, util, window_state  # noqa: E402
 from gremlin.ui import rust_install  # noqa: E402

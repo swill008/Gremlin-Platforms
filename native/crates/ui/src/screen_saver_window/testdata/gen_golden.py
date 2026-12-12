@@ -28,6 +28,11 @@ sys.path.insert(0, str(HERE))
 import frozen_screen_saver_mode_model as m  # noqa: E402
 from PySide6 import QtCore  # noqa: E402
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin import hid_report_scan  # noqa: E402
 
 _app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])

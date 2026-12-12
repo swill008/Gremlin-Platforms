@@ -6,7 +6,7 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 **Pre-port commit** (the last pure-Python commit, parent of the first rust-port commit 42047191): `23a1a322`. "Affects" says "main Python repo" when the faulty code is present at `23a1a322` and "hybrid-only" when it came from a port batch (new files such as `gremlin/test_api.py`, `gremlin/ui/rust_install.py`, `gremlin/ui/rust_action_editors.py`, the Rust `InputIdentifier`); hybrid-only entries need no action in the main repo.
 
-**Count (2026-12-12):** 48 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
+**Count (2026-12-12):** 49 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
 
 ## How to apply an entry in the main Python repository
 
@@ -44,6 +44,15 @@ Not every hunk applies without a hand edit: line numbers drift, and files that t
 - **Symptom / how to trigger:** reading `lastInContainer` on a root editor raises `AttributeError: 'NoneType' object has no attribute 'index'`.
 - **Cause:** `is_last_action_in_container` calls `get_child_actions(None, None)` for the root.
 - **Fix:** return True (or False) for the root without calling `get_child_actions`.
+- **Spec:** none
+
+## PY-STORE-READ-DURING-SWAP: a module-file read during another thread's save can answer an empty module
+
+- **Status:** logged only, found by TEST-HYG (fu21-testhyg, 2026-12-12); not fixed (decision 13). Text from the lead's report
+- **Affects:** main Python repo (`gremlin/modules/store.py`: a module-file read while another thread's save swaps the file in with `os.replace`)
+- **Symptom / how to trigger:** for an instant the read gets `FileNotFoundError` or `PermissionError` (Windows) and answers `{}`, so a page shows an empty module; a probe with six parallel stress copies gave 271 not-found and 14 access-denied errors in one run.
+- **Cause:** the read does not allow for the swap window between the old file going and the new one being in place.
+- **Fix:** retry the read a bounded number of times on those two errors during a swap. Test (fails on the old code): a reader thread reading while a writer saves in a loop never sees `{}`. Rust pins: `rs:core::store_host::tests::a_read_during_a_swap_never_comes_back_empty` and `a_read_tries_again_only_for_the_swaps_two_refusals_and_only_so_long`.
 - **Spec:** none
 
 ## PY-FRIENDLY-NOT-OBJECT: a module file's non-object `claim.friendly` breaks the Keyboard and Device Bindings page load

@@ -28,6 +28,11 @@ sys.path.insert(0, str(ROOT))
 
 from PySide6 import QtCore  # noqa: E402
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin.ui import device_library_model as dlm  # noqa: E402
 
 _app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
