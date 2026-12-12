@@ -163,7 +163,7 @@ fn bound_controls(profile: &ProfileModel, ident: &str) -> BTreeMap<String, Vec<i
             Ok(InputType::JoystickHat) => "hat",
             _ => continue,
         };
-        if let Ok(n) = item.input_id.trim().parse::<i64>() {
+        if let Some(n) = crate::pyfloat::python_int(&item.input_id) {
             if let Some(v) = found.get_mut(kind) {
                 v.push(n);
             }

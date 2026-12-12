@@ -70,12 +70,6 @@ def _make_pair() -> object:
     return PairLiveThrottle()
 
 
-def _make_xbox() -> object:
-    from gremlin.ui.xbox_viewer import XboxPadLive
-
-    return XboxPadLive()
-
-
 def _make_logical() -> object:
     from gremlin.ui.logical_layout import LogicalLayoutModel
 
@@ -93,7 +87,6 @@ def _make_modules() -> object:
     [
         (_make_live, "_on_event"),
         (_make_pair, "_on_event"),
-        (_make_xbox, "_on_event"),
         (_make_logical, "_on_input"),
         (_make_modules, "_on_joy"),
     ],
@@ -109,6 +102,34 @@ def test_event_slot_runs_on_the_main_thread(
         assert all(queued), f"{name} ran off the main thread"
     finally:
         InputModuleRuntime().event.disconnect(getattr(viewer, name))
+
+
+def test_the_rust_xbox_pad_takes_the_feed_on_the_main_thread(
+    queued: list[bool],
+) -> None:
+    # The Rust XboxPadLive (Gremlin.Backend): the feed is emitted on the input thread
+    # and reaches the page queued, so its value is there only once the main thread
+    # runs its events.
+    from rust_xbox import XboxPadLive  # pyright: ignore[reportMissingImports]  (test/)
+
+    live = XboxPadLive()
+    live.active = True
+    seen: list[float] = []
+
+    def work() -> None:
+        InputModuleRuntime().event.emit(_event())
+        seen.append(live.hwAxis("{AAAA}", 1))
+
+    worker = threading.Thread(target=work)
+    worker.start()
+    worker.join(5.0)
+    assert not worker.is_alive()
+    assert seen == [0.0], "the event was applied on the input thread"
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+    rust_models.settle(120)
+    assert live.hwAxis("{AAAA}", 1) == 0.5
+    live.active = False
 
 
 def test_keyboard_slot_runs_on_the_main_thread(queued: list[bool]) -> None:

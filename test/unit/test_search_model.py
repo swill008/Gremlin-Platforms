@@ -2,7 +2,8 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""The Search window's model (D-01-SEARCH-INDEX, layer 3): typing searches
+"""The Search window's Rust model (D-01-SEARCH-INDEX, layer 3; made through
+test/rust_search.py the way DialogSearch.qml makes it): typing searches
 the index after a short wait, toggles and Look in, quick filters with
 counts (Search has no health part, 01 S196), grouping profile → device
 with folds and sort, the detail pane, Listen (stick, key, OSC; OSC off
@@ -11,7 +12,6 @@ stand-in index gives the rows; matching is the real gremlin.search_query."""
 
 from __future__ import annotations
 
-import ast
 import dataclasses
 import pathlib
 import types
@@ -20,13 +20,18 @@ from collections.abc import Iterator
 
 import pytest
 from PySide6 import QtCore, QtGui, QtTest
+from rust_search import (  # pyright: ignore[reportMissingImports]  (test/)
+    DEBOUNCE_MS,
+    REBUILD_MS,
+    RECENT_MAX,
+    SearchModel,
+)
 
 from gremlin import shared_state
 from gremlin.search_index import SearchRow
 from gremlin.signal import signal
 from gremlin.types import InputType
 from gremlin.ui import search_model
-from gremlin.ui.search_model import SearchModel
 
 # The program's clipboard helper, before the autouse stub replaces it.
 _REAL_SET_CLIPBOARD = search_model._set_clipboard
@@ -121,6 +126,12 @@ class _Index:
     def set_on_change(self, callback: object) -> None:
         self.on_change = callback
 
+    def add_listener(self, callback: object) -> None:
+        self.on_change = callback
+
+    def refresh_sources(self) -> None:
+        pass
+
     def build(self) -> None:
         self.builds += 1
 
@@ -190,14 +201,12 @@ def test_roles_hold_the_contract_names(model: SearchModel) -> None:
 
 def test_follows_the_index(model: SearchModel, index: _Index) -> None:
     assert index.on_change is not None
-    model.close()
-    assert index.on_change is None
 
 
 def test_typing_waits_then_searches_every_source(model: SearchModel) -> None:
     model.text = "button"
     assert model.resultCount == 0  # not yet: the wait
-    QtTest.QTest.qWait(search_model.DEBOUNCE_MS + 80)
+    QtTest.QTest.qWait(DEBOUNCE_MS + 80)
     assert model.resultCount == 4
     assert model.profileCount == 2
     assert model.statusText == "4 uses in 2 profiles"
@@ -247,10 +256,17 @@ def test_search_has_no_health_part(model: SearchModel) -> None:
     assert not hasattr(search_model, "HEALTH_FILTERS")
     model.searchFor("button")
     assert {f["group"] for f in model.filters} == {"show"}
-    assert [f["name"] for f in model.filters] == list(search_model.KIND_FILTERS)
+    assert [f["name"] for f in model.filters] == [
+        "key",
+        "action",
+        "name",
+        "vjoy",
+        "xbox",
+        "osc",
+    ]
     for name in HEALTH_NAMES:
         model.setFilter(name, True)
-        assert name not in model._filters_on
+        assert name not in {f["name"] for f in model.filters if f["on"]}
     assert model.resultCount == 4
     for row in _results(model):
         assert not set(row["tags"]) & set(HEALTH_NAMES), row["tags"]
@@ -258,15 +274,11 @@ def test_search_has_no_health_part(model: SearchModel) -> None:
             assert name not in row
     gear = next(i for i, r in enumerate(_rows(model)) if r.get("customName"))
     assert "clashPartners" not in model.detail(gear)
-    source = pathlib.Path(search_model.__file__).read_text(encoding="utf-8")
-    imported = set()
-    for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.ImportFrom):
-            imported.add(node.module or "")
-            imported.update(f"{node.module}.{a.name}" for a in node.names)
-        elif isinstance(node, ast.Import):
-            imported.update(a.name for a in node.names)
-    assert "gremlin.health" not in imported
+    rules = pathlib.Path(search_model.__file__).parents[2]
+    source = (rules / "native/crates/ui/src/search_window.rs").read_text(
+        encoding="utf-8"
+    )
+    assert "gremlin_core::health" not in source
     for field in ("not_found", "used_twice", ".why", "plugged=", '"plugged"'):
         assert field not in source, field
 
@@ -282,7 +294,7 @@ def test_health_filters_in_the_saved_state_are_dropped(
     monkeypatch.setattr(search_model, "_settings_save", lambda _s: None)
     made = SearchModel(index=index)
     try:
-        assert made._filters_on == {"key"}
+        assert {f["name"] for f in made.filters if f["on"]} == {"key"}
     finally:
         made.close()
 
@@ -348,7 +360,7 @@ def test_recent_keeps_ten_and_typing_on_replaces(model: SearchModel) -> None:
     assert model.recent == ["gear tog"]
     for n in range(12):
         model.searchFor(f"x{n}")
-    assert len(model.recent) == search_model.RECENT_MAX
+    assert len(model.recent) == RECENT_MAX
     assert model.recent[0] == "x11"
 
 
@@ -406,16 +418,19 @@ def test_profile_notices_rebuild_the_open_profile_once(
     signal.bindingsChanged.emit()
     signal.actionsChanged.emit()
     signal.modesChanged.emit()
-    QtTest.QTest.qWait(search_model.REBUILD_MS + 100)
+    QtTest.QTest.qWait(REBUILD_MS + 100)
     assert index.rebuilt == [profile]
 
 
 class _Listener(QtCore.QObject):
     listeningTerminated = QtCore.Signal(list)
 
-    def __init__(self) -> None:
-        super().__init__()
+    def __init__(self, parent: QtCore.QObject | None = None) -> None:
+        super().__init__(parent)
         self.enabled = False
+
+    def setProperty(self, name: str, value: object) -> bool:  # noqa: N802
+        return True
 
 
 class _Osc(QtCore.QObject):
@@ -433,10 +448,18 @@ class _Osc(QtCore.QObject):
 def listen_parts(
     model: SearchModel, monkeypatch: pytest.MonkeyPatch
 ) -> tuple[_Listener, _Osc]:
-    listener, osc = _Listener(), _Osc("listening")
-    monkeypatch.setattr(model, "_make_listener", lambda: listener)
-    monkeypatch.setattr(SearchModel, "_osc_runtime", staticmethod(lambda: osc))
-    return listener, osc
+    from gremlin import osc
+    from gremlin.ui import util
+
+    listener, fake = _Listener(), _Osc("listening")
+    monkeypatch.setattr(util, "InputListenerModel", lambda _parent=None: listener)
+    monkeypatch.setattr(osc, "OscRuntime", lambda: fake)
+    return listener, fake
+
+
+def _heard() -> None:
+    """The listener's answer reaches the model on its thread."""
+    QtTest.QTest.qWait(60)
 
 
 def test_listen_a_key_fills_the_box(
@@ -450,6 +473,7 @@ def test_listen_a_key_fills_the_box(
         event_type=InputType.Keyboard, identifier=(63, False), device_guid=_KEYS
     )
     listener.listeningTerminated.emit([event])
+    _heard()
     assert not model.listening and not listener.enabled
     assert model.heardText == "Heard: F5"
     assert model.text == 'key:"F5"'
@@ -470,6 +494,7 @@ def test_listen_a_stick_button(
         event_type=InputType.JoystickButton, identifier=4, device_guid=_STICK
     )
     listener.listeningTerminated.emit([event])
+    _heard()
     assert model.text == 'device:"T.16000M" "Button 4"'
     assert [r["inputLabel"] for r in _results(model)] == ["Button 4"]
 
@@ -480,10 +505,12 @@ def test_listen_osc_and_esc(
     listener, osc = listen_parts
     model.listen()
     osc.incoming.emit("/fader1", [0.5], ("127.0.0.1", 9000))
+    _heard()
     assert model.heardText == "Heard: OSC /fader1"
     assert model.text == 'osc:"/fader1"'
     model.listen()
     listener.listeningTerminated.emit([])  # Esc held
+    _heard()
     assert not model.listening and model.text == 'osc:"/fader1"'
 
 
@@ -497,39 +524,10 @@ def test_listen_says_when_osc_listening_is_off(
         "OSC is not listening (Listen for OSC messages is off)"
     )
     osc.incoming.emit("/fader1", [1.0], None)
+    _heard()
     assert model.listening  # not heard: OSC isn't hooked
     model.stopListen()
     assert not model.listening
-
-
-def test_qml_creates_it(
-    qapp: object, saved: dict, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Gremlin.Device's SearchModel from QML, made by ModelFactory."""
-    from PySide6 import QtQml
-
-    from gremlin.ui import model_factory  # noqa: F401  (the singleton)
-
-    stand_in = _Index(ROWS)
-    monkeypatch.setattr(search_model, "_default_index", lambda: stand_in)
-    engine = QtQml.QQmlEngine()
-    component = QtQml.QQmlComponent(engine)
-    component.setData(
-        b"import QtQml\nimport Gremlin.UI\nQtObject { id: r; readonly property var m:"
-        b" ModelFactory.create('SearchModel', r, {text: 'gear', lookIn: 'all'}) }",
-        QtCore.QUrl(),
-    )
-    root = component.create()
-    assert root is not None, component.errorString()
-    made = root.property("m")
-    assert made is not None and made.parent() is root
-    made.search()
-    assert made.property("resultCount") == 1
-    made.close()
-    root.deleteLater()  # and the model with it
-    # Gone before the engine is, not left for a later test's event loop.
-    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
-    del engine
 
 
 def test_set_clipboard_only_on_the_main_thread(
@@ -592,13 +590,29 @@ def test_search_for_target_finds_every_use(model: SearchModel) -> None:
     assert model.text == 'vjoy:"vJoy 1 Button 3"'
 
 
-def test_target_text_without_a_target_prefix() -> None:
-    row = _row(targets=("Combat",), target_keys=(("mode", "Combat"),))
-    assert search_model.target_text(row) == 'mode:"Combat"'
+def test_target_text_without_a_target_prefix(qapp: object, saved: dict) -> None:
+    """Find uses…: the target's prefix and text when that prefix reads it, the
+    quoted text alone when none does, nothing for a row with no target."""
+
+    def found(row: SearchRow) -> str:
+        made = SearchModel(index=_Index([row]))
+        try:
+            made.searchFor("button")
+            at = next(i for i, r in enumerate(_rows(made)) if r["rowKind"] == "result")
+            made.searchForTarget(at)
+            return made.text
+        finally:
+            made.close()
+            made.deleteLater()
+
+    assert (
+        found(_row(targets=("Combat",), target_keys=(("mode", "Combat"),)))
+        == 'mode:"Combat"'
+    )
     # A target no prefix reads (a condition on an input): the text alone.
     row = _row(targets=("T.16000M Button 9",), target_keys=(("input", _STICK, 1, 9),))
-    assert search_model.target_text(row) == '"T.16000M Button 9"'
-    assert search_model.target_text(_row(targets=(), target_keys=())) == ""
+    assert found(row) == '"T.16000M Button 9"'
+    assert found(_row(targets=(), target_keys=())) == "button"  # nothing to search for
 
 
 def _inherited(row: SearchRow, parent: str) -> object:

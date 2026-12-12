@@ -149,8 +149,11 @@ if out["opened"]:
         click(w, named(w, "traceTick_screen-saver_", prefix=True))
         wait_for(lambda: not trace.screen_saver_ticked(), 1000)
         out["ssm-off"] = not trace.screen_saver_ticked()
-    from gremlin.ui import trace_model
-    out["osc-point"] = list(trace_model.POINTS.get("OSC", ()))
+    # The Points filter's OSC choice (the Rust TraceView, the window's _trace).
+    has_osc, _ = QtQml.QQmlExpression(
+        QtQml.QQmlEngine.contextForObject(w), w,
+        "_trace.pointNames.indexOf('OSC') >= 0").evaluate()
+    out["osc-point"] = ["OSC"] if has_osc else []
     QtCore.QMetaObject.invokeMethod(named(w, "traceTree"), "positionViewAtBeginning")
     app.processEvents()
     # The device opens to its controls by a click on its name.
@@ -167,8 +170,16 @@ if out["opened"]:
     click(w, named(w, "traceSwitch"))
     wait_for(lambda: trace.enabled(), 2000)
     out["on"] = trace.enabled()
-    from gremlin.ui import debug_mode
-    out["debug-mode"] = debug_mode.is_active()
+    # The window's red frame's Rust DebugMode.
+    frame = w.contentItem().findChild(QtQuick.QQuickItem, "gremlinDebugFrame")
+    wait_for(lambda: frame is not None or bool(
+        w.contentItem().findChild(QtQuick.QQuickItem, "gremlinDebugFrame")), 2000)
+    frame = w.contentItem().findChild(QtQuick.QQuickItem, "gremlinDebugFrame")
+    active = False
+    if frame is not None:
+        active, _ = QtQml.QQmlExpression(
+            QtQml.QQmlEngine.contextForObject(frame), frame, "_mode.active").evaluate()
+    out["debug-mode"] = bool(active)
     wait_for(debug_frame_shown, 2000)
     out["frame-on"] = debug_frame_shown()
     out["menu-checked"] = menu_checked()

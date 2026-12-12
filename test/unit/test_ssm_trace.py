@@ -100,18 +100,22 @@ def test_never_raises_and_is_thread_safe() -> None:
 def test_the_row_slot_and_points_filter_on_the_trace_tab(
     qapp: QtCore.QCoreApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui import trace_model
+    import rust_live_log  # pyright: ignore[reportMissingImports]  (test/)
 
-    monkeypatch.setattr(trace_model, "connected_devices", lambda: [])  # no device read
-    tab = trace_model.TraceView()
-    tree = tab._tree  # noqa: SLF001
-    kinds = [r["kind"] for r in tree._rows]  # noqa: SLF001
+    tab = rust_live_log.Model(  # the Rust TraceView, no device read
+        "TraceView", trace_backend={"connected_devices": lambda: []}
+    )
+
+    def row_of(kind: str) -> dict:
+        return next(r for r in tab.rows("tree") if r["rowKind"] == kind)
+
+    kinds = [r["rowKind"] for r in tab.rows("tree")]
     # Right after HidHide's row.
     assert kinds[kinds.index("hidhide") + 1] == "screen-saver"
-    row = next(r for r in tree._rows if r["kind"] == "screen-saver")  # noqa: SLF001
-    assert row["text"].startswith("Screen Saver Mode") and row["check"] == 0
+    row = row_of("screen-saver")
+    assert str(row["rowText"]).startswith("Screen Saver Mode") and row["check"] == 0
     tab.setScreenSaver(True)
-    row = next(r for r in tree._rows if r["kind"] == "screen-saver")  # noqa: SLF001
+    row = row_of("screen-saver")
     assert row["check"] == 2 and trace.screen_saver_ticked()
     # The Points filter shows its lines alone.
     trace.set_enabled(True)
@@ -119,10 +123,10 @@ def test_the_row_slot_and_points_filter_on_the_trace_tab(
     trace.screen_saver("countdown started: 300 s from Windows")
     tab.refresh()
     assert "Screen Saver Mode" in tab.property("pointNames")
-    shown = lambda: [r[2] for r in tab._lines.rows]  # noqa: E731, SLF001
-    for name in trace_model.POINTS:
+    shown = lambda: [r["point"] for r in tab.rows("lines")]  # noqa: E731
+    for name in list(tab.property("pointNames")):  # type: ignore[call-overload]
         tab.setPoint(name, name == "Screen Saver Mode")
     assert set(shown()) == {trace.SCREEN_SAVER}
     tab.setScreenSaver(False)
-    row = next(r for r in tree._rows if r["kind"] == "screen-saver")  # noqa: SLF001
+    row = row_of("screen-saver")
     assert row["check"] == 0 and not trace.screen_saver_ticked()

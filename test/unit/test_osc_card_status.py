@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import clock
@@ -40,8 +41,7 @@ class FakeRuntime(QtCore.QObject):
 
 @pytest.fixture
 def now(monkeypatch: pytest.MonkeyPatch) -> list[float]:
-    if QtCore.QCoreApplication.instance() is None:
-        QtCore.QCoreApplication([])
+    qt_app.app()
     t = [100.0]
     monkeypatch.setattr(clock, "monotonic", lambda: t[0])
     return t

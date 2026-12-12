@@ -22,6 +22,7 @@ from pathlib import Path
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
@@ -37,7 +38,7 @@ _JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 32 + b"\xff\xd9"
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     yield app
 
 

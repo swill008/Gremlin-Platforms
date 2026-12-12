@@ -30,6 +30,8 @@ use crate::error::{GremlinError, Result};
 use crate::fingerprint::windows_lower;
 use crate::history::History;
 use crate::profile_xml::{parse_py_float, py_bool, py_float};
+use crate::py_repr::str_repr;
+use crate::pyfloat::python_int as parse_py_int;
 use crate::pyjson::{self, json_float};
 use crate::sync::lock;
 use crate::threads::TimerHandle;
@@ -103,6 +105,33 @@ impl PropertyType {
             .iter()
             .find(|(_, n)| *n == lower)
             .map(|(t, _)| *t)
+    }
+
+    /// The Python member name, as `str(PropertyType.X)` shows after `PropertyType.`.
+    fn python_member(self) -> &'static str {
+        match self {
+            Self::String => "String",
+            Self::Int => "Int",
+            Self::Float => "Float",
+            Self::Bool => "Bool",
+            Self::AxisValue => "AxisValue",
+            Self::IntRange => "IntRange",
+            Self::FloatRange => "FloatRange",
+            Self::AxisRange => "AxisRange",
+            Self::InputType => "InputType",
+            Self::KeyboardKey => "KeyboardKey",
+            Self::MouseInput => "MouseInput",
+            Self::Uuid => "UUID",
+            Self::AxisMode => "AxisMode",
+            Self::HatDirection => "HatDirection",
+            Self::List => "List",
+            Self::Selection => "Selection",
+            Self::ActivationMode => "ActionActivationMode",
+            Self::Point2D => "Point2D",
+            Self::ScriptVariableType => "ScriptVariableType",
+            Self::Path => "Path",
+            Self::Dict => "Dict",
+        }
     }
 
     /// Types an option can be registered with (Python `_required_properties`).
@@ -181,11 +210,13 @@ impl HatDirection {
     }
 }
 
-/// A setting's value. `Text` holds String, Selection, Path and the other text-form types;
-/// `Json` holds List, Dict and the types the file keeps raw.
+/// A setting's value. `Text` holds String, Selection and the other text-form types; `Path` holds
+/// a Path setting (Python's `Path`, as `str(Path(text))` prints it: see [`Value::path`]; a plain
+/// `str` is refused for one, as in Python); `Json` holds List, Dict and the types the file keeps raw.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
     Text(String),
+    Path(String),
     Int(i64),
     Float(f64),
     Bool(bool),
@@ -194,18 +225,25 @@ pub enum Value {
 }
 
 impl Value {
+    /// Python's `Path(text)`: the text as `str(Path(text))` prints it (see [`normalise_path`]).
+    pub fn path(text: &str) -> Self {
+        Self::Path(normalise_path(text))
+    }
+
     fn fits(&self, data_type: PropertyType) -> bool {
         use PropertyType as T;
         match (self, data_type) {
             (Self::Int(_), T::Int)
             | (Self::Float(_), T::Float)
             | (Self::Bool(_), T::Bool)
+            // Python: `isinstance(True, int)`; the bool is stored as it is.
+            | (Self::Bool(_), T::Int)
+            | (Self::Path(_), T::Path)
             | (Self::Hat(_), T::HatDirection) => true,
             (Self::Text(_), t) => matches!(
                 t,
                 T::String
                     | T::Selection
-                    | T::Path
                     | T::InputType
                     | T::AxisMode
                     | T::ActivationMode
@@ -219,10 +257,34 @@ impl Value {
         }
     }
 
+    /// Python's `str(type(value))` for this value (`<class 'int'>`), held NaN / big ints
+    /// counting as the float / int Python reads them as.
+    fn python_type_text(&self) -> &'static str {
+        match self {
+            Self::Text(_) => "<class 'str'>",
+            Self::Int(_) => "<class 'int'>",
+            Self::Float(_) => "<class 'float'>",
+            Self::Bool(_) => "<class 'bool'>",
+            Self::Path(_) => "<class 'pathlib._local.WindowsPath'>",
+            Self::Hat(_) => "<enum 'HatDirection'>",
+            Self::Json(j) => match j {
+                Json::Null => "<class 'NoneType'>",
+                Json::Bool(_) => "<class 'bool'>",
+                Json::Number(n) if n.is_f64() => "<class 'float'>",
+                Json::Number(_) => "<class 'int'>",
+                Json::String(_) if pyjson::json_float(j).is_some() => "<class 'float'>",
+                Json::String(s) if pyjson::held_literal(s).is_some() => "<class 'int'>",
+                Json::String(_) => "<class 'str'>",
+                Json::Array(_) => "<class 'list'>",
+                Json::Object(_) => "<class 'dict'>",
+            },
+        }
+    }
+
     /// The value as the file stores it.
     fn to_json(&self) -> Json {
         match self {
-            Self::Text(s) => Json::String(s.clone()),
+            Self::Text(s) | Self::Path(s) => Json::String(s.clone()),
             Self::Int(i) => Json::String(i.to_string()),
             Self::Float(f) => Json::String(py_float(*f)),
             Self::Bool(b) => Json::String(py_bool(*b).to_owned()),
@@ -362,6 +424,16 @@ const VERSION_KEY: (&str, &str, &str) = ("global", "internal", "settings-version
 
 fn err(message: impl Into<String>) -> GremlinError {
     GremlinError::Gremlin(message.into())
+}
+
+/// Python's `str(key)` for the key tuple: `('a', 'b', 'c')`.
+fn key_repr(key: &Key) -> String {
+    format!(
+        "({}, {}, {})",
+        str_repr(&key.0),
+        str_repr(&key.1),
+        str_repr(&key.2)
+    )
 }
 
 fn key_text(key: &Key) -> String {
@@ -781,12 +853,17 @@ impl Config {
         let changed = {
             let mut inner = lock(&self.inner);
             let Some(entry) = inner.data.get_mut(&key) else {
-                return Err(err(format!("No parameter with key '{key:?}' exists.")));
+                return Err(err(format!(
+                    "No parameter with key '{}' exists.",
+                    key_repr(&key)
+                )));
             };
             if !value.fits(entry.data_type) {
+                // Python's text, typo included (`gremlin/config.py` `set`).
                 return Err(err(format!(
-                    "Value has wrong data type, expected: '{:?}' got '{value:?}'",
-                    entry.data_type
+                    "Value has wrong data type, expted: 'PropertyType.{}' got '{}'",
+                    entry.data_type.python_member(),
+                    value.python_type_text()
                 )));
             }
             let changed = entry.value != value;
@@ -814,7 +891,7 @@ impl Config {
             .data
             .get(&key)
             .map(f)
-            .ok_or_else(|| err(format!("No parameter with key {key:?} exists.")))
+            .ok_or_else(|| err(format!("No parameter with key {} exists.", key_repr(&key))))
     }
 
     pub fn exists(&self, section: &str, group: &str, name: &str) -> bool {
@@ -1173,20 +1250,6 @@ fn truthy(v: &Json) -> bool {
     }
 }
 
-/// Python `int(text)` for text: sign, digits, surrounding blanks, `_` between digits.
-fn parse_py_int(text: &str) -> Option<i64> {
-    let t = text.trim();
-    let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
-    if digits.is_empty()
-        || digits.starts_with('_')
-        || digits.ends_with('_')
-        || digits.contains("__")
-    {
-        return None;
-    }
-    t.replace('_', "").parse().ok()
-}
-
 /// One saved setting as held in memory (Python `_parse_entry`); an error means the setting
 /// can't be read and falls back to its default.
 fn parse_entry(entry: &Json) -> std::result::Result<Entry, String> {
@@ -1253,10 +1316,7 @@ fn parse_value(data_type: PropertyType, raw: &Json) -> std::result::Result<Value
             Json::String(s) => Ok(Value::Text(s.clone())),
             _ => Err(bad()),
         },
-        T::Path => raw
-            .as_str()
-            .map(|s| Value::Text(normalise_path(s)))
-            .ok_or_else(bad),
+        T::Path => raw.as_str().map(Value::path).ok_or_else(bad),
         _ => raw
             .as_str()
             .map(|s| Value::Text(s.to_owned()))
@@ -2098,6 +2158,15 @@ mod tests {
         assert_eq!(parse_py_int("+7"), Some(7));
         assert_eq!(parse_py_int("4__2"), None);
         assert_eq!(parse_py_int("1.5"), None);
+        // Full-width digits and non-breaking spaces: Python int() reads them.
+        assert_eq!(
+            parse_value(PropertyType::Int, &json!("\u{ff14}\u{ff12}")),
+            Ok(Value::Int(42))
+        );
+        assert_eq!(
+            parse_value(PropertyType::Int, &json!("\u{a0}7\u{a0}")),
+            Ok(Value::Int(7))
+        );
         assert_eq!(
             parse_value(PropertyType::Int, &json!(4.9)),
             Ok(Value::Int(4))
@@ -2189,7 +2258,7 @@ mod tests {
         );
         assert_eq!(
             get("paths", "folder"),
-            Some(Value::Text("C:\\Users\\Test\\Gremlin Platforms".into()))
+            Some(Value::Path("C:\\Users\\Test\\Gremlin Platforms".into()))
         );
         assert_eq!(cfg.expose("global", "general", "off").ok(), Some(true));
         assert_eq!(
@@ -2244,7 +2313,7 @@ mod tests {
         let cfg = Config::open(dir.file(), Arc::new(SystemClock));
         assert_eq!(
             cfg.value("g", "o", "p").ok(),
-            Some(Value::Text(r"C:\a\b".into()))
+            Some(Value::Path(r"C:\a\b".into()))
         );
     }
 
@@ -2711,5 +2780,540 @@ mod tests {
         assert!(!same_program("  ", "  "));
         assert!(same_program("C:\\A\\..\\B\\x.EXE ", "c:/b/x.exe"));
         assert!(!same_program("a.exe", "b.exe"));
+    }
+
+    /// Python's texts for a setting that does not exist (`Configuration.set` quotes the key
+    /// tuple, `_retrieve_value` does not), the key printed as `str(tuple)` does; and Python's
+    /// `isinstance(True, int)`: a bool is accepted for an Int setting, kept as a bool and saved
+    /// as `"True"` (all checked against the program's own Python, 2026-12-11).
+    #[test]
+    fn missing_key_text_and_bool_in_an_int_setting_are_pythons() {
+        let dir = Dir::new();
+        let cfg = open(&dir);
+        reg_int(&cfg, "int", 1);
+        let text = |r: Result<()>| r.err().map(|e| e.to_string());
+        assert_eq!(
+            text(cfg.set("no", "such", "key", Value::Int(1))).as_deref(),
+            Some("No parameter with key '('no', 'such', 'key')' exists.")
+        );
+        assert_eq!(
+            text(cfg.set("it's", "g", "n", Value::Int(1))).as_deref(),
+            Some(r#"No parameter with key '("it's", 'g', 'n')' exists."#)
+        );
+        assert_eq!(
+            cfg.value("no", "such", "key")
+                .err()
+                .map(|e| e.to_string())
+                .as_deref(),
+            Some("No parameter with key ('no', 'such', 'key') exists.")
+        );
+        assert!(cfg
+            .set("global", "general", "int", Value::Bool(true))
+            .is_ok());
+        assert_eq!(
+            cfg.value("global", "general", "int").ok(),
+            Some(Value::Bool(true))
+        );
+        assert!(cfg.save_now().is_ok());
+        let saved: Json =
+            serde_json::from_str(&std::fs::read_to_string(dir.file()).unwrap()).unwrap();
+        assert_eq!(saved["global"]["general"]["int"]["value"], json!("True"));
+    }
+
+    /// Python's `Configuration.set` refusal texts (typo "expted" included), one per refused
+    /// (setting type, value kind): generated with the program's own Python
+    /// (`Configuration.register` then `set`, `GremlinError.value`), 87 cases.
+    #[test]
+    fn wrong_type_text_is_pythons() {
+        const GOLDEN: [(&str, &str, &str); 87] = [
+            (
+                "Bool",
+                "int",
+                r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'int'>'"#,
+            ),
+            (
+                "Bool",
+                "float",
+                r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'float'>'"#,
+            ),
+            (
+                "Bool",
+                "str",
+                r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'str'>'"#,
+            ),
+            (
+                "Bool",
+                "list",
+                r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'list'>'"#,
+            ),
+            (
+                "Bool",
+                "dict",
+                r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'dict'>'"#,
+            ),
+            (
+                "Bool",
+                "none",
+                r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'NoneType'>'"#,
+            ),
+            (
+                "Bool",
+                "bigint",
+                r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'int'>'"#,
+            ),
+            (
+                "Bool",
+                "nan",
+                r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'float'>'"#,
+            ),
+            (
+                "Bool",
+                "path",
+                r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'pathlib._local.WindowsPath'>'"#,
+            ),
+            (
+                "Bool",
+                "hat",
+                r#"Value has wrong data type, expted: 'PropertyType.Bool' got '<enum 'HatDirection'>'"#,
+            ),
+            (
+                "Int",
+                "float",
+                r#"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'float'>'"#,
+            ),
+            (
+                "Int",
+                "str",
+                r#"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'str'>'"#,
+            ),
+            (
+                "Int",
+                "list",
+                r#"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'list'>'"#,
+            ),
+            (
+                "Int",
+                "dict",
+                r#"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'dict'>'"#,
+            ),
+            (
+                "Int",
+                "none",
+                r#"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'NoneType'>'"#,
+            ),
+            (
+                "Int",
+                "nan",
+                r#"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'float'>'"#,
+            ),
+            (
+                "Int",
+                "path",
+                r#"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'pathlib._local.WindowsPath'>'"#,
+            ),
+            (
+                "Int",
+                "hat",
+                r#"Value has wrong data type, expted: 'PropertyType.Int' got '<enum 'HatDirection'>'"#,
+            ),
+            (
+                "Float",
+                "int",
+                r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'int'>'"#,
+            ),
+            (
+                "Float",
+                "bool",
+                r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'bool'>'"#,
+            ),
+            (
+                "Float",
+                "str",
+                r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'str'>'"#,
+            ),
+            (
+                "Float",
+                "list",
+                r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'list'>'"#,
+            ),
+            (
+                "Float",
+                "dict",
+                r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'dict'>'"#,
+            ),
+            (
+                "Float",
+                "none",
+                r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'NoneType'>'"#,
+            ),
+            (
+                "Float",
+                "bigint",
+                r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'int'>'"#,
+            ),
+            (
+                "Float",
+                "path",
+                r#"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'pathlib._local.WindowsPath'>'"#,
+            ),
+            (
+                "Float",
+                "hat",
+                r#"Value has wrong data type, expted: 'PropertyType.Float' got '<enum 'HatDirection'>'"#,
+            ),
+            (
+                "List",
+                "int",
+                r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'int'>'"#,
+            ),
+            (
+                "List",
+                "float",
+                r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'float'>'"#,
+            ),
+            (
+                "List",
+                "bool",
+                r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'bool'>'"#,
+            ),
+            (
+                "List",
+                "str",
+                r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'str'>'"#,
+            ),
+            (
+                "List",
+                "dict",
+                r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'dict'>'"#,
+            ),
+            (
+                "List",
+                "none",
+                r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'NoneType'>'"#,
+            ),
+            (
+                "List",
+                "bigint",
+                r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'int'>'"#,
+            ),
+            (
+                "List",
+                "nan",
+                r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'float'>'"#,
+            ),
+            (
+                "List",
+                "path",
+                r#"Value has wrong data type, expted: 'PropertyType.List' got '<class 'pathlib._local.WindowsPath'>'"#,
+            ),
+            (
+                "List",
+                "hat",
+                r#"Value has wrong data type, expted: 'PropertyType.List' got '<enum 'HatDirection'>'"#,
+            ),
+            (
+                "String",
+                "int",
+                r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'int'>'"#,
+            ),
+            (
+                "String",
+                "float",
+                r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'float'>'"#,
+            ),
+            (
+                "String",
+                "bool",
+                r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'bool'>'"#,
+            ),
+            (
+                "String",
+                "list",
+                r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'list'>'"#,
+            ),
+            (
+                "String",
+                "dict",
+                r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'dict'>'"#,
+            ),
+            (
+                "String",
+                "none",
+                r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'NoneType'>'"#,
+            ),
+            (
+                "String",
+                "bigint",
+                r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'int'>'"#,
+            ),
+            (
+                "String",
+                "nan",
+                r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'float'>'"#,
+            ),
+            (
+                "String",
+                "path",
+                r#"Value has wrong data type, expted: 'PropertyType.String' got '<class 'pathlib._local.WindowsPath'>'"#,
+            ),
+            (
+                "String",
+                "hat",
+                r#"Value has wrong data type, expted: 'PropertyType.String' got '<enum 'HatDirection'>'"#,
+            ),
+            (
+                "Selection",
+                "int",
+                r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'int'>'"#,
+            ),
+            (
+                "Selection",
+                "float",
+                r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'float'>'"#,
+            ),
+            (
+                "Selection",
+                "bool",
+                r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'bool'>'"#,
+            ),
+            (
+                "Selection",
+                "list",
+                r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'list'>'"#,
+            ),
+            (
+                "Selection",
+                "dict",
+                r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'dict'>'"#,
+            ),
+            (
+                "Selection",
+                "none",
+                r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'NoneType'>'"#,
+            ),
+            (
+                "Selection",
+                "bigint",
+                r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'int'>'"#,
+            ),
+            (
+                "Selection",
+                "nan",
+                r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'float'>'"#,
+            ),
+            (
+                "Selection",
+                "path",
+                r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<class 'pathlib._local.WindowsPath'>'"#,
+            ),
+            (
+                "Selection",
+                "hat",
+                r#"Value has wrong data type, expted: 'PropertyType.Selection' got '<enum 'HatDirection'>'"#,
+            ),
+            (
+                "HatDirection",
+                "int",
+                r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'int'>'"#,
+            ),
+            (
+                "HatDirection",
+                "float",
+                r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'float'>'"#,
+            ),
+            (
+                "HatDirection",
+                "bool",
+                r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'bool'>'"#,
+            ),
+            (
+                "HatDirection",
+                "str",
+                r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'str'>'"#,
+            ),
+            (
+                "HatDirection",
+                "list",
+                r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'list'>'"#,
+            ),
+            (
+                "HatDirection",
+                "dict",
+                r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'dict'>'"#,
+            ),
+            (
+                "HatDirection",
+                "none",
+                r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'NoneType'>'"#,
+            ),
+            (
+                "HatDirection",
+                "bigint",
+                r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'int'>'"#,
+            ),
+            (
+                "HatDirection",
+                "nan",
+                r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'float'>'"#,
+            ),
+            (
+                "HatDirection",
+                "path",
+                r#"Value has wrong data type, expted: 'PropertyType.HatDirection' got '<class 'pathlib._local.WindowsPath'>'"#,
+            ),
+            (
+                "Path",
+                "int",
+                r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'int'>'"#,
+            ),
+            (
+                "Path",
+                "float",
+                r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'float'>'"#,
+            ),
+            (
+                "Path",
+                "bool",
+                r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'bool'>'"#,
+            ),
+            (
+                "Path",
+                "str",
+                r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'str'>'"#,
+            ),
+            (
+                "Path",
+                "list",
+                r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'list'>'"#,
+            ),
+            (
+                "Path",
+                "dict",
+                r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'dict'>'"#,
+            ),
+            (
+                "Path",
+                "none",
+                r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'NoneType'>'"#,
+            ),
+            (
+                "Path",
+                "bigint",
+                r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'int'>'"#,
+            ),
+            (
+                "Path",
+                "nan",
+                r#"Value has wrong data type, expted: 'PropertyType.Path' got '<class 'float'>'"#,
+            ),
+            (
+                "Path",
+                "hat",
+                r#"Value has wrong data type, expted: 'PropertyType.Path' got '<enum 'HatDirection'>'"#,
+            ),
+            (
+                "Dict",
+                "int",
+                r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'int'>'"#,
+            ),
+            (
+                "Dict",
+                "float",
+                r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'float'>'"#,
+            ),
+            (
+                "Dict",
+                "bool",
+                r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'bool'>'"#,
+            ),
+            (
+                "Dict",
+                "str",
+                r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'str'>'"#,
+            ),
+            (
+                "Dict",
+                "list",
+                r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'list'>'"#,
+            ),
+            (
+                "Dict",
+                "none",
+                r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'NoneType'>'"#,
+            ),
+            (
+                "Dict",
+                "bigint",
+                r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'int'>'"#,
+            ),
+            (
+                "Dict",
+                "nan",
+                r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'float'>'"#,
+            ),
+            (
+                "Dict",
+                "path",
+                r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<class 'pathlib._local.WindowsPath'>'"#,
+            ),
+            (
+                "Dict",
+                "hat",
+                r#"Value has wrong data type, expted: 'PropertyType.Dict' got '<enum 'HatDirection'>'"#,
+            ),
+        ];
+        let dir = Dir::new();
+        let cfg = open(&dir);
+        for (member, kind, text) in GOLDEN {
+            let name = member.to_lowercase();
+            let (data_type, initial, properties) = match member {
+                "Bool" => (PropertyType::Bool, Value::Bool(false), Map::new()),
+                "Int" => (PropertyType::Int, Value::Int(1), int_range()),
+                "Float" => (
+                    PropertyType::Float,
+                    Value::Float(1.0),
+                    props(json!({"min": 0.0, "max": 9.0})),
+                ),
+                "List" => (PropertyType::List, Value::Json(json!([])), Map::new()),
+                "String" => (PropertyType::String, Value::Text(String::new()), Map::new()),
+                "Selection" => (
+                    PropertyType::Selection,
+                    Value::Text("a".to_owned()),
+                    props(json!({"valid_options": ["a"]})),
+                ),
+                "HatDirection" => (
+                    PropertyType::HatDirection,
+                    Value::Hat(HatDirection::North),
+                    Map::new(),
+                ),
+                "Path" => (
+                    PropertyType::Path,
+                    Value::path("."),
+                    props(json!({"is_folder": false})),
+                ),
+                _ => (PropertyType::Dict, Value::Json(json!({})), Map::new()),
+            };
+            if cfg
+                .register("t", "g", &name, data_type, initial, "", properties, false)
+                .is_err()
+            {
+                panic!("register {member}");
+            }
+            let value = match kind {
+                "int" => Value::Int(5),
+                "float" => Value::Float(1.5),
+                "bool" => Value::Bool(true),
+                "str" => Value::Text("s".to_owned()),
+                "list" => Value::Json(json!([1])),
+                "dict" => Value::Json(json!({"a": 1})),
+                "none" => Value::Json(Json::Null),
+                "path" => Value::path("x"),
+                "bigint" => Value::Json(json!("\u{0}py-int:1000000000000000000000000000000")),
+                "nan" => Value::Json(json!("\u{0}py-float:NaN")),
+                _ => Value::Hat(HatDirection::North),
+            };
+            let got = cfg.set("t", "g", &name, value).err().map(|e| e.to_string());
+            assert_eq!(got.as_deref(), Some(text), "{member} <- {kind}");
+        }
     }
 }

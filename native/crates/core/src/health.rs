@@ -470,8 +470,8 @@ pub fn action_name(tag: &str) -> String {
 /// A control number as Python's `int(input_id)` gives it: an integer, or a UUID saved
 /// where an axis id may be one (Merge Axis, Macro steps), as the UUID's 128-bit number.
 fn wide_number(text: &str) -> Option<u128> {
-    if let Ok(n) = text.parse::<i64>() {
-        return u128::try_from(n).ok();
+    if let Some(number) = crate::pyfloat::PyInt::parse(text) {
+        return number.text().parse().ok();
     }
     let id = crate::profile_model::normalize_uuid(text);
     (id.len() == 36 && id.chars().all(|c| c == '-' || c.is_ascii_hexdigit()))
@@ -1057,3 +1057,18 @@ pub fn broken_count_of(profile: &Profile, facts: &dyn Facts) -> usize {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod py_text_tests {
+    use super::*;
+
+    #[test]
+    fn wide_number_is_read_as_python_int() {
+        assert_eq!(wide_number("\u{ff17}"), Some(7));
+        assert_eq!(wide_number("1_0"), Some(10));
+        assert_eq!(
+            wide_number("9223372036854775808"),
+            Some(9_223_372_036_854_775_808)
+        );
+    }
+}

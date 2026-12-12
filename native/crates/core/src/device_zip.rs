@@ -602,9 +602,9 @@ pub fn only_modes(wires: &Value, modes: Option<&[String]>) -> Value {
 // ---- wires: collect_wires -------------------------------------------------------------
 
 /// `pairing.parse_guid` as a comparison key: 32 lower-case hex digits (None when the text
-/// is not a UUID).
-fn guid_hex(text: &str) -> Option<String> {
-    let t = text.trim().trim_matches(['{', '}']);
+/// is not a UUID). The one copy (Device Pack export uses it too).
+pub(crate) fn guid_hex(text: &str) -> Option<String> {
+    let t = crate::pytext::strip(text).trim_matches(['{', '}']);
     let t = t.strip_prefix("urn:uuid:").unwrap_or(t);
     let hex: String = t.chars().filter(|c| *c != '-').collect();
     (hex.len() == 32 && hex.chars().all(|c| c.is_ascii_hexdigit())).then(|| hex.to_lowercase())
@@ -664,14 +664,8 @@ fn xbox_short(value: &str) -> Option<&'static str> {
 /// `wiring.vjoy_dest(.., short=True)` of a Map to vJoy action; None when its properties
 /// can't be read (Python `except (TypeError, ValueError): continue`).
 fn vjoy_label(action: &Element, env: &dyn WireEnv) -> Option<String> {
-    let id: i64 = property_text(action, "vjoy-device-id")?
-        .trim()
-        .parse()
-        .ok()?;
-    let number: i64 = property_text(action, "vjoy-input-id")?
-        .trim()
-        .parse()
-        .ok()?;
+    let id = crate::pyfloat::python_int(&property_text(action, "vjoy-device-id")?)?;
+    let number = crate::pyfloat::python_int(&property_text(action, "vjoy-input-id")?)?;
     let kind_text = property_text(action, "vjoy-input-type")?
         .trim()
         .to_lowercase();
@@ -921,7 +915,7 @@ fn canonical_values(element: &mut Element) {
                     }
                 }
                 Some("int") => {
-                    if let Ok(v) = text.trim().parse::<i64>() {
+                    if let Some(v) = crate::pyfloat::python_int(&text) {
                         value.set_text(&v.to_string());
                     }
                 }
@@ -1884,4 +1878,4 @@ pub mod template;
 #[cfg(test)]
 mod template_tests;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

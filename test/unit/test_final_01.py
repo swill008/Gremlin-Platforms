@@ -23,6 +23,7 @@ from unittest import mock
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 import rust_update  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
@@ -42,7 +43,7 @@ _REAL_CONFIG_PATH = gremlin.config._config_file_path
 
 
 def _app() -> QtCore.QCoreApplication:
-    return QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    return qt_app.app()
 
 
 class _FakeScheduler:
@@ -430,8 +431,9 @@ def test_s96_system_and_user_logs_rotate_at_1_mb_and_event_log_is_new_each_sessi
 def test_s105_the_activity_log_is_emptied_at_start_and_by_clear_log(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, deferred: None
 ) -> None:
+    import rust_live_log  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin import activity_log
-    from gremlin.ui import live_debug
 
     path = tmp_path / "logs.txt"
     monkeypatch.setattr(activity_log, "log_path", lambda: path)
@@ -440,7 +442,7 @@ def test_s105_the_activity_log_is_emptied_at_start_and_by_clear_log(
     activity_log.flush()
     text = path.read_text(encoding="utf-8")
     assert "Earlier run" not in text and "cleared" in text
-    log = live_debug.LiveLog()
+    log = rust_live_log.Model("LiveLog")
     log.refresh()
     assert "cleared" in log.text
     activity_log.trace("SAVE", "Final01", "save", tmp_path / "x.xml")

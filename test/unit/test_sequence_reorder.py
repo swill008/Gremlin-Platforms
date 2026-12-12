@@ -7,14 +7,14 @@ import sys
 
 sys.path.append(".")
 
-from PySide6 import QtCore
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 
 from action_plugins.root import RootData
 from gremlin.profile import InputItem, InputItemBinding, Profile
 from gremlin.types import InputType
 from gremlin.ui.profile import InputItemModel
 
-_app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+_app = qt_app.app()
 
 
 def _sequences():

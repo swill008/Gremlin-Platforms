@@ -9,10 +9,9 @@ import logging
 import os
 import shutil
 import sys
-import weakref
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Callable
 
 from PySide6 import (
     QtCore,
@@ -149,29 +148,6 @@ def _export_in_background(
         # The Device Mapping Editor closed while it ran: nobody to tell.
         pass
 
-
-def _pack_in_background(
-    write: Callable[[dict, Path], dict],
-    plan: dict,
-    dest: Path,
-    done: Callable[[str], None],
-) -> None:
-    """exportPackAsync's worker: write(plan, dest) builds, writes and reads
-    back the .gmap; then done(result JSON). Touches no window or profile."""
-    try:
-        result = write(plan, dest)
-    except Exception:
-        logging.getLogger("system").exception(f"Export of {dest} failed")
-        try:
-            error = export_failure(dest, fallback="the file could not be written there")
-        except Exception:
-            error = f"Export failed. {Path(dest).name} could not be written."
-        result = {"ok": False, "error": error}
-    try:
-        done(json.dumps(result))
-    except RuntimeError:
-        # The Device Pack window closed while it ran: nobody to tell.
-        pass
 
 
 def _missing_template(lead: str, path: Path | None, name: str) -> str:
@@ -343,7 +319,6 @@ def _install_root() -> Path:
     return Path(os.path.normcase(os.path.dirname(os.path.abspath(sys.argv[0]))))
 
 
-_match_pack_device = store.match_known_device
 _device_input_ids = store.device_input_ids
 
 
@@ -386,33 +361,6 @@ def _autosave(name: str, guid: str, trigger: str, reason: str,
         )
     return error
 
-
-def _autosave_before_pack(
-    gmap_path: Path, target_name: str, target_guid: str = ""
-) -> str:
-    """Import Device onto a stick: a "before Import Device <file>"
-    autosave first (10 S16-S17), named after the .gmap's file. Why it could
-    not be kept, or "". An output device has none (S16: of a stick).
-    target_guid: the chosen row's id (twins share a name, 08 S106a)."""
-    from gremlin import device_pack
-
-    name = " ".join(str(target_name or "").split())
-    if not name:
-        return ""  # apply_zip refuses it
-    target_guid = str(target_guid or "").strip()
-    if target_guid:
-        match = device_pack._match_pack_device(name, target_guid)
-        name = str(match.get("name") or name) if match else name
-        guid = str(match.get("guid") or target_guid) if match else target_guid
-    else:
-        match = device_pack._match_pack_device(name)
-        guid = str(match["guid"]) if match and match.get("guid") else ""
-    if store.direction_for(name, guid) != "source":
-        return ""
-    return _autosave(
-        name, guid, "pack", f"Autosave: before Import Device {gmap_path.stem}",
-        _open_profile_paths(),
-    )
 
 
 def delete_module_file(device_name: str, guid: str) -> str:
@@ -954,345 +902,6 @@ def adjusted_photo_url(url: str, look: object) -> str:
     return QtCore.QUrl.fromLocalFile(str(target)).toString()
 
 
-def _resolver_for(device_name: str, guid: str) -> Callable[[str], Path | None]:
-    """A stored picture's file in another device's folder (Device Pack): the
-    device's own pictures, or one of the program's (HardwareProfile's
-    _resolve_existing with that folder and no edit)."""
-    name = " ".join(str(device_name or "").split())
-
-    def resolve(stored: str) -> Path | None:
-        found = store.find_picture(store.device_dir(name, guid), stored, None)
-        if found is not None:
-            return found
-        s = (stored or "").strip().replace("\\", "/")
-        if not s or s.startswith("file:") or Path(s).is_absolute():
-            return None
-        installed = _install_root() / s
-        if installed.is_file():
-            return installed
-        return None
-
-    return resolve
-
-
-def _call_if(ref: Callable[[], Any], call: Callable[[Any], object]) -> None:
-    """call(obj) when the weak reference still has its object."""
-    obj = ref()
-    if obj is not None:
-        call(obj)
-
-
-class PackSlots:
-    """The Device Pack slots of the Device Mapping Editor's HardwareProfile
-    (08), one owner for the Python and the Rust HardwareProfile until the
-    Device Pack moves to its own model (H23B). device_guid: the owner's
-    device id now; done: the export worker's result (any thread; the owner
-    queues it to the main thread); changed: packExportingChanged, at once."""
-
-    def __init__(
-        self,
-        device_guid: Callable[[], str],
-        done: Callable[[str], None],
-        changed: Callable[[], None],
-    ) -> None:
-        self._device_guid = device_guid
-        self._done = done
-        self._changed = changed
-        self._pack_exporting = False
-
-    def defaultExportUrl(self, device_name: str) -> str:
-        name = " ".join(str(device_name or "").split()) or "Device"
-        stem = store.folder_name_for(store.shown_name_of(name, self._device_guid()))
-        path = _export_dir() / f"{stem}.gmap"
-        return path.as_uri()
-
-    def packDevices(self) -> str:
-        """Device Pack's list: each row says whether it can be exported and
-        is marked "(file damaged)" when its module file can't be read
-        (08 S106)."""
-        from gremlin.device_pack import pack_devices
-
-        return json.dumps({"ok": True, "devices": pack_devices()})
-
-    def peekPackDeviceById(self, device_name: str, device_guid: str) -> str:
-        """Device Pack's export preview: the device, its photo, its modes and
-        about how large the pack will be. The size is estimated from the
-        files' sizes; the .gmap is built only by Export (08 S49, GL-196: this
-        runs at every device change, on the UI thread). With the row's id the
-        chosen twin's own file is previewed (08 S106a)."""
-        from gremlin.device_pack import export_refusal, pack_modes, size_text
-
-        name = " ".join(str(device_name or "").split())
-        if not name:
-            return json.dumps({"ok": False, "error": "Choose a device.", "device": device_name})
-        # The file the pack takes (device_pack.assemble's rule): by the row's
-        # id when it has one, else by name.
-        guid = str(device_guid or "")
-        if not guid:
-            match = _match_pack_device(name)
-            guid = str(match["guid"]) if match and match.get("guid") else ""
-        path = store.module_file(name, guid)
-        resolve = _resolver_for(name, guid)
-        # None yet, or damaged (08 S51, Q19).
-        refused = export_refusal(path)
-        doc = {} if refused else store.read_path(path)
-        if not doc:
-            return json.dumps({
-                "ok": False,
-                "error": refused or "This device has no module file yet.",
-                "device": device_name,
-            })
-        estimate = path.stat().st_size
-        seen: set[Path] = set()
-        # The device's photo as shown everywhere (07 S127, 08 S107).
-        image = store.shown_photo_ref(doc, lambda r: resolve(r) is not None)
-        photo = resolve(image) if image else None
-        for ref in sorted(store.named_refs(doc)):
-            found = resolve(ref)
-            if found is None or found in seen:
-                continue
-            seen.add(found)
-            try:
-                estimate += found.stat().st_size
-            except OSError:
-                continue
-        return json.dumps({
-            "ok": True,
-            "device": name,
-            "photoUrl": photo.as_uri() if photo else "",
-            "sizeText": "about " + size_text(estimate),
-            "bytes": estimate,
-            # The modes in which it has wires, for Export's choice.
-            "modes": pack_modes(guid),
-        })
-
-    def peekPackZip(self, zip_url: str) -> str:
-        from gremlin.device_pack import describe_zip
-
-        try:
-            src = to_local_path(zip_url)
-        except Exception:
-            return json.dumps({"ok": False, "error": "Cannot read that file."})
-        if not src or not src.is_file():
-            return json.dumps({"ok": False, "error": "File not found."})
-        described = describe_zip(Path(src))
-        if isinstance(described, str):
-            return json.dumps({"ok": False, "error": described})
-        return json.dumps(described)
-
-    @staticmethod
-    def _pack_dest(dest_url: str) -> Path | str:
-        """Where Export writes the .gmap (".gmap" in place of any other
-        extension, D-FIXLIST-B2), or why it can't."""
-        from gremlin.modules.device_zip import GMAP_EXT
-
-        try:
-            dest = to_local_path(dest_url)
-        except Exception:
-            return "Cannot write that path."
-        if not dest or not str(dest).strip() or dest.name in ("", GMAP_EXT):
-            return "Cannot write that path."
-        if dest.suffix.lower() != GMAP_EXT:
-            dest = dest.with_suffix(GMAP_EXT)
-        if not _outside_maps(dest):
-            return "Save the file outside the module folder."
-        return dest
-
-    @staticmethod
-    def _pack_options(options: str) -> tuple[list[str] | None, dict, str]:
-        """options: {"modes": [...] (or absent: all), "author", "note",
-        "guid": the chosen row's id (08 S106a; "" or absent: by name)}."""
-        try:
-            chosen = json.loads(options) if str(options or "").strip() else {}
-        except json.JSONDecodeError:
-            chosen = {}
-        if not isinstance(chosen, dict):
-            chosen = {}
-        modes = chosen.get("modes")
-        guid = chosen.get("guid")
-        return (
-            [str(m) for m in modes] if isinstance(modes, list) else None,
-            {"author": chosen.get("author"), "note": chosen.get("note")},
-            str(guid).strip() if isinstance(guid, str) else "",
-        )
-
-    def exportPack(self, device_name: str, dest_url: str, options: str) -> str:
-        """Export on the calling thread (scripts and tests); the window uses
-        exportPackAsync. options: {"modes": [...] (or absent: all),
-        "author", "note", "guid"}: with a guid, that device by its id
-        (twins, 08 S106a); without, by name (refused for twins)."""
-        from gremlin.device_pack import assemble, save_pack
-
-        modes, notes, guid = self._pack_options(options)
-        built = assemble(
-            device_name, _resolver_for(device_name, guid), modes, notes, guid=guid
-        )
-        if isinstance(built, str):
-            return json.dumps({"ok": False, "error": built})
-        data, info = built
-        dest = self._pack_dest(dest_url)
-        if isinstance(dest, str):
-            return json.dumps({"ok": False, "error": dest})
-        return json.dumps(save_pack(data, info, dest))
-
-    def exportPackAsync(self, device_name: str, dest_url: str, options: str) -> str:
-        """Export in the background (08 S107, D-08-PACK-BG). What the pack
-        takes from the profile and the module files is read here, on the main
-        thread; the .gmap is built, written and read back on a program thread,
-        and packExported(result JSON) is announced on the main thread.
-        Returns at once: {ok: True, started: True}; {ok: False, error} when
-        it can't be exported (nothing started); {ok: False, busy: True}
-        while another export runs (one at a time)."""
-        from gremlin import threads
-        from gremlin.device_pack import plan_pack, write_pack
-
-        if self._pack_exporting:
-            return json.dumps({
-                "ok": False,
-                "busy": True,
-                "error": "An export is still being written.",
-            })
-        modes, notes, guid = self._pack_options(options)
-        plan = plan_pack(
-            device_name, _resolver_for(device_name, guid), modes, notes, guid=guid
-        )
-        if isinstance(plan, str):
-            return json.dumps({"ok": False, "error": plan})
-        dest = self._pack_dest(dest_url)
-        if isinstance(dest, str):
-            return json.dumps({"ok": False, "error": dest})
-        self._pack_exporting = True
-        try:
-            threads.start(
-                "Export / Import Device export",
-                _pack_in_background,
-                write_pack,
-                plan,
-                dest,
-                self._done,
-            )
-        except Exception:
-            logging.getLogger("system").exception("Could not start the export")
-            self._pack_exporting = False
-            return json.dumps({
-                "ok": False,
-                "error": "Export failed: it could not be started.",
-            })
-        self._changed()
-        return json.dumps({"ok": True, "started": True})
-
-    def pack_done(self) -> None:
-        """The pack worker's result reached the main thread: the export is
-        over (the owner then sends packExportingChanged and packExported)."""
-        self._pack_exporting = False
-
-    def packExporting(self) -> bool:  # noqa: N802
-        """A Device Pack export started by exportPackAsync has not announced
-        its result."""
-        return self._pack_exporting
-
-    def importPack(self, zip_url: str, target_name: str, selection: str) -> str:
-        try:
-            src = to_local_path(zip_url)
-        except Exception:
-            return json.dumps({"ok": False, "error": "Cannot read that file."})
-        if not src or not src.is_file():
-            return json.dumps({"ok": False, "error": "File not found."})
-        # Nothing unexpected reaches QML: a pack that breaks the reader or
-        # the import is an error the window shows, and the log has why.
-        try:
-            return self._import_pack(Path(src), target_name, selection)
-        except Exception as exc:
-            syslog.exception(f"Export / Import Device: import of {src} failed")
-            error = f"This file can't be read ({exc})."
-            return json.dumps({"ok": False, "error": error})
-
-    def _import_pack(self, src: Path, target_name: str, selection: str) -> str:
-        """selection: {"target": "new" | "existing" (absent: "existing"),
-        "items", "outputs", "targetGuid", "createLogical"}; empty: every
-        piece the file has onto target_name. "new": a new device folder
-        (target_name / targetGuid: "" = the file's device), D-FIXLIST-B2."""
-        from gremlin.device_pack import apply_zip, describe_zip, import_as_new
-
-        chosen: dict | None
-        if str(selection or "").strip():
-            try:
-                chosen = json.loads(selection)
-            except json.JSONDecodeError:
-                return json.dumps({"ok": False, "error": "The selection could not be read."})
-        else:
-            described = describe_zip(src)
-            if isinstance(described, str):
-                return json.dumps({"ok": False, "error": described})
-            items = []
-            outputs = {}
-            for section in described.get("sections") or []:
-                if str(section.get("id", "")).startswith("out:"):
-                    slug = str(section["id"])[4:]
-                    outputs[slug] = section.get("target") or section.get("title") or ""
-                for item in section.get("items") or []:
-                    if item.get("checked") is False:
-                        continue
-                    items.append(item["id"])
-            chosen = {"items": items, "outputs": outputs}
-        chosen = chosen if isinstance(chosen, dict) else {}
-        if chosen.get("target") == "new":
-            # Nothing here is replaced, so there is no autosave to keep.
-            return json.dumps(import_as_new(src, target_name, chosen))
-        # The "Put this pack on" row's id (08 S106a); "" goes by the name.
-        target_guid = str(chosen.get("targetGuid") or "").strip()
-        failed = _autosave_before_pack(src, target_name, target_guid)
-        if failed:
-            return json.dumps({"ok": False, "error": f"Nothing was imported. {failed}"})
-        result = apply_zip(src, target_name, chosen, target_guid=target_guid)
-        return json.dumps(result)
-
-    def previewPackImport(self, zip_url: str, target_name: str, selection: str) -> str:
-        """What Import would replace, for the warning before it.
-        selection["target"]: "new" | "existing" (absent: "existing")."""
-        from gremlin.device_pack import preview_import, preview_new
-
-        try:
-            src = to_local_path(zip_url)
-            chosen = json.loads(selection) if str(selection or "").strip() else {}
-        except Exception:
-            error = "The file or the selection could not be read."
-            return json.dumps({"ok": False, "error": error})
-        if not src or not src.is_file():
-            return json.dumps({"ok": False, "error": "File not found."})
-        chosen = chosen if isinstance(chosen, dict) else {}
-        if chosen.get("target") == "new":
-            return json.dumps(preview_new(Path(src), target_name, chosen))
-        target_guid = str(chosen.get("targetGuid") or "").strip()
-        return json.dumps(
-            preview_import(Path(src), target_name, chosen, target_guid=target_guid)
-        )
-
-    def undoPackImport(self, force: bool = False) -> str:  # noqa: N802
-        """Restore Import. A file saved again since the import makes it ask
-        first ({"ask": True, "changed": [...]}); force: the user said yes."""
-        from gremlin.device_pack import undo_import
-
-        return json.dumps(undo_import(bool(force)))
-
-    def keepPackImport(self) -> None:
-        """The last import stays: Restore Import is no longer offered."""
-        from gremlin.device_pack import drop_import_undo
-
-        drop_import_undo()
-
-    def dropPackPreview(self) -> None:
-        """The Device Pack window closed: its preview pictures go."""
-        from gremlin.device_pack import drop_preview
-
-        drop_preview()
-
-    def canUndoPackImport(self) -> bool:
-        from gremlin.device_pack import can_undo_import
-
-        return can_undo_import()
-
-
 @ta.QmlElement
 class HardwareProfile(QtCore.QObject):
     """Load / save a control.hardware JSON beside the Device Mapping Editor."""
@@ -1310,12 +919,6 @@ class HardwareProfile(QtCore.QObject):
     areaSaved = QtCore.Signal(bool, str)
     # The export worker's result, queued to the main thread.
     _exportDone = QtCore.Signal(bool, str)
-    # Device Pack: a background export (exportPackAsync) started or ended;
-    # its result as JSON, on the main thread (08 S107).
-    packExportingChanged = QtCore.Signal()
-    packExported = QtCore.Signal(str)
-    # The pack worker's result, queued to the main thread.
-    _packDone = QtCore.Signal(str)
 
     def __init__(self, parent: ta.OQO = None) -> None:
         super().__init__(parent)
@@ -1333,17 +936,6 @@ class HardwareProfile(QtCore.QObject):
         self._exporting = False
         self._exportDone.connect(
             self._export_done, QtCore.Qt.ConnectionType.QueuedConnection
-        )
-        # Through a weak reference: a closure holding self would be a cycle,
-        # freed later by the cycle collector on whatever thread it runs.
-        me = weakref.ref(self)
-        self._pack = PackSlots(
-            lambda: me()._device_guid if me() is not None else "",  # type: ignore[union-attr]
-            lambda result: _call_if(me, lambda o: o._packDone.emit(result)),
-            lambda: _call_if(me, lambda o: o.packExportingChanged.emit()),
-        )
-        self._packDone.connect(
-            self._pack_done, QtCore.Qt.ConnectionType.QueuedConnection
         )
         # Counts clipboard changes, so Ctrl+V can tell a picture copied after
         # the last chip copy from an old one.
@@ -1608,6 +1200,17 @@ class HardwareProfile(QtCore.QObject):
             return installed
         return None
 
+    def _resolver_for(
+        self, device_name: str, guid: str
+    ) -> Callable[[str], Path | None]:
+        """_resolve_existing for another device's saved pictures (Device Pack)."""
+        name = " ".join(str(device_name or "").split())
+
+        def resolve(stored: str) -> Path | None:
+            return self._resolve_existing(stored, store.device_dir(name, guid), None)
+
+        return resolve
+
     def _own_refs(self, device_name: str, payload: dict) -> dict:
         """Points the document's pictures at the device's folder: every
         reference becomes "pictures/<file>". A picture from outside it (a
@@ -1702,68 +1305,10 @@ class HardwareProfile(QtCore.QObject):
 
     @QtCore.Slot(str, result=str)
     def defaultExportUrl(self, device_name: str) -> str:
-        return self._pack.defaultExportUrl(device_name)
-
-    @QtCore.Slot(result=str)
-    def packDevices(self) -> str:
-        return self._pack.packDevices()
-
-    @QtCore.Slot(str, str, result=str)
-    def peekPackDeviceById(self, device_name: str, device_guid: str) -> str:
-        return self._pack.peekPackDeviceById(device_name, device_guid)
-
-    @QtCore.Slot(str, result=str)
-    def peekPackZip(self, zip_url: str) -> str:
-        return self._pack.peekPackZip(zip_url)
-
-    @QtCore.Slot(str, str, str, result=str)
-    def exportPack(self, device_name: str, dest_url: str, options: str) -> str:
-        return self._pack.exportPack(device_name, dest_url, options)
-
-    @QtCore.Slot(str, str, str, result=str)
-    def exportPackAsync(self, device_name: str, dest_url: str, options: str) -> str:
-        return self._pack.exportPackAsync(device_name, dest_url, options)
-
-    @QtCore.Slot(str)
-    def _pack_done(self, result: str) -> None:
-        """The pack worker's result, on the main thread (queued)."""
-        self._pack.pack_done()
-        self.packExportingChanged.emit()
-        self.packExported.emit(result)
-
-    @QtCore.Property(bool, notify=packExportingChanged)
-    def packExporting(self) -> bool:
-        return self._pack.packExporting()
-
-    @QtCore.Slot(str, str, str, result=str)
-    def importPack(self, zip_url: str, target_name: str, selection: str) -> str:
-        return self._pack.importPack(zip_url, target_name, selection)
-
-    @QtCore.Slot(str, str, str, result=str)
-    def previewPackImport(self, zip_url: str, target_name: str, selection: str) -> str:
-        return self._pack.previewPackImport(zip_url, target_name, selection)
-
-    @QtCore.Slot(result=str)
-    @QtCore.Slot(bool, result=str)
-    def undoPackImport(self, force: bool = False) -> str:
-        return self._pack.undoPackImport(force)
-
-    @QtCore.Slot()
-    def keepPackImport(self) -> None:
-        self._pack.keepPackImport()
-
-    @QtCore.Slot()
-    def dropPackPreview(self) -> None:
-        self._pack.dropPackPreview()
-
-    @QtCore.Slot(result=bool)
-    def canUndoPackImport(self) -> bool:
-        return self._pack.canUndoPackImport()
-
-    @QtCore.Slot(str)
-    def showFolder(self, folder_url: str) -> None:
-        """Opens a folder in Explorer (Show Folder after Export)."""
-        QtGui.QDesktopServices.openUrl(QtCore.QUrl(folder_url))
+        name = " ".join(str(device_name or "").split()) or "Device"
+        stem = store.folder_name_for(store.shown_name_of(name, self._device_guid))
+        path = _export_dir() / f"{stem}.gmap"
+        return path.as_uri()
 
     @QtCore.Slot(str, result="QVariant")
     def chips(self, guid: str):

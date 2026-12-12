@@ -3,6 +3,7 @@
 
 import QtQuick
 
+import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
@@ -22,7 +23,8 @@ Item {
     readonly property real strength: 0.28
     readonly property color red: Style.danger
 
-    readonly property DebugMode _mode: ModelFactory.create("DebugMode", _frame)
+    // The Rust DebugMode (Gremlin.Backend); it lives as long as the frame.
+    readonly property DebugMode _mode: DebugMode {}
 
     Rectangle {
         anchors.fill: parent

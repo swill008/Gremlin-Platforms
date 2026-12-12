@@ -60,7 +60,7 @@ def story(j: Journey) -> None:
                 return it
         return None
 
-    # The page's own list (backend.scriptListModel makes a new one each read).
+    # The page's own list (the page makes its own ScriptListModel).
     scripts_page = j.wait_until(_scripts_page, "the Scripts page")
 
     def rows() -> dict[str, dict]:

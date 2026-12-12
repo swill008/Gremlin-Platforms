@@ -144,7 +144,9 @@ def test_no_xbox_code_reads_a_claim() -> None:
         "gremlin/modules/output.py",
         "gremlin/modules/wiring.py",
         "action_plugins/map_to_xbox/__init__.py",
-        "gremlin/ui/xbox_device_model.py",
+        "native/crates/ui/src/xbox_device_window.rs",
+        "native/crates/ui/src/xbox_device_model.rs",
+        "gremlin/ui/xbox_maps.py",
         "qml/XboxDevice.qml",
     ):
         text = (_ROOT / rel).read_text(encoding="utf-8")

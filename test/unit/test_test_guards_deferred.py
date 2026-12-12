@@ -36,8 +36,9 @@ from PySide6 import QtCore
 
 import gremlin.common
 import gremlin.signal
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 
-APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+APP = qt_app.app()
 LEFT = []
 KEPT = []
 

@@ -7,7 +7,7 @@
 Export goes through device_zip.build_gmap (Made by, Note, the chosen
 modes); no .zip pack is written or read. Import takes a target: "existing"
 (today's merge) or "new" (a new device folder, device_zip.import_device),
-and Undo Import covers both. Runs through the HardwareProfile slots the
+and Undo Import covers both. Runs through the DevicePackModel slots the
 window calls.
 """
 
@@ -23,10 +23,10 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from rust_device_pack import DevicePackModel  # pyright: ignore[reportMissingImports]
 
 from gremlin import device_pack, shared_state
 from gremlin.modules import store as module_store
-from gremlin.ui.hardware_profile import HardwareProfile, PackSlots
 from test.unit.test_device_pack_import import _targets, pack  # noqa: F401
 
 
@@ -44,7 +44,7 @@ def _items(described: dict) -> dict:
 def test_export_writes_gmap_with_made_by_note_and_modes(
     pack: dict, tmp_path: Path
 ) -> None:
-    hw = HardwareProfile()
+    hw = DevicePackModel()
     dest = tmp_path / "out" / "stick.zip"
     dest.parent.mkdir()
     options = json.dumps({"modes": ["Default"], "author": "Sam", "note": "F-16"})
@@ -77,7 +77,7 @@ def test_old_zip_pack_is_not_read(tmp_path: Path) -> None:
 
 
 def test_peek_says_whether_the_device_has_a_folder(pack: dict) -> None:
-    hw = HardwareProfile()
+    hw = DevicePackModel()
     described = json.loads(hw.peekPackZip(pack["zip"].as_uri()))
     assert described["deviceHasFolder"] is True
     shutil.rmtree(module_store.device_dir(pack["name"]))
@@ -86,7 +86,7 @@ def test_peek_says_whether_the_device_has_a_folder(pack: dict) -> None:
 
 
 def test_import_as_new_device_and_undo(pack: dict) -> None:
-    hw = HardwareProfile()
+    hw = DevicePackModel()
     folder = module_store.device_dir(pack["name"])
     shutil.rmtree(folder)
     assert not folder.exists()
@@ -115,7 +115,7 @@ def test_import_as_new_device_and_undo(pack: dict) -> None:
 
 
 def test_import_as_new_device_refused_when_its_id_has_a_folder(pack: dict) -> None:
-    hw = HardwareProfile()
+    hw = DevicePackModel()
     own = module_store.module_file(pack["name"])
     before = own.read_bytes()
     folders = sorted(p.name for p in module_store.folder().iterdir())
@@ -147,7 +147,7 @@ def _twin_file(pack: dict, tmp_path: Path) -> Path:
 def test_a_twin_file_has_no_folder_here_and_comes_in_as_2_with_its_wires(
     pack: dict, tmp_path: Path
 ) -> None:
-    hw = HardwareProfile()
+    hw = DevicePackModel()
     twin = _twin_file(pack, tmp_path)
     described = json.loads(hw.peekPackZip(twin.as_uri()))
     assert described["deviceHasFolder"] is False
@@ -164,7 +164,7 @@ def test_a_twin_file_has_no_folder_here_and_comes_in_as_2_with_its_wires(
 
 
 def test_import_onto_existing_device_still_merges(pack: dict) -> None:
-    hw = HardwareProfile()
+    hw = DevicePackModel()
     described = json.loads(hw.peekPackZip(pack["zip"].as_uri()))
     selection = _items(described)
     selection["target"] = "existing"
@@ -177,13 +177,15 @@ def test_import_onto_existing_device_still_merges(pack: dict) -> None:
 
 
 @pytest.mark.parametrize("given", ["pack.zip", "pack", "pack.gmap"])
-def test_export_destination_is_gmap(tmp_path: Path, given: str) -> None:
-    dest = PackSlots._pack_dest((tmp_path / given).as_uri())
-    assert isinstance(dest, Path)
-    assert dest.suffix == ".gmap"
+def test_export_destination_is_gmap(pack: dict, tmp_path: Path, given: str) -> None:
+    result = json.loads(
+        DevicePackModel().exportPack(pack["name"], (tmp_path / given).as_uri(), "{}")
+    )
+    assert result["ok"], result
+    assert Path(result["path"]).suffix == ".gmap"
 
 
 def test_default_export_name_is_gmap() -> None:
-    url = HardwareProfile().defaultExportUrl("pJoy Pro")
+    url = DevicePackModel().defaultExportUrl("pJoy Pro")
     assert url.endswith(".gmap")
     assert "_map" not in url

@@ -258,12 +258,11 @@ out["cards"] = sorted(
     and it.property("vjoyId") is not None)
 from gremlin.modules import output
 out["vjoys"] = sorted(output.vjoy_axes())
-# One script list (Backend.scriptListModel is cached): two reads are
-# the same model, and a script added through it shows on the Scripts page.
+# A script added through the Scripts page's own model shows on the page.
 ev(pw, 'showPage("scripts")')
 page_ready("scriptManager")
-m1, m2 = app.backend.scriptListModel, app.backend.scriptListModel
-out["same_model"] = m1 is m2
+m1 = ev(next(it for it in walk(pw.contentItem())
+             if it.objectName() == "scriptManager"), "scriptListModel")
 from gremlin import util
 folder = util.scripts_dir()
 os.makedirs(folder, exist_ok=True)
@@ -404,7 +403,6 @@ def test_s96_the_pages_follow_the_open_profile(run: dict) -> None:
 
 
 def test_one_script_list_shows_a_script_added_through_it(run: dict) -> None:
-    assert run["same_model"] is True
     assert any("demo_one" in n for n in run["script_rows"]), run["script_rows"]
 
 

@@ -18,6 +18,7 @@ import json
 import pathlib
 
 import pytest
+from rust_device_pack import DevicePackModel  # pyright: ignore[reportMissingImports]
 
 from gremlin import device_library as library
 from gremlin import device_pack, settings_layout, shared_state
@@ -68,9 +69,8 @@ def pack(monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path) -> dict:
 
 def _import(pack: dict, target: str = "Stick R") -> dict:
     selection = json.dumps({"items": ["in.claim"], "outputs": {}})
-    cls = hardware_profile.HardwareProfile
     url = pack["zip"].as_uri()
-    return json.loads(cls.importPack(cls.__new__(cls), url, target, selection))
+    return json.loads(DevicePackModel().importPack(url, target, selection))
 
 
 # --- Gap 3: Device Pack import ------------------------------------------------------

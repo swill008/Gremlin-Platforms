@@ -112,6 +112,7 @@ import gc
 import threading
 
 from PySide6 import QtCore
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 
 
 class Holder(QtCore.QObject):
@@ -123,7 +124,7 @@ class Holder(QtCore.QObject):
 
 
 def _app():
-    return QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    return qt_app.app()
 
 
 def test_freed_on_the_main_thread_passes():

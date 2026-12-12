@@ -72,7 +72,7 @@ impl DataFolders {
             return String::new();
         }
         match config.value("global", "files", key) {
-            Ok(Value::Text(text)) => text.trim().to_owned(),
+            Ok(Value::Text(text) | Value::Path(text)) => text.trim().to_owned(),
             _ => String::new(),
         }
     }

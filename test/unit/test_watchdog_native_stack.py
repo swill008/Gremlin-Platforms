@@ -20,6 +20,7 @@ import time
 from collections.abc import Iterator
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import watchdog
@@ -32,7 +33,7 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture(autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    yield QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    yield qt_app.app()
 
 
 def _native_waiter(ms: int) -> tuple[threading.Thread, list[float]]:

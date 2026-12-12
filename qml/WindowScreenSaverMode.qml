@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
@@ -43,10 +44,9 @@ ApplicationWindow {
 
     EscapeCloses { host: _win }
 
-    // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
-    // QML declares); it lives as long as this window.
-    readonly property ScreenSaverModeModel _ssm:
-        ModelFactory.create("ScreenSaverModeModel", _win)
+    // The Rust ScreenSaverModeModel (Gremlin.Backend); it lives as long as this
+    // window.
+    readonly property ScreenSaverModeModel _ssm: ScreenSaverModeModel {}
     readonly property ScreenSaverModeModel ssm: _ssm
 
     onVisibleChanged: _ssm.setOpen(visible)

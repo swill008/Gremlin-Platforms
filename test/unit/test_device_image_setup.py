@@ -21,6 +21,7 @@ import pathlib
 import sys
 
 import pytest
+from rust_device_pack import DevicePackModel  # pyright: ignore[reportMissingImports]
 
 from gremlin.modules import module_file, store
 from gremlin.ui import device_photo, hardware_profile
@@ -171,7 +172,7 @@ def test_export_preview_shows_the_device_image(maps: pathlib.Path) -> None:
         {"photo.jpg": _JPG, "device-image.png": _PNG},
     )
     peek = json.loads(
-        hardware_profile.HardwareProfile().peekPackDeviceById("Stick R", "")
+        DevicePackModel().peekPackDeviceById("Stick R", "")
     )
     assert peek["ok"], peek
     assert _file(peek["photoUrl"]) == "device-image.png"

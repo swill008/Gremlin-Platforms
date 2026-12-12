@@ -29,13 +29,47 @@ fn main() {
             "src/device_map_options_model.rs",
             "src/hardware_profile_model.rs",
             "src/device_photo_model.rs",
+            // H14 (Device Library window)
+            "src/device_library_model.rs",
+            // H13 (Screen Saver Mode window)
+            "src/screen_saver_model.rs",
+            // H10 (Search window)
+            "src/search_model.rs",
+            // H11 (Health window)
+            "src/health_model.rs",
+            // H18 (Auto Mapping Tool lists)
+            "src/auto_mapping_tool_modules.rs",
+            // H20 (Scripts models)
+            "src/scripts_model.rs",
+            // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
+            "src/debug_mode_model.rs",
+            "src/diagnostics_model.rs",
+            "src/live_debug_model.rs",
+            "src/trace_model.rs",
+            // H19 (Xbox page)
+            "src/xbox_device_model.rs",
+            // H23B (Export / Import Device)
+            "src/device_pack_model.rs",
         ])
+        // H16: the Debug view's QQuickTextDocument, the clipboard and the desktop services.
+        .qt_module("Gui")
+        .qt_module("Quick")
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
         // H7
         .cpp_file("src/options_window.cpp")
         // H23
         .cpp_file("src/device_map_live.cpp")
+        // H14
+        .cpp_file("src/device_library_model.cpp")
+        // H13 (direct delivery of the program's events to the Screen Saver Mode models)
+        .cpp_file("src/screen_saver_live.cpp")
+        // H20
+        .cpp_file("src/scripts.cpp")
+        // H16
+        .cpp_file("src/live_log.cpp")
+        // H19
+        .cpp_file("src/xbox_live.cpp")
         .include_dir("include")
         .build();
 }

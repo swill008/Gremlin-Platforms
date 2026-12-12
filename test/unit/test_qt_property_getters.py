@@ -20,6 +20,7 @@ from collections.abc import Iterator
 sys.path.append(".")
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtQml
 
 from gremlin.logical_device import LogicalDevice
@@ -31,7 +32,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 @pytest.fixture
 def logical() -> Iterator[LogicalDevice]:
     """The Logical Device holding one axis and one button."""
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     assert app is not None
     device = LogicalDevice()
     device.reset()

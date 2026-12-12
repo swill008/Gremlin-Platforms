@@ -54,7 +54,7 @@ def test_a_program_it_starts_stalls():
 _IDLE = '''
 from PySide6 import QtCore, QtTest
 
-app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+app = qt_app.app()
 
 def test_idle_event_loop():
     QtTest.QTest.qWait(600000)
@@ -72,7 +72,7 @@ from PySide6 import QtCore, QtTest
 
 def test_app_made_late_then_idle():
     # No heartbeat yet, and qWait keeps the GIL: only the deadman sees it.
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     QtTest.QTest.qWait(600000)
 '''
 
@@ -112,6 +112,7 @@ import threading
 
 import pytest
 from PySide6 import QtWidgets
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 
 
 class _NeverStarts(QtWidgets.QApplication):

@@ -15,8 +15,9 @@ from collections.abc import Callable
 
 import pytest
 from pytestqt.qtbot import QtBot
-
-from gremlin.ui.device_library_model import DeviceLibraryModel
+from rust_device_library import (
+    DeviceLibraryModel,  # pyright: ignore[reportMissingImports]  (test/)
+)
 
 _HERE = pathlib.Path(__file__).parent
 _spec = importlib.util.spec_from_file_location(

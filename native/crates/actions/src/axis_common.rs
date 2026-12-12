@@ -83,9 +83,9 @@ fn parse_uuid(text: &str) -> Result<String> {
 pub fn axis_ref(element: &Element, prefix: &str) -> Result<AxisRef> {
     let device_guid = parse_uuid(&required(element, &format!("{prefix}-guid"))?)?;
     let id = required(element, &format!("{prefix}-axis"))?;
-    let axis = match id.trim().parse::<u32>() {
-        Ok(index) => AxisId::Index(index),
-        Err(_) => AxisId::Uuid(parse_uuid(&id)?),
+    let axis = match gremlin_core::pyfloat::python_int(&id).and_then(|n| u32::try_from(n).ok()) {
+        Some(index) => AxisId::Index(index),
+        None => AxisId::Uuid(parse_uuid(&id)?),
     };
     Ok(AxisRef { device_guid, axis })
 }

@@ -389,15 +389,10 @@ def test_photo_pictures_and_template_files_match_python(
     monkeypatch.setattr(
         device_photo, "want", lambda name, guid: wanted.append((name, guid))
     )
-    opened: list = []
-    monkeypatch.setattr(
-        QtGui.QDesktopServices, "openUrl", lambda url: opened.append(url.toString())
-    )
     monkeypatch.setattr("gremlin.util.export_dir", lambda: tmp_path / "exports")
 
     def steps(hp, modules, pics):  # noqa: ANN001, ANN202
         wanted.clear()
-        opened.clear()
         photo = _png(pics / "photo.png")
         jpg = _png(pics / "b.jpg", "#00aa00")
         out = [hp.load(DEVICE)]
@@ -427,8 +422,6 @@ def test_photo_pictures_and_template_files_match_python(
             hp.importPictureFiles(urls, DEVICE),
         ]
         out.append(hp.exportFolderUrl())
-        hp.showFolder("file:///C:/somewhere")
-        out.append(list(opened))
         nodes = json.dumps([_node(ref)])
         out.append(hp.saveTemplate("Deck", nodes, DEVICE))
         shared = pics.parent / "shared"
@@ -449,53 +442,6 @@ def test_photo_pictures_and_template_files_match_python(
         return out
 
     _same(monkeypatch, tmp_path, steps)
-
-
-def test_the_device_pack_slots_forward_to_python(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path, qtbot: object
-) -> None:
-    """The Device Pack slots (Python's PackSlots until H23B) answer as the
-    Python object did, and the background export announces its result."""
-    monkeypatch.setattr("gremlin.util.export_dir", lambda: tmp_path / "exports")
-
-    def steps(hp, modules, pics):  # noqa: ANN001, ANN202
-        out = [hp.load(DEVICE), hp.save(DEVICE, _payload())]
-        hp.setDeviceGuid("")
-        dest = (pics.parent / "out" / "stick").as_uri()
-        (pics.parent / "out").mkdir()
-        out += [
-            hp.defaultExportUrl(DEVICE),
-            hp.defaultExportUrl(""),
-            json.loads(hp.peekPackDeviceById(DEVICE, "")).get("ok"),
-            json.loads(hp.peekPackDeviceById("", "")),
-            json.loads(hp.exportPack(DEVICE, dest, "{}")).get("ok"),
-            json.loads(
-                hp.peekPackZip((pics.parent / "out" / "stick.gmap").as_uri())
-            ).get("ok"),
-            json.loads(hp.peekPackZip((pics.parent / "none.gmap").as_uri())),
-            json.loads(hp.exportPack(DEVICE, (modules / "x.gmap").as_uri(), "{}")),
-            hp.canUndoPackImport(),
-            hp.packExporting,
-        ]
-        hp.keepPackImport()
-        hp.dropPackPreview()
-        return out
-
-    _same(monkeypatch, tmp_path, steps)
-    hp = rdm.HardwareProfile()
-    seen: list = []
-    hp.packExportingChanged.connect(lambda: seen.append(hp.packExporting))
-    dest = tmp_path / "async.gmap"
-    with qtbot.waitSignal(hp.packExported, timeout=10000) as blocker:  # type: ignore[attr-defined]
-        started = json.loads(hp.exportPackAsync(DEVICE, dest.as_uri(), "{}"))
-        assert started == {"ok": True, "started": True}
-        busy = json.loads(hp.exportPackAsync(DEVICE, dest.as_uri(), "{}"))
-        assert busy["busy"] is True
-    assert json.loads(blocker.args[0])["ok"]
-    assert seen == [True, False]
-    assert json.loads(hp.undoPackImport()) == json.loads(
-        hardware_profile.HardwareProfile().undoPackImport()
-    )
 
 
 def test_signals_go_out_where_python_sent_them_and_handlers_may_call_back(

@@ -35,6 +35,7 @@ from unittest import mock
 sys.path.append(".")
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import shiboken6
 from PySide6 import QtCore
 
@@ -51,7 +52,7 @@ _STICK = uuid.UUID("06060606-1111-2222-3333-444444444444")
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     yield app
 
 

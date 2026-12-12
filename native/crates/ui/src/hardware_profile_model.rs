@@ -74,17 +74,11 @@ pub mod qobject {
         #[qproperty(QString, path, READ = get_path, NOTIFY = path_changed)]
         #[qproperty(QString, text, READ = get_text, NOTIFY = document_changed)]
         #[qproperty(QList_QVariant, recent_colours, READ = get_recent_colours, NOTIFY = recent_colours_changed)]
-        #[qproperty(bool, pack_exporting, READ = get_pack_exporting, NOTIFY = pack_exporting_changed)]
         #[qproperty(bool, exporting, READ = get_exporting, NOTIFY = exporting_changed)]
         #[qproperty(i32, clipboard_serial, READ = get_clipboard_serial, NOTIFY = clipboard_changed)]
         #[qproperty(bool, clipboard_has_image, READ = get_clipboard_has_image, NOTIFY = clipboard_changed)]
         type HardwareProfile = super::HardwareProfileRust;
 
-        #[qsignal]
-        fn pack_exporting_changed(self: Pin<&mut HardwareProfile>);
-        #[qsignal]
-        fn pack_exported(self: Pin<&mut HardwareProfile>, result: QString);
-        fn get_pack_exporting(self: &HardwareProfile) -> bool;
         #[qsignal]
         fn exporting_changed(self: Pin<&mut HardwareProfile>);
         #[qsignal]
@@ -139,64 +133,8 @@ pub mod qobject {
         ) -> QString;
         #[qinvokable]
         fn adjusted_photo_url(self: &HardwareProfile, url: &QString, look: &QVariant) -> QString;
-        /// `_pack_done`: the pack worker's result, on the main thread (queued).
-        #[qinvokable]
-        #[cxx_name = "_pack_done"]
-        fn pack_done(self: &HardwareProfile, result: &QString);
         #[qinvokable]
         fn default_export_url(self: &HardwareProfile, device_name: &QString) -> QString;
-        #[qinvokable]
-        fn pack_devices(self: &HardwareProfile) -> QString;
-        #[qinvokable]
-        fn peek_pack_device_by_id(
-            self: &HardwareProfile,
-            device_name: &QString,
-            device_guid: &QString,
-        ) -> QString;
-        #[qinvokable]
-        fn peek_pack_zip(self: &HardwareProfile, zip_url: &QString) -> QString;
-        #[qinvokable]
-        fn export_pack(
-            self: &HardwareProfile,
-            device_name: &QString,
-            dest_url: &QString,
-            options: &QString,
-        ) -> QString;
-        #[qinvokable]
-        fn export_pack_async(
-            self: &HardwareProfile,
-            device_name: &QString,
-            dest_url: &QString,
-            options: &QString,
-        ) -> QString;
-        #[qinvokable]
-        fn import_pack(
-            self: &HardwareProfile,
-            zip_url: &QString,
-            target_name: &QString,
-            selection: &QString,
-        ) -> QString;
-        #[qinvokable]
-        fn preview_pack_import(
-            self: &HardwareProfile,
-            zip_url: &QString,
-            target_name: &QString,
-            selection: &QString,
-        ) -> QString;
-        /// `undoPackImport()`.
-        #[qinvokable]
-        #[cxx_name = "undoPackImport"]
-        fn undo_pack_import(self: &HardwareProfile) -> QString;
-        /// `undoPackImport(force)`.
-        #[qinvokable]
-        #[cxx_name = "undoPackImport"]
-        fn undo_pack_import_force(self: &HardwareProfile, force: bool) -> QString;
-        #[qinvokable]
-        fn keep_pack_import(self: &HardwareProfile);
-        #[qinvokable]
-        fn drop_pack_preview(self: &HardwareProfile);
-        #[qinvokable]
-        fn can_undo_pack_import(self: &HardwareProfile) -> bool;
 
         #[qsignal]
         fn document_changed(self: Pin<&mut HardwareProfile>);
@@ -360,8 +298,6 @@ pub mod qobject {
         #[qinvokable]
         fn export_folder_url(self: &HardwareProfile) -> QString;
         #[qinvokable]
-        fn show_folder(self: &HardwareProfile, folder_url: &QString);
-        #[qinvokable]
         fn export_template(self: &HardwareProfile, name: &QString, url: &QString) -> bool;
         #[qinvokable]
         fn import_template(self: &HardwareProfile, url: &QString) -> QString;
@@ -420,14 +356,10 @@ pub trait HardwareHost: Send + Sync {
     fn qrc_size(&self, source: &str) -> (i64, i64);
     /// `_export_dir()`.
     fn export_dir(&self) -> PathBuf;
-    /// `QDesktopServices.openUrl(QUrl(url))`.
-    fn show_folder(&self, url: &str);
     /// exportTemplate's file part: "" when written, else the template error.
     fn export_template(&self, name: &str, url: &str) -> String;
     /// importTemplate's file part: the name, "" when not a template.
     fn import_template(&self, url: &str) -> String;
-    /// The Device Pack slots for one model (`hardware_profile.PackSlots`, Python until
-    /// H23B): its id now, the export worker's result, and packExportingChanged at once.
     /// The clipboard's dataChanged reaches every model (`hardware_clipboard_changed`, once).
     fn hook_clipboard(&self);
     /// colorAt over the window at this address.
@@ -453,25 +385,8 @@ pub trait HardwareHost: Send + Sync {
     fn png_of(&self, raw: &[u8]) -> Option<Vec<u8>>;
     /// adjustedPhotoUrl.
     fn adjusted_photo_url(&self, url: &str, look: &Value) -> String;
-    fn new_pack_slots(
-        &self,
-        device_guid: Box<dyn Fn() -> String + Send + Sync>,
-        done: Box<dyn Fn(String) + Send + Sync>,
-        changed: Box<dyn Fn() + Send + Sync>,
-    ) -> Option<Arc<dyn PackForward>>;
-}
-
-/// One model's Device Pack slots in Python.
-pub trait PackForward: Send + Sync {
-    /// `slots.<name>(*args)`; its result (`Null` when the call raised, logged).
-    fn call(&self, name: &str, args: Vec<Value>) -> Value;
-}
-
-/// What the Python pack slots read back from the model while a slot runs: its device id,
-/// and that packExportingChanged is due (sent once the Python call returned).
-#[derive(Default)]
-struct PackMirror {
-    guid: Mutex<String>,
+    /// defaultExportUrl's address: `<export folder>/<shown name's folder name>.gmap`.
+    fn default_export_url(&self, device_name: &str, guid: &str) -> String;
 }
 
 thread_local! {
@@ -516,9 +431,6 @@ pub struct HardwareProfileRust {
     st: RefCell<State>,
     /// This model's number in the C++ list the signals go through.
     id: u64,
-    /// The Device Pack slots (Python until H23B) and the id they read back.
-    pack: RefCell<Option<Arc<dyn PackForward>>>,
-    pack_mirror: Arc<PackMirror>,
 }
 
 impl Default for HardwareProfileRust {
@@ -532,8 +444,6 @@ impl Default for HardwareProfileRust {
                 clipboard_serial: 0,
             }),
             id: NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
-            pack: RefCell::new(None),
-            pack_mirror: Arc::new(PackMirror::default()),
         }
     }
 }
@@ -552,25 +462,6 @@ impl cxx_qt::Initialize for qobject::HardwareProfile {
         if let Some(h) = host() {
             h.hook_profile_generation();
             h.hook_clipboard();
-            let mirror = self.pack_mirror.clone();
-            let id = self.id;
-            let handle = self.qt_thread();
-            let pack = h.new_pack_slots(
-                Box::new(move || {
-                    mirror
-                        .guid
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .clone()
-                }),
-                Box::new(move |result| {
-                    // Queued to the main thread, as Python's queued _packDone was.
-                    let _ = handle.queue(move |m| m.pack_done(&QString::from(result.as_str())));
-                }),
-                // packExportingChanged at once, inside exportPackAsync, as Python sent it.
-                Box::new(move || emit(id, "packExportingChanged")),
-            );
-            *self.pack.borrow_mut() = pack;
         }
         LIVE.lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -630,12 +521,6 @@ impl qobject::HardwareProfile {
         r.on_signal = Some(&mut on_signal);
         let out = f(&mut r, host.as_ref());
         drop(r);
-        let guid = self.fields.borrow().device_guid.clone();
-        *self
-            .pack_mirror
-            .guid
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = guid;
         out
     }
 
@@ -1046,12 +931,6 @@ impl qobject::HardwareProfile {
         host().map_or_else(QString::default, |h| qs(&edit::as_uri(&h.export_dir())))
     }
 
-    fn show_folder(&self, folder_url: &QString) {
-        if let Some(h) = host() {
-            h.show_folder(&folder_url.to_string());
-        }
-    }
-
     fn export_template(&self, name: &QString, url: &QString) -> bool {
         let Some(h) = host() else {
             return false;
@@ -1081,127 +960,12 @@ fn json_map(v: &Value) -> &serde_json::Map<String, Value> {
 }
 
 impl qobject::HardwareProfile {
-    /// One Device Pack slot in Python; then packExportingChanged when it asked for one.
-    fn pack(&self, name: &str, args: Vec<Value>) -> Value {
-        let Some(pack) = self.pack.borrow().clone() else {
-            return Value::Null;
-        };
-        // The id the slot reads is this object's now.
-        let guid = self.fields.borrow().device_guid.clone();
-        *self
-            .pack_mirror
-            .guid
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = guid;
-        pack.call(name, args)
-    }
-
-    fn pack_text(&self, name: &str, args: Vec<Value>) -> QString {
-        match self.pack(name, args) {
-            Value::String(text) => qs(&text),
-            _ => QString::default(),
-        }
-    }
-
-    fn get_pack_exporting(&self) -> bool {
-        let pack = self.pack.borrow().clone();
-        pack.is_some_and(|p| p.call("packExporting", Vec::new()) == Value::Bool(true))
-    }
-
-    fn pack_done(&self, result: &QString) {
-        self.pack("pack_done", Vec::new());
-        emit(self.id, "packExportingChanged");
-        qobject::hp_emit_text(self.id, &QString::from("packExported"), result);
-    }
-
     fn default_export_url(&self, device_name: &QString) -> QString {
-        self.pack_text(
-            "defaultExportUrl",
-            vec![Value::String(device_name.to_string())],
-        )
+        let guid = self.fields.borrow().device_guid.clone();
+        host().map_or_else(QString::default, |h| {
+            qs(&h.default_export_url(&device_name.to_string(), &guid))
+        })
     }
-
-    fn pack_devices(&self) -> QString {
-        self.pack_text("packDevices", Vec::new())
-    }
-
-    fn peek_pack_device_by_id(&self, device_name: &QString, device_guid: &QString) -> QString {
-        self.pack_text(
-            "peekPackDeviceById",
-            vec![
-                Value::String(device_name.to_string()),
-                Value::String(device_guid.to_string()),
-            ],
-        )
-    }
-
-    fn peek_pack_zip(&self, zip_url: &QString) -> QString {
-        self.pack_text("peekPackZip", vec![Value::String(zip_url.to_string())])
-    }
-
-    fn export_pack(&self, device_name: &QString, dest_url: &QString, options: &QString) -> QString {
-        self.pack_text("exportPack", strings(&[device_name, dest_url, options]))
-    }
-
-    fn export_pack_async(
-        &self,
-        device_name: &QString,
-        dest_url: &QString,
-        options: &QString,
-    ) -> QString {
-        self.pack_text(
-            "exportPackAsync",
-            strings(&[device_name, dest_url, options]),
-        )
-    }
-
-    fn import_pack(
-        &self,
-        zip_url: &QString,
-        target_name: &QString,
-        selection: &QString,
-    ) -> QString {
-        self.pack_text("importPack", strings(&[zip_url, target_name, selection]))
-    }
-
-    fn preview_pack_import(
-        &self,
-        zip_url: &QString,
-        target_name: &QString,
-        selection: &QString,
-    ) -> QString {
-        self.pack_text(
-            "previewPackImport",
-            strings(&[zip_url, target_name, selection]),
-        )
-    }
-
-    fn undo_pack_import(&self) -> QString {
-        self.pack_text("undoPackImport", Vec::new())
-    }
-
-    fn undo_pack_import_force(&self, force: bool) -> QString {
-        self.pack_text("undoPackImport", vec![Value::Bool(force)])
-    }
-
-    fn keep_pack_import(&self) {
-        self.pack("keepPackImport", Vec::new());
-    }
-
-    fn drop_pack_preview(&self) {
-        self.pack("dropPackPreview", Vec::new());
-    }
-
-    fn can_undo_pack_import(&self) -> bool {
-        self.pack("canUndoPackImport", Vec::new()) == Value::Bool(true)
-    }
-}
-
-fn strings(values: &[&QString]) -> Vec<Value> {
-    values
-        .iter()
-        .map(|v| Value::String(v.to_string()))
-        .collect()
 }
 
 impl qobject::HardwareProfile {

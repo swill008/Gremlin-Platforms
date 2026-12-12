@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 import rust_history as history_model  # pyright: ignore[reportMissingImports]  (test/)
+from rust_device_pack import DevicePackModel  # pyright: ignore[reportMissingImports]
 
 from gremlin import (
     clock,
@@ -35,7 +36,6 @@ from gremlin.auto_mapping_tool import AutoMappingTool, AutoMappingToolOptions
 from gremlin.modules import auto_mapping_tool
 from gremlin.profile import Profile
 from gremlin.types import PropertyType
-from gremlin.ui import hardware_profile
 from test.unit import test_stage1_modules
 from test.unit._device_folders import module_path, picture_file, put_picture
 from test.unit._gmap_files import write_gmap
@@ -508,7 +508,7 @@ def test_s49_s55_a_pack_holds_the_file_pictures_wires_and_outputs(
     profile.modes.set_parent("Combat", "Default")
     map_button(profile, stick_uid(), 1, 1)
     map_button(profile, stick_uid(), 2, 2, "Combat")
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     done = json.loads(hw.exportPack("pJoy Pro", _url(tmp_path / "p.gmap"), "{}"))
     assert done["ok"], done
     with zipfile.ZipFile(tmp_path / "p.gmap") as zf:
@@ -543,7 +543,7 @@ def test_s50_the_device_list_holds_connected_seen_and_saved_devices(
         {"kind": "control.hardware", "device": "Saved Only", "direction": "source"},
     )
     new_profile(monkeypatch)  # has seen "Gone Stick"
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     rows = {r["name"]: r for r in json.loads(hw.packDevices())["devices"]}
     assert rows["pJoy Pro"]["connected"] and not rows["pJoy Pro"]["hasFile"]
     assert "Gone Stick" in rows and not rows["Gone Stick"]["connected"]
@@ -691,7 +691,7 @@ def test_s81_keeping_the_import_ends_undo_and_drops_the_replaced_actions(
     pack = _pack_with_wires(monkeypatch, tmp_path)
     target = new_profile(monkeypatch)
     map_button(target, stick_uid(), 3, 3)
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     result = json.loads(
         hw.importPack(_url(pack), "pJoy Pro", json.dumps({"items": ["wire:Default"]}))
     )

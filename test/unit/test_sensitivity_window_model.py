@@ -22,6 +22,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import shiboken6
 from PySide6 import QtCore
 
@@ -51,7 +52,7 @@ _WINDOWS: list[Any] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 

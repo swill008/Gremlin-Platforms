@@ -2,15 +2,16 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""The Live Log Reader's Debug tab reads the diagnostic logs by entry."""
+"""The Live Log Reader's Debug tab reads the diagnostic logs by entry: the
+Rust DebugLog (native/crates/ui live_debug_model.rs) over the real Python
+backend. The entry, level and Find rules are golden-tested against the
+Python model in live_log_window/tests.rs."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
-from gremlin.ui.live_debug import DebugLog, debug_entries, filter_entries
+import rust_live_log  # pyright: ignore[reportMissingImports]  (test/)
 
 _ROOT = Path(__file__).resolve().parents[2]
 
@@ -24,38 +25,15 @@ _SYSTEM = (
 )
 
 
-def test_a_traceback_belongs_to_its_entry() -> None:
-    entries = debug_entries(_SYSTEM)
-    assert [rank for rank, _ in entries] == [1, 2, 3, 0]
-    assert entries[2][1].endswith("IndexError: button 127 out of range")
-
-
-def test_levels_and_find() -> None:
-    entries = debug_entries(_SYSTEM)
-    assert len(filter_entries(entries, "All", "")) == 4
-    assert len(filter_entries(entries, "Info", "")) == 3
-    assert len(filter_entries(entries, "Warning", "")) == 2
-    assert len(filter_entries(entries, "Error", "")) == 1
-    # Find also searches the traceback, case-insensitively.
-    assert len(filter_entries(entries, "All", "INDEXERROR")) == 1
-    assert len(filter_entries(entries, "Warning", "vjoy")) == 2
-
-
-def test_event_and_script_lines() -> None:
-    events = debug_entries("2026-10-03 09:12:01,WARNING,axis 1\n")
-    assert events == [(2, "2026-10-03 09:12:01,WARNING,axis 1")]
-    # Script lines have no level: they count as Info.
-    assert debug_entries("2026-10-03 09:12:01 hello\n")[0][0] == 1
-
-
 def test_window_has_config_debug_and_input_monitor_tabs() -> None:
     qml = (_ROOT / "qml" / "DialogLiveLog.qml").read_text(encoding="utf-8")
     assert 'TabButton { text: "Config"' in qml
     assert '"Debug ●" : "Debug"' in qml
     assert '"Input Monitor ●" : "Input Monitor"' in qml
-    # Made through ModelFactory (plan memory-qml-factory.md, stage 1).
-    for name in ("LiveLog", "DebugLog", "InputMonitor"):
-        assert f'ModelFactory.create("{name}"' in qml, name
+    # The Rust models (Gremlin.Backend), made by the window.
+    assert "import Gremlin.Backend" in qml
+    for name in ("LiveLog", "DebugLog", "InputMonitor", "TraceView"):
+        assert f"readonly property {name} _" in qml and f"{name} {{}}" in qml, name
     # Live on the Debug tab, Monitor on the Input Monitor tab.
     assert 'caption: "Live"' in qml and 'caption: "Monitor"' in qml
     assert '{ text: "All logs", value: "all" }' in qml
@@ -63,34 +41,38 @@ def test_window_has_config_debug_and_input_monitor_tabs() -> None:
     assert "OptionLogLevel {" in qml
 
 
-def _debug_log(path: Path, name: str) -> DebugLog:
-    log = DebugLog()
-    log._file = name
-    log._path = lambda: path  # type: ignore[method-assign]
-    log._logging_on = lambda: True  # type: ignore[method-assign]
+def _debug_log(folder: Path, name: str) -> rust_live_log.Model:
+    """A DebugLog over the logs folder `folder`, showing the `name` log."""
+    log = rust_live_log.Model(
+        "DebugLog", log={"logs_dir": lambda: str(folder), "logging_on": lambda: True}
+    )
+    log.file = "user" if name == "system" else "system"
+    log.file = name
     return log
 
 
-def test_load_whole_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import gremlin.ui.live_debug as live_debug
-
-    monkeypatch.setattr(live_debug, "_TAIL_BYTES", 200)
-    path = tmp_path / "system.log"
-    path.write_text("".join(
-        f"2026-10-03 09:12:{i:02d}       INFO line {i}\n" for i in range(20)
+def test_load_whole_file(tmp_path: Path) -> None:
+    # Only the last 512 KB of a big file is read until Load Whole File.
+    count = 3000  # about 700 KB
+    (tmp_path / "system.log").write_text("".join(
+        f"2026-10-03 09:12:00       INFO {'x' * 200} line {i}\n" for i in range(count)
     ), encoding="utf-8")
-    log = _debug_log(path, "test-whole")
+    log = _debug_log(tmp_path, "system")
     log.refresh()
-    assert log.truncated and 0 < log.totalCount < 20
+    assert log.truncated and 0 < log.totalCount < count
+    assert log.tailKilobytes == 512
     log.loadWhole()
-    assert not log.truncated and log.totalCount == 20
+    assert not log.truncated and log.totalCount == count
 
 
 def test_clear_empties_the_file_through_its_handler(tmp_path: Path) -> None:
     import logging
 
     path = tmp_path / "event.log"
-    logger = logging.getLogger("test-clear-log")
+    # The program's own "event" handler has the file open (Clear Log empties
+    # it through that handler).
+    logger = logging.getLogger("event")
+    keep = (logger.propagate, logger.level)
     logger.propagate = False
     handler = logging.FileHandler(path, mode="w", encoding="utf-8")
     logger.addHandler(handler)
@@ -98,7 +80,7 @@ def test_clear_empties_the_file_through_its_handler(tmp_path: Path) -> None:
     try:
         logger.info("before")
         handler.flush()
-        log = _debug_log(path, "test-clear-log")
+        log = _debug_log(tmp_path, "event")
         log.refresh()
         assert log.totalCount == 1
         log.clear()
@@ -111,6 +93,8 @@ def test_clear_empties_the_file_through_its_handler(tmp_path: Path) -> None:
     finally:
         logger.removeHandler(handler)
         handler.close()
+        logger.propagate, _level = keep
+        logger.setLevel(_level)
 
 
 def test_all_logs_merges_every_file_by_time(tmp_path: Path) -> None:
@@ -124,7 +108,7 @@ def test_all_logs_merges_every_file_by_time(tmp_path: Path) -> None:
         "2026-10-04 10:00:05 later, same second\n", encoding="utf-8")
     log = _debug_log(tmp_path, "all")
     log.refresh()
-    texts = [text for _rank, text in log._shown]
+    texts = log.shown()
     assert texts == [
         "2026-10-04 10:00:01 [System]       INFO started",
         "2026-10-04 10:00:02 [Qt] qrc:/x.qml: a QML warning",
@@ -135,15 +119,13 @@ def test_all_logs_merges_every_file_by_time(tmp_path: Path) -> None:
     assert log.exists
     # The levels still read: Warning shows only the warning.
     log.setProperty("level", "Warning")
-    assert [t for _r, t in log._shown] == [
-        "2026-10-04 10:00:05 [System]    WARNING slow"
-    ]
+    assert log.shown() == ["2026-10-04 10:00:05 [System]    WARNING slow"]
     # A new line in any file shows on the next refresh.
     with (tmp_path / "user.log").open("a", encoding="utf-8") as f:
         f.write("2026-10-04 10:00:09 ERROR script failed\n")
     log.setProperty("level", "All")
     log.refresh()
-    last = log._shown[-1][1]
+    last = log.shown()[-1]
     assert last == "2026-10-04 10:00:09 [Scripts] ERROR script failed"
 
 
@@ -155,12 +137,9 @@ def test_picking_a_log_after_live_stops_shows_that_log(tmp_path: Path) -> None:
     log.setProperty("live", True)
     log.setProperty("live", False)
     assert log.session
-    log._path = lambda: tmp_path / (  # type: ignore[method-assign]
-        "qt.log" if log._file == "qt" else ""
-    )
     log.setProperty("file", "qt")
     assert not log.session
-    assert [t for _r, t in log._shown] == ["2026-10-04 10:00:02 a Qt line"]
+    assert log.shown() == ["2026-10-04 10:00:02 a Qt line"]
     page = (Path(__file__).parents[2] / "qml" / "DialogLiveLog.qml").read_text(
         encoding="utf-8"
     )
@@ -177,14 +156,14 @@ def test_live_from_all_logs_keeps_what_was_shown(tmp_path: Path) -> None:
     log.refresh()
     log.setProperty("live", True)
     try:
-        texts = [t for _r, t in log._shown]
+        texts = log.shown()
         # What All logs showed stays, then the Live divider.
         assert texts[:2] == [
             "2026-10-04 10:00:01 [System]       INFO started",
             "2026-10-04 10:00:02 [Qt] a Qt line",
         ]
         assert "Live started" in texts[2]
-        sources = [src for _r, src, _t in (log._session or [])][:2]
-        assert sources == ["System", "Qt"]
+        # Each kept row keeps its log: Qt's is not one Live's source list
+        # filters (01 S125); the source rules are in live_log_window/tests.rs.
     finally:
         log.setProperty("live", False)

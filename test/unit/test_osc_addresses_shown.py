@@ -13,6 +13,7 @@ import types
 from collections.abc import Iterator
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtQml
 
 from gremlin import pairing
@@ -72,7 +73,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture
 def chips_js() -> Iterator[QtQml.QJSEngine]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     engine = QtQml.QJSEngine()
     source = _ROOT / "qml" / "rig_chips.js"

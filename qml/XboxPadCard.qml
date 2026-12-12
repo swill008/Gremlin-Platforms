@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import Gremlin.Device
+import Gremlin.Backend
 import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
@@ -69,8 +70,7 @@ Rectangle {
     radius: Style.dp(groupRadius)
     implicitHeight: _column.implicitHeight + 2 * border.width
 
-    readonly property XboxOutputListModel _list:
-        ModelFactory.create("XboxOutputListModel", _root)
+    readonly property XboxOutputListModel _list: XboxOutputListModel {}
     Binding { target: _root._list; property: "padId"; value: _root.padId }
     // Polls what the pad sends only while the profile runs and the list
     // shows bars or lights.
@@ -81,12 +81,10 @@ Rectangle {
                && (_root.appear.showLiveBars || _root.appear.showLeds)
     }
 
-    readonly property XboxPadChipsModel _chips:
-        ModelFactory.create("XboxPadChipsModel", _root)
+    readonly property XboxPadChipsModel _chips: XboxPadChipsModel {}
     Binding { target: _root._chips; property: "padId"; value: _root.padId }
 
-    readonly property XboxPadLive _live:
-        ModelFactory.create("XboxPadLive", _root)
+    readonly property XboxPadLive _live: XboxPadLive {}
     Binding { target: _root._live; property: "padId"; value: _root.padId }
     Binding { target: _root._live; property: "active"; value: _root.running && _root.open }
 

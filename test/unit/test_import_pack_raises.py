@@ -15,6 +15,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from rust_device_pack import DevicePackModel  # pyright: ignore[reportMissingImports]
 
 from gremlin import device_pack
 from gremlin.ui import hardware_profile
@@ -28,9 +29,7 @@ def _pack(tmp_path: Path) -> Path:
 
 
 def _import(pack: Path, selection: str) -> dict:
-    cls = hardware_profile.HardwareProfile
-    done = cls.importPack(cls.__new__(cls), pack.as_uri(), "Stick", selection)
-    return json.loads(done)
+    return json.loads(DevicePackModel().importPack(pack.as_uri(), "Stick", selection))
 
 
 def test_apply_zip_raising_comes_back_as_an_error(
@@ -40,12 +39,16 @@ def test_apply_zip_raising_comes_back_as_an_error(
         raise ValueError("bad member")
 
     monkeypatch.setattr(device_pack, "apply_zip", boom)
-    monkeypatch.setattr(hardware_profile, "_autosave_before_pack", lambda *a, **k: "")
+    monkeypatch.setattr(hardware_profile, "_autosave", lambda *a, **k: "")
     with caplog.at_level(logging.ERROR, logger="system"):
         done = _import(_pack(tmp_path), json.dumps({"items": []}))
     assert done == {"ok": False, "error": "This file can't be read (bad member)."}
-    logged = [r for r in caplog.records if r.exc_info]
-    assert logged and "bad member" in str(logged[0].exc_info[1])
+    # The Rust model logs the line (the exception's own text is in the answer).
+    logged = [r for r in caplog.records if "import of" in r.getMessage()]
+    assert logged and logged[0].levelno == logging.ERROR
+    # Python's syslog.exception put the exception line after the message.
+    lines = logged[0].getMessage().splitlines()
+    assert lines[0].endswith("failed") and lines[-1].endswith("ValueError: bad member")
 
 
 def test_describe_zip_raising_comes_back_as_an_error(

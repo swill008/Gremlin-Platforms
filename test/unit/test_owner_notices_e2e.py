@@ -58,6 +58,7 @@ import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "test" / "journeys"))
+sys.path.insert(0, str(ROOT / "test"))  # rust_device_library
 from _harness import (  # noqa: E402  # pyright: ignore[reportMissingImports]
     RIG,
     Journey,
@@ -294,8 +295,11 @@ def _part_library_swap(j: Journey) -> None:
 
 
 def _part_device_rename(j: Journey) -> None:
+    from rust_device_library import (
+        DeviceLibraryModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin.ui import device_names
-    from gremlin.ui.device_library_model import DeviceLibraryModel
     from gremlin.ui.viewer_devices import ViewerDeviceModel
 
     out = j.out
@@ -331,7 +335,10 @@ def _part_ld_rename(j: Journey) -> None:
     from gremlin.logical_device import LogicalDevice
     from gremlin.ui.logical_layout import LogicalLayoutModel
     from gremlin.ui.module_pairing import ModulePairButtonModel
-    from gremlin.ui.xbox_output_list import XboxOutputListModel
+    sys.path.insert(0, str(ROOT / "test"))
+    from rust_xbox import (
+        XboxOutputListModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     out = j.out
     logical = LogicalDevice()
@@ -501,9 +508,11 @@ def _wire_labels(j: Journey, layout: Any) -> list[str]:  # noqa: ANN401
 
 def output_story(j: Journey) -> None:
     from PySide6 import QtCore
+    from rust_device_library import (
+        DeviceLibraryModel,  # pyright: ignore[reportMissingImports]
+    )
 
     from gremlin import util
-    from gremlin.ui.device_library_model import DeviceLibraryModel
 
     out = j.out
     _go_home(j)

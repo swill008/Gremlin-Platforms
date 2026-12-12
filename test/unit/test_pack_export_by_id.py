@@ -13,10 +13,10 @@ import json
 from pathlib import Path
 
 import pytest
+from rust_device_pack import DevicePackModel  # pyright: ignore[reportMissingImports]
 
 from gremlin import device_pack
 from gremlin.modules import device_zip, store
-from gremlin.ui import hardware_profile
 from test.unit import test_stage1_modules
 from test.unit._device_folders import put_module
 from test.unit._gmap_files import read_module
@@ -27,7 +27,7 @@ _app = test_stage1_modules._app
 folder = test_stage1_modules.folder
 _ = twins
 
-WAIT_MS = 10000
+WAIT_MS = 10000  # Export runs on a program thread (08 S107)
 
 
 def _write_own_files() -> None:
@@ -55,7 +55,7 @@ def test_export_with_the_second_twins_id_exports_it(
 ) -> None:
     """Old code ignored "guid" and refused the shared name."""
     _write_own_files()
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     dest = tmp_path / "second.gmap"
     done = json.loads(
         hw.exportPack(TWIN, _url(dest), json.dumps({"guid": str(SECOND)}))
@@ -67,17 +67,16 @@ def test_export_with_the_second_twins_id_exports_it(
 
 
 def test_async_export_with_the_second_twins_id_exports_it(
-    folder: Path, twins: None, tmp_path: Path, qtbot: object
+    folder: Path, twins: None, tmp_path: Path
 ) -> None:
     _write_own_files()
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     dest = tmp_path / "second_async.gmap"
-    with qtbot.waitSignal(hw.packExported, timeout=WAIT_MS) as blocker:  # type: ignore[attr-defined]
-        started = json.loads(
-            hw.exportPackAsync(TWIN, _url(dest), json.dumps({"guid": str(SECOND)}))
-        )
-        assert started["ok"], started
-    assert json.loads(blocker.args[0])["ok"]
+    started = json.loads(
+        hw.exportPackAsync(TWIN, _url(dest), json.dumps({"guid": str(SECOND)}))
+    )
+    assert started["ok"], started
+    assert json.loads(hw.wait_exported(WAIT_MS / 1000))["ok"]
     label, packed = _map(dest)
     assert device_zip.braced_guid(label["id"]) == device_zip.braced_guid(str(SECOND))
     assert packed["twinMarker"] == "second"
@@ -88,7 +87,7 @@ def test_export_without_an_id_keeps_the_twins_refusal(
     folder: Path, twins: None, tmp_path: Path, options: str
 ) -> None:
     _write_own_files()
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     done = json.loads(hw.exportPack(TWIN, _url(tmp_path / "x.gmap"), options))
     assert not done["ok"]
     assert f"More than one device is called {TWIN}" in done["error"]
@@ -104,8 +103,7 @@ def test_a_twin_rows_label_reaches_the_pack_list(
     old code replaced it with the bare device name."""
     rows = [
         {"name": TWIN, "guid": str(FIRST), "hasFile": False, "label": TWIN},
-        {"name": TWIN, "guid": str(SECOND), "hasFile": False,
-         "label": f"{TWIN} (2)"},
+        {"name": TWIN, "guid": str(SECOND), "hasFile": False, "label": f"{TWIN} (2)"},
     ]
     monkeypatch.setattr(store, "known_devices", lambda: [dict(r) for r in rows])
     labels = [row["label"] for row in device_pack.pack_devices()]
@@ -116,8 +114,7 @@ def test_a_damaged_twin_row_keeps_its_label(
     folder: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     put_module(store.folder(), TWIN, "{ not json", str(SECOND))
-    row = {"name": TWIN, "guid": str(SECOND), "hasFile": True,
-           "label": f"{TWIN} (2)"}
+    row = {"name": TWIN, "guid": str(SECOND), "hasFile": True, "label": f"{TWIN} (2)"}
     monkeypatch.setattr(store, "known_devices", lambda: [dict(row)])
     (listed,) = device_pack.pack_devices()
     assert listed["label"] == f"{TWIN} (2) (file damaged)"

@@ -39,6 +39,7 @@ from typing import TYPE_CHECKING
 from unittest import mock
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import threads
@@ -50,7 +51,7 @@ if TYPE_CHECKING:
 
 @pytest.fixture(autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    yield QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    yield qt_app.app()
 
 
 # ACT3 ---------------------------------------------------------------------

@@ -252,7 +252,7 @@ def _script_page(j, shots: pathlib.Path, scale: int) -> None:  # noqa: ANN001
                 return it
         return None
 
-    # The page's own list (backend.scriptListModel makes a new one each read).
+    # The page's own list (the page makes its own ScriptListModel).
     scripts_page = j.wait_until(_scripts_page, "the Scripts page")
     scripts = j.ev("scriptListModel", scripts_page)
     scripts.addScript(QtCore.QUrl.fromLocalFile(str(folder / "press.py")).toString())

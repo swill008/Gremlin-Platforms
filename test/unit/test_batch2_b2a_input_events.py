@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import win32con
 from PySide6 import QtCore
 
@@ -37,7 +38,7 @@ from gremlin import (
 from gremlin.types import Event, HatDirection, InputType, MouseButton
 from test import fake_hardware
 
-_APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+_APP = qt_app.app()
 _STICK = dill.GUID(fake_hardware.raw_guid(is_virtual=False)).uuid
 _VJOY = dill.GUID(fake_hardware.raw_guid(is_virtual=True)).uuid
 

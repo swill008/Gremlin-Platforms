@@ -20,12 +20,14 @@ from pathlib import Path
 import pytest
 from PySide6 import QtCore
 from pytestqt.qtbot import QtBot
+from rust_device_library import (
+    DeviceLibraryModel,  # pyright: ignore[reportMissingImports]  (test/)
+)
 
 from gremlin import device_library as library
 from gremlin import history, history_restore, logical_device_file
 from gremlin.logical_device import LogicalDevice
 from gremlin.modules import ids, store
-from gremlin.ui.device_library_model import DeviceLibraryModel
 from test.unit._device_folders import put_module
 from test.unit.test_stage1_modules import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     folder,

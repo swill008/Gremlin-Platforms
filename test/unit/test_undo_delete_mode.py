@@ -29,6 +29,7 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import plugin_manager, shared_state
@@ -40,7 +41,7 @@ from gremlin.ui.profile import ModeHierarchyModel
 
 _ROOT = pathlib.Path(__file__).parents[2]
 _STICK = uuid.UUID("55555555-6666-7777-8888-999999999999")
-_APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+_APP = qt_app.app()
 
 
 @pytest.fixture

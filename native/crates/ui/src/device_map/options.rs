@@ -386,7 +386,7 @@ fn register_pane_group(cfg: &dyn Settings) -> Res<()> {
 /// A setting's value as JSON (what Python code reading it sees).
 pub fn json_of(v: &Value) -> Json {
     match v {
-        Value::Text(s) => Json::String(s.clone()),
+        Value::Text(s) | Value::Path(s) => Json::String(s.clone()),
         Value::Int(i) => json!(i),
         Value::Float(f) => serde_json::Number::from_f64(*f).map_or(Json::Null, Json::Number),
         Value::Bool(b) => Json::Bool(*b),

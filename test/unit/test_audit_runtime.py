@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.append(".")
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin.types import InputType
 
@@ -199,6 +200,5 @@ def test_a_pulse_on_the_main_thread_releases_later(
 
 @pytest.fixture
 def qapp() -> object:
-    from PySide6 import QtCore
 
-    return QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    return qt_app.app()

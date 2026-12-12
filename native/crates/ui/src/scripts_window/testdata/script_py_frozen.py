@@ -1,5 +1,7 @@
 # -*- coding: utf-8; -*-
 
+# FROZEN COPY of gremlin/ui/script.py as it was when the Scripts models moved to Rust
+# (H20, scripts_model.rs). Reference for the golden file; nothing imports it.
 # SPDX-License-Identifier: GPL-3.0-only
 
 from __future__ import annotations

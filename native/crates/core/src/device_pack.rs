@@ -289,7 +289,7 @@ impl PackWorld for NoWorld {
         (String::new(), String::new())
     }
     fn key_label(&self, ident: &str) -> String {
-        match ident.trim().parse::<i64>() {
+        match crate::pyfloat::python_int(ident).ok_or(()) {
             Ok(n) => format!("Key {}", n & 0xFFFF),
             Err(_) => format!("Key {ident}"),
         }
@@ -1559,7 +1559,7 @@ fn retarget_vjoy(action_xml: &[String], moves: &BTreeMap<i64, i64>) -> Vec<Strin
                     continue;
                 };
                 let Some(text) = value.text() else { continue };
-                if let Ok(old) = text.trim().parse::<i64>() {
+                if let Some(old) = crate::pyfloat::python_int(&text) {
                     if let Some(new) = moves.get(&old) {
                         value.set_text(&new.to_string());
                     }
@@ -1736,7 +1736,7 @@ impl<'a> PackImport<'a> {
             };
             let kind = prop("logical-input-type").trim().to_lowercase();
             let uid = prop("logical-input-uid").trim().to_lowercase();
-            let Ok(number) = prop("logical-input-id").trim().parse::<i64>() else {
+            let Some(number) = crate::pyfloat::python_int(&prop("logical-input-id")) else {
                 continue;
             };
             let entry = (kind.clone(), number, uid);
@@ -3320,13 +3320,26 @@ impl PackPort for PackImport<'_> {
 }
 
 mod describe;
+mod export;
 mod new_device;
 mod undo;
 pub(crate) mod xml_error;
 
 pub use describe::{driver_notes, needs};
+pub use export::{pack_mode_inputs, pack_modes, ExportInfo, ExportPlan, ExportWorld, PackExport};
 pub use new_device::{ImportDevice, ImportPieces, ModulePiece};
 pub use undo::{ImportUndo, LastImport, UndoOutcome};
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod py_text_tests {
+    use super::*;
+
+    #[test]
+    fn key_label_reads_python_int() {
+        assert_eq!(NoWorld.key_label("1_0"), "Key 10");
+        assert_eq!(NoWorld.key_label("\u{ff17}"), "Key 7");
+    }
+}

@@ -178,13 +178,11 @@ if _startup_failure is None:
         import gremlin.qt_log
         import gremlin.ui.debug_mode
         import gremlin.ui.live_debug  # noqa: F401
-        import gremlin.ui.diagnostics  # noqa: F401
         import gremlin.ui.trace_model  # noqa: F401
         import gremlin.ui.input_tester_model  # noqa: F401  # Tools › Input Tester…
         import gremlin.ui.sensitivity_window  # noqa: F401
         import gremlin.ui.binding_catalog  # noqa: F401  # Device-Configuration-Macro Change
         import gremlin.ui.search_model  # noqa: F401  # Search (D-01-SEARCH-INDEX)
-        import gremlin.ui.health_model  # noqa: F401  # Health (D-01-HEALTH)
         import gremlin.ui.keyboard_layout  # noqa: F401
         import gremlin.ui.hardware_layout  # noqa: F401
         import gremlin.ui.logical_layout  # noqa: F401
@@ -1307,13 +1305,29 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         rust_install.install_history()
         # Device Mapping Editor (07): the Rust mapped-control models, through Python.
         rust_install.install_device_map()
+        # Tools > Screen Saver Mode (12): the Rust ScreenSaverModeModel, through Python.
+        rust_install.install_screen_saver()
+        # Search (01 S157-S170): the Rust SearchModel works through Python's index.
+        rust_install.install_search()
+        # Health (01 S197): the Rust HealthModel, over Python's index and health.
+        rust_install.install_health()
+        # Tools > Mapping > Auto Mapping Tool (08): the Rust module lists.
+        rust_install.install_auto_mapping_tool()
+        # Options > Scripts (04): the Rust script models work through Python's scripts.
+        rust_install.install_scripts()
+        # Live Log Reader, Save Diagnostics, red debug mode and the Tracing switch (01
+        # S125, S132): the Rust models work through Python's logs, trace and settings.
+        rust_install.install_live_log()
+        # The Xbox page (06): the Rust pad sections and ViGEmBus line, through Python.
+        rust_install.install_xbox()
+        # Export / Import Device (08): the Rust DevicePackModel, via Python owners.
+        rust_install.install_device_pack()
         # The Update window (01 S115-S118): the Rust UpdateModel, `updater` in QML.
         self.updater = rust_install.new_update_model(self)
         self.engine.rootContext().setContextProperty("updater", self.updater)
-        # The Device Library window's model (10); it follows device changes.
-        from gremlin.ui.device_library_model import DeviceLibraryModel
-
-        self.device_library = DeviceLibraryModel(self)
+        # The Device Library window's model (10): the Rust DeviceLibraryModel over
+        # the Library's owners; it follows device changes.
+        self.device_library = rust_install.new_device_library_model(self)
         self.engine.rootContext().setContextProperty(
             "deviceLibrary", self.device_library
         )

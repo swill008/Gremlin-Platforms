@@ -26,6 +26,8 @@ import sys
 import threading
 import time
 
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 class FakeRuntime:
@@ -43,9 +45,8 @@ class FakeRuntime:
 
 
 def _app() -> object:
-    from PySide6 import QtCore
 
-    return QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    return qt_app.app()
 
 
 def _pump(until: object, limit: float = 2.0) -> None:

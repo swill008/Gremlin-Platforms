@@ -11,8 +11,8 @@ import pathlib
 from collections.abc import Iterator
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import (
-    QtCore,
     QtQml,
 )
 
@@ -21,7 +21,7 @@ _SOURCE = pathlib.Path(__file__).parents[2] / "qml" / "rig_shapes.js"
 
 @pytest.fixture(scope="module")
 def js() -> Iterator[QtQml.QJSEngine]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     engine = QtQml.QJSEngine()
     code = _SOURCE.read_text(encoding="utf-8").replace(".pragma library", "")
     result = engine.evaluate(code, str(_SOURCE))

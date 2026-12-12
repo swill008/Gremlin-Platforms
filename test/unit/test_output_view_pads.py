@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
-from PySide6 import QtCore
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 
 from test.unit._device_folders import module_path, put_module
 
@@ -107,7 +107,7 @@ def view_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     from gremlin import history, history_modules
     from gremlin.modules import registry, store
 
-    QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    qt_app.app()
     modules = tmp_path / "modules"
     modules.mkdir()
     monkeypatch.setattr(store, "folder", lambda: modules)

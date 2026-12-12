@@ -45,6 +45,7 @@ from typing import Any, cast
 sys.path.append(".")
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui
 
 import dill
@@ -72,7 +73,7 @@ from gremlin.types import Event, HatDirection, InputType, MouseButton
 _ROOT = Path(__file__).resolve().parents[2]
 _STICK = uuid.UUID("55555555-6666-7777-8888-999999999999")
 _OTHER_STICK = uuid.UUID("11111111-2222-3333-4444-555555555555")
-_APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+_APP = qt_app.app()
 # Qt objects a test made and other objects still point at (signal links);
 # _release_kept unhooks them from the program-wide signals after the test.
 _KEEP: list[object] = []

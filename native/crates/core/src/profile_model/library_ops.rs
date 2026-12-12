@@ -1124,7 +1124,7 @@ impl ProfileModel {
             return;
         }
         if action.attribute("type") == Some("map-to-vjoy") {
-            let number = |name: &str| property_value(action, name)?.trim().parse::<i64>().ok();
+            let number = |name: &str| crate::pyfloat::python_int(&property_value(action, name)?);
             let kind = property_value(action, "vjoy-input-type")
                 .and_then(|t| InputType::from_name(t.trim()).ok());
             if let (Some(vjoy_id), Some(input_type), Some(input_id)) =

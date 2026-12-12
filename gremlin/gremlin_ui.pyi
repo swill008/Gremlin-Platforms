@@ -324,6 +324,25 @@ def set_history_backend(backend: HistoryBackend) -> None:
     """Installs the Python side of the History window (08 S12); replaces an
     earlier one. A call that raises is logged and reads as nothing."""
 
+# ---- H20: Options > Scripts -------------------------------------------------------
+
+class ScriptsBackend:
+    """The object set_scripts_backend takes: the scripts of the open profile and
+    their variables, a variable known by an integer handle (see
+    gremlin.ui.rust_install._ScriptsBackend for every method)."""
+
+def set_scripts_backend(backend: ScriptsBackend) -> None:
+    """Installs the Python side of the Scripts page (04 S84-S89); replaces an
+    earlier one. A call that raises is logged and reads as nothing."""
+
+def scripts_changed() -> None:
+    """The open profile (or its scripts) changed: every ScriptListModel shows
+    the scripts again."""
+
+def scripts_started() -> None:
+    """A script finished starting (any thread): every ScriptListModel shows its
+    rows again."""
+
 def history_written() -> None:
     """The History writer wrote an entry (any thread): every live HistoryModel
     reads again once 300 ms pass without another write."""
@@ -417,3 +436,250 @@ def new_device_photo_maker() -> int:
 
 def device_photo_want(name: str, guid: str) -> bool:
     """device_photo.want: the running Rust maker's request; False without one."""
+
+# ---- H14: Tools > Device Library ---------------------------------------------------
+
+class DeviceLibraryBackend:
+    """The object new_device_library_model takes
+    (gremlin.ui.rust_install._DeviceLibraryBackend): one Python call per owner
+    method the Rust model calls (native/crates/ui device_library_ops.rs Backend),
+    with JSON-like arguments and values; a raise is logged by the Rust side."""
+
+def new_device_library_model(backend: DeviceLibraryBackend) -> int:
+    """A new parentless DeviceLibraryModel (`deviceLibrary` in QML) over backend;
+    its QObject* address (wrap it with shiboken6.wrapInstance)."""
+
+def device_library_history_cleared() -> None:
+    """History's Clear: every Device Library model's Undo steps empty (Python
+    then sends each model's stepsChanged)."""
+
+def device_library_use_virtual_clock(on: bool) -> None:
+    """Test hook: the Device Library models' timers wait on a virtual clock from
+    now on (on), or on real time again."""
+
+def device_library_step_clock(ms: int) -> bool:
+    """Test hook: moves the virtual clock on by ms; False when none is in use."""
+
+# ---- H10: the Search window ---------------------------------------------------------
+
+class SearchBackend:
+    """The object set_search_backend takes (gremlin.ui.rust_install._SearchBackend)."""
+
+    def rows_json(self, known: int) -> tuple[int, str | None]:
+        """(snapshot number, the rows as JSON with a `_handle` each); no JSON
+        when the number is `known`."""
+    def status_json(self) -> str | None: ...
+    def input_label(self, input_type: int, input_id: str) -> str: ...
+    def device_label(self, guid: str) -> str: ...
+    def load_state(self) -> str: ...
+    def save_state(self, state: str) -> None: ...
+    def set_clipboard(self, text: str) -> None: ...
+    def plugged(self, guid: str, name: str) -> bool: ...
+    def device_name(self, guid: str) -> str | None: ...
+    def parent_modes(self, mode: str) -> list[str]: ...
+    def describe(self, handle: int) -> str: ...
+    def remove_binding(self, handle: int) -> str | None:
+        """None when done, else why not ("" for no reason of its own)."""
+    def change_vjoy_target(
+        self, handle: int, vjoy_id: int, kind: str, control: int
+    ) -> str | None: ...
+    def can_undo(self) -> bool: ...
+    def undo(self) -> tuple[str, str]:
+        """(done | nothing | ended | refused, why)."""
+    def rebuild_open(self) -> None: ...
+    def follow(self) -> None: ...
+    def listen_start(self) -> bool: ...
+    def listen_stop(self, unhook_osc: bool) -> None: ...
+
+def set_search_backend(backend: SearchBackend) -> None:
+    """Installs the Python side of the Search window (01 S157-S170, S195);
+    replaces an earlier one. A call that raises is logged and reads as nothing."""
+
+def search_index_changed() -> None:
+    """The search index changed (any thread): every live SearchModel searches
+    again."""
+
+def search_notice() -> None:
+    """A profile, binding, action or mode notice: the open profile is indexed
+    again once 300 ms pass without another."""
+
+def search_listened(inputs: list[tuple[bool, str, str]]) -> None:
+    """Listen's input listener ended: (is a key, the input's text, the
+    device's label) of what was heard; empty when cancelled."""
+
+def search_osc(address: str) -> None:
+    """An OSC message came in while Listen waited."""
+
+# ---- H11: the Health window ---------------------------------------------------------
+
+class HealthBackend:
+    """The object set_health_backend takes (gremlin.ui.rust_install._HealthBackend)."""
+
+    def rows_json(self, known: int) -> tuple[int, str | None]:
+        """(snapshot number, the rows as JSON with a `_handle` each); no JSON
+        when the number is `known`."""
+    def findings_json(self, handles: list[int]) -> str:
+        """A list of {check, why, fix} per row."""
+    def counts_json(self, handles: list[int]) -> str | None: ...
+    def set_clipboard(self, text: str) -> None: ...
+    def device_name(self, guid: str) -> str | None: ...
+    def describe(self, handle: int) -> str: ...
+    def remove_binding(self, handle: int) -> str | None:
+        """None when done, else why not ("" for no reason of its own)."""
+    def change_vjoy_target(
+        self, handle: int, vjoy_id: int, kind: str, control: int
+    ) -> str | None: ...
+    def finish_edits(self) -> None:
+        """What was done becomes one Undo entry."""
+    def can_undo(self) -> bool: ...
+    def undo(self) -> tuple[str, str]:
+        """(done | nothing | ended | refused, why)."""
+    def rebuild_open(self) -> None: ...
+    def follow(self) -> None: ...
+    def unfollow(self) -> None: ...
+
+def set_health_backend(backend: HealthBackend) -> None:
+    """Installs the Python side of the Health window (01 S197); replaces an
+    earlier one. A call that raises is logged and reads as nothing."""
+
+def health_changed() -> None:
+    """Health's results changed (any thread): every open HealthModel shows
+    them again."""
+
+def health_notice() -> None:
+    """A profile, binding, action or mode notice: the open profile is indexed
+    again once 300 ms pass without another."""
+# ---- H18: Tools > Mapping > Auto Mapping Tool ------------------------------------
+
+class AutoMappingToolBackend:
+    """The object set_auto_mapping_tool_backend takes
+    (gremlin.ui.rust_install._AutoMappingToolBackend). Each list is rows of
+    (name, slug, guid or None, vJoy id or None)."""
+
+    def input_modules(self) -> list[tuple[str, str, str | None, int | None]]: ...
+    def output_modules(self) -> list[tuple[str, str, str | None, int | None]]: ...
+
+def set_auto_mapping_tool_backend(backend: AutoMappingToolBackend) -> None:
+    """Installs the Python side of the Auto Mapping Tool's two lists (08 S90);
+    replaces an earlier one. A list that raises is logged and keeps its rows."""
+
+def auto_mapping_tool_changed() -> None:
+    """One of Python's notices (profileChanged, configChanged, moduleFilesChanged,
+    the device change): every live list reads again."""
+
+# ---- H16: Live Log Reader, Trace tab, Save Diagnostics, red debug mode -------------
+
+# H16: Live Log Reader (LiveLog, DebugLog, InputMonitor, TraceView, TraceSwitch),
+# Save Diagnostics (Diagnostics) and red debug mode (DebugMode). The backends'
+# methods are those of gremlin.ui.rust_install._LiveLogBackend,
+# _InputMonitorBackend, _TraceBackend, _DiagnosticsBackend and _DebugModeBackend.
+
+def set_live_log_backends(
+    log: object, monitor: object, trace: object, diagnostics: object, debug_mode: object
+) -> None:
+    """Installs the Python side of the Live Log Reader models, Diagnostics and
+    DebugMode; replaces earlier ones. A call that raises is logged and reads
+    as nothing."""
+
+def trace_changed() -> None:
+    """trace.on_change (any thread): TraceSwitch, TraceView and DebugMode
+    follow, at once on the Qt thread and queued from another."""
+
+def debug_mode_changed() -> None:
+    """The Live log feed started or stopped, or Diagnostic logs changed (any
+    thread): every DebugMode tells QML."""
+
+# ---- H19: the Xbox page -----------------------------------------------------------
+
+class XboxBackend:
+    """The object set_xbox_page_backend takes
+    (gremlin.ui.rust_install._XboxBackend)."""
+
+    def devices(
+        self,
+    ) -> list[
+        tuple[str, str, list[tuple[str, int | None, str, list[tuple[int, str]]]]]
+    ]:
+        """(guid, shown name, inputs that have a Map to Xbox) per device of the
+        open profile; an input is (axis|button|hat|other, number or None,
+        readable name, [(pad, control)])."""
+    def bound(self) -> list[tuple[int, str, str, str]]:
+        """(pad, device guid, device shown name, control) of every Map to Xbox."""
+    def pads_on(self) -> list[int]: ...
+    def pad_label(self, pad: int) -> str: ...
+    def state(self, pad: int) -> dict[str, float]: ...
+    def driver(self) -> tuple[bool, str, tuple[str, str]]:
+        """(installed, version, (problem, hint))."""
+    def open_download(self) -> None: ...
+    def open_game_controllers(self) -> None: ...
+
+def set_xbox_page_backend(backend: XboxBackend) -> None:
+    """Installs the Python side of the Xbox page (06); replaces an earlier one.
+    A call that raises is logged and reads as nothing."""
+
+def xbox_page_changed(kind: str) -> None:
+    """The signal hub's notice: "bindings", "names", "logical" or "pads"."""
+
+def xbox_live_event(
+    guid: str,
+    identifier: int | None,
+    kind: str,
+    value: float | None,
+    pressed: bool,
+    queued: bool = False,
+) -> None:
+    """An input module event for the live pad sections (any thread); kind is
+    "axis", "button" or other. `queued` is Python's queued connection (the input
+    thread is not inline); otherwise the call is direct on the Qt thread."""
+
+# ---- H23B: Export / Import Device -------------------------------------------------
+
+class DevicePackBackend:
+    """The owners of the Export / Import Device window (08): the methods of
+    device_pack_window.PackBackend by the same names; a dict goes in and out as
+    JSON text and an exception goes to Rust as its text (rust_install.py
+    `_DevicePackBackend`)."""
+
+    def is_file(self, path: str) -> bool: ...
+    def is_inside(self, path: str) -> bool: ...
+    def export_dir(self) -> str: ...
+    def shown_name_of(self, name: str, guid: str) -> str: ...
+    def folder_name_for(self, shown: str) -> str: ...
+    def known_devices(self) -> str: ...
+    def module_file(self, name: str, guid: str) -> str: ...
+    def damage_of(self, path: str) -> str: ...
+    def match_device(self, name: str, guid: str | None) -> str: ...
+    def export_refusal(self, path: str) -> str: ...
+    def read_module(self, path: str) -> str: ...
+    def file_size(self, path: str) -> int: ...
+    def shown_photo_ref(self, name: str, guid: str, doc: str) -> str: ...
+    def named_refs(self, doc: str) -> list[str]: ...
+    def resolve(self, name: str, guid: str, reference: str) -> str | None: ...
+    def profile_inputs(self, guid: str) -> list[tuple[str, bool]] | None: ...
+    def describe_zip(self, path: str) -> str: ...
+    def apply_zip(self, path: str, target: str, chosen: str, guid: str) -> str: ...
+    def import_as_new(self, path: str, target: str, chosen: str) -> str: ...
+    def preview_import(
+        self, path: str, target: str, chosen: str, guid: str
+    ) -> str: ...
+    def preview_new(self, path: str, target: str, chosen: str) -> str: ...
+    def direction_for(self, name: str, guid: str) -> str: ...
+    def autosave(self, name: str, guid: str, label: str) -> str: ...
+    def undo_import(self, force: bool) -> str: ...
+    def drop_import_undo(self) -> None: ...
+    def drop_preview(self) -> None: ...
+    def can_undo_import(self) -> bool: ...
+    def assemble(
+        self, name: str, modes: str | None, notes: str, guid: str
+    ) -> tuple[str | None, int]: ...
+    def plan_pack(
+        self, name: str, modes: str | None, notes: str, guid: str
+    ) -> tuple[str | None, int]: ...
+    def save_pack(self, handle: int, dest: str) -> str: ...
+    def write_pack(self, handle: int, dest: str) -> str: ...
+    def export_failure(self, dest: str, fallback: str) -> str: ...
+    def show_folder(self, folder_url: str) -> None: ...
+
+def set_device_pack_backend(backend: DevicePackBackend) -> None:
+    """Installs the owners of the Export / Import Device window (08); replaces an
+    earlier one."""

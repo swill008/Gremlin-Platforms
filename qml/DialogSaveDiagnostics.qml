@@ -7,13 +7,14 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
 
 // Help → Save Diagnostics… and the Live Log Reader's Debug tab (01 S132):
 // one zip with the logs, the settings, the device list and the versions,
 // and the open profile only when the box is ticked. Written in the
-// background (gremlin/ui/diagnostics.py); the result shows here.
+// background (native/crates/ui diagnostics_model.rs); the result shows here.
 ApplicationWindow {
     id: _win
 
@@ -35,9 +36,8 @@ ApplicationWindow {
         return _diag.saveAsync(String(url), _includeProfile.checked)
     }
 
-    // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
-    // QML declares); it lives as long as this window.
-    readonly property Diagnostics _diag: ModelFactory.create("Diagnostics", _win)
+    // The Rust Diagnostics (Gremlin.Backend); it lives as long as this window.
+    readonly property Diagnostics _diag: Diagnostics {}
     Connections {
         target: _win._diag
         function onSaved(ok, message) { _win._failed = !ok }

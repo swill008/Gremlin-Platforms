@@ -692,7 +692,7 @@ pub fn needs(action_xml: &[String]) -> Result<(BTreeSet<i64>, bool), String> {
                 for prop in node.elements().filter(|p| p.tag == "property") {
                     if find_text(prop, "name").as_deref() == Some("vjoy-device-id") {
                         let text = find_text(prop, "value").unwrap_or_default();
-                        if let Ok(n) = text.trim().parse::<i64>() {
+                        if let Some(n) = crate::pyfloat::python_int(&text) {
                             vjoys.insert(n);
                         }
                     }
@@ -774,7 +774,7 @@ fn has_visible_background(doc: &Doc) -> bool {
 
 impl<'a> PackImport<'a> {
     /// `store.shown_photo_ref(doc, exists)`.
-    fn shown_photo_ref(&self, doc: &Doc, exists: &dyn Fn(&str) -> bool) -> String {
+    pub(super) fn shown_photo_ref(&self, doc: &Doc, exists: &dyn Fn(&str) -> bool) -> String {
         if self.store.makes_device_photo(doc) {
             let image = device_image_ref(doc);
             if !image.is_empty() && exists(&image) {
