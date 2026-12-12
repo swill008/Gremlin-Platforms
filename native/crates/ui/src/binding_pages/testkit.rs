@@ -67,8 +67,9 @@ pub(crate) struct State {
     pub(crate) locked: bool,
     pub(crate) waits: bool,
     pub(crate) outdated: bool,
-    /// As the real library: an input with no actions has no snapshot, and restoring "none"
-    /// takes the input away, and the scan reads from the actions (the random walks set it; the
+    /// As the real library: restoring "none" takes the input away (it was not in the profile),
+    /// an input with no actions still has a snapshot (`Library.snapshot(item, keep_empty=True)`,
+    /// KBD-REDO-LAST-ACTION), and the scan reads from the actions (the random walks set it; the
     /// golden's fake keeps its fixed data).
     pub(crate) strict_library: bool,
 }
@@ -623,7 +624,6 @@ impl ProfileAccess for FakePage {
     }
     fn snapshot(&self, real: &InputKey) -> Option<Value> {
         self.input_pos(real)
-            .filter(|at| !(self.state.strict_library && self.inputs[*at].seqs.is_empty()))
             .map(|at| Self::snapshot_of(&self.inputs[at]))
     }
     fn restore_input(&mut self, key: &InputKey, side: &Option<Value>, check_only: bool) -> Res<()> {

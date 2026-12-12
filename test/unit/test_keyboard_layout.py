@@ -221,6 +221,34 @@ def test_delete_takes_only_this_modes_actions_and_undo_puts_them_back(
     assert len(default.action_sequences) == 1
 
 
+def test_a_profile_only_key_stays_after_its_last_actions_delete_undo_and_redo(
+    page: RustKeyboardPage,
+) -> None:
+    """KBD-REDO-LAST-ACTION: a key only the profile lists (not in the layout's
+    order) stays on the page, empty, after the Delete of its last action; Redo
+    of that Delete gives exactly what the Delete gave (Library.restore of an
+    input with no actions must keep the input, not drop it)."""
+    profile = _profile()
+    _must(
+        profile.get_input_item(
+            dill.UUID_Keyboard, InputType.Keyboard, A, "Default", True
+        )
+    ).add_item_binding()
+    page.setMode("Default")
+    assert _keys(page) == [key_row(A)]
+    assert page.deleteAction(key_row(A), 0)
+    assert _keys(page) == [key_row(A)]
+    assert len(_items(A)) == 1 and not _items(A)[0].action_sequences
+    page.undo()
+    assert _keys(page) == [key_row(A)]
+    assert len(_items(A)[0].action_sequences) == 1
+    page.redo()
+    assert _keys(page) == [key_row(A)]
+    assert len(_items(A)) == 1 and not _items(A)[0].action_sequences
+    page.undo()
+    assert len(_items(A)[0].action_sequences) == 1
+
+
 def test_delete_shows_only_where_it_does_something(page: RustKeyboardPage) -> None:
     profile = _profile()
     _must(
