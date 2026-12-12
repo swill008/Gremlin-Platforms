@@ -57,3 +57,34 @@ fn random_walk_osc_with_the_program_s_notices_between_steps() {
     );
     assert!(counts.steps >= 5 * STEPS, "{counts:?}");
 }
+
+/// The walk with the page's profile questions answered by PG-P's real `RustLayoutProfile`
+/// over an open profile (its shared test world), not the scenario fake.
+#[test]
+fn random_walk_osc_over_the_real_layout_profile() {
+    use crate::backends::layout_profile::test_world::{repo_file, TestWorld};
+    let xml = repo_file("test/golden_files/profile/devices_mixed.xml");
+    let counts = run_all(
+        "OSC (Rust backend, real profile)",
+        || {
+            let world = TestWorld::from_xml(&xml);
+            let rig = Rig::walking();
+            let backend = rig.backend_over(world.profile(OSC_DEVICE_UUID));
+            ControlLayout::new(OscPage::new(backend))
+        },
+        |m, rng| {
+            let mode = ["button", "axis"][rng.below(2)];
+            let address = format!("/walk{}", rng.below(30));
+            let settings = json!({"address": address, "mode": mode});
+            let device = Arc::clone(m.page.b.device());
+            let (row, error) = device.add_input(settings.as_object().unwrap());
+            if row.is_some() && error.is_empty() {
+                device.announce("Add input");
+                m.on_osc_modified();
+            }
+            Ok(())
+        },
+        exact,
+    );
+    assert!(counts.steps >= 5 * STEPS, "{counts:?}");
+}

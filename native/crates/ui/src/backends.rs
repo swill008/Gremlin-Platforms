@@ -62,6 +62,7 @@ pub mod trace; // J2-W5 // J2-W5
 pub mod device_map_pairing; // J2-W6
 pub mod edit_lock; // J2-W6
 pub mod xbox_page; // J2-W6
+pub mod layout_profile; // J2-W7 PG-P: the layout pages' profile questions
 
 // J2-W7: the OSC page (PG-O).
 pub mod osc_layout;

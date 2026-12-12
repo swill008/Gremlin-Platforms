@@ -239,6 +239,7 @@ impl OscPageEnv for Env {
 
 /// What a test holds.
 pub(super) struct Rig {
+    pub parts: OscPageParts,
     pub backend: RustOscBackend<FakePage>,
     pub device: Arc<OscDevice>,
     pub files: Arc<dyn OscFilesOwner>,
@@ -258,6 +259,16 @@ pub(super) struct Rig {
 }
 
 impl Rig {
+    /// The same page over another profile (PG-P's `RustLayoutProfile` over its test world).
+    pub fn backend_over<P: ProfileAccess>(&self, profile: P) -> RustOscBackend<P> {
+        install(
+            &self.parts,
+            profile,
+            self.queue.clone(),
+            self.notices.clone(),
+        )
+    }
+
     pub fn new() -> Self {
         Self::over(Arc::new(RecHub::default()))
     }
@@ -368,6 +379,7 @@ impl Rig {
         let backend = install(&parts, page, queue.clone(), notices.clone());
         Self {
             backend,
+            parts,
             device,
             files,
             store,
