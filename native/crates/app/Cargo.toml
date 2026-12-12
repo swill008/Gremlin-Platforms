@@ -9,6 +9,11 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# The shell's Qt side (J1-A): the QApplication and Qt's message handler over ui_shim. Off by
+# default so the workspace builds and tests without Qt; the switch (J3) turns it on.
+qt = ["dep:gremlin_ui_shim", "gremlin_ui_shim/qt"]
+
 [dependencies]
 gremlin_core = { path = "../core" }
 gremlin_os_win = { path = "../os_win" }
@@ -17,3 +22,4 @@ gremlin_actions = { path = "../actions" }
 gremlin_scripting = { path = "../scripting" }
 log.workspace = true
 serde_json.workspace = true
+gremlin_ui_shim = { path = "../ui_shim", optional = true }

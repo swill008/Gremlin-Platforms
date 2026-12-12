@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The bridge to `src/app.cpp`: the program's Qt application (stage J1 group A).
+//!
+//! [`install_message_handler`] is the safe way to Qt's message handler: the handler formats
+//! each message the way Qt writes it to the error stream and calls the closure. Everything
+//! else is the bridge's plain functions; all of them are for the thread that made the
+//! application.
+
+use std::sync::{Mutex, PoisonError};
+
+#[cxx_qt::bridge(namespace = "gremlin_app_shim")]
+pub mod app_shim {
+    unsafe extern "C++" {
+        include!("gremlin_app_shim.h");
+
+        /// Makes the QApplication; 0 when one exists. `windows_scaling_off` puts
+        /// `QT_ENABLE_HIGHDPI_SCALING=0` and a non-empty `platform` puts `QT_QPA_PLATFORM`
+        /// into Qt's own environment first (the C library's, which a Rust `set_var` does not
+        /// reach on Windows).
+        fn app_create(args: &Vec<String>, windows_scaling_off: bool, platform: &str) -> usize;
+        /// `QGuiApplication::platformName()`, "" without an application.
+        fn app_platform_name() -> String;
+        /// Names, icon, font, native text and the icon font; "" when all took.
+        #[allow(clippy::too_many_arguments)]
+        fn app_setup(
+            app_user_model_id: &str,
+            icon_path: &str,
+            display_name: &str,
+            organization: &str,
+            domain: &str,
+            name: &str,
+            font_family: &str,
+            font_pixel_size: i32,
+            icons_font_path: &str,
+        ) -> String;
+        /// `QApplication::exec()`.
+        fn app_exec() -> i32;
+        /// A queued `quit`, for a loop that has not started.
+        fn app_quit_later();
+        /// Every top-level window hides and is destroyed.
+        fn app_hide_and_destroy_windows();
+        /// The deferred deletes (`deleteLater`) are done now.
+        fn app_send_deferred_deletes();
+        /// `deleteLater()` on the QObject at that address; false for 0.
+        fn object_delete_later(object: usize) -> bool;
+        /// Deletes the application.
+        fn app_delete();
+        /// Installs the message handler; `sink` is an `extern "C" fn(*const u8, usize)`.
+        fn message_handler_install(sink: usize);
+        /// Takes the handler away again.
+        fn message_handler_remove();
+        /// `qInfo()` with this text.
+        fn qt_info(text: &str);
+    }
+}
+
+type Callback = Box<dyn Fn(&str) + Send + Sync>;
+
+/// What the handler calls; one at a time.
+static CALLBACK: Mutex<Option<Callback>> = Mutex::new(None);
+
+/// What the C++ handler calls with each message: UTF-8 bytes, no newline.
+unsafe extern "C" fn trampoline(text: *const u8, len: usize) {
+    if text.is_null() {
+        return;
+    }
+    // SAFETY: the handler passes `len` readable bytes that live through this call.
+    let bytes = unsafe { std::slice::from_raw_parts(text, len) };
+    let message = String::from_utf8_lossy(bytes);
+    if let Some(callback) = CALLBACK
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .as_ref()
+    {
+        callback(&message);
+    }
+}
+
+/// Sends every Qt message (formatted as Qt writes it to the error stream, no newline) to
+/// `callback`, on whichever thread Qt wrote it. Replaces an earlier callback.
+pub fn install_message_handler(callback: Callback) {
+    *CALLBACK.lock().unwrap_or_else(PoisonError::into_inner) = Some(callback);
+    app_shim::message_handler_install(trampoline as *const () as usize);
+}
+
+/// Takes the message handler and its callback away.
+pub fn remove_message_handler() {
+    app_shim::message_handler_remove();
+    *CALLBACK.lock().unwrap_or_else(PoisonError::into_inner) = None;
+}
+
+#[cfg(test)]
+mod tests;

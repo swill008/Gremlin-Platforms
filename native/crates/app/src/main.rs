@@ -16,6 +16,11 @@ mod outputs;
 mod runtime; // J0 skeleton: J1 group C
 mod scripts;
 mod server;
+#[allow(
+    dead_code,
+    reason = "called by the switch (J3); main's normal mode is off until then"
+)]
+mod shell; // J1-A: the second-copy check, start, quit order and qt.log
 mod ssm;
 #[cfg_attr(
     not(test),
