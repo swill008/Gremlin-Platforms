@@ -922,7 +922,7 @@ impl DeviceContext {
 
     /// `store._home_label`: the name Home's card shows: the user's alias, else the twin
     /// name ("<name> (2)", only while its base name still matches, 02 S16), else `name`.
-    fn home_label(&self, name: &str, guid: &str) -> String {
+    pub fn home_label(&self, name: &str, guid: &str) -> String {
         let key = guid_key(guid);
         let mut shown = name.to_owned();
         let twin = self
@@ -1047,7 +1047,7 @@ pub struct FolderEntry {
 }
 
 /// A JSON object file read quietly (`store._read_json`): `{}` when missing or damaged.
-pub(crate) fn read_json_quiet(path: &Path) -> Map<String, Value> {
+pub fn read_json_quiet(path: &Path) -> Map<String, Value> {
     fs::read_to_string(path)
         .ok()
         .and_then(|text| crate::pyjson::parse(&text).ok())
