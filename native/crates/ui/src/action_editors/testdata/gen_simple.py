@@ -19,6 +19,7 @@ from __future__ import annotations
 import enum
 import hashlib
 import importlib
+import importlib.util
 import json
 import logging
 import math
@@ -340,6 +341,23 @@ def make_value(rng: random.Random, kind: str) -> Any:
     return rng.choice(POOLS[kind])
 
 
+def _model_module(name: str) -> Any:  # noqa: ANN401
+    """The Python model: its frozen copy once the editor moved to Rust
+    (testdata/frozen_models/<name>.py), else the action's model.py."""
+    frozen = Path(__file__).with_name("frozen_models") / f"{name}.py"
+    if not frozen.exists():
+        return importlib.import_module(f"action_plugins.{name}.model")
+    module_name = f"frozen_model_{name}"
+    if module_name in sys.modules:
+        return sys.modules[module_name]
+    spec = importlib.util.spec_from_file_location(module_name, frozen)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
 def run_scenario(name: str, spec: dict, seed: int, variant: int) -> dict:
     rng = random.Random(f"{name}-{seed}-{variant}")
     rec: list[str] = []
@@ -348,7 +366,7 @@ def run_scenario(name: str, spec: dict, seed: int, variant: int) -> dict:
     logger.propagate = False
     logger.handlers = [_Recorder(rec)]
     mod = importlib.import_module(f"action_plugins.{name}")
-    model_mod = importlib.import_module(f"action_plugins.{name}.model")
+    model_mod = _model_module(name)
     # No real vJoy: a profile on a PC without vJoy starts at vJoy 1, input 1.
     from gremlin import device_initialization
 

@@ -20,6 +20,7 @@ import pytest
 
 from gremlin import error, plugin_manager
 from gremlin.ui import action_models
+from gremlin.ui.rust_action_editors import RustModel
 from gremlin.ui.unknown_action_model import UnknownActionModel
 from gremlin.unknown_action import UnknownActionData
 
@@ -106,7 +107,9 @@ def test_every_loaded_action_has_its_editor_registered(
     actions = plugin_manager.PluginManager().repository
     action_models.register_all()
     assert set(action_models._models) == {*actions, UnknownActionData.tag}
-    assert len(registered) == len(actions)
+    # An editor on Rust has its QML type in the Rust module: nothing to register.
+    rust = {t for t, m in action_models._models.items() if isinstance(m, RustModel)}
+    assert len(registered) == len(actions) - len(rust)
     # Moved editors come from the action's model.py.
     for tag in (
         "description",
@@ -126,11 +129,16 @@ def test_every_loaded_action_has_its_editor_registered(
         "condition",
     ):
         model = action_models._models[tag]
-        assert model.__module__ == f"action_plugins.{tag.replace('-', '_')}.model"
+        module = f"action_plugins.{tag.replace('-', '_')}.model"
+        if isinstance(model, RustModel):
+            assert model.tag == tag
+            assert model is importlib.import_module(module).model
+            continue
+        assert model.__module__ == module
         assert model.__name__ in registered
     # A second call (the shell's after a lazy one) registers nothing again.
     action_models.register_all()
-    assert len(registered) == len(actions)
+    assert len(registered) == len(actions) - len(rust)
 
 
 def test_model_for_finds_the_editor_by_the_actions_tag(

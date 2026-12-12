@@ -599,6 +599,8 @@ pub struct SimpleEditor {
     pub first_mode: String,
     /// The binding's input item's enumeration index (`inputItemChanged`'s argument).
     pub enumeration_index: i64,
+    /// Fields whose list Python changed in place (the same list object kept).
+    in_place: Vec<String>,
     out: Vec<Effect>,
 }
 
@@ -624,12 +626,24 @@ impl SimpleEditor {
             data,
             first_mode: String::new(),
             enumeration_index: 0,
+            in_place: Vec::new(),
             out: Vec::new(),
         }
     }
 
     pub fn data(&self) -> &BTreeMap<String, Val> {
         &self.data
+    }
+
+    /// The fields whose list the last calls changed in place (Python kept the list object:
+    /// a write-back changes the data's own list, which counts no edit by itself).
+    pub fn in_place_fields(&self) -> &[String] {
+        &self.in_place
+    }
+
+    /// The editor's table.
+    pub fn spec(&self) -> &'static ModelSpec {
+        self.spec
     }
 
     fn run<T>(&mut self, body: impl FnOnce(&mut Self) -> Result<T, SlotError>) -> Outcome<T> {
@@ -745,6 +759,9 @@ impl SimpleEditor {
     /// A list the data owns, changed in place by the model: no attribute is set, so no edit
     /// is counted (Chain notes its own with `note_edit()`).
     fn put_in_place(&mut self, field: &str, value: Val) {
+        if !self.in_place.iter().any(|f| f == field) {
+            self.in_place.push(field.to_owned());
+        }
         self.data.insert(field.to_owned(), value);
     }
 

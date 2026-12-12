@@ -2,57 +2,29 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Axis Delta's editor (UI side; registered by gremlin.ui.action_models)."""
+"""Axis Delta's editor (UI side; registered by gremlin.ui.action_models).
+
+The editor model is Rust (`AxisDeltaModel` in the Rust UI module, table-driven:
+native/crates/ui/src/action_editors/simple.rs); its fields are read from and
+written to the action's data by gremlin.ui.rust_action_editors."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from PySide6 import QtCore
 
-from gremlin.ui.action_model import (
-    ActionModel,
-    SequenceIndex,
-)
-
-if TYPE_CHECKING:
-    from gremlin.base_classes import AbstractActionData
-    from gremlin.ui.profile import InputItemBindingModel
+from gremlin.ui import rust_action_editors
 
 
-class AxisDeltaModel(ActionModel):
-    changed = QtCore.Signal()
-
-    def __init__(
-        self,
-        data: AbstractActionData,
-        binding_model: InputItemBindingModel,
-        action_index: SequenceIndex,
-        parent_index: SequenceIndex,
-        parent: QtCore.QObject,
-    ) -> None:
-        super().__init__(data, binding_model, action_index, parent_index, parent)
-
-    def _qml_path_impl(self) -> str:
-        return (
-            "file:///"
-            + QtCore.QFile("core_plugins:axis_delta/AxisDeltaAction.qml").fileName()
-        )
-
-    def _action_behavior(self) -> str:
-        return "button"
-
-    def _get_change_threshold(self) -> float:
-        return self._data.change_threshold
-
-    def _set_change_threshold(self, value: float) -> None:
-        if self._data.change_threshold != value:
-            self._data.change_threshold = value
-            self.changed.emit()
-
-    changeThreshold = QtCore.Property(
-        float, fget=_get_change_threshold, fset=_set_change_threshold, notify=changed
+def _qml_path(_rec: object) -> str:
+    return (
+        "file:///"
+        + QtCore.QFile("core_plugins:axis_delta/AxisDeltaAction.qml").fileName()
     )
 
 
-model = AxisDeltaModel
+rust_action_editors.register_tag(
+    "axis-delta",
+    {"qml_path": _qml_path, "behavior": lambda _rec: "button"},
+)
+
+model = rust_action_editors.RustModel("axis-delta", "AxisDeltaModel")

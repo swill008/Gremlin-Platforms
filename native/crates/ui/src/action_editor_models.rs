@@ -334,6 +334,104 @@ pub mod qobject {
         fn has_right_get(self: &ControlPoint) -> bool;
         /// Its editor and number; set once by the factory.
         fn set_point(self: Pin<&mut ControlPoint>, handle: u64, id: u64);
+
+        // BEGIN EDITOR AxisDeltaModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(f64, change_threshold, cxx_name = "changeThreshold", READ = change_threshold_get, WRITE = change_threshold_set, NOTIFY = changed)]
+        // BEGIN BASE AxisDeltaModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type AxisDeltaModel = super::AxisDeltaModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut AxisDeltaModel>);
+
+        fn input_type_get(self: &AxisDeltaModel) -> i32;
+
+        fn name_get(self: &AxisDeltaModel) -> QString;
+
+        fn qml_path_get(self: &AxisDeltaModel) -> QString;
+
+        fn icon_get(self: &AxisDeltaModel) -> QString;
+
+        fn user_feedback_get(self: &AxisDeltaModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &AxisDeltaModel) -> QString;
+
+        fn is_valid_get(self: &AxisDeltaModel) -> bool;
+
+        fn id_get(self: &AxisDeltaModel) -> QString;
+
+        fn sequence_index_get(self: &AxisDeltaModel) -> i32;
+
+        fn root_action_id_get(self: &AxisDeltaModel) -> QString;
+
+        fn last_in_container_get(self: &AxisDeltaModel) -> bool;
+
+        fn can_change_activation_get(self: &AxisDeltaModel) -> bool;
+
+        fn action_behavior_get(self: &AxisDeltaModel) -> QString;
+
+        fn compatible_actions_get(self: &AxisDeltaModel) -> QStringList;
+
+        fn action_label_get(self: &AxisDeltaModel) -> QString;
+        fn action_label_set(self: Pin<&mut AxisDeltaModel>, value: &QString);
+
+        fn activate_on_press_get(self: &AxisDeltaModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut AxisDeltaModel>, value: bool);
+
+        fn activate_on_release_get(self: &AxisDeltaModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut AxisDeltaModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &AxisDeltaModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(self: Pin<&mut AxisDeltaModel>, action_name: &QString, selector: &QString);
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut AxisDeltaModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut AxisDeltaModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut AxisDeltaModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut AxisDeltaModel>, handle: u64, address: usize);
+        // END BASE AxisDeltaModel
+
+        #[qsignal]
+        #[cxx_name = "changed"]
+        fn changed(self: Pin<&mut AxisDeltaModel>);
+
+        fn change_threshold_get(self: &AxisDeltaModel) -> f64;
+        fn change_threshold_set(self: Pin<&mut AxisDeltaModel>, value: f64);
+        // END EDITOR AxisDeltaModel
+        // EDITORS END (gen_bridge.py)
     }
 }
 
@@ -349,6 +447,7 @@ use serde_json::{json, Map, Value};
 use crate::action_editor_host::{self as host, Handle, Sink};
 use crate::action_editors::curve::{Curve, Kind, Knot, P};
 use crate::action_editors::response_curve::{PointView, ResponseCurveEditor};
+use crate::action_editors::simple::{self, SimpleEditor, Val};
 use crate::action_editors::{Num, Outcome, SlotError};
 
 type VariantMap = QMap<QMapPair_QString_QVariant>;
@@ -638,6 +737,217 @@ trait Behavior {
             .unwrap_or_default()
             .to_owned()
     }
+}
+
+// ---- table-driven editors (simple.rs) -----------------------------------------------------
+
+/// A field's value from `simple_state`: int and float kept apart (`1` and `1.0`), an enum by
+/// its name, a list of texts, a list of lists of action ids.
+fn val_of(v: &Value) -> Option<Val> {
+    Some(match v {
+        Value::Bool(b) => Val::B(*b),
+        Value::Number(n) if !n.is_f64() => Val::I(n.as_i64()?),
+        Value::Number(n) => Val::F(n.as_f64()?),
+        Value::String(t) => Val::S(t.clone()),
+        Value::Array(items) if items.iter().all(Value::is_array) && !items.is_empty() => Val::LL(
+            items
+                .iter()
+                .map(|l| {
+                    l.as_array()
+                        .map(|ids| {
+                            ids.iter()
+                                .map(|id| id.as_str().unwrap_or_default().to_owned())
+                                .collect()
+                        })
+                        .unwrap_or_default()
+                })
+                .collect(),
+        ),
+        Value::Array(items) => Val::L(
+            items
+                .iter()
+                .map(|t| t.as_str().unwrap_or_default().to_owned())
+                .collect(),
+        ),
+        // `float("nan")` has no JSON form: the backend sends it as null.
+        Value::Null => Val::F(f64::NAN),
+        Value::Object(_) => return None,
+    })
+}
+
+fn val_json(v: &Val) -> Value {
+    match v {
+        Val::F(x) => serde_json::Number::from_f64(*x).map_or(Value::Null, Value::Number),
+        Val::I(x) => json!(x),
+        Val::S(x) => json!(x),
+        Val::B(x) => json!(x),
+        Val::L(x) => json!(x),
+        Val::LL(x) => json!(x),
+    }
+}
+
+/// Runs one rule of the table-driven editor `name` on the data as it is now: the fields are
+/// read from Python first (no copy is kept, so every read is live as Python's was), the rule
+/// runs, and the fields it changed are written back before anything is replayed (a value
+/// by assignment, which counts the edit as Python's did; a list Python changed in place
+/// back into the same list).
+fn simple_run<T>(
+    handle: Handle,
+    name: &str,
+    slot: &str,
+    f: impl FnOnce(&mut SimpleEditor) -> Outcome<T>,
+) -> Option<Outcome<T>> {
+    let Some(spec) = simple::spec_of(name) else {
+        log::error!("{slot}: no editor table for {name}");
+        return None;
+    };
+    let mut fields: Vec<&str> = Vec::new();
+    for prop in spec.props {
+        if !fields.contains(&prop.field) {
+            fields.push(prop.field);
+        }
+    }
+    let state = host::try_call(handle, "simple_state", vec![json!(fields)]);
+    let state = match state {
+        Ok(state) => state,
+        Err(e) => {
+            log::error!("{slot} raised: {e}");
+            return None;
+        }
+    };
+    let mut data = std::collections::BTreeMap::new();
+    if let Some(found) = state.get("fields").and_then(Value::as_object) {
+        for (field, value) in found {
+            if let Some(v) = val_of(value) {
+                data.insert(field.clone(), v);
+            }
+        }
+    }
+    let mut editor = SimpleEditor::new(spec, data);
+    editor.first_mode = state
+        .get("first_mode")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    editor.enumeration_index = state
+        .get("enumeration_index")
+        .and_then(Value::as_i64)
+        .unwrap_or(0);
+    let before = editor.data().clone();
+    let outcome = f(&mut editor);
+    let mut changed = Map::new();
+    for (field, value) in editor.data() {
+        // Compared as Python's repr: NaN over NaN is no change.
+        if before.get(field).map(Val::text) != Some(value.text()) {
+            changed.insert(field.clone(), val_json(value));
+        }
+    }
+    if !changed.is_empty() {
+        let in_place: Vec<&str> = editor
+            .in_place_fields()
+            .iter()
+            .map(String::as_str)
+            .collect();
+        host::call(
+            handle,
+            slot,
+            "simple_write",
+            vec![Value::Object(changed), json!(in_place)],
+        );
+    }
+    Some(outcome)
+}
+
+/// A table-driven editor's property as QML reads it.
+fn simple_get(handle: Handle, name: &str, qml: &str) -> Option<Val> {
+    simple_run(handle, name, qml, |e| Outcome {
+        effects: Vec::new(),
+        result: Ok(e.get(qml)),
+    })
+    .and_then(|o| o.result.ok().flatten())
+}
+
+/// `model.<qml> = value`.
+fn simple_set(handle: Handle, address: usize, name: &str, qml: &str, value: Val) {
+    if let Some(outcome) = simple_run(handle, name, qml, |e| e.set(qml, value)) {
+        host::finish(handle, qml, outcome, &mut QtSink { address });
+    }
+}
+
+/// A slot beyond the properties; its return value.
+// Used by the generated editors per property and slot type (gen_bridge.py).
+#[allow(dead_code)]
+fn simple_call(
+    handle: Handle,
+    address: usize,
+    name: &str,
+    slot: &str,
+    args: &[Val],
+) -> Option<Val> {
+    let outcome = simple_run(handle, name, slot, |e| e.call(slot, args))?;
+    host::finish(handle, slot, outcome, &mut QtSink { address }).flatten()
+}
+
+fn val_f64(v: Option<Val>) -> f64 {
+    match v {
+        Some(Val::F(x)) => x,
+        Some(Val::I(x)) => x as f64,
+        _ => 0.0,
+    }
+}
+
+// Used by the generated editors per property and slot type (gen_bridge.py).
+#[allow(dead_code)]
+fn val_i32(v: Option<Val>) -> i32 {
+    match v {
+        Some(Val::I(x)) => i32::try_from(x).unwrap_or(0),
+        // PySide turned a float into an int property by truncation.
+        Some(Val::F(x)) if x.is_finite() => x as i32,
+        _ => 0,
+    }
+}
+
+// Used by the generated editors per property and slot type (gen_bridge.py).
+#[allow(dead_code)]
+fn val_bool(v: Option<Val>) -> bool {
+    matches!(v, Some(Val::B(true)))
+}
+
+// Used by the generated editors per property and slot type (gen_bridge.py).
+#[allow(dead_code)]
+fn val_qstring(v: Option<Val>) -> QString {
+    match v {
+        Some(Val::S(x)) => QString::from(x.as_str()),
+        Some(other) => QString::from(other.text().as_str()),
+        None => QString::default(),
+    }
+}
+
+// Used by the generated editors per property and slot type (gen_bridge.py).
+#[allow(dead_code)]
+fn val_list(v: Option<Val>) -> QList<QVariant> {
+    let mut list = QList::<QVariant>::default();
+    match v {
+        Some(Val::L(items)) => {
+            for item in items {
+                list.append(QVariant::from(&QString::from(item.as_str())));
+            }
+        }
+        Some(Val::LL(items)) => {
+            for item in items {
+                list.append(variant_of(&json!(item)));
+            }
+        }
+        _ => {}
+    }
+    list
+}
+
+/// QML's value for a slot argument or a setter, as the table's rules take it.
+// Used by the generated editors per property and slot type (gen_bridge.py).
+#[allow(dead_code)]
+fn val_from_variant(v: &QVariant) -> Val {
+    val_of(&json_of(v)).unwrap_or(Val::S(String::new()))
 }
 
 // ---- Response Curve ------------------------------------------------------------------------
@@ -1383,3 +1693,35 @@ impl qobject::ControlPoint {
         self.view().is_some_and(|v| v.right.is_some())
     }
 }
+
+// ---- generated editors (gen_bridge.py) ---------------------------------------------------
+
+// BEGIN IMPL AxisDeltaModel (gen_bridge.py)
+/// Rust state behind `AxisDeltaModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct AxisDeltaModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for AxisDeltaModelRust {}
+
+action_base!(AxisDeltaModel);
+
+impl qobject::AxisDeltaModel {
+    fn change_threshold_get(&self) -> f64 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_f64(simple_get(h, "axis_delta", "changeThreshold"))
+    }
+    fn change_threshold_set(self: Pin<&mut Self>, value: f64) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "axis_delta",
+            "changeThreshold",
+            Val::F(value),
+        );
+    }
+}
+// END IMPL AxisDeltaModel
+// IMPLS END (gen_bridge.py)

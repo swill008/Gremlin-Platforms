@@ -27,9 +27,14 @@ std::size_t made(std::uint64_t handle, std::size_t parent)
 std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handle,
                                          std::size_t parent)
 {
+    // BEGIN FACTORY (gen_bridge.py)
     if (tag == QStringLiteral("response-curve")) {
         return made<ResponseCurveModel>(handle, parent);
     }
+    if (tag == QStringLiteral("axis-delta")) {
+        return made<AxisDeltaModel>(handle, parent);
+    }
+    // END FACTORY
     return 0;
 }
 

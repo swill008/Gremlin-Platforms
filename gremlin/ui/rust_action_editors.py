@@ -16,8 +16,10 @@ UI code: it reads the profile's data and the binding model."""
 
 from __future__ import annotations
 
+import enum
 import functools
 import itertools
+import math
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, cast
 
@@ -270,6 +272,57 @@ def _log_trace(_rec: _Record, control: str, text: str) -> None:
     trace.window(control, text)
 
 
+# ---- table-driven editors (action_editors/simple.rs) ----------------------
+
+
+def _field_value(value: object) -> object:
+    """A data field as the editor's table holds it: an enum by its name, an
+    action in a list by its id, float("nan") as None (no JSON form)."""
+    if isinstance(value, enum.Enum):
+        return value.name
+    if isinstance(value, float) and math.isnan(value):
+        return None
+    if isinstance(value, (list, tuple)):
+        return [_field_value(v) for v in value]
+    if isinstance(value, (bool, int, float, str)) or value is None:
+        return value
+    return str(getattr(value, "id", value))
+
+
+def _simple_state(rec: _Record, fields: list[str]) -> dict:
+    """The fields of the action the editor's table reads, read now (the
+    Python model read them live), with the first mode (Change Mode's "add")
+    and the input's enumeration index."""
+    data = rec.data
+    found = {f: _field_value(getattr(data, f)) for f in fields if hasattr(data, f)}
+    try:
+        profile = shared_state.current_profile
+        first_mode = str(profile.modes.first_mode) if profile is not None else ""
+    except AttributeError:
+        first_mode = ""
+    parent = rec.binding.parent() if hasattr(rec.binding, "parent") else None
+    index = getattr(parent, "enumeration_index", 0) if parent is not None else 0
+    return {"fields": found, "first_mode": first_mode, "enumeration_index": index}
+
+
+def _simple_write(rec: _Record, values: dict, in_place: list[str]) -> None:
+    """The fields the editor's rule changed, back into the data: by
+    assignment (EditNoted counts it, as Python's own assignment did), an
+    enum by its name, and a list Python changed in place into the same list
+    (which counts nothing by itself)."""
+    data = rec.data
+    for field, value in values.items():
+        current = getattr(data, field)
+        if isinstance(current, enum.Enum):
+            value = type(current)[value]
+        elif value is None and isinstance(current, float):
+            value = math.nan
+        if field in in_place and isinstance(current, list):
+            current[:] = cast(list, value)
+        else:
+            setattr(data, field, value)
+
+
 _BASE_CALLS: dict[str, Callable[..., Any]] = {
     "base_state": _base_state,
     "base_get": _base_get,
@@ -280,6 +333,8 @@ _BASE_CALLS: dict[str, Callable[..., Any]] = {
     "library_create": _library_create,
     "can_move": _can_move,
     "get_actions": _get_actions,
+    "simple_state": _simple_state,
+    "simple_write": _simple_write,
     # Lines of the rules: library.create and can_move_action were asked first.
     "library.create": lambda rec, arg: None,
     "binding.can_move_action": lambda rec, arg: None,
