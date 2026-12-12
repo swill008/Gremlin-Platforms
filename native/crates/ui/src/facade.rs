@@ -14,6 +14,12 @@
 use gremlin_core::error::GremlinError;
 
 #[cfg(feature = "pyext")]
+pub mod activity_log; // J1-F: gremlin.activity_log over core::activity_log
+#[cfg(feature = "pyext")]
+pub mod config; // J1-F: gremlin.config.Configuration over core::config::Config
+#[cfg(feature = "pyext")]
+pub mod log_file; // J1-F: the Python log handlers' file writer
+#[cfg(feature = "pyext")]
 pub mod notices; // J1-B: the hybrid's bridge to the Rust notice hub
 
 /// The Python exception a facade raises for `error`: (module, class name).

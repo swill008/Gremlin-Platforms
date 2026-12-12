@@ -6,6 +6,7 @@
 pub const NAME: &str = "gremlin_core";
 
 pub mod action_write;
+pub mod activity_log; // J1-F: logs.txt, the activity log
 pub mod binding_edit;
 pub mod clock;
 pub mod config;
@@ -29,6 +30,7 @@ pub mod library_copy;
 pub mod library_profiles;
 pub mod library_swap;
 pub mod log;
+pub mod log_file; // J1-F: writer of the program log files (Python FileHandler / RotatingFileHandler)
 pub mod module_file_io;
 pub mod module_store;
 pub mod modules;

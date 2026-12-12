@@ -24,7 +24,6 @@ from __future__ import annotations
 import collections
 import json
 import logging
-import logging.handlers
 import math
 import pathlib
 import re
@@ -35,7 +34,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from gremlin import clock, threads
+from gremlin import clock, log_file, threads
 
 # Points.
 RAW = "RAW"
@@ -142,7 +141,7 @@ _local = threading.local()
 _last_date: str | None = None
 
 _logger: logging.Logger | None = None
-_handler: logging.handlers.RotatingFileHandler | None = None
+_handler: log_file.RotatingLogHandler | None = None
 
 
 # --- state -----------------------------------------------------------------
@@ -1526,13 +1525,9 @@ def clear_file() -> str:
         if handler is not None:
             handler.acquire()
         try:
-            if handler is not None and handler.stream is not None:
-                try:
-                    handler.stream.close()
-                except OSError:
-                    pass
-                # FileHandler reopens (append) on the next line.
-                handler.stream = None  # type: ignore[assignment]
+            if handler is not None:
+                # The owner reopens (append) on the next line.
+                handler.close_file()
             try:
                 if path.exists():
                     with open(path, "w", encoding="utf-8"):
@@ -1559,8 +1554,8 @@ def _open_file() -> None:
     try:
         path = file_path()
         path.parent.mkdir(parents=True, exist_ok=True)
-        handler = logging.handlers.RotatingFileHandler(
-            path,
+        handler = log_file.RotatingLogHandler(
+            str(path),
             maxBytes=max_mb() * 1024 * 1024,
             backupCount=FILE_BACKUPS,
             encoding="utf-8",
