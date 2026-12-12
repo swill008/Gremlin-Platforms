@@ -1,0 +1,5300 @@
+{
+ "scenarios": [
+  {
+   "name": "lifecycle: start, first read, no change, changes by the program and by another",
+   "env": {
+    "trace_on": true,
+    "hh_ticked": true,
+    "ticked": [],
+    "state": {
+     "cloak": false,
+     "inverse": false,
+     "apps": [
+      "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+     ],
+     "devices": []
+    },
+    "open_error": 0,
+    "open_result": "",
+    "in_use": false,
+    "marks": {},
+    "rows": [],
+    "sticks": [],
+    "hid_paths": {},
+    "hid_path_raises": [],
+    "managed": false,
+    "saved_cloak": null,
+    "saved_block": null,
+    "saved_hidden": null,
+    "games": [],
+    "game_problems": [],
+    "change": null,
+    "stale": [],
+    "tester_text": [
+     "",
+     false
+    ],
+    "raises": []
+   },
+   "steps": [
+    {
+     "op": "start",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "connect",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 0,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide now: cloak off, Allow list, 1 apps, 0 hidden devices",
+       false
+      ],
+      [
+       "list_hid_devices",
+       true
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": true,
+       "inverse": false,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": []
+      },
+      "marks": {
+       "cloak": true
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "Cloak turned on by Gremlin-Platforms",
+       false
+      ],
+      [
+       "tester_changed",
+       "cloak"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": true,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": false,
+       "inverse": false,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": []
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": true,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Cloak turned off (not by Gremlin-Platforms)"
+      ],
+      [
+       "tester_changed",
+       "cloak"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": false,
+       "inverse": true,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": []
+      },
+      "marks": {
+       "inverse": false
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "mode changed to Block list (not by Gremlin-Platforms)"
+      ],
+      [
+       "tester_changed",
+       "mode"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": true,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": false,
+       "inverse": true,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ],
+       "devices": []
+      },
+      "marks": {
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\device\\harddiskvolume3\\gremlin input tester.exe"
+       ]
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": true,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "Gremlin Input Tester.exe added to the list by Gremlin-Platforms",
+       false
+      ],
+      [
+       "tester_changed",
+       "program list"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": true,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+       "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": false,
+       "inverse": true,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": [
+        "HID\\VID_046D&PID_C216&COL01\\7&AA"
+       ]
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": true,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+       "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Gremlin Input Tester.exe no longer on the list (not by Gremlin-Platforms)"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "HID\\VID_046D&PID_C216&COL01\\7&AA added to the hidden list (not by Gremlin-Platforms)"
+      ],
+      [
+       "tester_changed",
+       "settings"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": true,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": true,
+       "inverse": false,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": [
+        "HID\\VID_046D&PID_C216&COL01\\7&AA",
+        "HID\\VID_044F&PID_B10A\\8&BB"
+       ]
+      },
+      "marks": {
+       "devices": [
+        "hid\\vid_044f&pid_b10a\\8&bb",
+        "hid\\vid_046d&pid_c216&col01\\7&aa"
+       ]
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": true,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Cloak turned on (not by Gremlin-Platforms)"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "mode changed to Allow list (not by Gremlin-Platforms)"
+      ],
+      [
+       "hidhide",
+       "HID\\VID_044F&PID_B10A\\8&BB added to the hidden list by Gremlin-Platforms",
+       false
+      ],
+      [
+       "tester_changed",
+       "settings"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": true,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_044F&PID_B10A\\8&BB"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": true,
+       "inverse": false,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": [
+        "HID\\VID_044F&PID_B10A\\8&BB",
+        "HID\\VID_046D&PID_C216&COL01\\7&AA"
+       ]
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": true,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_044F&PID_B10A\\8&BB"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "tester_changed",
+       "settings"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": true,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_044F&PID_B10A\\8&BB",
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "stop",
+     "events": [
+      [
+       "connect",
+       false
+      ]
+     ],
+     "running": false,
+     "last_state": {
+      "cloak": true,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_044F&PID_B10A\\8&BB",
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 10,
+     "events": [],
+     "running": false,
+     "last_state": {
+      "cloak": true,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_044F&PID_B10A\\8&BB",
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "install follows tracing on and off",
+   "env": {
+    "trace_on": false,
+    "hh_ticked": true,
+    "ticked": [],
+    "state": {
+     "cloak": false,
+     "inverse": false,
+     "apps": [
+      "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+     ],
+     "devices": []
+    },
+    "open_error": 0,
+    "open_result": "",
+    "in_use": false,
+    "marks": {},
+    "rows": [],
+    "sticks": [],
+    "hid_paths": {},
+    "hid_path_raises": [],
+    "managed": false,
+    "saved_cloak": null,
+    "saved_block": null,
+    "saved_hidden": null,
+    "games": [],
+    "game_problems": [],
+    "change": null,
+    "stale": [],
+    "tester_text": [
+     "",
+     false
+    ],
+    "raises": []
+   },
+   "steps": [
+    {
+     "op": "install",
+     "events": [],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "set",
+     "env": {
+      "trace_on": true
+     },
+     "events": [],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "trace_change",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "connect",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 0,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide now: cloak off, Allow list, 1 apps, 0 hidden devices",
+       false
+      ],
+      [
+       "list_hid_devices",
+       true
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "trace_on": false
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "trace_change",
+     "events": [
+      [
+       "connect",
+       false
+      ]
+     ],
+     "running": false,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 10,
+     "events": [],
+     "running": false,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "trace_on": true
+     },
+     "events": [],
+     "running": false,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "trace_change",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "connect",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 0,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide now: cloak off, Allow list, 1 apps, 0 hidden devices",
+       false
+      ],
+      [
+       "list_hid_devices",
+       true
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "start",
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "stop",
+     "events": [
+      [
+       "connect",
+       false
+      ]
+     ],
+     "running": false,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "stop",
+     "events": [],
+     "running": false,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "restart: a timer of an earlier run does nothing",
+   "env": {
+    "trace_on": true,
+    "hh_ticked": true,
+    "ticked": [],
+    "state": {
+     "cloak": false,
+     "inverse": false,
+     "apps": [
+      "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+     ],
+     "devices": []
+    },
+    "open_error": 0,
+    "open_result": "",
+    "in_use": false,
+    "marks": {},
+    "rows": [],
+    "sticks": [],
+    "hid_paths": {},
+    "hid_path_raises": [],
+    "managed": false,
+    "saved_cloak": null,
+    "saved_block": null,
+    "saved_hidden": null,
+    "games": [],
+    "game_problems": [],
+    "change": null,
+    "stale": [],
+    "tester_text": [
+     "",
+     false
+    ],
+    "raises": []
+   },
+   "steps": [
+    {
+     "op": "start",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "connect",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "stop",
+     "events": [
+      [
+       "connect",
+       false
+      ]
+     ],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "start",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "connect",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 0,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide now: cloak off, Allow list, 1 apps, 0 hidden devices",
+       false
+      ],
+      [
+       "list_hid_devices",
+       true
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 4,
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "stop",
+     "events": [
+      [
+       "connect",
+       false
+      ]
+     ],
+     "running": false,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "start",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "connect",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 0,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide now: cloak off, Allow list, 1 apps, 0 hidden devices",
+       false
+      ],
+      [
+       "list_hid_devices",
+       true
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "what changed: one thing, or settings when more than one",
+   "env": {
+    "trace_on": true,
+    "hh_ticked": true,
+    "ticked": [],
+    "state": {
+     "cloak": false,
+     "inverse": false,
+     "apps": [
+      "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+     ],
+     "devices": [
+      "HID\\VID_046D&PID_C216&COL01\\7&AA"
+     ]
+    },
+    "open_error": 0,
+    "open_result": "",
+    "in_use": false,
+    "marks": {},
+    "rows": [],
+    "sticks": [],
+    "hid_paths": {},
+    "hid_path_raises": [],
+    "managed": false,
+    "saved_cloak": null,
+    "saved_block": null,
+    "saved_hidden": null,
+    "games": [],
+    "game_problems": [],
+    "change": null,
+    "stale": [],
+    "tester_text": [
+     "",
+     false
+    ],
+    "raises": []
+   },
+   "steps": [
+    {
+     "op": "start",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "connect",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 0,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide now: cloak off, Allow list, 1 apps, 1 hidden devices",
+       false
+      ],
+      [
+       "list_hid_devices",
+       true
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": false,
+       "inverse": false,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": [
+        "hid\\vid_046d&pid_c216&col01\\7&aa"
+       ]
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "tester_changed",
+       "settings"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "hid\\vid_046d&pid_c216&col01\\7&aa"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": false,
+       "inverse": false,
+       "apps": [],
+       "devices": [
+        "HID\\VID_046D&PID_C216&COL01\\7&AA"
+       ]
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "hid\\vid_046d&pid_c216&col01\\7&aa"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "sim.exe no longer on the list (not by Gremlin-Platforms)"
+      ],
+      [
+       "tester_changed",
+       "program list"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": true,
+       "inverse": false,
+       "apps": [],
+       "devices": []
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Cloak turned on (not by Gremlin-Platforms)"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "HID\\VID_046D&PID_C216&COL01\\7&AA no longer on the hidden list (not by Gremlin-Platforms)"
+      ],
+      [
+       "tester_changed",
+       "settings"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": true,
+      "inverse": false,
+      "apps": [],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": null,
+       "inverse": true,
+       "apps": null,
+       "devices": null
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": true,
+      "inverse": false,
+      "apps": [],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "mode changed to Block list (not by Gremlin-Platforms)"
+      ],
+      [
+       "tester_changed",
+       "mode"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": null,
+      "inverse": true,
+      "apps": null,
+      "devices": null
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": true,
+       "inverse": true,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": []
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": null,
+      "inverse": true,
+      "apps": null,
+      "devices": null
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "tester_changed",
+       "settings"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": true,
+      "inverse": true,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "the driver cannot be read",
+   "env": {
+    "trace_on": true,
+    "hh_ticked": true,
+    "ticked": [],
+    "state": null,
+    "open_error": 2,
+    "open_result": "not installed",
+    "in_use": false,
+    "marks": {},
+    "rows": [],
+    "sticks": [],
+    "hid_paths": {},
+    "hid_path_raises": [],
+    "managed": false,
+    "saved_cloak": null,
+    "saved_block": null,
+    "saved_hidden": null,
+    "games": [],
+    "game_problems": [],
+    "change": null,
+    "stale": [],
+    "tester_text": [
+     "",
+     false
+    ],
+    "raises": []
+   },
+   "steps": [
+    {
+     "op": "start",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "connect",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 0,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide not installed",
+       false
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "set",
+     "env": {
+      "open_error": 5,
+      "in_use": true,
+      "open_result": "in use by another program (HidHide window open)"
+     },
+     "events": [],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "in_use_once"
+      ],
+      [
+       "hidhide",
+       "HidHide in use by another program",
+       true
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "set",
+     "env": {
+      "in_use": false
+     },
+     "events": [],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "in_use_once"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "set",
+     "env": {
+      "open_error": 1,
+      "open_result": "failed: could not open HidHide (error 1)"
+     },
+     "events": [],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": false,
+       "inverse": false,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": []
+      },
+      "open_error": 0
+     },
+     "events": [],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide now: cloak off, Allow list, 1 apps, 0 hidden devices",
+       false
+      ],
+      [
+       "list_hid_devices",
+       true
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": null,
+      "open_error": 2,
+      "open_result": "not installed"
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide not installed",
+       false
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "saved differences are said once each and again after they clear",
+   "env": {
+    "trace_on": true,
+    "hh_ticked": true,
+    "ticked": [],
+    "state": {
+     "cloak": false,
+     "inverse": false,
+     "apps": [
+      "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+     ],
+     "devices": [
+      "hid\\vid_046d&pid_c216&col01\\7&aa"
+     ]
+    },
+    "open_error": 0,
+    "open_result": "",
+    "in_use": false,
+    "marks": {},
+    "rows": [],
+    "sticks": [],
+    "hid_paths": {},
+    "hid_path_raises": [],
+    "managed": true,
+    "saved_cloak": true,
+    "saved_block": true,
+    "saved_hidden": [
+     "HID\\VID_046D&PID_C216&COL01\\7&AA",
+     "HID\\VID_044F&PID_B10A\\8&BB"
+    ],
+    "games": [
+     "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+     "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+    ],
+    "game_problems": [],
+    "change": null,
+    "stale": [],
+    "tester_text": [
+     "",
+     false
+    ],
+    "raises": []
+   },
+   "steps": [
+    {
+     "op": "start",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "connect",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 0,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ]
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide now: cloak off, Allow list, 1 apps, 1 hidden devices",
+       false
+      ],
+      [
+       "list_hid_devices",
+       true
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Cloak is off, but Gremlin-Platforms has it saved on"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "HidHide is in Allow list mode, but Gremlin-Platforms has Block list saved"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Gremlin Input Tester.exe is not on HidHide's app list (saved in Gremlin-Platforms)"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "HID\\VID_044F&PID_B10A\\8&BB is saved as hidden in Gremlin-Platforms, but isn't on HidHide's list"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "hid\\vid_046d&pid_c216&col01\\7&aa"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ]
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "hid\\vid_046d&pid_c216&col01\\7&aa"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": true,
+       "inverse": true,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ],
+       "devices": [
+        "HID\\VID_046D&PID_C216&COL01\\7&AA",
+        "HID\\VID_044F&PID_B10A\\8&BB"
+       ]
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "hid\\vid_046d&pid_c216&col01\\7&aa"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ]
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Cloak turned on (not by Gremlin-Platforms)"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "mode changed to Block list (not by Gremlin-Platforms)"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Gremlin Input Tester.exe added to the list (not by Gremlin-Platforms)"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "HID\\VID_044F&PID_B10A\\8&BB added to the hidden list (not by Gremlin-Platforms)"
+      ],
+      [
+       "tester_changed",
+       "settings"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": true,
+      "inverse": true,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+       "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_044F&PID_B10A\\8&BB"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": false,
+       "inverse": true,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ],
+       "devices": [
+        "HID\\VID_046D&PID_C216&COL01\\7&AA",
+        "HID\\VID_044F&PID_B10A\\8&BB"
+       ]
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": true,
+      "inverse": true,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+       "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_044F&PID_B10A\\8&BB"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ]
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Cloak turned off (not by Gremlin-Platforms)"
+      ],
+      [
+       "tester_changed",
+       "cloak"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Cloak is off, but Gremlin-Platforms has it saved on"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": true,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+       "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_044F&PID_B10A\\8&BB"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "managed": false
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": true,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+       "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_044F&PID_B10A\\8&BB"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ]
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": true,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+       "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_044F&PID_B10A\\8&BB"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "managed": true,
+      "saved_cloak": null,
+      "saved_block": null,
+      "saved_hidden": null,
+      "games": []
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": true,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+       "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_044F&PID_B10A\\8&BB"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": true,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+       "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_044F&PID_B10A\\8&BB"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": null,
+       "inverse": null,
+       "apps": null,
+       "devices": null
+      },
+      "saved_cloak": true
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": true,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+       "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_044F&PID_B10A\\8&BB"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "tester_changed",
+       "settings"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": null,
+      "inverse": null,
+      "apps": null,
+      "devices": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "ticked sticks must be on the hidden list under their instance path",
+   "env": {
+    "trace_on": true,
+    "hh_ticked": true,
+    "ticked": [
+     "11111111-1111-1111-1111-111111111111",
+     "22222222-2222-2222-2222-222222222222",
+     "33333333-3333-3333-3333-333333333333"
+    ],
+    "state": {
+     "cloak": false,
+     "inverse": false,
+     "apps": [
+      "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+     ],
+     "devices": [
+      "HID\\VID_046D&PID_C216&COL01\\7&AA"
+     ]
+    },
+    "open_error": 0,
+    "open_result": "",
+    "in_use": false,
+    "marks": {},
+    "rows": [
+     {
+      "instanceIds": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ],
+      "instanceId": "HID\\VID_046D&PID_C216&COL01\\7&AA"
+     },
+     {
+      "instanceIds": [
+       "HID\\VID_044F&PID_B10A\\8&BB"
+      ],
+      "instanceId": "HID\\VID_044F&PID_B10A\\8&BB"
+     },
+     {
+      "instanceIds": [
+       "HID\\VID_044F&PID_B10A\\8&CC"
+      ]
+     }
+    ],
+    "sticks": [
+     {
+      "uuid": "11111111-1111-1111-1111-111111111111",
+      "name": "Stick A",
+      "vid": 1133,
+      "pid": 49686
+     },
+     {
+      "uuid": "22222222-2222-2222-2222-222222222222",
+      "name": "Twin 1",
+      "vid": 1103,
+      "pid": 45322
+     },
+     {
+      "uuid": "33333333-3333-3333-3333-333333333333",
+      "name": "Twin 2",
+      "vid": 1103,
+      "pid": 45322
+     }
+    ],
+    "hid_paths": {
+     "11111111-1111-1111-1111-111111111111": "HID\\VID_046D&PID_C216&COL01\\7&AA",
+     "22222222-2222-2222-2222-222222222222": "HID\\VID_044F&PID_B10A\\8&BB",
+     "33333333-3333-3333-3333-333333333333": "HID\\VID_044F&PID_B10A\\8&CC"
+    },
+    "hid_path_raises": [],
+    "managed": false,
+    "saved_cloak": null,
+    "saved_block": null,
+    "saved_hidden": null,
+    "games": [],
+    "game_problems": [],
+    "change": null,
+    "stale": [],
+    "tester_text": [
+     "",
+     false
+    ],
+    "raises": []
+   },
+   "steps": [
+    {
+     "op": "start",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "connect",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 0,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide now: cloak off, Allow list, 1 apps, 1 hidden devices",
+       false
+      ],
+      [
+       "list_hid_devices",
+       true
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Stick A is NOT hidden: it is HID\\VID_046D&PID_C216&COL02\\7&AB, which isn't on the list"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Twin 1 is NOT hidden: it is HID\\VID_044F&PID_B10A\\8&BB, which isn't on the list"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Twin 2 is NOT hidden: it is HID\\VID_044F&PID_B10A\\8&CC, which isn't on the list"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": false,
+       "inverse": false,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": [
+        "HID\\VID_046D&PID_C216&COL01\\7&AA",
+        "HID\\VID_046D&PID_C216&COL02\\7&AB",
+        "HID\\VID_044F&PID_B10A\\8&BB",
+        "HID\\VID_044F&PID_B10A\\8&CC"
+       ]
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "HID\\VID_046D&PID_C216&COL02\\7&AB added to the hidden list (not by Gremlin-Platforms)"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "HID\\VID_044F&PID_B10A\\8&BB added to the hidden list (not by Gremlin-Platforms)"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "HID\\VID_044F&PID_B10A\\8&CC added to the hidden list (not by Gremlin-Platforms)"
+      ],
+      [
+       "tester_changed",
+       "hidden devices"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_046D&PID_C216&COL02\\7&AB",
+       "HID\\VID_044F&PID_B10A\\8&BB",
+       "HID\\VID_044F&PID_B10A\\8&CC"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": false,
+       "inverse": false,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": [
+        "hid\\vid_046d&pid_c216&col01\\7&aa",
+        "hid\\vid_046d&pid_c216&col02\\7&ab"
+       ]
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_046D&PID_C216&COL02\\7&AB",
+       "HID\\VID_044F&PID_B10A\\8&BB",
+       "HID\\VID_044F&PID_B10A\\8&CC"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "HID\\VID_044F&PID_B10A\\8&BB no longer on the hidden list (not by Gremlin-Platforms)"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "HID\\VID_044F&PID_B10A\\8&CC no longer on the hidden list (not by Gremlin-Platforms)"
+      ],
+      [
+       "tester_changed",
+       "hidden devices"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Twin 1 is NOT hidden: it is HID\\VID_044F&PID_B10A\\8&BB, which isn't on the list"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Twin 2 is NOT hidden: it is HID\\VID_044F&PID_B10A\\8&CC, which isn't on the list"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "hid\\vid_046d&pid_c216&col01\\7&aa",
+       "hid\\vid_046d&pid_c216&col02\\7&ab"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "hid_paths": {
+       "11111111-1111-1111-1111-111111111111": "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "22222222-2222-2222-2222-222222222222": "",
+       "33333333-3333-3333-3333-333333333333": ""
+      },
+      "state": {
+       "cloak": false,
+       "inverse": false,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": [
+        "HID\\VID_046D&PID_C216&COL01\\7&AA",
+        "HID\\VID_046D&PID_C216&COL02\\7&AB"
+       ]
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "hid\\vid_046d&pid_c216&col01\\7&aa",
+       "hid\\vid_046d&pid_c216&col02\\7&ab"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "tester_changed",
+       "settings"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "hid_path_raises": [
+       "22222222-2222-2222-2222-222222222222"
+      ],
+      "sticks": [
+       {
+        "uuid": "11111111-1111-1111-1111-111111111111",
+        "name": "Stick A",
+        "vid": 1133,
+        "pid": 49686
+       },
+       {
+        "uuid": "22222222-2222-2222-2222-222222222222",
+        "name": "Solo B",
+        "vid": 1103,
+        "pid": 45322
+       }
+      ],
+      "ticked": [
+       "11111111-1111-1111-1111-111111111111",
+       "22222222-2222-2222-2222-222222222222"
+      ]
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Solo B is NOT hidden: it is HID\\VID_044F&PID_B10A\\8&BB, which isn't on the list"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "sticks": [
+       {
+        "uuid": "11111111-1111-1111-1111-111111111111",
+        "name": "Stick A",
+        "vid": null,
+        "pid": 49686
+       },
+       {
+        "uuid": "22222222-2222-2222-2222-222222222222",
+        "name": "Solo B",
+        "vid": 1103,
+        "pid": 45322
+       }
+      ]
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "sticks": [
+       {
+        "uuid": "11111111-1111-1111-1111-111111111111",
+        "name": "Stick A",
+        "vid": 1133,
+        "pid": 49686
+       },
+       {
+        "uuid": "22222222-2222-2222-2222-222222222222",
+        "name": "Solo B",
+        "vid": "x",
+        "pid": 1
+       }
+      ],
+      "hid_path_raises": [
+       "11111111-1111-1111-1111-111111111111",
+       "22222222-2222-2222-2222-222222222222"
+      ]
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "ticked": [
+       "33333333-3333-3333-3333-333333333333",
+       "44444444-4444-4444-4444-444444444444"
+      ],
+      "hid_path_raises": []
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "state": {
+       "cloak": false,
+       "inverse": false,
+       "apps": [],
+       "devices": null
+      },
+      "ticked": [
+       "11111111-1111-1111-1111-111111111111"
+      ]
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA",
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "sim.exe no longer on the list (not by Gremlin-Platforms)"
+      ],
+      [
+       "tester_changed",
+       "program list"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [],
+      "devices": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "game paths and programs started before the last HidHide change",
+   "env": {
+    "trace_on": true,
+    "hh_ticked": true,
+    "ticked": [],
+    "state": {
+     "cloak": false,
+     "inverse": false,
+     "apps": [
+      "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+     ],
+     "devices": []
+    },
+    "open_error": 0,
+    "open_result": "",
+    "in_use": false,
+    "marks": {},
+    "rows": [],
+    "sticks": [],
+    "hid_paths": {},
+    "hid_path_raises": [],
+    "managed": false,
+    "saved_cloak": null,
+    "saved_block": null,
+    "saved_hidden": null,
+    "games": [
+     "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+     "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+    ],
+    "game_problems": [
+     "sim.exe is running from D:\\Other\\sim.exe, which isn't on the list"
+    ],
+    "change": null,
+    "stale": [],
+    "tester_text": [
+     "",
+     false
+    ],
+    "raises": []
+   },
+   "steps": [
+    {
+     "op": "start",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "connect",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 0,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ]
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "sim.exe is running from D:\\Other\\sim.exe, which isn't on the list"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide now: cloak off, Allow list, 1 apps, 0 hidden devices",
+       false
+      ],
+      [
+       "list_hid_devices",
+       true
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ]
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "game_problems": [
+       "sim.exe is running from D:\\Other\\sim.exe, which isn't on the list",
+       "Gremlin Input Tester.exe is running from E:\\T\\Gremlin Input Tester.exe, which isn't on the list"
+      ]
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ]
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Gremlin Input Tester.exe is running from E:\\T\\Gremlin Input Tester.exe, which isn't on the list"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "change": [
+       "2026-12-12T10:00:00",
+       "cloak"
+      ],
+      "stale": [
+       {
+        "path": "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "start": "2026-12-12T09:00:00",
+        "text": "sim.exe started 09:00, before the change at 10:00"
+       }
+      ]
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ]
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "started_before",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ]
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "sim.exe started 09:00, before the change at 10:00"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "stale": [
+       {
+        "path": "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "start": "2026-12-12T09:00:00",
+        "text": "sim.exe started 09:00, before the change at 10:00"
+       },
+       {
+        "path": "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe",
+        "start": "2026-12-12T09:30:00",
+        "text": "tester started 09:30"
+       }
+      ]
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ]
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "started_before",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ]
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "tester started 09:30"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "stale": [
+       {
+        "path": "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "start": "2026-12-12T09:05:00",
+        "text": "sim.exe started 09:05"
+       }
+      ]
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ]
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "started_before",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+        "\\Device\\HarddiskVolume3\\Gremlin Input Tester.exe"
+       ]
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "sim.exe started 09:05"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "games": []
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "games": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "change": null
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ]
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "trace_on": false
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "set",
+     "env": {
+      "trace_on": true
+     },
+     "events": [],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ]
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "sim.exe is running from D:\\Other\\sim.exe, which isn't on the list"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Gremlin Input Tester.exe is running from E:\\T\\Gremlin Input Tester.exe, which isn't on the list"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide now: cloak off, Allow list, 1 apps, 0 hidden devices",
+       false
+      ],
+      [
+       "list_hid_devices",
+       true
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "a device change reads the rows again and checks soon",
+   "env": {
+    "trace_on": true,
+    "hh_ticked": true,
+    "ticked": [
+     "11111111-1111-1111-1111-111111111111"
+    ],
+    "state": {
+     "cloak": false,
+     "inverse": false,
+     "apps": [
+      "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+     ],
+     "devices": [
+      "HID\\VID_046D&PID_C216&COL01\\7&AA"
+     ]
+    },
+    "open_error": 0,
+    "open_result": "",
+    "in_use": false,
+    "marks": {},
+    "rows": [
+     {
+      "instanceIds": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    ],
+    "sticks": [
+     {
+      "uuid": "11111111-1111-1111-1111-111111111111",
+      "name": "Stick A",
+      "vid": 1133,
+      "pid": 49686
+     }
+    ],
+    "hid_paths": {
+     "11111111-1111-1111-1111-111111111111": "HID\\VID_046D&PID_C216&COL01\\7&AA"
+    },
+    "hid_path_raises": [],
+    "managed": false,
+    "saved_cloak": null,
+    "saved_block": null,
+    "saved_hidden": null,
+    "games": [],
+    "game_problems": [],
+    "change": null,
+    "stale": [],
+    "tester_text": [
+     "",
+     false
+    ],
+    "raises": []
+   },
+   "steps": [
+    {
+     "op": "device_changed",
+     "events": [],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 1,
+     "events": [],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "start",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "connect",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 0,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide now: cloak off, Allow list, 1 apps, 1 hidden devices",
+       false
+      ],
+      [
+       "list_hid_devices",
+       true
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 1,
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "device_changed",
+     "events": [
+      [
+       "timer",
+       "HidHide watch (device change)",
+       0.5
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 0.25,
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "device_changed",
+     "events": [
+      [
+       "timer",
+       "HidHide watch (device change)",
+       0.5
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 0.25,
+     "events": [
+      [
+       "fire",
+       "HidHide watch (device change)"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "list_hid_devices",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 0.1,
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "rows": [
+       {
+        "instanceIds": [
+         "HID\\VID_046D&PID_C216&COL01\\7&AA",
+         "HID\\VID_046D&PID_C216&COL02\\7&AB"
+        ]
+       }
+      ],
+      "state": {
+       "cloak": false,
+       "inverse": false,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": [
+        "HID\\VID_046D&PID_C216&COL02\\7&AB"
+       ]
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL01\\7&AA"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 0.5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch (device change)"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "HID\\VID_046D&PID_C216&COL01\\7&AA no longer on the hidden list (not by Gremlin-Platforms)"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "HID\\VID_046D&PID_C216&COL02\\7&AB added to the hidden list (not by Gremlin-Platforms)"
+      ],
+      [
+       "tester_changed",
+       "hidden devices"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Stick A is NOT hidden: it is HID\\VID_046D&PID_C216&COL01\\7&AA, which isn't on the list"
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "stop",
+     "events": [
+      [
+       "connect",
+       false
+      ]
+     ],
+     "running": false,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "device_changed",
+     "events": [],
+     "running": false,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [],
+     "running": false,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "trace_on": false
+     },
+     "events": [],
+     "running": false,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": [
+       "HID\\VID_046D&PID_C216&COL02\\7&AB"
+      ]
+     }
+    },
+    {
+     "op": "start",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "connect",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "device_changed",
+     "events": [
+      [
+       "timer",
+       "HidHide watch (device change)",
+       0.5
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ],
+      [
+       "fire",
+       "HidHide watch (device change)"
+      ],
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    }
+   ]
+  },
+  {
+   "name": "tester results",
+   "env": {
+    "trace_on": true,
+    "hh_ticked": true,
+    "ticked": [],
+    "state": {
+     "cloak": false,
+     "inverse": false,
+     "apps": [
+      "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+     ],
+     "devices": []
+    },
+    "open_error": 0,
+    "open_result": "",
+    "in_use": false,
+    "marks": {},
+    "rows": [],
+    "sticks": [],
+    "hid_paths": {},
+    "hid_path_raises": [],
+    "managed": false,
+    "saved_cloak": null,
+    "saved_block": null,
+    "saved_hidden": null,
+    "games": [],
+    "game_problems": [],
+    "change": null,
+    "stale": [],
+    "tester_text": [
+     "PASS: stick hidden",
+     false
+    ],
+    "raises": []
+   },
+   "steps": [
+    {
+     "op": "tester_result",
+     "result": {
+      "status": "pass"
+     },
+     "events": [
+      [
+       "result_text",
+       {
+        "status": "pass"
+       }
+      ],
+      [
+       "hidhide",
+       "PASS: stick hidden",
+       false
+      ]
+     ],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "tester_result",
+     "result": null,
+     "events": [],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "tester_result",
+     "result": {},
+     "events": [],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "set",
+     "env": {
+      "tester_text": [
+       "FAIL: stick visible",
+       true
+      ]
+     },
+     "events": [],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "tester_result",
+     "result": {
+      "status": "fail"
+     },
+     "events": [
+      [
+       "result_text",
+       {
+        "status": "fail"
+       }
+      ],
+      [
+       "hidhide",
+       "FAIL: stick visible",
+       true
+      ]
+     ],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "set",
+     "env": {
+      "tester_text": [
+       "",
+       false
+      ]
+     },
+     "events": [],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "tester_result",
+     "result": {
+      "status": "none"
+     },
+     "events": [
+      [
+       "result_text",
+       {
+        "status": "none"
+       }
+      ]
+     ],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "set",
+     "env": {
+      "hh_ticked": false,
+      "tester_text": [
+       "PASS",
+       false
+      ]
+     },
+     "events": [],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "tester_result",
+     "result": {
+      "status": "pass"
+     },
+     "events": [],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "set",
+     "env": {
+      "hh_ticked": true,
+      "trace_on": false
+     },
+     "events": [],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "tester_result",
+     "result": {
+      "status": "pass"
+     },
+     "events": [],
+     "running": false,
+     "last_state": null
+    }
+   ]
+  },
+  {
+   "name": "failures are logged and never raised",
+   "env": {
+    "trace_on": true,
+    "hh_ticked": true,
+    "ticked": [],
+    "state": {
+     "cloak": false,
+     "inverse": false,
+     "apps": [
+      "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+     ],
+     "devices": []
+    },
+    "open_error": 0,
+    "open_result": "",
+    "in_use": false,
+    "marks": {},
+    "rows": [],
+    "sticks": [],
+    "hid_paths": {},
+    "hid_path_raises": [],
+    "managed": false,
+    "saved_cloak": null,
+    "saved_block": null,
+    "saved_hidden": null,
+    "games": [
+     "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+    ],
+    "game_problems": [
+     "x is running from y, which isn't on the list"
+    ],
+    "change": [
+     "2026-12-12T10:00:00",
+     "cloak"
+    ],
+    "stale": [
+     {
+      "path": "\\Device\\HarddiskVolume3\\Games\\sim.exe",
+      "start": "2026-12-12T09:00:00",
+      "text": "stale"
+     }
+    ],
+    "tester_text": [
+     "",
+     false
+    ],
+    "raises": []
+   },
+   "steps": [
+    {
+     "op": "set",
+     "env": {
+      "raises": [
+       "connect"
+      ]
+     },
+     "events": [],
+     "running": false,
+     "last_state": null
+    },
+    {
+     "op": "start",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "debug",
+       "HidHide watch: device change hook failed"
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 0,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ]
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "x is running from y, which isn't on the list"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide now: cloak off, Allow list, 1 apps, 0 hidden devices",
+       false
+      ],
+      [
+       "started_before",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ]
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "stale"
+      ],
+      [
+       "list_hid_devices",
+       true
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "raises": [
+       "games"
+      ]
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "debug",
+       "HidHide watch: game path check failed"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "debug",
+       "HidHide watch: start time check failed"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "raises": [
+       "game_problems"
+      ]
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "debug",
+       "HidHide watch: game path check failed"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "started_before",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ]
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "raises": [
+       "stale"
+      ]
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ]
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "debug",
+       "HidHide watch: start time check failed"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "raises": [
+       "tester_changed"
+      ],
+      "state": {
+       "cloak": true,
+       "inverse": false,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": []
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ]
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Cloak turned on (not by Gremlin-Platforms)"
+      ],
+      [
+       "debug",
+       "HidHide watch: Input Tester not told"
+      ],
+      [
+       "started_before",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ]
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": true,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "raises": [
+       "managed"
+      ],
+      "state": {
+       "cloak": false,
+       "inverse": false,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": []
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": true,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ]
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Cloak turned off (not by Gremlin-Platforms)"
+      ],
+      [
+       "tester_changed",
+       "cloak"
+      ],
+      [
+       "started_before",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ]
+      ],
+      [
+       "debug",
+       "HidHide watch failed"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "raises": [
+       "saved_cloak"
+      ],
+      "managed": true,
+      "state": {
+       "cloak": true,
+       "inverse": false,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": []
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ]
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Cloak turned on (not by Gremlin-Platforms)"
+      ],
+      [
+       "tester_changed",
+       "cloak"
+      ],
+      [
+       "started_before",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ]
+      ],
+      [
+       "debug",
+       "HidHide watch failed"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": true,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "raises": [
+       "physical_sticks"
+      ],
+      "ticked": [
+       "11111111-1111-1111-1111-111111111111"
+      ],
+      "state": {
+       "cloak": false,
+       "inverse": false,
+       "apps": [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ],
+       "devices": []
+      }
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": true,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "game_path_problems",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ]
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Cloak turned off (not by Gremlin-Platforms)"
+      ],
+      [
+       "tester_changed",
+       "cloak"
+      ],
+      [
+       "started_before",
+       [
+        "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+       ]
+      ],
+      [
+       "debug",
+       "HidHide watch failed"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "raises": []
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "stop",
+     "events": [],
+     "running": false,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "start",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "connect",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "set",
+     "env": {
+      "raises": [
+       "connect"
+      ]
+     },
+     "events": [],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "stop",
+     "events": [
+      [
+       "debug",
+       "HidHide watch: device change hook failed"
+      ]
+     ],
+     "running": false,
+     "last_state": null
+    }
+   ]
+  },
+  {
+   "name": "tracing off or the HidHide row unticked: a check forgets everything",
+   "env": {
+    "trace_on": true,
+    "hh_ticked": true,
+    "ticked": [],
+    "state": {
+     "cloak": false,
+     "inverse": false,
+     "apps": [
+      "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+     ],
+     "devices": []
+    },
+    "open_error": 0,
+    "open_result": "",
+    "in_use": false,
+    "marks": {},
+    "rows": [],
+    "sticks": [],
+    "hid_paths": {},
+    "hid_path_raises": [],
+    "managed": true,
+    "saved_cloak": true,
+    "saved_block": null,
+    "saved_hidden": null,
+    "games": [],
+    "game_problems": [],
+    "change": null,
+    "stale": [],
+    "tester_text": [
+     "",
+     false
+    ],
+    "raises": []
+   },
+   "steps": [
+    {
+     "op": "start",
+     "events": [
+      [
+       "timer",
+       "HidHide watch",
+       0.0
+      ],
+      [
+       "connect",
+       true
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 0,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide now: cloak off, Allow list, 1 apps, 0 hidden devices",
+       false
+      ],
+      [
+       "list_hid_devices",
+       true
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Cloak is off, but Gremlin-Platforms has it saved on"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "set",
+     "env": {
+      "hh_ticked": false
+     },
+     "events": [],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "set",
+     "env": {
+      "hh_ticked": true
+     },
+     "events": [],
+     "running": true,
+     "last_state": null
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "hidhide",
+       "HidHide now: cloak off, Allow list, 1 apps, 0 hidden devices",
+       false
+      ],
+      [
+       "list_hid_devices",
+       true
+      ],
+      [
+       "warn",
+       "HIDHIDE",
+       "HidHide",
+       "Cloak is off, but Gremlin-Platforms has it saved on"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "advance",
+     "seconds": 5,
+     "events": [
+      [
+       "fire",
+       "HidHide watch"
+      ],
+      [
+       "read_state"
+      ],
+      [
+       "timer",
+       "HidHide watch",
+       5.0
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    },
+    {
+     "op": "check",
+     "events": [
+      [
+       "read_state"
+      ]
+     ],
+     "running": true,
+     "last_state": {
+      "cloak": false,
+      "inverse": false,
+      "apps": [
+       "\\Device\\HarddiskVolume3\\Games\\sim.exe"
+      ],
+      "devices": []
+     }
+    }
+   ]
+  }
+ ]
+}

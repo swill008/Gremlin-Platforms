@@ -19,6 +19,7 @@ pub mod fakes;
 pub mod hat;
 pub mod hidhide;
 pub mod hidhide_setup;
+pub mod hidhide_watch;
 pub mod source;
 pub mod tester_probe;
 pub mod vigem;
