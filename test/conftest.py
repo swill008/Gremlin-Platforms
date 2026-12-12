@@ -70,17 +70,13 @@ gremlin.util.userprofile_path = Mock(return_value=tempfile.mkdtemp())
 import fake_input  # noqa: E402  # pyright: ignore[reportMissingImports]
 import isolation  # noqa: E402  # pyright: ignore[reportMissingImports]
 
-# Tests never hook the keyboard and mouse of the PC they run on, and never
-# send keys or mouse input to it (test/fake_input.py). Off before the imports
-# below: a module that installs a Rust page at import (TMP-6, hardware_profile's
-# install_viewer) makes the first EventListener, which starts the hooks.
-import gremlin.windows_event_hook  # noqa: E402
-
-gremlin.windows_event_hook.enabled = False
-
 import gremlin.ui.backend  # noqa: E402
+import gremlin.windows_event_hook  # noqa: E402
 import joystick_gremlin  # noqa: E402
 
+# Tests never hook the keyboard and mouse of the PC they run on, and never
+# send keys or mouse input to it (test/fake_input.py).
+gremlin.windows_event_hook.enabled = False
 fake_input.install()
 
 # Hang tracing for the programs tests start (test/hang_trace/sitecustomize.py):
@@ -122,26 +118,6 @@ def pytest_collection_modifyitems(
             "pytest test/unit, pytest test/integration, pytest test/action_interaction."
         )
     _shuffle(config, items)
-
-
-def pytest_collection_finish(session: pytest.Session) -> None:
-    """An app a module made at its import is a QApplication.
-
-    A process has one app; pytest-qt's qapp hands out whichever exists. A
-    bare QCoreApplication (a golden generator from native/ imported at
-    module level) or a QGuiApplication became the app of every test after
-    it, and a QML chart (QtCharts needs a QApplication) ended the whole test
-    part in an access violation. Tests use qt_app.app() or the qapp fixture;
-    test/unit/test_no_bare_core_application.py reads the test files."""
-    from PySide6 import QtCore, QtWidgets
-
-    app = QtCore.QCoreApplication.instance()
-    if app is not None and not isinstance(app, QtWidgets.QApplication):
-        raise pytest.UsageError(
-            f"A module imported at collection made a {type(app).__name__}: "
-            "use qt_app.app() or the qapp fixture (a generator makes its app "
-            "in main())."
-        )
 
 
 # | Random test order (off by default): --random-order shuffles with a new

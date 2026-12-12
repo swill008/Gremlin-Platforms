@@ -21,9 +21,8 @@ import json
 import time
 from typing import Any
 
-import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import shiboken6
-from PySide6 import QtCore, QtQml
+from PySide6 import QtCore, QtGui, QtQml
 
 _QML = b"""
 import QtQml
@@ -41,7 +40,10 @@ QtObject {
 
 
 def app() -> QtCore.QCoreApplication:
-    return qt_app.app()
+    found = QtCore.QCoreApplication.instance()
+    if found is None:
+        found = QtGui.QGuiApplication(["rust_device_library"])
+    return found
 
 
 def settle(ms: int = 50) -> None:

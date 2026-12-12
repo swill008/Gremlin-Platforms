@@ -10,14 +10,16 @@ from __future__ import annotations
 
 import time
 
-import qt_app  # pyright: ignore[reportMissingImports]  (test/)
-from PySide6 import QtCore, QtQml
+from PySide6 import QtCore, QtGui, QtQml
 
 _engine: QtQml.QQmlEngine | None = None
 
 
 def app() -> QtCore.QCoreApplication:
-    return qt_app.app()
+    found = QtCore.QCoreApplication.instance()
+    if found is None:
+        found = QtGui.QGuiApplication(["rust_models"])
+    return found
 
 
 def settle(ms: int = 100) -> None:

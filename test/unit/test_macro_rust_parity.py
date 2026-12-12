@@ -108,7 +108,7 @@ class _LateQtCore:
 
 
 @pytest.fixture(autouse=True)
-def _restore(monkeypatch: pytest.MonkeyPatch, qapp: object) -> Any:  # noqa: ANN401
+def _restore(monkeypatch: pytest.MonkeyPatch) -> Any:  # noqa: ANN401
     for owner, name in _PATCHED:
         monkeypatch.setattr(owner, name, getattr(owner, name))
     monkeypatch.setattr(rust_model, "QtCore", _LateQtCore())
@@ -670,11 +670,7 @@ def test_input_highlighting_comes_back_after_the_editor_is_deleted(
     recorder = rust_macro.Recorder()
     recorder.start([InputType.JoystickButton], False)
     assert shared_state.suspend_input_highlighting()
-    # Deleted as Qt deletes it (deleteLater), never shiboken6.delete: the
-    # editor's wrapper has a Python-side parent (rust_ui.wrap), whose freeing
-    # at the process's exit then used the freed editor (exit code 139).
-    recorder.view.qobject.deleteLater()
-    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    shiboken6.delete(recorder.view.qobject)
     assert not shared_state.suspend_input_highlighting()
 
 

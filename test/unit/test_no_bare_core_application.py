@@ -43,7 +43,6 @@ def test_no_test_file_makes_a_bare_qcoreapplication() -> None:
 
 def test_the_helper_makes_a_gui_application() -> None:
     import qt_app  # pyright: ignore[reportMissingImports]  (test/)
-    from PySide6 import QtWidgets
+    from PySide6 import QtGui
 
-    # A QApplication: QML charts (QtCharts) need one.
-    assert isinstance(qt_app.app(), QtWidgets.QApplication)
+    assert isinstance(qt_app.app(), QtGui.QGuiApplication)

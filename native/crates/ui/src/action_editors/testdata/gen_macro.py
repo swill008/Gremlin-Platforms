@@ -56,6 +56,8 @@ from gremlin.types import (  # noqa: E402
 from gremlin.ui.action_model import SequenceIndex  # noqa: E402
 from test.unit.frozen_input_identifier import InputIdentifier  # noqa: E402
 
+_APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+
 
 def _frozen_model() -> Any:  # noqa: ANN401
     """The Python MacroModel as it was before the editor moved to Rust
@@ -977,10 +979,6 @@ def step_op(rng: random.Random, i: int, tag: str, w: World) -> list:
 
 
 def main() -> None:
-    # Here, not at import: the parity test imports this module, and a plain
-    # QCoreApplication made at its collection became the whole test run's app
-    # (QML charts then crashed, and the process at its exit).
-    _app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
     out = [run(v) for v in range(12)]
     path = Path(__file__).with_name("macro_golden.json")
     path.write_text(json.dumps(out, indent=0, default=str))
