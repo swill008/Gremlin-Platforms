@@ -8,6 +8,7 @@ pub const NAME: &str = "gremlin_core";
 pub mod action_write;
 pub mod activity_log; // J1-F: logs.txt, the activity log
 pub mod binding_edit;
+pub mod binding_summary; // J1-D2: binding_summary.py, sensitivity_shape.py
 pub mod burst; // J1-D1: BurstNotice (gremlin/notice.py)
 pub mod clock;
 pub mod config;

@@ -230,7 +230,7 @@ fn plain(text: &str) -> String {
 }
 
 /// The program's names for controls and devices, as `search_query.display` reads them.
-struct FactsLabels<'a>(&'a dyn UsageFacts);
+pub struct FactsLabels<'a>(pub &'a dyn UsageFacts);
 
 fn input_type_of(number: i64) -> Option<InputType> {
     Some(match number {

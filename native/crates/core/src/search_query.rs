@@ -91,7 +91,7 @@ impl Labels for NoLabels {
 
 /// `str(part)` of a target part. A nested list is a tuple, as the program's target keys
 /// are tuples (a key's `(scan, extended)`).
-fn value_str(part: &Value) -> String {
+pub fn value_str(part: &Value) -> String {
     match part {
         Value::String(s) => s.clone(),
         other => tuple_repr(other),

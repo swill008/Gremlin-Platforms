@@ -137,6 +137,11 @@ impl ProfileRecovery {
         self
     }
 
+    /// [`with_offset`](Self::with_offset) in seconds east of UTC (out of range: UTC).
+    pub fn with_offset_seconds(self, seconds: i32) -> ProfileRecovery {
+        self.with_offset(UtcOffset::from_whole_seconds(seconds).unwrap_or(UtcOffset::UTC))
+    }
+
     /// The copy's file for a profile path (None or empty: Untitled).
     pub fn file_for(&self, path: Option<&str>) -> PathBuf {
         let key = profile_recovery_key(path.unwrap_or(""), &self.cwd);
@@ -288,7 +293,27 @@ impl ProfileRecovery {
         current_path: Option<&str>,
         current_snapshot: Option<&str>,
     ) -> Option<Restored> {
+        self.restore_with(path, current_path, current_snapshot, |restored, _| {
+            Some(restored.clone())
+        })
+    }
+
+    /// Python `restore` with the profile built by `build` (the copy's XML, written first
+    /// to the scratch file `<key>.restoring.xml` next to the copy, which `build` gets and
+    /// which is removed after): None when the copy can't be read, the scratch file can't
+    /// be written or `build` gives None (each logged by Python as "The recovery copy ...
+    /// could not be read."; `build` logs its own). Only a built profile carries the copy on
+    /// (this session wrote it: Save or Discard removes it).
+    pub fn restore_with<T>(
+        &mut self,
+        path: Option<&str>,
+        current_path: Option<&str>,
+        current_snapshot: Option<&str>,
+        build: impl FnOnce(&Restored, &Path) -> Option<T>,
+    ) -> Option<T> {
         let (_, xml) = self.read(path)?;
+        let target = self.file_for(path);
+        let scratch = target.with_extension("restoring.xml");
         let same = self.key_of(current_path) == self.key_of(path);
         let saved_base = if same {
             current_snapshot
@@ -297,13 +322,27 @@ impl ProfileRecovery {
         } else {
             None
         };
-        self.written.insert(self.file_for(path), xml.clone());
-        self.seen = None;
-        Some(Restored {
-            xml,
+        let restored = Restored {
+            xml: xml.clone(),
             path: path.filter(|p| !p.is_empty()).map(str::to_string),
             saved_base,
-        })
+        };
+        let built = match self.fs.write_atomic(&scratch, &xml) {
+            Ok(()) => build(&restored, &scratch),
+            Err(_) => {
+                ::log::error!(
+                    target: "system",
+                    "The recovery copy {} could not be read.",
+                    target.display()
+                );
+                None
+            }
+        };
+        let _ = self.fs.remove(&scratch);
+        let built = built?;
+        self.written.insert(target, xml);
+        self.seen = None;
+        Some(built)
     }
 }
 
@@ -701,6 +740,28 @@ mod tests {
     }
 
     // The golden file reads back as an offer and restore.
+    // Python `restore`: a copy that can't be built (from_xml raised) isn't carried on, so
+    // it is still offered; the scratch file goes either way.
+    #[test]
+    fn a_copy_that_cant_be_built_stays_offered_and_leaves_no_scratch_file() {
+        let (fs, clock, mut keeper) = setup();
+        crash_copy(&fs, &clock, Some(A), EDITED);
+        let built: Option<()> = keeper.restore_with(Some(A), Some(A), Some(SAVED), |r, scratch| {
+            assert_eq!(r.xml, EDITED);
+            assert!(fs.is_file(scratch));
+            None
+        });
+        assert!(built.is_none());
+        assert!(keeper.offer_for(Some(A)).is_some());
+        assert_eq!(lock(&fs.files).len(), 1, "only the copy is left");
+        let built = keeper.restore_with(Some(A), Some(A), Some(SAVED), |r, _| Some(r.clone()));
+        assert_eq!(built.unwrap().saved_base.as_deref(), Some(SAVED));
+        assert!(
+            keeper.offer_for(Some(A)).is_none(),
+            "this session carries it on now"
+        );
+    }
+
     #[test]
     fn the_golden_copy_is_offered() {
         let (fs, _, mut keeper) = setup();

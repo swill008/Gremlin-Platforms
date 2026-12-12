@@ -188,6 +188,21 @@ pub fn note_outside_edit() {
     OUTSIDE_EDITS.fetch_add(1, Ordering::Relaxed);
 }
 
+/// Why a profile's text didn't load, as Python's `Profile.from_xml` raised it: the
+/// exception's class and `str()`. XML that is not well formed is ElementTree's `ParseError`
+/// in its own words; a `GremlinError` reads as `repr(value)` (`error.GremlinError.__str__`).
+pub fn load_failure(text: &str, error: &GremlinError) -> (String, String) {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    if let Some(reason) = crate::device_pack::xml_error::parse_error_text(text) {
+        return ("ParseError".to_owned(), reason);
+    }
+    match error {
+        GremlinError::Profile(m) => ("ProfileError".to_owned(), crate::py_repr::str_repr(m)),
+        GremlinError::Gremlin(m) => ("GremlinError".to_owned(), crate::py_repr::str_repr(m)),
+        other => ("Exception".to_owned(), other.to_string()),
+    }
+}
+
 /// Undo of a change made outside the model, made by a change guard (see
 /// [`ProfileModel::add_change_guard`]).
 pub type ChangeUndo = Box<dyn FnOnce() + Send>;
@@ -352,6 +367,56 @@ fn normalize_input(input: &mut Input) {
     }
 }
 
+/// Python `Library.from_xml`'s passes: the ids (normalized) of the actions that can be
+/// read, each once every `<action-id>` it holds was read.
+fn resolvable_actions(library: &[Element]) -> HashSet<String> {
+    let mut done: HashSet<String> = HashSet::new();
+    let mut waiting: Vec<&Element> = library.iter().collect();
+    loop {
+        let before = waiting.len();
+        waiting.retain(|action| {
+            let ready = actions::child_ids(action)
+                .iter()
+                .all(|child| done.contains(&normalize_uuid(child)));
+            if ready {
+                if let Some(id) = action.attribute("id") {
+                    done.insert(normalize_uuid(id));
+                }
+            }
+            !ready
+        });
+        if waiting.is_empty() || waiting.len() == before {
+            return done;
+        }
+    }
+}
+
+/// Python `InputItem.descriptor()` of an input read from a file: the device as
+/// `str(UUID)`, the type's name, a key's id as the `(scan code, extended)` pair `from_xml`
+/// makes of it.
+pub(crate) fn python_descriptor_of(device_id: &str, input_type: &str, input_id: &str) -> String {
+    let kind = InputType::from_name(input_type).ok();
+    let number = crate::pyfloat::python_int(input_id);
+    let id = match (kind, &number) {
+        (Some(InputType::Keyboard), Some(number)) => {
+            let n = number.to_string().parse::<i64>().unwrap_or_default();
+            format!(
+                "({}, {})",
+                n & 0xFF,
+                if n >> 8 == 1 { "True" } else { "False" }
+            )
+        }
+        (_, Some(number)) => number.to_string(),
+        _ => input_id.to_owned(),
+    };
+    let name = kind.map_or_else(|| input_type.to_owned(), |k| k.name().to_owned());
+    format!("{}: {name} {id}", normalize_uuid(device_id))
+}
+
+fn python_descriptor(input: &Input) -> String {
+    python_descriptor_of(&input.device_id, &input.input_type, &input.input_id)
+}
+
 /// Reads one `<input>` element (Python `InputItem.from_xml`); `has_action` checks the
 /// bindings' root actions.
 fn parse_input(node: &Element, has_action: impl Fn(&str) -> bool) -> Result<Input> {
@@ -501,7 +566,21 @@ impl ProfileModel {
 
     /// Reads a profile file's text (Python `Profile.from_xml`); counts as saved.
     pub fn load(text: &str, fpath: Option<PathBuf>, ctx: &LoadContext) -> Result<Self> {
-        let (doc, mode_warnings) = profile_xml::read_with_warnings(text)?;
+        // Python `from_xml`: parsed, the version checked, then `_read_root` reads the
+        // settings first (the elements it requires), then the library, then the inputs.
+        let root = profile_xml::parse_element(text)?;
+        let readable = root
+            .attribute("version")
+            .and_then(|v| v.trim().parse::<u32>().ok())
+            .is_some_and(|v| profile_xml::READABLE_VERSIONS.contains(&v));
+        if readable {
+            let settings = root
+                .elements()
+                .find(|e| e.tag == "settings")
+                .ok_or_else(|| profile_error("Missing settings node in profile."))?;
+            Settings::check_element(settings)?;
+        }
+        let (mut doc, mode_warnings) = profile_xml::read_with_warnings(text)?;
         let mut model = Self::new();
         model.fpath = fpath;
         model.options_macro_delay = ctx.options_macro_delay;
@@ -540,7 +619,34 @@ impl ProfileModel {
             ));
         }
         model.load_warnings.extend(mode_warnings);
+        // Python `Library.from_xml`: an action is read once every action it holds is;
+        // one that holds an action the file doesn't have (or one of those) is left out
+        // ("action resolution chain"), and a binding to it stops the load below.
+        let library_ids = resolvable_actions(&doc.library);
+        if library_ids.len() < doc.library.len() {
+            log::error!(target: "system", "Loading profile failed due to action resolution chain");
+            doc.library.retain(|a| {
+                a.attribute("id")
+                    .is_some_and(|id| library_ids.contains(&normalize_uuid(id)))
+            });
+        }
         let inputs = doc.inputs.clone();
+        // Python `InputItemBinding.from_xml`: a binding whose root action the library doesn't
+        // have stops the load (a recovery copy or a Run copy of a profile with an unfinished
+        // action inside another has one: `_xml_text` leaves the unfinished action out).
+        for input in &inputs {
+            let mut shown = input.clone();
+            normalize_input(&mut shown);
+            for binding in &shown.bindings {
+                if !library_ids.contains(&normalize_uuid(&binding.root_action)) {
+                    return Err(profile_error(format!(
+                        "{} links to an invalid library item {}",
+                        python_descriptor(&shown),
+                        normalize_uuid(&binding.root_action)
+                    )));
+                }
+            }
+        }
         model.doc = doc;
         model.doc.version = profile_xml::CURRENT_VERSION;
         model.check_startup_mode();
@@ -760,6 +866,14 @@ impl ProfileModel {
     pub fn mark_clean(&mut self) {
         let text = self.xml_text();
         self.set_saved(text);
+    }
+
+    /// A profile restored from a recovery copy (Python `ProfileRecovery.restore`:
+    /// `_set_saved(base or "")`, then `_saved_snapshot = base`): unsaved against `base`, the
+    /// open profile's saved text when it is the same profile, else against nothing.
+    pub fn set_saved_base(&mut self, base: Option<String>) {
+        self.unsaved_seen = Some((self.edit_count(), false));
+        self.saved_snapshot = base;
     }
 
     fn other_files_unsaved(&self) -> bool {

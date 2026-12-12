@@ -1,0 +1,2275 @@
+﻿<?xml version="1.0" ?>
+<profile version="16">
+    <inputs>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <action-configuration>
+                <root-action>b8bf0f56-d12d-4936-901e-17ad206a67e8</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>2</input-id>
+            <action-configuration>
+                <root-action>5d340883-16df-4a20-a3f5-c66b23a7fda8</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>3</input-id>
+            <action-configuration>
+                <root-action>e47d038a-33f2-4163-ae42-6ef3aa9e9d41</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>4</input-id>
+            <action-configuration>
+                <root-action>08767b11-917f-45e1-91c1-6ba73bd2c7cb</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>5</input-id>
+            <action-configuration>
+                <root-action>4fa205e6-6e57-4692-9bc6-ef06c4ae576f</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+            <action-configuration>
+                <root-action>3c8d7008-9f44-4f6f-a81b-01441323fb9b</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>6</input-id>
+            <action-configuration>
+                <root-action>370ace52-597f-4409-bd8c-66015b7460f1</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>7</input-id>
+            <action-configuration>
+                <root-action>82769dea-d956-411d-8e65-3e26a0bf613e</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>8</input-id>
+            <action-configuration>
+                <root-action>74ee393a-d7f6-43bd-988c-cf82864d6e92</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>9</input-id>
+            <action-configuration>
+                <root-action>e70a0e50-d438-4784-8039-6cbfd4a98971</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>10</input-id>
+            <action-configuration>
+                <root-action>0882c3ff-378e-4c92-9cd9-d675c4b4fcb7</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>11</input-id>
+            <action-configuration>
+                <root-action>5fe99539-2c3f-450c-abf2-34bca688e351</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>12</input-id>
+            <action-configuration>
+                <root-action>0f0ccc35-9c9f-4c03-a28e-88619a0fb450</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>13</input-id>
+            <action-configuration>
+                <root-action>889cda28-813d-449a-bf71-8ddf50ae93c6</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>14</input-id>
+            <action-configuration>
+                <root-action>26aad143-3382-43c6-83f8-94d636477597</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>15</input-id>
+            <action-configuration>
+                <root-action>461bef83-75bb-42ec-a12c-fc20c15bac8b</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>16</input-id>
+            <action-configuration>
+                <root-action>cd68fd30-5854-45ee-a271-2f26e822123e</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>17</input-id>
+            <action-configuration>
+                <root-action>6b704738-c1ad-4232-8db7-ef2c8bf60c7e</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>18</input-id>
+            <action-configuration>
+                <root-action>2da48076-3236-47e1-a9ad-d8da53faa610</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+            <action-configuration>
+                <root-action>a65f1faa-f74f-4fa2-9226-a00a466238cc</root-action>
+                <behavior>axis</behavior>
+            </action-configuration>
+        </input>
+    </inputs>
+    <settings>
+        <startup-mode>Last Active</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+        <macro-delay-source>options</macro-delay-source>
+    </settings>
+    <library>
+        <action id="b8bf0f56-d12d-4936-901e-17ad206a67e8" type="root">
+            <actions>
+                <action-id>07f489c4-4363-47d2-ab2b-b2a9e4a241d7</action-id>
+                <action-id>15f37e9f-25a8-47cc-bd93-bc1de8372073</action-id>
+                <action-id>c76d61fd-9b8b-4c2e-b9ee-e09d0ef8fd93</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="c76d61fd-9b8b-4c2e-b9ee-e09d0ef8fd93" type="description">
+            <property type="string">
+                <name>description</name>
+                <value/>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="15f37e9f-25a8-47cc-bd93-bc1de8372073" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>1</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>axis</value>
+            </property>
+            <property type="axis_mode">
+                <name>axis-mode</name>
+                <value>absolute</value>
+            </property>
+            <property type="float">
+                <name>axis-scaling</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="07f489c4-4363-47d2-ab2b-b2a9e4a241d7" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>40</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="5d340883-16df-4a20-a3f5-c66b23a7fda8" type="root">
+            <actions>
+                <action-id>18136c7e-9b41-4167-b9dc-ba0197ab0e34</action-id>
+                <action-id>0b8edb2a-dc11-425d-951b-e321e9fcc5b9</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="0b8edb2a-dc11-425d-951b-e321e9fcc5b9" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>2</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>axis</value>
+            </property>
+            <property type="axis_mode">
+                <name>axis-mode</name>
+                <value>absolute</value>
+            </property>
+            <property type="float">
+                <name>axis-scaling</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="18136c7e-9b41-4167-b9dc-ba0197ab0e34" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>joystick</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>11111111-1111-4111-8111-111111111111</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>button</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>5</value>
+                    </property>
+                </input>
+            </condition>
+            <true-actions>
+                <action-id>ec23fdd6-38ed-4a75-97cb-e990155467e7</action-id>
+            </true-actions>
+            <false-actions>
+                <action-id>e3bbf614-d499-4488-8eb1-797e4de895a2</action-id>
+            </false-actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="e3bbf614-d499-4488-8eb1-797e4de895a2" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>40</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="ec23fdd6-38ed-4a75-97cb-e990155467e7" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>80</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>40</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="e47d038a-33f2-4163-ae42-6ef3aa9e9d41" type="root">
+            <actions>
+                <action-id>25252120-e5a3-43c2-b989-52d78478d30f</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="25252120-e5a3-43c2-b989-52d78478d30f" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>keyboard</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>switched</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="int">
+                        <name>scan-code</name>
+                        <value>42</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-extended</name>
+                        <value>False</value>
+                    </property>
+                </input>
+            </condition>
+            <true-actions>
+                <action-id>a740b461-7e2e-4f63-ba14-581c8f9a27d2</action-id>
+            </true-actions>
+            <false-actions>
+                <action-id>cf6baa4b-1883-4e7b-9626-85f9017f0078</action-id>
+            </false-actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="cf6baa4b-1883-4e7b-9626-85f9017f0078" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>40</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="a740b461-7e2e-4f63-ba14-581c8f9a27d2" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>80</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>40</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="08767b11-917f-45e1-91c1-6ba73bd2c7cb" type="root">
+            <actions>
+                <action-id>4337f591-5a80-4c5f-bdaf-8a5d619902cc</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value>Fine aim</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="4337f591-5a80-4c5f-bdaf-8a5d619902cc" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>joystick</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>11111111-1111-4111-8111-111111111111</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>button</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>3</value>
+                    </property>
+                </input>
+            </condition>
+            <true-actions>
+                <action-id>e1e8665e-981a-443f-bdbf-ea5677b5be1b</action-id>
+            </true-actions>
+            <false-actions>
+                <action-id>e715599b-f89e-4844-b41f-6d7aea61b547</action-id>
+            </false-actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="e715599b-f89e-4844-b41f-6d7aea61b547" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>40</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="e1e8665e-981a-443f-bdbf-ea5677b5be1b" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>80</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>40</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="4fa205e6-6e57-4692-9bc6-ef06c4ae576f" type="root">
+            <actions>
+                <action-id>18e4dd51-52c1-4b77-bf60-e5d117b1474e</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="18e4dd51-52c1-4b77-bf60-e5d117b1474e" type="response-curve">
+            <deadzone>
+                <property type="float">
+                    <name>low</name>
+                    <value>-1.0</value>
+                </property>
+                <property type="float">
+                    <name>center-low</name>
+                    <value>0.0</value>
+                </property>
+                <property type="float">
+                    <name>center-high</name>
+                    <value>0.0</value>
+                </property>
+                <property type="float">
+                    <name>high</name>
+                    <value>1.0</value>
+                </property>
+            </deadzone>
+            <control-points>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>-1.0,-1.0</value>
+                </property>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>1.0,1.0</value>
+                </property>
+            </control-points>
+            <property type="string">
+                <name>curve-type</name>
+                <value>PiecewiseLinear</value>
+            </property>
+            <property type="bool">
+                <name>symmetric</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="3c8d7008-9f44-4f6f-a81b-01441323fb9b" type="root">
+            <actions>
+                <action-id>696fbc7a-20de-4330-8694-07ea14565525</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value>Root</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="696fbc7a-20de-4330-8694-07ea14565525" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>3</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>axis</value>
+            </property>
+            <property type="axis_mode">
+                <name>axis-mode</name>
+                <value>absolute</value>
+            </property>
+            <property type="float">
+                <name>axis-scaling</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="370ace52-597f-4409-bd8c-66015b7460f1" type="root">
+            <actions>
+                <action-id>3ce48162-36cd-4f0a-a224-edb63a7a3638</action-id>
+                <action-id>f1547247-3224-4bed-b818-ef5ce848616f</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="f1547247-3224-4bed-b818-ef5ce848616f" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>4</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>axis</value>
+            </property>
+            <property type="axis_mode">
+                <name>axis-mode</name>
+                <value>absolute</value>
+            </property>
+            <property type="float">
+                <name>axis-scaling</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="3ce48162-36cd-4f0a-a224-edb63a7a3638" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>joystick</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>11111111-1111-4111-8111-111111111111</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>button</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>5</value>
+                    </property>
+                </input>
+            </condition>
+            <true-actions>
+                <action-id>2625c096-181a-41f2-b498-166e115c4f0b</action-id>
+            </true-actions>
+            <false-actions>
+                <action-id>baf49fb4-4ed1-4aa8-b9a4-91a97c8c8577</action-id>
+            </false-actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="baf49fb4-4ed1-4aa8-b9a4-91a97c8c8577" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>40</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="2625c096-181a-41f2-b498-166e115c4f0b" type="response-curve">
+            <deadzone>
+                <property type="float">
+                    <name>low</name>
+                    <value>-1.0</value>
+                </property>
+                <property type="float">
+                    <name>center-low</name>
+                    <value>0.0</value>
+                </property>
+                <property type="float">
+                    <name>center-high</name>
+                    <value>0.0</value>
+                </property>
+                <property type="float">
+                    <name>high</name>
+                    <value>1.0</value>
+                </property>
+            </deadzone>
+            <control-points>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>-1.0,-1.0</value>
+                </property>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>1.0,1.0</value>
+                </property>
+            </control-points>
+            <property type="string">
+                <name>curve-type</name>
+                <value>PiecewiseLinear</value>
+            </property>
+            <property type="bool">
+                <name>symmetric</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="82769dea-d956-411d-8e65-3e26a0bf613e" type="root">
+            <actions>
+                <action-id>ff57bdc4-dbf0-41d0-aca3-cc4a4b9367cb</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="ff57bdc4-dbf0-41d0-aca3-cc4a4b9367cb" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>joystick</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>11111111-1111-4111-8111-111111111111</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>button</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>5</value>
+                    </property>
+                </input>
+            </condition>
+            <true-actions>
+                <action-id>ed75bd4e-52d8-45e4-8c15-d285fdf31a1c</action-id>
+            </true-actions>
+            <false-actions>
+                <action-id>5a5b8408-fd8a-493a-958b-ba17eaf6cd28</action-id>
+            </false-actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="5a5b8408-fd8a-493a-958b-ba17eaf6cd28" type="response-curve">
+            <deadzone>
+                <property type="float">
+                    <name>low</name>
+                    <value>-1.0</value>
+                </property>
+                <property type="float">
+                    <name>center-low</name>
+                    <value>0.0</value>
+                </property>
+                <property type="float">
+                    <name>center-high</name>
+                    <value>0.0</value>
+                </property>
+                <property type="float">
+                    <name>high</name>
+                    <value>1.0</value>
+                </property>
+            </deadzone>
+            <control-points>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>-1.0,-1.0</value>
+                </property>
+                <property type="point2d">
+                    <name>point</name>
+                    <value>1.0,1.0</value>
+                </property>
+            </control-points>
+            <property type="string">
+                <name>curve-type</name>
+                <value>PiecewiseLinear</value>
+            </property>
+            <property type="bool">
+                <name>symmetric</name>
+                <value>False</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="ed75bd4e-52d8-45e4-8c15-d285fdf31a1c" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>80</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>40</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="74ee393a-d7f6-43bd-988c-cf82864d6e92" type="root">
+            <actions>
+                <action-id>9225c334-67f1-45f8-9b37-c20c1c660c76</action-id>
+                <action-id>affbcbbd-2348-4082-8375-1a2f68bd6a3f</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="affbcbbd-2348-4082-8375-1a2f68bd6a3f" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>0</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="9225c334-67f1-45f8-9b37-c20c1c660c76" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>5</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>axis</value>
+            </property>
+            <property type="axis_mode">
+                <name>axis-mode</name>
+                <value>absolute</value>
+            </property>
+            <property type="float">
+                <name>axis-scaling</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="e70a0e50-d438-4784-8039-6cbfd4a98971" type="root">
+            <actions>
+                <action-id>a5fb740c-c17e-4ee9-92fd-0f87f3031f5d</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="a5fb740c-c17e-4ee9-92fd-0f87f3031f5d" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>joystick</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>False</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>11111111-1111-4111-8111-111111111111</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>button</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>5</value>
+                    </property>
+                </input>
+            </condition>
+            <true-actions>
+                <action-id>6321f07f-686e-49d0-9e31-73f2441bed66</action-id>
+            </true-actions>
+            <false-actions>
+                <action-id>7eedf566-dc19-4e9a-91c7-5e80fa127077</action-id>
+            </false-actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="7eedf566-dc19-4e9a-91c7-5e80fa127077" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>40</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="6321f07f-686e-49d0-9e31-73f2441bed66" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>80</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>40</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="0882c3ff-378e-4c92-9cd9-d675c4b4fcb7" type="root">
+            <actions>
+                <action-id>271dfcf4-6b4c-4562-a4d4-0b823df0b399</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="271dfcf4-6b4c-4562-a4d4-0b823df0b399" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>joystick</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>released</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>11111111-1111-4111-8111-111111111111</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>button</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>5</value>
+                    </property>
+                </input>
+            </condition>
+            <true-actions>
+                <action-id>3b946944-2e24-4ddc-898e-ee82b1714e10</action-id>
+            </true-actions>
+            <false-actions>
+                <action-id>b8248e05-3173-46ce-bd48-34ad455e4a9a</action-id>
+            </false-actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="b8248e05-3173-46ce-bd48-34ad455e4a9a" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>40</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="3b946944-2e24-4ddc-898e-ee82b1714e10" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>80</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>40</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="5fe99539-2c3f-450c-abf2-34bca688e351" type="root">
+            <actions>
+                <action-id>7e4baaa0-d5bd-47c1-83a3-c456015b34dd</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="7e4baaa0-d5bd-47c1-83a3-c456015b34dd" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>joystick</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>button</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>5</value>
+                    </property>
+                </input>
+            </condition>
+            <true-actions>
+                <action-id>141451b2-6919-4028-82c4-f356a4f5c65c</action-id>
+            </true-actions>
+            <false-actions>
+                <action-id>52e71953-d3af-481b-95a0-f9ade9c86ec9</action-id>
+            </false-actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="52e71953-d3af-481b-95a0-f9ade9c86ec9" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>40</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="141451b2-6919-4028-82c4-f356a4f5c65c" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>80</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>40</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="0f0ccc35-9c9f-4c03-a28e-88619a0fb450" type="root">
+            <actions>
+                <action-id>15f73545-24cc-41e2-ab1e-a8e9adf84ec9</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="15f73545-24cc-41e2-ab1e-a8e9adf84ec9" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>joystick</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>11111111-1111-4111-8111-111111111111</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>hat</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>5</value>
+                    </property>
+                </input>
+            </condition>
+            <true-actions>
+                <action-id>a0254335-4669-4905-b3b7-59771b82b343</action-id>
+            </true-actions>
+            <false-actions>
+                <action-id>afd93ad1-9863-483b-933b-3da060654889</action-id>
+            </false-actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="afd93ad1-9863-483b-933b-3da060654889" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>40</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="a0254335-4669-4905-b3b7-59771b82b343" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>80</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>40</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="889cda28-813d-449a-bf71-8ddf50ae93c6" type="root">
+            <actions>
+                <action-id>6294f010-092b-4356-86e1-67e7246e78dd</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="6294f010-092b-4356-86e1-67e7246e78dd" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>joystick</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>11111111-1111-4111-8111-111111111111</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>button</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>5</value>
+                    </property>
+                </input>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>11111111-1111-4111-8111-111111111111</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>button</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>6</value>
+                    </property>
+                </input>
+            </condition>
+            <true-actions>
+                <action-id>a3484625-2dd2-4d51-928a-a9c2a174c26a</action-id>
+            </true-actions>
+            <false-actions>
+                <action-id>44a8dab2-28c5-4eb5-ba84-55a3d2009f84</action-id>
+            </false-actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="44a8dab2-28c5-4eb5-ba84-55a3d2009f84" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>40</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="a3484625-2dd2-4d51-928a-a9c2a174c26a" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>80</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>40</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="26aad143-3382-43c6-83f8-94d636477597" type="root">
+            <actions>
+                <action-id>aea64517-1bf3-49a7-b7e2-bda5e0724ec8</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="aea64517-1bf3-49a7-b7e2-bda5e0724ec8" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>joystick</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>11111111-1111-4111-8111-111111111111</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>button</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>5</value>
+                    </property>
+                </input>
+            </condition>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>keyboard</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="int">
+                        <name>scan-code</name>
+                        <value>42</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-extended</name>
+                        <value>False</value>
+                    </property>
+                </input>
+            </condition>
+            <true-actions>
+                <action-id>fb45fcb5-892e-44d5-b74a-f555071c2c8e</action-id>
+            </true-actions>
+            <false-actions>
+                <action-id>00217016-8e33-44cf-ad8d-49d83f77bbed</action-id>
+            </false-actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="00217016-8e33-44cf-ad8d-49d83f77bbed" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>40</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="fb45fcb5-892e-44d5-b74a-f555071c2c8e" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>80</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>40</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="461bef83-75bb-42ec-a12c-fc20c15bac8b" type="root">
+            <actions>
+                <action-id>cdb50f9c-1cee-4691-b80a-28f88b4aed35</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="cdb50f9c-1cee-4691-b80a-28f88b4aed35" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>joystick</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>11111111-1111-4111-8111-111111111111</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>button</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>5</value>
+                    </property>
+                </input>
+            </condition>
+            <true-actions>
+                <action-id>168156df-c274-491a-9211-c2a474445f41</action-id>
+            </true-actions>
+            <false-actions>
+                <action-id>6e571c74-990e-4428-9aa4-1762f73ff024</action-id>
+            </false-actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="6e571c74-990e-4428-9aa4-1762f73ff024" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>40</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="168156df-c274-491a-9211-c2a474445f41" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>6</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>axis</value>
+            </property>
+            <property type="axis_mode">
+                <name>axis-mode</name>
+                <value>absolute</value>
+            </property>
+            <property type="float">
+                <name>axis-scaling</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="cd68fd30-5854-45ee-a271-2f26e822123e" type="root">
+            <actions>
+                <action-id>b995c72b-47e5-4a2e-84cb-4d86484aee93</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="b995c72b-47e5-4a2e-84cb-4d86484aee93" type="condition">
+            <property type="string">
+                <name>logical-operator</name>
+                <value>all</value>
+            </property>
+            <condition>
+                <property type="string">
+                    <name>condition-type</name>
+                    <value>joystick</value>
+                </property>
+                <comparator>
+                    <property type="string">
+                        <name>comparator-type</name>
+                        <value>pressed</value>
+                    </property>
+                    <property type="bool">
+                        <name>is-pressed</name>
+                        <value>True</value>
+                    </property>
+                    <property type="string">
+                        <name>test</name>
+                        <value>pressed</value>
+                    </property>
+                </comparator>
+                <input>
+                    <property type="uuid">
+                        <name>device-guid</name>
+                        <value>11111111-1111-4111-8111-111111111111</value>
+                    </property>
+                    <property type="input_type">
+                        <name>input-type</name>
+                        <value>button</value>
+                    </property>
+                    <property type="int">
+                        <name>input-id</name>
+                        <value>5</value>
+                    </property>
+                </input>
+            </condition>
+            <true-actions>
+                <action-id>a1a4a3cf-ca22-424e-b197-3d16c4ba7f09</action-id>
+                <action-id>4fb30408-84c0-4264-a3fb-395a6156981c</action-id>
+            </true-actions>
+            <false-actions>
+                <action-id>74765105-04f6-4152-badb-d42970d7c9bc</action-id>
+            </false-actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+        <action id="74765105-04f6-4152-badb-d42970d7c9bc" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>40</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="4fb30408-84c0-4264-a3fb-395a6156981c" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>0</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="a1a4a3cf-ca22-424e-b197-3d16c4ba7f09" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>0</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="6b704738-c1ad-4232-8db7-ef2c8bf60c7e" type="root">
+            <actions/>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="2da48076-3236-47e1-a9ad-d8da53faa610" type="root">
+            <actions>
+                <action-id>0d82bbce-82cb-4a5e-9c1b-8102cff0a98d</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="0d82bbce-82cb-4a5e-9c1b-8102cff0a98d" type="axis-sensitivity">
+            <property type="string">
+                <name>shape</name>
+                <value>center</value>
+            </property>
+            <property type="string">
+                <name>gentle-end</name>
+                <value>start</value>
+            </property>
+            <property type="int">
+                <name>curvature</name>
+                <value>0</value>
+            </property>
+            <property type="int">
+                <name>output-range</name>
+                <value>100</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="a65f1faa-f74f-4fa2-9226-a00a466238cc" type="root">
+            <actions>
+                <action-id>b6f7c22d-95e0-4496-916d-13da4bca7c0f</action-id>
+            </actions>
+            <property type="string">
+                <name>action-label</name>
+                <value>Second</value>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>disallowed</value>
+            </property>
+        </action>
+        <action id="b6f7c22d-95e0-4496-916d-13da4bca7c0f" type="map-to-vjoy">
+            <property type="int">
+                <name>vjoy-device-id</name>
+                <value>1</value>
+            </property>
+            <property type="int">
+                <name>vjoy-input-id</name>
+                <value>7</value>
+            </property>
+            <property type="input_type">
+                <name>vjoy-input-type</name>
+                <value>axis</value>
+            </property>
+            <property type="axis_mode">
+                <name>axis-mode</name>
+                <value>absolute</value>
+            </property>
+            <property type="float">
+                <name>axis-scaling</name>
+                <value>1.0</value>
+            </property>
+            <property type="string">
+                <name>action-label</name>
+                <value/>
+            </property>
+            <property type="activation-mode">
+                <name>activation-mode</name>
+                <value>both</value>
+            </property>
+        </action>
+    </library>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts/>
+    <devices/>
+</profile>

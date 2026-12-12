@@ -39,6 +39,31 @@ fn int_text(text: &str) -> Option<i64> {
 }
 
 impl Settings {
+    /// The elements Python's `Settings.from_xml` requires (`read_subelement_custom`):
+    /// `startup-mode`, `macro-default-delay`, and in each `vjoy-initial-value` its
+    /// `vjoy-id`, `axis-id` and `value`, in Python's order. A value that is there but can't
+    /// be read is not checked (page 04 known gap: Python raises `ValueError`).
+    pub fn check_element(node: &Element) -> crate::error::Result<()> {
+        let missing = |parent: &Element, tag: &str| {
+            if parent.child(tag).is_none() {
+                Err(crate::error::GremlinError::Profile(format!(
+                    "Element {} has no subelement with name {tag}",
+                    parent.tag
+                )))
+            } else {
+                Ok(())
+            }
+        };
+        missing(node, "startup-mode")?;
+        missing(node, "macro-default-delay")?;
+        for entry in node.elements().filter(|e| e.tag == "vjoy-initial-value") {
+            for tag in ["vjoy-id", "axis-id", "value"] {
+                missing(entry, tag)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Python `Settings.from_xml`. A value that can't be read keeps its default (Python
     /// refuses the profile; the reader already accepted it, page 04 known gap).
     pub fn from_element(node: &Element) -> Self {

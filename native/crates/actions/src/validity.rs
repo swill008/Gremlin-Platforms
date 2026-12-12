@@ -1067,7 +1067,9 @@ mod tests {
             ..LoadContext::default()
         };
         let mut model = ProfileModel::load(
-            "<profile version=\"16\"><modes><mode>Default</mode></modes></profile>",
+            "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode>\
+             <macro-default-delay>0.05</macro-default-delay></settings>\
+             <modes><mode>Default</mode></modes></profile>",
             None,
             &ctx,
         )

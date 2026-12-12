@@ -1195,6 +1195,13 @@ impl ActionFactory {
         self.build_hooks.push(hook);
     }
 
+    /// The action types registered, sorted (Python `PluginManager().tag_map`'s keys).
+    pub fn tags(&self) -> Vec<String> {
+        let mut tags: Vec<String> = self.builders.keys().cloned().collect();
+        tags.sort();
+        tags
+    }
+
     pub fn is_registered(&self, tag: &str) -> bool {
         self.builders.contains_key(tag)
     }

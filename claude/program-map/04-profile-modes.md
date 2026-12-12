@@ -50,6 +50,8 @@ Tests (main ones)
 - `test/action_interaction/test_modes.py` (mode stack at run time), `test/integration/test_e2e_user_script.py`, `test_e2e_profile_simple.py`.
 - QML factory, stage 2 (2026-11-23, PYSIDE-WRAPPERS, gap on page 01; plan `claude/plans/memory-qml-factory.md`, answers 1a-8a and "Contract change for stage 2"; built, commit a4845a3e): these files make their Python objects through `ModelFactory.create("Type", parent, {constants})` (`gremlin/ui/model_factory.py`, page 09) instead of declaring `TypeName {}`, so each object is freed with its QML parent and leaves no Python shell; changing values reach the object by `Binding`, or by `Component.onCompleted` plus a change handler where the Python object sends its own change signal. No behaviour change. `ProfileSettingsGeneral.qml` (`ProfileSettingsModel`, `StartupModeModel`); `ProfileSettingsVJoy.qml` (`OutputVJoyListModel`, `VJoyInputOrOutputModel`); `OptionProfileAutoLoading.qml` (`ProcessListModel`, `ProfileAutoLoadingModel`: Rust models since H7).
 
+- J1-D2 (2026-12-12, Rust owner built, not wired; the Python above is unchanged): `native/crates/app/src/profile_host.rs` (`ProfileHost`: the open profile's load / new / save with the other files, the unsaved answers, the recovery copies and their timer, Restore's rule) and the reader fixes in `core::profile_model::load` (page 14 J1-D2 block). [test: `rs:app::profile_host::tests::every_scenario_matches_the_python_record`]
+
 ## 3. What it owns
 
 In memory
@@ -80,6 +82,8 @@ Who else changes profile data (not single-owner)
 - `hardware_profile` (Delete Device saves the profile at once; output module save also saves the profile).
 - `device_initialization`, `modules/runtime.py`, the Rust Logical Device page's Python side (`rust_install._LogicalPageBackend`) read `settings.vjoy_as_input`.
 - `code_runner` reads modes, settings, scripts at Run and writes vJoy initial values.
+
+- From J3 (J1-D2): the Rust program's open profile is `app::profile_host::ProfileHost` (one writer of the profile file a Save writes and of the recovery folder); until then the Python `Profile` above owns it in the running program.
 
 ## 4. Entry points
 
@@ -392,6 +396,9 @@ Things nothing owns
 - Script globals (`callback_registry`, `periodic_registry`, `variable_registry`, `sys.path`) shared by every profile and Run.
 - Undo for Manage Modes beyond Undo Delete Mode (S46a), and for Swap (Q6, S80; Swap now goes through History in the Device Library, page 10).
 
+- J1D2-RECOVERY-UNFINISHED (2026-12-12, J1-D2; open, Python bug not fixed: the user ruled no Python changes during the port): a recovery copy, and the Run's own copy (`code_runner.profile_snapshot`), of a profile with an unfinished action inside another action can't be read back (`_xml_text` leaves the unfinished action out, the parent can't be resolved, the load stops: "links to an invalid library item"); Restore says "The unsaved edits could not be read.". The Rust owner does the same (page 14 J1-D2 gap 4). Fix in the Rust program: write the copies with the unfinished actions' parents resolvable, a spec question for the user.
+- J1D2-LOAD-VALUES (2026-12-12, J1-D2; narrows the Rust reader gap above): the Rust reader now refuses what Python's `from_xml` refuses for missing `<settings>`, missing `startup-mode` / `macro-default-delay`, an unresolvable action chain and a dangling root, in Python's words; still different: a value that is there but can't be read (Python `ValueError`) and a version that isn't a number.
+
 ## 11. Size and test coverage
 
 Size (re-counted 2026-12-11 by the map audit): about 12,900 lines. Python about 10,300 (`profile.py` 2810, `user_script.py` 2021, `ui/profile.py` 1548, `backend.py` 1283, `base_classes.py` 853, `ui/script.py` 552 (removed 2026-12-11, now Rust: `scripts_window.rs` 685, `scripts_model.rs` 1111, not counted here), `mode_manager.py` 527, `swap_devices.py` 229, `tree.py` 218, `profile_recovery.py` 200, `edits.py` 52, plus parts of `tools.py`, `config.py`, `process_monitor.py`, `joystick_gremlin.py`). QML/JS about 1,700 (Manage Modes 318, Scripts 443, Profile Settings pages `ProfileSettingsGeneral.qml` 156 and `ProfileSettingsVJoy.qml` 245 (their window went 2026-11-24), Auto-load option 281, Swap Devices 164, the profile parts of `Main.qml` about 300, `main_commands.js` 167).
@@ -424,6 +431,8 @@ Thin or untested
 - Swap Devices: one data test (`test_swap_devices.py`), plus refusal and list-refresh tests; no test of a swap onto a device that already has bindings, of script variables in both directions through the UI slot, or of the device names list after a swap.
 - Script add running top-level code.
 - Manage Modes window itself (rename/delete flow) beyond the name check and the closed-window test.
+
+- J1-D2 (2026-12-12): `rs:app::profile_host::tests::*` 14 (golden from 4cb9187a's Python: load, new, save, the other files, SaveIncomplete, recovery copies, offers, Restore; races), `rs:core::profile_model::tests::{a_binding_to_an_action_the_library_lacks_stops_the_load_in_pythons_words, an_action_holding_a_missing_one_is_left_out_and_its_binding_stops_the_load, the_settings_python_requires_are_required, a_profile_without_settings_is_refused}`, `rs:core::recovery::tests::a_copy_that_cant_be_built_stays_offered_and_leaves_no_scratch_file`.
 
 ## 12. Review (user, 2026-10-06)
 

@@ -9,10 +9,20 @@
 mod axis_refresh;
 mod context; // J0: the app context (owners and their threads)
 mod host;
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "built by the runtime at the switch (J3)")
+)]
+mod library_host; // J1-D2: the Device Library's owner
 mod module_sources;
 mod osc_feedback;
 mod osc_host;
 mod outputs;
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "built by the runtime at the switch (J3)")
+)]
+mod profile_host; // J1-D2: the open profile's owner
 mod runtime; // J1 group C
 mod scripts;
 mod server;

@@ -1,0 +1,978 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! J1 group D: the open profile's owner in the app (the Rust twin of `shared_state.
+//! current_profile` with `gremlin.profile.Profile`'s load, new and save, and the Backend's
+//! `gremlin.profile_recovery.ProfileRecovery`). One writer per file: the profile file a Save
+//! writes, and the recovery copies, go through [`ProfileHost`] only (the profiles that aren't
+//! open are `core::library_profiles`'s, through the same [`ProfileFiles`] write).
+//!
+//! What it holds:
+//! - the open profile, a `core::profile_model::ProfileModel` read with
+//!   `LoadContext.rules = actions::validity::rules()` (the unfinished-action rules a Save
+//!   prunes with and the unsaved check leaves out), the action types the program has
+//!   (Python `PluginManager().tag_map`) and OSC's rows;
+//! - the profile being read (`create_pending` / `read_pending` / `adopt_pending`, the steps
+//!   the main window's `BackendRules` calls);
+//! - the recovery copies (`core::recovery::ProfileRecovery`) and their minute timer
+//!   (`RecoveryTimer`, Python `Backend._recovery_timer`), with Restore built here
+//!   (RUST-RECOVERY-WIRING).
+//!
+//! What only the rest of the program knows comes through [`ProfileEnv`]; History's record
+//! of a save and Search's re-read through `library_profiles::ProfileHistory`
+//! ([`HistoryRecorder`] over `core::history`). It is also the Device Library's
+//! `library_profiles::OpenProfile` (`library_host.rs`), the binding fixes' `EditEnv` and
+//! Search's `Labels` ([`HostEditEnv`]), and makes the `CreateEnv` a new action reads.
+//!
+//! Locks: the open profile's lock is taken before the recovery keeper's, never the other
+//! way, and no lock is held while a notice is sent or the env is asked to save the other
+//! files, so a recovery tick, a load and a Library change on other threads wait for each
+//! other instead of interleaving.
+
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, Weak};
+
+use gremlin_core::binding_edit::{EditEnv, InputId, Target};
+use gremlin_core::clock::Clock;
+use gremlin_core::device_aliases::DeviceAliases;
+use gremlin_core::event::InputType;
+use gremlin_core::fingerprint::profile_recovery_key;
+use gremlin_core::history::History;
+use gremlin_core::history_profile;
+use gremlin_core::library::os_error_class;
+use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory};
+use gremlin_core::module_file_io;
+use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
+use gremlin_core::profile_model::{
+    load_failure, normalize_uuid, note_outside_edit, ActionRules, CreateEnv, ItemRef, LoadContext,
+    OscLookup, ProfileModel,
+};
+use gremlin_core::profile_xml::Element;
+use gremlin_core::recovery::{Offer, ProfileRecovery, RecoveryTimer, INTERVAL};
+use gremlin_core::references::{self as refs, IdKey};
+use gremlin_core::search_index::{self, FactsLabels};
+use gremlin_core::sync::lock;
+use gremlin_core::usages::{self, UsageFacts};
+
+use crate::runtime::device_env::{AppDeviceEnv, Gone};
+
+/// A file the profile's Save also writes (Python `Profile._save_other_files`' steps).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OtherFile {
+    /// `logical_device_file.save_if_dirty`.
+    Logical,
+    /// `osc_device_file.save_if_dirty`.
+    Osc,
+    /// `module_store.save_pending`: the Device Bindings page's held groups, order and names.
+    Layouts,
+}
+
+impl OtherFile {
+    /// In Python's order.
+    pub const ALL: [OtherFile; 3] = [OtherFile::Logical, OtherFile::Osc, OtherFile::Layouts];
+
+    /// The words the save message names it with.
+    pub fn label(self) -> &'static str {
+        match self {
+            OtherFile::Logical => "the Logical Device's file",
+            OtherFile::Osc => "OSC's file",
+            OtherFile::Layouts => "a Device Bindings layout's module file",
+        }
+    }
+}
+
+/// Why one of the other files wasn't written: what Python's `_failed_file` reads off the
+/// exception.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct StepFailure {
+    /// `error.filename` (an `OSError`'s file), if any.
+    pub filename: Option<String>,
+    /// `error.strerror`, if any.
+    pub strerror: Option<String>,
+    /// `str(error)`.
+    pub text: String,
+    /// `type(error).__name__`.
+    pub class: String,
+}
+
+/// `profile._failed_file(label, where, error)`: "<label> (<file name>): <reason>".
+pub fn failed_file(label: &str, place: Option<&Path>, error: &StepFailure) -> String {
+    let name = error
+        .filename
+        .clone()
+        .filter(|n| !n.is_empty())
+        .or_else(|| place.map(|p| p.to_string_lossy().into_owned()));
+    let reason = [error.strerror.as_deref(), Some(error.text.as_str())]
+        .into_iter()
+        .flatten()
+        .find(|t| !t.is_empty())
+        .unwrap_or(&error.class)
+        .to_owned();
+    match name.filter(|n| !n.is_empty()) {
+        None => format!("{label}: {reason}"),
+        Some(name) => format!("{label} ({}): {reason}", file_name(&name)),
+    }
+}
+
+/// `Path(name).name`.
+fn file_name(path: &str) -> &str {
+    path.rsplit(['\\', '/']).next().unwrap_or(path)
+}
+
+/// Why a Save did not simply succeed (Python `Profile.to_xml` raising).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SaveIssue {
+    /// `profile.SaveIncomplete`: the profile was written and counts as saved; `message` is
+    /// `str(error)`, `failed` its list.
+    Incomplete {
+        message: String,
+        failed: Vec<String>,
+    },
+    /// The profile itself wasn't written: the exception's class and `str()`.
+    Failed { class: String, text: String },
+}
+
+/// An OS error as Python raised it (class and `str()`, e.g. naming the temporary file), carried
+/// inside an `io::Error` from a write.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PyOsError {
+    pub class: String,
+    pub text: String,
+}
+
+impl std::fmt::Display for PyOsError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.text)
+    }
+}
+
+impl std::error::Error for PyOsError {}
+
+/// `type(error).__name__` and `str(error)` of a failed write of `path`.
+fn python_os_error(error: &std::io::Error, path: &str) -> (String, String) {
+    if let Some(py) = error.get_ref().and_then(|e| e.downcast_ref::<PyOsError>()) {
+        return (py.class.clone(), py.text.clone());
+    }
+    (
+        os_error_class(error).to_owned(),
+        gremlin_core::library::os_error_text(error, path, gremlin_core::library::OsStyle::Errno),
+    )
+}
+
+/// Why a profile didn't load (Python `Profile.from_xml` raising): class and `str()`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadIssue {
+    pub class: String,
+    pub text: String,
+}
+
+/// What Restore did (Python `Backend.restoreRecovery`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RestoreOutcome {
+    /// Not the open profile's copy (or an Untitled one over a profile with edits): False.
+    Refused,
+    /// The copy couldn't be read: the main window says "The unsaved edits could not be
+    /// read." and answers False.
+    Unreadable,
+    /// The open profile is now the copy, unsaved: the main window stops the Run and says
+    /// the profile changed.
+    Restored,
+}
+
+/// What only the rest of the program knows. Defaults are an owner that isn't there.
+pub trait ProfileEnv: Send + Sync {
+    /// Options > Action > Macro > Default delay (`profile.options_macro_delay()`).
+    fn options_macro_delay(&self) -> f64;
+    /// The action types the program has (`PluginManager().tag_map`); None skips the
+    /// unknown-type warning.
+    fn known_action_types(&self) -> Option<Vec<String>> {
+        Some(known_action_types())
+    }
+    /// OSC's input rows for OSC inputs (`osc_persist.resolve_osc_reference`).
+    fn osc_lookup(&self) -> Option<OscLookup> {
+        None
+    }
+    /// A connected device's name (`device_initialization.device_for_uuid(uid).name`);
+    /// None when it isn't connected.
+    fn connected_name(&self, _device_id: &str) -> Option<String> {
+        None
+    }
+    /// `_logical_unsaved`: the Logical Device's or OSC's file, or a Device Bindings layout,
+    /// has changes the profile's Save writes.
+    fn other_unsaved(&self) -> bool {
+        false
+    }
+    /// Saves one of the other files when it changed (Python's `save_if_dirty` /
+    /// `save_pending`).
+    fn save_other(&self, _file: OtherFile) -> Result<(), StepFailure> {
+        Ok(())
+    }
+    /// Where that file is (`logical_device_file.path()`, `osc_device_file.path()`), for the
+    /// save message when the error names none.
+    fn other_path(&self, _file: OtherFile) -> Option<PathBuf> {
+        None
+    }
+    /// `activity_log.trace(action, window, function, path, result)`.
+    fn trace(&self, _action: &str, _window: &str, _function: &str, _path: &Path, _result: &str) {}
+    /// `pairing.notify_bindings()`: what drives what changed.
+    fn notify_bindings(&self) {}
+    /// `binding_summary.editing_locked()`: nothing is edited while the profile runs.
+    fn editing_locked(&self) -> bool {
+        false
+    }
+    /// What the program knows about devices, outputs and inputs (Search, Health, the
+    /// binding fixes' names).
+    fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
+        None
+    }
+    /// The name of a built-in input device (`device_class.INTERNAL_INPUTS`).
+    fn internal_name(&self, _uid: &str) -> Option<String> {
+        None
+    }
+    /// The user's name for the device (`device_aliases.display_name`).
+    fn alias_name(&self, _uid: &str) -> String {
+        String::new()
+    }
+    /// The device's Device Library module's name.
+    fn module_name(&self, _uid: &str) -> String {
+        String::new()
+    }
+    /// The driver's name for the device (`device_initialization.device_name`).
+    fn driver_name(&self, _uid: &str) -> String {
+        String::new()
+    }
+    /// A profile path that is a module file is written through the module store, so
+    /// History keeps it (`module_file.write_text`'s `is_module_file` check): Some(result)
+    /// when it was one, None to write it as a profile file.
+    fn write_module_file(&self, _path: &Path, _bytes: &[u8]) -> Option<std::io::Result<()>> {
+        None
+    }
+    /// OSC's first target (id, name), for a new Send OSC action.
+    fn osc_first_target(&self) -> Option<(String, String)> {
+        None
+    }
+    /// The Logical Device's first control of this type (number, uid), for a new Map to
+    /// Logical Device action.
+    fn logical_first(&self, _kind: InputType) -> Option<(i64, String)> {
+        None
+    }
+    /// The first vJoy output device and its first axis number.
+    fn vjoy_first(&self) -> Option<(i64, Option<i64>)> {
+        None
+    }
+}
+
+/// The action types this program has, sorted (Python `PluginManager().tag_map`'s keys).
+pub fn known_action_types() -> Vec<String> {
+    let mut factory = gremlin_core::wiring::ActionFactory::new();
+    gremlin_actions::register_all(&mut factory);
+    factory.tags()
+}
+
+/// History's record of a save and Search's re-read (`history_profile.record_save`,
+/// `search_index.note_saved`), over the program's History: the comparison runs on
+/// History's writer thread (`history.later`), as Python's does.
+pub struct HistoryRecorder {
+    history: Arc<History>,
+    /// The built-in inputs' names (`history_profile`'s `internal` names).
+    internal: HashMap<String, String>,
+}
+
+impl HistoryRecorder {
+    pub fn new(history: Arc<History>, internal: HashMap<String, String>) -> Self {
+        Self { history, internal }
+    }
+}
+
+impl ProfileHistory for HistoryRecorder {
+    fn note_saved(&self, path: &str) {
+        search_index::note_saved(Path::new(path));
+    }
+
+    fn record_save(&self, path: &str, before: Option<&str>, text: &str) {
+        let path = path.to_owned();
+        let name = file_name(&path).to_owned();
+        let before = before.map(str::to_owned);
+        let text = text.to_owned();
+        let internal = self.internal.clone();
+        self.history.later(move |h| {
+            history_profile::record_save(h, &path, &name, before.as_deref(), &text, &internal);
+        });
+    }
+}
+
+/// The open profile and the one being read.
+struct Slots {
+    open: ProfileModel,
+    pending: Option<ProfileModel>,
+}
+
+/// The open profile's owner.
+pub struct ProfileHost {
+    env: Arc<dyn ProfileEnv>,
+    history: Arc<dyn ProfileHistory>,
+    files: Arc<dyn ProfileFiles>,
+    notices: Arc<dyn NoticeHub>,
+    clock: Arc<dyn Clock>,
+    rules: Arc<ActionRules>,
+    /// The working folder a relative path is made absolute against (recovery keys).
+    cwd: String,
+    slots: Mutex<Slots>,
+    recovery: Mutex<ProfileRecovery>,
+    timer: Mutex<Option<RecoveryTimer>>,
+    /// A Library change sent `profileChanged` itself (Python's `said`).
+    said: Arc<AtomicBool>,
+}
+
+impl ProfileHost {
+    /// The owner with a new, untouched profile open (Python `Backend.__init__`:
+    /// `Profile()` then `mark_clean()`).
+    pub fn new(
+        env: Arc<dyn ProfileEnv>,
+        history: Arc<dyn ProfileHistory>,
+        files: Arc<dyn ProfileFiles>,
+        notices: Arc<dyn NoticeHub>,
+        clock: Arc<dyn Clock>,
+        recovery: ProfileRecovery,
+        cwd: &str,
+    ) -> Arc<Self> {
+        let rules = Arc::new(gremlin_actions::validity::rules());
+        let host = Self {
+            env,
+            history,
+            files,
+            notices,
+            clock,
+            rules,
+            cwd: cwd.to_owned(),
+            slots: Mutex::new(Slots {
+                open: ProfileModel::new(),
+                pending: None,
+            }),
+            recovery: Mutex::new(recovery),
+            timer: Mutex::new(None),
+            said: Arc::new(AtomicBool::new(false)),
+        };
+        lock(&host.slots).open = host.new_model();
+        Arc::new(host)
+    }
+
+    /// What a load needs (`LoadContext.rules = validity::rules()`).
+    pub fn load_context(&self) -> LoadContext {
+        LoadContext {
+            options_macro_delay: self.env.options_macro_delay(),
+            known_action_types: self.env.known_action_types(),
+            rules: Some(Arc::clone(&self.rules)),
+            osc: self.env.osc_lookup(),
+        }
+    }
+
+    /// A profile model bound to the program (Python `Profile()`, bind=True): the rules,
+    /// OSC's rows and the other files' unsaved check.
+    fn bind(&self, model: &mut ProfileModel) {
+        model.set_rules(Some(Arc::clone(&self.rules)));
+        model.set_osc_lookup(self.env.osc_lookup());
+        model.set_options_macro_delay(self.env.options_macro_delay());
+        let env = Arc::clone(&self.env);
+        model.set_other_unsaved(Some(Box::new(move || env.other_unsaved())));
+    }
+
+    /// `profile.Profile()` then `mark_clean()`.
+    fn new_model(&self) -> ProfileModel {
+        let mut model = ProfileModel::new();
+        self.bind(&mut model);
+        model.mark_clean();
+        model
+    }
+
+    /// `f` gets the open profile.
+    pub fn with_open<T>(&self, f: impl FnOnce(&mut ProfileModel) -> T) -> T {
+        f(&mut lock(&self.slots).open)
+    }
+
+    // ---- new, load, save -----------------------------------------------------------
+
+    /// `self.profile = profile.Profile(); self.profile.mark_clean()`.
+    pub fn open_new(&self) {
+        let model = self.new_model();
+        lock(&self.slots).open = model;
+    }
+
+    /// `self.profile.mark_clean()`.
+    pub fn mark_clean(&self) {
+        lock(&self.slots).open.mark_clean();
+    }
+
+    /// `new_profile = profile.Profile()`: made to be read into (not the open one yet).
+    pub fn create_pending(&self) {
+        let model = self.new_model();
+        lock(&self.slots).pending = Some(model);
+    }
+
+    /// `new_profile.from_xml(Path(path))`. Python counts it as an edit (`note_edit()` before
+    /// the read), traces the read (`READ | Profile | from_xml | <path> | ok/error`, error
+    /// only when the XML can't be parsed) and raises what it couldn't read.
+    pub fn read_pending(&self, path: &Path) -> Result<(), LoadIssue> {
+        note_outside_edit();
+        let bytes = match self.files.read(&path.to_string_lossy()) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                self.env.trace("READ", "Profile", "from_xml", path, "error");
+                let (class, text) = python_os_error(&error, &path.to_string_lossy());
+                return Err(LoadIssue { class, text });
+            }
+        };
+        let text = String::from_utf8_lossy(&bytes).into_owned();
+        let model = self.read_text(&text, path, Some(path.to_path_buf()))?;
+        lock(&self.slots).pending = Some(model);
+        Ok(())
+    }
+
+    /// Reads a profile's text (`from_xml` after the file is open).
+    fn read_text(
+        &self,
+        text: &str,
+        traced: &Path,
+        fpath: Option<PathBuf>,
+    ) -> Result<ProfileModel, LoadIssue> {
+        let body = text.strip_prefix('\u{feff}').unwrap_or(text);
+        let parsed = gremlin_core::profile_xml::parse_element(body).is_ok();
+        let result = ProfileModel::load(body, fpath, &self.load_context());
+        self.env.trace(
+            "READ",
+            "Profile",
+            "from_xml",
+            traced,
+            if parsed { "ok" } else { "error" },
+        );
+        match result {
+            Ok(mut model) => {
+                self.bind(&mut model);
+                Ok(model)
+            }
+            Err(error) => {
+                let (class, text) = load_failure(body, &error);
+                if class != "ParseError" {
+                    // A GremlinError is logged where Python made it (`error.GremlinError`).
+                    ::log::error!(target: "system", "{}", error_value(&error));
+                }
+                Err(LoadIssue { class, text })
+            }
+        }
+    }
+
+    /// `self.profile = new_profile`: the profile read becomes the open one.
+    pub fn adopt_pending(&self) {
+        let mut slots = lock(&self.slots);
+        if let Some(model) = slots.pending.take() {
+            slots.open = model;
+        }
+    }
+
+    /// `new_profile.load_warnings`: what to say once the profile read opens.
+    pub fn pending_warnings(&self) -> Vec<String> {
+        lock(&self.slots)
+            .pending
+            .as_ref()
+            .map(|m| m.load_warnings().to_vec())
+            .unwrap_or_default()
+    }
+
+    /// The open profile's load warnings.
+    pub fn load_warnings(&self) -> Vec<String> {
+        lock(&self.slots).open.load_warnings().to_vec()
+    }
+
+    /// Reads `path` and opens it (`create_pending`, `read_pending`, `adopt_pending`): the
+    /// load warnings, or why it couldn't (the open profile stays).
+    pub fn load(&self, path: &Path) -> Result<Vec<String>, LoadIssue> {
+        self.create_pending();
+        let read = self.read_pending(path);
+        if read.is_err() {
+            lock(&self.slots).pending = None;
+        }
+        read?;
+        let warnings = self.pending_warnings();
+        self.adopt_pending();
+        Ok(warnings)
+    }
+
+    /// `self.profile.to_xml(path)`: unfinished actions pruned, the connected devices' names
+    /// filled in, the file written safely (UTF-8 with a byte order mark); from then on the
+    /// profile counts as saved, Search reads the file again and History records what
+    /// changed; then the other files its Save writes, each tried (one that fails stays
+    /// unsaved and is named in `SaveIssue::Incomplete`).
+    pub fn save(&self, path: &Path) -> Result<(), SaveIssue> {
+        let shown = path.to_string_lossy().into_owned();
+        let saved = {
+            let mut slots = lock(&self.slots);
+            let env = Arc::clone(&self.env);
+            let files = Arc::clone(&self.files);
+            let mut failure = None;
+            let saved = slots.open.save(
+                path,
+                |device| env.connected_name(device),
+                |target, bytes| {
+                    env.write_module_file(target, bytes)
+                        .unwrap_or_else(|| files.write(&target.to_string_lossy(), bytes))
+                        .map_err(|error| {
+                            failure = Some(error);
+                            gremlin_core::error::GremlinError::Gremlin("not written".into())
+                        })
+                },
+            );
+            match saved {
+                Ok(saved) => saved,
+                Err(_) => {
+                    let error = failure.unwrap_or_else(|| std::io::Error::other("not written"));
+                    let (class, text) = python_os_error(&error, &shown);
+                    return Err(SaveIssue::Failed { class, text });
+                }
+            }
+        };
+        self.history.note_saved(&shown);
+        if saved.before.as_deref() != Some(saved.text.as_str()) {
+            self.history
+                .record_save(&shown, saved.before.as_deref(), &saved.text);
+        }
+        self.env.trace("SAVE", "Profile", "to_xml", path, "ok");
+        let mut failed = Vec::new();
+        for file in OtherFile::ALL {
+            if let Err(error) = self.env.save_other(file) {
+                ::log::error!(target: "system", "Save: {} not written", file.label());
+                failed.push(failed_file(
+                    file.label(),
+                    self.env.other_path(file).as_deref(),
+                    &error,
+                ));
+            }
+        }
+        if failed.is_empty() {
+            return Ok(());
+        }
+        self.env
+            .trace("SAVE", "Profile", "to_xml", path, "incomplete");
+        Err(SaveIssue::Incomplete {
+            message: format!(
+                "The profile was saved to {}, but this was not written: {}. Its changes are \
+                 kept; save again to try once more.",
+                file_name(&shown),
+                failed.join("; ")
+            ),
+            failed,
+        })
+    }
+
+    // ---- what the main window reads -------------------------------------------------
+
+    /// `self.profile.fpath`.
+    pub fn profile_path(&self) -> Option<PathBuf> {
+        lock(&self.slots).open.fpath().map(Path::to_path_buf)
+    }
+
+    /// `self.profile.fpath = path`.
+    pub fn set_profile_path(&self, path: Option<PathBuf>) {
+        lock(&self.slots).open.set_fpath(path);
+    }
+
+    /// `self.profile.has_unsaved_changes()` (exact: the Save / Discard questions).
+    pub fn has_unsaved_changes(&self) -> bool {
+        lock(&self.slots).open.has_unsaved_changes()
+    }
+
+    /// `self.profile.looks_unsaved()` (the title's "*").
+    pub fn looks_unsaved(&self) -> bool {
+        lock(&self.slots).open.looks_unsaved()
+    }
+
+    /// `self.profile.modes.mode_names()`.
+    pub fn mode_names(&self) -> Vec<String> {
+        lock(&self.slots).open.mode_names()
+    }
+
+    /// `self.profile.library.unfinished_actions()`.
+    pub fn unfinished_actions(&self) -> Vec<String> {
+        lock(&self.slots).open.unfinished_actions()
+    }
+
+    /// `code_runner.profile_snapshot(self.profile)`: the open profile's text, for the Run's
+    /// own copy.
+    pub fn snapshot_text(&self) -> String {
+        lock(&self.slots).open.xml_text()
+    }
+
+    /// `device_initialization._profile_names`: device id (upper case) -> name, of the
+    /// devices the open profile has seen.
+    pub fn profile_names(&self) -> BTreeMap<String, String> {
+        lock(&self.slots)
+            .open
+            .document()
+            .devices
+            .iter()
+            .map(|d| {
+                (
+                    normalize_uuid(&d.device_id).to_uppercase(),
+                    d.device_name.clone(),
+                )
+            })
+            .collect()
+    }
+
+    /// A connected device's name (`device_for_uuid(uid).name`), for the profiles a Library
+    /// change saves.
+    pub fn connected_name(&self, device_id: &str) -> Option<String> {
+        self.env.connected_name(device_id)
+    }
+
+    /// The `CreateEnv` a new action of `behavior` reads (Python's `create(Create,
+    /// behavior)` asking OSC, the Logical Device and vJoy).
+    pub fn create_env(&self, behavior: InputType) -> CreateEnv {
+        CreateEnv {
+            osc_target: self.env.osc_first_target(),
+            logical_first: self.env.logical_first(behavior),
+            vjoy_first: self.env.vjoy_first(),
+        }
+    }
+
+    /// A new action of type `tag` in the open profile (`library.create`); its id.
+    pub fn create_action(
+        &self,
+        tag: &str,
+        behavior: InputType,
+        item: Option<&ItemRef>,
+        reuse: bool,
+    ) -> Option<String> {
+        let env = self.create_env(behavior);
+        lock(&self.slots)
+            .open
+            .create_action(tag, behavior, item, reuse, &env)
+    }
+
+    // ---- recovery copies (04 S94) ---------------------------------------------------
+
+    /// Starts the minute timer (`Backend._recovery_timer.start()`).
+    pub fn start_recovery_timer(self: &Arc<Self>) {
+        let me: Weak<Self> = Arc::downgrade(self);
+        let timer = RecoveryTimer::start(
+            Arc::clone(&self.clock),
+            INTERVAL,
+            Arc::new(move || {
+                if let Some(host) = me.upgrade() {
+                    host.keep_recovery_copy();
+                }
+            }),
+        );
+        *lock(&self.timer) = Some(timer);
+    }
+
+    /// Stops the timer; no copy is kept after this returns.
+    pub fn stop_recovery_timer(&self) {
+        if let Some(timer) = lock(&self.timer).take() {
+            timer.stop();
+        }
+    }
+
+    /// `_keep_recovery_copy`: `self._recovery.tick(self.profile)`.
+    pub fn keep_recovery_copy(&self) {
+        let mut slots = lock(&self.slots);
+        let open = &mut slots.open;
+        let (id, count) = (open.id(), open.edit_count());
+        let fpath = open.fpath().map(|p| p.to_string_lossy().into_owned());
+        let snapshot = open.saved_snapshot().map(str::to_owned);
+        let model: &ProfileModel = open;
+        lock(&self.recovery).tick(
+            id,
+            count,
+            fpath.as_deref(),
+            || model.xml_text(),
+            snapshot.as_deref(),
+        );
+    }
+
+    /// `self._recovery.saved(path)`: after a Save.
+    pub fn recovery_saved(&self, path: Option<&str>) {
+        lock(&self.recovery).saved(path);
+    }
+
+    /// `self._recovery.forget_session()`: the profile was replaced, or a clean close.
+    pub fn recovery_forget_session(&self) {
+        lock(&self.recovery).forget_session();
+    }
+
+    /// `self._recovery.offer_for(path)`.
+    pub fn recovery_offer_for(&self, path: Option<&str>) -> Option<Offer> {
+        lock(&self.recovery).offer_for(path)
+    }
+
+    /// `self._recovery.discard(path)`: the offer's Discard.
+    pub fn discard_recovery(&self, path: Option<&str>) {
+        lock(&self.recovery).discard(path);
+    }
+
+    /// A clean close (`app.aboutToQuit` -> `forget_session`), the timer stopped first.
+    pub fn quit(&self) {
+        self.stop_recovery_timer();
+        self.recovery_forget_session();
+    }
+
+    /// `Backend.restoreRecovery(fpath)` ("" for Untitled): only the open profile's copy; an
+    /// Untitled one replaces a profile with no edits. The restored profile is unsaved
+    /// against the open one's saved text when it is the same profile.
+    pub fn restore_recovery(&self, fpath: &str) -> RestoreOutcome {
+        let path = Some(fpath).filter(|p| !p.is_empty());
+        let mut slots = lock(&self.slots);
+        let current = slots.open.fpath().map(|p| p.to_string_lossy().into_owned());
+        let key = |p: Option<&str>| profile_recovery_key(p.unwrap_or(""), &self.cwd);
+        if key(current.as_deref()) != key(path)
+            && (path.is_some() || slots.open.has_unsaved_changes())
+        {
+            return RestoreOutcome::Refused;
+        }
+        let snapshot = slots.open.saved_snapshot().map(str::to_owned);
+        let restored = lock(&self.recovery).restore_with(
+            path,
+            current.as_deref(),
+            snapshot.as_deref(),
+            |copy, scratch| {
+                let fpath = copy.path.as_ref().map(PathBuf::from);
+                note_outside_edit();
+                match self.read_text(&copy.xml, scratch, None) {
+                    Ok(mut model) => {
+                        model.set_fpath(fpath);
+                        model.set_saved_base(copy.saved_base.clone());
+                        model.note_edit();
+                        Some(model)
+                    }
+                    Err(_) => {
+                        let target = scratch.with_extension("").with_extension("json");
+                        ::log::error!(
+                            target: "system",
+                            "The recovery copy {} could not be read.",
+                            target.display()
+                        );
+                        None
+                    }
+                }
+            },
+        );
+        match restored {
+            None => RestoreOutcome::Unreadable,
+            Some(model) => {
+                slots.open = model;
+                RestoreOutcome::Restored
+            }
+        }
+    }
+
+    // ---- notices ---------------------------------------------------------------------
+
+    /// The open profile was edited in memory by a Library change: every page follows
+    /// (`configChanged`, `profileChanged`, unless the change sent `profileChanged` itself),
+    /// then what drives what is announced (`notify_bindings`).
+    fn announce_change(&self) {
+        if !self.said.swap(false, Ordering::SeqCst) {
+            self.notices
+                .send(Notice::Plain(Topic::ConfigChanged), Origin::Rust);
+            self.notices
+                .send(Notice::Plain(Topic::ProfileChanged), Origin::Rust);
+        }
+        self.env.notify_bindings();
+    }
+
+    // ---- the device list's hooks (group D's) ------------------------------------------
+
+    /// Sets the device list's steps the open profile and the device names own:
+    /// `_profile_names` and `device_aliases.forget(device_gone)` ("Aliases not cleaned up"
+    /// logged when it fails, as Python did).
+    pub(crate) fn set_device_hooks(
+        env: &AppDeviceEnv,
+        profile: Weak<ProfileHost>,
+        aliases: Option<Weak<DeviceAliases>>,
+    ) {
+        env.set_hooks(|hooks| {
+            hooks.profile_names = Some(Arc::new(move || {
+                profile
+                    .upgrade()
+                    .map(|host| host.profile_names())
+                    .unwrap_or_default()
+            }));
+            if let Some(aliases) = aliases {
+                hooks.forget_aliases = Some(Arc::new(move |device_gone: Gone<'_>| {
+                    let Some(aliases) = aliases.upgrade() else {
+                        return;
+                    };
+                    if let Err(error) = aliases.forget(&|uid| Ok(device_gone(uid))) {
+                        ::log::error!(target: "system", "Aliases not cleaned up\n{error}");
+                    }
+                }));
+            }
+        });
+    }
+}
+
+/// The text a `GremlinError` was made with (what Python's constructor logs).
+fn error_value(error: &gremlin_core::error::GremlinError) -> String {
+    match error {
+        gremlin_core::error::GremlinError::Profile(m)
+        | gremlin_core::error::GremlinError::Gremlin(m) => m.clone(),
+        other => other.to_string(),
+    }
+}
+
+impl OpenProfile for ProfileHost {
+    /// The Library's changes to the open profile; while one runs, a `profileChanged` it
+    /// sends itself is heard (Python connects `heard` for the change).
+    fn with(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
+        self.said.store(false, Ordering::SeqCst);
+        let said = Arc::clone(&self.said);
+        let heard = self.notices.subscribe(
+            Topic::ProfileChanged,
+            Delivery::Direct,
+            Arc::new(move |_| said.store(true, Ordering::SeqCst)),
+        );
+        f(Some(&mut lock(&self.slots).open));
+        self.notices.unsubscribe(heard);
+    }
+
+    fn announce(&self) {
+        self.announce_change();
+    }
+}
+
+/// The binding fixes' (`core::binding_edit`) and Search's view of the program, over the
+/// owner's env and the program's facts.
+pub struct HostEditEnv {
+    env: Arc<dyn ProfileEnv>,
+    facts: Arc<dyn UsageFacts + Send + Sync>,
+    notices: Arc<dyn NoticeHub>,
+}
+
+impl HostEditEnv {
+    /// None while the program has no facts to name things with.
+    pub fn new(host: &ProfileHost) -> Option<Self> {
+        Some(Self {
+            facts: host.env.facts()?,
+            env: Arc::clone(&host.env),
+            notices: Arc::clone(&host.notices),
+        })
+    }
+
+    /// Search's labels (`search_query.Labels`) over the program's facts.
+    pub fn labels(&self) -> FactsLabels<'_> {
+        FactsLabels(self.facts.as_ref())
+    }
+}
+
+fn id_key(id: &InputId) -> IdKey {
+    match id {
+        InputId::Number(n) => IdKey::Num(*n),
+        InputId::Key { scan, extended } => IdKey::Key(*scan, *extended),
+        InputId::Other(text) => IdKey::Text(text.clone()),
+    }
+}
+
+impl EditEnv for HostEditEnv {
+    fn editing_locked(&self) -> bool {
+        self.env.editing_locked()
+    }
+
+    fn targets(&self, action: &Element) -> Vec<Target> {
+        usages::references_of(self.facts.as_ref(), action)
+            .into_iter()
+            .map(|r| match r.target.to_value() {
+                serde_json::Value::Array(parts) => parts
+                    .iter()
+                    .map(gremlin_core::search_query::value_str)
+                    .collect(),
+                other => vec![gremlin_core::search_query::value_str(&other)],
+            })
+            .collect()
+    }
+
+    fn input_label(&self, input_type: InputType, input_id: &InputId) -> String {
+        refs::input_label(self.facts.as_ref(), input_type, &id_key(input_id))
+    }
+
+    fn internal_name(&self, uid: &str) -> Option<String> {
+        self.env.internal_name(uid)
+    }
+
+    fn alias_name(&self, uid: &str) -> String {
+        self.env.alias_name(uid)
+    }
+
+    fn connected_name(&self, uid: &str) -> String {
+        self.env.connected_name(uid).unwrap_or_default()
+    }
+
+    fn module_name(&self, uid: &str) -> String {
+        self.env.module_name(uid)
+    }
+
+    fn driver_name(&self, uid: &str) -> String {
+        self.env.driver_name(uid)
+    }
+
+    fn actions_changed(&self) {
+        self.notices
+            .send(Notice::Plain(Topic::ActionsChanged), Origin::Rust);
+    }
+}
+
+/// The profile files on disk: `core::library_profiles::DiskFiles` for the folder and the
+/// Recent list, written as Python's `module_file.write_text(path, text, "utf-8-sig",
+/// newline="")` writes them (`module_file_io::write_bytes`: a temporary file of its own
+/// name, then a swap tried again while another program holds the file), for the open
+/// profile's Save and the Library's edits to profiles that aren't open alike.
+pub struct AppProfileFiles {
+    disk: gremlin_core::library_profiles::DiskFiles,
+    clock: Arc<dyn Clock>,
+}
+
+impl AppProfileFiles {
+    pub fn new(folder: PathBuf, recent: Vec<String>, clock: Arc<dyn Clock>) -> Self {
+        Self {
+            disk: gremlin_core::library_profiles::DiskFiles { folder, recent },
+            clock,
+        }
+    }
+}
+
+impl ProfileFiles for AppProfileFiles {
+    fn profile_files(&self) -> std::io::Result<Vec<String>> {
+        self.disk.profile_files()
+    }
+
+    fn recent(&self) -> Vec<String> {
+        self.disk.recent()
+    }
+
+    fn is_file(&self, path: &str) -> bool {
+        self.disk.is_file(path)
+    }
+
+    fn read(&self, path: &str) -> std::io::Result<Vec<u8>> {
+        self.disk.read(path)
+    }
+
+    fn write(&self, path: &str, bytes: &[u8]) -> std::io::Result<()> {
+        module_file_io::write_bytes(Path::new(path), bytes, self.clock.as_ref()).map_err(|e| {
+            let class = os_error_class(&e.error).to_owned();
+            std::io::Error::new(
+                e.error.kind(),
+                PyOsError {
+                    class,
+                    text: e.text,
+                },
+            )
+        })
+    }
+
+    fn key(&self, path: &str) -> String {
+        self.disk.key(path)
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests;

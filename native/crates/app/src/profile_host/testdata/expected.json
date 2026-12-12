@@ -1,0 +1,1608 @@
+{
+ "options_macro_delay": 0.05,
+ "utc_offset_seconds": -21600,
+ "known_action_types": [
+  "axis-delta",
+  "axis-sensitivity",
+  "chain",
+  "change-mode",
+  "condition",
+  "description",
+  "double-tap",
+  "dual-axis-deadzone",
+  "hat-buttons",
+  "load-profile",
+  "macro",
+  "map-to-keyboard",
+  "map-to-logical-device",
+  "map-to-mouse",
+  "map-to-vjoy",
+  "map-to-xbox",
+  "merge-axis",
+  "pause-resume",
+  "play-sound",
+  "reference",
+  "response-curve",
+  "root",
+  "run-command",
+  "send-osc",
+  "smart-toggle",
+  "split-axis",
+  "tempo",
+  "text-to-speech"
+ ],
+ "scenarios": [
+  {
+   "name": "new_edit_save_load",
+   "files": {
+    "ops.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id><action-configuration><root-action>aaaaaaaa-0000-4000-8000-000000000001</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>2</input-id><action-configuration><root-action>aaaaaaaa-0000-4000-8000-000000000006</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>4</input-id><action-configuration><root-action>aaaaaaaa-0000-4000-8000-000000000009</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>5</input-id><action-configuration><root-action>aaaaaaaa-0000-4000-8000-000000000011</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>6</input-id><action-configuration><root-action>aaaaaaaa-0000-4000-8000-000000000014</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library><action id=\"aaaaaaaa-0000-4000-8000-000000000001\" type=\"root\"><actions><action-id>aaaaaaaa-0000-4000-8000-000000000002</action-id><action-id>aaaaaaaa-0000-4000-8000-000000000005</action-id></actions><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000002\" type=\"chain\"><chain-0><action-id>aaaaaaaa-0000-4000-8000-000000000003</action-id></chain-0><chain-1><action-id>aaaaaaaa-0000-4000-8000-000000000004</action-id></chain-1><chain-2></chain-2><property type=\"float\"><name>timeout</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000003\" type=\"play-sound\"><property type=\"string\"><name>filename</name><value></value></property><property type=\"int\"><name>volume</name><value>75</value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000004\" type=\"run-command\"><property type=\"string\"><name>executable</name><value>ok.exe</value></property><property type=\"string\"><name>arguments</name><value></value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000005\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>5</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>action-label</name><value>vj5</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000006\" type=\"root\"><actions><action-id>aaaaaaaa-0000-4000-8000-000000000007</action-id><action-id>aaaaaaaa-0000-4000-8000-000000000008</action-id></actions><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000007\" type=\"text-to-speech\"><property type=\"string\"><name>text</name><value></value></property><property type=\"string\"><name>queue-mode</name><value>queue-front</value></property><property type=\"float\"><name>playback-rate</name><value>0.0</value></property><property type=\"float\"><name>playback-volume</name><value>1.0</value></property><property type=\"float\"><name>playback-pitch</name><value>0.0</value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000008\" type=\"run-command\"><property type=\"string\"><name>executable</name><value></value></property><property type=\"string\"><name>arguments</name><value></value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000009\" type=\"root\"><actions><action-id>aaaaaaaa-0000-4000-8000-000000000010</action-id></actions><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000010\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>6</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>action-label</name><value>shared</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000011\" type=\"root\"><actions><action-id>aaaaaaaa-0000-4000-8000-000000000010</action-id><action-id>aaaaaaaa-0000-4000-8000-000000000012</action-id></actions><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000012\" type=\"chain\"><chain-0><action-id>aaaaaaaa-0000-4000-8000-000000000013</action-id></chain-0><property type=\"float\"><name>timeout</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000013\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>2</value></property><property type=\"int\"><name>vjoy-input-id</name><value>7</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>action-label</name><value>inner</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000014\" type=\"root\"><actions></actions><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000015\" type=\"text-to-speech\"><property type=\"string\"><name>text</name><value></value></property><property type=\"string\"><name>queue-mode</name><value>queue-front</value></property><property type=\"float\"><name>playback-rate</name><value>0.0</value></property><property type=\"float\"><name>playback-volume</name><value>1.0</value></property><property type=\"float\"><name>playback-pitch</name><value>0.0</value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>"
+   },
+   "steps": [
+    {
+     "op": [
+      "new"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "unsaved"
+     ],
+     "answer": [
+      false,
+      false
+     ],
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "tick"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "edit_macro_delay",
+      0.25
+     ],
+     "answer": null,
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "unsaved"
+     ],
+     "answer": [
+      true,
+      true
+     ],
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "tick"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "",
+       "savedAt": "2026-12-11T04:30:00",
+       "xml_sha1": "941557bff4289fad0f61c61d0616044f453d80d1"
+      }
+     ]
+    },
+    {
+     "op": [
+      "advance",
+      70
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "",
+       "savedAt": "2026-12-11T04:30:00",
+       "xml_sha1": "941557bff4289fad0f61c61d0616044f453d80d1"
+      }
+     ]
+    },
+    {
+     "op": [
+      "edit_startup",
+      "Default"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "",
+       "savedAt": "2026-12-11T04:30:00",
+       "xml_sha1": "941557bff4289fad0f61c61d0616044f453d80d1"
+      }
+     ]
+    },
+    {
+     "op": [
+      "tick"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "",
+       "savedAt": "2026-12-11T04:31:10",
+       "xml_sha1": "75a59aab801c2d3145549800df052967f117df13"
+      }
+     ]
+    },
+    {
+     "op": [
+      "tick"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "",
+       "savedAt": "2026-12-11T04:31:10",
+       "xml_sha1": "75a59aab801c2d3145549800df052967f117df13"
+      }
+     ]
+    },
+    {
+     "op": [
+      "save",
+      "one.xml"
+     ],
+     "answer": {
+      "ok": true,
+      "file": {
+       "sha1": "b8f79d1b34b136f2fd9cba85ff412ab237b3c6f4",
+       "length": 305
+      }
+     },
+     "events": [
+      [
+       "note_saved",
+       "{ROOT}\\one.xml"
+      ],
+      [
+       "record_save",
+       "{ROOT}\\one.xml",
+       "915e6db6aa0a0bca72335d82671fe979bd02e97f",
+       "75a59aab801c2d3145549800df052967f117df13"
+      ],
+      [
+       "trace",
+       "SAVE",
+       "Profile",
+       "to_xml",
+       "{ROOT}\\one.xml",
+       "ok"
+      ],
+      [
+       "save_other",
+       "logical"
+      ],
+      [
+       "save_other",
+       "osc"
+      ],
+      [
+       "save_other",
+       "layouts"
+      ]
+     ],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "",
+       "savedAt": "2026-12-11T04:31:10",
+       "xml_sha1": "75a59aab801c2d3145549800df052967f117df13"
+      }
+     ]
+    },
+    {
+     "op": [
+      "recovery_saved",
+      "one.xml"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "unsaved"
+     ],
+     "answer": [
+      false,
+      false
+     ],
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "ops.xml"
+     ],
+     "answer": {
+      "ok": true,
+      "warnings": []
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\ops.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "unsaved"
+     ],
+     "answer": [
+      false,
+      false
+     ],
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "profile_names"
+     ],
+     "answer": {},
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "mode_names"
+     ],
+     "answer": [
+      "Default"
+     ],
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "unfinished"
+     ],
+     "answer": [
+      "Play Sound: Choose a sound file.",
+      "Text to Speech: Text field must not be empty.",
+      "Run Command: No executable specified."
+     ],
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "edit_macro_delay",
+      0.5
+     ],
+     "answer": null,
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "tick"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-11T04:31:10",
+       "xml_sha1": "5fe4c5c5856201030bce3e7e2b5b956882b169e3"
+      }
+     ]
+    },
+    {
+     "op": [
+      "other_unsaved",
+      true
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-11T04:31:10",
+       "xml_sha1": "5fe4c5c5856201030bce3e7e2b5b956882b169e3"
+      }
+     ]
+    },
+    {
+     "op": [
+      "unsaved"
+     ],
+     "answer": [
+      true,
+      true
+     ],
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-11T04:31:10",
+       "xml_sha1": "5fe4c5c5856201030bce3e7e2b5b956882b169e3"
+      }
+     ]
+    },
+    {
+     "op": [
+      "other_unsaved",
+      false
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-11T04:31:10",
+       "xml_sha1": "5fe4c5c5856201030bce3e7e2b5b956882b169e3"
+      }
+     ]
+    },
+    {
+     "op": [
+      "forget_session"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "save",
+      "ops.xml"
+     ],
+     "answer": {
+      "ok": true,
+      "file": {
+       "sha1": "2f943f1d9ad73ecfe46a71add7cc71dc3b124510",
+       "length": 9760
+      }
+     },
+     "events": [
+      [
+       "note_saved",
+       "{ROOT}\\ops.xml"
+      ],
+      [
+       "record_save",
+       "{ROOT}\\ops.xml",
+       "3fc0767ac92ea3e670a3f0d3595a629b9083a5a7",
+       "2c17896a343334d8ba0a10a8a3c13b790096ec9a"
+      ],
+      [
+       "trace",
+       "SAVE",
+       "Profile",
+       "to_xml",
+       "{ROOT}\\ops.xml",
+       "ok"
+      ],
+      [
+       "save_other",
+       "logical"
+      ],
+      [
+       "save_other",
+       "osc"
+      ],
+      [
+       "save_other",
+       "layouts"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "recovery_saved",
+      "ops.xml"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "unsaved"
+     ],
+     "answer": [
+      false,
+      false
+     ],
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "ops.xml"
+     ],
+     "answer": {
+      "ok": true,
+      "warnings": []
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\ops.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "unsaved"
+     ],
+     "answer": [
+      false,
+      false
+     ],
+     "events": [],
+     "copies": []
+    }
+   ]
+  },
+  {
+   "name": "crash_copy_offer_restore",
+   "files": {
+    "ops.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id><action-configuration><root-action>aaaaaaaa-0000-4000-8000-000000000001</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>2</input-id><action-configuration><root-action>aaaaaaaa-0000-4000-8000-000000000006</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>4</input-id><action-configuration><root-action>aaaaaaaa-0000-4000-8000-000000000009</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>5</input-id><action-configuration><root-action>aaaaaaaa-0000-4000-8000-000000000011</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>6</input-id><action-configuration><root-action>aaaaaaaa-0000-4000-8000-000000000014</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library><action id=\"aaaaaaaa-0000-4000-8000-000000000001\" type=\"root\"><actions><action-id>aaaaaaaa-0000-4000-8000-000000000002</action-id><action-id>aaaaaaaa-0000-4000-8000-000000000005</action-id></actions><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000002\" type=\"chain\"><chain-0><action-id>aaaaaaaa-0000-4000-8000-000000000003</action-id></chain-0><chain-1><action-id>aaaaaaaa-0000-4000-8000-000000000004</action-id></chain-1><chain-2></chain-2><property type=\"float\"><name>timeout</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000003\" type=\"play-sound\"><property type=\"string\"><name>filename</name><value></value></property><property type=\"int\"><name>volume</name><value>75</value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000004\" type=\"run-command\"><property type=\"string\"><name>executable</name><value>ok.exe</value></property><property type=\"string\"><name>arguments</name><value></value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000005\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>5</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>action-label</name><value>vj5</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000006\" type=\"root\"><actions><action-id>aaaaaaaa-0000-4000-8000-000000000007</action-id><action-id>aaaaaaaa-0000-4000-8000-000000000008</action-id></actions><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000007\" type=\"text-to-speech\"><property type=\"string\"><name>text</name><value></value></property><property type=\"string\"><name>queue-mode</name><value>queue-front</value></property><property type=\"float\"><name>playback-rate</name><value>0.0</value></property><property type=\"float\"><name>playback-volume</name><value>1.0</value></property><property type=\"float\"><name>playback-pitch</name><value>0.0</value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000008\" type=\"run-command\"><property type=\"string\"><name>executable</name><value></value></property><property type=\"string\"><name>arguments</name><value></value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000009\" type=\"root\"><actions><action-id>aaaaaaaa-0000-4000-8000-000000000010</action-id></actions><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000010\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>6</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>action-label</name><value>shared</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000011\" type=\"root\"><actions><action-id>aaaaaaaa-0000-4000-8000-000000000010</action-id><action-id>aaaaaaaa-0000-4000-8000-000000000012</action-id></actions><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000012\" type=\"chain\"><chain-0><action-id>aaaaaaaa-0000-4000-8000-000000000013</action-id></chain-0><property type=\"float\"><name>timeout</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000013\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>2</value></property><property type=\"int\"><name>vjoy-input-id</name><value>7</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>action-label</name><value>inner</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000014\" type=\"root\"><actions></actions><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000015\" type=\"text-to-speech\"><property type=\"string\"><name>text</name><value></value></property><property type=\"string\"><name>queue-mode</name><value>queue-front</value></property><property type=\"float\"><name>playback-rate</name><value>0.0</value></property><property type=\"float\"><name>playback-volume</name><value>1.0</value></property><property type=\"float\"><name>playback-pitch</name><value>0.0</value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>"
+   },
+   "steps": [
+    {
+     "op": [
+      "load",
+      "ops.xml"
+     ],
+     "answer": {
+      "ok": true,
+      "warnings": []
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\ops.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "crash_copy",
+      "ops.xml",
+      "macro_delay",
+      0.75,
+      "2026-12-01T09:00:00"
+     ],
+     "answer": {
+      "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\ops.xml",
+       "ok"
+      ]
+     ],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-01T09:00:00",
+       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+      }
+     ]
+    },
+    {
+     "op": [
+      "offer",
+      "ops.xml"
+     ],
+     "answer": {
+      "path": "{ROOT}\\ops.xml",
+      "name": "ops.xml",
+      "savedAt": "2026-12-01T09:00:00"
+     },
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-01T09:00:00",
+       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+      }
+     ]
+    },
+    {
+     "op": [
+      "offer",
+      ""
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-01T09:00:00",
+       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+      }
+     ]
+    },
+    {
+     "op": [
+      "restore",
+      "two.xml"
+     ],
+     "answer": "refused",
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-01T09:00:00",
+       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+      }
+     ]
+    },
+    {
+     "op": [
+      "restore",
+      "ops.xml"
+     ],
+     "answer": "unreadable",
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\recovery\\profile-ops-c32ccae86aa7066c.restoring.xml",
+       "ok"
+      ]
+     ],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-01T09:00:00",
+       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+      }
+     ]
+    },
+    {
+     "op": [
+      "unsaved"
+     ],
+     "answer": [
+      false,
+      false
+     ],
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-01T09:00:00",
+       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+      }
+     ]
+    },
+    {
+     "op": [
+      "offer",
+      "ops.xml"
+     ],
+     "answer": {
+      "path": "{ROOT}\\ops.xml",
+      "name": "ops.xml",
+      "savedAt": "2026-12-01T09:00:00"
+     },
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-01T09:00:00",
+       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+      }
+     ]
+    },
+    {
+     "op": [
+      "tick"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-01T09:00:00",
+       "xml_sha1": "0e811465d0ff728e7db79cc1adb441d0eb08c724"
+      }
+     ]
+    },
+    {
+     "op": [
+      "discard",
+      "ops.xml"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "tick"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "save",
+      "ops.xml"
+     ],
+     "answer": {
+      "ok": true,
+      "file": {
+       "sha1": "1127243f91b825c8a13ff3db7d0aacd512609bf8",
+       "length": 9818
+      }
+     },
+     "events": [
+      [
+       "note_saved",
+       "{ROOT}\\ops.xml"
+      ],
+      [
+       "record_save",
+       "{ROOT}\\ops.xml",
+       "3fc0767ac92ea3e670a3f0d3595a629b9083a5a7",
+       "f95f7541bc9e438163a72b5b762ccf31747a97da"
+      ],
+      [
+       "trace",
+       "SAVE",
+       "Profile",
+       "to_xml",
+       "{ROOT}\\ops.xml",
+       "ok"
+      ],
+      [
+       "save_other",
+       "logical"
+      ],
+      [
+       "save_other",
+       "osc"
+      ],
+      [
+       "save_other",
+       "layouts"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "recovery_saved",
+      "ops.xml"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "unsaved"
+     ],
+     "answer": [
+      false,
+      false
+     ],
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "crash_copy",
+      "ops.xml",
+      "macro_delay",
+      0.9,
+      "2026-12-01T10:00:00"
+     ],
+     "answer": {
+      "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\ops.xml",
+       "ok"
+      ]
+     ],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-01T10:00:00",
+       "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+      }
+     ]
+    },
+    {
+     "op": [
+      "offer",
+      "ops.xml"
+     ],
+     "answer": {
+      "path": "{ROOT}\\ops.xml",
+      "name": "ops.xml",
+      "savedAt": "2026-12-01T10:00:00"
+     },
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-01T10:00:00",
+       "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+      }
+     ]
+    },
+    {
+     "op": [
+      "restore",
+      "ops.xml"
+     ],
+     "answer": "restored",
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\recovery\\profile-ops-c32ccae86aa7066c.restoring.xml",
+       "ok"
+      ]
+     ],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-01T10:00:00",
+       "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+      }
+     ]
+    },
+    {
+     "op": [
+      "unsaved"
+     ],
+     "answer": [
+      true,
+      true
+     ],
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-01T10:00:00",
+       "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+      }
+     ]
+    },
+    {
+     "op": [
+      "tick"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-01T10:00:00",
+       "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+      }
+     ]
+    },
+    {
+     "op": [
+      "edit_macro_delay",
+      0.05
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-01T10:00:00",
+       "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+      }
+     ]
+    },
+    {
+     "op": [
+      "unsaved"
+     ],
+     "answer": [
+      true,
+      true
+     ],
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-01T10:00:00",
+       "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+      }
+     ]
+    },
+    {
+     "op": [
+      "tick"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-11T04:30:00",
+       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+      }
+     ]
+    },
+    {
+     "op": [
+      "new"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-11T04:30:00",
+       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+      }
+     ]
+    },
+    {
+     "op": [
+      "crash_copy",
+      "",
+      "macro_delay",
+      0.3,
+      "2026-12-02T08:00:00"
+     ],
+     "answer": {
+      "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+     },
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "",
+       "savedAt": "2026-12-02T08:00:00",
+       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+      },
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-11T04:30:00",
+       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+      }
+     ]
+    },
+    {
+     "op": [
+      "offer",
+      ""
+     ],
+     "answer": {
+      "path": "",
+      "name": "Untitled",
+      "savedAt": "2026-12-02T08:00:00"
+     },
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "",
+       "savedAt": "2026-12-02T08:00:00",
+       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+      },
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-11T04:30:00",
+       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+      }
+     ]
+    },
+    {
+     "op": [
+      "restore",
+      ""
+     ],
+     "answer": "restored",
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\recovery\\profile-untitled.restoring.xml",
+       "ok"
+      ]
+     ],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "",
+       "savedAt": "2026-12-02T08:00:00",
+       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+      },
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-11T04:30:00",
+       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+      }
+     ]
+    },
+    {
+     "op": [
+      "unsaved"
+     ],
+     "answer": [
+      true,
+      true
+     ],
+     "events": [],
+     "copies": [
+      {
+       "name_is_key": true,
+       "path": "",
+       "savedAt": "2026-12-02T08:00:00",
+       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+      },
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-11T04:30:00",
+       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+      }
+     ]
+    },
+    {
+     "op": [
+      "damaged_copy",
+      "two.xml"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "damaged": true
+      },
+      {
+       "name_is_key": true,
+       "path": "",
+       "savedAt": "2026-12-02T08:00:00",
+       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+      },
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-11T04:30:00",
+       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+      }
+     ]
+    },
+    {
+     "op": [
+      "offer",
+      "two.xml"
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "damaged": true
+      },
+      {
+       "name_is_key": true,
+       "path": "",
+       "savedAt": "2026-12-02T08:00:00",
+       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+      },
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-11T04:30:00",
+       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+      }
+     ]
+    },
+    {
+     "op": [
+      "edit_macro_delay",
+      0.4
+     ],
+     "answer": null,
+     "events": [],
+     "copies": [
+      {
+       "damaged": true
+      },
+      {
+       "name_is_key": true,
+       "path": "",
+       "savedAt": "2026-12-02T08:00:00",
+       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+      },
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-11T04:30:00",
+       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+      }
+     ]
+    },
+    {
+     "op": [
+      "restore",
+      "two.xml"
+     ],
+     "answer": "refused",
+     "events": [],
+     "copies": [
+      {
+       "damaged": true
+      },
+      {
+       "name_is_key": true,
+       "path": "",
+       "savedAt": "2026-12-02T08:00:00",
+       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+      },
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-11T04:30:00",
+       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+      }
+     ]
+    },
+    {
+     "op": [
+      "restore",
+      ""
+     ],
+     "answer": "restored",
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\recovery\\profile-untitled.restoring.xml",
+       "ok"
+      ]
+     ],
+     "copies": [
+      {
+       "damaged": true
+      },
+      {
+       "name_is_key": true,
+       "path": "",
+       "savedAt": "2026-12-02T08:00:00",
+       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+      },
+      {
+       "name_is_key": true,
+       "path": "{ROOT}\\ops.xml",
+       "savedAt": "2026-12-11T04:30:00",
+       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "save_incomplete_and_failures",
+   "files": {
+    "ops.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id><action-configuration><root-action>aaaaaaaa-0000-4000-8000-000000000001</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>2</input-id><action-configuration><root-action>aaaaaaaa-0000-4000-8000-000000000006</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>4</input-id><action-configuration><root-action>aaaaaaaa-0000-4000-8000-000000000009</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>5</input-id><action-configuration><root-action>aaaaaaaa-0000-4000-8000-000000000011</root-action><behavior>button</behavior></action-configuration></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>6</input-id><action-configuration><root-action>aaaaaaaa-0000-4000-8000-000000000014</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library><action id=\"aaaaaaaa-0000-4000-8000-000000000001\" type=\"root\"><actions><action-id>aaaaaaaa-0000-4000-8000-000000000002</action-id><action-id>aaaaaaaa-0000-4000-8000-000000000005</action-id></actions><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000002\" type=\"chain\"><chain-0><action-id>aaaaaaaa-0000-4000-8000-000000000003</action-id></chain-0><chain-1><action-id>aaaaaaaa-0000-4000-8000-000000000004</action-id></chain-1><chain-2></chain-2><property type=\"float\"><name>timeout</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000003\" type=\"play-sound\"><property type=\"string\"><name>filename</name><value></value></property><property type=\"int\"><name>volume</name><value>75</value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000004\" type=\"run-command\"><property type=\"string\"><name>executable</name><value>ok.exe</value></property><property type=\"string\"><name>arguments</name><value></value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000005\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>5</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>action-label</name><value>vj5</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000006\" type=\"root\"><actions><action-id>aaaaaaaa-0000-4000-8000-000000000007</action-id><action-id>aaaaaaaa-0000-4000-8000-000000000008</action-id></actions><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000007\" type=\"text-to-speech\"><property type=\"string\"><name>text</name><value></value></property><property type=\"string\"><name>queue-mode</name><value>queue-front</value></property><property type=\"float\"><name>playback-rate</name><value>0.0</value></property><property type=\"float\"><name>playback-volume</name><value>1.0</value></property><property type=\"float\"><name>playback-pitch</name><value>0.0</value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000008\" type=\"run-command\"><property type=\"string\"><name>executable</name><value></value></property><property type=\"string\"><name>arguments</name><value></value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000009\" type=\"root\"><actions><action-id>aaaaaaaa-0000-4000-8000-000000000010</action-id></actions><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000010\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>6</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>action-label</name><value>shared</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000011\" type=\"root\"><actions><action-id>aaaaaaaa-0000-4000-8000-000000000010</action-id><action-id>aaaaaaaa-0000-4000-8000-000000000012</action-id></actions><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000012\" type=\"chain\"><chain-0><action-id>aaaaaaaa-0000-4000-8000-000000000013</action-id></chain-0><property type=\"float\"><name>timeout</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000013\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>2</value></property><property type=\"int\"><name>vjoy-input-id</name><value>7</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>action-label</name><value>inner</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000014\" type=\"root\"><actions></actions><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000015\" type=\"text-to-speech\"><property type=\"string\"><name>text</name><value></value></property><property type=\"string\"><name>queue-mode</name><value>queue-front</value></property><property type=\"float\"><name>playback-rate</name><value>0.0</value></property><property type=\"float\"><name>playback-volume</name><value>1.0</value></property><property type=\"float\"><name>playback-pitch</name><value>0.0</value></property><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    "broken.xml": "<profile version='16'><inputs></profile>",
+    "old.xml": "<?xml version=\"1.0\" ?><profile version=\"13\"><inputs/></profile>",
+    "warned.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs/><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library><action id=\"aaaaaaaa-0000-4000-8000-0000000000ff\" type=\"no-such-action\"><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action></library><modes><mode>Default</mode><mode>Default</mode><mode>  </mode></modes><scripts/><devices/></profile>",
+    "dangling_button.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>{11111111-1111-4111-8111-111111111111}</device-id><input-type>button</input-type><mode>Default</mode><input-id>3</input-id><action-configuration><root-action>AAAAAAAA-0000-4000-8000-000000000001</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library/><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    "dangling_key.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>{11111111-1111-4111-8111-111111111111}</device-id><input-type>key</input-type><mode>Default</mode><input-id>286</input-id><action-configuration><root-action>AAAAAAAA-0000-4000-8000-000000000001</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library/><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    "no_settings.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs/><settings/><library/><modes><mode>Default</mode></modes><scripts/><devices/></profile>"
+   },
+   "steps": [
+    {
+     "op": [
+      "load",
+      "ops.xml"
+     ],
+     "answer": {
+      "ok": true,
+      "warnings": []
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\ops.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "edit_macro_delay",
+      0.125
+     ],
+     "answer": null,
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "fail_other",
+      {
+       "logical": {
+        "filename": "logical.json",
+        "strerror": "Access is denied",
+        "text": "[WinError 5] Access is denied: 'logical.json'"
+       },
+       "layouts": {
+        "filename": null,
+        "strerror": null,
+        "text": "boom"
+       }
+      }
+     ],
+     "answer": null,
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "save",
+      "three.xml"
+     ],
+     "answer": {
+      "incomplete": "The profile was saved to three.xml, but this was not written: the Logical Device's file (logical.json): Access is denied; a Device Bindings layout's module file: boom. Its changes are kept; save again to try once more.",
+      "failed": [
+       "the Logical Device's file (logical.json): Access is denied",
+       "a Device Bindings layout's module file: boom"
+      ],
+      "file": {
+       "sha1": "0f52f67201b8d0b03db867b0b4fc3d4c1ab71504",
+       "length": 9762
+      }
+     },
+     "events": [
+      [
+       "note_saved",
+       "{ROOT}\\three.xml"
+      ],
+      [
+       "record_save",
+       "{ROOT}\\three.xml",
+       "3fc0767ac92ea3e670a3f0d3595a629b9083a5a7",
+       "ff9ae2745a209096276a90693a0192f81fa1730a"
+      ],
+      [
+       "trace",
+       "SAVE",
+       "Profile",
+       "to_xml",
+       "{ROOT}\\three.xml",
+       "ok"
+      ],
+      [
+       "save_other",
+       "logical"
+      ],
+      [
+       "save_other",
+       "osc"
+      ],
+      [
+       "save_other",
+       "layouts"
+      ],
+      [
+       "trace",
+       "SAVE",
+       "Profile",
+       "to_xml",
+       "{ROOT}\\three.xml",
+       "incomplete"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "unsaved"
+     ],
+     "answer": [
+      false,
+      false
+     ],
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "fail_other",
+      {
+       "osc": {
+        "filename": null,
+        "strerror": null,
+        "text": ""
+       }
+      }
+     ],
+     "answer": null,
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "save",
+      "three.xml"
+     ],
+     "answer": {
+      "incomplete": "The profile was saved to three.xml, but this was not written: OSC's file (module.json): RuntimeError. Its changes are kept; save again to try once more.",
+      "failed": [
+       "OSC's file (module.json): RuntimeError"
+      ],
+      "file": {
+       "sha1": "0f52f67201b8d0b03db867b0b4fc3d4c1ab71504",
+       "length": 9762
+      }
+     },
+     "events": [
+      [
+       "note_saved",
+       "{ROOT}\\three.xml"
+      ],
+      [
+       "trace",
+       "SAVE",
+       "Profile",
+       "to_xml",
+       "{ROOT}\\three.xml",
+       "ok"
+      ],
+      [
+       "save_other",
+       "logical"
+      ],
+      [
+       "save_other",
+       "osc"
+      ],
+      [
+       "save_other",
+       "layouts"
+      ],
+      [
+       "trace",
+       "SAVE",
+       "Profile",
+       "to_xml",
+       "{ROOT}\\three.xml",
+       "incomplete"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "fail_other",
+      {}
+     ],
+     "answer": null,
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "save",
+      "three.xml"
+     ],
+     "answer": {
+      "ok": true,
+      "file": {
+       "sha1": "0f52f67201b8d0b03db867b0b4fc3d4c1ab71504",
+       "length": 9762
+      }
+     },
+     "events": [
+      [
+       "note_saved",
+       "{ROOT}\\three.xml"
+      ],
+      [
+       "trace",
+       "SAVE",
+       "Profile",
+       "to_xml",
+       "{ROOT}\\three.xml",
+       "ok"
+      ],
+      [
+       "save_other",
+       "logical"
+      ],
+      [
+       "save_other",
+       "osc"
+      ],
+      [
+       "save_other",
+       "layouts"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "broken.xml"
+     ],
+     "answer": {
+      "class": "ParseError",
+      "text": "mismatched tag: line 1, column 32"
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\broken.xml",
+       "error"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "old.xml"
+     ],
+     "answer": {
+      "class": "ProfileError",
+      "text": "'This profile is of version 13; only versions 14 and 15 and 16 can be read.'"
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\old.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "warned.xml"
+     ],
+     "answer": {
+      "ok": true,
+      "warnings": [
+       "This profile has actions of a type this program doesn't have: no-such-action. They are kept as they are and saved with the profile, but do nothing.",
+       "The mode 'Default' is listed more than once; it is kept once.",
+       "A mode with no name was left out."
+      ]
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\warned.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "dangling_button.xml"
+     ],
+     "answer": {
+      "class": "ProfileError",
+      "text": "'11111111-1111-4111-8111-111111111111: button 3 links to an invalid library item aaaaaaaa-0000-4000-8000-000000000001'"
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\dangling_button.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "dangling_key.xml"
+     ],
+     "answer": {
+      "class": "ProfileError",
+      "text": "'11111111-1111-4111-8111-111111111111: key (30, True) links to an invalid library item aaaaaaaa-0000-4000-8000-000000000001'"
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\dangling_key.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "no_settings.xml"
+     ],
+     "answer": {
+      "class": "ProfileError",
+      "text": "'Element settings has no subelement with name startup-mode'"
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\no_settings.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "unsaved"
+     ],
+     "answer": [
+      false,
+      false
+     ],
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "mode_names"
+     ],
+     "answer": [
+      "Default"
+     ],
+     "events": [],
+     "copies": []
+    },
+    {
+     "op": [
+      "save",
+      "warned_out.xml"
+     ],
+     "answer": {
+      "ok": true,
+      "file": {
+       "sha1": "28930561383453b32d7835be9557ab62c24bd936",
+       "length": 366
+      }
+     },
+     "events": [
+      [
+       "note_saved",
+       "{ROOT}\\warned_out.xml"
+      ],
+      [
+       "trace",
+       "SAVE",
+       "Profile",
+       "to_xml",
+       "{ROOT}\\warned_out.xml",
+       "ok"
+      ],
+      [
+       "save_other",
+       "logical"
+      ],
+      [
+       "save_other",
+       "osc"
+      ],
+      [
+       "save_other",
+       "layouts"
+      ]
+     ],
+     "copies": []
+    }
+   ]
+  }
+ ]
+}
