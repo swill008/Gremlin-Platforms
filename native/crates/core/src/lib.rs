@@ -28,7 +28,6 @@ pub mod history;
 pub mod history_modules;
 pub mod history_profile;
 pub mod input_monitor; // J2W5-FEED-OWNER: gremlin/input_monitor.py (the Input Monitor capture)
-pub mod text_diff; // J2-W8: gremlin/text_diff.py
 pub mod input_thread;
 pub mod keys;
 pub mod library;
@@ -74,6 +73,7 @@ pub mod store_host;
 pub mod stores;
 pub mod sync;
 pub mod test_drivers; // 13 S47: test mode's fake driver states
+pub mod text_diff; // J2-W8: gremlin/text_diff.py
 pub mod threads;
 pub mod trace;
 pub mod updater;
