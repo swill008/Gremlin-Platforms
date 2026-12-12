@@ -1583,7 +1583,7 @@ struct PyLibraryBackend {
     backend: Py<PyAny>,
 }
 
-fn json_of_py(obj: &Bound<'_, PyAny>) -> serde_json::Value {
+pub(crate) fn json_of_py(obj: &Bound<'_, PyAny>) -> serde_json::Value {
     use pyo3::types::{PyBool, PyDict, PyFloat, PyInt, PyList, PyString, PyTuple};
     use serde_json::Value as J;
     if obj.is_none() {
@@ -1617,7 +1617,7 @@ fn json_of_py(obj: &Bound<'_, PyAny>) -> serde_json::Value {
     }
 }
 
-fn py_of_json(py: Python<'_>, value: &serde_json::Value) -> PyResult<Py<PyAny>> {
+pub(crate) fn py_of_json(py: Python<'_>, value: &serde_json::Value) -> PyResult<Py<PyAny>> {
     use pyo3::types::PyBool;
     use serde_json::Value as J;
     Ok(match value {
@@ -2530,5 +2530,7 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_scripts_backend, m)?)?;
     m.add_function(wrap_pyfunction!(scripts_changed, m)?)?;
     m.add_function(wrap_pyfunction!(scripts_started, m)?)?;
+    // H24 part b (action editor models)
+    crate::action_editor_python::register(m)?;
     Ok(())
 }

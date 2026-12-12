@@ -36,6 +36,8 @@ fn main() {
             "src/auto_mapping_tool_modules.rs",
             // H20 (Scripts models)
             "src/scripts_model.rs",
+            // H24 part b (action editor models)
+            "src/action_editor_models.rs",
         ])
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
@@ -47,6 +49,8 @@ fn main() {
         .cpp_file("src/screen_saver_live.cpp")
         // H20
         .cpp_file("src/scripts.cpp")
+        // H24 part b
+        .cpp_file("src/action_editors.cpp")
         .include_dir("include")
         .build();
 }

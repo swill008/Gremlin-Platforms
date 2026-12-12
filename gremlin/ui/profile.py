@@ -34,7 +34,7 @@ from gremlin.types import (
     HatDirection,
     InputType,
 )
-from gremlin.ui import action_models
+from gremlin.ui import action_models, rust_action_editors
 from gremlin.ui.action_model import (
     ActionModel,
     SequenceIndex,
@@ -42,7 +42,6 @@ from gremlin.ui.action_model import (
 from gremlin.util import clamp
 
 if TYPE_CHECKING:
-    from action_plugins.root.model import RootModel
     from gremlin.base_classes import AbstractActionData
 
 
@@ -589,9 +588,11 @@ class InputItemBindingModel(QtCore.QObject):
     def virtualButton(self) -> VirtualButtonModel:
         return self._virtual_button_model
 
-    @QtCore.Property(type=ActionModel, notify=rootActionChanged)
-    def rootAction(self) -> RootModel:
-        return self._action_models[self._index_lookup[0]]
+    @QtCore.Property(type=QtCore.QObject, notify=rootActionChanged)
+    def rootAction(self) -> QtCore.QObject:
+        # A Rust editor's QObject, or the Python model itself.
+        root = self._action_models[self._index_lookup[0]]
+        return rust_action_editors.qml_object(root)
 
     @QtCore.Property(type=list, notify=userFeedbackChanged)
     def userFeedback(self) -> list[dict]:
