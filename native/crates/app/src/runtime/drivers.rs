@@ -119,6 +119,8 @@ pub(crate) struct Drivers {
 impl Drivers {
     /// Test mode: the "Test Stick", vJoy devices `vjoy_ids`, the Xbox bus and the test clock.
     pub(crate) fn fakes(vjoy_ids: &[u32]) -> Drivers {
+        // A process on the fakes is a test run: the real vJoy DLL stays refused.
+        vjoy::mark_test_run();
         let clock = VirtualClock::starting_now();
         let source = Arc::new(FakeJoystickSource::with_vjoy(vjoy_ids));
         let vjoy = Arc::new(FakeVJoy::new(vjoy_ids));
@@ -145,6 +147,9 @@ impl Drivers {
         allow(dead_code, reason = "normal mode runs with the Qt side")
     )]
     pub(crate) fn real(exe_dir: &Path, root: &Path) -> Result<Drivers, String> {
+        if cfg!(test) {
+            vjoy::mark_test_run();
+        }
         let dill = Dill::load(&dll_path(exe_dir, root, "dill", dill::DLL_NAME))
             .map_err(|e| e.to_string())?;
         let vjoy = VJoy::load(&dll_path(exe_dir, root, "vjoy", vjoy::DLL_NAME))
@@ -187,6 +192,24 @@ pub(crate) fn dll_path(exe_dir: &Path, root: &Path, folder: &str, name: &str) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_runs_refuse_the_real_vjoy_dll() {
+        // The app's tests and test mode (the fakes) are test runs; the real DLL by its name
+        // is refused before anything is loaded (unless GREMLIN_REAL_VJOY=1).
+        let _ = Drivers::fakes(&[1]);
+        assert!(vjoy::is_test_run());
+        let absent = std::env::temp_dir()
+            .join(format!("j3-no-vjoy-{}", std::process::id()))
+            .join(vjoy::DLL_NAME);
+        let error = VJoy::load(&absent)
+            .err()
+            .map(|e| e.to_string())
+            .unwrap_or_default();
+        if std::env::var(vjoy::REAL_VJOY_ENV).as_deref() != Ok("1") {
+            assert!(error.starts_with("Refused to load"), "{error}");
+        }
+    }
 
     #[test]
     fn a_dll_beside_the_program_comes_before_its_folder() {

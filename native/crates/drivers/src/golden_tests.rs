@@ -363,6 +363,8 @@ fn vjoy_refusal_is_by_base_name_only_as_in_python() {
 
 #[test]
 fn vjoy_loader_refuses_the_real_dll_without_the_variable() {
+    // This crate's tests are a test run from the start.
+    assert!(vjoy::is_test_run());
     let real = Path::new(r"C:\Program Files\vJoy\x64\vJoyInterface.dll");
     assert!(vjoy::is_real_vjoy(real));
     assert!(vjoy::is_real_vjoy(Path::new("VJOYINTERFACE.DLL")));

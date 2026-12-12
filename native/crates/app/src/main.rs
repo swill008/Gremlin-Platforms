@@ -117,6 +117,10 @@ fn user_folder() -> Option<PathBuf> {
 
 fn run(args: &[String], test_env: Option<&str>) -> ExitCode {
     let test = test_mode::requested(args, test_env);
+    if test {
+        // Test mode is a test run: the real vJoy DLL is refused (the program loads it).
+        gremlin_drivers::vjoy::mark_test_run();
+    }
     // J3: with the Qt side built, the whole program (test mode = the same program over fakes)
     // with Python's three logs.
     #[cfg(feature = "qt")]
