@@ -18,6 +18,7 @@ from typing import Any
 sys.path.append(".")
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import history_modules, shared_state
@@ -43,7 +44,7 @@ OSC_GOOD_2 = {"uid": "2" * 32, "type": "button", "id": 2, "label": "/flaps"}
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _KEEP.append(app)
     yield app
 

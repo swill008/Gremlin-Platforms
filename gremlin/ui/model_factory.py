@@ -57,29 +57,22 @@ QML_IMPORT_MAJOR_VERSION = 1
 FACTORY_ONLY: frozenset[str] = frozenset(
     {
         # Stage 1 (claude/plans/memory-qml-factory.md section 3)
-        "DebugLog",
         "Device",
         "DeviceLiveState",
         "HardwareLayoutModel",
-        "InputMonitor",
         "InputTesterLink",
-        "LiveLog",
         "ModeHierarchyModel",
         "ModeListModel",
         "ModuleClaimedInputModel",
         "ModuleListModel",
         "Tools",
-        "TraceSwitch",
-        "TraceView",
         # Stage 2 (section 4)
         "CardSizes",
-        "DebugMode",
         "DeviceAxisSeries",
         "DeviceListModel",
         "DeviceMapOptions",
         "DeviceMapSpaceKey",
         "DeviceNames",
-        "Diagnostics",
         "DriverInputModel",
         "EditLock",
         "FolderMemory",
@@ -116,11 +109,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "ViewerDeviceModel",
         "VJoyInputOrOutputModel",
         "WindowPlacement",
-        "XboxDriverStatus",
-        "XboxOutputListModel",
-        "XboxPadChipsModel",
-        "XboxPadLive",
-        "XboxPadSectionsModel",
     }
 )
 

@@ -243,11 +243,8 @@ def test_tree_defaults_and_xbox() -> None:
     assert "property color bindingTargetTextColor: Style.bindingText" in tree
     assert "property color bindingTargetBgColor: Style.bindingBg" in tree
     assert "property color bindingTargetBorderColor: Style.bindingBorder" in tree
-    # The Xbox Output View's list (S139) has no binding roles: nothing shows.
-    xbox = (_ROOT / "gremlin" / "ui" / "xbox_output_list.py").read_text(
-        encoding="utf-8"
-    )
-    assert "bindingCount" not in xbox
+    # The Xbox Output View's list (S139) has no binding roles: nothing shows
+    # (test_xbox_output_list.py reads the rows of the Rust list).
 
 
 # -- The list (off-screen QML) ----------------------------------------------

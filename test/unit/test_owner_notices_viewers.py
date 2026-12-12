@@ -31,23 +31,19 @@ def terminate_event_listener(request: pytest.FixtureRequest) -> None:
     request.addfinalizer(lambda: gremlin.event_handler.EventListener().terminate())
 
 
-@pytest.fixture(autouse=True)
-def xbox_pads_move(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Each read of the Xbox pad sections finds a different pad bound, so
-    every read the model makes shows as a reset (the same pads only update
-    their rows in place)."""
-    from gremlin.modules import output
-    from gremlin.ui import xbox_output_list
+def _moving_pads() -> object:
+    """A Python side of the Xbox page where each read of the pad sections finds a
+    different pad bound, so every read the model makes shows as a reset (the same
+    pads only update their rows in place)."""
+    from rust_xbox import FakeBackend  # pyright: ignore[reportMissingImports]  (test/)
 
     reads = [0]
 
-    def bound() -> dict:
+    def bound() -> list:
         reads[0] += 1
-        return {reads[0] % 4 + 1: {"{0}": {"a"}}}
+        return [(reads[0] % 4 + 1, "{0}", "Stick", "a")]
 
-    monkeypatch.setattr(output, "xbox_pads_on", lambda: [1, 2, 3, 4])
-    monkeypatch.setattr(xbox_output_list, "pad_bindings", bound)
-    monkeypatch.setattr(xbox_output_list, "device_label", lambda guid: "Stick")
+    return FakeBackend(bound=bound, pads_on=[1, 2, 3, 4])
 
 
 class _Resets(QtCore.QObject):
@@ -111,21 +107,27 @@ def _viewer_devices() -> QtCore.QAbstractItemModel:
 
 
 def _xbox_pad_sections() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.xbox_output_list import XboxPadSectionsModel
+    from rust_xbox import (
+        XboxPadSectionsModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return XboxPadSectionsModel()
+    return XboxPadSectionsModel(_moving_pads())  # type: ignore[return-value]
 
 
 def _xbox_pad_chips() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.xbox_viewer import XboxPadChipsModel
+    from rust_xbox import (
+        XboxPadChipsModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return XboxPadChipsModel()
+    return XboxPadChipsModel(_moving_pads())  # type: ignore[return-value]
 
 
 def _xbox_page() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.xbox_output_list import XboxOutputListModel
+    from rust_xbox import (
+        XboxOutputListModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return XboxOutputListModel()
+    return XboxOutputListModel(_moving_pads())  # type: ignore[return-value]
 
 
 def _auto_mapping_tool_inputs() -> QtCore.QAbstractItemModel:
@@ -188,9 +190,7 @@ def test_device_names_follow_the_names_notice(qtbot: object, make: _Make) -> Non
 
 def test_xbox_pad_sections_follow_the_pad_count_notice(qtbot: object) -> None:
     # Xbox Setup's pad count (D-XBOX-PADS): the Output View's sections.
-    from gremlin.ui.xbox_output_list import XboxPadSectionsModel
-
-    assert _resets_after(qtbot, XboxPadSectionsModel(), signal.xboxPadsChanged) == 1
+    assert _resets_after(qtbot, _xbox_pad_sections(), signal.xboxPadsChanged) == 1
 
 
 @pytest.mark.parametrize(

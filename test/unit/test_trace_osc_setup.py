@@ -19,6 +19,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import osc_device_file as odf
 from gremlin import trace, util
@@ -289,11 +290,10 @@ def test_run_on_a_port_already_open_says_so(
 ) -> None:
     """The Monitor holds the port; a Run that uses OSC says it now uses it
     (_bind writes nothing when the port is already open)."""
-    from PySide6 import QtCore
 
     from gremlin import osc
 
-    _ = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    _ = qt_app.app()
     runtime = _open_runtime(monkeypatch)
     monkeypatch.setattr(osc, "profile_uses_osc", lambda: True)
     token = "osc-monitor-test"
@@ -322,12 +322,11 @@ def test_traffic_note_error_is_logged_and_traced(logs: _Records, traced: None) -
 def test_monitor_hold_release_and_paused_drop_are_traced(
     traced: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PySide6 import QtCore
 
     from gremlin import osc_traffic
     from gremlin.ui import osc_monitor_model as mm
 
-    _ = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    _ = qt_app.app()
     # The real runtime's hold/release with the port already open (no bind).
     runtime = _open_runtime(monkeypatch)
     monkeypatch.setattr(mm, "_runtime", lambda: runtime)

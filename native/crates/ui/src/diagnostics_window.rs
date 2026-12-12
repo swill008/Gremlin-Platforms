@@ -1,0 +1,187 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Save Diagnostics (01 S132) and red debug mode (moved from `gremlin/ui/diagnostics.py` and
+//! `gremlin/ui/debug_mode.py`).
+//!
+//! No Qt. [`Diagnostics`] is the Save Diagnostics rules: one zip at a time (`saveAsync`
+//! refuses while one is being written), the `.zip` ending, the collect on the calling thread,
+//! the write on a worker, and the result delivered back on the model's thread as `saved(ok,
+//! message)`. [`debug_mode_active`] is when the red frame shows (Diagnostic logs is ALL, the
+//! Live log feed runs, or tracing is on), and [`normalize_level`] reads the saved level the
+//! way `gremlin.log_level.normalize_level` does.
+//!
+//! Stays with Python until stage J, behind [`DiagnosticsEnv`]: `gremlin.diagnostics` (what a
+//! diagnostics zip holds), `gremlin.threads` and the Python log lines around a failed collect
+//! or start. Not here: adding the frame to every program window (`_Installer`, a QQmlComponent
+//! made per QML engine and parented to each window's content item) needs the QML shims of
+//! stage H; see the contract in the H16 report.
+
+use crate::trace_window::path_name;
+use gremlin_core::pytext;
+use std::sync::Arc;
+
+/// What happened, for the model layer to deliver in order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Event {
+    BusyChanged,
+    Saved { ok: bool, message: String },
+}
+
+/// What Save Diagnostics needs from Python.
+pub trait DiagnosticsEnv: Send + Sync {
+    /// `to_local_path(url)` as text (an empty path is ".").
+    fn to_local_path(&self, url: &str) -> String;
+    /// `diagnostics.collect(include_profile)` on the calling thread; false when it raised
+    /// (the backend logs "Diagnostics: collect failed" with the traceback, as Python did).
+    fn collect(&self, include_profile: bool) -> bool;
+    /// `diagnostics.failure_text(dest)`.
+    fn failure_text(&self, dest: &str) -> String;
+    /// Starts the worker that writes the collected zip to `dest`; false when the thread could
+    /// not start (the backend logs "Diagnostics: could not start"). The worker's result goes
+    /// back through [`Diagnostics::finish`] on the model's thread.
+    fn start_save(&self, dest: &str) -> bool;
+    /// A slot that raised in Python: logged, nothing else (RUST-H8-SLOT-RAISE).
+    fn log_error(&self, text: &str);
+}
+
+/// `pathlib.PurePath.suffix` of a file name.
+fn py_suffix(name: &str) -> &str {
+    match name.rfind('.') {
+        Some(i) if i > 0 && i + 1 < name.len() => &name[i..],
+        _ => "",
+    }
+}
+
+/// The Save Diagnostics model (`Diagnostics`).
+pub struct Diagnostics {
+    env: Arc<dyn DiagnosticsEnv>,
+    busy: bool,
+    message: String,
+    events: Vec<Event>,
+}
+
+impl Diagnostics {
+    pub fn new(env: Arc<dyn DiagnosticsEnv>) -> Diagnostics {
+        Diagnostics {
+            env,
+            busy: false,
+            message: String::new(),
+            events: Vec::new(),
+        }
+    }
+
+    pub fn take_events(&mut self) -> Vec<Event> {
+        std::mem::take(&mut self.events)
+    }
+
+    /// A zip is being written.
+    pub fn busy(&self) -> bool {
+        self.busy
+    }
+
+    /// Where the last zip went, or why it failed ("" before one).
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    /// Starts writing the zip at `url`; false, starting nothing, while one is being written.
+    pub fn save_async(&mut self, url: &str, include_profile: bool) -> bool {
+        if self.busy {
+            return false;
+        }
+        let mut dest = self.env.to_local_path(url);
+        let name = path_name(&dest);
+        if name.is_empty() {
+            // Python: `with_name` raises ValueError out of the slot.
+            self.env
+                .log_error("saveAsync raised: ValueError: WindowsPath('.') has an empty name");
+            return false;
+        }
+        if pytext::lower(py_suffix(&name)) != ".zip" {
+            let at = dest.trim_end_matches(['/', '\\']).len() - name.len();
+            dest = format!("{}{name}.zip", &dest[..at]);
+        }
+        if !self.env.collect(include_profile) {
+            let message = self.env.failure_text(&dest);
+            self.finish(false, &message);
+            return false;
+        }
+        self.busy = true;
+        self.message.clear();
+        if !self.env.start_save(&dest) {
+            self.busy = false;
+            self.events.push(Event::BusyChanged);
+            return false;
+        }
+        self.events.push(Event::BusyChanged);
+        true
+    }
+
+    /// The worker's result, on the model's thread.
+    pub fn finish(&mut self, ok: bool, message: &str) {
+        self.busy = false;
+        self.message = message.to_string();
+        self.events.push(Event::BusyChanged);
+        self.events.push(Event::Saved {
+            ok,
+            message: message.to_string(),
+        });
+    }
+}
+
+/// Python `str.title()` for the letters a level name can hold.
+fn title(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut previous_cased = false;
+    for c in text.chars() {
+        let cased = c.is_lowercase() || c.is_uppercase();
+        if cased && previous_cased {
+            out.push_str(&pytext::lower(&c.to_string()));
+        } else if cased {
+            out.push_str(&pytext::upper(&c.to_string()));
+        } else {
+            out.push(c);
+        }
+        previous_cased = cased;
+    }
+    out
+}
+
+/// `gremlin.log_level.normalize_level`: "Off", "ALL", "Info", "Warning" or "Error"; anything
+/// else (and nothing) is "Warning". `None` is a value Python would see as false.
+pub fn normalize_level(value: Option<&str>) -> String {
+    let raw = pytext::strip(value.filter(|v| !v.is_empty()).unwrap_or("Warning"));
+    if matches!(pytext::lower(raw).as_str(), "debug" | "all") {
+        return "ALL".into();
+    }
+    let text = match title(raw).as_str() {
+        "Warn" => "Warning".to_string(),
+        other => other.to_string(),
+    };
+    if ["Off", "ALL", "Info", "Warning", "Error"].contains(&text.as_str()) {
+        text
+    } else {
+        "Warning".into()
+    }
+}
+
+/// What red debug mode reads.
+pub trait DebugModeEnv: Send + Sync {
+    /// `log_feed.active()`.
+    fn feed_active(&self) -> bool;
+    /// `trace.enabled()`.
+    fn tracing(&self) -> bool;
+    /// The saved Diagnostic logs value; `None` when it has not been saved.
+    fn saved_level(&self) -> Option<String>;
+}
+
+/// Diagnostic logs is ALL, the Live log feed is running, or tracing is on.
+pub fn debug_mode_active(env: &dyn DebugModeEnv) -> bool {
+    if env.feed_active() || env.tracing() {
+        return true;
+    }
+    normalize_level(env.saved_level().as_deref()) == "ALL"
+}
+
+#[cfg(test)]
+mod tests;

@@ -30,14 +30,44 @@ spec.loader.exec_module(fake_hardware)
 fake_hardware.install()
 from PySide6 import QtCore, QtGui, QtQml, QtQuick
 app = QtGui.QGuiApplication([sys.argv[0]])
-from gremlin.ui import backend, xbox_output_list, xbox_viewer  # noqa
+from gremlin.ui import backend, rust_install  # noqa
+from gremlin import rust_ui
 GUID = "{11111111-2222-3333-4444-555555555555}"
+
+
 STATE = {}
-xbox_viewer.output.xbox_state = lambda pad: dict(STATE)
-xbox_viewer.pad_chips = lambda pad: [{
-    "guid": GUID, "name": "Stick", "axes": [],
-    "buttons": [{"identifier": 1, "label": "1", "kind": "button",
-                 "xboxTarget": "a", "xboxLabel": "A", "xboxChip": "A"}]}]
+
+
+# The Python side of the Rust Xbox page: one pad with one chip; what the output module
+# sends is STATE.
+class FakeXbox:
+    def devices(self):
+        return [(GUID, "Stick", [("button", 1, "Button 1", [(1, "a")])])]
+
+    def bound(self):
+        return []
+
+    def pads_on(self):
+        return [1]
+
+    def pad_label(self, pad):
+        return "Xbox 360 1"
+
+    def state(self, pad):
+        return dict(STATE)
+
+    def driver(self):
+        return True, "1.0", ("", "")
+
+    def open_download(self):
+        pass
+
+    def open_game_controllers(self):
+        pass
+
+
+rust_install.install_xbox(FakeXbox())
+module = rust_ui.load()
 QtQml.qmlRegisterSingletonType(
     QtCore.QUrl.fromLocalFile(os.path.join(ROOT, "qml", "Style.qml")),
     "Gremlin.Style", 1, 0, "Style")
@@ -67,8 +97,6 @@ for _ in range(20):
     app.processEvents()
 chip = next(i for i in walk(root) if i.objectName() == "xboxChip")
 dpad = next(i for i in walk(root) if i.objectName() == "xboxFaceDpadUp")
-live = root.findChildren(xbox_viewer.XboxPadLive)[0]
-KEY = (xbox_viewer.guid_key(GUID), 1)
 
 
 def pump(ms):
@@ -83,14 +111,20 @@ def shown():
             "dpad": dpad.property("lit")}
 
 
+live = next(
+    o for o in root.findChildren(QtCore.QObject)
+    if o.metaObject().className() == "XboxPadLive")
+
+
 def press(on):
-    live._hw_button[KEY] = 1.0 if on else 0.0
-    live._bump_buttons()
+    # The input module feed: a direct call on the Qt thread, as Python's connection was.
+    module.xbox_live_event(GUID, 1, "button", None, on)
     if on:
         STATE.update({"a": 1.0, "dpad_up": 1.0})
     else:
         STATE.clear()
-    live._poll_once()
+    # The poll's read at this moment (Python's `_poll_once` slot).
+    QtCore.QMetaObject.invokeMethod(live, "_pollOnce")
 
 
 out = {"minimum": root.property("minimumVisibleMs"), "before": shown()}

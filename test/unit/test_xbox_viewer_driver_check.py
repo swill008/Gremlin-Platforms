@@ -30,10 +30,9 @@ import os
 import pathlib
 
 import pytest
+from rust_xbox import XboxDriverStatus  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin.modules import output
-from gremlin.ui import xbox_device_model
-from gremlin.ui.xbox_device_model import XboxDriverStatus
 
 _ROOT = pathlib.Path(__file__).parents[2]
 
@@ -180,7 +179,6 @@ def _status(
     monkeypatch.setattr(output, "xbox_driver_version", lambda: version)
     monkeypatch.setattr(output, "xbox_available", lambda: ready)
     monkeypatch.setattr(output, "xbox_error", lambda: error)
-    assert xbox_device_model.output is output
     return XboxDriverStatus()
 
 

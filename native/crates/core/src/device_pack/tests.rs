@@ -26,10 +26,10 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 /// A scratch folder, removed on drop.
-struct Dir(PathBuf);
+pub(super) struct Dir(pub(super) PathBuf);
 
 impl Dir {
-    fn new() -> Dir {
+    pub(super) fn new() -> Dir {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let path = std::env::temp_dir().join(format!(
             "gremlin-device-pack-{}-{}",
@@ -48,8 +48,10 @@ impl Drop for Dir {
 }
 
 /// The module store over a folder, with the failures a test asks for.
-struct FakeStore {
+pub(super) struct FakeStore {
     root: PathBuf,
+    /// What `damage_of` says of a file that is not JSON.
+    pub(super) damage_text: String,
     live: Vec<LiveDevice>,
     known: Vec<KnownDevice>,
     kinds: HashMap<String, String>,
@@ -59,7 +61,7 @@ struct FakeStore {
 }
 
 impl FakeStore {
-    fn new(root: &Path) -> FakeStore {
+    pub(super) fn new(root: &Path) -> FakeStore {
         let live = |guid: &str, b, axes: &[i64], h, virt, vjoy| LiveDevice {
             guid: guid.to_owned(),
             button_count: b,
@@ -76,6 +78,7 @@ impl FakeStore {
         };
         FakeStore {
             root: root.to_path_buf(),
+            damage_text: "not valid JSON".into(),
             live: vec![
                 live(RIGHT, 4, &[1, 2], 1, false, 0),
                 live(THIRD, 8, &[1, 2, 3], 1, false, 0),
@@ -135,7 +138,7 @@ impl PackStore for FakeStore {
     }
     fn damage_of(&self, path: &Path) -> String {
         match fs::read_to_string(path) {
-            Ok(text) if serde_json::from_str::<Value>(&text).is_err() => "not valid JSON".into(),
+            Ok(text) if serde_json::from_str::<Value>(&text).is_err() => self.damage_text.clone(),
             _ => String::new(),
         }
     }

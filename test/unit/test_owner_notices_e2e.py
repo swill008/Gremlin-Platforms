@@ -335,7 +335,10 @@ def _part_ld_rename(j: Journey) -> None:
     from gremlin.logical_device import LogicalDevice
     from gremlin.ui.logical_layout import LogicalLayoutModel
     from gremlin.ui.module_pairing import ModulePairButtonModel
-    from gremlin.ui.xbox_output_list import XboxOutputListModel
+    sys.path.insert(0, str(ROOT / "test"))
+    from rust_xbox import (
+        XboxOutputListModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     out = j.out
     logical = LogicalDevice()

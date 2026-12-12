@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 
 import Gremlin.Menus
+import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
 

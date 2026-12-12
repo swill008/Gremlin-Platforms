@@ -36,7 +36,19 @@ fn main() {
             "src/auto_mapping_tool_modules.rs",
             // H20 (Scripts models)
             "src/scripts_model.rs",
+            // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
+            "src/debug_mode_model.rs",
+            "src/diagnostics_model.rs",
+            "src/live_debug_model.rs",
+            "src/trace_model.rs",
+            // H19 (Xbox page)
+            "src/xbox_device_model.rs",
+            // H23B (Export / Import Device)
+            "src/device_pack_model.rs",
         ])
+        // H16: the Debug view's QQuickTextDocument, the clipboard and the desktop services.
+        .qt_module("Gui")
+        .qt_module("Quick")
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
         // H7
@@ -47,6 +59,10 @@ fn main() {
         .cpp_file("src/screen_saver_live.cpp")
         // H20
         .cpp_file("src/scripts.cpp")
+        // H16
+        .cpp_file("src/live_log.cpp")
+        // H19
+        .cpp_file("src/xbox_live.cpp")
         .include_dir("include")
         .build();
 }

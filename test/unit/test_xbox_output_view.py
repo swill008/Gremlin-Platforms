@@ -117,7 +117,7 @@ def test_each_pad_section_has_header_face_chips_and_its_list(run: dict) -> None:
     assert two["faceShown"] and two["facePad"] == 2
     assert "Mapped axes" in one["texts"] and "Mapped buttons" in one["texts"]
     assert "Mapped axes" not in two["texts"]  # pad 2 has no axis
-    assert one["chips"] == [["X", "LX"], ["1", "A"]]
+    assert one["chips"] == [["X", "LSX"], ["1", "A"]]
     assert one["lines"] == ["Test Stick"]
 
 

@@ -602,9 +602,9 @@ pub fn only_modes(wires: &Value, modes: Option<&[String]>) -> Value {
 // ---- wires: collect_wires -------------------------------------------------------------
 
 /// `pairing.parse_guid` as a comparison key: 32 lower-case hex digits (None when the text
-/// is not a UUID).
-fn guid_hex(text: &str) -> Option<String> {
-    let t = text.trim().trim_matches(['{', '}']);
+/// is not a UUID). The one copy (Device Pack export uses it too).
+pub(crate) fn guid_hex(text: &str) -> Option<String> {
+    let t = crate::pytext::strip(text).trim_matches(['{', '}']);
     let t = t.strip_prefix("urn:uuid:").unwrap_or(t);
     let hex: String = t.chars().filter(|c| *c != '-').collect();
     (hex.len() == 32 && hex.chars().all(|c| c.is_ascii_hexdigit())).then(|| hex.to_lowercase())
@@ -1878,4 +1878,4 @@ pub mod template;
 #[cfg(test)]
 mod template_tests;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

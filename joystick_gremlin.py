@@ -178,7 +178,6 @@ if _startup_failure is None:
         import gremlin.qt_log
         import gremlin.ui.debug_mode
         import gremlin.ui.live_debug  # noqa: F401
-        import gremlin.ui.diagnostics  # noqa: F401
         import gremlin.ui.trace_model  # noqa: F401
         import gremlin.ui.input_tester_model  # noqa: F401  # Tools › Input Tester…
         import gremlin.ui.sensitivity_window  # noqa: F401
@@ -1314,6 +1313,13 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         rust_install.install_auto_mapping_tool()
         # Options > Scripts (04): the Rust script models work through Python's scripts.
         rust_install.install_scripts()
+        # Live Log Reader, Save Diagnostics, red debug mode and the Tracing switch (01
+        # S125, S132): the Rust models work through Python's logs, trace and settings.
+        rust_install.install_live_log()
+        # The Xbox page (06): the Rust pad sections and ViGEmBus line, through Python.
+        rust_install.install_xbox()
+        # Export / Import Device (08): the Rust DevicePackModel, via Python owners.
+        rust_install.install_device_pack()
         # The Update window (01 S115-S118): the Rust UpdateModel, `updater` in QML.
         self.updater = rust_install.new_update_model(self)
         self.engine.rootContext().setContextProperty("updater", self.updater)

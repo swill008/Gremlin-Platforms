@@ -42,9 +42,13 @@ def test_raw_hardware_listeners_are_only_the_allowed_ones() -> None:
 
 
 def test_viewers_and_live_values_use_the_claimed_feed() -> None:
-    for rel in ("gremlin/ui/live_input.py", "gremlin/ui/pair_live.py",
-                "gremlin/ui/xbox_viewer.py"):
+    for rel in ("gremlin/ui/live_input.py", "gremlin/ui/pair_live.py"):
         text = (_ROOT / rel).read_text(encoding="utf-8")
         assert re.search(
             r"InputModuleRuntime\(\)\.event\.connect\(\s*self\._on_event", text
         ), rel
+    # The Rust Xbox page (XboxPadLive) takes the same claimed feed through the one
+    # function that connects it.
+    text = (_ROOT / "gremlin/ui/rust_install.py").read_text(encoding="utf-8")
+    forward = r"InputModuleRuntime\(\)\.event\.connect\([^)]*_xbox_live_forward"
+    assert re.search(forward, text)

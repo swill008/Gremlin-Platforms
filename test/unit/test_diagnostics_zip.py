@@ -21,10 +21,10 @@ from collections.abc import Iterator
 from types import SimpleNamespace
 
 import pytest
+import rust_live_log  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import diagnostics, threads
-from gremlin.ui import diagnostics as ui_diagnostics
 
 WAIT_MS = 10000
 NAME = "Pat Tester"
@@ -244,6 +244,7 @@ class _SlowWrite:
         self._real = diagnostics.write_zip
         self.entered = threading.Event()
         self.release = threading.Event()
+        self.done = threading.Event()
         self.thread: threading.Thread | None = None
 
     def __call__(self, plan: diagnostics.Plan, dest: pathlib.Path) -> None:
@@ -251,7 +252,10 @@ class _SlowWrite:
         self.entered.set()
         # Bounded: a failing test never leaves the worker waiting.
         self.release.wait(WAIT_MS / 1000)
-        self._real(plan, dest)
+        try:
+            self._real(plan, dest)
+        finally:
+            self.done.set()
 
 
 @pytest.fixture
@@ -261,25 +265,30 @@ def slow(monkeypatch: pytest.MonkeyPatch) -> Iterator[_SlowWrite]:
     yield writer
     writer.release.set()
     if writer.thread is not None:
-        writer.thread.join(WAIT_MS / 1000)
+        # The worker is a Rust thread (Python sees a dummy thread): wait for
+        # the write to end, bounded.
+        writer.done.wait(WAIT_MS / 1000)
 
 
 def test_written_on_a_worker_while_the_window_stays_responsive(
     qtbot: object, home: pathlib.Path, slow: _SlowWrite, tmp_path: pathlib.Path
 ) -> None:
-    diag = ui_diagnostics.Diagnostics()
+    diag = rust_live_log.Model("Diagnostics")
     dest = tmp_path / "diag.zip"
     url = QtCore.QUrl.fromLocalFile(str(dest)).toString()
     announced: list[tuple[bool, str, threading.Thread]] = []
-    diag.saved.connect(
+    diag.signal("saved(bool,QString)").connect(
         lambda ok, msg: announced.append((ok, msg, threading.current_thread()))
     )
 
     assert diag.saveAsync(url, False)
     assert diag.busy
     assert slow.entered.wait(WAIT_MS / 1000)
+    # A gremlin_core worker ("Save diagnostics"), not the main thread.
     assert slow.thread is not None and slow.thread is not threading.main_thread()
-    assert slow.thread.name.startswith(threads.PREFIX)
+    assert slow.thread.name == threads.PREFIX + "Save diagnostics"
+    # Listed while it runs, so threads.shutdown() waits for it.
+    assert threads.PREFIX + "Save diagnostics" in threads.running()
     # One at a time.
     assert not diag.saveAsync(url, False)
     ticked: list[bool] = []
@@ -287,21 +296,25 @@ def test_written_on_a_worker_while_the_window_stays_responsive(
     qtbot.waitUntil(lambda: bool(ticked), timeout=WAIT_MS)  # type: ignore[attr-defined]
     assert diag.busy and not announced and not dest.exists()
 
-    with qtbot.waitSignal(diag.saved, timeout=WAIT_MS) as blocker:  # type: ignore[attr-defined]
-        slow.release.set()
-    assert blocker.args == [True, f"Diagnostics saved to {dest}."]
+    slow.release.set()
+    qtbot.waitUntil(lambda: bool(announced), timeout=WAIT_MS)  # type: ignore[attr-defined]
+    assert announced[0][:2] == (True, f"Diagnostics saved to {dest}.")
     assert announced[0][2] is threading.main_thread()
     assert not diag.busy
     assert diag.message == f"Diagnostics saved to {dest}."
     assert "devices.json" in _read(dest)
+    qtbot.waitUntil(  # type: ignore[attr-defined]
+        lambda: threads.PREFIX + "Save diagnostics" not in threads.running(),
+        timeout=WAIT_MS,
+    )
 
 
 def test_the_save_dialog_starts_on_the_desktop(home: pathlib.Path) -> None:
-    diag = ui_diagnostics.Diagnostics()
+    diag = rust_live_log.Model("Diagnostics")
     desktop = diagnostics.desktop_folder()
     assert desktop.name == "Desktop"
-    assert QtCore.QUrl(diag.desktopUrl).toLocalFile() == desktop.as_posix()
-    suggested = pathlib.Path(QtCore.QUrl(diag.defaultFileUrl()).toLocalFile())
+    assert QtCore.QUrl(str(diag.desktopUrl)).toLocalFile() == desktop.as_posix()
+    suggested = pathlib.Path(QtCore.QUrl(str(diag.defaultFileUrl())).toLocalFile())
     assert suggested.parent == desktop
     assert suggested.name.startswith("Gremlin-Platforms diagnostics ")
     assert suggested.suffix == ".zip"

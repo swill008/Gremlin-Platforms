@@ -22,6 +22,10 @@ use crate::options_window::{
 }; // H7
 use crate::qt_guard::{self, PySideQt};
 use crate::reset_devices::{Device, Entry as ResetEntry, ResetBackend};
+use crate::xbox_device_window::{
+    Device as XboxDevice, DriverStatus as XboxDriverStatus, InputKind as XboxInputKind,
+    Item as XboxItem, XboxBackend as XboxPageBackend,
+}; // H19
 use crate::xbox_setup::PadBackend;
 use gremlin_helper::drivers::VJoyDevice; // H8
 
@@ -51,6 +55,129 @@ pub(crate) fn with_gil<T>(f: impl for<'py> FnOnce(Python<'py>) -> T) -> T {
         unsafe { pyo3::ffi::PyGILState_Release(state) };
         out.unwrap_or_else(|panic| std::panic::resume_unwind(panic))
     })
+}
+
+/// Starts `body` on a program thread (`gremlin_core::threads`) that Python sees as it saw
+/// the thread Python's `threads.start(name, ...)` made: `gremlin.threads.running()` lists it
+/// and `threads.shutdown()` waits for it (`threads.track`), and on it
+/// `threading.current_thread().name` is `PREFIX + name`. The worker of a Rust model whose
+/// Python model used `threads.start` goes through here.
+pub(crate) fn start_tracked(
+    name: &str,
+    body: impl FnOnce() + Send + 'static,
+) -> Result<(), String> {
+    let work = with_gil(|py| {
+        py.import("gremlin.threads")
+            .and_then(|threads| threads.call_method1("track", (name,)))
+            .map(Bound::unbind)
+            .map_err(|e| log::error!("{name}: not listed in gremlin.threads: {}", e.value(py)))
+            .ok()
+    });
+    let held = work.as_ref().map(|w| with_gil(|py| w.clone_ref(py)));
+    let full = format!("{}{name}", gremlin_core::threads::PREFIX);
+    let started = gremlin_core::threads::start(
+        name,
+        move || {
+            // done() however the body ends (a panic too).
+            let _listed = TrackedDone(work);
+            // The thread keeps one Python thread state for the whole body (the GIL let go
+            // meanwhile): Python's dummy thread for it, and so its name, last until the end.
+            with_gil(|py| {
+                let named = py
+                    .import("threading")
+                    .and_then(|t| t.call_method0("current_thread"))
+                    .and_then(|t| t.setattr("name", &full));
+                if let Err(e) = named {
+                    log::error!("{full}: thread not named for Python: {}", e.value(py));
+                }
+                py.detach(body);
+            });
+        },
+        None,
+    );
+    match started {
+        Ok(_) => Ok(()),
+        Err(e) => {
+            drop(TrackedDone(held));
+            Err(e.to_string())
+        }
+    }
+}
+
+/// `logging.getLogger("system").exception(text)` for a program thread that could not start,
+/// as Python logged its `threads.start` failure: the message, then the exception as
+/// `RuntimeError: <why>` (no Python frames: the failure happened in Rust).
+pub(crate) fn log_start_failed(text: &str, why: &str) {
+    with_gil(|py| {
+        let logged = py
+            .import("logging")
+            .and_then(|logging| logging.call_method1("getLogger", ("system",)))
+            .and_then(|logger| {
+                let error = PyRuntimeError::new_err(why.to_owned());
+                let kwargs = pyo3::types::PyDict::new(py);
+                kwargs.set_item("exc_info", error.value(py))?;
+                logger.call_method("error", (text,), Some(&kwargs))
+            });
+        if let Err(e) = logged {
+            log::error!(target: "system", "{text}\nRuntimeError: {why}");
+            e.print(py);
+        }
+    });
+}
+
+thread_local! {
+    /// (type name, `str(exception)`) of the last exception a pack backend call caught on
+    /// this thread, for [`log_exception`] to name the type as Python's traceback does.
+    static LAST_RAISED: std::cell::RefCell<Option<(String, String)>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// `logging.getLogger("system").exception(text)` for an exception Python code raised and
+/// Rust caught: the message, then the exception line `why` (`Type: message`, how a
+/// traceback ends; no frames, the handler is Rust). Where Python is not there, the log
+/// record goes out by target `system` with the same two lines.
+pub(crate) fn log_exception(text: &str, why: &str) {
+    // The exception's type, when `why` is the text of the last exception this thread
+    // caught from a pack backend call (the backends hand over `str(exception)` only).
+    let named = LAST_RAISED.with(|last| match &*last.borrow() {
+        Some((kind, shown)) if shown == why => {
+            if why.is_empty() {
+                kind.clone()
+            } else {
+                format!("{kind}: {why}")
+            }
+        }
+        _ => why.to_owned(),
+    });
+    let joined = format!(
+        "{text}
+{named}"
+    );
+    with_gil(|py| {
+        let logged = py
+            .import("logging")
+            .and_then(|logging| logging.call_method1("getLogger", ("system",)))
+            .and_then(|logger| logger.call_method1("error", (joined.as_str(),)));
+        if let Err(e) = logged {
+            log::error!(target: "system", "{joined}");
+            e.print(py);
+        }
+    });
+}
+
+/// Calls `done()` on a `gremlin.threads.track` entry when dropped.
+struct TrackedDone(Option<Py<PyAny>>);
+
+impl Drop for TrackedDone {
+    fn drop(&mut self) {
+        if let Some(work) = self.0.take() {
+            with_gil(|py| {
+                if let Err(e) = work.bind(py).call_method0("done") {
+                    log::error!("a tracked thread's done() raised: {}", e.value(py));
+                }
+            });
+        }
+    }
 }
 
 /// `(built, running, qtcore_path)` of the Qt this module is bound to.
@@ -2460,6 +2587,850 @@ impl crate::scripts_window::ScriptsBackend for PyScriptsBackend {
     }
 }
 
+// ---- H16: Live Log Reader, Trace tab, Save Diagnostics, red debug mode ---------------------
+
+/// One Python backend object of the H16 models. A raising call is logged (with the area and
+/// method) and reads as the default: the Python model let the exception leave its slot,
+/// which QML logged and carried on from (RUST-H8-SLOT-RAISE).
+struct PyH16 {
+    area: &'static str,
+    backend: Py<PyAny>,
+}
+
+impl PyH16 {
+    fn call<T>(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+        default: T,
+        extract: impl FnOnce(Bound<'_, PyAny>) -> PyResult<T>,
+    ) -> T {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(name, args)
+                .and_then(extract)
+                .unwrap_or_else(|e| {
+                    if is_guard(py, &e) {
+                        panic!("{}", e.value(py));
+                    }
+                    log::error!("{}: {name} raised: {}", self.area, e.value(py));
+                    default
+                })
+        })
+    }
+
+    fn get<T>(&self, name: &str, args: impl for<'py> pyo3::call::PyCallArgs<'py>, default: T) -> T
+    where
+        for<'py> T: FromPyObject<'py, 'py>,
+    {
+        self.call(name, args, default, |v| {
+            v.extract::<T>().map_err(Into::into)
+        })
+    }
+
+    fn run(&self, name: &str, args: impl for<'py> pyo3::call::PyCallArgs<'py>) {
+        self.call(name, args, (), |_| Ok(()));
+    }
+}
+
+/// `str(exc)` lines Python's slots raised, logged like the other Rust models' slot errors.
+fn h16_slot_error(area: &str, text: &str) {
+    log::error!("{area}: {text}");
+}
+
+/// [`LogEnv`] over Python (`gremlin.ui.rust_install._LiveLogBackend`).
+struct PyLogEnv(PyH16);
+
+impl crate::live_log_window::LogEnv for PyLogEnv {
+    fn logs_dir(&self) -> String {
+        self.0.get("logs_dir", (), String::new())
+    }
+    fn activity_path(&self) -> String {
+        self.0.get("activity_path", (), String::new())
+    }
+    fn stat(&self, path: &str) -> Option<(u64, i64)> {
+        self.0.get("stat", (path,), None)
+    }
+    fn is_file(&self, path: &str) -> bool {
+        self.0.get("is_file", (path,), false)
+    }
+    fn read_from(&self, path: &str, offset: u64) -> Option<Vec<u8>> {
+        self.0.get("read_from", (path, offset), None)
+    }
+    fn write_text(&self, path: &str, text: &str) -> bool {
+        self.0.get("write_text", (path, text), false)
+    }
+    fn local_file(&self, url: &str) -> String {
+        crate::live_debug_model::local_file(url)
+    }
+    fn load_choice(&self, name: &str) -> String {
+        self.0.get("load_choice", (name,), String::new())
+    }
+    fn save_choice(&self, name: &str, value: &str) {
+        self.0.run("save_choice", (name, value));
+    }
+    fn start_empty(&self) -> bool {
+        self.0.get("start_empty", (), false)
+    }
+    fn set_start_empty(&self, value: bool) {
+        self.0.run("set_start_empty", (value,));
+    }
+    fn logging_on(&self) -> bool {
+        self.0.get("logging_on", (), true)
+    }
+    fn profile_running(&self) -> bool {
+        self.0.get("profile_running", (), false)
+    }
+    fn hms(&self) -> String {
+        self.0.get("hms", (), String::new())
+    }
+    fn feed_last_seq(&self) -> u64 {
+        self.0.get("feed_last_seq", (), 0)
+    }
+    fn feed_start(&self) {
+        self.0.run("feed_start", ());
+    }
+    fn feed_stop(&self) {
+        self.0.run("feed_stop", ());
+    }
+    fn feed_entries_after(&self, seq: u64) -> Vec<crate::live_log_window::FeedEntry> {
+        let rows: Vec<(i32, String, String, u64)> =
+            self.0.get("feed_entries_after", (seq,), Vec::new());
+        rows.into_iter()
+            .map(
+                |(rank, source, text, seq)| crate::live_log_window::FeedEntry {
+                    rank,
+                    source,
+                    text,
+                    seq,
+                },
+            )
+            .collect()
+    }
+    fn feed_clear(&self) {
+        self.0.run("feed_clear", ());
+    }
+    fn truncate_through_handler(&self, key: &str, path: &str) -> bool {
+        self.0.get("truncate_through_handler", (key, path), false)
+    }
+    fn write_empty(&self, path: &str) {
+        self.0.run("write_empty", (path,));
+    }
+    fn activity_flush(&self) {
+        self.0.run("activity_flush", ());
+    }
+    fn activity_empty(&self, path: &str) -> bool {
+        self.0.get("activity_empty", (path,), false)
+    }
+    fn log_error(&self, text: &str) {
+        h16_slot_error("Live Log Reader", text);
+    }
+}
+
+/// [`MonitorEnv`] over Python (`gremlin.ui.rust_install._InputMonitorBackend`).
+struct PyMonitorEnv(PyH16);
+
+impl crate::live_log_window::MonitorEnv for PyMonitorEnv {
+    fn enabled(&self) -> bool {
+        self.0.get("enabled", (), false)
+    }
+    fn set_enabled(&self, on: bool) {
+        self.0.run("set_enabled", (on,));
+    }
+    fn version(&self) -> i64 {
+        self.0.get("version", (), 0)
+    }
+    fn entries(&self) -> Vec<(bool, String)> {
+        self.0.get("entries", (), Vec::new())
+    }
+    fn clear(&self) {
+        self.0.run("clear", ());
+    }
+    fn profile_running(&self) -> bool {
+        self.0.get("profile_running", (), false)
+    }
+}
+
+/// [`TraceEnv`] over Python (`gremlin.ui.rust_install._TraceBackend`).
+struct PyTraceEnv(PyH16);
+
+type PyDevice = (String, String, Vec<i32>, i32, i32);
+type PyTicks = (bool, Vec<i32>, Vec<i32>, Vec<i32>);
+
+impl crate::trace_window::TraceEnv for PyTraceEnv {
+    fn enabled(&self) -> bool {
+        self.0.get("enabled", (), false)
+    }
+    fn set_enabled(&self, on: bool) {
+        self.0.run("set_enabled", (on,));
+    }
+    fn since(&self) -> Option<f64> {
+        self.0.get("since", (), None)
+    }
+    fn now(&self) -> f64 {
+        self.0.get("now", (), 0.0)
+    }
+    fn local_hms(&self, t: f64) -> String {
+        self.0.get("local_hms", (t,), String::new())
+    }
+    fn notice(&self) -> String {
+        self.0.get("notice", (), String::new())
+    }
+    fn clear_notice(&self) {
+        self.0.run("clear_notice", ());
+    }
+    fn file_size(&self) -> u64 {
+        self.0.get("file_size", (), 0)
+    }
+    fn file_path(&self) -> String {
+        self.0.get("file_path", (), String::new())
+    }
+    fn main_is_file(&self) -> bool {
+        self.0.get("main_is_file", (), false)
+    }
+    fn older_is_file(&self) -> bool {
+        self.0.get("older_is_file", (), false)
+    }
+    fn older_size(&self) -> Option<u64> {
+        self.0.get("older_size", (), None)
+    }
+    fn max_mb(&self) -> i64 {
+        self.0.get("max_mb", (), 0)
+    }
+    fn axis_rate(&self) -> f64 {
+        self.0.get("axis_rate", (), 0.0)
+    }
+    fn version(&self) -> i64 {
+        self.0.get("version", (), 0)
+    }
+    fn lines(&self) -> Vec<crate::trace_window::Line> {
+        self.0.get("lines", (), Vec::new())
+    }
+    fn keep_on(&self) -> bool {
+        self.0.get("keep_on", (), false)
+    }
+    fn set_keep_on(&self, on: bool) {
+        self.0.run("set_keep_on", (on,));
+    }
+    fn connected_devices(&self) -> Vec<crate::trace_window::Device> {
+        let rows: Vec<PyDevice> = self.0.get("connected_devices", (), Vec::new());
+        rows.into_iter()
+            .map(
+                |(uid, name, axes, buttons, hats)| crate::trace_window::Device {
+                    uid,
+                    name,
+                    axes,
+                    buttons,
+                    hats,
+                },
+            )
+            .collect()
+    }
+    fn targets(&self, device: &str) -> std::collections::HashMap<(String, i32), String> {
+        self.0.get("targets", (device,), Default::default())
+    }
+    fn device_ticks(&self, device: &str) -> crate::trace_window::Ticks {
+        let (all, axis, button, hat): PyTicks =
+            self.0.get("device_ticks", (device,), Default::default());
+        crate::trace_window::Ticks {
+            all,
+            axis: axis.into_iter().collect(),
+            button: button.into_iter().collect(),
+            hat: hat.into_iter().collect(),
+        }
+    }
+    fn oos_ticked(&self, device: &str) -> bool {
+        self.0.get("oos_ticked", (device,), false)
+    }
+    fn hidhide_ticked(&self) -> bool {
+        self.0.get("hidhide_ticked", (), false)
+    }
+    fn screen_saver_ticked(&self) -> bool {
+        self.0.get("screen_saver_ticked", (), false)
+    }
+    fn window_ticked(&self) -> bool {
+        self.0.get("window_ticked", (), false)
+    }
+    fn timing_ticked(&self) -> bool {
+        self.0.get("timing_ticked", (), false)
+    }
+    fn osc_ticked(&self) -> Vec<String> {
+        self.0.get("osc_ticked", (), Vec::new())
+    }
+    fn set_device(&self, device: &str, on: bool) {
+        self.0.run("set_device", (device, on));
+    }
+    fn set_tick(&self, device: &str, kind: &str, index: i32, on: bool) {
+        self.0.run("set_tick", (device, kind, index, on));
+    }
+    fn set_oos(&self, device: &str, on: bool) {
+        self.0.run("set_oos", (device, on));
+    }
+    fn set_hidhide(&self, on: bool) {
+        self.0.run("set_hidhide", (on,));
+    }
+    fn set_screen_saver(&self, on: bool) {
+        self.0.run("set_screen_saver", (on,));
+    }
+    fn set_window(&self, on: bool) {
+        self.0.run("set_window", (on,));
+    }
+    fn set_timing(&self, on: bool) {
+        self.0.run("set_timing", (on,));
+    }
+    fn set_osc(&self, area: &str, on: bool) {
+        self.0.run("set_osc", (area, on));
+    }
+    fn set_osc_all(&self, on: bool) {
+        self.0.run("set_osc_all", (on,));
+    }
+    fn clear_view(&self) {
+        self.0.run("clear_view", ());
+    }
+    fn clear_file(&self) -> String {
+        self.0.get("clear_file", (), String::new())
+    }
+    fn set_max_mb(&self, text: &str) -> String {
+        self.0.get("set_max_mb", (text,), String::new())
+    }
+    fn set_axis_rate(&self, text: &str) -> String {
+        self.0.get("set_axis_rate", (text,), String::new())
+    }
+}
+
+/// [`DiagnosticsBackend`] over Python (`gremlin.ui.rust_install._DiagnosticsBackend`).
+struct PyDiagnostics(PyH16);
+
+impl crate::diagnostics_model::DiagnosticsBackend for PyDiagnostics {
+    fn to_local_path(&self, url: &str) -> String {
+        self.0.get("to_local_path", (url,), ".".to_string())
+    }
+    fn collect(&self, include_profile: bool) -> Option<crate::diagnostics_model::Plan> {
+        let plan: Option<Py<PyAny>> = self.0.get("collect", (include_profile,), None);
+        plan.map(|p| Box::new(p) as crate::diagnostics_model::Plan)
+    }
+    fn failure_text(&self, dest: &str) -> String {
+        self.0.get("failure_text", (dest,), String::new())
+    }
+    fn save(&self, plan: crate::diagnostics_model::Plan, dest: &str) -> Option<(bool, String)> {
+        let plan = plan.downcast::<Py<PyAny>>().ok()?;
+        self.0.get("save", (*plan, dest), None)
+    }
+    fn desktop_folder(&self) -> String {
+        self.0.get("desktop_folder", (), String::new())
+    }
+    fn default_file(&self) -> String {
+        self.0.get("default_file", (), String::new())
+    }
+    fn log_start_failed(&self, error: &str) {
+        log_start_failed("Diagnostics: could not start", error);
+    }
+}
+
+/// [`DebugModeEnv`] over Python (`gremlin.ui.rust_install._DebugModeBackend`).
+struct PyDebugMode(PyH16);
+
+impl crate::diagnostics_window::DebugModeEnv for PyDebugMode {
+    fn feed_active(&self) -> bool {
+        self.0.get("feed_active", (), false)
+    }
+    fn tracing(&self) -> bool {
+        self.0.get("tracing", (), false)
+    }
+    fn saved_level(&self) -> Option<String> {
+        self.0.get("saved_level", (), None)
+    }
+}
+
+/// Installs the Python side of the Live Log Reader (Config, Debug, Input Monitor and Trace
+/// tabs), Save Diagnostics and red debug mode: one object per part (the methods of
+/// `LogEnv`, `MonitorEnv`, `TraceEnv`, `DiagnosticsBackend` and `DebugModeEnv`, see
+/// `gremlin/ui/rust_install.py`). Replaces earlier ones.
+#[pyfunction]
+fn set_live_log_backends(
+    log: Py<PyAny>,
+    monitor: Py<PyAny>,
+    trace: Py<PyAny>,
+    diagnostics: Py<PyAny>,
+    debug_mode: Py<PyAny>,
+) {
+    let part = |area: &'static str, backend: Py<PyAny>| PyH16 { area, backend };
+    crate::live_debug_model::set_log_backend(std::sync::Arc::new(PyLogEnv(part(
+        "Live Log Reader",
+        log,
+    ))));
+    crate::live_debug_model::set_monitor_backend(std::sync::Arc::new(PyMonitorEnv(part(
+        "Input Monitor",
+        monitor,
+    ))));
+    crate::trace_model::set_backend(std::sync::Arc::new(PyTraceEnv(part("Trace", trace))));
+    crate::diagnostics_model::set_backend(std::sync::Arc::new(PyDiagnostics(part(
+        "Diagnostics",
+        diagnostics,
+    ))));
+    crate::debug_mode_model::set_backend(std::sync::Arc::new(PyDebugMode(part(
+        "Debug mode",
+        debug_mode,
+    ))));
+}
+
+/// The trace owner changed (`trace.on_change`; any thread): every `TraceSwitch`,
+/// `TraceView` and `DebugMode` follows, at once on the Qt thread, queued from another.
+#[pyfunction]
+fn trace_changed() {
+    crate::debug_mode_model::trace_changed();
+}
+
+/// The Live log feed started or stopped, or Diagnostic logs changed (any thread): every
+/// `DebugMode` tells QML.
+#[pyfunction]
+fn debug_mode_changed() {
+    crate::debug_mode_model::debug_mode_changed();
+}
+
+// ---- H19: the Xbox page (kept apart from the other screens' blocks) -------------------------
+
+/// Installs the Python side of the Xbox page (06): one object whose methods are the
+/// `XboxBackend` trait's, one Python call each (see `xbox_device_window.rs` and `_XboxBackend`
+/// in `gremlin/ui/rust_install.py`). Replaces an earlier one.
+#[pyfunction]
+fn set_xbox_page_backend(backend: Py<PyAny>) {
+    crate::xbox_device_window::set_backend(std::sync::Arc::new(PyXboxPageBackend { backend }));
+}
+
+/// The signal hub told the Xbox page something changed: `kind` is "bindings", "names",
+/// "logical" or "pads".
+#[pyfunction]
+fn xbox_page_changed(kind: &str) {
+    crate::xbox_device_model::page_changed(kind);
+}
+
+/// An input module event for the live pad sections (any thread): the device guid, the input's
+/// number (None when it is not one), "axis" / "button" / other, an axis value, whether a
+/// button is pressed and whether the connection is a queued one (Python's, when the input
+/// thread is not inline; otherwise the call is direct on the Qt thread).
+#[pyfunction]
+#[pyo3(signature = (guid, identifier, kind, value, pressed, queued = false))]
+fn xbox_live_event(
+    guid: &str,
+    identifier: Option<i64>,
+    kind: &str,
+    value: Option<f64>,
+    pressed: bool,
+    queued: bool,
+) {
+    crate::xbox_device_model::live_event(guid, identifier, kind, value, pressed, queued);
+}
+
+/// [`XboxBackend`] over one Python object. A raising method is logged and reads as "nothing
+/// there".
+struct PyXboxPageBackend {
+    backend: Py<PyAny>,
+}
+
+type PyItem = (String, Option<i64>, String, Vec<(i64, String)>);
+
+impl PyXboxPageBackend {
+    fn call<T>(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+        default: T,
+        extract: impl FnOnce(Bound<'_, PyAny>) -> PyResult<T>,
+    ) -> T {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(name, args)
+                .and_then(extract)
+                .unwrap_or_else(|e| {
+                    log::error!("Xbox page: {name} failed: {e}");
+                    default
+                })
+        })
+    }
+}
+
+impl XboxPageBackend for PyXboxPageBackend {
+    fn devices(&self) -> Vec<XboxDevice> {
+        self.call("devices", (), Vec::new(), |v| {
+            let rows: Vec<(String, String, Vec<PyItem>)> = v.extract()?;
+            Ok(rows
+                .into_iter()
+                .map(|(guid, name, items)| XboxDevice {
+                    guid,
+                    name,
+                    items: items
+                        .into_iter()
+                        .map(|(kind, id, text, maps)| XboxItem {
+                            kind: match kind.as_str() {
+                                "axis" => XboxInputKind::Axis,
+                                "button" => XboxInputKind::Button,
+                                "hat" => XboxInputKind::Hat,
+                                _ => XboxInputKind::Other,
+                            },
+                            id,
+                            text,
+                            maps,
+                        })
+                        .collect(),
+                })
+                .collect())
+        })
+    }
+    fn bound(&self) -> Vec<(i64, String, String, String)> {
+        self.call("bound", (), Vec::new(), |v| v.extract())
+    }
+    fn pads_on(&self) -> Vec<i64> {
+        self.call("pads_on", (), vec![1], |v| v.extract())
+    }
+    fn pad_label(&self, pad: i64) -> String {
+        self.call("pad_label", (pad,), String::new(), |v| v.extract())
+    }
+    fn state(&self, pad: i64) -> std::collections::HashMap<String, f64> {
+        self.call("state", (pad,), Default::default(), |v| v.extract())
+    }
+    fn driver(&self) -> XboxDriverStatus {
+        self.call("driver", (), XboxDriverStatus::default(), |v| {
+            let (installed, version, problem): (bool, String, (String, String)) = v.extract()?;
+            Ok(XboxDriverStatus::load(installed, &version, problem))
+        })
+    }
+    fn open_download(&self) {
+        self.call("open_download", (), (), |_| Ok(()));
+    }
+    fn open_game_controllers(&self) {
+        self.call("open_game_controllers", (), (), |_| Ok(()));
+    }
+}
+
+// ---- H23B: Export / Import Device (kept apart from the other screens' blocks) ---------------
+
+/// Installs the owners of the Export / Import Device window (08): one object whose methods
+/// have the names and arguments of `device_pack_window::PackBackend` (a dict travels as JSON
+/// text, a failure is the Python exception raised). Replaces an earlier one.
+#[pyfunction]
+fn set_device_pack_backend(backend: Py<PyAny>) {
+    crate::device_pack_window::set_backend(std::sync::Arc::new(PyPackBackend {
+        backend: std::sync::Arc::new(backend),
+    }));
+}
+
+/// [`crate::device_pack_window::PackBackend`] over one Python object.
+#[derive(Clone)]
+struct PyPackBackend {
+    backend: std::sync::Arc<Py<PyAny>>,
+}
+
+type Json = serde_json::Value;
+
+impl PyPackBackend {
+    /// One call; `Err` is `str(exception)`.
+    fn call<T>(
+        &self,
+        name: &str,
+        run: impl for<'py> FnOnce(&Bound<'py, PyAny>, Python<'py>) -> PyResult<Bound<'py, PyAny>>,
+        extract: impl FnOnce(Bound<'_, PyAny>) -> PyResult<T>,
+    ) -> Result<T, String> {
+        with_gil(|py| {
+            run(self.backend.bind(py), py)
+                .and_then(extract)
+                .map_err(|e| {
+                    if is_guard(py, &e) {
+                        panic!("{}", e.value(py));
+                    }
+                    log::debug!("Export / Import Device: {name} raised: {}", e.value(py));
+                    let shown = e.value(py).to_string();
+                    if let Ok(kind) = e.get_type(py).qualname() {
+                        LAST_RAISED.with(|last| {
+                            *last.borrow_mut() = Some((kind.to_string(), shown.clone()))
+                        });
+                    }
+                    shown
+                })
+        })
+    }
+
+    fn string(
+        &self,
+        name: &str,
+        args: impl for<'py> FnOnce(Python<'py>) -> Bound<'py, pyo3::types::PyTuple>,
+    ) -> Result<String, String> {
+        self.call(
+            name,
+            |b, py| b.call_method1(name, args(py)),
+            |v| v.extract(),
+        )
+    }
+
+    fn json(
+        &self,
+        name: &str,
+        args: impl for<'py> FnOnce(Python<'py>) -> Bound<'py, pyo3::types::PyTuple>,
+    ) -> Result<Json, String> {
+        let text = self.string(name, args)?;
+        gremlin_core::pyjson::parse(&text).map_err(|e| format!("{name}: bad JSON ({e})"))
+    }
+
+    fn flag(
+        &self,
+        name: &str,
+        args: impl for<'py> FnOnce(Python<'py>) -> Bound<'py, pyo3::types::PyTuple>,
+    ) -> Result<bool, String> {
+        self.call(
+            name,
+            |b, py| b.call_method1(name, args(py)),
+            |v| v.extract(),
+        )
+    }
+
+    fn unit(
+        &self,
+        name: &str,
+        args: impl for<'py> FnOnce(Python<'py>) -> Bound<'py, pyo3::types::PyTuple>,
+    ) -> Result<(), String> {
+        self.call(name, |b, py| b.call_method1(name, args(py)), |_| Ok(()))
+    }
+
+    fn built(
+        &self,
+        name: &str,
+        args: impl for<'py> FnOnce(Python<'py>) -> Bound<'py, pyo3::types::PyTuple>,
+    ) -> Result<crate::device_pack_window::Assembled, String> {
+        use crate::device_pack_window::Assembled;
+        self.call(
+            name,
+            |b, py| b.call_method1(name, args(py)),
+            |v| {
+                let (refused, handle): (Option<String>, u64) = v.extract()?;
+                Ok(match refused {
+                    Some(text) => Assembled::Refused(text),
+                    None => Assembled::Built(handle),
+                })
+            },
+        )
+    }
+}
+
+fn tup<'py>(
+    py: Python<'py>,
+    items: impl pyo3::IntoPyObject<
+        'py,
+        Target = pyo3::types::PyTuple,
+        Output = Bound<'py, pyo3::types::PyTuple>,
+    >,
+) -> Bound<'py, pyo3::types::PyTuple> {
+    items
+        .into_pyobject(py)
+        .unwrap_or_else(|_| unreachable!("a tuple of text and numbers"))
+}
+
+fn doc_json(doc: &serde_json::Map<String, Json>) -> String {
+    Json::Object(doc.clone()).to_string()
+}
+
+impl crate::device_pack_window::PackBackend for PyPackBackend {
+    fn is_file(&self, path: &str) -> Result<bool, String> {
+        self.flag("is_file", |py| tup(py, (path,)))
+    }
+    fn is_inside(&self, path: &str) -> Result<bool, String> {
+        self.flag("is_inside", |py| tup(py, (path,)))
+    }
+    fn export_dir(&self) -> Result<String, String> {
+        self.string("export_dir", |py| tup(py, ()))
+    }
+    fn shown_name_of(&self, name: &str, guid: &str) -> Result<String, String> {
+        self.string("shown_name_of", |py| tup(py, (name, guid)))
+    }
+    fn folder_name_for(&self, shown: &str) -> Result<String, String> {
+        self.string("folder_name_for", |py| tup(py, (shown,)))
+    }
+    fn known_devices(&self) -> Result<Vec<serde_json::Map<String, Json>>, String> {
+        match self.json("known_devices", |py| tup(py, ()))? {
+            Json::Array(rows) => Ok(rows
+                .into_iter()
+                .filter_map(|r| r.as_object().cloned())
+                .collect()),
+            _ => Ok(Vec::new()),
+        }
+    }
+    fn module_file(&self, name: &str, guid: &str) -> Result<String, String> {
+        self.string("module_file", |py| tup(py, (name, guid)))
+    }
+    fn damage_of(&self, path: &str) -> Result<String, String> {
+        self.string("damage_of", |py| tup(py, (path,)))
+    }
+    fn match_device(
+        &self,
+        name: &str,
+        guid: Option<&str>,
+    ) -> Result<Option<serde_json::Map<String, Json>>, String> {
+        Ok(self
+            .json("match_device", |py| tup(py, (name, guid)))?
+            .as_object()
+            .cloned())
+    }
+    fn export_refusal(&self, path: &str) -> Result<String, String> {
+        self.string("export_refusal", |py| tup(py, (path,)))
+    }
+    fn read_module(&self, path: &str) -> Result<serde_json::Map<String, Json>, String> {
+        Ok(self
+            .json("read_module", |py| tup(py, (path,)))?
+            .as_object()
+            .cloned()
+            .unwrap_or_default())
+    }
+    fn file_size(&self, path: &str) -> Result<u64, String> {
+        self.call(
+            "file_size",
+            |b, _| b.call_method1("file_size", (path,)),
+            |v| v.extract(),
+        )
+    }
+    fn shown_photo_ref(
+        &self,
+        name: &str,
+        guid: &str,
+        doc: &serde_json::Map<String, Json>,
+    ) -> Result<String, String> {
+        self.string("shown_photo_ref", |py| tup(py, (name, guid, doc_json(doc))))
+    }
+    fn named_refs(&self, doc: &serde_json::Map<String, Json>) -> Result<Vec<String>, String> {
+        self.call(
+            "named_refs",
+            |b, _| b.call_method1("named_refs", (doc_json(doc),)),
+            |v| v.extract(),
+        )
+    }
+    fn resolve(&self, name: &str, guid: &str, reference: &str) -> Result<Option<String>, String> {
+        self.call(
+            "resolve",
+            |b, _| b.call_method1("resolve", (name, guid, reference)),
+            |v| v.extract(),
+        )
+    }
+    fn profile_inputs(&self, guid: &str) -> Result<Option<Vec<(String, bool)>>, String> {
+        self.call(
+            "profile_inputs",
+            |b, _| b.call_method1("profile_inputs", (guid,)),
+            |v| v.extract(),
+        )
+    }
+    fn describe_zip(&self, path: &str) -> Result<Json, String> {
+        self.json("describe_zip", |py| tup(py, (path,)))
+    }
+    fn apply_zip(
+        &self,
+        path: &str,
+        target: &str,
+        chosen: &serde_json::Map<String, Json>,
+        guid: &str,
+    ) -> Result<Json, String> {
+        self.json("apply_zip", |py| {
+            tup(py, (path, target, doc_json(chosen), guid))
+        })
+    }
+    fn import_as_new(
+        &self,
+        path: &str,
+        target: &str,
+        chosen: &serde_json::Map<String, Json>,
+    ) -> Result<Json, String> {
+        self.json("import_as_new", |py| {
+            tup(py, (path, target, doc_json(chosen)))
+        })
+    }
+    fn preview_import(
+        &self,
+        path: &str,
+        target: &str,
+        chosen: &serde_json::Map<String, Json>,
+        guid: &str,
+    ) -> Result<Json, String> {
+        self.json("preview_import", |py| {
+            tup(py, (path, target, doc_json(chosen), guid))
+        })
+    }
+    fn preview_new(
+        &self,
+        path: &str,
+        target: &str,
+        chosen: &serde_json::Map<String, Json>,
+    ) -> Result<Json, String> {
+        self.json("preview_new", |py| {
+            tup(py, (path, target, doc_json(chosen)))
+        })
+    }
+    fn direction_for(&self, name: &str, guid: &str) -> Result<String, String> {
+        self.string("direction_for", |py| tup(py, (name, guid)))
+    }
+    fn autosave(&self, name: &str, guid: &str, label: &str) -> Result<String, String> {
+        self.string("autosave", |py| tup(py, (name, guid, label)))
+    }
+    fn undo_import(&self, force: bool) -> Result<Json, String> {
+        self.json("undo_import", |py| tup(py, (force,)))
+    }
+    fn drop_import_undo(&self) -> Result<(), String> {
+        self.unit("drop_import_undo", |py| tup(py, ()))
+    }
+    fn drop_preview(&self) -> Result<(), String> {
+        self.unit("drop_preview", |py| tup(py, ()))
+    }
+    fn can_undo_import(&self) -> Result<bool, String> {
+        self.flag("can_undo_import", |py| tup(py, ()))
+    }
+    fn assemble(
+        &self,
+        name: &str,
+        modes: Option<&[String]>,
+        notes: &serde_json::Map<String, Json>,
+        guid: &str,
+    ) -> Result<crate::device_pack_window::Assembled, String> {
+        let modes = modes.map(|m| serde_json::to_string(m).unwrap_or_default());
+        self.built("assemble", |py| {
+            tup(py, (name, modes, doc_json(notes), guid))
+        })
+    }
+    fn save_pack(&self, built: u64, dest: &str) -> Result<Json, String> {
+        self.json("save_pack", |py| tup(py, (built, dest)))
+    }
+    fn plan_pack(
+        &self,
+        name: &str,
+        modes: Option<&[String]>,
+        notes: &serde_json::Map<String, Json>,
+        guid: &str,
+    ) -> Result<crate::device_pack_window::Assembled, String> {
+        let modes = modes.map(|m| serde_json::to_string(m).unwrap_or_default());
+        self.built("plan_pack", |py| {
+            tup(py, (name, modes, doc_json(notes), guid))
+        })
+    }
+    fn start_export(
+        &self,
+        plan: u64,
+        dest: &str,
+        finish: crate::device_pack_window::Finish,
+    ) -> Result<(), String> {
+        let me = self.clone();
+        let dest = dest.to_owned();
+        start_tracked("Export / Import Device export", move || {
+            let written = me.write_pack(plan, &dest);
+            finish(&me, written);
+        })
+    }
+    fn write_pack(&self, plan: u64, dest: &str) -> Result<Json, String> {
+        self.json("write_pack", |py| tup(py, (plan, dest)))
+    }
+    fn export_failure(&self, dest: &str, fallback: &str) -> Result<String, String> {
+        self.string("export_failure", |py| tup(py, (dest, fallback)))
+    }
+    fn show_folder(&self, folder_url: &str) -> Result<(), String> {
+        self.unit("show_folder", |py| tup(py, (folder_url,)))
+    }
+}
+
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
@@ -2530,5 +3501,15 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_scripts_backend, m)?)?;
     m.add_function(wrap_pyfunction!(scripts_changed, m)?)?;
     m.add_function(wrap_pyfunction!(scripts_started, m)?)?;
+    // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
+    m.add_function(wrap_pyfunction!(set_live_log_backends, m)?)?;
+    m.add_function(wrap_pyfunction!(trace_changed, m)?)?;
+    m.add_function(wrap_pyfunction!(debug_mode_changed, m)?)?;
+    // H19 (Xbox page)
+    m.add_function(wrap_pyfunction!(set_xbox_page_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(xbox_page_changed, m)?)?;
+    m.add_function(wrap_pyfunction!(xbox_live_event, m)?)?;
+    // H23B (Export / Import Device)
+    m.add_function(wrap_pyfunction!(set_device_pack_backend, m)?)?;
     Ok(())
 }

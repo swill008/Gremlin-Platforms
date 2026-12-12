@@ -20,7 +20,7 @@ sys.path.append(".")
 from collections.abc import Iterator
 
 import pytest
-from PySide6 import QtCore
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 
 from action_plugins.chain import ChainData
 from action_plugins.description import DescriptionData
@@ -31,7 +31,7 @@ from gremlin.signal import signal
 from gremlin.types import InputType
 from gremlin.ui.profile import InputItemBindingModel
 
-_app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+_app = qt_app.app()
 _made: list[InputItemBindingModel] = []
 
 

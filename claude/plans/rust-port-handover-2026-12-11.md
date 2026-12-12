@@ -43,6 +43,11 @@ Written by the lead before a context compaction. Read this first when resuming.
 | APP-OSC | wt\apposc (fu13-apposc) | OSC host in the app, action_state clear/read, macro delay from settings |
 | GAP-EDIT (follow-up) | wt\gapedit (fu10-gapedit) | rollback exactness, orphaned children (profile_xml filter), Library.create + draft_set_behavior, builders skip unfinished actions |
 
+## Update 23:58
+
+- Batch 5a committed LOCALLY as 2679c069 (Auto Mapping Tool, Scripts page, Sensitivity rules). Branch is 2 ahead of origin, not pushed.
+- Worktrees still to merge (batch 5b): h15 OSC, h16 Live Log/Trace/Diagnostics, h17 vJoy Viewer (+rest running), h19 Xbox page, h22 Modules (model running), h23 Device Mapping Editor (model running), h23b Device Pack, h24 action editors (rules + EditNoted; models not started), h24b binding pages (H24-LAYOUT-A running).
+
 ## Update 23:01: usage limit hit (~22:20), agents stopped mid-work
 
 All running agents stopped at ~22:20 on the weekly usage limit (resets 11pm America/Chicago). Their work is saved in their worktrees; resume each with SendMessage (same agent) rather than starting new ones:
@@ -121,7 +126,7 @@ APP-WIRE (2026-12-11): the test-mode app uses none of these (it builds the wirin
 - wt/h19 (fu19-h19): Xbox page done (d25c4019, 4e4da5bf, 5d1f6e8a). Note: no re-entrancy 'busy' guard on its direct deliveries (Screen Saver port has one); add if a path re-enters. Map: 02 l.50, 06, 03 l.255, 14.
 - wt/h18 (fu19-h18): Auto Mapping Tool done (9055eece). Map: page 08 drop auto_mapping_tool_modules.py, add the Rust files; 03 line 42, 02 device-change list.
 - wt/h20 (fu19-h20): Scripts page done (b08d1459). Note for page 04: QML role `type` renamed `variableType` (cxx-qt 0.10 can't name a property `type`; internal, no visible change); InputListener `plainEvents` used by the two script recorders. Map: new files, drop gremlin/ui/script.py.
-- wt/h15 (fu19-h15): OSC Monitor, Home OSC card, Listening text done (3f4457a9, 4a4b1431); continuing with OscServer/ModuleSetupLink/Feedback/BulkCapture/CompanionCheck/DeviceManagement; OscLayoutModel waits for control_layout (H24-LAYOUTS). Map items in its report.
+- wt/h15 (fu19-h15): OSC Monitor, card, Listening text, Server, Companion, Feedback models on Rust (3f4457a9, 4a4b1431, 59b1deed, 9d571c9c, 1a9ced81). OscDeviceManagementModel + OscBulkCapture wait for row 25 (InputIdentifier); OscLayoutModel waits for H24 layouts; OscModuleSetupLink stays Python until the Options registry moves. Map items in its report (page 09 removals/additions, page 14).
 - wt/h21: Sensitivity rules done; part b waits for H24-ACTIONS ResponseCurveModel; a2 follow-up running.
 - wt/h15 OSC page, wt/h19 Xbox page, wt/h22 Modules, wt/h24 action editors, wt/h24b layouts: running.
 

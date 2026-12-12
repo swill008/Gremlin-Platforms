@@ -27,6 +27,7 @@ from xml.dom import minidom
 from xml.etree import ElementTree
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import config, history, history_restore, settings_layout
 from gremlin.common import SingletonMetaclass
@@ -170,11 +171,10 @@ def test_home_cards_keep_an_unplugged_stick_in_its_place(
     cfg: config.Configuration, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Through the Home cards' own reload and drag, not just the merge."""
-    from PySide6 import QtCore
 
     from gremlin import device_initialization
 
-    QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    qt_app.app()
     plugged = [_fake_stick("Throttle", 1), _fake_stick("Pedals", 3)]
     monkeypatch.setattr(
         device_initialization, "physical_devices", lambda: list(plugged)

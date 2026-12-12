@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 import dill
@@ -24,7 +25,7 @@ from gremlin.modules import runtime
 from gremlin.types import Event
 from test import fake_hardware
 
-_APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+_APP = qt_app.app()
 _STICK = dill.GUID(fake_hardware.raw_guid(is_virtual=False)).uuid
 
 AXIS, BUTTON, HAT = 1, 2, 3

@@ -1,0 +1,843 @@
+{
+ "diagnostics": [
+  {
+   "name": "save_flow",
+   "ops": [
+    [
+     "save",
+     "out",
+     true
+    ],
+    [
+     "save",
+     "other",
+     false
+    ],
+    [
+     "run_job"
+    ],
+    [
+     "save",
+     "dir/out.ZIP",
+     false
+    ],
+    [
+     "run_job"
+    ],
+    [
+     "save",
+     "plain.txt",
+     true
+    ],
+    [
+     "run_job"
+    ],
+    [
+     "save",
+     ".zip",
+     false
+    ],
+    [
+     "save",
+     "a.",
+     false
+    ],
+    [
+     "run_job"
+    ],
+    [
+     "save",
+     "a.",
+     false
+    ],
+    [
+     "run_job"
+    ]
+   ],
+   "steps": [
+    {
+     "events": [
+      "busyChanged"
+     ],
+     "state": {
+      "busy": true,
+      "message": ""
+     },
+     "result": true,
+     "collects": [
+      true
+     ],
+     "starts": [
+      [
+       "Save diagnostics",
+       "out.zip"
+      ]
+     ]
+    },
+    {
+     "events": [],
+     "state": {
+      "busy": true,
+      "message": ""
+     },
+     "result": false,
+     "collects": [],
+     "starts": []
+    },
+    {
+     "events": [
+      "busyChanged",
+      [
+       "saved",
+       true,
+       "saved"
+      ]
+     ],
+     "state": {
+      "busy": false,
+      "message": "saved"
+     },
+     "result": null,
+     "collects": [],
+     "starts": []
+    },
+    {
+     "events": [
+      "busyChanged"
+     ],
+     "state": {
+      "busy": true,
+      "message": ""
+     },
+     "result": true,
+     "collects": [
+      false
+     ],
+     "starts": [
+      [
+       "Save diagnostics",
+       "out.ZIP"
+      ]
+     ]
+    },
+    {
+     "events": [
+      "busyChanged",
+      [
+       "saved",
+       true,
+       "saved"
+      ]
+     ],
+     "state": {
+      "busy": false,
+      "message": "saved"
+     },
+     "result": null,
+     "collects": [],
+     "starts": []
+    },
+    {
+     "events": [
+      "busyChanged"
+     ],
+     "state": {
+      "busy": true,
+      "message": ""
+     },
+     "result": true,
+     "collects": [
+      true
+     ],
+     "starts": [
+      [
+       "Save diagnostics",
+       "plain.txt.zip"
+      ]
+     ]
+    },
+    {
+     "events": [
+      "busyChanged",
+      [
+       "saved",
+       true,
+       "saved"
+      ]
+     ],
+     "state": {
+      "busy": false,
+      "message": "saved"
+     },
+     "result": null,
+     "collects": [],
+     "starts": []
+    },
+    {
+     "events": [
+      "busyChanged"
+     ],
+     "state": {
+      "busy": true,
+      "message": ""
+     },
+     "result": true,
+     "collects": [
+      false
+     ],
+     "starts": [
+      [
+       "Save diagnostics",
+       ".zip.zip"
+      ]
+     ]
+    },
+    {
+     "events": [],
+     "state": {
+      "busy": true,
+      "message": ""
+     },
+     "result": false,
+     "collects": [],
+     "starts": []
+    },
+    {
+     "events": [
+      "busyChanged",
+      [
+       "saved",
+       true,
+       "saved"
+      ]
+     ],
+     "state": {
+      "busy": false,
+      "message": "saved"
+     },
+     "result": null,
+     "collects": [],
+     "starts": []
+    },
+    {
+     "events": [
+      "busyChanged"
+     ],
+     "state": {
+      "busy": true,
+      "message": ""
+     },
+     "result": true,
+     "collects": [
+      false
+     ],
+     "starts": [
+      [
+       "Save diagnostics",
+       "a..zip"
+      ]
+     ]
+    },
+    {
+     "events": [
+      "busyChanged",
+      [
+       "saved",
+       true,
+       "saved"
+      ]
+     ],
+     "state": {
+      "busy": false,
+      "message": "saved"
+     },
+     "result": null,
+     "collects": [],
+     "starts": []
+    }
+   ]
+  },
+  {
+   "name": "failures",
+   "ops": [
+    [
+     "flag",
+     "fail_collect",
+     true
+    ],
+    [
+     "save",
+     "x",
+     true
+    ],
+    [
+     "flag",
+     "fail_collect",
+     false
+    ],
+    [
+     "flag",
+     "fail_start",
+     true
+    ],
+    [
+     "save",
+     "y",
+     true
+    ],
+    [
+     "flag",
+     "fail_start",
+     false
+    ],
+    [
+     "save",
+     "",
+     true
+    ],
+    [
+     "save",
+     "   ",
+     true
+    ],
+    [
+     "save",
+     "ok",
+     true
+    ],
+    [
+     "finish",
+     false,
+     "Could not write"
+    ]
+   ],
+   "steps": [
+    {
+     "events": [],
+     "state": {
+      "busy": false,
+      "message": ""
+     },
+     "result": null,
+     "collects": [],
+     "starts": []
+    },
+    {
+     "events": [
+      "busyChanged",
+      [
+       "saved",
+       false,
+       "Could not save x.zip"
+      ]
+     ],
+     "state": {
+      "busy": false,
+      "message": "Could not save x.zip"
+     },
+     "result": false,
+     "collects": [
+      true
+     ],
+     "starts": []
+    },
+    {
+     "events": [],
+     "state": {
+      "busy": false,
+      "message": "Could not save x.zip"
+     },
+     "result": null,
+     "collects": [],
+     "starts": []
+    },
+    {
+     "events": [],
+     "state": {
+      "busy": false,
+      "message": "Could not save x.zip"
+     },
+     "result": null,
+     "collects": [],
+     "starts": []
+    },
+    {
+     "events": [
+      "busyChanged"
+     ],
+     "state": {
+      "busy": false,
+      "message": ""
+     },
+     "result": false,
+     "collects": [
+      true
+     ],
+     "starts": []
+    },
+    {
+     "events": [],
+     "state": {
+      "busy": false,
+      "message": ""
+     },
+     "result": null,
+     "collects": [],
+     "starts": []
+    },
+    {
+     "events": [],
+     "state": {
+      "busy": false,
+      "message": ""
+     },
+     "result": "raised: ValueError: WindowsPath('.') has an empty name",
+     "collects": [],
+     "starts": []
+    },
+    {
+     "events": [],
+     "state": {
+      "busy": false,
+      "message": ""
+     },
+     "result": "raised: ValueError: WindowsPath('.') has an empty name",
+     "collects": [],
+     "starts": []
+    },
+    {
+     "events": [
+      "busyChanged"
+     ],
+     "state": {
+      "busy": true,
+      "message": ""
+     },
+     "result": true,
+     "collects": [
+      true
+     ],
+     "starts": [
+      [
+       "Save diagnostics",
+       "ok.zip"
+      ]
+     ]
+    },
+    {
+     "events": [
+      "busyChanged",
+      [
+       "saved",
+       false,
+       "Could not write"
+      ]
+     ],
+     "state": {
+      "busy": false,
+      "message": "Could not write"
+     },
+     "result": null,
+     "collects": [],
+     "starts": []
+    }
+   ]
+  }
+ ],
+ "debug_active": [
+  {
+   "feed": false,
+   "trace": false,
+   "stored": null,
+   "active": false
+  },
+  {
+   "feed": false,
+   "trace": false,
+   "stored": "ALL",
+   "active": true
+  },
+  {
+   "feed": false,
+   "trace": false,
+   "stored": "all",
+   "active": true
+  },
+  {
+   "feed": false,
+   "trace": false,
+   "stored": " Debug ",
+   "active": true
+  },
+  {
+   "feed": false,
+   "trace": false,
+   "stored": "Warn",
+   "active": false
+  },
+  {
+   "feed": false,
+   "trace": false,
+   "stored": "info",
+   "active": false
+  },
+  {
+   "feed": false,
+   "trace": false,
+   "stored": "Off",
+   "active": false
+  },
+  {
+   "feed": false,
+   "trace": false,
+   "stored": "bogus",
+   "active": false
+  },
+  {
+   "feed": false,
+   "trace": false,
+   "stored": "",
+   "active": false
+  },
+  {
+   "feed": false,
+   "trace": false,
+   "stored": "ERROR",
+   "active": false
+  },
+  {
+   "feed": false,
+   "trace": false,
+   "stored": "WARNING",
+   "active": false
+  },
+  {
+   "feed": false,
+   "trace": false,
+   "stored": "wArNiNg",
+   "active": false
+  },
+  {
+   "feed": false,
+   "trace": true,
+   "stored": null,
+   "active": true
+  },
+  {
+   "feed": false,
+   "trace": true,
+   "stored": "ALL",
+   "active": true
+  },
+  {
+   "feed": false,
+   "trace": true,
+   "stored": "all",
+   "active": true
+  },
+  {
+   "feed": false,
+   "trace": true,
+   "stored": " Debug ",
+   "active": true
+  },
+  {
+   "feed": false,
+   "trace": true,
+   "stored": "Warn",
+   "active": true
+  },
+  {
+   "feed": false,
+   "trace": true,
+   "stored": "info",
+   "active": true
+  },
+  {
+   "feed": false,
+   "trace": true,
+   "stored": "Off",
+   "active": true
+  },
+  {
+   "feed": false,
+   "trace": true,
+   "stored": "bogus",
+   "active": true
+  },
+  {
+   "feed": false,
+   "trace": true,
+   "stored": "",
+   "active": true
+  },
+  {
+   "feed": false,
+   "trace": true,
+   "stored": "ERROR",
+   "active": true
+  },
+  {
+   "feed": false,
+   "trace": true,
+   "stored": "WARNING",
+   "active": true
+  },
+  {
+   "feed": false,
+   "trace": true,
+   "stored": "wArNiNg",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": false,
+   "stored": null,
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": false,
+   "stored": "ALL",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": false,
+   "stored": "all",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": false,
+   "stored": " Debug ",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": false,
+   "stored": "Warn",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": false,
+   "stored": "info",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": false,
+   "stored": "Off",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": false,
+   "stored": "bogus",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": false,
+   "stored": "",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": false,
+   "stored": "ERROR",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": false,
+   "stored": "WARNING",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": false,
+   "stored": "wArNiNg",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": true,
+   "stored": null,
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": true,
+   "stored": "ALL",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": true,
+   "stored": "all",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": true,
+   "stored": " Debug ",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": true,
+   "stored": "Warn",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": true,
+   "stored": "info",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": true,
+   "stored": "Off",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": true,
+   "stored": "bogus",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": true,
+   "stored": "",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": true,
+   "stored": "ERROR",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": true,
+   "stored": "WARNING",
+   "active": true
+  },
+  {
+   "feed": true,
+   "trace": true,
+   "stored": "wArNiNg",
+   "active": true
+  }
+ ],
+ "normalize": [
+  [
+   null,
+   "Warning"
+  ],
+  [
+   "",
+   "Warning"
+  ],
+  [
+   " ",
+   "Warning"
+  ],
+  [
+   "ALL",
+   "ALL"
+  ],
+  [
+   "all",
+   "ALL"
+  ],
+  [
+   "All",
+   "ALL"
+  ],
+  [
+   " debug ",
+   "ALL"
+  ],
+  [
+   "DEBUG",
+   "ALL"
+  ],
+  [
+   "Warn",
+   "Warning"
+  ],
+  [
+   "warn",
+   "Warning"
+  ],
+  [
+   "WARN",
+   "Warning"
+  ],
+  [
+   "warning",
+   "Warning"
+  ],
+  [
+   "Warning",
+   "Warning"
+  ],
+  [
+   "wArNiNg",
+   "Warning"
+  ],
+  [
+   "info",
+   "Info"
+  ],
+  [
+   "INFO",
+   "Info"
+  ],
+  [
+   "Off",
+   "Off"
+  ],
+  [
+   "off",
+   "Off"
+  ],
+  [
+   "OFF",
+   "Off"
+  ],
+  [
+   "error",
+   "Error"
+  ],
+  [
+   "Error",
+   "Error"
+  ],
+  [
+   "critical",
+   "Warning"
+  ],
+  [
+   "bogus",
+   "Warning"
+  ],
+  [
+   "0",
+   "Warning"
+  ],
+  [
+   "ß",
+   "Warning"
+  ],
+  [
+   "éRROR",
+   "Warning"
+  ]
+ ]
+}

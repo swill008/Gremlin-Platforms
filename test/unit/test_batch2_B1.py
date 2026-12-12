@@ -282,33 +282,35 @@ def test_settings_registered_later_are_registered_before_the_purge(
 def test_the_live_log_reader_finds_its_folder_once_and_reads_changed_files_only(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui import live_debug
+    import rust_live_log  # pyright: ignore[reportMissingImports]  (test/)
+
+    from gremlin.ui import live_debug, rust_install
 
     looked: list[int] = []
 
-    def logs_dir() -> Path:
+    def logs_dir() -> str:
         looked.append(1)
-        return tmp_path
+        return str(tmp_path)
 
-    monkeypatch.setattr(util, "logs_dir", logs_dir)
     for name in live_debug.DEBUG_FILES.values():
         (tmp_path / name).write_text(
             "2026-10-06 09:00:00       INFO start\n", encoding="utf-8"
         )
-    log = live_debug.DebugLog()
-    log._file = "all"
-    log._logging_on = lambda: True  # type: ignore[method-assign]
     reads: list[str] = []
-    real_read = log._read
 
-    def counted(path: Path, stamp: tuple[int, int] | None) -> tuple[str, bool]:
-        reads.append(path.name)
-        return real_read(path, stamp)
+    def counted(path: str, offset: int) -> bytes | None:
+        reads.append(Path(path).name)
+        return rust_install._LiveLogBackend.read_from(path, offset)
 
-    log._read = counted  # type: ignore[method-assign]
-    log.refresh()
-    names = live_debug.MERGED_NAMES
-    assert sorted(reads) == sorted(live_debug.DEBUG_FILES[k] for k in names)
+    log = rust_live_log.Model("DebugLog", log={
+        "logs_dir": logs_dir, "logging_on": lambda: True, "read_from": counted,
+    })
+    log.file = "all"
+    reads.clear()
+    log.refresh()  # nothing changed: nothing read again
+    assert reads == []
+    log.loadWhole()
+    assert sorted(reads) == sorted(live_debug.DEBUG_FILES.values())
     reads.clear()
     with (tmp_path / "system.log").open("a", encoding="utf-8") as handle:
         handle.write("2026-10-06 09:00:01    WARNING more\n")

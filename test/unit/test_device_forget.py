@@ -16,11 +16,11 @@ sys.path.append(".")
 from collections.abc import Iterator
 
 import pytest
-from PySide6 import QtCore
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin.config import Configuration
 
-_APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+_APP = qt_app.app()
 _GONE = "11111111-2222-3333-4444-555555555555"
 _OTHER = "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
 _CARD_KEYS = ["hidden-slugs", "card-order", "card-sizes", "card-stacks", "kept-stubs"]

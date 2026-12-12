@@ -22,6 +22,7 @@ from unittest import mock
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui
 
@@ -309,7 +310,7 @@ class _TrayBackend(QtCore.QObject):
 @pytest.fixture
 def _tray_app() -> Iterator[QtCore.QCoreApplication]:
     """The deferred hide of a minimize needs an event loop (01 S85)."""
-    yield QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    yield qt_app.app()
 
 
 @pytest.fixture

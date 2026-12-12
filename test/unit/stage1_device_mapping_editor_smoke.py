@@ -764,7 +764,12 @@ def part_outside(app: joystick_gremlin.JoystickGremlinApp, out: dict) -> None:
     # A Device Pack import onto this stick while editing, then Save.
     w.enter_edit()
     w.move(3, 0.05)
-    packer = hp.HardwareProfile()
+    sys.path.insert(0, str(ROOT / "test"))  # rust_device_pack lives in test/
+    from rust_device_pack import (
+        DevicePackModel,  # pyright: ignore[reportMissingImports]
+    )
+
+    packer = DevicePackModel()
     pack = _HOME / "packs" / "other.gmap"
     pack.parent.mkdir(parents=True, exist_ok=True)
     made = json.loads(packer.exportPack(

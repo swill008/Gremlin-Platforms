@@ -13,11 +13,10 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import rust_live_log  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import log_feed
 from gremlin.log_level import apply_log_level
-from gremlin.ui import debug_mode
-from gremlin.ui.live_debug import DIVIDER, DebugLog
 
 
 @pytest.fixture
@@ -38,6 +37,19 @@ def system_file(tmp_path: Path) -> Iterator[tuple[logging.Logger, Path]]:
         logger.removeHandler(handler)
         handler.close()
         apply_log_level("Warning")
+
+
+def _debug_log(folder: Path, **log: object) -> rust_live_log.Model:
+    """The Debug tab (Rust DebugLog) over a logs folder whose system.log holds
+    one earlier line."""
+    logs = folder / "logs"
+    logs.mkdir()
+    (logs / "system.log").write_text(
+        "2026-10-03 09:00:00       INFO earlier line\n", encoding="utf-8"
+    )
+    return rust_live_log.Model("DebugLog", log={
+        "logs_dir": lambda: str(logs), "logging_on": lambda: True, **log,
+    })
 
 
 def _texts() -> list[str]:
@@ -83,27 +95,23 @@ def test_debug_tab_keeps_the_view_and_adds_live_lines(
     system_file: tuple[logging.Logger, Path], tmp_path: Path,
 ) -> None:
     logger, _path = system_file
-    shown = tmp_path / "shown.log"
-    shown.write_text("2026-10-03 09:00:00       INFO earlier line\n", encoding="utf-8")
-    log = DebugLog()
-    log._path = lambda: shown  # type: ignore[method-assign]
-    log._logging_on = lambda: True  # type: ignore[method-assign]
+    log = _debug_log(tmp_path)
     log.refresh()
     assert not log.session
     log.live = True
     assert log.session and log.file == "all"
     logger.info("live line")
     log.refresh()
-    rows = [text for _rank, text in log._shown]
+    rows = log.shown()
     assert "earlier line" in rows[0]  # kept, not cleared
     assert rows[1].startswith("── Live started")
     assert "[System]" in rows[2] and "live line" in rows[2]
     log.file = "user"  # Scripts only: the System line is filtered out
-    assert all("live line" not in t for _r, t in log._shown)
+    assert all("live line" not in t for t in log.shown())
     log.file = "all"
     log.live = False
     assert log.session  # stays on screen after Live stops
-    assert log._shown[-1][0] == DIVIDER and "stopped" in log._shown[-1][1]
+    assert log.shown()[-1].startswith("── Live stopped")
     # Back to the files: All logs (every file, merged), as the session was.
     log.showFile()
     assert not log.session and log.file == "all"
@@ -113,24 +121,19 @@ def test_start_empty_and_clear_view(
     system_file: tuple[logging.Logger, Path], tmp_path: Path,
 ) -> None:
     logger, _path = system_file
-    shown = tmp_path / "shown.log"
-    shown.write_text("2026-10-03 09:00:00       INFO earlier line\n", encoding="utf-8")
-    log = DebugLog()
-    log._path = lambda: shown  # type: ignore[method-assign]
-    log._logging_on = lambda: True  # type: ignore[method-assign]
-    log._get_start_empty = lambda: True  # type: ignore[method-assign]
+    log = _debug_log(tmp_path, start_empty=lambda: True)
     log.refresh()
     try:
         log.live = True
-        assert all("earlier line" not in t for _r, t in log._shown)
+        assert all("earlier line" not in t for t in log.shown())
         logger.warning("one")
         log.refresh()
-        assert any("one" in t for _r, t in log._shown)
+        assert any("one" in t for t in log.shown())
         log.clearView()  # the view only; Live keeps going
-        assert log.live and log.session and log._shown == []
+        assert log.live and log.session and log.shown() == []
         logger.warning("two")
         log.refresh()
-        assert any("two" in t for _r, t in log._shown)
+        assert any("two" in t for t in log.shown())
     finally:
         log.live = False
 
@@ -147,11 +150,14 @@ def test_red_mode_follows_all_and_live(
     monkeypatch.setattr(
         gremlin.config.Configuration, "value", lambda self, *key: levels["value"],
     )
-    assert not debug_mode.is_active()
+    mode = rust_live_log.Model("DebugMode")
+    told: list[int] = []
+    mode.signal("activeChanged").connect(lambda: told.append(1))
+    assert not mode.active
     levels["value"] = "ALL"
-    assert debug_mode.is_active()
+    assert mode.active
     levels["value"] = "Info"
     log_feed.start()
-    assert debug_mode.is_active()
+    assert mode.active and told == [1]  # the feed's listener tells QML at once
     log_feed.stop()
-    assert not debug_mode.is_active()
+    assert not mode.active and told == [1, 1]

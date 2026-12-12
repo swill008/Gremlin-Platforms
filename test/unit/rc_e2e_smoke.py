@@ -459,12 +459,15 @@ def carry(
     step("carry-gmap", gmap)
 
     def pack() -> dict:
-        from gremlin.ui import hardware_profile
+        sys.path.insert(0, str(ROOT / "test"))  # rust_device_pack lives in test/
+        from rust_device_pack import (
+            DevicePackModel,  # pyright: ignore[reportMissingImports]
+        )
 
         # Export / Import Device writes a .gmap (D-FIXLIST-B2).
         dest = _HOME / "out" / "pack.gmap"
         dest.parent.mkdir(parents=True, exist_ok=True)
-        hw = hardware_profile.HardwareProfile()
+        hw = DevicePackModel()
         url = QtCore.QUrl.fromLocalFile(str(dest)).toString()
         done = json.loads(hw.exportPack(NAME, url, json.dumps({"guid": GUID})))
         written = Path(done.get("path") or dest)

@@ -22,7 +22,9 @@ import zipfile
 from collections.abc import Iterator
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui, QtQml
+from rust_device_pack import DevicePackModel  # pyright: ignore[reportMissingImports]
 
 from gremlin import device_pack
 from gremlin.modules import store
@@ -83,7 +85,7 @@ def test_a_failed_export_leaves_the_older_pack_whole(
         raise OSError(28, "No space left on device")
 
     monkeypatch.setattr(pathlib.Path, "write_bytes", half_then_full_disk)
-    result = json.loads(hardware_profile.HardwareProfile().exportPack(
+    result = json.loads(DevicePackModel().exportPack(
         "Test Stick", dest.as_uri(), ""))
     monkeypatch.setattr(pathlib.Path, "write_bytes", real)
     assert result["ok"] is False
@@ -96,12 +98,12 @@ def test_an_export_that_does_not_read_back_says_so(
     # As Delete Device's pack: read back before it counts as written.
     _fake_pack(monkeypatch, b"not a zip")
     dest = tmp_path / "out" / "pack.gmap"
-    result = json.loads(hardware_profile.HardwareProfile().exportPack(
+    result = json.loads(DevicePackModel().exportPack(
         "Test Stick", dest.as_uri(), ""))
     assert result["ok"] is False
     assert "read back" in result["error"]
     _fake_pack(monkeypatch, _zip_bytes())
-    result = json.loads(hardware_profile.HardwareProfile().exportPack(
+    result = json.loads(DevicePackModel().exportPack(
         "Test Stick", dest.as_uri(), ""))
     assert result["ok"] is True, result
     assert not dest.with_name(dest.name + ".tmp").exists()
@@ -157,7 +159,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture
 def chips_js() -> Iterator[QtQml.QJSEngine]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     engine = QtQml.QJSEngine()
     source = _ROOT / "qml" / "rig_chips.js"
@@ -308,13 +310,13 @@ def test_the_pack_preview_estimates_without_building_the_zip(
 
     monkeypatch.setattr(device_pack, "assemble", no_zip)
     info = json.loads(
-        hardware_profile.HardwareProfile().peekPackDeviceById("Test Stick", "")
+        DevicePackModel().peekPackDeviceById("Test Stick", "")
     )
     assert info["ok"] is True, info
     assert info["bytes"] > 5000
     assert info["sizeText"].startswith("about ")
     assert info["photoUrl"].endswith("photo.jpg")
     missing = json.loads(
-        hardware_profile.HardwareProfile().peekPackDeviceById("Nobody", "")
+        DevicePackModel().peekPackDeviceById("Nobody", "")
     )
     assert missing["ok"] is False

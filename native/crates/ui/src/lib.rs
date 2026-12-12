@@ -38,10 +38,13 @@ pub mod auto_mapping_tool_window; // H18: Auto Mapping Tool lists
 pub mod calibration; // H5: Calibration window rules
 pub mod device_library_ops; // H14: Device Library changes, plans and Undo steps
 pub mod device_library_window; // H14: Device Library window rules
+pub mod device_pack_window; // H23B: Export / Import Device model rules
+pub mod diagnostics_window; // H16: Save Diagnostics and red debug mode rules
 pub mod drivers_window; // H8: Drivers window rules
 pub mod health_window; // H11: Health window rules
 pub mod hidhide_window; // H9: HidHide window rules
 pub mod history_window; // H12: History window list rules
+pub mod live_log_window; // H16: Live Log Reader rules (Config, Debug, Input Monitor tabs)
 pub mod notes;
 pub mod option_models;
 pub mod options_window; // H7: Options window list-model rules
@@ -53,8 +56,10 @@ pub mod screen_saver_window; // H13: Screen Saver Mode window rules
 pub mod scripts_window; // H20: Scripts window model rules
 pub mod search_window; // H10: Search window rules
 pub mod sensitivity_window; // H21: Sensitivity window rules
+pub mod trace_window; // H16: Trace tab rules
 pub mod update;
 pub mod whats_new;
+pub mod xbox_device_window; // H19: Xbox page rules
 pub mod xbox_setup;
 
 #[cfg(feature = "qt")]
@@ -117,6 +122,23 @@ pub mod auto_mapping_tool_modules;
 // H20 (Scripts models)
 #[cfg(feature = "qt")]
 pub mod scripts_model;
+
+// H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
+#[cfg(feature = "qt")]
+pub mod debug_mode_model;
+#[cfg(feature = "qt")]
+pub mod diagnostics_model;
+#[cfg(feature = "qt")]
+pub mod live_debug_model;
+#[cfg(feature = "qt")]
+pub mod trace_model;
+
+// H19 (Xbox page)
+#[cfg(feature = "qt")]
+pub mod xbox_device_model;
+
+#[cfg(feature = "qt")]
+pub mod device_pack_model; // H23B
 
 #[cfg(feature = "qt")]
 mod python;

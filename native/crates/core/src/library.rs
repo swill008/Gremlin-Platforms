@@ -2463,6 +2463,23 @@ pub fn getaddrinfo_text(e: &io::Error) -> String {
     )
 }
 
+/// The class Python raises for an error (`OSError` picks its subclass by errno):
+/// `FileNotFoundError`, `PermissionError`, `FileExistsError`, ... or plain `OSError`.
+pub fn os_error_class(e: &io::Error) -> &'static str {
+    let errno = e
+        .raw_os_error()
+        .and_then(|code| OS_ERRORS.iter().find(|r| r.0 == code))
+        .map(|r| r.2);
+    match errno {
+        Some(2) => "FileNotFoundError",
+        Some(1 | 13) => "PermissionError",
+        Some(17) => "FileExistsError",
+        Some(20) => "NotADirectoryError",
+        Some(21) => "IsADirectoryError",
+        _ => "OSError",
+    }
+}
+
 /// `str(OSError)` for an error on `path`.
 pub fn os_error_text(e: &io::Error, path: &str, style: OsStyle) -> String {
     os_error_text_paths(e, &[path], style)
@@ -4466,6 +4483,12 @@ mod tests {
             os_strerror(&err(206), OsStyle::Errno),
             "No such file or directory"
         );
+        // The class Python's OSError takes for the code (by its errno).
+        assert_eq!(os_error_class(&err(2)), "FileNotFoundError");
+        assert_eq!(os_error_class(&err(5)), "PermissionError");
+        assert_eq!(os_error_class(&err(183)), "FileExistsError");
+        assert_eq!(os_error_class(&err(267)), "NotADirectoryError");
+        assert_eq!(os_error_class(&err(112)), "OSError");
         // A code the table lacks keeps Rust's text.
         assert_eq!(
             os_error_text(&err(9999), path, OsStyle::Errno),

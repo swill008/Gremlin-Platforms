@@ -183,15 +183,29 @@ def _close_page(j: Journey) -> None:
     j.wait_until(lambda: _page(j) is None, "the page closed")
 
 
-def _sections_model(j: Journey) -> Any:  # noqa: ANN401
-    from gremlin.ui.xbox_output_list import (  # pyright: ignore[reportAttributeAccessIssue]
-        XboxPadSectionsModel,
-    )
+_WRAPPERS: list[Any] = []
 
+
+def _as_item(model: Any) -> Any:  # noqa: ANN401
+    """A Rust list model (Gremlin.Backend) as an item model: rowCount, index, data."""
+    import shiboken6
+    from PySide6 import QtCore
+
+    item = shiboken6.wrapInstance(
+        shiboken6.getCppPointer(model)[0], QtCore.QAbstractListModel
+    )
+    # A wrapper made for a pointer is never freed (a freed one would delete the model
+    # QML owns); the page is short-lived.
+    _WRAPPERS.append((model, item))
+    return item
+
+
+def _sections_model(j: Journey) -> Any:  # noqa: ANN401
     page = _page(j)
     assert page is not None, "the Xbox Output View is not open"
     return j.wait_until(
-        lambda: page.findChild(XboxPadSectionsModel), "the page's XboxPadSectionsModel"
+        lambda: _as_item(j.ev("_pads", page)) if j.ev("_pads", page) else None,
+        "the page's XboxPadSectionsModel",
     )
 
 
@@ -215,7 +229,7 @@ def _lists(j: Journey) -> dict[int, Any]:
     for pad in range(1, 5):
         model = j.ev(f"padList({pad})", page)
         if model is not None:
-            found[pad] = model
+            found[pad] = _as_item(model)
     return found
 
 

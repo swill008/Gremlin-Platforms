@@ -15,6 +15,7 @@ from __future__ import annotations
 import threading
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import input_thread, osc
@@ -23,8 +24,7 @@ from gremlin.osc import OscRuntime
 
 @pytest.fixture
 def rt(monkeypatch: pytest.MonkeyPatch) -> OscRuntime:
-    if QtCore.QCoreApplication.instance() is None:
-        QtCore.QCoreApplication([])
+    qt_app.app()
     runtime = OscRuntime()
     # Put back after the test: the runtime is shared, and a later test
     # would see a Run (seed 809820, unit-2).

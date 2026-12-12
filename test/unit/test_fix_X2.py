@@ -21,7 +21,7 @@ import pathlib
 from collections.abc import Iterator
 
 import pytest
-from PySide6 import QtCore
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 
 import dill
 from gremlin import device_initialization as di
@@ -29,7 +29,7 @@ from gremlin.config import Configuration
 from test import fake_hardware
 from test.unit._device_folders import put_module
 
-_APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+_APP = qt_app.app()
 _STICK = str(dill.GUID(fake_hardware.raw_guid(is_virtual=False)).uuid).upper()
 _GONE = "11111111-2222-3333-4444-555555555555"
 _KEPT = "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"

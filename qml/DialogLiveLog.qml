@@ -8,6 +8,7 @@ import QtQuick.Layouts
 
 import Gremlin.Style
 import Gremlin.UI
+import Gremlin.Backend
 
 import "helpers.js" as Helpers
 import "confirm.js" as Confirm
@@ -42,13 +43,11 @@ ApplicationWindow {
         defaultHeight: Style.dp(640)
     }
 
-    // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
-    // QML declares); each lives as long as this window.
-    readonly property LiveLog _log: ModelFactory.create("LiveLog", _win)
-    readonly property DebugLog _debug: ModelFactory.create("DebugLog", _win)
-    readonly property InputMonitor _monitor:
-        ModelFactory.create("InputMonitor", _win)
-    readonly property TraceView _trace: ModelFactory.create("TraceView", _win)
+    // The Rust models (Gremlin.Backend); each lives as long as this window.
+    readonly property LiveLog _log: LiveLog {}
+    readonly property DebugLog _debug: DebugLog {}
+    readonly property InputMonitor _monitor: InputMonitor {}
+    readonly property TraceView _trace: TraceView {}
 
     // The colours follow the theme. Set by hand, not with Binding: their
     // notify signal is the shared "changed", which a Binding reports as

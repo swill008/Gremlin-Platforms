@@ -23,10 +23,10 @@ import sys
 from typing import Any, cast
 
 import pytest
-from PySide6 import QtCore
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 
 # The timer needs an application to run on (as test_stage1_app_profile).
-_APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+_APP = qt_app.app()
 _made: dict[str, Any] = {}
 
 

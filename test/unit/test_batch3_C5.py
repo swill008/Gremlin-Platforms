@@ -22,7 +22,9 @@ import time
 from collections.abc import Iterator
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtQml
+from rust_device_pack import DevicePackModel  # pyright: ignore[reportMissingImports]
 
 from gremlin import device_pack
 from gremlin.modules import store
@@ -39,7 +41,6 @@ def maps(monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path) -> pathlib.Pat
     folder.mkdir()
     monkeypatch.setattr(store, "folder", lambda: folder)
     monkeypatch.setattr(device_pack, "_match_pack_device", lambda name: None)
-    monkeypatch.setattr(hardware_profile, "_match_pack_device", lambda name: None)
     return folder
 
 
@@ -60,7 +61,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture
 def chips_js() -> Iterator[QtQml.QJSEngine]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     engine = QtQml.QJSEngine()
     source = _ROOT / "qml" / "rig_chips.js"
@@ -129,7 +130,7 @@ def test_export_of_a_damaged_module_file_says_so(maps: pathlib.Path) -> None:
     assert "damaged" in built and "Start Fresh" in built
     assert "no module file yet" not in built
     peek = json.loads(
-        hardware_profile.HardwareProfile().peekPackDeviceById("Test Stick", "")
+        DevicePackModel().peekPackDeviceById("Test Stick", "")
     )
     assert peek["ok"] is False and peek["error"] == built
 
@@ -139,7 +140,7 @@ def test_export_without_a_module_file_still_says_none_yet(maps: pathlib.Path) ->
         "This device has no module file yet."
     )
     peek = json.loads(
-        hardware_profile.HardwareProfile().peekPackDeviceById("Test Stick", "")
+        DevicePackModel().peekPackDeviceById("Test Stick", "")
     )
     assert peek["error"] == "This device has no module file yet."
 
@@ -265,7 +266,7 @@ def test_the_preview_folder_goes_on_close_and_at_quit(
     try:
         assert os.path.isdir(folder) and urls
         assert registered == [device_pack.drop_preview]
-        hardware_profile.HardwareProfile().dropPackPreview()
+        DevicePackModel().dropPackPreview()
         assert not os.path.exists(folder)
         assert device_pack._preview_dir == ""
     finally:

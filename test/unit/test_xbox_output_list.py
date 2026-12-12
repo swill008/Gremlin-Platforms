@@ -10,17 +10,18 @@ output.xbox_state, and no undo."""
 from __future__ import annotations
 
 import uuid
-import warnings
 from collections.abc import Iterator
 
 import pytest
+import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+from rust_xbox import (
+    XboxOutputListModel,  # pyright: ignore[reportMissingImports]  (test/)
+)
 
 from gremlin import shared_state
 from gremlin.modules import output
 from gremlin.signal import signal
 from gremlin.types import InputType
-from gremlin.ui import xbox_device_model, xbox_output_list
-from gremlin.ui.xbox_output_list import XboxOutputListModel
 from vigem.xbox import XboxTarget
 
 _STICK = uuid.UUID("{51111111-2222-3333-4444-555555555555}")
@@ -51,30 +52,15 @@ def model(
     _bind(profile, 3, 1, XboxTarget.LEFT_TRIGGER)
     _bind(profile, 4, 2, XboxTarget.B)
     monkeypatch.setattr(shared_state, "current_profile", profile)
-    monkeypatch.setattr(xbox_device_model, "device_label", lambda guid: _NAME)
+    monkeypatch.setattr("gremlin.pairing.device_label", lambda guid: _NAME)
     made = XboxOutputListModel()
     yield made
     made.liveActive = False
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)
-        for notice in (
-            signal.bindingsChanged,
-            signal.deviceNamesChanged,
-            signal.logicalDeviceModified,
-        ):
-            try:
-                notice.disconnect(made._reload_soon)
-            except (RuntimeError, TypeError):
-                pass
     made.deleteLater()
 
 
 def _rows(model: XboxOutputListModel) -> list[dict]:
-    names = {int(k): bytes(v).decode() for k, v in model.roleNames().items()}
-    return [
-        {name: model.data(model.index(r, 0), role) for role, name in names.items()}
-        for r in range(model.rowCount())
-    ]
+    return model.rows()
 
 
 def _parents(model: XboxOutputListModel) -> list[str]:
@@ -91,6 +77,8 @@ def test_parents_in_pad_order_with_tree_roles(model: XboxOutputListModel) -> Non
         "fixedGroup", "liveIndex", "sending",
     ):
         assert need in rows[0]
+    # The list has no binding roles: nothing shows (05 S142).
+    assert all(r["bindingCount"] == 0 and r["bindingTargets"] == [] for r in rows)
     first = rows[0]
     assert first["key"] == "parent:axis:left_stick_x"
     assert first["groupKey"] == "" and first["fixedGroup"] is True
@@ -160,7 +148,7 @@ def test_sending_filter(model: XboxOutputListModel) -> None:
 
 def test_selection_and_key_at(model: XboxOutputListModel) -> None:
     model.setSelection(["parent:button:a", "child:a:0"])
-    assert model.selected() == ["parent:button:a"]
+    assert list(model.selected()) == ["parent:button:a"]
     assert model.keyAt(0) == "parent:axis:left_stick_x"
     assert model.keyAt(9999) == ""
 
@@ -175,11 +163,9 @@ def test_no_undo(model: XboxOutputListModel) -> None:
 
 
 def test_bindings_changed_refreshes(model: XboxOutputListModel) -> None:
-    from PySide6 import QtCore
-
     _bind(shared_state.current_profile, 5, 1, XboxTarget.Y)
     signal.bindingsChanged.emit()
-    QtCore.QCoreApplication.processEvents()
+    rust_models.settle(40)
     y = next(r for r in _rows(model) if r["key"] == "parent:button:y")
     assert y["childCount"] == 1
 
@@ -215,9 +201,21 @@ def test_live_reads_xbox_state_only_while_active(
     assert model.valueAt(ix[XboxTarget.LEFT_TRIGGER]) == 1.0  # 0..1 to -1..1
     assert model.valueAt(ix[XboxTarget.A]) == 1.0
     assert model.valueAt(ix[XboxTarget.DPAD_UP]) == 1.0
-    assert model._poll.isActive()
-    assert model._poll.interval() == xbox_output_list.POLL_MS
+
+    # It keeps reading on the 50 ms step while live, and a change moves the stamp.
+    reads.clear()
+    state["a"] = 0.0
+    stamp = model.stamp
+    for _ in range(40):  # about three 50 ms steps, with room for a busy machine
+        rust_models.settle(50)
+        if len(reads) >= 3:
+            break
+    assert len(reads) >= 3, reads
+    assert model.stamp > stamp
+    assert model.valueAt(ix[XboxTarget.A]) == 0.0
 
     model.liveActive = False
-    assert not model._poll.isActive()
+    reads.clear()
+    rust_models.settle(150)
+    assert not reads  # the timer stopped
     assert model.valueAt(ix[XboxTarget.A]) == 0.0

@@ -36,6 +36,8 @@ import tempfile
 import unittest.mock
 from collections.abc import Iterator
 
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+
 _HERE = pathlib.Path(__file__).parent
 _ROOT = _HERE.parents[1]
 
@@ -98,7 +100,7 @@ if __name__ != "__main__":
 
     @pytest.fixture(scope="module", autouse=True)
     def _app() -> Iterator[QtCore.QCoreApplication]:
-        app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+        app = qt_app.app()
         _APPS.append(app)
         yield app
 

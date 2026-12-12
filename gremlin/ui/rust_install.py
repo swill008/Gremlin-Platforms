@@ -3202,3 +3202,1147 @@ def scripts_changed() -> None:
     shows the scripts again. Does nothing before the Rust module is loaded."""
     if _scripts_connected:
         rust_ui.load().scripts_changed()  # type: ignore[attr-defined]
+
+
+# ---- Live Log Reader, Trace tab, Save Diagnostics, red debug mode (H16, 01 S125) ----
+
+_live_log_connected = False
+
+
+class _LiveLogBackend:
+    """What the Rust LiveLog and DebugLog (Live Log Reader, Config and Debug
+    tabs) need from Python. The rules (the stamp check, the 512 KB tail, the
+    entries and filters, All logs, the Live session and its 20,000 rows, the
+    HTML) are Rust's (native/crates/ui live_log_window.rs). The files, the
+    settings, the log feed, the activity log and the logging handlers stay
+    here until stage J."""
+
+    @staticmethod
+    def logs_dir() -> str:
+        from gremlin.util import logs_dir
+
+        return str(logs_dir())
+
+    @staticmethod
+    def activity_path() -> str:
+        from gremlin import activity_log
+
+        return str(activity_log.log_path())
+
+    @staticmethod
+    def stat(path: str) -> tuple[int, int] | None:
+        try:
+            found = Path(path).stat()
+        except OSError:
+            return None
+        return (found.st_size, found.st_mtime_ns)
+
+    @staticmethod
+    def is_file(path: str) -> bool:
+        return Path(path).is_file()
+
+    @staticmethod
+    def read_from(path: str, offset: int) -> bytes | None:
+        try:
+            with Path(path).open("rb") as handle:
+                handle.seek(offset)
+                return handle.read()
+        except OSError:
+            return None
+
+    @staticmethod
+    def write_text(path: str, text: str) -> bool:
+        try:
+            Path(path).write_text(text, encoding="utf-8")
+        except OSError:
+            return False
+        return True
+
+    @staticmethod
+    def load_choice(name: str) -> str:
+        from gremlin.ui import live_debug
+
+        return live_debug._load_choice(name, "")
+
+    @staticmethod
+    def save_choice(name: str, value: str) -> None:
+        from gremlin.ui import live_debug
+
+        live_debug._save_choice(name, value)
+
+    @staticmethod
+    def start_empty() -> bool:
+        from gremlin.ui import live_debug
+
+        return live_debug.start_empty()
+
+    @staticmethod
+    def set_start_empty(value: bool) -> None:
+        from gremlin.ui import live_debug
+
+        live_debug.set_start_empty(value)
+
+    @staticmethod
+    def logging_on() -> bool:
+        from gremlin.ui import live_debug
+
+        return live_debug.logging_on()
+
+    @staticmethod
+    def profile_running() -> bool:
+        from gremlin.ui import live_debug
+
+        return live_debug._profile_running()
+
+    @staticmethod
+    def hms() -> str:
+        import time
+
+        return time.strftime("%H:%M:%S")
+
+    @staticmethod
+    def feed_last_seq() -> int:
+        from gremlin import log_feed
+
+        return log_feed.last_seq()
+
+    @staticmethod
+    def feed_start() -> None:
+        from gremlin import log_feed
+
+        log_feed.start()
+
+    @staticmethod
+    def feed_stop() -> None:
+        from gremlin import log_feed
+
+        log_feed.stop()
+
+    @staticmethod
+    def feed_entries_after(seq: int) -> list[tuple[int, str, str, int]]:
+        from gremlin import log_feed
+
+        return [
+            (e.rank, e.source, e.text, e.seq) for e in log_feed.entries_after(seq)
+        ]
+
+    @staticmethod
+    def feed_clear() -> None:
+        from gremlin import log_feed
+
+        log_feed.clear()
+
+    @staticmethod
+    def truncate_through_handler(key: str, path: str) -> bool:
+        import logging
+        import os
+
+        done = False
+        for handler in logging.getLogger(key).handlers:
+            name = getattr(handler, "baseFilename", "")
+            stream = getattr(handler, "stream", None)
+            if stream is None or os.path.normcase(name) != os.path.normcase(path):
+                continue
+            handler.acquire()
+            try:
+                stream.flush()
+                stream.seek(0)
+                stream.truncate()
+                done = True
+            except (OSError, ValueError):
+                pass
+            finally:
+                handler.release()
+        return done
+
+    @staticmethod
+    def write_empty(path: str) -> None:
+        try:
+            if Path(path).is_file():
+                Path(path).write_bytes(b"")
+        except OSError:
+            pass
+
+    @staticmethod
+    def activity_flush() -> None:
+        from gremlin import activity_log
+
+        activity_log.flush()
+
+    @staticmethod
+    def activity_empty(path: str) -> bool:
+        from gremlin import activity_log
+
+        try:
+            activity_log.empty(Path(path))
+        except OSError:
+            return False
+        return True
+
+
+class _InputMonitorBackend:
+    """The Input Monitor capture (gremlin.input_monitor) for the Rust
+    InputMonitor (Live Log Reader, Input Monitor tab)."""
+
+    @staticmethod
+    def enabled() -> bool:
+        from gremlin import input_monitor
+
+        return input_monitor.enabled()
+
+    @staticmethod
+    def set_enabled(on: bool) -> None:
+        from gremlin import input_monitor
+
+        input_monitor.set_enabled(on)
+
+    @staticmethod
+    def version() -> int:
+        from gremlin import input_monitor
+
+        return input_monitor.version()
+
+    @staticmethod
+    def entries() -> list[tuple[bool, str]]:
+        from gremlin import input_monitor
+
+        return [
+            (kind == input_monitor.RAN, text) for kind, text in input_monitor.entries()
+        ]
+
+    @staticmethod
+    def clear() -> None:
+        from gremlin import input_monitor
+
+        input_monitor.clear()
+
+    @staticmethod
+    def profile_running() -> bool:
+        from gremlin.ui import live_debug
+
+        return live_debug._profile_running()
+
+
+class _TraceBackend:
+    """The trace owner (gremlin.trace) and where each control goes
+    (gremlin.trace_targets) for the Rust TraceView and TraceSwitch. Devices
+    cross as str(uuid); the uuids of the last connected_devices() list are
+    kept so trace_targets.targets gets the uuid it takes."""
+
+    def __init__(self) -> None:
+        self._uids: dict[str, object] = {}
+
+    def _uid(self, device: str) -> object:
+        return self._uids.get(device, device)
+
+    @staticmethod
+    def enabled() -> bool:
+        from gremlin import trace
+
+        return trace.enabled()
+
+    @staticmethod
+    def set_enabled(on: bool) -> None:
+        from gremlin import trace
+
+        trace.set_enabled(bool(on))
+
+    @staticmethod
+    def since() -> float | None:
+        from gremlin import trace
+
+        return trace.since()
+
+    @staticmethod
+    def now() -> float:
+        import time
+
+        return time.time()
+
+    @staticmethod
+    def local_hms(t: float) -> str:
+        from datetime import datetime
+
+        return datetime.fromtimestamp(t).strftime("%H:%M:%S")
+
+    @staticmethod
+    def notice() -> str:
+        from gremlin import trace
+
+        return trace.notice()
+
+    @staticmethod
+    def clear_notice() -> None:
+        from gremlin import trace
+
+        trace.clear_notice()
+
+    @staticmethod
+    def file_size() -> int:
+        from gremlin import trace
+
+        return trace.file_size()
+
+    @staticmethod
+    def file_path() -> str:
+        from gremlin import trace
+
+        return str(trace.file_path())
+
+    @staticmethod
+    def main_is_file() -> bool:
+        from gremlin import trace
+
+        return trace.file_path().is_file()
+
+    @staticmethod
+    def _older() -> Path:
+        from gremlin import trace
+
+        return trace.file_path().with_name(trace.FILE_NAME + ".1")
+
+    def older_is_file(self) -> bool:
+        return self._older().is_file()
+
+    def older_size(self) -> int | None:
+        try:
+            return self._older().stat().st_size
+        except OSError:
+            return None
+
+    @staticmethod
+    def max_mb() -> int:
+        from gremlin import trace
+
+        return trace.max_mb()
+
+    @staticmethod
+    def axis_rate() -> float:
+        from gremlin import trace
+
+        return float(trace.axis_rate())
+
+    @staticmethod
+    def version() -> int:
+        from gremlin import trace
+
+        return trace.version()
+
+    @staticmethod
+    def lines() -> list[tuple[str, str, str, str, bool]]:
+        from gremlin import trace
+
+        return trace.lines()
+
+    @staticmethod
+    def keep_on() -> bool:
+        from gremlin import trace
+
+        return trace.keep_on()
+
+    @staticmethod
+    def set_keep_on(on: bool) -> None:
+        from gremlin import trace
+
+        trace.set_keep_on(bool(on))
+
+    def connected_devices(self) -> list[tuple[str, str, list[int], int, int]]:
+        from gremlin import trace_targets
+
+        found = trace_targets.connected_devices()
+        self._uids = {str(uid): uid for uid, *_rest in found}
+        return [
+            (str(uid), name, list(axes), buttons, hats)
+            for uid, name, axes, buttons, hats in found
+        ]
+
+    def targets(self, device: str) -> dict[tuple[str, int], str]:
+        from gremlin import trace_targets
+
+        return trace_targets.targets(self._uid(device))  # type: ignore[arg-type]
+
+    def device_ticks(self, device: str) -> tuple[bool, list[int], list[int], list[int]]:
+        from gremlin import trace
+
+        ticks = trace.device_ticks(self._uid(device))
+        return (
+            bool(ticks["all"]),
+            sorted(ticks["axis"]),
+            sorted(ticks["button"]),
+            sorted(ticks["hat"]),
+        )
+
+    def oos_ticked(self, device: str) -> bool:
+        from gremlin import trace
+
+        return trace.oos_ticked(self._uid(device))
+
+    @staticmethod
+    def hidhide_ticked() -> bool:
+        from gremlin import trace
+
+        return trace.hidhide_ticked()
+
+    @staticmethod
+    def screen_saver_ticked() -> bool:
+        from gremlin import trace
+
+        return trace.screen_saver_ticked()
+
+    @staticmethod
+    def window_ticked() -> bool:
+        from gremlin import trace
+
+        return trace.window_ticked()
+
+    @staticmethod
+    def timing_ticked() -> bool:
+        from gremlin import trace
+
+        return trace.timing_ticked()
+
+    @staticmethod
+    def osc_ticked() -> list[str]:
+        from gremlin import trace
+
+        return trace.osc_ticked()
+
+    @staticmethod
+    def set_device(device: str, on: bool) -> None:
+        from gremlin import trace
+
+        trace.set_device(device, on)
+
+    @staticmethod
+    def set_tick(device: str, kind: str, index: int, on: bool) -> None:
+        from gremlin import trace
+
+        trace.set_tick(device, kind, index, on)
+
+    @staticmethod
+    def set_oos(device: str, on: bool) -> None:
+        from gremlin import trace
+
+        trace.set_oos(device, on)
+
+    @staticmethod
+    def set_hidhide(on: bool) -> None:
+        from gremlin import trace
+
+        trace.set_hidhide(on)
+
+    @staticmethod
+    def set_screen_saver(on: bool) -> None:
+        from gremlin import trace
+
+        trace.set_screen_saver(on)
+
+    @staticmethod
+    def set_window(on: bool) -> None:
+        from gremlin import trace
+
+        trace.set_window(on)
+
+    @staticmethod
+    def set_timing(on: bool) -> None:
+        from gremlin import trace
+
+        trace.set_timing(on)
+
+    @staticmethod
+    def set_osc(area: str, on: bool) -> None:
+        from gremlin import trace
+
+        trace.set_osc(area, on)
+
+    @staticmethod
+    def set_osc_all(on: bool) -> None:
+        from gremlin import trace
+
+        trace.set_osc_all(on)
+
+    @staticmethod
+    def clear_view() -> None:
+        from gremlin import trace
+
+        trace.clear_view()
+
+    @staticmethod
+    def clear_file() -> str:
+        from gremlin import trace
+
+        return trace.clear_file()
+
+    @staticmethod
+    def set_max_mb(text: str) -> str:
+        from gremlin import trace
+
+        return trace.set_max_mb(text)
+
+    @staticmethod
+    def set_axis_rate(text: str) -> str:
+        from gremlin import trace
+
+        return trace.set_axis_rate(text)
+
+
+class _DiagnosticsBackend:
+    """gremlin.diagnostics for the Rust Diagnostics (Save Diagnostics, 01
+    S132): what a zip holds and writing it. The worker that writes it is a
+    Rust gremlin_core thread ("Save diagnostics")."""
+
+    @staticmethod
+    def to_local_path(url: str) -> str:
+        from gremlin.ui.util import to_local_path
+
+        return str(to_local_path(url))
+
+    @staticmethod
+    def collect(include_profile: bool) -> object | None:
+        import logging
+
+        from gremlin import diagnostics
+
+        try:
+            return diagnostics.collect(bool(include_profile))
+        except Exception:
+            logging.getLogger("system").exception("Diagnostics: collect failed")
+            return None
+
+    @staticmethod
+    def failure_text(dest: str) -> str:
+        from gremlin import diagnostics
+
+        return diagnostics.failure_text(Path(dest))
+
+    @staticmethod
+    def save(plan: object, dest: str) -> tuple[bool, str]:
+        from gremlin import diagnostics
+
+        return diagnostics.save(plan, Path(dest))  # type: ignore[arg-type]
+
+    @staticmethod
+    def desktop_folder() -> str:
+        from gremlin import diagnostics
+
+        return str(diagnostics.desktop_folder())
+
+    @staticmethod
+    def default_file() -> str:
+        from gremlin import diagnostics
+
+        return str(diagnostics.desktop_folder() / diagnostics.default_name())
+
+
+class _DebugModeBackend:
+    """What red debug mode reads: the Live log feed, tracing and the saved
+    Diagnostic logs level."""
+
+    @staticmethod
+    def feed_active() -> bool:
+        from gremlin import log_feed
+
+        return log_feed.active()
+
+    @staticmethod
+    def tracing() -> bool:
+        from gremlin import trace
+
+        return trace.enabled()
+
+    @staticmethod
+    def saved_level() -> str | None:
+        from gremlin.config import Configuration
+        from gremlin.log_level import LOG_GROUP, LOG_NAME, LOG_SECTION
+
+        cfg = Configuration()
+        if not cfg.exists(LOG_SECTION, LOG_GROUP, LOG_NAME):
+            return None
+        value = cfg.value(LOG_SECTION, LOG_GROUP, LOG_NAME)
+        return None if value is None else str(value)
+
+
+def install_live_log(
+    log: object | None = None,
+    monitor: object | None = None,
+    trace_backend: object | None = None,
+    diagnostics: object | None = None,
+    debug_mode: object | None = None,
+) -> None:
+    """Connects the Rust Live Log Reader models (LiveLog, DebugLog,
+    InputMonitor, TraceView, TraceSwitch), Diagnostics and DebugMode to
+    Python, and the trace owner's, log feed's and log level's change notices
+    to them. The app does it at start-up, before any QML loads; the
+    arguments are for tests (fakes with the same methods); installing again
+    replaces the backends."""
+    from gremlin import log_feed, trace
+
+    module = rust_ui.load()
+    module.set_live_log_backends(
+        log if log is not None else _LiveLogBackend(),
+        monitor if monitor is not None else _InputMonitorBackend(),
+        trace_backend if trace_backend is not None else _TraceBackend(),
+        diagnostics if diagnostics is not None else _DiagnosticsBackend(),
+        debug_mode if debug_mode is not None else _DebugModeBackend(),
+    )
+    global _live_log_connected
+    if not _live_log_connected:
+        from gremlin.ui.log_option import _notifier
+
+        trace.on_change(module.trace_changed)
+        log_feed.add_listener(module.debug_mode_changed)
+        _notifier().changed.connect(module.debug_mode_changed)
+        _live_log_connected = True
+
+
+# ---- Xbox page (H19, 06) ---------------------------------------------------------
+
+_xbox_page_connected = False
+_VIGEM_DOWNLOAD = "https://github.com/nefarius/ViGEmBus/releases"
+
+
+def _xbox_input_text(device_id: str, item: object) -> str:
+    """Readable input name: "Button 1", or "Button 1 — Name" for a named
+    Logical Device input."""
+    from gremlin.pairing import device_label
+    from gremlin.types import InputType
+
+    input_type = getattr(item, "input_type", None)
+    try:
+        number = int(item.input_id)  # type: ignore[attr-defined]
+    except (TypeError, ValueError):
+        return str(getattr(item, "input_id", ""))
+    if device_label(device_id) == "Logical Device":
+        from gremlin.logical_device import LogicalDevice
+
+        logical = LogicalDevice()
+        ident = LogicalDevice.Input.Identifier(input_type, number)
+        if logical.exists(ident):
+            return logical[ident].choice_label
+    try:
+        kind = InputType.to_string(input_type).capitalize()  # type: ignore[arg-type]
+    except Exception:
+        kind = "Input"
+    return f"{kind} {number}"
+
+
+class _XboxBackend:
+    """What the Rust Xbox page (XboxDriverStatus, XboxOutputListModel,
+    XboxPadSectionsModel, XboxPadChipsModel, XboxPadLive) needs from Python.
+    The rules (rows, filters, chips, sections, live values) are Rust's
+    (native/crates/ui xbox_device_window.rs). Python keeps the open profile's
+    usages, the readable names, the output module and the two places the page
+    opens. Only the inputs that have a Map to Xbox are handed over: the page
+    shows nothing for the others."""
+
+    @staticmethod
+    def devices() -> list[tuple[str, str, list[tuple[str, int | None, str, list]]]]:
+        from gremlin import shared_state
+        from gremlin.pairing import device_label
+        from gremlin.types import InputType
+        from gremlin.ui.xbox_maps import xbox_maps_for_item
+
+        profile = shared_state.current_profile
+        if profile is None:
+            return []
+        kinds: dict[object, str] = {
+            InputType.JoystickAxis: "axis",
+            InputType.JoystickButton: "button",
+            InputType.JoystickHat: "hat",
+        }
+        out = []
+        for device_id, items in (profile.inputs or {}).items():
+            guid = str(device_id)
+            rows = []
+            for item in items or []:
+                maps = xbox_maps_for_item(item)
+                if not maps:
+                    continue
+                identifier = getattr(item, "input_id", None)
+                rows.append(
+                    (
+                        kinds.get(getattr(item, "input_type", None), "other"),
+                        identifier if isinstance(identifier, int) else None,
+                        _xbox_input_text(guid, item),
+                        [(int(pad), str(target)) for pad, target in maps],
+                    )
+                )
+            if rows:
+                out.append((guid, device_label(guid), rows))
+        return out
+
+    @staticmethod
+    def bound() -> list[tuple[int, str, str, str]]:
+        """Every Map to Xbox in the open profile, any mode: (pad, device guid,
+        the device's shown name, control)."""
+        from gremlin import shared_state, usages
+        from gremlin.pairing import device_label, map_refs
+
+        profile = shared_state.current_profile
+        if profile is None:
+            return []
+        found = []
+        for ref in map_refs(list(usages.iter_usages(profile))):
+            if ref.target[0] != "xbox":
+                continue
+            guid = ref.usage.device_guid
+            found.append(
+                (int(ref.target[1]), str(guid), device_label(guid), str(ref.target[2]))
+            )
+        return found
+
+    @staticmethod
+    def pads_on() -> list[int]:
+        from gremlin.modules import output
+
+        return [int(p) for p in output.xbox_pads_on()]
+
+    @staticmethod
+    def pad_label(pad: int) -> str:
+        from gremlin.modules import output
+
+        return output.xbox_pad_label(int(pad))
+
+    @staticmethod
+    def state(pad: int) -> dict[str, float]:
+        from gremlin.modules import output
+
+        return {str(k): float(v) for k, v in dict(output.xbox_state(int(pad))).items()}
+
+    @staticmethod
+    def driver() -> tuple[bool, str, tuple[str, str]]:
+        from gremlin.modules import output
+
+        installed = output.xbox_driver_installed()
+        version = output.xbox_driver_version() if installed else ""
+        return installed, version, output.xbox_driver_problem()
+
+    @staticmethod
+    def open_download() -> None:
+        from PySide6 import QtCore, QtGui
+
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl(_VIGEM_DOWNLOAD))
+
+    @staticmethod
+    def open_game_controllers() -> None:
+        import logging
+        import os
+
+        if os.name != "nt":
+            return
+        import subprocess
+
+        try:
+            subprocess.Popen(
+                ["rundll32.exe", "shell32.dll,Control_RunDLL", "joy.cpl"],
+                close_fds=True,
+            )
+        except OSError as exc:
+            logging.getLogger("system").warning(f"joy.cpl failed: {exc}")
+
+
+def _xbox_live_forward(module: object) -> object:
+    """The input module feed as the Rust XboxPadLive takes it."""
+    from gremlin import input_thread
+    from gremlin.types import InputType
+
+    def forward(event: object) -> None:
+        identifier = getattr(event, "identifier", None)
+        kind = getattr(event, "event_type", None)
+        word = (
+            "axis"
+            if kind == InputType.JoystickAxis
+            else "button"
+            if kind == InputType.JoystickButton
+            else "other"
+        )
+        value = None
+        if word == "axis":
+            try:
+                value = float(event.value)  # type: ignore[attr-defined]
+            except (TypeError, ValueError):
+                value = None
+        module.xbox_live_event(  # type: ignore[attr-defined]
+            str(getattr(event, "device_guid", "") or ""),
+            identifier if isinstance(identifier, int) else None,
+            word,
+            value,
+            bool(getattr(event, "is_pressed", False)),
+            not input_thread.is_inline(),
+        )
+
+    return forward
+
+
+def install_xbox(backend: object | None = None) -> None:
+    """Connects the Rust Xbox page (Output View pad sections, the ViGEmBus line)
+    to the open profile, the output module, the signal hub's notices and the
+    input module feed. The app does it at start-up, before any QML loads;
+    `backend` is for tests (a fake with the same methods); installing again
+    replaces the backend."""
+    from gremlin.modules.runtime import InputModuleRuntime
+    from gremlin.signal import signal
+
+    module = rust_ui.load()
+    module.set_xbox_page_backend(
+        backend if backend is not None else _XboxBackend()
+    )
+    global _xbox_page_connected
+    if _xbox_page_connected:
+        return
+    _xbox_page_connected = True
+    signal.bindingsChanged.connect(lambda *a: module.xbox_page_changed("bindings"))
+    signal.deviceNamesChanged.connect(lambda *a: module.xbox_page_changed("names"))
+    signal.logicalDeviceModified.connect(
+        lambda *a: module.xbox_page_changed("logical")
+    )
+    signal.xboxPadsChanged.connect(lambda *a: module.xbox_page_changed("pads"))
+    # The feed is emitted on the input thread; the Rust page queues it to the main
+    # thread.
+    InputModuleRuntime().event.connect(  # pyright: ignore[reportAttributeAccessIssue]
+        _xbox_live_forward(module)
+    )
+
+
+# ---- Export / Import Device window (H23B, 08 S49-S51, S72-S79, S106-S107) ----------
+
+
+class _DevicePackBackend:
+    """The owners the Rust DevicePackModel (Export / Import Device) calls: the
+    module store, gremlin.device_pack, the autosave and the open profile. The
+    methods are named as device_pack_window.PackBackend's; a dict goes in and out
+    as JSON text; an exception goes to Rust as its text. Plans and built packs
+    wait in `_held` by number until Export saves or writes them."""
+
+    def __init__(self) -> None:
+        import threading
+
+        self._lock = threading.Lock()
+        self._held: dict[int, object] = {}
+        self._next = 1
+        self._hardware: object | None = None
+
+    # The pictures' resolver is a HardwareProfile method (it reads a device's own
+    # folder and the program's pictures); one object serves every call.
+    def _resolver(self, name: str, guid: str):  # noqa: ANN202
+        from gremlin.ui.hardware_profile import HardwareProfile
+
+        if self._hardware is None:
+            self._hardware = HardwareProfile()
+        return self._hardware._resolver_for(name, guid)  # pyright: ignore[reportAttributeAccessIssue]
+
+    def _hold(self, value: object) -> int:
+        with self._lock:
+            number = self._next
+            self._next += 1
+            self._held[number] = value
+        return number
+
+    def _take(self, number: int) -> object:
+        with self._lock:
+            return self._held.pop(number)
+
+    @staticmethod
+    def is_file(path: str) -> bool:
+        from pathlib import Path
+
+        return Path(path).is_file()
+
+    @staticmethod
+    def is_inside(path: str) -> bool:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return store.is_inside(Path(path))
+
+    @staticmethod
+    def export_dir() -> str:
+        from gremlin.util import export_dir
+
+        return str(export_dir())
+
+    @staticmethod
+    def shown_name_of(name: str, guid: str) -> str:
+        from gremlin.modules import store
+
+        return store.shown_name_of(name, guid)
+
+    @staticmethod
+    def folder_name_for(shown: str) -> str:
+        from gremlin.modules import store
+
+        return store.folder_name_for(shown)
+
+    @staticmethod
+    def known_devices() -> str:
+        import json
+
+        from gremlin.modules import store
+
+        return json.dumps(store.known_devices())
+
+    @staticmethod
+    def module_file(name: str, guid: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.module_file(name, guid))
+
+    @staticmethod
+    def damage_of(path: str) -> str:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return store.damage_of(Path(path))
+
+    @staticmethod
+    def match_device(name: str, guid: str | None) -> str:
+        import json
+
+        from gremlin import device_pack
+
+        found = (
+            device_pack._match_pack_device(name)
+            if guid is None
+            else device_pack._match_pack_device(name, guid)
+        )
+        return json.dumps(found)
+
+    @staticmethod
+    def export_refusal(path: str) -> str:
+        from pathlib import Path
+
+        from gremlin import device_pack
+
+        return device_pack.export_refusal(Path(path))
+
+    @staticmethod
+    def read_module(path: str) -> str:
+        import json
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return json.dumps(store.read_path(Path(path)))
+
+    @staticmethod
+    def file_size(path: str) -> int:
+        from pathlib import Path
+
+        return Path(path).stat().st_size
+
+    def shown_photo_ref(self, name: str, guid: str, doc: str) -> str:
+        import json
+
+        from gremlin.modules import store
+
+        resolve = self._resolver(name, guid)
+        return store.shown_photo_ref(json.loads(doc), lambda r: resolve(r) is not None)
+
+    @staticmethod
+    def named_refs(doc: str) -> list[str]:
+        import json
+
+        from gremlin.modules import store
+
+        return [str(ref) for ref in store.named_refs(json.loads(doc))]
+
+    def resolve(self, name: str, guid: str, reference: str) -> str | None:
+        found = self._resolver(name, guid)(reference)
+        return str(found) if found else None
+
+    @staticmethod
+    def profile_inputs(guid: str) -> list[tuple[str, bool]] | None:
+        """device_pack.pack_modes' read: the device's inputs in the open profile
+        (mode, has actions); None with no profile or no id."""
+        from gremlin import device_pack, shared_state
+
+        uid = device_pack.parse_guid(guid)
+        profile = shared_state.current_profile
+        if profile is None or uid is None:
+            return None
+        return [
+            (
+                str(getattr(item, "mode", "") or ""),
+                bool(getattr(item, "action_sequences", None)),
+            )
+            for item in profile.inputs.get(uid, []) or []
+        ]
+
+    @staticmethod
+    def describe_zip(path: str) -> str:
+        import json
+        from pathlib import Path
+
+        from gremlin import device_pack
+
+        return json.dumps(device_pack.describe_zip(Path(path)))
+
+    @staticmethod
+    def apply_zip(path: str, target: str, chosen: str, guid: str) -> str:
+        import json
+        from pathlib import Path
+
+        from gremlin import device_pack
+
+        return json.dumps(
+            device_pack.apply_zip(
+                Path(path), target, json.loads(chosen), target_guid=guid
+            )
+        )
+
+    @staticmethod
+    def import_as_new(path: str, target: str, chosen: str) -> str:
+        import json
+        from pathlib import Path
+
+        from gremlin import device_pack
+
+        return json.dumps(
+            device_pack.import_as_new(Path(path), target, json.loads(chosen))
+        )
+
+    @staticmethod
+    def preview_import(path: str, target: str, chosen: str, guid: str) -> str:
+        import json
+        from pathlib import Path
+
+        from gremlin import device_pack
+
+        return json.dumps(
+            device_pack.preview_import(
+                Path(path), target, json.loads(chosen), target_guid=guid
+            )
+        )
+
+    @staticmethod
+    def preview_new(path: str, target: str, chosen: str) -> str:
+        import json
+        from pathlib import Path
+
+        from gremlin import device_pack
+
+        return json.dumps(
+            device_pack.preview_new(Path(path), target, json.loads(chosen))
+        )
+
+    @staticmethod
+    def direction_for(name: str, guid: str) -> str:
+        from gremlin.modules import store
+
+        return store.direction_for(name, guid)
+
+    @staticmethod
+    def autosave(name: str, guid: str, label: str) -> str:
+        from gremlin.ui import hardware_profile
+
+        return hardware_profile._autosave(
+            name, guid, "pack", label, hardware_profile._open_profile_paths()
+        )
+
+    @staticmethod
+    def undo_import(force: bool) -> str:
+        import json
+
+        from gremlin import device_pack
+
+        return json.dumps(device_pack.undo_import(bool(force)))
+
+    @staticmethod
+    def drop_import_undo() -> None:
+        from gremlin import device_pack
+
+        device_pack.drop_import_undo()
+
+    @staticmethod
+    def drop_preview() -> None:
+        from gremlin import device_pack
+
+        device_pack.drop_preview()
+
+    @staticmethod
+    def can_undo_import() -> bool:
+        from gremlin import device_pack
+
+        return device_pack.can_undo_import()
+
+    def assemble(
+        self, name: str, modes: str | None, notes: str, guid: str
+    ) -> tuple[str | None, int]:
+        import json
+
+        from gremlin import device_pack
+
+        built = device_pack.assemble(
+            name,
+            self._resolver(name, guid),
+            json.loads(modes) if modes is not None else None,
+            json.loads(notes),
+            guid=guid,
+        )
+        if isinstance(built, str):
+            return built, 0
+        return None, self._hold(built)
+
+    def plan_pack(
+        self, name: str, modes: str | None, notes: str, guid: str
+    ) -> tuple[str | None, int]:
+        import json
+
+        from gremlin import device_pack
+
+        plan = device_pack.plan_pack(
+            name,
+            self._resolver(name, guid),
+            json.loads(modes) if modes is not None else None,
+            json.loads(notes),
+            guid=guid,
+        )
+        if isinstance(plan, str):
+            return plan, 0
+        return None, self._hold(plan)
+
+    def save_pack(self, handle: int, dest: str) -> str:
+        import json
+        from pathlib import Path
+
+        from gremlin import device_pack
+
+        data, info = self._take(handle)  # pyright: ignore[reportGeneralTypeIssues]
+        return json.dumps(device_pack.save_pack(data, info, Path(dest)))
+
+    def write_pack(self, handle: int, dest: str) -> str:
+        """The export worker's body (a program thread): no window, no profile."""
+        import json
+        from pathlib import Path
+
+        from gremlin import device_pack
+
+        plan = self._take(handle)
+        return json.dumps(device_pack.write_pack(plan, Path(dest)))  # pyright: ignore[reportArgumentType]
+
+    @staticmethod
+    def export_failure(dest: str, fallback: str) -> str:
+        from pathlib import Path
+
+        from gremlin.write_failure import export_failure
+
+        return export_failure(Path(dest), fallback=fallback)
+
+    @staticmethod
+    def show_folder(folder_url: str) -> None:
+        from PySide6 import QtCore, QtGui
+
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl(folder_url))
+
+
+def install_device_pack(backend: object | None = None) -> None:
+    """Connects the Rust DevicePackModel (Tools > Export / Import Device) to the
+    module store, the Device Pack owner and the open profile. The app does it at
+    start-up, before any QML loads; `backend` is for tests (a fake with the same
+    methods); installing again replaces the backend."""
+    module = rust_ui.load()
+    module.set_device_pack_backend(
+        backend if backend is not None else _DevicePackBackend()
+    )

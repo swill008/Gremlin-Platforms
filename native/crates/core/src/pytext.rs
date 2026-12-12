@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Python's text rules, exactly: the one owner of `str.casefold`, `str.lower`,
-//! `str.upper`, `str.isalnum` and `str.isprintable` (what `repr` escapes). Rust's own
-//! `to_lowercase`, `is_alphanumeric` and friends follow a newer Unicode and differ in
-//! places (`ß` stays `ß` when lowered, `ﬁ` folds to `fi`, `İ` lowers to two characters,
+//! `str.upper`, `str.isalnum`, `str.isdigit` and `str.isprintable` (what `repr`
+//! escapes). Rust's own `to_lowercase`, `is_alphanumeric` and friends follow a newer
+//! Unicode and differ in places (`ß` stays `ß` when lowered, `ﬁ` folds to `fi`, `İ` lowers to two characters,
 //! combining marks count as alphanumeric, ...), so every place that mirrors a Python text
 //! rule calls this module instead. The tables in `pytext/*.txt` come from Python 3.13
 //! itself, written by `test/golden_files/make_pytext_tables.py`.
@@ -17,6 +17,7 @@ const CASEFOLD: &str = include_str!("pytext/python_casefold.txt");
 const ALNUM: &str = include_str!("pytext/python_alnum.txt");
 const UNPRINTABLE: &str = include_str!("pytext/python_unprintable.txt");
 const DECIMAL: &str = include_str!("pytext/python_decimal.txt");
+const DIGIT: &str = include_str!("pytext/python_digit.txt");
 
 fn hex_char(text: &str) -> char {
     u32::from_str_radix(text, 16)
@@ -139,6 +140,13 @@ pub fn decimal_digit(c: char) -> Option<u32> {
     let at = zeros.partition_point(|&zero| zero <= c);
     let zero = *zeros.get(at.checked_sub(1)?)?;
     (c - zero < 10).then_some(c - zero)
+}
+
+/// Python `str.isdigit` for one character: the decimal digits and the other digit forms
+/// (superscripts, subscripts, circled digits, Ethiopic digits, ...).
+pub fn is_digit(c: char) -> bool {
+    static RANGES: OnceLock<Vec<(u32, u32)>> = OnceLock::new();
+    in_ranges(RANGES.get_or_init(|| range_table(DIGIT)), c)
 }
 
 /// Python `str.isspace` for one character: ASCII white space, the separators `\x1c`-`\x1f`,
@@ -284,6 +292,21 @@ mod tests {
         assert_eq!(decimal_digit('\u{2166}'), None); // Roman numeral seven
         assert_eq!(decimal_digit('a'), None);
         assert_eq!(decimal_digit('\0'), None);
+    }
+
+    #[test]
+    fn is_digit_matches_python() {
+        // `str.isdigit` of Python 3.13.
+        assert!(is_digit('7'));
+        assert!(is_digit('\u{663}')); // Arabic-Indic three
+        assert!(is_digit('\u{b2}')); // superscript two
+        assert!(is_digit('\u{2460}')); // circled one
+        assert!(is_digit('\u{1369}')); // Ethiopic digit one
+        assert!(is_digit('\u{1f10a}')); // digit nine comma
+        assert!(!is_digit('\u{2166}')); // Roman numeral seven (numeric, not a digit)
+        assert!(!is_digit('\u{bd}')); // one half
+        assert!(!is_digit('a'));
+        assert!(!is_digit('\0'));
     }
 
     #[test]

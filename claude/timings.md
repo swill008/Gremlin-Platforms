@@ -2134,3 +2134,23 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | H23-MODEL: core dest_text (claim_ids raise), Mapped Axis/Button/Hat models on Rust; asked to continue (worktree) | agent screen port (Opus) | 90 min | 25 min | 23:17-23:42 |
 | 2026-12-11 | Batch 5a quick tests (rerun): Rust 2057 pass; Python 2 fail (stale factory-guard count fixed; SSM refresh test passed on rerun) | quick tests | ~15 min | 13 min | 23:27-23:40 |
 | 2026-12-11 | H23B follow-up: C zlib backend (deflate bytes = Python), ~12 Device Pack test files converted (worktree) | agent fix | 30 min | ~25 min | 23:30-23:55 |
+| 2026-12-11 | Batch 5a local commit 2679c069 (no push) | lead commit | 5 min | 2 min | 23:56-23:58 |
+| 2026-12-11 | CONFIG-TEXT: Config wrong-type text = Python's (78 golden cases) | agent fix | 10 min | ~10 min | ~23:37-23:47 |
+| 2026-12-11 | H15 follow-up: OSC Monitor/card at-once delivery, OscServer, Companion, Feedback models on Rust (worktree) | agent screen port | 60 min | ~110 min incl. usage pause | 21:23-23:50 |
+| 2026-12-11 | CONFIG-TEXT follow-up: bool in Int settings, Value::Path, Python tuple repr in key text (87 cases) | agent fix | 10 min | 6 min | 23:47-23:53 |
+| 2026-12-11 | H24-ACT-MODEL step 0: merged batch 5a into fu19-h24, helpers onto core owners; check-in on scope (est. 15-25 h for all editors) (worktree) | agent merge (Opus) | 45 min | 20 min | 23:44-00:04 |
+| 2026-12-12 | H23-MODEL: i128 claim ids, DeviceMapOptions on Rust over Python settings (worktree) | agent screen port (Opus) | 45 min | 29 min | 23:42-00:11 |
+| 2026-12-12 | H24-LAYOUT-A: batch 4 merged into fu19-h24b; shared base (Driver, EventQueue, ControlLayoutModel, Python profile backend) + 8 bracket tests (worktree) | agent design (Opus) | 45 min | 43 min | 23:28-00:11 |
+| 2026-12-12 | H17 part 3: ViewerDeviceModel, ModuleClaimedInputModel, DeviceLiveState on Rust (worktree) | agent screen port | 45 min | 33 min | 23:39-00:12 |
+| 2026-12-12 | RACE-DISABLER: SSM disabler tests flaky under load — test clock stepping; test-only fix, 64/64 under load | Opus race fix | 30 min | 18 min | 23:54-00:12 |
+| 2026-12-12 | H15 follow-up: OSC reload nesting, wide ints, inf/nan raise (worktree) | agent fix (Opus) | 20 min | 28 min | 23:50-00:18 |
+| 2026-12-12 | H25 part a: device.py, UIState, Backend rules golden-tested (worktree) | agent rules port | 45 min | 39 min | 23:49-00:28 |
+| 2026-12-12 | H22-MODEL part b: four modules models on Rust, 134 test files (worktree) | agent screen port | 75 min | ~100 min incl. usage pause | 22:05-22:20, 23:04-00:29 |
+| 2026-12-12 | H17 follow-up: 4 differences closed (slot raise, mid-step signals, per-model cache, assert_main) + unrun tests (worktree) | agent fix | 20 min | 18 min | 00:12-00:30 |
+| 2026-12-12 | MERGE-B5B: h16+h19+h23b merged, start_tracked threads, Python log forms, owner switches (main tree, uncommitted) | agent merge (Opus) | 45 min | 48 min | 23:43-00:31 |
+| 2026-12-12 | H24-ACT-MODEL steps 1-3: action editor host, handle registry, QML QtObject (worktree) | agent design (Opus) | 45 min | 26 min | 00:05-00:31 |
+| 2026-12-12 | H15 follow-up 2: OSC notices at once to other models in Python's order (worktree) | agent fix (Opus) | 20 min | 32 min | 00:00-00:32 |
+| 2026-12-12 | H17 follow-up 2: device cache lifetime via pending-drop list (worktree) | agent fix | 10 min | 4 min | 00:30-00:34 |
+| 2026-12-12 | H23-MODEL: options notice order, HardwareProfile slice a1-a3 on Rust (not registered yet) (worktree) | agent screen port (Opus) | 45 min | 36 min | 00:12-00:48 |
+| 2026-12-12 | PREMERGE-1517: h15+h17 combined on batch 5a, owner switches, 47 files green (worktree) | agent merge | 25 min | 23 min | 00:34-00:57 |
+| 2026-12-12 | FIX-B5B: test app-type crash (127 files to qt_app helper + guard), pack exception lines, Python pack slots removed | agent fix | 20 min | 28 min | 00:31-00:59 |

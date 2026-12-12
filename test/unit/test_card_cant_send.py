@@ -20,8 +20,8 @@ from types import SimpleNamespace
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
-from PySide6 import QtCore
 
 from gremlin import config
 from gremlin.common import SingletonMetaclass
@@ -62,7 +62,7 @@ def _stick(name: str, guid: str) -> SimpleNamespace:
 def model(monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path):  # noqa: ANN201
     from gremlin import device_initialization
 
-    QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    qt_app.app()
     monkeypatch.setattr(config, "_config_file_path", str(tmp_path / "c.json"))
     monkeypatch.delitem(
         SingletonMetaclass._instances, config.Configuration, raising=False
