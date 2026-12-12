@@ -26,6 +26,14 @@ struct Fake {
     running: Mutex<bool>,
     state: Mutex<HashMap<i64, Vec<State>>>,
     mapped_calls: Mutex<Vec<(String, String, Kind)>>,
+    viewer_rows: Mutex<Vec<ViewerRow>>,
+    shape: Mutex<Option<claimed::DeviceShape>>,
+    claim: Mutex<Option<Vec<(String, i64, String)>>>,
+    live_dev: Mutex<Option<live_state::LiveDevice>>,
+    resolve: Mutex<HashMap<String, i64>>,
+    held: Mutex<bool>,
+    hat_state: Mutex<Vec<live_state::StateEntry>>,
+    runtime: Mutex<bool>,
 }
 
 impl ViewerBackend for Fake {
@@ -55,6 +63,46 @@ impl ViewerBackend for Fake {
             .get(&vjoy_id)
             .cloned()
             .unwrap_or_default()
+    }
+    fn viewer_device_rows(&self) -> Vec<ViewerRow> {
+        self.viewer_rows.lock().unwrap().clone()
+    }
+    fn plugged_in(&self, _guid: &str, _name: &str) -> bool {
+        true
+    }
+    fn read_device(&self, _guid: &str) -> Option<claimed::DeviceShape> {
+        self.shape.lock().unwrap().clone()
+    }
+    fn claim_rows(&self, _device_name: &str, _guid: &str) -> Option<Vec<(String, i64, String)>> {
+        self.claim.lock().unwrap().clone()
+    }
+    fn description(&self, _guid: &str, kind: &str, hw_id: i64, mode: &str) -> String {
+        // The golden fixture's item: none for button 3.
+        if kind == "button" && hw_id == 3 {
+            String::new()
+        } else {
+            format!("desc:{kind}{hw_id}@{mode}")
+        }
+    }
+    fn live_device(&self, _guid: &str, _incoming: &str) -> Option<live_state::LiveDevice> {
+        self.live_dev.lock().unwrap().clone()
+    }
+    fn resolve_vjoy(&self, device_name: &str, guid: &str) -> i64 {
+        self.resolve
+            .lock()
+            .unwrap()
+            .get(&format!("{device_name}|{guid}"))
+            .copied()
+            .unwrap_or(0)
+    }
+    fn vjoy_held(&self, _vjoy_id: i64) -> bool {
+        *self.held.lock().unwrap()
+    }
+    fn vjoy_hat_state(&self, _vjoy_id: i64) -> Vec<live_state::StateEntry> {
+        self.hat_state.lock().unwrap().clone()
+    }
+    fn runtime_active(&self) -> bool {
+        *self.runtime.lock().unwrap()
     }
 }
 
@@ -462,4 +510,348 @@ fn a_hat_event_without_a_pair_of_numbers_lights_the_hat() {
     assert_eq!(live.hat_value(1), 0.0);
     live.on_event(&hat(HatValue::Pair(None)));
     assert_eq!(live.hat_value(1), 1.0);
+}
+
+#[test]
+fn the_editor_device_list_is_python_s_order() {
+    let g = golden();
+    for (name, case) in g["viewer"].as_object().unwrap() {
+        let fake = Fake::default();
+        *fake.viewer_rows.lock().unwrap() = case["input"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| ViewerRow {
+                guid: s(&v["guid"]),
+                name: s(&v["name"]),
+                pair_label: s(&v["pairLabel"]),
+                mapped: v["mapped"].as_bool().unwrap(),
+            })
+            .collect();
+        let mut list = ViewerList::default();
+        list.set(ViewerList::read(&fake));
+        let expected = case["expected"].as_array().unwrap();
+        assert_eq!(list.row_count(), expected.len(), "{name}");
+        for (row, want) in expected.iter().enumerate() {
+            for (i, role) in VIEWER_ROLES.iter().enumerate() {
+                let cell = list.data(row, USER_ROLE + 1 + i as i32).unwrap();
+                match cell {
+                    Cell::Text(t) => assert_eq!(t, s(&want[*role]), "{name} {row} {role}"),
+                    Cell::Bool(b) => assert_eq!(b, want[*role].as_bool().unwrap()),
+                    Cell::Int(_) => panic!("no integers"),
+                }
+            }
+        }
+    }
+}
+
+fn claimed_notes(notes: &[claimed::Note]) -> Vec<&'static str> {
+    notes
+        .iter()
+        .map(|n| match n {
+            claimed::Note::Reset => "reset",
+            claimed::Note::Count => "count",
+            claimed::Note::Guid => "guid",
+            claimed::Note::DeviceName => "deviceName",
+            claimed::Note::Data => "data",
+        })
+        .collect()
+}
+
+fn shape_of(v: &Value) -> Option<claimed::DeviceShape> {
+    if v.is_null() {
+        return None;
+    }
+    Some(claimed::DeviceShape {
+        axis_ids: v["axis_ids"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_i64().unwrap())
+            .collect(),
+        axis_count: v["axis_count"].as_i64().unwrap(),
+        button_count: v["button_count"].as_i64().unwrap(),
+        hat_count: v["hat_count"].as_i64().unwrap(),
+    })
+}
+
+#[test]
+fn the_claimed_list_follows_python_step_by_step() {
+    let g = golden();
+    for (name, steps) in g["claimed"].as_object().unwrap() {
+        let fake = Fake::default();
+        let mut list = claimed::ClaimedList::default();
+        for (n, step) in steps.as_array().unwrap().iter().enumerate() {
+            let at = format!("{name} step {n} ({})", s(&step["op"]));
+            *fake.shape.lock().unwrap() = shape_of(&step["device_shape"]);
+            *fake.claim.lock().unwrap() = step["claim_rows"].as_array().map(|rows| {
+                rows.iter()
+                    .map(|r| (s(&r[0]), r[1].as_i64().unwrap(), s(&r[2])))
+                    .collect()
+            });
+            let notes = match step["op"].as_str().unwrap() {
+                "world" => Vec::new(),
+                "guid" => list.set_guid(&fake, &s(&step["value"])),
+                "name" => list.set_device_name(&fake, &s(&step["value"])),
+                "mode" => list.set_mode(&fake, &s(&step["value"])),
+                "devlist" => list.device_list_changed(&fake),
+                "item" => list.refresh_one(),
+                "reload" => list.reload(&fake),
+                other => panic!("unknown step {other}"),
+            };
+            let after = &step["after"];
+            let want: Vec<String> = after["emitted"].as_array().unwrap().iter().map(s).collect();
+            assert_eq!(claimed_notes(&notes), want, "{at}: signals");
+            let rows = after["rows"].as_array().unwrap();
+            assert_eq!(list.count(), rows.len(), "{at}: count");
+            assert_eq!(
+                list.count() as i64,
+                after["count"].as_i64().unwrap(),
+                "{at}"
+            );
+            for (i, row) in rows.iter().enumerate() {
+                let i64i = i as i64;
+                assert_eq!(list.kind_at(i64i), s(&row["kind"]), "{at} {i}");
+                assert_eq!(
+                    list.hw_id_at(i64i),
+                    row["hwId"].as_i64().unwrap(),
+                    "{at} {i}"
+                );
+                assert_eq!(
+                    list.device_index_at(i64i),
+                    row["deviceIndex"].as_i64().unwrap(),
+                    "{at} {i}"
+                );
+                assert_eq!(list.name_at(i64i), s(&row["name"]), "{at} {i}");
+                let text = |role| match list.data(&fake, i, role).unwrap() {
+                    Cell::Text(t) => t,
+                    other => panic!("{other:?}"),
+                };
+                assert_eq!(
+                    text(claimed::ROLE_DESCRIPTION),
+                    s(&row["description"]),
+                    "{at} {i}"
+                );
+                assert_eq!(text(claimed::ROLE_NAME), s(&row["roleName"]), "{at} {i}");
+                assert_eq!(text(claimed::ROLE_KIND), s(&row["roleKind"]), "{at} {i}");
+                assert_eq!(
+                    list.data(&fake, i, claimed::ROLE_HW_ID),
+                    Some(Cell::Int(row["roleHw"].as_i64().unwrap())),
+                    "{at} {i}"
+                );
+            }
+            let outside = after["outside"].as_array().unwrap();
+            assert_eq!(
+                list.device_index_at(-1),
+                outside[0].as_i64().unwrap(),
+                "{at}"
+            );
+            assert_eq!(list.kind_at(99), s(&outside[1]), "{at}");
+            assert_eq!(list.hw_id_at(99), outside[2].as_i64().unwrap(), "{at}");
+            assert_eq!(list.name_at(-5), s(&outside[3]), "{at}");
+            assert_eq!(list.data(&fake, rows.len(), claimed::ROLE_NAME), None);
+        }
+    }
+}
+
+#[test]
+fn uuids_are_extracted_as_python_does() {
+    let g = golden();
+    for (text, want) in g["extract_uuid"].as_object().unwrap() {
+        assert_eq!(live_state::extract_uuid(text), s(want), "{text:?}");
+    }
+}
+
+fn live_notes(notes: &[live_state::Note]) -> Vec<&'static str> {
+    use live_state::Note::*;
+    notes
+        .iter()
+        .filter_map(|n| match n {
+            Guid => Some("guid"),
+            DeviceName => Some("deviceName"),
+            LiveWhileActive => Some("liveWhileActive"),
+            Stamp => Some("stamp"),
+            Locked => Some("locked"),
+            Driven => Some("driven"),
+            StartFlush | PollStart | PollStop => None,
+        })
+        .collect()
+}
+
+fn live_device_of(v: &Value) -> live_state::LiveDevice {
+    live_state::LiveDevice {
+        axis_count: v["axis_count"].as_i64().unwrap(),
+        axis_ids: v["axis_ids"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_i64().unwrap())
+            .collect(),
+        lookup: v["lookup"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| (p[0].as_i64().unwrap(), p[1].as_i64().unwrap()))
+            .collect(),
+        button_count: v["button_count"].as_i64().unwrap(),
+        hat_count: v["hat_count"].as_i64().unwrap(),
+        uuid: s(&v["uuid"]),
+    }
+}
+
+#[test]
+fn the_live_state_follows_python_step_by_step() {
+    use live_state::{Kind as EKind, LiveEvent as LEvent, LiveState, Note};
+    let g = golden();
+    for (name, steps) in g["live_state"].as_object().unwrap() {
+        let fake = Fake::default();
+        let mut live = LiveState::new(&fake);
+        let mut flush_on = false;
+        let mut poll_on = false;
+        for (n, step) in steps.as_array().unwrap().iter().enumerate() {
+            let op = s(&step["op"]);
+            let at = format!("{name} step {n} ({op})");
+            let notes = match op.as_str() {
+                "start" => {
+                    assert_eq!(
+                        live.locked(&fake),
+                        step["locked"].as_bool().unwrap(),
+                        "{at}"
+                    );
+                    Vec::new()
+                }
+                "world" => {
+                    *fake.running.lock().unwrap() = step["running"].as_bool().unwrap();
+                    *fake.held.lock().unwrap() = step["held"].as_bool().unwrap();
+                    *fake.runtime.lock().unwrap() = step["runtime"].as_bool().unwrap();
+                    *fake.resolve.lock().unwrap() = step["resolve"]
+                        .as_object()
+                        .unwrap()
+                        .iter()
+                        .map(|(k, v)| (k.clone(), v.as_i64().unwrap()))
+                        .collect();
+                    *fake.hat_state.lock().unwrap() = step["state"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|e| live_state::StateEntry {
+                            kind: s(&e[0]),
+                            id: e[1].as_i64().unwrap(),
+                            value: e[2].as_f64().unwrap(),
+                            hat: (e[3].as_i64().unwrap(), e[4].as_i64().unwrap()),
+                            present: true,
+                        })
+                        .collect();
+                    Vec::new()
+                }
+                "set_guid" => {
+                    *fake.live_dev.lock().unwrap() = step.get("device").map(live_device_of);
+                    live.set_guid(&fake, &s(&step["value"]))
+                }
+                "set_name" => live.set_device_name(&fake, &s(&step["value"])),
+                "set_live" => live.set_live_while_active(&fake, step["value"].as_bool().unwrap()),
+                "set_locked" => live.set_locked(&fake, step["value"].as_bool().unwrap()),
+                "event" => {
+                    let e = &step["event"];
+                    let kind = match e[2].as_str().unwrap() {
+                        "axis" => EKind::Axis,
+                        "button" => EKind::Button,
+                        "hat" => EKind::Hat,
+                        _ => EKind::Other,
+                    };
+                    live.on_event(
+                        &fake,
+                        &LEvent {
+                            device_key: s(&e[0]),
+                            device_uuid: s(&e[1]),
+                            kind,
+                            identifier: e[3].as_i64(),
+                            value: e[4].as_f64(),
+                            pressed: e[5].as_bool().unwrap(),
+                            hat: (e[6].as_i64().unwrap(), e[7].as_i64().unwrap()),
+                        },
+                    )
+                }
+                "flush" => live.flush_axes(&fake),
+                "poll" => live.poll_output(&fake),
+                "devlist" => {
+                    *fake.live_dev.lock().unwrap() = step.get("device").map(live_device_of);
+                    live.device_list_changed(&fake)
+                }
+                "run" => live.notify_locked(&fake),
+                other => panic!("unknown step {other}"),
+            };
+            if op == "flush" {
+                flush_on = false;
+            }
+            for note in &notes {
+                match note {
+                    Note::StartFlush => {
+                        assert!(!flush_on, "{at}: the step started twice");
+                        flush_on = true;
+                    }
+                    Note::PollStart => poll_on = true,
+                    Note::PollStop => poll_on = false,
+                    _ => {}
+                }
+            }
+            let after = &step["after"];
+            let want: Vec<String> = after["emitted"].as_array().unwrap().iter().map(s).collect();
+            assert_eq!(live_notes(&notes), want, "{at}: signals");
+            assert_eq!(
+                flush_on,
+                after["flush"].as_bool().unwrap(),
+                "{at}: flush timer"
+            );
+            assert_eq!(
+                poll_on,
+                after["poll"].as_bool().unwrap(),
+                "{at}: poll timer"
+            );
+            assert_eq!(
+                i64::from(live.stamp()),
+                after["stamp"].as_i64().unwrap(),
+                "{at}: stamp"
+            );
+            assert_eq!(
+                live.locked(&fake),
+                after["locked"].as_bool().unwrap(),
+                "{at}: locked"
+            );
+            assert_eq!(
+                live.driven(),
+                after["driven"].as_bool().unwrap(),
+                "{at}: driven"
+            );
+            assert_eq!(live.guid(), s(&after["guid"]), "{at}: guid");
+            assert_eq!(live.device_name(), s(&after["device_name"]), "{at}: name");
+            assert_eq!(
+                live.live_while_active(),
+                after["live"].as_bool().unwrap(),
+                "{at}"
+            );
+            for (k, index) in (-1i64..14).enumerate() {
+                assert_eq!(
+                    live.kind_at(index),
+                    s(&after["kinds"][k]),
+                    "{at}: kind {index}"
+                );
+                assert_eq!(
+                    live.value_at(index),
+                    after["values"][k].as_f64().unwrap(),
+                    "{at}: value {index}"
+                );
+                assert_eq!(
+                    live.hat_x_at(index),
+                    after["hat_x"][k].as_i64().unwrap(),
+                    "{at}"
+                );
+                assert_eq!(
+                    live.hat_y_at(index),
+                    after["hat_y"][k].as_i64().unwrap(),
+                    "{at}"
+                );
+            }
+        }
+    }
 }

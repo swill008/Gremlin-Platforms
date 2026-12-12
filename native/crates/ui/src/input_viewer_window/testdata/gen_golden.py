@@ -32,15 +32,20 @@ app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
 _HERE = Path(__file__).parent
 
 
-def _load(name: str, file: str):
+def _load(name: str, file: str, patch=None):
     spec = importlib.util.spec_from_file_location(f"gremlin.ui.{name}", _HERE / file)
     mod = importlib.util.module_from_spec(spec)
     sys.modules[f"gremlin.ui.{name}"] = mod
-    spec.loader.exec_module(mod)
+    if patch is None:
+        spec.loader.exec_module(mod)
+    else:
+        code = compile(patch((_HERE / file).read_text(encoding="utf-8")), str(_HERE / file), "exec")
+        exec(code, mod.__dict__)
     return mod
 
 
 pl = _load("pair_live", "frozen_pair_live.py")
+mi = _load("module_inputs", "frozen_module_inputs.py")
 mp = _load("module_pairing", "frozen_module_pairing.py")
 
 from gremlin import device_initialization, shared_state  # noqa: E402
@@ -431,6 +436,518 @@ MAPPED_CASES = {
 }
 mapped_golden = {name: mapped_case(kind, entries) for name, (kind, entries) in MAPPED_CASES.items()}
 
+# ---- ViewerDeviceModel ----
+
+vd = _load(
+    "viewer_devices",
+    "frozen_viewer_devices.py",
+    lambda src: src.replace(
+        "        self._rows.sort(", "        self._presort = [dict(r) for r in self._rows]\n        self._rows.sort(", 1
+    ),
+)
+from gremlin import device_initialization as di, pairing as pg  # noqa: E402
+from gremlin.modules import device_class as dc  # noqa: E402
+
+vd.event_handler = SimpleNamespace(EventListener=lambda: SimpleNamespace(device_change_event=_Sig()))
+vd.signal = SimpleNamespace(bindingsChanged=_Sig(), deviceNamesChanged=_Sig())
+NAMES: dict[str, str] = {}
+MAPS: dict[str, list] = {}
+pg.device_label = lambda guid: NAMES.get(str(guid), str(guid))
+pg._maps_for_item = lambda item: list(MAPS.get(item, []))
+LABEL_FOR_UNMAPPED = {}
+
+
+def viewer_case(profile_devices, joysticks, physicals, inputs):
+    """profile_devices: {guid: [item names]}; joysticks/physicals/inputs: [(guid, name)]."""
+    di.joystick_devices = lambda: [SimpleNamespace(device_guid=g, name=n) for g, n in joysticks]
+    di.physical_devices = lambda: [SimpleNamespace(device_guid=g, name=n) for g, n in physicals]
+    di.input_devices = lambda: [SimpleNamespace(device_guid=g, name=n) for g, n in inputs]
+    shared_state.current_profile = SimpleNamespace(
+        inputs={g: list(items) for g, items in profile_devices.items()}
+    )
+    model = vd.ViewerDeviceModel()
+    expected = [dict(r) for r in model._rows]
+    gathered = [dict(r) for r in model._presort]
+    model.deleteLater()
+    return {"input": gathered, "expected": expected}
+
+
+for g, n in [("{a1}", "Stick Alpha"), ("{b2}", "pedals Beta"), ("{c3}", "Zulu"), ("{d4}", "alpha two"),
+             ("{e5}", "Ärger"), ("{f6}", "Stick alpha")]:
+    NAMES[g] = n
+MAPS.update({"i1": [(1, InputType.JoystickButton, 3)], "i2": [(2, InputType.JoystickAxis, 1), (1, None, 0)],
+             "i3": [(1, None, 0)], "i4": []})
+viewer_golden = {
+    "mixed": viewer_case(
+        {"{a1}": ["i1"], "{b2}": ["i2"], "{d4}": ["i4"], "{zz}": ["i1"], "{f6}": ["i3"]},
+        [("{a1}", "Stick Alpha"), ("{b2}", "pedals Beta"), ("{c3}", "Zulu"), ("{d4}", "alpha two"),
+         ("{f6}", "Stick alpha")],
+        [("{a1}", "Stick Alpha"), ("{b2}", "pedals Beta"), ("{c3}", "Zulu"), ("{d4}", "alpha two"),
+         ("{e5}", "Ärger"), ("{f6}", "Stick alpha"), ("{v7}", "vJoy Device 1")],
+        [],
+    ),
+    "empty": viewer_case({}, [], [], []),
+    "only_internal": viewer_case({}, [], [], [("{k8}", "Keyboard")]),
+}
+
+# ---- ModuleClaimedInputModel ----
+
+import uuid as _uuid  # noqa: E402
+
+DEVICE = {"axis_ids": [1, 2, 3, 6], "button_count": 8, "hat_count": 2}
+DOC: dict = {}
+mi.event_handler = SimpleNamespace(EventListener=lambda: SimpleNamespace(device_change_event=_Sig()))
+mi.signal = SimpleNamespace(profileChanged=_Sig(), inputItemChanged=_Sig(), configChanged=_Sig())
+DEV_STATE = {"present": True}
+MAPPING_NAMES: dict = {}
+
+
+class _Mapping:
+    def input_name(self, key):
+        itype, ident = key
+        if (itype, ident) in MAPPING_NAMES:
+            value = MAPPING_NAMES[(itype, ident)]
+            if value is None:
+                raise KeyError(ident)
+            return value
+        raise KeyError(ident)
+
+
+def _device_info(guid):
+    if not DEV_STATE["present"]:
+        raise RuntimeError("unplugged")
+    ids = DEVICE["axis_ids"]
+    return SimpleNamespace(
+        axis_map=[SimpleNamespace(axis_index=i) for i in ids],
+        axis_count=len(ids),
+        button_count=DEVICE["button_count"],
+        hat_count=DEVICE["hat_count"],
+        device_guid=SimpleNamespace(uuid=_uuid.UUID("11111111-2222-3333-4444-555555555555")),
+    )
+
+
+mi.hardware = SimpleNamespace(device_info=_device_info)
+mi.DeviceDatabase = lambda: SimpleNamespace(get_mapping=lambda dev: _Mapping())
+from gremlin.modules import store as _store  # noqa: E402
+
+_store.read = lambda name, guid="": DOC.get(name, {})
+mi._description_from_item = lambda item: f"desc:{item}"
+ITEM_NONE = {("button", 3)}
+
+
+class _Profile:
+    def get_input_item(self, uid, input_type, ident, mode):
+        kind = {InputType.JoystickAxis: "axis", InputType.JoystickButton: "button", InputType.JoystickHat: "hat"}[input_type]
+        return None if (kind, ident) in ITEM_NONE else f"{kind}{ident}@{mode}"
+
+
+shared_state.current_profile = _Profile()
+
+
+def claimed_snapshot(model, emitted):
+    rows = []
+    for i in range(model.rowCount()):
+        idx = model.index(i, 0)
+        rows.append(
+            {
+                "kind": model.kindAt(i),
+                "hwId": model.hwIdAt(i),
+                "deviceIndex": model.deviceIndexAt(i),
+                "name": model.nameAt(i),
+                "description": model.data(idx, QtCore.Qt.ItemDataRole.UserRole + 5),
+                "roleName": model.data(idx, QtCore.Qt.ItemDataRole.UserRole + 1),
+                "roleKind": model.data(idx, QtCore.Qt.ItemDataRole.UserRole + 7),
+                "roleHw": model.data(idx, QtCore.Qt.ItemDataRole.UserRole + 8),
+            }
+        )
+    return {
+        "emitted": list(emitted),
+        "rows": rows,
+        "count": model.count,
+        "outside": [model.deviceIndexAt(-1), model.kindAt(99), model.hwIdAt(99), model.nameAt(-5)],
+    }
+
+
+def run_claimed(steps):
+    model = mi.ModuleClaimedInputModel()
+    emitted: list[str] = []
+    model.guidChanged.connect(lambda: emitted.append("guid"))
+    model.deviceNameChanged.connect(lambda: emitted.append("deviceName"))
+    model.countChanged.connect(lambda: emitted.append("count"))
+    model.modelReset.connect(lambda: emitted.append("reset"))
+    model.dataChanged.connect(lambda *a: emitted.append("data"))
+    out = []
+    for step in steps:
+        emitted.clear()
+        op = step["op"]
+        rec = {"op": op}
+        if op == "world":
+            DOC.clear()
+            DOC.update(step["doc"])
+            DEVICE.update(step["device"])
+            DEV_STATE["present"] = step["present"]
+            MAPPING_NAMES.clear()
+            for kind, ident, value in step["mapping"]:
+                MAPPING_NAMES[(KIND[kind], ident)] = value
+            rec.update({k: step[k] for k in ("doc", "device", "present", "mapping")})
+        elif op == "guid":
+            model._set_guid(step["value"])
+            rec["value"] = step["value"]
+        elif op == "name":
+            model._set_device_name(step["value"])
+            rec["value"] = step["value"]
+        elif op == "mode":
+            model.setMode(step["value"])
+            rec["value"] = step["value"]
+        elif op == "devlist":
+            model._device_list_changed()
+        elif op == "item":
+            model._refresh_one(0)
+        elif op == "reload":
+            model.reload()
+        rec["after"] = claimed_snapshot(model, emitted)
+        # What Python's labels were for every claimed id, as the backend hands them over.
+        rec["claim_rows"] = None
+        doc = DOC.get(model._device_name, {}) if model._device_name else {}
+        if doc:
+            claim = mi.read_claim(doc)
+            rec["claim_rows"] = [
+                [kind, hid, model._label(kind, hid, claim)]
+                for kind in ("axis", "button", "hat")
+                for hid in mi.claim_ids(claim, kind)
+            ]
+        rec["device_shape"] = (
+            None
+            if not DEV_STATE["present"]
+            else {
+                "axis_ids": DEVICE["axis_ids"],
+                "axis_count": len(DEVICE["axis_ids"]),
+                "button_count": DEVICE["button_count"],
+                "hat_count": DEVICE["hat_count"],
+            }
+        )
+        out.append(rec)
+    model.deleteLater()
+    return out
+
+
+DOC1 = {"Stick": {"claim": {"axes": [1, 2, 5, 6], "buttons": [1, 3, 9, 8], "hats": [1, 2, 3],
+                            "friendly": {"axis:2": "Throttle", "button:8": "Fire"}}}}
+CLAIMED = {
+    "walk": [
+        {"op": "world", "doc": DOC1, "device": {"axis_ids": [1, 2, 3, 6], "button_count": 8, "hat_count": 2},
+         "present": True, "mapping": [["axis", 1, "Mapped X"], ["button", 1, "Trigger"], ["axis", 6, None],
+                                      ["button", 9, "Nine"], ["hat", 1, ""]]},
+        {"op": "guid", "value": "unknown"},
+        {"op": "guid", "value": "{11111111-2222-3333-4444-555555555555}"},
+        {"op": "name", "value": "Stick"},
+        {"op": "name", "value": "Stick"},
+        {"op": "guid", "value": "{11111111-2222-3333-4444-555555555555}"},
+        {"op": "mode", "value": "Combat"},
+        {"op": "mode", "value": ""},
+        {"op": "mode", "value": "Default"},
+        {"op": "item"},
+        {"op": "name", "value": "Nobody"},
+        {"op": "item"},
+        {"op": "name", "value": "Stick"},
+        {"op": "world", "doc": DOC1, "device": {"axis_ids": [1, 2, 3, 6], "button_count": 8, "hat_count": 2},
+         "present": False, "mapping": []},
+        {"op": "devlist"},
+        {"op": "guid", "value": "{99999999-2222-3333-4444-555555555555}"},
+        {"op": "world", "doc": DOC1, "device": {"axis_ids": [2, 1], "button_count": 3, "hat_count": 1},
+         "present": True, "mapping": [["axis", 2, "Second"]]},
+        {"op": "devlist"},
+        {"op": "devlist"},
+        {"op": "reload"},
+        {"op": "guid", "value": ""},
+        {"op": "guid", "value": "UNKNOWN"},
+    ],
+}
+claimed_golden = {name: run_claimed(steps) for name, steps in CLAIMED.items()}
+
+# ---- DeviceLiveState ----
+
+ls = _load("live_input", "frozen_live_input.py")
+from gremlin.ui import rust_install as ri  # noqa: E402
+
+W: dict = {"devices": {}, "running": False, "held": False, "state": [], "runtime": False, "resolve": {}}
+ls.threads.assert_main = lambda *a, **k: None
+ls.InputModuleRuntime = lambda: SimpleNamespace(event=_Sig())
+ls.event_handler = SimpleNamespace(EventListener=lambda: SimpleNamespace(device_change_event=_Sig()))
+ls.DeviceLiveState._gremlin_running = lambda self: W["running"]
+ls.shared_state = SimpleNamespace(runtime_active=lambda: W["runtime"])
+
+
+def _live_info(guid):
+    spec = W["devices"].get(guid)
+    if spec is None:
+        raise RuntimeError("no such device")
+    ids = spec["axis_ids"]
+
+    class _Map(list):
+        pass
+
+    return SimpleNamespace(
+        axis_count=spec["axis_count"],
+        axis_map=[SimpleNamespace(axis_index=i) for i in ids],
+        axis_lookup={int(k): v for k, v in spec["lookup"].items()},
+        button_count=spec["buttons"],
+        hat_count=spec["hats"],
+    )
+
+
+ls.hardware = SimpleNamespace(device_info=_live_info)
+
+
+def _vjoy_state(vid, hats=False):
+    out = {}
+    for kind, ident, value, hx, hy in W["state"]:
+        out[(kind, ident)] = SimpleNamespace(value=(hx, hy)) if kind == "hat" else value
+    return out
+
+
+ls.output = SimpleNamespace(vjoy_held=lambda vid: W["held"], vjoy_state=_vjoy_state)
+
+
+def _resolve(self):
+    self._vjoy_id = W["resolve"].get(f"{self._device_name}|{self._guid}", 0)
+
+
+ls.DeviceLiveState._resolve_vjoy = _resolve
+
+
+def live_raw_event(spec):
+    g = spec["guid"]
+    guid = _uuid.UUID(g["uuid"]) if "uuid" in g else (SimpleNamespace(uuid=_uuid.UUID(g["nested"])) if "nested" in g else g["str"])
+    ident = spec["identifier"]
+    value = spec.get("value")
+    if value == "BAD":
+        value = object()
+    return SimpleNamespace(
+        device_guid=guid,
+        event_type=KIND[spec["kind"]],
+        identifier=ident,
+        value=tuple(value) if isinstance(value, list) else value,
+        raw_value=spec.get("raw_value"),
+        is_pressed=spec.get("pressed", False),
+    )
+
+
+def live_snapshot(live, emitted):
+    n = 14
+    return {
+        "emitted": list(emitted),
+        "flush": bool(live._timer.isActive()),
+        "poll": bool(live._poll.isActive()),
+        "stamp": live._stamp,
+        "locked": bool(live.property("locked")),
+        "driven": bool(live.property("driven")),
+        "guid": live._guid,
+        "device_name": live._device_name,
+        "live": bool(live._live_while_active),
+        "kinds": [live.kindAt(i) for i in range(-1, n)],
+        "values": [live.valueAt(i) for i in range(-1, n)],
+        "hat_x": [live.hatXAt(i) for i in range(-1, n)],
+        "hat_y": [live.hatYAt(i) for i in range(-1, n)],
+    }
+
+
+def run_live(steps):
+    live = ls.DeviceLiveState()
+    emitted: list[str] = []
+    for name in ("guid", "deviceName", "liveWhileActive", "stamp", "locked", "driven"):
+        getattr(live, f"{name}Changed").connect(lambda name=name: emitted.append(name))
+    out = [{"op": "start", "locked": bool(live.property("locked")), "after": live_snapshot(live, [])}]
+    for step in steps:
+        emitted.clear()
+        op = step["op"]
+        rec = {"op": op}
+        if op == "world":
+            W.update(running=step["running"], held=step["held"], state=step["state"],
+                     runtime=step["runtime"], resolve=step["resolve"])
+            W["devices"] = {g: dict(v) for g, v in step["devices"].items()}
+            rec.update({k: step[k] for k in ("running", "held", "state", "runtime", "resolve", "devices")})
+        elif op in ("set_guid", "devlist"):
+            wanted = step["value"] if op == "set_guid" else live._wanted
+            if op == "set_guid":
+                live._set_guid(step["value"])
+                rec["value"] = step["value"]
+            else:
+                live._device_list_changed()
+            spec = W["devices"].get(wanted)
+            if spec is not None:
+                ids = spec["axis_ids"]
+                rec["device"] = {
+                    "axis_count": spec["axis_count"],
+                    "axis_ids": [ids[i] if i < len(ids) else i + 1 for i in range(spec["axis_count"])],
+                    "lookup": [[int(k), v] for k, v in spec["lookup"].items()],
+                    "button_count": spec["buttons"],
+                    "hat_count": spec["hats"],
+                    "uuid": ls._extract_uuid(wanted),
+                }
+        elif op == "set_name":
+            live._set_device_name(step["value"])
+            rec["value"] = step["value"]
+        elif op == "set_live":
+            live._set_live_while_active(step["value"])
+            rec["value"] = step["value"]
+        elif op == "set_locked":
+            live._set_locked(step["value"])
+            rec["value"] = step["value"]
+        elif op == "event":
+            event = live_raw_event(step["e"])
+            live._on_event(event)
+            rec["event"] = list(ri.live_event_args(event))
+        elif op == "flush":
+            live._timer.stop()
+            live._flush_axes()
+        elif op == "poll":
+            live._poll_output()
+        elif op == "run":
+            live._on_run_started(True, "")
+        rec["after"] = live_snapshot(live, emitted)
+        out.append(rec)
+    live._poll.stop()
+    live.deleteLater()
+    return out
+
+
+G1 = "{11111111-2222-3333-4444-555555555555}"
+G2 = "{22222222-2222-3333-4444-555555555555}"
+D1 = {"axis_count": 3, "axis_ids": [1, 2, 3], "lookup": {7: 2}, "buttons": 4, "hats": 2}
+D2 = {"axis_count": 4, "axis_ids": [5, 6], "lookup": {9: 4, 8: 99}, "buttons": 2, "hats": 1}
+
+
+def world(**kw):
+    base = {"op": "world", "running": False, "held": False, "state": [], "runtime": False,
+            "resolve": {}, "devices": {G1: D1, G2: D2}}
+    base.update(kw)
+    return base
+
+
+def ev(guid, kind, ident, **kw):
+    return {"op": "event", "e": {"guid": guid, "kind": kind, "identifier": ident, **kw}}
+
+
+U1 = {"uuid": "11111111-2222-3333-4444-555555555555"}
+N1 = {"nested": "11111111-2222-3333-4444-555555555555"}
+S1 = {"str": G1}
+S1b = {"str": "{11111111222233334444555555555555}"}
+SX = {"str": G2}
+LIVE = {
+    "input": [
+        world(),
+        {"op": "set_guid", "value": G1},
+        ev(S1, "axis", 1, value=0.5),
+        ev(U1, "axis", 2, value=40000),
+        ev(N1, "axis", 7, value=None, raw_value=-3.0),
+        ev(S1, "axis", 9, value=0.5),
+        ev(S1, "axis", 3, value=None, raw_value=0.25),
+        ev(S1, "axis", 3, value="BAD"),
+        ev(S1, "axis", "BAD", value=0.1),
+        {"op": "flush"},
+        ev(S1b, "button", 1, pressed=True),
+        ev(S1, "button", 4, pressed=True),
+        ev(S1, "button", 5, pressed=True),
+        ev(S1, "button", 0, pressed=True),
+        ev(S1, "button", 1, pressed=False),
+        ev(S1, "hat", 1, value=[1, 0]),
+        ev(S1, "hat", 2, value=[-1, 1]),
+        ev(S1, "hat", 1, value=[0, 0]),
+        ev(S1, "hat", 3, value=[1, 1]),
+        ev(S1, "hat", 2, value=None),
+        ev(S1, "other", 1),
+        ev(SX, "button", 1, pressed=True),
+        {"op": "world", **{k: v for k, v in world(runtime=True).items() if k != "op"}},
+        ev(S1, "button", 2, pressed=True),
+        {"op": "run"},
+        {"op": "world", **{k: v for k, v in world(runtime=False).items() if k != "op"}},
+        {"op": "run"},
+        ev(S1, "button", 2, pressed=True),
+        {"op": "set_locked", "value": True},
+        ev(S1, "button", 3, pressed=True),
+        {"op": "set_locked", "value": True},
+        {"op": "set_locked", "value": False},
+        ev(S1, "axis", 1, value=0.75),
+        {"op": "flush"},
+        {"op": "set_locked", "value": True},
+        ev(S1, "axis", 1, value=0.1),
+        {"op": "flush"},
+        {"op": "set_live", "value": True},
+        ev(S1, "button", 3, pressed=True),
+        {"op": "set_live", "value": False},
+        {"op": "set_guid", "value": G2},
+        ev(SX, "axis", 9, value=0.9),
+        ev(SX, "axis", 8, value=0.9),
+        ev(SX, "axis", 5, value=0.9),
+        ev(SX, "axis", 6, value=0.9),
+    ],
+    "output": [
+        world(resolve={"vJoy 1|11111111-2222-3333-4444-555555555555": 1}),
+        {"op": "set_live", "value": True},
+        {"op": "set_guid", "value": G1},
+        {"op": "set_name", "value": "vJoy 1"},
+        {"op": "poll"},
+        world(running=True, resolve={"vJoy 1|11111111-2222-3333-4444-555555555555": 1}),
+        {"op": "poll"},
+        world(running=True, held=True, resolve={"vJoy 1|11111111-2222-3333-4444-555555555555": 1},
+              state=[["axis", 1, 0.5, 0, 0], ["axis", 3, -1.0, 0, 0], ["button", 1, 1.0, 0, 0],
+                     ["button", 4, 0.0, 0, 0], ["hat", 1, 0.0, 1, 0], ["hat", 2, 0.0, 0, -1]]),
+        {"op": "poll"},
+        {"op": "poll"},
+        world(running=True, held=True, resolve={"vJoy 1|11111111-2222-3333-4444-555555555555": 1},
+              state=[["axis", 1, 0.5005, 0, 0], ["axis", 3, -1.0, 0, 0], ["button", 1, 1.0, 0, 0],
+                     ["hat", 1, 0.0, 1, 0]]),
+        {"op": "poll"},
+        world(running=True, held=True, resolve={"vJoy 1|11111111-2222-3333-4444-555555555555": 1},
+              state=[["axis", 2, 0.5, 0, 0], ["hat", 1, 0.0, 0, 0]]),
+        {"op": "poll"},
+        ev(S1, "button", 1, pressed=True),
+        world(running=False, held=True, resolve={}),
+        {"op": "poll"},
+        {"op": "set_name", "value": "Stick"},
+        {"op": "set_live", "value": False},
+        {"op": "set_live", "value": False},
+        {"op": "poll"},
+    ],
+    "unplugged": [
+        world(devices={}),
+        {"op": "set_guid", "value": G1},
+        {"op": "devlist"},
+        world(),
+        {"op": "devlist"},
+        {"op": "devlist"},
+        {"op": "set_guid", "value": G1},
+        {"op": "set_guid", "value": "00000000-0000-0000-0000-000000000000"},
+        {"op": "devlist"},
+        {"op": "set_guid", "value": G2},
+        {"op": "set_guid", "value": "unknown"},
+        {"op": "set_guid", "value": "device {AAAAAAAA-0000-0000-0000-000000000000} here"},
+        world(devices={"device {AAAAAAAA-0000-0000-0000-000000000000} here": D1}),
+        {"op": "devlist"},
+        {"op": "set_guid", "value": ""},
+        {"op": "set_name", "value": "x"},
+        {"op": "set_name", "value": "x"},
+    ],
+}
+live_golden = {name: run_live(steps) for name, steps in LIVE.items()}
+extract_cases = {
+    text: ls._extract_uuid(text)
+    for text in [
+        "{11111111-2222-3333-4444-555555555555}",
+        "  {ABCDEF12-2222-3333-4444-555555555555} ",
+        "device {AAAAAAAA-0000-0000-0000-000000000000} here",
+        "unknown",
+        "",
+        "{plain}",
+        "NOT-A-GUID",
+        "xxxxxxxx-2222-3333-4444-555555555555",
+        "1111111-2222-3333-4444-555555555555",
+        "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeeeee",
+    ]
+}
+axis_scale = {str(v): None for v in []}
+
 guid_keys = {
     text: guid_key(text)
     for text in [
@@ -449,6 +966,10 @@ out = {
     "devices": device_golden,
     "mapped": mapped_golden,
     "guid_keys": guid_keys,
+    "viewer": viewer_golden,
+    "claimed": claimed_golden,
+    "live_state": live_golden,
+    "extract_uuid": extract_cases,
     "probes": {
         "axis": PROBES_AXIS,
         "button": PROBES_BUTTON,

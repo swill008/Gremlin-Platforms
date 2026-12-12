@@ -42,6 +42,7 @@ import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "test" / "journeys"))
+sys.path.insert(0, str(ROOT / "test"))
 from _harness import (  # noqa: E402  # pyright: ignore[reportMissingImports]
     Journey,
     JourneyIncomplete,
@@ -382,9 +383,13 @@ def _live_tree(j: Journey) -> Any:  # noqa: ANN401
 
 def _part_live(j: Journey, page: Any, uid: Any) -> None:  # noqa: ANN401
     """5: a stick press lights its row and the page jumps to it."""
+    from PySide6 import QtCore
+    from rust_viewer import (
+        DeviceLiveState,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     from gremlin.config import Configuration
     from gremlin.signal import signal
-    from gremlin.ui.live_input import DeviceLiveState
 
     out = j.out
     Configuration().set("ui", "general", "input-highlighting", True)
@@ -395,9 +400,10 @@ def _part_live(j: Journey, page: Any, uid: Any) -> None:  # noqa: ANN401
     index = int(_row(page, B3).get("deviceIndex", -1))
     out["5:device-index"] = index
     states = [
-        s
-        for s in j.win.findChildren(DeviceLiveState)
-        if _same_guid(s.property("guid"), uid)
+        DeviceLiveState.of(s)
+        for s in j.win.findChildren(QtCore.QObject)
+        if s.metaObject().className() == "DeviceLiveState"
+        and _same_guid(s.property("guid"), uid)
     ]
     out["5:live-states"] = len(states)
     stick = j.stick(STICK)

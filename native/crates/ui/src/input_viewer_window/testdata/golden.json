@@ -1,4 +1,2659 @@
 {
+ "claimed": {
+  "walk": [
+   {
+    "after": {
+     "count": 0,
+     "emitted": [],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": []
+    },
+    "claim_rows": null,
+    "device": {
+     "axis_ids": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "button_count": 8,
+     "hat_count": 2
+    },
+    "device_shape": {
+     "axis_count": 4,
+     "axis_ids": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "button_count": 8,
+     "hat_count": 2
+    },
+    "doc": {
+     "Stick": {
+      "claim": {
+       "axes": [
+        1,
+        2,
+        5,
+        6
+       ],
+       "buttons": [
+        1,
+        3,
+        9,
+        8
+       ],
+       "friendly": {
+        "axis:2": "Throttle",
+        "button:8": "Fire"
+       },
+       "hats": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    },
+    "mapping": [
+     [
+      "axis",
+      1,
+      "Mapped X"
+     ],
+     [
+      "button",
+      1,
+      "Trigger"
+     ],
+     [
+      "axis",
+      6,
+      null
+     ],
+     [
+      "button",
+      9,
+      "Nine"
+     ],
+     [
+      "hat",
+      1,
+      ""
+     ]
+    ],
+    "op": "world",
+    "present": true
+   },
+   {
+    "after": {
+     "count": 0,
+     "emitted": [
+      "reset",
+      "count",
+      "guid"
+     ],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": []
+    },
+    "claim_rows": null,
+    "device_shape": {
+     "axis_count": 4,
+     "axis_ids": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "button_count": 8,
+     "hat_count": 2
+    },
+    "op": "guid",
+    "value": "unknown"
+   },
+   {
+    "after": {
+     "count": 0,
+     "emitted": [
+      "reset",
+      "count",
+      "guid"
+     ],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": []
+    },
+    "claim_rows": null,
+    "device_shape": {
+     "axis_count": 4,
+     "axis_ids": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "button_count": 8,
+     "hat_count": 2
+    },
+    "op": "guid",
+    "value": "{11111111-2222-3333-4444-555555555555}"
+   },
+   {
+    "after": {
+     "count": 8,
+     "emitted": [
+      "reset",
+      "count",
+      "deviceName"
+     ],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": [
+      {
+       "description": "desc:axis1@Default",
+       "deviceIndex": 0,
+       "hwId": 1,
+       "kind": "axis",
+       "name": "Mapped X",
+       "roleHw": 1,
+       "roleKind": "axis",
+       "roleName": "Mapped X"
+      },
+      {
+       "description": "desc:axis2@Default",
+       "deviceIndex": 1,
+       "hwId": 2,
+       "kind": "axis",
+       "name": "Throttle",
+       "roleHw": 2,
+       "roleKind": "axis",
+       "roleName": "Throttle"
+      },
+      {
+       "description": "desc:axis6@Default",
+       "deviceIndex": 3,
+       "hwId": 6,
+       "kind": "axis",
+       "name": "Z Rotation",
+       "roleHw": 6,
+       "roleKind": "axis",
+       "roleName": "Z Rotation"
+      },
+      {
+       "description": "desc:button1@Default",
+       "deviceIndex": 4,
+       "hwId": 1,
+       "kind": "button",
+       "name": "Trigger",
+       "roleHw": 1,
+       "roleKind": "button",
+       "roleName": "Trigger"
+      },
+      {
+       "description": "",
+       "deviceIndex": 6,
+       "hwId": 3,
+       "kind": "button",
+       "name": "Button 3",
+       "roleHw": 3,
+       "roleKind": "button",
+       "roleName": "Button 3"
+      },
+      {
+       "description": "desc:button8@Default",
+       "deviceIndex": 11,
+       "hwId": 8,
+       "kind": "button",
+       "name": "Fire",
+       "roleHw": 8,
+       "roleKind": "button",
+       "roleName": "Fire"
+      },
+      {
+       "description": "desc:hat1@Default",
+       "deviceIndex": 12,
+       "hwId": 1,
+       "kind": "hat",
+       "name": "",
+       "roleHw": 1,
+       "roleKind": "hat",
+       "roleName": ""
+      },
+      {
+       "description": "desc:hat2@Default",
+       "deviceIndex": 13,
+       "hwId": 2,
+       "kind": "hat",
+       "name": "Hat 2",
+       "roleHw": 2,
+       "roleKind": "hat",
+       "roleName": "Hat 2"
+      }
+     ]
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "Mapped X"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Trigger"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Nine"
+     ],
+     [
+      "hat",
+      1,
+      ""
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device_shape": {
+     "axis_count": 4,
+     "axis_ids": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "button_count": 8,
+     "hat_count": 2
+    },
+    "op": "name",
+    "value": "Stick"
+   },
+   {
+    "after": {
+     "count": 8,
+     "emitted": [],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": [
+      {
+       "description": "desc:axis1@Default",
+       "deviceIndex": 0,
+       "hwId": 1,
+       "kind": "axis",
+       "name": "Mapped X",
+       "roleHw": 1,
+       "roleKind": "axis",
+       "roleName": "Mapped X"
+      },
+      {
+       "description": "desc:axis2@Default",
+       "deviceIndex": 1,
+       "hwId": 2,
+       "kind": "axis",
+       "name": "Throttle",
+       "roleHw": 2,
+       "roleKind": "axis",
+       "roleName": "Throttle"
+      },
+      {
+       "description": "desc:axis6@Default",
+       "deviceIndex": 3,
+       "hwId": 6,
+       "kind": "axis",
+       "name": "Z Rotation",
+       "roleHw": 6,
+       "roleKind": "axis",
+       "roleName": "Z Rotation"
+      },
+      {
+       "description": "desc:button1@Default",
+       "deviceIndex": 4,
+       "hwId": 1,
+       "kind": "button",
+       "name": "Trigger",
+       "roleHw": 1,
+       "roleKind": "button",
+       "roleName": "Trigger"
+      },
+      {
+       "description": "",
+       "deviceIndex": 6,
+       "hwId": 3,
+       "kind": "button",
+       "name": "Button 3",
+       "roleHw": 3,
+       "roleKind": "button",
+       "roleName": "Button 3"
+      },
+      {
+       "description": "desc:button8@Default",
+       "deviceIndex": 11,
+       "hwId": 8,
+       "kind": "button",
+       "name": "Fire",
+       "roleHw": 8,
+       "roleKind": "button",
+       "roleName": "Fire"
+      },
+      {
+       "description": "desc:hat1@Default",
+       "deviceIndex": 12,
+       "hwId": 1,
+       "kind": "hat",
+       "name": "",
+       "roleHw": 1,
+       "roleKind": "hat",
+       "roleName": ""
+      },
+      {
+       "description": "desc:hat2@Default",
+       "deviceIndex": 13,
+       "hwId": 2,
+       "kind": "hat",
+       "name": "Hat 2",
+       "roleHw": 2,
+       "roleKind": "hat",
+       "roleName": "Hat 2"
+      }
+     ]
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "Mapped X"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Trigger"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Nine"
+     ],
+     [
+      "hat",
+      1,
+      ""
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device_shape": {
+     "axis_count": 4,
+     "axis_ids": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "button_count": 8,
+     "hat_count": 2
+    },
+    "op": "name",
+    "value": "Stick"
+   },
+   {
+    "after": {
+     "count": 8,
+     "emitted": [],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": [
+      {
+       "description": "desc:axis1@Default",
+       "deviceIndex": 0,
+       "hwId": 1,
+       "kind": "axis",
+       "name": "Mapped X",
+       "roleHw": 1,
+       "roleKind": "axis",
+       "roleName": "Mapped X"
+      },
+      {
+       "description": "desc:axis2@Default",
+       "deviceIndex": 1,
+       "hwId": 2,
+       "kind": "axis",
+       "name": "Throttle",
+       "roleHw": 2,
+       "roleKind": "axis",
+       "roleName": "Throttle"
+      },
+      {
+       "description": "desc:axis6@Default",
+       "deviceIndex": 3,
+       "hwId": 6,
+       "kind": "axis",
+       "name": "Z Rotation",
+       "roleHw": 6,
+       "roleKind": "axis",
+       "roleName": "Z Rotation"
+      },
+      {
+       "description": "desc:button1@Default",
+       "deviceIndex": 4,
+       "hwId": 1,
+       "kind": "button",
+       "name": "Trigger",
+       "roleHw": 1,
+       "roleKind": "button",
+       "roleName": "Trigger"
+      },
+      {
+       "description": "",
+       "deviceIndex": 6,
+       "hwId": 3,
+       "kind": "button",
+       "name": "Button 3",
+       "roleHw": 3,
+       "roleKind": "button",
+       "roleName": "Button 3"
+      },
+      {
+       "description": "desc:button8@Default",
+       "deviceIndex": 11,
+       "hwId": 8,
+       "kind": "button",
+       "name": "Fire",
+       "roleHw": 8,
+       "roleKind": "button",
+       "roleName": "Fire"
+      },
+      {
+       "description": "desc:hat1@Default",
+       "deviceIndex": 12,
+       "hwId": 1,
+       "kind": "hat",
+       "name": "",
+       "roleHw": 1,
+       "roleKind": "hat",
+       "roleName": ""
+      },
+      {
+       "description": "desc:hat2@Default",
+       "deviceIndex": 13,
+       "hwId": 2,
+       "kind": "hat",
+       "name": "Hat 2",
+       "roleHw": 2,
+       "roleKind": "hat",
+       "roleName": "Hat 2"
+      }
+     ]
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "Mapped X"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Trigger"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Nine"
+     ],
+     [
+      "hat",
+      1,
+      ""
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device_shape": {
+     "axis_count": 4,
+     "axis_ids": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "button_count": 8,
+     "hat_count": 2
+    },
+    "op": "guid",
+    "value": "{11111111-2222-3333-4444-555555555555}"
+   },
+   {
+    "after": {
+     "count": 8,
+     "emitted": [
+      "reset",
+      "count"
+     ],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": [
+      {
+       "description": "desc:axis1@Combat",
+       "deviceIndex": 0,
+       "hwId": 1,
+       "kind": "axis",
+       "name": "Mapped X",
+       "roleHw": 1,
+       "roleKind": "axis",
+       "roleName": "Mapped X"
+      },
+      {
+       "description": "desc:axis2@Combat",
+       "deviceIndex": 1,
+       "hwId": 2,
+       "kind": "axis",
+       "name": "Throttle",
+       "roleHw": 2,
+       "roleKind": "axis",
+       "roleName": "Throttle"
+      },
+      {
+       "description": "desc:axis6@Combat",
+       "deviceIndex": 3,
+       "hwId": 6,
+       "kind": "axis",
+       "name": "Z Rotation",
+       "roleHw": 6,
+       "roleKind": "axis",
+       "roleName": "Z Rotation"
+      },
+      {
+       "description": "desc:button1@Combat",
+       "deviceIndex": 4,
+       "hwId": 1,
+       "kind": "button",
+       "name": "Trigger",
+       "roleHw": 1,
+       "roleKind": "button",
+       "roleName": "Trigger"
+      },
+      {
+       "description": "",
+       "deviceIndex": 6,
+       "hwId": 3,
+       "kind": "button",
+       "name": "Button 3",
+       "roleHw": 3,
+       "roleKind": "button",
+       "roleName": "Button 3"
+      },
+      {
+       "description": "desc:button8@Combat",
+       "deviceIndex": 11,
+       "hwId": 8,
+       "kind": "button",
+       "name": "Fire",
+       "roleHw": 8,
+       "roleKind": "button",
+       "roleName": "Fire"
+      },
+      {
+       "description": "desc:hat1@Combat",
+       "deviceIndex": 12,
+       "hwId": 1,
+       "kind": "hat",
+       "name": "",
+       "roleHw": 1,
+       "roleKind": "hat",
+       "roleName": ""
+      },
+      {
+       "description": "desc:hat2@Combat",
+       "deviceIndex": 13,
+       "hwId": 2,
+       "kind": "hat",
+       "name": "Hat 2",
+       "roleHw": 2,
+       "roleKind": "hat",
+       "roleName": "Hat 2"
+      }
+     ]
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "Mapped X"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Trigger"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Nine"
+     ],
+     [
+      "hat",
+      1,
+      ""
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device_shape": {
+     "axis_count": 4,
+     "axis_ids": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "button_count": 8,
+     "hat_count": 2
+    },
+    "op": "mode",
+    "value": "Combat"
+   },
+   {
+    "after": {
+     "count": 8,
+     "emitted": [
+      "reset",
+      "count"
+     ],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": [
+      {
+       "description": "desc:axis1@Default",
+       "deviceIndex": 0,
+       "hwId": 1,
+       "kind": "axis",
+       "name": "Mapped X",
+       "roleHw": 1,
+       "roleKind": "axis",
+       "roleName": "Mapped X"
+      },
+      {
+       "description": "desc:axis2@Default",
+       "deviceIndex": 1,
+       "hwId": 2,
+       "kind": "axis",
+       "name": "Throttle",
+       "roleHw": 2,
+       "roleKind": "axis",
+       "roleName": "Throttle"
+      },
+      {
+       "description": "desc:axis6@Default",
+       "deviceIndex": 3,
+       "hwId": 6,
+       "kind": "axis",
+       "name": "Z Rotation",
+       "roleHw": 6,
+       "roleKind": "axis",
+       "roleName": "Z Rotation"
+      },
+      {
+       "description": "desc:button1@Default",
+       "deviceIndex": 4,
+       "hwId": 1,
+       "kind": "button",
+       "name": "Trigger",
+       "roleHw": 1,
+       "roleKind": "button",
+       "roleName": "Trigger"
+      },
+      {
+       "description": "",
+       "deviceIndex": 6,
+       "hwId": 3,
+       "kind": "button",
+       "name": "Button 3",
+       "roleHw": 3,
+       "roleKind": "button",
+       "roleName": "Button 3"
+      },
+      {
+       "description": "desc:button8@Default",
+       "deviceIndex": 11,
+       "hwId": 8,
+       "kind": "button",
+       "name": "Fire",
+       "roleHw": 8,
+       "roleKind": "button",
+       "roleName": "Fire"
+      },
+      {
+       "description": "desc:hat1@Default",
+       "deviceIndex": 12,
+       "hwId": 1,
+       "kind": "hat",
+       "name": "",
+       "roleHw": 1,
+       "roleKind": "hat",
+       "roleName": ""
+      },
+      {
+       "description": "desc:hat2@Default",
+       "deviceIndex": 13,
+       "hwId": 2,
+       "kind": "hat",
+       "name": "Hat 2",
+       "roleHw": 2,
+       "roleKind": "hat",
+       "roleName": "Hat 2"
+      }
+     ]
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "Mapped X"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Trigger"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Nine"
+     ],
+     [
+      "hat",
+      1,
+      ""
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device_shape": {
+     "axis_count": 4,
+     "axis_ids": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "button_count": 8,
+     "hat_count": 2
+    },
+    "op": "mode",
+    "value": ""
+   },
+   {
+    "after": {
+     "count": 8,
+     "emitted": [],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": [
+      {
+       "description": "desc:axis1@Default",
+       "deviceIndex": 0,
+       "hwId": 1,
+       "kind": "axis",
+       "name": "Mapped X",
+       "roleHw": 1,
+       "roleKind": "axis",
+       "roleName": "Mapped X"
+      },
+      {
+       "description": "desc:axis2@Default",
+       "deviceIndex": 1,
+       "hwId": 2,
+       "kind": "axis",
+       "name": "Throttle",
+       "roleHw": 2,
+       "roleKind": "axis",
+       "roleName": "Throttle"
+      },
+      {
+       "description": "desc:axis6@Default",
+       "deviceIndex": 3,
+       "hwId": 6,
+       "kind": "axis",
+       "name": "Z Rotation",
+       "roleHw": 6,
+       "roleKind": "axis",
+       "roleName": "Z Rotation"
+      },
+      {
+       "description": "desc:button1@Default",
+       "deviceIndex": 4,
+       "hwId": 1,
+       "kind": "button",
+       "name": "Trigger",
+       "roleHw": 1,
+       "roleKind": "button",
+       "roleName": "Trigger"
+      },
+      {
+       "description": "",
+       "deviceIndex": 6,
+       "hwId": 3,
+       "kind": "button",
+       "name": "Button 3",
+       "roleHw": 3,
+       "roleKind": "button",
+       "roleName": "Button 3"
+      },
+      {
+       "description": "desc:button8@Default",
+       "deviceIndex": 11,
+       "hwId": 8,
+       "kind": "button",
+       "name": "Fire",
+       "roleHw": 8,
+       "roleKind": "button",
+       "roleName": "Fire"
+      },
+      {
+       "description": "desc:hat1@Default",
+       "deviceIndex": 12,
+       "hwId": 1,
+       "kind": "hat",
+       "name": "",
+       "roleHw": 1,
+       "roleKind": "hat",
+       "roleName": ""
+      },
+      {
+       "description": "desc:hat2@Default",
+       "deviceIndex": 13,
+       "hwId": 2,
+       "kind": "hat",
+       "name": "Hat 2",
+       "roleHw": 2,
+       "roleKind": "hat",
+       "roleName": "Hat 2"
+      }
+     ]
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "Mapped X"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Trigger"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Nine"
+     ],
+     [
+      "hat",
+      1,
+      ""
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device_shape": {
+     "axis_count": 4,
+     "axis_ids": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "button_count": 8,
+     "hat_count": 2
+    },
+    "op": "mode",
+    "value": "Default"
+   },
+   {
+    "after": {
+     "count": 8,
+     "emitted": [
+      "data"
+     ],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": [
+      {
+       "description": "desc:axis1@Default",
+       "deviceIndex": 0,
+       "hwId": 1,
+       "kind": "axis",
+       "name": "Mapped X",
+       "roleHw": 1,
+       "roleKind": "axis",
+       "roleName": "Mapped X"
+      },
+      {
+       "description": "desc:axis2@Default",
+       "deviceIndex": 1,
+       "hwId": 2,
+       "kind": "axis",
+       "name": "Throttle",
+       "roleHw": 2,
+       "roleKind": "axis",
+       "roleName": "Throttle"
+      },
+      {
+       "description": "desc:axis6@Default",
+       "deviceIndex": 3,
+       "hwId": 6,
+       "kind": "axis",
+       "name": "Z Rotation",
+       "roleHw": 6,
+       "roleKind": "axis",
+       "roleName": "Z Rotation"
+      },
+      {
+       "description": "desc:button1@Default",
+       "deviceIndex": 4,
+       "hwId": 1,
+       "kind": "button",
+       "name": "Trigger",
+       "roleHw": 1,
+       "roleKind": "button",
+       "roleName": "Trigger"
+      },
+      {
+       "description": "",
+       "deviceIndex": 6,
+       "hwId": 3,
+       "kind": "button",
+       "name": "Button 3",
+       "roleHw": 3,
+       "roleKind": "button",
+       "roleName": "Button 3"
+      },
+      {
+       "description": "desc:button8@Default",
+       "deviceIndex": 11,
+       "hwId": 8,
+       "kind": "button",
+       "name": "Fire",
+       "roleHw": 8,
+       "roleKind": "button",
+       "roleName": "Fire"
+      },
+      {
+       "description": "desc:hat1@Default",
+       "deviceIndex": 12,
+       "hwId": 1,
+       "kind": "hat",
+       "name": "",
+       "roleHw": 1,
+       "roleKind": "hat",
+       "roleName": ""
+      },
+      {
+       "description": "desc:hat2@Default",
+       "deviceIndex": 13,
+       "hwId": 2,
+       "kind": "hat",
+       "name": "Hat 2",
+       "roleHw": 2,
+       "roleKind": "hat",
+       "roleName": "Hat 2"
+      }
+     ]
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "Mapped X"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Trigger"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Nine"
+     ],
+     [
+      "hat",
+      1,
+      ""
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device_shape": {
+     "axis_count": 4,
+     "axis_ids": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "button_count": 8,
+     "hat_count": 2
+    },
+    "op": "item"
+   },
+   {
+    "after": {
+     "count": 0,
+     "emitted": [
+      "reset",
+      "count",
+      "deviceName"
+     ],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": []
+    },
+    "claim_rows": null,
+    "device_shape": {
+     "axis_count": 4,
+     "axis_ids": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "button_count": 8,
+     "hat_count": 2
+    },
+    "op": "name",
+    "value": "Nobody"
+   },
+   {
+    "after": {
+     "count": 0,
+     "emitted": [],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": []
+    },
+    "claim_rows": null,
+    "device_shape": {
+     "axis_count": 4,
+     "axis_ids": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "button_count": 8,
+     "hat_count": 2
+    },
+    "op": "item"
+   },
+   {
+    "after": {
+     "count": 8,
+     "emitted": [
+      "reset",
+      "count",
+      "deviceName"
+     ],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": [
+      {
+       "description": "desc:axis1@Default",
+       "deviceIndex": 0,
+       "hwId": 1,
+       "kind": "axis",
+       "name": "Mapped X",
+       "roleHw": 1,
+       "roleKind": "axis",
+       "roleName": "Mapped X"
+      },
+      {
+       "description": "desc:axis2@Default",
+       "deviceIndex": 1,
+       "hwId": 2,
+       "kind": "axis",
+       "name": "Throttle",
+       "roleHw": 2,
+       "roleKind": "axis",
+       "roleName": "Throttle"
+      },
+      {
+       "description": "desc:axis6@Default",
+       "deviceIndex": 3,
+       "hwId": 6,
+       "kind": "axis",
+       "name": "Z Rotation",
+       "roleHw": 6,
+       "roleKind": "axis",
+       "roleName": "Z Rotation"
+      },
+      {
+       "description": "desc:button1@Default",
+       "deviceIndex": 4,
+       "hwId": 1,
+       "kind": "button",
+       "name": "Trigger",
+       "roleHw": 1,
+       "roleKind": "button",
+       "roleName": "Trigger"
+      },
+      {
+       "description": "",
+       "deviceIndex": 6,
+       "hwId": 3,
+       "kind": "button",
+       "name": "Button 3",
+       "roleHw": 3,
+       "roleKind": "button",
+       "roleName": "Button 3"
+      },
+      {
+       "description": "desc:button8@Default",
+       "deviceIndex": 11,
+       "hwId": 8,
+       "kind": "button",
+       "name": "Fire",
+       "roleHw": 8,
+       "roleKind": "button",
+       "roleName": "Fire"
+      },
+      {
+       "description": "desc:hat1@Default",
+       "deviceIndex": 12,
+       "hwId": 1,
+       "kind": "hat",
+       "name": "",
+       "roleHw": 1,
+       "roleKind": "hat",
+       "roleName": ""
+      },
+      {
+       "description": "desc:hat2@Default",
+       "deviceIndex": 13,
+       "hwId": 2,
+       "kind": "hat",
+       "name": "Hat 2",
+       "roleHw": 2,
+       "roleKind": "hat",
+       "roleName": "Hat 2"
+      }
+     ]
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "Mapped X"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Trigger"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Nine"
+     ],
+     [
+      "hat",
+      1,
+      ""
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device_shape": {
+     "axis_count": 4,
+     "axis_ids": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "button_count": 8,
+     "hat_count": 2
+    },
+    "op": "name",
+    "value": "Stick"
+   },
+   {
+    "after": {
+     "count": 8,
+     "emitted": [],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": [
+      {
+       "description": "desc:axis1@Default",
+       "deviceIndex": 0,
+       "hwId": 1,
+       "kind": "axis",
+       "name": "Mapped X",
+       "roleHw": 1,
+       "roleKind": "axis",
+       "roleName": "Mapped X"
+      },
+      {
+       "description": "desc:axis2@Default",
+       "deviceIndex": 1,
+       "hwId": 2,
+       "kind": "axis",
+       "name": "Throttle",
+       "roleHw": 2,
+       "roleKind": "axis",
+       "roleName": "Throttle"
+      },
+      {
+       "description": "desc:axis6@Default",
+       "deviceIndex": 3,
+       "hwId": 6,
+       "kind": "axis",
+       "name": "Z Rotation",
+       "roleHw": 6,
+       "roleKind": "axis",
+       "roleName": "Z Rotation"
+      },
+      {
+       "description": "desc:button1@Default",
+       "deviceIndex": 4,
+       "hwId": 1,
+       "kind": "button",
+       "name": "Trigger",
+       "roleHw": 1,
+       "roleKind": "button",
+       "roleName": "Trigger"
+      },
+      {
+       "description": "",
+       "deviceIndex": 6,
+       "hwId": 3,
+       "kind": "button",
+       "name": "Button 3",
+       "roleHw": 3,
+       "roleKind": "button",
+       "roleName": "Button 3"
+      },
+      {
+       "description": "desc:button8@Default",
+       "deviceIndex": 11,
+       "hwId": 8,
+       "kind": "button",
+       "name": "Fire",
+       "roleHw": 8,
+       "roleKind": "button",
+       "roleName": "Fire"
+      },
+      {
+       "description": "desc:hat1@Default",
+       "deviceIndex": 12,
+       "hwId": 1,
+       "kind": "hat",
+       "name": "",
+       "roleHw": 1,
+       "roleKind": "hat",
+       "roleName": ""
+      },
+      {
+       "description": "desc:hat2@Default",
+       "deviceIndex": 13,
+       "hwId": 2,
+       "kind": "hat",
+       "name": "Hat 2",
+       "roleHw": 2,
+       "roleKind": "hat",
+       "roleName": "Hat 2"
+      }
+     ]
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "X Axis"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Button 1"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Button 9"
+     ],
+     [
+      "hat",
+      1,
+      "Hat 1"
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device": {
+     "axis_ids": [
+      1,
+      2,
+      3,
+      6
+     ],
+     "button_count": 8,
+     "hat_count": 2
+    },
+    "device_shape": null,
+    "doc": {
+     "Stick": {
+      "claim": {
+       "axes": [
+        1,
+        2,
+        5,
+        6
+       ],
+       "buttons": [
+        1,
+        3,
+        9,
+        8
+       ],
+       "friendly": {
+        "axis:2": "Throttle",
+        "button:8": "Fire"
+       },
+       "hats": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    },
+    "mapping": [],
+    "op": "world",
+    "present": false
+   },
+   {
+    "after": {
+     "count": 8,
+     "emitted": [],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": [
+      {
+       "description": "desc:axis1@Default",
+       "deviceIndex": 0,
+       "hwId": 1,
+       "kind": "axis",
+       "name": "Mapped X",
+       "roleHw": 1,
+       "roleKind": "axis",
+       "roleName": "Mapped X"
+      },
+      {
+       "description": "desc:axis2@Default",
+       "deviceIndex": 1,
+       "hwId": 2,
+       "kind": "axis",
+       "name": "Throttle",
+       "roleHw": 2,
+       "roleKind": "axis",
+       "roleName": "Throttle"
+      },
+      {
+       "description": "desc:axis6@Default",
+       "deviceIndex": 3,
+       "hwId": 6,
+       "kind": "axis",
+       "name": "Z Rotation",
+       "roleHw": 6,
+       "roleKind": "axis",
+       "roleName": "Z Rotation"
+      },
+      {
+       "description": "desc:button1@Default",
+       "deviceIndex": 4,
+       "hwId": 1,
+       "kind": "button",
+       "name": "Trigger",
+       "roleHw": 1,
+       "roleKind": "button",
+       "roleName": "Trigger"
+      },
+      {
+       "description": "",
+       "deviceIndex": 6,
+       "hwId": 3,
+       "kind": "button",
+       "name": "Button 3",
+       "roleHw": 3,
+       "roleKind": "button",
+       "roleName": "Button 3"
+      },
+      {
+       "description": "desc:button8@Default",
+       "deviceIndex": 11,
+       "hwId": 8,
+       "kind": "button",
+       "name": "Fire",
+       "roleHw": 8,
+       "roleKind": "button",
+       "roleName": "Fire"
+      },
+      {
+       "description": "desc:hat1@Default",
+       "deviceIndex": 12,
+       "hwId": 1,
+       "kind": "hat",
+       "name": "",
+       "roleHw": 1,
+       "roleKind": "hat",
+       "roleName": ""
+      },
+      {
+       "description": "desc:hat2@Default",
+       "deviceIndex": 13,
+       "hwId": 2,
+       "kind": "hat",
+       "name": "Hat 2",
+       "roleHw": 2,
+       "roleKind": "hat",
+       "roleName": "Hat 2"
+      }
+     ]
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "X Axis"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Button 1"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Button 9"
+     ],
+     [
+      "hat",
+      1,
+      "Hat 1"
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device_shape": null,
+    "op": "devlist"
+   },
+   {
+    "after": {
+     "count": 0,
+     "emitted": [
+      "reset",
+      "count",
+      "guid"
+     ],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": []
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "X Axis"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Button 1"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Button 9"
+     ],
+     [
+      "hat",
+      1,
+      "Hat 1"
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device_shape": null,
+    "op": "guid",
+    "value": "{99999999-2222-3333-4444-555555555555}"
+   },
+   {
+    "after": {
+     "count": 0,
+     "emitted": [],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": []
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "X Axis"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Button 1"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Button 9"
+     ],
+     [
+      "hat",
+      1,
+      "Hat 1"
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device": {
+     "axis_ids": [
+      2,
+      1
+     ],
+     "button_count": 3,
+     "hat_count": 1
+    },
+    "device_shape": {
+     "axis_count": 2,
+     "axis_ids": [
+      2,
+      1
+     ],
+     "button_count": 3,
+     "hat_count": 1
+    },
+    "doc": {
+     "Stick": {
+      "claim": {
+       "axes": [
+        1,
+        2,
+        5,
+        6
+       ],
+       "buttons": [
+        1,
+        3,
+        9,
+        8
+       ],
+       "friendly": {
+        "axis:2": "Throttle",
+        "button:8": "Fire"
+       },
+       "hats": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    },
+    "mapping": [
+     [
+      "axis",
+      2,
+      "Second"
+     ]
+    ],
+    "op": "world",
+    "present": true
+   },
+   {
+    "after": {
+     "count": 5,
+     "emitted": [
+      "reset",
+      "count"
+     ],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": [
+      {
+       "description": "desc:axis1@Default",
+       "deviceIndex": 1,
+       "hwId": 1,
+       "kind": "axis",
+       "name": "X Axis",
+       "roleHw": 1,
+       "roleKind": "axis",
+       "roleName": "X Axis"
+      },
+      {
+       "description": "desc:axis2@Default",
+       "deviceIndex": 0,
+       "hwId": 2,
+       "kind": "axis",
+       "name": "Throttle",
+       "roleHw": 2,
+       "roleKind": "axis",
+       "roleName": "Throttle"
+      },
+      {
+       "description": "desc:button1@Default",
+       "deviceIndex": 2,
+       "hwId": 1,
+       "kind": "button",
+       "name": "Button 1",
+       "roleHw": 1,
+       "roleKind": "button",
+       "roleName": "Button 1"
+      },
+      {
+       "description": "",
+       "deviceIndex": 4,
+       "hwId": 3,
+       "kind": "button",
+       "name": "Button 3",
+       "roleHw": 3,
+       "roleKind": "button",
+       "roleName": "Button 3"
+      },
+      {
+       "description": "desc:hat1@Default",
+       "deviceIndex": 5,
+       "hwId": 1,
+       "kind": "hat",
+       "name": "Hat 1",
+       "roleHw": 1,
+       "roleKind": "hat",
+       "roleName": "Hat 1"
+      }
+     ]
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "X Axis"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Button 1"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Button 9"
+     ],
+     [
+      "hat",
+      1,
+      "Hat 1"
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device_shape": {
+     "axis_count": 2,
+     "axis_ids": [
+      2,
+      1
+     ],
+     "button_count": 3,
+     "hat_count": 1
+    },
+    "op": "devlist"
+   },
+   {
+    "after": {
+     "count": 5,
+     "emitted": [],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": [
+      {
+       "description": "desc:axis1@Default",
+       "deviceIndex": 1,
+       "hwId": 1,
+       "kind": "axis",
+       "name": "X Axis",
+       "roleHw": 1,
+       "roleKind": "axis",
+       "roleName": "X Axis"
+      },
+      {
+       "description": "desc:axis2@Default",
+       "deviceIndex": 0,
+       "hwId": 2,
+       "kind": "axis",
+       "name": "Throttle",
+       "roleHw": 2,
+       "roleKind": "axis",
+       "roleName": "Throttle"
+      },
+      {
+       "description": "desc:button1@Default",
+       "deviceIndex": 2,
+       "hwId": 1,
+       "kind": "button",
+       "name": "Button 1",
+       "roleHw": 1,
+       "roleKind": "button",
+       "roleName": "Button 1"
+      },
+      {
+       "description": "",
+       "deviceIndex": 4,
+       "hwId": 3,
+       "kind": "button",
+       "name": "Button 3",
+       "roleHw": 3,
+       "roleKind": "button",
+       "roleName": "Button 3"
+      },
+      {
+       "description": "desc:hat1@Default",
+       "deviceIndex": 5,
+       "hwId": 1,
+       "kind": "hat",
+       "name": "Hat 1",
+       "roleHw": 1,
+       "roleKind": "hat",
+       "roleName": "Hat 1"
+      }
+     ]
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "X Axis"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Button 1"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Button 9"
+     ],
+     [
+      "hat",
+      1,
+      "Hat 1"
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device_shape": {
+     "axis_count": 2,
+     "axis_ids": [
+      2,
+      1
+     ],
+     "button_count": 3,
+     "hat_count": 1
+    },
+    "op": "devlist"
+   },
+   {
+    "after": {
+     "count": 5,
+     "emitted": [
+      "reset",
+      "count"
+     ],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": [
+      {
+       "description": "desc:axis1@Default",
+       "deviceIndex": 1,
+       "hwId": 1,
+       "kind": "axis",
+       "name": "X Axis",
+       "roleHw": 1,
+       "roleKind": "axis",
+       "roleName": "X Axis"
+      },
+      {
+       "description": "desc:axis2@Default",
+       "deviceIndex": 0,
+       "hwId": 2,
+       "kind": "axis",
+       "name": "Throttle",
+       "roleHw": 2,
+       "roleKind": "axis",
+       "roleName": "Throttle"
+      },
+      {
+       "description": "desc:button1@Default",
+       "deviceIndex": 2,
+       "hwId": 1,
+       "kind": "button",
+       "name": "Button 1",
+       "roleHw": 1,
+       "roleKind": "button",
+       "roleName": "Button 1"
+      },
+      {
+       "description": "",
+       "deviceIndex": 4,
+       "hwId": 3,
+       "kind": "button",
+       "name": "Button 3",
+       "roleHw": 3,
+       "roleKind": "button",
+       "roleName": "Button 3"
+      },
+      {
+       "description": "desc:hat1@Default",
+       "deviceIndex": 5,
+       "hwId": 1,
+       "kind": "hat",
+       "name": "Hat 1",
+       "roleHw": 1,
+       "roleKind": "hat",
+       "roleName": "Hat 1"
+      }
+     ]
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "X Axis"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Button 1"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Button 9"
+     ],
+     [
+      "hat",
+      1,
+      "Hat 1"
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device_shape": {
+     "axis_count": 2,
+     "axis_ids": [
+      2,
+      1
+     ],
+     "button_count": 3,
+     "hat_count": 1
+    },
+    "op": "reload"
+   },
+   {
+    "after": {
+     "count": 0,
+     "emitted": [
+      "reset",
+      "count",
+      "guid"
+     ],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": []
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "X Axis"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Button 1"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Button 9"
+     ],
+     [
+      "hat",
+      1,
+      "Hat 1"
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device_shape": {
+     "axis_count": 2,
+     "axis_ids": [
+      2,
+      1
+     ],
+     "button_count": 3,
+     "hat_count": 1
+    },
+    "op": "guid",
+    "value": ""
+   },
+   {
+    "after": {
+     "count": 0,
+     "emitted": [
+      "reset",
+      "count",
+      "guid"
+     ],
+     "outside": [
+      -1,
+      "",
+      0,
+      ""
+     ],
+     "rows": []
+    },
+    "claim_rows": [
+     [
+      "axis",
+      1,
+      "X Axis"
+     ],
+     [
+      "axis",
+      2,
+      "Throttle"
+     ],
+     [
+      "axis",
+      5,
+      "Y Rotation"
+     ],
+     [
+      "axis",
+      6,
+      "Z Rotation"
+     ],
+     [
+      "button",
+      1,
+      "Button 1"
+     ],
+     [
+      "button",
+      3,
+      "Button 3"
+     ],
+     [
+      "button",
+      8,
+      "Fire"
+     ],
+     [
+      "button",
+      9,
+      "Button 9"
+     ],
+     [
+      "hat",
+      1,
+      "Hat 1"
+     ],
+     [
+      "hat",
+      2,
+      "Hat 2"
+     ],
+     [
+      "hat",
+      3,
+      "Hat 3"
+     ]
+    ],
+    "device_shape": {
+     "axis_count": 2,
+     "axis_ids": [
+      2,
+      1
+     ],
+     "button_count": 3,
+     "hat_count": 1
+    },
+    "op": "guid",
+    "value": "UNKNOWN"
+   }
+  ]
+ },
  "devices": {
   "empty": {
    "expected": [],
@@ -193,6 +2848,18 @@
    ]
   }
  },
+ "extract_uuid": {
+  "": "",
+  "  {ABCDEF12-2222-3333-4444-555555555555} ": "abcdef12-2222-3333-4444-555555555555",
+  "1111111-2222-3333-4444-555555555555": "1111111-2222-3333-4444-555555555555",
+  "NOT-A-GUID": "not-a-guid",
+  "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeeeee": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+  "device {AAAAAAAA-0000-0000-0000-000000000000} here": "aaaaaaaa-0000-0000-0000-000000000000",
+  "unknown": "unknown",
+  "xxxxxxxx-2222-3333-4444-555555555555": "xxxxxxxx-2222-3333-4444-555555555555",
+  "{11111111-2222-3333-4444-555555555555}": "11111111-2222-3333-4444-555555555555",
+  "{plain}": "plain"
+ },
  "guid_keys": {
   "": "",
   "  {aaaa1111-0000-0000-0000-000000000001} ": "aaaa1111000000000000000000000001",
@@ -201,6 +2868,8085 @@
   "{AAAA1111-0000-0000-0000-000000000001}": "aaaa1111000000000000000000000001",
   "{{x}}": "x",
   "\u0130-X": "i\u0307x"
+ },
+ "live_state": {
+  "input": [
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 0,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "locked": false,
+    "op": "start"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 0,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "devices": {
+     "{11111111-2222-3333-4444-555555555555}": {
+      "axis_count": 3,
+      "axis_ids": [
+       1,
+       2,
+       3
+      ],
+      "buttons": 4,
+      "hats": 2,
+      "lookup": {
+       "7": 2
+      }
+     },
+     "{22222222-2222-3333-4444-555555555555}": {
+      "axis_count": 4,
+      "axis_ids": [
+       5,
+       6
+      ],
+      "buttons": 2,
+      "hats": 1,
+      "lookup": {
+       "8": 99,
+       "9": 4
+      }
+     }
+    },
+    "held": false,
+    "op": "world",
+    "resolve": {},
+    "running": false,
+    "runtime": false,
+    "state": []
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "guid",
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 1,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "device": {
+     "axis_count": 3,
+     "axis_ids": [
+      1,
+      2,
+      3
+     ],
+     "button_count": 4,
+     "hat_count": 2,
+     "lookup": [
+      [
+       7,
+       2
+      ]
+     ],
+     "uuid": "11111111-2222-3333-4444-555555555555"
+    },
+    "op": "set_guid",
+    "value": "{11111111-2222-3333-4444-555555555555}"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": true,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 1,
+     "values": [
+      0.0,
+      0.5,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "axis",
+     1,
+     0.5,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": true,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 1,
+     "values": [
+      0.0,
+      0.5,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "11111111-2222-3333-4444-555555555555",
+     "axis",
+     2,
+     40000.0,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": true,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 1,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "11111111-2222-3333-4444-555555555555",
+     "axis",
+     7,
+     -3.0,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": true,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 1,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "axis",
+     9,
+     0.5,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": true,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 1,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      0.25,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "axis",
+     3,
+     0.25,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": true,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 1,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      0.25,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "axis",
+     3,
+     null,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": true,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 1,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      0.25,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "axis",
+     null,
+     0.1,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 2,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      0.25,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "flush"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 3,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      0.25,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "button",
+     1,
+     null,
+     true,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 4,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      0.25,
+      1.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "button",
+     4,
+     null,
+     true,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 5,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      0.25,
+      1.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "button",
+     5,
+     null,
+     true,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 6,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      1.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "button",
+     0,
+     null,
+     true,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 7,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "button",
+     1,
+     null,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 8,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "hat",
+     1,
+     null,
+     false,
+     1,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      -1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 9,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "hat",
+     2,
+     null,
+     false,
+     -1,
+     1
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 10,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "hat",
+     1,
+     null,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 10,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "hat",
+     3,
+     null,
+     false,
+     1,
+     1
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 11,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "hat",
+     2,
+     null,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 11,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "other",
+     1,
+     null,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 11,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "22222222222233334444555555555555",
+     "",
+     "button",
+     1,
+     null,
+     true,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": true,
+     "poll": false,
+     "stamp": 11,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "devices": {
+     "{11111111-2222-3333-4444-555555555555}": {
+      "axis_count": 3,
+      "axis_ids": [
+       1,
+       2,
+       3
+      ],
+      "buttons": 4,
+      "hats": 2,
+      "lookup": {
+       "7": 2
+      }
+     },
+     "{22222222-2222-3333-4444-555555555555}": {
+      "axis_count": 4,
+      "axis_ids": [
+       5,
+       6
+      ],
+      "buttons": 2,
+      "hats": 1,
+      "lookup": {
+       "8": 99,
+       "9": 4
+      }
+     }
+    },
+    "held": false,
+    "op": "world",
+    "resolve": {},
+    "running": false,
+    "runtime": true,
+    "state": []
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": true,
+     "poll": false,
+     "stamp": 11,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "button",
+     2,
+     null,
+     true,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "locked"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": true,
+     "poll": false,
+     "stamp": 11,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "run"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 11,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "devices": {
+     "{11111111-2222-3333-4444-555555555555}": {
+      "axis_count": 3,
+      "axis_ids": [
+       1,
+       2,
+       3
+      ],
+      "buttons": 4,
+      "hats": 2,
+      "lookup": {
+       "7": 2
+      }
+     },
+     "{22222222-2222-3333-4444-555555555555}": {
+      "axis_count": 4,
+      "axis_ids": [
+       5,
+       6
+      ],
+      "buttons": 2,
+      "hats": 1,
+      "lookup": {
+       "8": 99,
+       "9": 4
+      }
+     }
+    },
+    "held": false,
+    "op": "world",
+    "resolve": {},
+    "running": false,
+    "runtime": false,
+    "state": []
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "locked"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 11,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "run"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 12,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "button",
+     2,
+     null,
+     true,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "locked"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": true,
+     "poll": false,
+     "stamp": 12,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_locked",
+    "value": true
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": true,
+     "poll": false,
+     "stamp": 12,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "button",
+     3,
+     null,
+     true,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": true,
+     "poll": false,
+     "stamp": 12,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_locked",
+    "value": true
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "locked"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 12,
+     "values": [
+      0.0,
+      0.5,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_locked",
+    "value": false
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": true,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 12,
+     "values": [
+      0.0,
+      0.75,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "axis",
+     1,
+     0.75,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 13,
+     "values": [
+      0.0,
+      0.75,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "flush"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "locked"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": true,
+     "poll": false,
+     "stamp": 13,
+     "values": [
+      0.0,
+      0.75,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_locked",
+    "value": true
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": true,
+     "poll": false,
+     "stamp": 13,
+     "values": [
+      0.0,
+      0.75,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "axis",
+     1,
+     0.1,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": true,
+     "poll": false,
+     "stamp": 13,
+     "values": [
+      0.0,
+      0.75,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "flush"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": false,
+     "emitted": [
+      "liveWhileActive",
+      "locked"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 13,
+     "values": [
+      0.0,
+      0.75,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_live",
+    "value": true
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": false,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 13,
+     "values": [
+      0.0,
+      0.75,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "button",
+     3,
+     null,
+     true,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "liveWhileActive",
+      "locked"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": true,
+     "poll": false,
+     "stamp": 13,
+     "values": [
+      0.0,
+      0.75,
+      -9.155552842799158e-05,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_live",
+    "value": false
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "guid",
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "22222222-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": true,
+     "poll": false,
+     "stamp": 14,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "device": {
+     "axis_count": 4,
+     "axis_ids": [
+      5,
+      6,
+      3,
+      4
+     ],
+     "button_count": 2,
+     "hat_count": 1,
+     "lookup": [
+      [
+       9,
+       4
+      ],
+      [
+       8,
+       99
+      ]
+     ],
+     "uuid": "22222222-2222-3333-4444-555555555555"
+    },
+    "op": "set_guid",
+    "value": "{22222222-2222-3333-4444-555555555555}"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "22222222-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": true,
+     "poll": false,
+     "stamp": 14,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "22222222222233334444555555555555",
+     "",
+     "axis",
+     9,
+     0.9,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "22222222-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": true,
+     "poll": false,
+     "stamp": 14,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "22222222222233334444555555555555",
+     "",
+     "axis",
+     8,
+     0.9,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "22222222-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": true,
+     "poll": false,
+     "stamp": 14,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "22222222222233334444555555555555",
+     "",
+     "axis",
+     5,
+     0.9,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "22222222-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": true,
+     "poll": false,
+     "stamp": 14,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "22222222222233334444555555555555",
+     "",
+     "axis",
+     6,
+     0.9,
+     false,
+     0,
+     0
+    ],
+    "op": "event"
+   }
+  ],
+  "output": [
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 0,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "locked": false,
+    "op": "start"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 0,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "devices": {
+     "{11111111-2222-3333-4444-555555555555}": {
+      "axis_count": 3,
+      "axis_ids": [
+       1,
+       2,
+       3
+      ],
+      "buttons": 4,
+      "hats": 2,
+      "lookup": {
+       "7": 2
+      }
+     },
+     "{22222222-2222-3333-4444-555555555555}": {
+      "axis_count": 4,
+      "axis_ids": [
+       5,
+       6
+      ],
+      "buttons": 2,
+      "hats": 1,
+      "lookup": {
+       "8": 99,
+       "9": 4
+      }
+     }
+    },
+    "held": false,
+    "op": "world",
+    "resolve": {
+     "vJoy 1|11111111-2222-3333-4444-555555555555": 1
+    },
+    "running": false,
+    "runtime": false,
+    "state": []
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": false,
+     "emitted": [
+      "liveWhileActive"
+     ],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 0,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_live",
+    "value": true
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": false,
+     "emitted": [
+      "guid",
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 1,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "device": {
+     "axis_count": 3,
+     "axis_ids": [
+      1,
+      2,
+      3
+     ],
+     "button_count": 4,
+     "hat_count": 2,
+     "lookup": [
+      [
+       7,
+       2
+      ]
+     ],
+     "uuid": "11111111-2222-3333-4444-555555555555"
+    },
+    "op": "set_guid",
+    "value": "{11111111-2222-3333-4444-555555555555}"
+   },
+   {
+    "after": {
+     "device_name": "vJoy 1",
+     "driven": false,
+     "emitted": [
+      "deviceName"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 1,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_name",
+    "value": "vJoy 1"
+   },
+   {
+    "after": {
+     "device_name": "vJoy 1",
+     "driven": false,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 1,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "poll"
+   },
+   {
+    "after": {
+     "device_name": "vJoy 1",
+     "driven": false,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 1,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "devices": {
+     "{11111111-2222-3333-4444-555555555555}": {
+      "axis_count": 3,
+      "axis_ids": [
+       1,
+       2,
+       3
+      ],
+      "buttons": 4,
+      "hats": 2,
+      "lookup": {
+       "7": 2
+      }
+     },
+     "{22222222-2222-3333-4444-555555555555}": {
+      "axis_count": 4,
+      "axis_ids": [
+       5,
+       6
+      ],
+      "buttons": 2,
+      "hats": 1,
+      "lookup": {
+       "8": 99,
+       "9": 4
+      }
+     }
+    },
+    "held": false,
+    "op": "world",
+    "resolve": {
+     "vJoy 1|11111111-2222-3333-4444-555555555555": 1
+    },
+    "running": true,
+    "runtime": false,
+    "state": []
+   },
+   {
+    "after": {
+     "device_name": "vJoy 1",
+     "driven": false,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 1,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "poll"
+   },
+   {
+    "after": {
+     "device_name": "vJoy 1",
+     "driven": false,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 1,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "devices": {
+     "{11111111-2222-3333-4444-555555555555}": {
+      "axis_count": 3,
+      "axis_ids": [
+       1,
+       2,
+       3
+      ],
+      "buttons": 4,
+      "hats": 2,
+      "lookup": {
+       "7": 2
+      }
+     },
+     "{22222222-2222-3333-4444-555555555555}": {
+      "axis_count": 4,
+      "axis_ids": [
+       5,
+       6
+      ],
+      "buttons": 2,
+      "hats": 1,
+      "lookup": {
+       "8": 99,
+       "9": 4
+      }
+     }
+    },
+    "held": true,
+    "op": "world",
+    "resolve": {
+     "vJoy 1|11111111-2222-3333-4444-555555555555": 1
+    },
+    "running": true,
+    "runtime": false,
+    "state": [
+     [
+      "axis",
+      1,
+      0.5,
+      0,
+      0
+     ],
+     [
+      "axis",
+      3,
+      -1.0,
+      0,
+      0
+     ],
+     [
+      "button",
+      1,
+      1.0,
+      0,
+      0
+     ],
+     [
+      "button",
+      4,
+      0.0,
+      0,
+      0
+     ],
+     [
+      "hat",
+      1,
+      0.0,
+      1,
+      0
+     ],
+     [
+      "hat",
+      2,
+      0.0,
+      0,
+      -1
+     ]
+    ]
+   },
+   {
+    "after": {
+     "device_name": "vJoy 1",
+     "driven": true,
+     "emitted": [
+      "driven",
+      "stamp",
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 3,
+     "values": [
+      0.0,
+      0.5,
+      0.0,
+      -1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "poll"
+   },
+   {
+    "after": {
+     "device_name": "vJoy 1",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 3,
+     "values": [
+      0.0,
+      0.5,
+      0.0,
+      -1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "poll"
+   },
+   {
+    "after": {
+     "device_name": "vJoy 1",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 3,
+     "values": [
+      0.0,
+      0.5,
+      0.0,
+      -1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "devices": {
+     "{11111111-2222-3333-4444-555555555555}": {
+      "axis_count": 3,
+      "axis_ids": [
+       1,
+       2,
+       3
+      ],
+      "buttons": 4,
+      "hats": 2,
+      "lookup": {
+       "7": 2
+      }
+     },
+     "{22222222-2222-3333-4444-555555555555}": {
+      "axis_count": 4,
+      "axis_ids": [
+       5,
+       6
+      ],
+      "buttons": 2,
+      "hats": 1,
+      "lookup": {
+       "8": 99,
+       "9": 4
+      }
+     }
+    },
+    "held": true,
+    "op": "world",
+    "resolve": {
+     "vJoy 1|11111111-2222-3333-4444-555555555555": 1
+    },
+    "running": true,
+    "runtime": false,
+    "state": [
+     [
+      "axis",
+      1,
+      0.5005,
+      0,
+      0
+     ],
+     [
+      "axis",
+      3,
+      -1.0,
+      0,
+      0
+     ],
+     [
+      "button",
+      1,
+      1.0,
+      0,
+      0
+     ],
+     [
+      "hat",
+      1,
+      0.0,
+      1,
+      0
+     ]
+    ]
+   },
+   {
+    "after": {
+     "device_name": "vJoy 1",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 4,
+     "values": [
+      0.0,
+      0.5,
+      0.0,
+      -1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "poll"
+   },
+   {
+    "after": {
+     "device_name": "vJoy 1",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 4,
+     "values": [
+      0.0,
+      0.5,
+      0.0,
+      -1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "devices": {
+     "{11111111-2222-3333-4444-555555555555}": {
+      "axis_count": 3,
+      "axis_ids": [
+       1,
+       2,
+       3
+      ],
+      "buttons": 4,
+      "hats": 2,
+      "lookup": {
+       "7": 2
+      }
+     },
+     "{22222222-2222-3333-4444-555555555555}": {
+      "axis_count": 4,
+      "axis_ids": [
+       5,
+       6
+      ],
+      "buttons": 2,
+      "hats": 1,
+      "lookup": {
+       "8": 99,
+       "9": 4
+      }
+     }
+    },
+    "held": true,
+    "op": "world",
+    "resolve": {
+     "vJoy 1|11111111-2222-3333-4444-555555555555": 1
+    },
+    "running": true,
+    "runtime": false,
+    "state": [
+     [
+      "axis",
+      2,
+      0.5,
+      0,
+      0
+     ],
+     [
+      "hat",
+      1,
+      0.0,
+      0,
+      0
+     ]
+    ]
+   },
+   {
+    "after": {
+     "device_name": "vJoy 1",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 5,
+     "values": [
+      0.0,
+      0.0,
+      0.5,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "poll"
+   },
+   {
+    "after": {
+     "device_name": "vJoy 1",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 5,
+     "values": [
+      0.0,
+      0.0,
+      0.5,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "event": [
+     "11111111222233334444555555555555",
+     "",
+     "button",
+     1,
+     null,
+     true,
+     0,
+     0
+    ],
+    "op": "event"
+   },
+   {
+    "after": {
+     "device_name": "vJoy 1",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 5,
+     "values": [
+      0.0,
+      0.0,
+      0.5,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "devices": {
+     "{11111111-2222-3333-4444-555555555555}": {
+      "axis_count": 3,
+      "axis_ids": [
+       1,
+       2,
+       3
+      ],
+      "buttons": 4,
+      "hats": 2,
+      "lookup": {
+       "7": 2
+      }
+     },
+     "{22222222-2222-3333-4444-555555555555}": {
+      "axis_count": 4,
+      "axis_ids": [
+       5,
+       6
+      ],
+      "buttons": 2,
+      "hats": 1,
+      "lookup": {
+       "8": 99,
+       "9": 4
+      }
+     }
+    },
+    "held": true,
+    "op": "world",
+    "resolve": {},
+    "running": false,
+    "runtime": false,
+    "state": []
+   },
+   {
+    "after": {
+     "device_name": "vJoy 1",
+     "driven": false,
+     "emitted": [
+      "driven",
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 6,
+     "values": [
+      0.0,
+      0.0,
+      0.5,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "poll"
+   },
+   {
+    "after": {
+     "device_name": "Stick",
+     "driven": false,
+     "emitted": [
+      "deviceName"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": true,
+     "locked": false,
+     "poll": true,
+     "stamp": 6,
+     "values": [
+      0.0,
+      0.0,
+      0.5,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_name",
+    "value": "Stick"
+   },
+   {
+    "after": {
+     "device_name": "Stick",
+     "driven": true,
+     "emitted": [
+      "liveWhileActive"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 6,
+     "values": [
+      0.0,
+      0.0,
+      0.5,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_live",
+    "value": false
+   },
+   {
+    "after": {
+     "device_name": "Stick",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 6,
+     "values": [
+      0.0,
+      0.0,
+      0.5,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_live",
+    "value": false
+   },
+   {
+    "after": {
+     "device_name": "Stick",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 6,
+     "values": [
+      0.0,
+      0.0,
+      0.5,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "poll"
+   }
+  ],
+  "unplugged": [
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 0,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "locked": false,
+    "op": "start"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 0,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "devices": {},
+    "held": false,
+    "op": "world",
+    "resolve": {},
+    "running": false,
+    "runtime": false,
+    "state": []
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 1,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_guid",
+    "value": "{11111111-2222-3333-4444-555555555555}"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 2,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "devlist"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 2,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "devices": {
+     "{11111111-2222-3333-4444-555555555555}": {
+      "axis_count": 3,
+      "axis_ids": [
+       1,
+       2,
+       3
+      ],
+      "buttons": 4,
+      "hats": 2,
+      "lookup": {
+       "7": 2
+      }
+     },
+     "{22222222-2222-3333-4444-555555555555}": {
+      "axis_count": 4,
+      "axis_ids": [
+       5,
+       6
+      ],
+      "buttons": 2,
+      "hats": 1,
+      "lookup": {
+       "8": 99,
+       "9": 4
+      }
+     }
+    },
+    "held": false,
+    "op": "world",
+    "resolve": {},
+    "running": false,
+    "runtime": false,
+    "state": []
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "guid",
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 3,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "device": {
+     "axis_count": 3,
+     "axis_ids": [
+      1,
+      2,
+      3
+     ],
+     "button_count": 4,
+     "hat_count": 2,
+     "lookup": [
+      [
+       7,
+       2
+      ]
+     ],
+     "uuid": "11111111-2222-3333-4444-555555555555"
+    },
+    "op": "devlist"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 3,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "device": {
+     "axis_count": 3,
+     "axis_ids": [
+      1,
+      2,
+      3
+     ],
+     "button_count": 4,
+     "hat_count": 2,
+     "lookup": [
+      [
+       7,
+       2
+      ]
+     ],
+     "uuid": "11111111-2222-3333-4444-555555555555"
+    },
+    "op": "devlist"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 3,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "device": {
+     "axis_count": 3,
+     "axis_ids": [
+      1,
+      2,
+      3
+     ],
+     "button_count": 4,
+     "hat_count": 2,
+     "lookup": [
+      [
+       7,
+       2
+      ]
+     ],
+     "uuid": "11111111-2222-3333-4444-555555555555"
+    },
+    "op": "set_guid",
+    "value": "{11111111-2222-3333-4444-555555555555}"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "guid",
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 4,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_guid",
+    "value": "00000000-0000-0000-0000-000000000000"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 4,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "devlist"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "guid",
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "22222222-2222-3333-4444-555555555555",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 5,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "device": {
+     "axis_count": 4,
+     "axis_ids": [
+      5,
+      6,
+      3,
+      4
+     ],
+     "button_count": 2,
+     "hat_count": 1,
+     "lookup": [
+      [
+       9,
+       4
+      ],
+      [
+       8,
+       99
+      ]
+     ],
+     "uuid": "22222222-2222-3333-4444-555555555555"
+    },
+    "op": "set_guid",
+    "value": "{22222222-2222-3333-4444-555555555555}"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "guid",
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 6,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_guid",
+    "value": "unknown"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 7,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_guid",
+    "value": "device {AAAAAAAA-0000-0000-0000-000000000000} here"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 7,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "devices": {
+     "device {AAAAAAAA-0000-0000-0000-000000000000} here": {
+      "axis_count": 3,
+      "axis_ids": [
+       1,
+       2,
+       3
+      ],
+      "buttons": 4,
+      "hats": 2,
+      "lookup": {
+       "7": 2
+      }
+     }
+    },
+    "held": false,
+    "op": "world",
+    "resolve": {},
+    "running": false,
+    "runtime": false,
+    "state": []
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "guid",
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "aaaaaaaa-0000-0000-0000-000000000000",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "axis",
+      "axis",
+      "axis",
+      "button",
+      "button",
+      "button",
+      "button",
+      "hat",
+      "hat",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 8,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "device": {
+     "axis_count": 3,
+     "axis_ids": [
+      1,
+      2,
+      3
+     ],
+     "button_count": 4,
+     "hat_count": 2,
+     "lookup": [
+      [
+       7,
+       2
+      ]
+     ],
+     "uuid": "aaaaaaaa-0000-0000-0000-000000000000"
+    },
+    "op": "devlist"
+   },
+   {
+    "after": {
+     "device_name": "",
+     "driven": true,
+     "emitted": [
+      "guid",
+      "stamp"
+     ],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 9,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_guid",
+    "value": ""
+   },
+   {
+    "after": {
+     "device_name": "x",
+     "driven": true,
+     "emitted": [
+      "deviceName"
+     ],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 9,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_name",
+    "value": "x"
+   },
+   {
+    "after": {
+     "device_name": "x",
+     "driven": true,
+     "emitted": [],
+     "flush": false,
+     "guid": "",
+     "hat_x": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hat_y": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "kinds": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "live": false,
+     "locked": false,
+     "poll": false,
+     "stamp": 9,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "op": "set_name",
+    "value": "x"
+   }
+  ]
  },
  "mapped": {
   "axes_out_of_order": {
@@ -3893,5 +14639,205 @@
     1
    ]
   ]
+ },
+ "viewer": {
+  "empty": {
+   "expected": [
+    {
+     "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+     "mapped": false,
+     "name": "Keyboard",
+     "pairLabel": ""
+    },
+    {
+     "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+     "mapped": false,
+     "name": "Logical Device",
+     "pairLabel": ""
+    },
+    {
+     "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+     "mapped": false,
+     "name": "OSC",
+     "pairLabel": ""
+    }
+   ],
+   "input": [
+    {
+     "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+     "mapped": false,
+     "name": "Keyboard",
+     "pairLabel": ""
+    },
+    {
+     "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+     "mapped": false,
+     "name": "Logical Device",
+     "pairLabel": ""
+    },
+    {
+     "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+     "mapped": false,
+     "name": "OSC",
+     "pairLabel": ""
+    }
+   ]
+  },
+  "mixed": {
+   "expected": [
+    {
+     "guid": "{b2}",
+     "mapped": true,
+     "name": "pedals Beta",
+     "pairLabel": "vJoy Device 2, Xbox 360 1"
+    },
+    {
+     "guid": "{a1}",
+     "mapped": true,
+     "name": "Stick Alpha",
+     "pairLabel": "vJoy Device 1"
+    },
+    {
+     "guid": "{f6}",
+     "mapped": true,
+     "name": "Stick alpha",
+     "pairLabel": "Xbox 360 1"
+    },
+    {
+     "guid": "{d4}",
+     "mapped": false,
+     "name": "alpha two",
+     "pairLabel": ""
+    },
+    {
+     "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+     "mapped": false,
+     "name": "Keyboard",
+     "pairLabel": ""
+    },
+    {
+     "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+     "mapped": false,
+     "name": "Logical Device",
+     "pairLabel": ""
+    },
+    {
+     "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+     "mapped": false,
+     "name": "OSC",
+     "pairLabel": ""
+    },
+    {
+     "guid": "{c3}",
+     "mapped": false,
+     "name": "Zulu",
+     "pairLabel": ""
+    },
+    {
+     "guid": "{e5}",
+     "mapped": false,
+     "name": "\u00c4rger",
+     "pairLabel": ""
+    }
+   ],
+   "input": [
+    {
+     "guid": "{a1}",
+     "mapped": true,
+     "name": "Stick Alpha",
+     "pairLabel": "vJoy Device 1"
+    },
+    {
+     "guid": "{b2}",
+     "mapped": true,
+     "name": "pedals Beta",
+     "pairLabel": "vJoy Device 2, Xbox 360 1"
+    },
+    {
+     "guid": "{f6}",
+     "mapped": true,
+     "name": "Stick alpha",
+     "pairLabel": "Xbox 360 1"
+    },
+    {
+     "guid": "{c3}",
+     "mapped": false,
+     "name": "Zulu",
+     "pairLabel": ""
+    },
+    {
+     "guid": "{d4}",
+     "mapped": false,
+     "name": "alpha two",
+     "pairLabel": ""
+    },
+    {
+     "guid": "{e5}",
+     "mapped": false,
+     "name": "\u00c4rger",
+     "pairLabel": ""
+    },
+    {
+     "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+     "mapped": false,
+     "name": "Keyboard",
+     "pairLabel": ""
+    },
+    {
+     "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+     "mapped": false,
+     "name": "Logical Device",
+     "pairLabel": ""
+    },
+    {
+     "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+     "mapped": false,
+     "name": "OSC",
+     "pairLabel": ""
+    }
+   ]
+  },
+  "only_internal": {
+   "expected": [
+    {
+     "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+     "mapped": false,
+     "name": "Keyboard",
+     "pairLabel": ""
+    },
+    {
+     "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+     "mapped": false,
+     "name": "Logical Device",
+     "pairLabel": ""
+    },
+    {
+     "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+     "mapped": false,
+     "name": "OSC",
+     "pairLabel": ""
+    }
+   ],
+   "input": [
+    {
+     "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+     "mapped": false,
+     "name": "Keyboard",
+     "pairLabel": ""
+    },
+    {
+     "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+     "mapped": false,
+     "name": "Logical Device",
+     "pairLabel": ""
+    },
+    {
+     "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+     "mapped": false,
+     "name": "OSC",
+     "pairLabel": ""
+    }
+   ]
+  }
  }
 }

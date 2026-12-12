@@ -78,7 +78,6 @@ def test_feeder_driven() -> None:
     assert dest_driven(False, True) is False
 
 
-import ast
 from pathlib import Path
 
 _REPO = Path(__file__).resolve().parents[2]
@@ -109,22 +108,15 @@ def test_hat_xy_center_and_east() -> None:
 
 
 def test_qml_element_on_device_live_state_class() -> None:
-    tree = ast.parse((_REPO / "gremlin/ui/live_input.py").read_text(encoding="utf-8"))
-    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "DeviceLiveState")
-
-    def deco_names(node) -> list[str]:
-        names = []
-        for d in node.decorator_list:
-            if isinstance(d, ast.Attribute):
-                names.append(d.attr)
-            elif isinstance(d, ast.Name):
-                names.append(d.id)
-        return names
-
-    assert "QmlElement" in deco_names(cls)
-    for node in tree.body:
-        if isinstance(node, ast.FunctionDef) and node.name == "_hat_xy":
-            assert "QmlElement" not in deco_names(node)
+    # DeviceLiveState is a Rust QML type now (H17): a #[qml_element] qobject of that
+    # name.
+    path = _REPO / "native/crates/ui/src/input_viewer_model.rs"
+    text = path.read_text(encoding="utf-8")
+    assert re.search(
+        r"#\[qml_element\][^;]*?type DeviceLiveState = super::DeviceLiveStateRust;",
+        text,
+        re.S,
+    )
 
 
 def test_output_module_view_binds_hat_xy() -> None:

@@ -124,6 +124,82 @@ pub trait ViewerBackend: Send + Sync {
     fn gremlin_running(&self) -> bool;
     /// The claimed outputs of one vJoy device: ("axis" or "button", number, value).
     fn vjoy_state(&self, vjoy_id: i64) -> Vec<(String, i64, f64)>;
+    /// Every device the Device Mapping Editor lists, in the order found (unsorted).
+    fn viewer_device_rows(&self) -> Vec<ViewerRow>;
+    /// Whether a device map can show now (`hardware.plugged_in`).
+    fn plugged_in(&self, guid: &str, name: &str) -> bool;
+    /// The shape of a device for the claimed list (`hardware.device_info`), `None` when it
+    /// cannot be read (unplugged).
+    fn read_device(&self, guid: &str) -> Option<claimed::DeviceShape>;
+    /// The claimed inputs of a module file with their shown names, in the order axes,
+    /// buttons, hats: (kind, number, name); `None` when the module file has no content.
+    fn claim_rows(&self, device_name: &str, guid: &str) -> Option<Vec<(String, i64, String)>>;
+    /// The description of one claimed input in a mode ("" when it has none).
+    fn description(&self, guid: &str, kind: &str, hw_id: i64, mode: &str) -> String;
+    /// The device a live state follows (`guid` as given, `incoming` its UUID text), `None`
+    /// when it cannot be read.
+    fn live_device(&self, guid: &str, incoming: &str) -> Option<live_state::LiveDevice>;
+    /// The vJoy number of the device named so (0 when none).
+    fn resolve_vjoy(&self, device_name: &str, guid: &str) -> i64;
+    /// Whether Gremlin holds the vJoy device.
+    fn vjoy_held(&self, vjoy_id: i64) -> bool;
+    /// What the vJoy output module sent, hats included.
+    fn vjoy_hat_state(&self, vjoy_id: i64) -> Vec<live_state::StateEntry>;
+    /// Whether a profile is running (`shared_state.runtime_active`).
+    fn runtime_active(&self) -> bool;
+}
+
+pub mod claimed;
+pub mod live_state;
+
+/// The roles of `ViewerDeviceModel`.
+pub const VIEWER_ROLES: [&str; 4] = ["guid", "name", "pairLabel", "mapped"];
+
+/// A device of the Device Mapping Editor's list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ViewerRow {
+    pub guid: String,
+    pub name: String,
+    pub pair_label: String,
+    pub mapped: bool,
+}
+
+/// The Device Mapping Editor's device list (`ViewerDeviceModel`).
+#[derive(Debug, Clone, Default)]
+pub struct ViewerList {
+    rows: Vec<ViewerRow>,
+}
+
+impl ViewerList {
+    /// The rows of a read: the wired devices first, each group by lower-case name (stable).
+    pub fn read(be: &dyn ViewerBackend) -> Vec<ViewerRow> {
+        let mut rows = be.viewer_device_rows();
+        rows.sort_by_cached_key(|row| (!row.mapped, row.name.to_lowercase()));
+        rows
+    }
+
+    pub fn set(&mut self, rows: Vec<ViewerRow>) {
+        self.rows = rows;
+    }
+
+    pub fn row_count(&self) -> usize {
+        self.rows.len()
+    }
+
+    pub fn rows(&self) -> &[ViewerRow] {
+        &self.rows
+    }
+
+    pub fn data(&self, row: usize, role: i32) -> Option<Cell> {
+        let r = self.rows.get(row)?;
+        let index = usize::try_from(role - USER_ROLE - 1).ok()?;
+        Some(match VIEWER_ROLES.get(index).copied()? {
+            "guid" => Cell::Text(r.guid.clone()),
+            "name" => Cell::Text(r.name.clone()),
+            "pairLabel" => Cell::Text(r.pair_label.clone()),
+            _ => Cell::Bool(r.mapped),
+        })
+    }
 }
 
 static BACKEND: Mutex<Option<Arc<dyn ViewerBackend>>> = Mutex::new(None);

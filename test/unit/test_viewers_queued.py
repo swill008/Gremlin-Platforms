@@ -58,12 +58,6 @@ def _emit_from_worker(signal: object, count: int = 1) -> None:
     QtCore.QCoreApplication.processEvents()
 
 
-def _make_live() -> object:
-    from gremlin.ui.live_input import DeviceLiveState
-
-    return DeviceLiveState()
-
-
 def _make_xbox() -> object:
     from gremlin.ui.xbox_viewer import XboxPadLive
 
@@ -85,7 +79,6 @@ def _make_modules() -> object:
 @pytest.mark.parametrize(
     ("make", "name"),
     [
-        (_make_live, "_on_event"),
         (_make_xbox, "_on_event"),
         (_make_logical, "_on_input"),
         (_make_modules, "_on_joy"),

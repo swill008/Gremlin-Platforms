@@ -22,15 +22,16 @@ from gremlin import code_runner, shared_state
 
 @pytest.fixture
 def live(qapp: object) -> Iterator[object]:
-    from gremlin.ui.live_input import DeviceLiveState
+    from rust_viewer import (
+        DeviceLiveState,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     before = shared_state.runtime_active()
     shared_state.set_runtime_active(False)
     state = DeviceLiveState()
     yield state
     shared_state.set_runtime_active(before)
-    state.deleteLater()
-    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    state.delete()
 
 
 def _settle() -> None:
@@ -75,12 +76,13 @@ def test_no_emit_when_locked_did_not_change(live: object) -> None:
 
 
 def test_destroyed_state_is_disconnected(qapp: object) -> None:
-    from gremlin.ui.live_input import DeviceLiveState
+    from rust_viewer import (
+        DeviceLiveState,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     control = code_runner.run_control()
     state = DeviceLiveState()
-    state.deleteLater()
-    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    state.delete()
     # No dangling slot on a deleted object.
     control.runStarted.emit(True, "")
     control.runStopped.emit()

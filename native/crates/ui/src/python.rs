@@ -14,7 +14,11 @@ use crate::calibration::{AxisInfo, CalibrationBackend, DeviceInfo, ModuleRow};
 use crate::drivers_window::{BackendError, DriversBackend, LaunchError, Process as DriversProcess}; // H8
 use crate::hidhide_window::{DillDevice, Game, HidHideBackend, Row, TesterRead}; // H9
 use crate::history_window::{HistoryBackend, Item as HistoryItem}; // H12
-use crate::input_viewer_window::{DeviceRow, Kind as ViewerKind, MappedRow, ViewerBackend}; // H17
+use crate::input_viewer_window::{
+    claimed::DeviceShape,
+    live_state::{LiveDevice, StateEntry},
+    DeviceRow, Kind as ViewerKind, MappedRow, ViewerBackend, ViewerRow,
+}; // H17
 use crate::option_models::OptionBackend;
 use crate::options_window::{
     AutoLoad, DisplayGroup, EntryRole, GroupRow, Key, OptionsBackend as OptionsWindowBackend,
@@ -1718,6 +1722,44 @@ fn viewer_event(
     );
 }
 
+/// An input module event for the live device states (any thread): the event's device key
+/// (`guid_key`), its device as UUID text ("" when it has none), "axis" / "button" / "hat" /
+/// other, its number (None when it is not one), an axis value (None when none), a button's
+/// state, a hat's (x, y) and whether the connection is a queued one.
+#[pyfunction]
+#[pyo3(signature = (device_key, device_uuid, kind, identifier, value, pressed, hat_x, hat_y, queued = false))]
+#[allow(clippy::too_many_arguments)]
+fn viewer_live_event(
+    device_key: &str,
+    device_uuid: &str,
+    kind: &str,
+    identifier: Option<i64>,
+    value: Option<f64>,
+    pressed: bool,
+    hat_x: i64,
+    hat_y: i64,
+    queued: bool,
+) {
+    crate::input_viewer_model::live_event(
+        device_key,
+        device_uuid,
+        kind,
+        identifier,
+        value,
+        pressed,
+        (hat_x, hat_y),
+        queued,
+    );
+}
+
+/// A Run started or stopped (`code_runner.run_control()`): every live device state asks
+/// again whether it is locked, queued when Python's connection was.
+#[pyfunction]
+#[pyo3(signature = (queued = false))]
+fn viewer_run_changed(queued: bool) {
+    crate::input_viewer_model::run_changed(queued);
+}
+
 /// [`ViewerBackend`] over one Python object. A raising call is logged and reads as nothing (the
 /// Python models let the exception go to Qt, which printed it and went on).
 struct PyViewerBackend {
@@ -1844,6 +1886,148 @@ impl ViewerBackend for PyViewerBackend {
             |v| v.extract(),
         )
     }
+    fn viewer_device_rows(&self) -> Vec<ViewerRow> {
+        self.call(
+            "viewer_device_rows",
+            Vec::new(),
+            |b, _| b.call_method0("viewer_device_rows"),
+            |v| {
+                v.extract::<Vec<(String, String, String, bool)>>()
+                    .map(|rows| {
+                        rows.into_iter()
+                            .map(|(guid, name, pair_label, mapped)| ViewerRow {
+                                guid,
+                                name,
+                                pair_label,
+                                mapped,
+                            })
+                            .collect()
+                    })
+            },
+        )
+    }
+
+    fn plugged_in(&self, guid: &str, name: &str) -> bool {
+        self.call(
+            "plugged_in",
+            false,
+            |b, _| b.call_method1("plugged_in", (guid, name)),
+            |v| v.extract(),
+        )
+    }
+
+    fn read_device(&self, guid: &str) -> Option<DeviceShape> {
+        self.call(
+            "read_device",
+            None,
+            |b, _| b.call_method1("read_device", (guid,)),
+            |v| {
+                v.extract::<Option<(Vec<i64>, i64, i64, i64)>>()
+                    .map(|shape| {
+                        shape.map(
+                            |(axis_ids, axis_count, button_count, hat_count)| DeviceShape {
+                                axis_ids,
+                                axis_count,
+                                button_count,
+                                hat_count,
+                            },
+                        )
+                    })
+            },
+        )
+    }
+
+    fn claim_rows(&self, device_name: &str, guid: &str) -> Option<Vec<(String, i64, String)>> {
+        self.call(
+            "claim_rows",
+            None,
+            |b, _| b.call_method1("claim_rows", (device_name, guid)),
+            |v| v.extract(),
+        )
+    }
+
+    fn description(&self, guid: &str, kind: &str, hw_id: i64, mode: &str) -> String {
+        self.call(
+            "description",
+            String::new(),
+            |b, _| b.call_method1("description", (guid, kind, hw_id, mode)),
+            |v| v.extract(),
+        )
+    }
+
+    fn live_device(&self, guid: &str, incoming: &str) -> Option<LiveDevice> {
+        self.call(
+            "live_device",
+            None,
+            |b, _| b.call_method1("live_device", (guid, incoming)),
+            |v| {
+                v.extract::<Option<(i64, Vec<i64>, Vec<(i64, i64)>, i64, i64, String)>>()
+                    .map(|dev| {
+                        dev.map(
+                            |(axis_count, axis_ids, lookup, button_count, hat_count, uuid)| {
+                                LiveDevice {
+                                    axis_count,
+                                    axis_ids,
+                                    lookup,
+                                    button_count,
+                                    hat_count,
+                                    uuid,
+                                }
+                            },
+                        )
+                    })
+            },
+        )
+    }
+
+    fn resolve_vjoy(&self, device_name: &str, guid: &str) -> i64 {
+        self.call(
+            "resolve_vjoy",
+            0,
+            |b, _| b.call_method1("resolve_vjoy", (device_name, guid)),
+            |v| v.extract(),
+        )
+    }
+
+    fn vjoy_held(&self, vjoy_id: i64) -> bool {
+        self.call(
+            "vjoy_held",
+            false,
+            |b, _| b.call_method1("vjoy_held", (vjoy_id,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn vjoy_hat_state(&self, vjoy_id: i64) -> Vec<StateEntry> {
+        self.call(
+            "vjoy_hat_state",
+            Vec::new(),
+            |b, _| b.call_method1("vjoy_hat_state", (vjoy_id,)),
+            |v| {
+                v.extract::<Vec<(String, i64, f64, i64, i64, bool)>>()
+                    .map(|rows| {
+                        rows.into_iter()
+                            .map(|(kind, id, value, hx, hy, present)| StateEntry {
+                                kind,
+                                id,
+                                value,
+                                hat: (hx, hy),
+                                present,
+                            })
+                            .collect()
+                    })
+            },
+        )
+    }
+
+    fn runtime_active(&self) -> bool {
+        self.call(
+            "runtime_active",
+            false,
+            |b, _| b.call_method0("runtime_active"),
+            |v| v.extract(),
+        )
+    }
 }
 
 #[pymodule]
@@ -1897,5 +2081,7 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_viewer_backend, m)?)?;
     m.add_function(wrap_pyfunction!(viewer_notice, m)?)?;
     m.add_function(wrap_pyfunction!(viewer_event, m)?)?;
+    m.add_function(wrap_pyfunction!(viewer_live_event, m)?)?;
+    m.add_function(wrap_pyfunction!(viewer_run_changed, m)?)?;
     Ok(())
 }

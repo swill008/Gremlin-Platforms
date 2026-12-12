@@ -295,9 +295,12 @@ def _part_library_swap(j: Journey) -> None:
 
 
 def _part_device_rename(j: Journey) -> None:
+    from rust_viewer import (
+        ViewerDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     from gremlin.ui import device_names
     from gremlin.ui.device_library_model import DeviceLibraryModel
-    from gremlin.ui.viewer_devices import ViewerDeviceModel
 
     out = j.out
     x52 = j.stick("Saitek X52").device_guid.uuid

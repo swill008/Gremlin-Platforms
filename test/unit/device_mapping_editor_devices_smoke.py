@@ -181,8 +181,11 @@ def main() -> None:
         o for o in win.findChildren(QtCore.QObject)
         if o.metaObject().className() == "ViewerDeviceModel"
     )
+    import rust_viewer  # pyright: ignore[reportMissingImports]  (test/)
+
+    viewer = rust_viewer.ViewerDeviceModel.of(model)
     out["available"] = {
-        name: model.available(guid, name)
+        name: viewer.available(guid, name)
         for name, guid in (
             ("vJoy Device 1", ""),
             ("Xbox 360 Controller", ""),

@@ -42,7 +42,7 @@ def test_raw_hardware_listeners_are_only_the_allowed_ones() -> None:
 
 
 def test_viewers_and_live_values_use_the_claimed_feed() -> None:
-    for rel in ("gremlin/ui/live_input.py", "gremlin/ui/xbox_viewer.py"):
+    for rel in ("gremlin/ui/xbox_viewer.py",):
         text = (_ROOT / rel).read_text(encoding="utf-8")
         assert re.search(
             r"InputModuleRuntime\(\)\.event\.connect\(\s*self\._on_event", text
@@ -52,4 +52,7 @@ def test_viewers_and_live_values_use_the_claimed_feed() -> None:
     text = (_ROOT / "gremlin/ui/rust_install.py").read_text(encoding="utf-8")
     assert re.search(
         r"InputModuleRuntime\(\)\.event\.connect\([^)]*_viewer_live_forward", text
+    )
+    assert re.search(
+        r"InputModuleRuntime\(\)\.event\.connect\([^)]*_viewer_state_forward", text
     )

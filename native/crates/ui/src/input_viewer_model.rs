@@ -32,7 +32,34 @@ pub mod qobject {
         type QString = cxx_qt_lib::QString;
         include!("cxx-qt-lib/qhash.h");
         type QHash_i32_QByteArray = cxx_qt_lib::QHash<cxx_qt_lib::QHashPair_i32_QByteArray>;
+        include!("cxx-qt-lib/qlist.h");
+        type QList_i32 = cxx_qt_lib::QList<i32>;
+        type QList_QVariant = cxx_qt_lib::QList<cxx_qt_lib::QVariant>;
         include!("gremlin_ui_input_viewer.h");
+
+        #[cxx_name = "gremlin_ui_viewer_register_editor_devices"]
+        fn viewer_register_editor_devices(model: &ViewerDeviceModel);
+        #[cxx_name = "gremlin_ui_viewer_register_claimed"]
+        fn viewer_register_claimed(model: &ModuleClaimedInputModel);
+        #[cxx_name = "gremlin_ui_viewer_register_state"]
+        fn viewer_register_state(model: &DeviceLiveState);
+        /// An input module event to every `DeviceLiveState`.
+        #[cxx_name = "gremlin_ui_viewer_live_event"]
+        fn viewer_live_event(
+            device_key: &QString,
+            device_uuid: &QString,
+            kind: &QString,
+            identifier: &QString,
+            value: f64,
+            has_value: bool,
+            pressed: bool,
+            hat_x: i32,
+            hat_y: i32,
+            queued: bool,
+        );
+        /// A Run started or stopped.
+        #[cxx_name = "gremlin_ui_viewer_run"]
+        fn viewer_run(queued: bool);
 
         /// Lists a model for notices and events (`input_viewer.cpp`).
         #[cxx_name = "gremlin_ui_viewer_register_devices"]
@@ -277,6 +304,238 @@ pub mod qobject {
         fn end_reset_model(self: Pin<&mut ModulePairButtonModel>);
     }
 
+    // The Device Mapping Editor's device list.
+    #[auto_cxx_name]
+    extern "RustQt" {
+        #[qobject]
+        #[base = QAbstractListModel]
+        #[qml_element]
+        type ViewerDeviceModel = super::ViewerDeviceModelRust;
+
+        #[cxx_override]
+        fn row_count(self: &ViewerDeviceModel, parent: &QModelIndex) -> i32;
+
+        #[cxx_override]
+        fn data(self: &ViewerDeviceModel, index: &QModelIndex, role: i32) -> QVariant;
+
+        #[cxx_override]
+        fn role_names(self: &ViewerDeviceModel) -> QHash_i32_QByteArray;
+
+        #[qinvokable]
+        fn reload(self: Pin<&mut ViewerDeviceModel>);
+
+        #[qinvokable]
+        fn list_rows(self: &ViewerDeviceModel) -> QList_QVariant;
+
+        #[qinvokable]
+        fn available(self: &ViewerDeviceModel, guid: &QString, name: &QString) -> bool;
+    }
+
+    #[auto_cxx_name]
+    unsafe extern "RustQt" {
+        #[inherit]
+        fn begin_reset_model(self: Pin<&mut ViewerDeviceModel>);
+
+        #[inherit]
+        fn end_reset_model(self: Pin<&mut ViewerDeviceModel>);
+    }
+
+    // The controls an input module passes.
+    #[auto_cxx_name]
+    extern "RustQt" {
+        #[qobject]
+        #[base = QAbstractListModel]
+        #[qml_element]
+        #[qproperty(QString, guid, READ = get_guid, WRITE = set_guid, NOTIFY = guid_changed)]
+        #[qproperty(QString, device_name, READ = get_device_name, WRITE = set_device_name, NOTIFY = device_name_changed)]
+        #[qproperty(i32, count, READ = get_count, NOTIFY = count_changed)]
+        type ModuleClaimedInputModel = super::ModuleClaimedInputModelRust;
+
+        #[qsignal]
+        fn guid_changed(self: Pin<&mut ModuleClaimedInputModel>);
+
+        #[qsignal]
+        fn device_name_changed(self: Pin<&mut ModuleClaimedInputModel>);
+
+        #[qsignal]
+        fn count_changed(self: Pin<&mut ModuleClaimedInputModel>);
+
+        fn get_guid(self: &ModuleClaimedInputModel) -> QString;
+        fn get_device_name(self: &ModuleClaimedInputModel) -> QString;
+        fn get_count(self: &ModuleClaimedInputModel) -> i32;
+
+        #[cxx_override]
+        fn row_count(self: &ModuleClaimedInputModel, parent: &QModelIndex) -> i32;
+
+        #[cxx_override]
+        fn data(self: &ModuleClaimedInputModel, index: &QModelIndex, role: i32) -> QVariant;
+
+        #[cxx_override]
+        fn role_names(self: &ModuleClaimedInputModel) -> QHash_i32_QByteArray;
+
+        fn set_guid(self: Pin<&mut ModuleClaimedInputModel>, guid: &QString);
+
+        fn set_device_name(self: Pin<&mut ModuleClaimedInputModel>, name: &QString);
+
+        #[qinvokable]
+        fn set_mode(self: Pin<&mut ModuleClaimedInputModel>, mode: &QString);
+
+        #[qinvokable]
+        fn reload(self: Pin<&mut ModuleClaimedInputModel>);
+
+        /// Python's `_refresh_one` slot.
+        #[qinvokable]
+        #[cxx_name = "_refreshOne"]
+        fn refresh_one(self: Pin<&mut ModuleClaimedInputModel>, index: i32);
+
+        /// Python's `_device_list_changed` slot.
+        #[qinvokable]
+        #[cxx_name = "_deviceListChanged"]
+        fn device_list_changed(self: Pin<&mut ModuleClaimedInputModel>);
+
+        /// A test hook: whether the device was read (Python's `_device is not None`).
+        #[qinvokable]
+        #[cxx_name = "_hasDevice"]
+        fn has_device(self: &ModuleClaimedInputModel) -> bool;
+
+        #[qinvokable]
+        fn device_index_at(self: &ModuleClaimedInputModel, row: i32) -> i32;
+
+        #[qinvokable]
+        fn kind_at(self: &ModuleClaimedInputModel, row: i32) -> QString;
+
+        #[qinvokable]
+        fn hw_id_at(self: &ModuleClaimedInputModel, row: i32) -> i32;
+
+        #[qinvokable]
+        fn name_at(self: &ModuleClaimedInputModel, row: i32) -> QString;
+    }
+
+    #[auto_cxx_name]
+    unsafe extern "RustQt" {
+        #[inherit]
+        fn begin_reset_model(self: Pin<&mut ModuleClaimedInputModel>);
+
+        #[inherit]
+        fn end_reset_model(self: Pin<&mut ModuleClaimedInputModel>);
+
+        #[inherit]
+        fn index(
+            self: &ModuleClaimedInputModel,
+            row: i32,
+            column: i32,
+            parent: &QModelIndex,
+        ) -> QModelIndex;
+
+        #[inherit]
+        #[qsignal]
+        fn data_changed(
+            self: Pin<&mut ModuleClaimedInputModel>,
+            top_left: &QModelIndex,
+            bottom_right: &QModelIndex,
+            roles: &QList_i32,
+        );
+    }
+
+    // The live values of one device.
+    #[auto_cxx_name]
+    extern "RustQt" {
+        #[qobject]
+        #[qml_element]
+        #[qproperty(QString, guid, READ = get_guid, WRITE = set_guid, NOTIFY = guid_changed)]
+        #[qproperty(bool, locked, READ = get_locked, WRITE = set_locked, NOTIFY = locked_changed)]
+        #[qproperty(bool, live_while_active, READ = get_live_while_active, WRITE = set_live_while_active, NOTIFY = live_while_active_changed)]
+        #[qproperty(QString, device_name, READ = get_device_name, WRITE = set_device_name, NOTIFY = device_name_changed)]
+        #[qproperty(bool, driven, READ = get_driven, NOTIFY = driven_changed)]
+        #[qproperty(i32, stamp, READ = get_stamp, NOTIFY = stamp_changed)]
+        type DeviceLiveState = super::DeviceLiveStateRust;
+
+        #[qsignal]
+        fn guid_changed(self: Pin<&mut DeviceLiveState>);
+
+        #[qsignal]
+        fn locked_changed(self: Pin<&mut DeviceLiveState>);
+
+        #[qsignal]
+        fn live_while_active_changed(self: Pin<&mut DeviceLiveState>);
+
+        #[qsignal]
+        fn device_name_changed(self: Pin<&mut DeviceLiveState>);
+
+        #[qsignal]
+        fn driven_changed(self: Pin<&mut DeviceLiveState>);
+
+        #[qsignal]
+        fn stamp_changed(self: Pin<&mut DeviceLiveState>);
+
+        fn get_guid(self: &DeviceLiveState) -> QString;
+        fn get_locked(self: &DeviceLiveState) -> bool;
+        fn get_live_while_active(self: &DeviceLiveState) -> bool;
+        fn get_device_name(self: &DeviceLiveState) -> QString;
+        fn get_driven(self: &DeviceLiveState) -> bool;
+        fn get_stamp(self: &DeviceLiveState) -> i32;
+
+        fn set_guid(self: Pin<&mut DeviceLiveState>, guid: &QString);
+        fn set_locked(self: Pin<&mut DeviceLiveState>, value: bool);
+        fn set_live_while_active(self: Pin<&mut DeviceLiveState>, value: bool);
+        fn set_device_name(self: Pin<&mut DeviceLiveState>, name: &QString);
+
+        #[qinvokable]
+        fn kind_at(self: &DeviceLiveState, index: i32) -> QString;
+
+        #[qinvokable]
+        fn value_at(self: &DeviceLiveState, index: i32) -> f64;
+
+        #[qinvokable]
+        fn hat_x_at(self: &DeviceLiveState, index: i32) -> i32;
+
+        #[qinvokable]
+        fn hat_y_at(self: &DeviceLiveState, index: i32) -> i32;
+
+        /// Python's `_device_list_changed` slot.
+        #[qinvokable]
+        #[cxx_name = "_deviceListChanged"]
+        fn device_list_changed(self: Pin<&mut DeviceLiveState>);
+
+        /// Python's `_poll_output` slot.
+        #[qinvokable]
+        #[cxx_name = "_pollOutput"]
+        fn poll_output(self: Pin<&mut DeviceLiveState>);
+
+        /// Python's `_flush_axes` slot.
+        #[qinvokable]
+        #[cxx_name = "_flushAxes"]
+        fn flush_axes(self: Pin<&mut DeviceLiveState>);
+
+        /// Python's `_notify_locked`: a Run started or stopped.
+        #[qinvokable]
+        #[cxx_name = "_notifyLocked"]
+        fn notify_locked(self: Pin<&mut DeviceLiveState>);
+
+        /// Python's `_on_event` slot: one input module event.
+        #[qinvokable]
+        #[cxx_name = "_onEvent"]
+        fn on_event(
+            self: Pin<&mut DeviceLiveState>,
+            device_key: &QString,
+            device_uuid: &QString,
+            kind: &QString,
+            identifier: &QString,
+            value: f64,
+            has_value: bool,
+            pressed: bool,
+            hat_x: i32,
+            hat_y: i32,
+        );
+    }
+
+    impl cxx_qt::Threading for ViewerDeviceModel {}
+    impl cxx_qt::Initialize for ViewerDeviceModel {}
+    impl cxx_qt::Threading for ModuleClaimedInputModel {}
+    impl cxx_qt::Initialize for ModuleClaimedInputModel {}
+    impl cxx_qt::Threading for DeviceLiveState {}
+    impl cxx_qt::Initialize for DeviceLiveState {}
+
     impl cxx_qt::Threading for ModulePairDeviceModel {}
     impl cxx_qt::Initialize for ModulePairDeviceModel {}
     impl cxx_qt::Threading for ModulePairAxisModel {}
@@ -291,12 +550,15 @@ use std::pin::Pin;
 use std::time::Duration;
 
 use cxx_qt::{CxxQtType, Threading};
-use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QModelIndex, QString, QVariant};
+use cxx_qt_lib::{
+    QByteArray, QHash, QHashPair_i32_QByteArray, QList, QMap, QMapPair_QString_QVariant,
+    QModelIndex, QString, QVariant,
+};
 use gremlin_core::clock;
 
 use crate::input_viewer_window::{
-    self as win, backend, Cell, DeviceList, Effects, EventKind, HatValue, Kind, LiveEvent,
-    MappedList, PairLive, Poll,
+    self as win, backend, claimed, live_state, Cell, DeviceList, Effects, EventKind, HatValue,
+    Kind, LiveEvent, MappedList, PairLive, Poll, ViewerList,
 };
 
 /// The 50 ms of the axis repaint step and of the vJoy poll.
@@ -667,7 +929,480 @@ impl qobject::PairLiveThrottle {
     }
 }
 
+// ---- ViewerDeviceModel ----
+
+type VariantMap = QMap<QMapPair_QString_QVariant>;
+
+/// Rust state behind `ViewerDeviceModel`.
+#[derive(Default)]
+pub struct ViewerDeviceModelRust {
+    list: ViewerList,
+}
+
+impl cxx_qt::Initialize for qobject::ViewerDeviceModel {
+    fn initialize(self: Pin<&mut Self>) {
+        qobject::viewer_register_editor_devices(&self);
+        // Python read once when the model was made.
+        self.reload();
+    }
+}
+
+impl qobject::ViewerDeviceModel {
+    fn row_count(&self, _parent: &QModelIndex) -> i32 {
+        self.list.row_count() as i32
+    }
+
+    fn data(&self, index: &QModelIndex, role: i32) -> QVariant {
+        variant(row_of(index.row()).and_then(|row| self.list.data(row, role)))
+    }
+
+    fn role_names(&self) -> QHash<QHashPair_i32_QByteArray> {
+        roles_of(&win::VIEWER_ROLES)
+    }
+
+    fn reload(mut self: Pin<&mut Self>) {
+        let rows = backend().map(|be| ViewerList::read(be.as_ref()));
+        self.as_mut().begin_reset_model();
+        self.as_mut().rust_mut().list.set(rows.unwrap_or_default());
+        self.end_reset_model();
+    }
+
+    fn list_rows(&self) -> QList<QVariant> {
+        let mut out = QList::<QVariant>::default();
+        for row in self.list.rows() {
+            let mut map = VariantMap::default();
+            map.insert(
+                QString::from("guid"),
+                QVariant::from(&QString::from(row.guid.as_str())),
+            );
+            map.insert(
+                QString::from("name"),
+                QVariant::from(&QString::from(row.name.as_str())),
+            );
+            map.insert(
+                QString::from("pairLabel"),
+                QVariant::from(&QString::from(row.pair_label.as_str())),
+            );
+            map.insert(QString::from("mapped"), QVariant::from(&row.mapped));
+            out.append(QVariant::from(&map));
+        }
+        out
+    }
+
+    fn available(&self, guid: &QString, name: &QString) -> bool {
+        backend().is_some_and(|be| be.plugged_in(&guid.to_string(), &name.to_string()))
+    }
+}
+
+// ---- ModuleClaimedInputModel ----
+
+/// Rust state behind `ModuleClaimedInputModel`.
+#[derive(Default)]
+pub struct ModuleClaimedInputModelRust {
+    list: claimed::ClaimedList,
+}
+
+impl cxx_qt::Initialize for qobject::ModuleClaimedInputModel {
+    fn initialize(self: Pin<&mut Self>) {
+        qobject::viewer_register_claimed(&self);
+    }
+}
+
+impl qobject::ModuleClaimedInputModel {
+    fn get_guid(&self) -> QString {
+        QString::from(self.list.guid())
+    }
+
+    fn get_device_name(&self) -> QString {
+        QString::from(self.list.device_name())
+    }
+
+    fn get_count(&self) -> i32 {
+        self.list.count() as i32
+    }
+
+    fn row_count(&self, _parent: &QModelIndex) -> i32 {
+        self.list.count() as i32
+    }
+
+    fn data(&self, index: &QModelIndex, role: i32) -> QVariant {
+        let Some(be) = backend() else {
+            return QVariant::default();
+        };
+        variant(row_of(index.row()).and_then(|row| self.list.data(be.as_ref(), row, role)))
+    }
+
+    fn role_names(&self) -> QHash<QHashPair_i32_QByteArray> {
+        let mut roles = QHash::<QHashPair_i32_QByteArray>::default();
+        roles.insert(claimed::ROLE_NAME, QByteArray::from("name"));
+        roles.insert(claimed::ROLE_DESCRIPTION, QByteArray::from("description"));
+        roles.insert(claimed::ROLE_KIND, QByteArray::from("kind"));
+        roles.insert(claimed::ROLE_HW_ID, QByteArray::from("hwId"));
+        roles
+    }
+
+    /// Sends what the rules say, in order; the rows were replaced in between.
+    fn apply(mut self: Pin<&mut Self>, notes: Vec<claimed::Note>) {
+        for note in notes {
+            match note {
+                claimed::Note::Reset => {
+                    // The rows are already new: the reset is announced as one.
+                    self.as_mut().begin_reset_model();
+                    self.as_mut().end_reset_model();
+                }
+                claimed::Note::Count => self.as_mut().count_changed(),
+                claimed::Note::Guid => self.as_mut().guid_changed(),
+                claimed::Note::DeviceName => self.as_mut().device_name_changed(),
+                claimed::Note::Data => {
+                    let count = self.list.count() as i32;
+                    let first = self.index(0, 0, &QModelIndex::default());
+                    let last = self.index(count - 1, 0, &QModelIndex::default());
+                    self.as_mut()
+                        .data_changed(&first, &last, &QList::<i32>::default());
+                }
+            }
+        }
+    }
+
+    fn set_guid(mut self: Pin<&mut Self>, guid: &QString) {
+        let Some(be) = backend() else { return };
+        let notes = self
+            .as_mut()
+            .rust_mut()
+            .list
+            .set_guid(be.as_ref(), &guid.to_string());
+        self.apply(notes);
+    }
+
+    fn set_device_name(mut self: Pin<&mut Self>, name: &QString) {
+        let Some(be) = backend() else { return };
+        let notes = self
+            .as_mut()
+            .rust_mut()
+            .list
+            .set_device_name(be.as_ref(), &name.to_string());
+        self.apply(notes);
+    }
+
+    fn set_mode(mut self: Pin<&mut Self>, mode: &QString) {
+        let Some(be) = backend() else { return };
+        let notes = self
+            .as_mut()
+            .rust_mut()
+            .list
+            .set_mode(be.as_ref(), &mode.to_string());
+        self.apply(notes);
+    }
+
+    fn reload(mut self: Pin<&mut Self>) {
+        let Some(be) = backend() else { return };
+        let notes = self.as_mut().rust_mut().list.reload(be.as_ref());
+        self.apply(notes);
+    }
+
+    fn refresh_one(self: Pin<&mut Self>, _index: i32) {
+        let notes = self.list.refresh_one();
+        self.apply(notes);
+    }
+
+    fn device_list_changed(mut self: Pin<&mut Self>) {
+        let Some(be) = backend() else { return };
+        let notes = self
+            .as_mut()
+            .rust_mut()
+            .list
+            .device_list_changed(be.as_ref());
+        self.apply(notes);
+    }
+
+    fn has_device(&self) -> bool {
+        self.list.has_device()
+    }
+
+    fn device_index_at(&self, row: i32) -> i32 {
+        self.list.device_index_at(i64::from(row)) as i32
+    }
+
+    fn kind_at(&self, row: i32) -> QString {
+        QString::from(self.list.kind_at(i64::from(row)).as_str())
+    }
+
+    fn hw_id_at(&self, row: i32) -> i32 {
+        self.list.hw_id_at(i64::from(row)) as i32
+    }
+
+    fn name_at(&self, row: i32) -> QString {
+        QString::from(self.list.name_at(i64::from(row)).as_str())
+    }
+}
+
+// ---- DeviceLiveState ----
+
+/// Rust state behind `DeviceLiveState`.
+#[derive(Default)]
+pub struct DeviceLiveStateRust {
+    live: live_state::LiveState,
+    /// Which start of the output poll a queued tick belongs to.
+    poll_gen: u64,
+    /// Which start of the axis repaint step a queued flush belongs to.
+    flush_gen: u64,
+}
+
+/// The 33 ms of the axis repaint step and of the output poll.
+fn live_step() -> Duration {
+    Duration::from_millis(33)
+}
+
+impl cxx_qt::Initialize for qobject::DeviceLiveState {
+    fn initialize(mut self: Pin<&mut Self>) {
+        qobject::viewer_register_state(&self);
+        if let Some(be) = backend() {
+            self.as_mut().rust_mut().live.start(be.as_ref());
+        }
+    }
+}
+
+impl qobject::DeviceLiveState {
+    fn get_guid(&self) -> QString {
+        QString::from(self.live.guid())
+    }
+
+    fn get_locked(&self) -> bool {
+        backend().is_some_and(|be| self.live.locked(be.as_ref()))
+    }
+
+    fn get_live_while_active(&self) -> bool {
+        self.live.live_while_active()
+    }
+
+    fn get_device_name(&self) -> QString {
+        QString::from(self.live.device_name())
+    }
+
+    fn get_driven(&self) -> bool {
+        self.live.driven()
+    }
+
+    fn get_stamp(&self) -> i32 {
+        self.live.stamp()
+    }
+
+    fn kind_at(&self, index: i32) -> QString {
+        QString::from(self.live.kind_at(i64::from(index)))
+    }
+
+    fn value_at(&self, index: i32) -> f64 {
+        self.live.value_at(i64::from(index))
+    }
+
+    fn hat_x_at(&self, index: i32) -> i32 {
+        self.live.hat_x_at(i64::from(index)) as i32
+    }
+
+    fn hat_y_at(&self, index: i32) -> i32 {
+        self.live.hat_y_at(i64::from(index)) as i32
+    }
+
+    /// Starts and stops the timers and sends the signals the rules say, in order.
+    fn apply(mut self: Pin<&mut Self>, notes: Vec<live_state::Note>) {
+        use live_state::Note;
+        for note in notes {
+            match note {
+                Note::StartFlush => {
+                    let generation = {
+                        let mut state = self.as_mut().rust_mut();
+                        state.flush_gen += 1;
+                        state.flush_gen
+                    };
+                    let handle = self.qt_thread();
+                    clock::program().call_after(
+                        "Live state repaint",
+                        live_step(),
+                        Box::new(move || {
+                            // The page may have closed and the model gone: nothing then.
+                            let _ = handle.queue(move |model| model.flush_for(generation));
+                        }),
+                    );
+                }
+                Note::PollStart => {
+                    let generation = {
+                        let mut state = self.as_mut().rust_mut();
+                        state.poll_gen += 1;
+                        state.poll_gen
+                    };
+                    self.as_mut().schedule_poll(generation);
+                }
+                Note::PollStop => self.as_mut().rust_mut().poll_gen += 1,
+                Note::Guid => self.as_mut().guid_changed(),
+                Note::DeviceName => self.as_mut().device_name_changed(),
+                Note::LiveWhileActive => self.as_mut().live_while_active_changed(),
+                Note::Stamp => self.as_mut().stamp_changed(),
+                Note::Locked => self.as_mut().locked_changed(),
+                Note::Driven => self.as_mut().driven_changed(),
+            }
+        }
+    }
+
+    fn set_guid(mut self: Pin<&mut Self>, guid: &QString) {
+        let Some(be) = backend() else { return };
+        let notes = self
+            .as_mut()
+            .rust_mut()
+            .live
+            .set_guid(be.as_ref(), &guid.to_string());
+        self.apply(notes);
+    }
+
+    fn set_locked(mut self: Pin<&mut Self>, value: bool) {
+        let Some(be) = backend() else { return };
+        let notes = self.as_mut().rust_mut().live.set_locked(be.as_ref(), value);
+        self.apply(notes);
+    }
+
+    fn set_live_while_active(mut self: Pin<&mut Self>, value: bool) {
+        let Some(be) = backend() else { return };
+        let notes = self
+            .as_mut()
+            .rust_mut()
+            .live
+            .set_live_while_active(be.as_ref(), value);
+        self.apply(notes);
+    }
+
+    fn set_device_name(mut self: Pin<&mut Self>, name: &QString) {
+        let Some(be) = backend() else { return };
+        let notes = self
+            .as_mut()
+            .rust_mut()
+            .live
+            .set_device_name(be.as_ref(), &name.to_string());
+        self.apply(notes);
+    }
+
+    fn device_list_changed(mut self: Pin<&mut Self>) {
+        let Some(be) = backend() else { return };
+        let notes = self
+            .as_mut()
+            .rust_mut()
+            .live
+            .device_list_changed(be.as_ref());
+        self.apply(notes);
+    }
+
+    fn notify_locked(mut self: Pin<&mut Self>) {
+        let Some(be) = backend() else { return };
+        let notes = self.as_mut().rust_mut().live.notify_locked(be.as_ref());
+        self.apply(notes);
+    }
+
+    fn poll_output(mut self: Pin<&mut Self>) {
+        let Some(be) = backend() else { return };
+        let notes = self.as_mut().rust_mut().live.poll_output(be.as_ref());
+        self.apply(notes);
+    }
+
+    fn schedule_poll(self: Pin<&mut Self>, generation: u64) {
+        let handle = self.qt_thread();
+        clock::program().call_after(
+            "Live state poll",
+            live_step(),
+            Box::new(move || {
+                // The page may have closed and the model gone: the timer ends then.
+                let _ = handle.queue(move |model| model.tick(generation));
+            }),
+        );
+    }
+
+    fn tick(mut self: Pin<&mut Self>, generation: u64) {
+        if self.poll_gen != generation {
+            return;
+        }
+        self.as_mut().poll_output();
+        if self.poll_gen == generation {
+            self.schedule_poll(generation);
+        }
+    }
+
+    fn flush_for(self: Pin<&mut Self>, generation: u64) {
+        if self.flush_gen != generation {
+            return;
+        }
+        self.flush_axes();
+    }
+
+    fn flush_axes(mut self: Pin<&mut Self>) {
+        let Some(be) = backend() else { return };
+        let notes = self.as_mut().rust_mut().live.flush_axes(be.as_ref());
+        self.apply(notes);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn on_event(
+        mut self: Pin<&mut Self>,
+        device_key: &QString,
+        device_uuid: &QString,
+        kind: &QString,
+        identifier: &QString,
+        value: f64,
+        has_value: bool,
+        pressed: bool,
+        hat_x: i32,
+        hat_y: i32,
+    ) {
+        let Some(be) = backend() else { return };
+        let kind = match kind.to_string().as_str() {
+            "axis" => live_state::Kind::Axis,
+            "button" => live_state::Kind::Button,
+            "hat" => live_state::Kind::Hat,
+            _ => live_state::Kind::Other,
+        };
+        let ev = live_state::LiveEvent {
+            device_key: device_key.to_string(),
+            device_uuid: device_uuid.to_string(),
+            kind,
+            identifier: identifier.to_string().parse().ok(),
+            value: has_value.then_some(value),
+            pressed,
+            hat: (i64::from(hat_x), i64::from(hat_y)),
+        };
+        let notes = self.as_mut().rust_mut().live.on_event(be.as_ref(), &ev);
+        self.apply(notes);
+    }
+}
+
 // ---- What Python calls ----
+
+/// An input module event for the live device states.
+#[allow(clippy::too_many_arguments)]
+pub fn live_event(
+    device_key: &str,
+    device_uuid: &str,
+    kind: &str,
+    identifier: Option<i64>,
+    value: Option<f64>,
+    pressed: bool,
+    hat: (i64, i64),
+    queued: bool,
+) {
+    let id = identifier.map(|i| i.to_string()).unwrap_or_default();
+    qobject::viewer_live_event(
+        &QString::from(device_key),
+        &QString::from(device_uuid),
+        &QString::from(kind),
+        &QString::from(id.as_str()),
+        value.unwrap_or(0.0),
+        value.is_some(),
+        pressed,
+        hat.0 as i32,
+        hat.1 as i32,
+        queued,
+    );
+}
+
+/// A Run started or stopped: every live device state asks whether it is locked.
+pub fn run_changed(queued: bool) {
+    qobject::viewer_run(queued);
+}
 
 /// Python told the models something changed (0 bindings, 1 config, 2 device names, 3 a device
 /// change, 4 the Logical Device): each model's slot is called now on the models' thread, queued

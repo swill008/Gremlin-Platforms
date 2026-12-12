@@ -240,5 +240,4 @@ def device_rows() -> list[dict]:
 
 
 import gremlin.ui.auto_mapping_tool_modules  # noqa: F401
-import gremlin.ui.module_inputs  # noqa: F401
 import gremlin.ui.output_modules  # noqa: F401

@@ -329,7 +329,9 @@ def _pair_model(window: Any) -> Any:  # noqa: ANN401
 
 
 def _part_viewer(j: Journey) -> None:
-    from gremlin.ui.viewer_devices import ViewerDeviceModel
+    from rust_viewer import (
+        ViewerDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     out = j.out
     ids = _ids(j)
@@ -360,11 +362,11 @@ def _part_viewer(j: Journey) -> None:
 def _part_twin_rename(j: Journey) -> None:
     from rust_viewer import (
         ModulePairDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+        ViewerDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
     )
 
     from gremlin.ui import device_names
     from gremlin.ui.device_library_model import DeviceLibraryModel
-    from gremlin.ui.viewer_devices import ViewerDeviceModel
 
     out = j.out
     ids = _ids(j)

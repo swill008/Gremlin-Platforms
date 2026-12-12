@@ -240,3 +240,127 @@ class PairLiveThrottle(_Made):
 
     def _flush(self) -> None:
         self._slot("_flush()")
+
+
+class ViewerDeviceModel(_List):
+    """The Device Mapping Editor's device list."""
+
+    _type = "ViewerDeviceModel"
+    _roles = ("guid", "name", "pairLabel", "mapped")
+
+    def available(self, guid: str, name: str) -> bool:
+        return bool(self._call(f"available({json.dumps(guid)}, {json.dumps(name)})"))
+
+    def listRows(self) -> list:  # noqa: N802
+        return list(self._call("listRows()"))  # type: ignore[call-overload]
+
+
+class ModuleClaimedInputModel(_Mapped):
+    """The controls an input module passes (Device Bindings, Output View)."""
+
+    _type = "ModuleClaimedInputModel"
+    _roles = ()
+
+    @property
+    def _rows(self) -> list[dict]:
+        return [
+            {
+                "kind": self.kindAt(i),
+                "hwId": self.hwIdAt(i),
+                "deviceIndex": self.deviceIndexAt(i),
+                "name": self.nameAt(i),
+            }
+            for i in range(self.rowCount())
+        ]
+
+    def setMode(self, mode: str) -> None:  # noqa: N802
+        self._slot(f"setMode({json.dumps(mode)})")
+
+    def deviceIndexAt(self, row: int) -> int:  # noqa: N802
+        return int(self._call(f"deviceIndexAt({int(row)})"))  # type: ignore[call-overload]
+
+    def kindAt(self, row: int) -> str:  # noqa: N802
+        return str(self._call(f"kindAt({int(row)})"))
+
+    def hwIdAt(self, row: int) -> int:  # noqa: N802
+        return int(self._call(f"hwIdAt({int(row)})"))  # type: ignore[call-overload]
+
+    def nameAt(self, row: int) -> str:  # noqa: N802
+        return str(self._call(f"nameAt({int(row)})"))
+
+    def description(self, row: int) -> object:
+        item = self._item
+        return item.data(item.index(row, 0), QtCore.Qt.ItemDataRole.UserRole + 5)
+
+    def _device_list_changed(self) -> None:
+        self._slot("_deviceListChanged()")
+
+    def _refresh_one(self, index: int = 0) -> None:
+        self._slot(f"_refreshOne({int(index)})")
+
+    @property
+    def _device(self) -> object | None:
+        """Python's `_device`: something when the device was read, else None."""
+        return True if self._call("_hasDevice()") else None
+
+
+class DeviceLiveState(_Made):
+    """The live values of one device."""
+
+    _type = "DeviceLiveState"
+
+    def __init__(
+        self, backend: object | None = None, liveWhileActive: bool = False  # noqa: N803
+    ) -> None:
+        super().__init__(backend)
+        if liveWhileActive:
+            self.m.setProperty("liveWhileActive", True)
+        for name in (
+            "guid",
+            "deviceName",
+            "liveWhileActive",
+            "stamp",
+            "locked",
+            "driven",
+        ):
+            setattr(self, f"{name}Changed", _Signal(self.m, f"{name}Changed()"))
+
+    def _set(self, name: str, value: object) -> None:
+        self.m.setProperty(name, value)
+
+    def __setattr__(self, name: str, value: object) -> None:
+        if name in {"guid", "deviceName", "liveWhileActive", "locked"}:
+            self.m.setProperty(name, value)
+        else:
+            object.__setattr__(self, name, value)
+
+    guid = property(lambda self: str(self.m.property("guid")))
+    deviceName = property(lambda self: str(self.m.property("deviceName")))  # noqa: N815
+    liveWhileActive = property(lambda self: bool(self.m.property("liveWhileActive")))  # noqa: N815
+    locked = property(lambda self: bool(self.m.property("locked")))
+    driven = property(lambda self: bool(self.m.property("driven")))
+    stamp = property(lambda self: int(self.m.property("stamp")))  # type: ignore[call-overload]
+
+    def kindAt(self, index: int) -> str:  # noqa: N802
+        return str(self._call(f"kindAt({int(index)})"))
+
+    def valueAt(self, index: int) -> float:  # noqa: N802
+        return float(self._call(f"valueAt({int(index)})"))  # type: ignore[arg-type]
+
+    def hatXAt(self, index: int) -> int:  # noqa: N802
+        return int(self._call(f"hatXAt({int(index)})"))  # type: ignore[call-overload]
+
+    def hatYAt(self, index: int) -> int:  # noqa: N802
+        return int(self._call(f"hatYAt({int(index)})"))  # type: ignore[call-overload]
+
+    def _flush_axes(self) -> None:
+        self._slot("_flushAxes()")
+
+    def _poll_output(self) -> None:
+        self._slot("_pollOutput()")
+
+    def _device_list_changed(self) -> None:
+        self._slot("_deviceListChanged()")
+
+    def _notify_locked(self) -> None:
+        self._slot("_notifyLocked()")

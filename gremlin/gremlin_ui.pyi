@@ -349,6 +349,27 @@ class ViewerBackend:
     def gremlin_running(self) -> bool: ...
     def vjoy_state(self, vjoy_id: int) -> list[tuple[str, int, float]]:
         """("axis" or "button", number, value) of the claimed outputs."""
+    def viewer_device_rows(self) -> list[tuple[str, str, str, bool]]:
+        """(guid, name, pair label, wired) of each Device Mapping Editor device."""
+    def plugged_in(self, guid: str, name: str) -> bool: ...
+    def read_device(self, guid: str) -> tuple[list[int], int, int, int] | None:
+        """(axis numbers, axis count, button count, hat count), or None."""
+    def claim_rows(
+        self, device_name: str, guid: str
+    ) -> list[tuple[str, int, str]] | None:
+        """(kind, number, shown name) of each claimed input; None without a file."""
+    def description(self, guid: str, kind: str, hw_id: int, mode: str) -> str: ...
+    def live_device(
+        self, guid: str, incoming: str
+    ) -> tuple[int, list[int], list[tuple[int, int]], int, int, str] | None:
+        """(axis count, axis numbers, lookup pairs, buttons, hats, UUID), or None."""
+    def resolve_vjoy(self, device_name: str, guid: str) -> int: ...
+    def vjoy_held(self, vjoy_id: int) -> bool: ...
+    def vjoy_hat_state(
+        self, vjoy_id: int
+    ) -> list[tuple[str, int, float, int, int, bool]]:
+        """(kind, number, value, hat x, hat y, present) of the vJoy output module."""
+    def runtime_active(self) -> bool: ...
 
 def set_viewer_backend(backend: ViewerBackend) -> None:
     """Installs the Python side of the vJoy Viewer (03 S122); replaces an earlier one. A
@@ -357,7 +378,8 @@ def set_viewer_backend(backend: ViewerBackend) -> None:
 def viewer_notice(kind: int) -> None:
     """The models' notices: 0 bindingsChanged, 1 configChanged, 2 deviceNamesChanged, 3
     a
-    device change, 4 logicalDeviceModified. Each model's slot runs at once on the Qt
+    device change, 4 logicalDeviceModified, 5 profileChanged, 6 inputItemChanged. Each
+    model's slot runs at once on the Qt
     thread, queued from another thread."""
 
 def viewer_event(
@@ -374,3 +396,19 @@ def viewer_event(
     """One input module event for every live PairLiveThrottle (any thread). `queued` is
     Python's queued connection (the input thread is not inline)."""
 
+
+def viewer_live_event(
+    device_key: str,
+    device_uuid: str,
+    kind: str,
+    identifier: int | None,
+    value: float | None,
+    pressed: bool,
+    hat_x: int,
+    hat_y: int,
+    queued: bool = False,
+) -> None:
+    """One input module event for every live DeviceLiveState (any thread)."""
+
+def viewer_run_changed(queued: bool = False) -> None:
+    """A Run started or stopped: every live DeviceLiveState asks if it is locked."""

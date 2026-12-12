@@ -1525,6 +1525,253 @@ class _ViewerBackend:
             for (kind, ident), value in output.vjoy_state(vjoy_id).items()
         ]
 
+    # ---- the Device Mapping Editor's device list (ViewerDeviceModel) ----
+
+    @staticmethod
+    def viewer_device_rows() -> list[tuple[str, str, str, bool]]:
+        from gremlin.ui import viewer_devices
+
+        return [
+            (str(r["guid"]), str(r["name"]), str(r["pairLabel"]), bool(r["mapped"]))
+            for r in viewer_devices.device_rows()
+        ]
+
+    @staticmethod
+    def plugged_in(guid: str, name: str) -> bool:
+        from gremlin.ui import viewer_devices
+
+        return bool(viewer_devices.available(guid, name))
+
+    # ---- the claimed inputs (ModuleClaimedInputModel) ----
+
+    _claimed_devices: dict = {}
+
+    @classmethod
+    def read_device(cls, guid: str) -> tuple[list[int], int, int, int] | None:
+        """The device and its input names, read now and kept for `claim_rows` and
+        `description`: (axis numbers, axis count, button count, hat count)."""
+        from gremlin.input_cache import DeviceDatabase
+        from gremlin.modules import hardware
+
+        try:
+            device = hardware.device_info(guid)
+            mapping = DeviceDatabase().get_mapping(device)
+        except Exception:
+            cls._claimed_devices.pop(guid, None)
+            return None
+        cls._claimed_devices[guid] = (device, mapping)
+        return (
+            [int(axis.axis_index) for axis in device.axis_map],
+            int(device.axis_count),
+            int(device.button_count),
+            int(device.hat_count),
+        )
+
+    @classmethod
+    def claim_rows(
+        cls, device_name: str, guid: str
+    ) -> list[tuple[str, int, str]] | None:
+        from gremlin import common
+        from gremlin.modules import store
+        from gremlin.modules.claim import (
+            claim_friendly,
+            claim_ids,
+            read_claim,
+            type_of,
+        )
+
+        doc = store.read(device_name, guid)
+        if not doc:
+            return None
+        claim = read_claim(doc)
+        mapping = cls._claimed_devices.get(guid, (None, None))[1]
+        out: list[tuple[str, int, str]] = []
+        for kind in ("axis", "button", "hat"):
+            for hid in claim_ids(claim, kind):
+                label = claim_friendly(claim, kind, hid)
+                if not label:
+                    input_type = type_of(kind)
+                    label = None
+                    if mapping is not None:
+                        try:
+                            label = mapping.input_name((input_type, int(hid)))
+                        except Exception:
+                            label = None
+                    if label is None:
+                        label = common.input_to_ui_string(input_type, int(hid))
+                out.append((kind, int(hid), label))
+        return out
+
+    @classmethod
+    def description(cls, guid: str, kind: str, hw_id: int, mode: str) -> str:
+        from gremlin import shared_state
+        from gremlin.modules.claim import type_of
+        from gremlin.ui.device import _description_from_item
+
+        device = cls._claimed_devices.get(guid, (None, None))[0]
+        profile = shared_state.current_profile
+        if device is None or profile is None:
+            return ""
+        item = profile.get_input_item(
+            device.device_guid.uuid, type_of(kind), int(hw_id), mode
+        )
+        return _description_from_item(item) if item else ""
+
+    # ---- the live values of a device (DeviceLiveState) ----
+
+    @staticmethod
+    def live_device(
+        guid: str, incoming: str
+    ) -> tuple[int, list[int], list[tuple[int, int]], int, int, str] | None:
+        import uuid
+
+        from gremlin.modules import hardware
+
+        try:
+            device = hardware.device_info(guid)
+            uid = uuid.UUID(incoming)
+            axis_ids = []
+            for i in range(device.axis_count):
+                try:
+                    axis_ids.append(int(device.axis_map[i].axis_index))
+                except Exception:
+                    axis_ids.append(i + 1)
+            lookup = []
+            for axis_id, position in (
+                getattr(device, "axis_lookup", None) or {}
+            ).items():
+                try:
+                    lookup.append((int(axis_id), int(position)))
+                except (TypeError, ValueError):
+                    continue
+            return (
+                int(device.axis_count),
+                axis_ids,
+                lookup,
+                int(device.button_count),
+                int(device.hat_count),
+                str(uid),
+            )
+        except Exception:
+            return None
+
+    @staticmethod
+    def resolve_vjoy(device_name: str, guid: str) -> int:
+        from gremlin.modules import registry
+        from gremlin.modules.ids import guid_key
+
+        try:
+            found = int(registry.resolve_vjoy_id(device_name, guid) or 0)
+        except Exception:
+            found = 0
+        if found:
+            return found
+        if "vjoy" in (device_name or "").lower():
+            return int(registry.vjoy_id_from_name(device_name))
+        target = guid_key(guid)
+        if not target:
+            return 0
+        try:
+            from gremlin import device_initialization
+
+            for vdev in device_initialization.vjoy_devices():
+                if guid_key(vdev.device_guid) == target:
+                    return int(vdev.vjoy_id)
+        except Exception:
+            return 0
+        return 0
+
+    @staticmethod
+    def vjoy_held(vjoy_id: int) -> bool:
+        from gremlin.modules import output
+
+        return bool(output.vjoy_held(vjoy_id))
+
+    @staticmethod
+    def vjoy_hat_state(vjoy_id: int) -> list[tuple[str, int, float, int, int, bool]]:
+        from gremlin.modules import output
+
+        out: list[tuple[str, int, float, int, int, bool]] = []
+        for (kind, ident), value in output.vjoy_state(vjoy_id, hats=True).items():
+            if kind == "hat":
+                hx, hy = _hat_xy(value)
+                out.append((str(kind), int(ident), 0.0, hx, hy, True))
+            else:
+                out.append((str(kind), int(ident), float(value), 0, 0, True))
+        return out
+
+    @staticmethod
+    def runtime_active() -> bool:
+        from gremlin import shared_state
+
+        return bool(shared_state.runtime_active())
+
+
+def _hat_xy(direction: object) -> tuple[int, int]:
+    if direction is None:
+        return (0, 0)
+    raw = getattr(direction, "value", direction)
+    if isinstance(raw, (tuple, list)) and len(raw) >= 2:
+        try:
+            return (int(raw[0]), int(raw[1]))
+        except (TypeError, ValueError):
+            return (0, 0)
+    return (0, 0)
+
+
+def live_event_args(
+    event: object,
+) -> tuple[str, str, str, int | None, float | None, bool, int, int]:
+    """An input module event as the Rust DeviceLiveState takes it: the device key, the
+    device as a lower-case UUID text ("" when it is none), "axis" / "button" / "hat" /
+    "other", its number (None when it is not one), an axis value (None when none
+    or it is no number), whether a button is pressed and a hat's (x, y)."""
+    import uuid
+
+    from gremlin.modules.ids import guid_key
+    from gremlin.types import InputType
+
+    raw = getattr(event, "device_guid", None)
+    device_uuid = ""
+    if isinstance(raw, uuid.UUID):
+        device_uuid = str(raw).lower()
+    else:
+        nested = getattr(raw, "uuid", None)
+        if isinstance(nested, uuid.UUID):
+            device_uuid = str(nested).lower()
+    kind = getattr(event, "event_type", None)
+    word = {
+        InputType.JoystickAxis: "axis",
+        InputType.JoystickButton: "button",
+        InputType.JoystickHat: "hat",
+    }.get(kind, "other")  # type: ignore[arg-type]
+    try:
+        identifier: int | None = int(event.identifier)  # type: ignore[attr-defined]
+    except Exception:
+        identifier = None
+    value: float | None = None
+    if word == "axis":
+        number = getattr(event, "value", None)
+        if number is None:
+            number = getattr(event, "raw_value", None)
+        if number is not None:
+            try:
+                value = float(number)
+            except (TypeError, ValueError):
+                value = None
+    pressed = bool(getattr(event, "is_pressed", False)) if word == "button" else False
+    hat = _hat_xy(getattr(event, "value", None)) if word == "hat" else (0, 0)
+    return (
+        guid_key(raw),
+        device_uuid,
+        word,
+        identifier,
+        value,
+        pressed,
+        hat[0],
+        hat[1],
+    )
+
 
 def viewer_event_args(
     event: object,
@@ -1606,6 +1853,29 @@ def _viewer_live_forward(module: object) -> object:
     return forward
 
 
+def _viewer_state_forward(module: object) -> object:
+    """The input module feed as the Rust DeviceLiveState takes it."""
+    from gremlin import input_thread
+
+    def forward(event: object) -> None:
+        (key, device_uuid, word, identifier, value, pressed, hat_x, hat_y) = (
+            live_event_args(event)
+        )
+        module.viewer_live_event(  # type: ignore[attr-defined]
+            key,
+            device_uuid,
+            word,
+            identifier,
+            value,
+            pressed,
+            hat_x,
+            hat_y,
+            not input_thread.is_inline(),
+        )
+
+    return forward
+
+
 def install_viewer(backend: object | None = None) -> None:
     """Connects the Rust vJoy Viewer models to the module files, the pairing and the
     output
@@ -1632,10 +1902,28 @@ def install_viewer(backend: object | None = None) -> None:
         lambda *a: module.viewer_notice(3)
     )
     signal.logicalDeviceModified.connect(lambda *a: module.viewer_notice(4))
+    # The Device Bindings left list follows the profile and the items' changes.
+    signal.profileChanged.connect(lambda *a: module.viewer_notice(5))
+    signal.inputItemChanged.connect(lambda *a: module.viewer_notice(6))
+    # locked reads the Run state: tell the live states when a Run starts or stops.
+    # Emitted
+    # on the input thread: queued to the main-thread models (thread-ui.md 1.1).
+    from gremlin import code_runner, input_thread
+
+    control = code_runner.run_control()
+    control.runStarted.connect(
+        lambda *a: module.viewer_run_changed(not input_thread.is_inline())
+    )
+    control.runStopped.connect(
+        lambda *a: module.viewer_run_changed(not input_thread.is_inline())
+    )
     # Claimed inputs only: the input module feed, not raw hardware. It is emitted on the
     # input thread; the Rust side queues it to the main thread unless the input thread
     # is
     # inline (thread-ui.md 1.1).
     InputModuleRuntime().event.connect(  # pyright: ignore[reportAttributeAccessIssue]
         _viewer_live_forward(module)
+    )
+    InputModuleRuntime().event.connect(  # pyright: ignore[reportAttributeAccessIssue]
+        _viewer_state_forward(module)
     )
