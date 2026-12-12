@@ -10,17 +10,20 @@
 //! `BurstNotice`), so a save and a delete in one burst say it once.
 //!
 //! History is a trait ([`ModuleHistoryPort`]) that `core::history` implements through
-//! `FolderModuleHistory`; the Python facade of the module store waits for it (J1-F2).
+//! `FolderModuleHistory` (the Rust History writer, J1-F2); the Python module store is a
+//! facade over this owner (`ui/src/facade/module_store.rs`).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use gremlin_core::clock::Clock;
-use gremlin_core::error::GremlinError;
-use gremlin_core::module_file_io::{refused_report, ModuleFileDamaged};
-use gremlin_core::module_store::{HeldParts, ModuleHistoryPort, ModuleStore, ModuleStoreHooks};
-use gremlin_core::owners::{Doc, FileOwner, ModuleStoreOwner};
-use gremlin_core::pyjson;
+use crate::clock::Clock;
+use crate::error::GremlinError;
+use crate::module_file_io::{refused_report, ModuleFileDamaged};
+use crate::module_folders;
+use crate::module_store::{HeldParts, ModuleHistoryPort, ModuleStore, ModuleStoreHooks};
+use crate::modules::DeviceContext;
+use crate::owners::{Doc, FileOwner, ModuleStoreOwner};
+use crate::pyjson;
 use serde_json::Value as Json;
 
 /// What the app does around a write.
@@ -40,9 +43,24 @@ pub trait StoreEnv: Send + Sync {
     fn refresh_output(&self) -> Result<(), String> {
         Ok(())
     }
+    /// `_saved()`: a module file changed: the claims refresh (a failure is logged as an
+    /// error, never stops a save), then the burst notice. The hybrid's Python environment
+    /// replaces it with Python's own `_saved`, the seam its tests patch.
+    fn saved(&self) {
+        if self.refresh_output().is_err() {
+            self.error("Output claims could not be re-read after a save");
+        }
+        self.notify_module_files();
+    }
+    /// `syslog.exception` (an error line; no Python traceback, user 2026-12-12).
+    fn error(&self, _message: &str) {}
     /// `notify_module_files()`: sends `ModuleFilesChanged` once for a burst, on the main
     /// thread.
     fn notify_module_files(&self);
+    /// What the folder lookup knows of the connected devices, their twin names and aliases
+    /// (`registry.connected_names`, `device_initialization`, `device_aliases`), read on each
+    /// lookup.
+    fn devices(&self) -> DeviceContext;
     /// `_dirs_changed()`.
     fn dirs_changed(&self) {}
     /// `syslog.warning`.
@@ -71,18 +89,17 @@ impl ModuleStoreHooks for HostHooks {
         self.env.drop_replaced(held, text);
     }
 
-    /// `_saved()`: the claims refresh (a failure is logged, never stops a save), then the
-    /// burst notice.
+    /// `_saved()`.
     fn saved(&self) {
-        if self.env.refresh_output().is_err() {
-            self.env
-                .warn("Output claims could not be re-read after a save");
-        }
-        self.env.notify_module_files();
+        self.env.saved();
     }
 
     fn dirs_changed(&self) {
         self.env.dirs_changed();
+    }
+
+    fn notify_module_files(&self) {
+        self.env.notify_module_files();
     }
 
     fn warn(&self, message: &str) {
@@ -113,6 +130,39 @@ impl StoreHost {
             env,
             folder,
         }
+    }
+}
+
+impl StoreHost {
+    /// `store.rename_device_dir(name, guid, new_shown)`: `(false, reason)` when refused.
+    pub fn rename_device_dir(&self, name: &str, guid: &str, new_shown: &str) -> (bool, String) {
+        module_folders::rename_device_dir(
+            &self.store,
+            &self.folder,
+            &self.env.devices(),
+            name,
+            guid,
+            new_shown,
+        )
+    }
+
+    /// `store.sync_dir_name(name, guid)`: the device's folder takes its shown name.
+    pub fn sync_dir_name(&self, name: &str, guid: &str) {
+        module_folders::sync_dir_name(&self.store, &self.folder, &self.env.devices(), name, guid);
+    }
+
+    /// `store.write_file(path, data)`: any file, atomically; History keeps a module file.
+    pub fn write_file(
+        &self,
+        path: &Path,
+        data: &[u8],
+    ) -> Result<(), crate::module_file_io::WriteError> {
+        self.store.write_file(path, data)
+    }
+
+    /// The writer the folder functions and the facade use.
+    pub fn store(&self) -> &ModuleStore {
+        &self.store
     }
 }
 
@@ -161,13 +211,56 @@ impl ModuleStoreOwner for StoreHost {
         change: &mut dyn FnMut(&mut Doc) -> bool,
         who: &str,
         report: bool,
-    ) -> gremlin_core::error::Result<bool> {
+    ) -> crate::error::Result<bool> {
         self.store
             .update_path(path, |doc| change(doc), who, report)
             .map_err(|e| GremlinError::Io {
                 context: e.text,
                 source: e.error,
             })
+    }
+
+    fn delete_path(&self, path: &Path, who: &str) -> crate::error::Result<()> {
+        self.store
+            .delete_path(path, who)
+            .map_err(|error| GremlinError::Io {
+                context: crate::library::os_error_text(
+                    &error,
+                    &crate::module_file_io::py_path_text(path),
+                    crate::library::OsStyle::WinError,
+                ),
+                source: error,
+            })
+    }
+
+    fn delete(&self, name: &str, guid: &str, pictures: bool, who: &str) -> String {
+        module_folders::delete(
+            &self.store,
+            &self.folder,
+            &self.env.devices(),
+            name,
+            guid,
+            pictures,
+            who,
+        )
+    }
+
+    fn sync_dir_name(&self, name: &str, guid: &str) {
+        StoreHost::sync_dir_name(self, name, guid);
+    }
+
+    fn ensure_device_dir(&self, name: &str, guid: &str) -> crate::error::Result<PathBuf> {
+        module_folders::ensure_device_dir(
+            &self.store,
+            &self.folder,
+            &self.env.devices(),
+            name,
+            guid,
+        )
+        .map_err(|e| GremlinError::Io {
+            context: e.text,
+            source: e.error,
+        })
     }
 }
 

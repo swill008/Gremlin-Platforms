@@ -7,7 +7,7 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::clock::VirtualClock;
+use crate::clock::VirtualClock;
 use serde_json::json;
 
 use super::*;
@@ -35,6 +35,18 @@ impl ModuleHistoryPort for FakeHistory {
             &self.0,
             format!("history after old={}", old.is_some()) + &format!(" len={}", text.len()),
         );
+    }
+    fn deleting(
+        &self,
+        path: &Path,
+        _moved_to: Option<&Path>,
+        delete: &mut dyn FnMut() -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        delete()?;
+        if !path.exists() {
+            note(&self.0, "history deleted".into());
+        }
+        Ok(())
     }
 }
 
@@ -69,6 +81,12 @@ impl StoreEnv for FakeEnv {
     }
     fn warn(&self, message: &str) {
         note(&self.log, format!("warn {message}"));
+    }
+    fn error(&self, message: &str) {
+        note(&self.log, format!("error {message}"));
+    }
+    fn devices(&self) -> DeviceContext {
+        DeviceContext::default()
     }
 }
 
@@ -187,7 +205,7 @@ fn a_refresh_that_fails_is_logged_and_never_stops_the_save() {
     let said = taken(&log);
     let at = said
         .iter()
-        .position(|l| l.starts_with("warn Output claims"))
+        .position(|l| l.starts_with("error Output claims"))
         .unwrap();
     assert_eq!(said[at + 1], "ModuleFilesChanged");
 }
@@ -217,4 +235,109 @@ fn a_damaged_file_reads_as_empty_and_is_named_in_the_log() {
     std::fs::write(&path, "[1, 2]").unwrap();
     assert!(host.read_path(&path).is_empty());
     assert!(taken(&log).is_empty());
+}
+
+#[test]
+fn the_owner_makes_a_folder_syncs_its_name_and_deletes_the_device() {
+    let (host, temp, log) = host("folders", false);
+    let guid = "{AAAAAAAA-0000-4000-8000-000000000001}";
+    let made = host.ensure_device_dir("Old Stick", guid).unwrap();
+    assert_eq!(made, temp.0.join("Old Stick"));
+    host.update_path(&made.join("module.json"), &mut |_| true, "T", true)
+        .unwrap();
+    taken(&log);
+    host.sync_dir_name("New Stick", guid);
+    assert!(temp.0.join("New Stick").join("module.json").is_file());
+    assert!(!temp.0.join("Old Stick").exists());
+    taken(&log);
+    assert_eq!(host.delete("New Stick", guid, false, "T"), "");
+    assert!(temp.0.join("New Stick").is_dir());
+    assert!(!temp.0.join("New Stick").join("module.json").exists());
+    assert!(taken(&log).contains(&"history deleted".to_owned()));
+    assert_eq!(host.delete("New Stick", guid, true, "T"), "");
+    assert!(!temp.0.join("New Stick").exists());
+    host.delete_path(&temp.0.join("nothing.json"), "T").unwrap();
+}
+
+#[test]
+fn two_saves_at_once_both_land_and_leave_a_whole_file() {
+    let (host, temp, _log) = host("two", false);
+    let path = temp.0.join("OSC").join("module.json");
+    std::thread::scope(|scope| {
+        for n in 0..2 {
+            let (host, path) = (&host, &path);
+            scope.spawn(move || {
+                for i in 0..20 {
+                    host.update_path(
+                        path,
+                        &mut |doc| {
+                            doc.insert(format!("k{n}_{i}"), json!(i));
+                            true
+                        },
+                        "T",
+                        true,
+                    )
+                    .unwrap();
+                }
+            });
+        }
+    });
+    let doc = host.read_path(&path);
+    assert!(!doc.is_empty(), "never a torn file");
+    assert!(doc.len() <= 40);
+}
+
+#[test]
+fn a_save_while_another_thread_reads_never_shows_a_torn_file() {
+    let (host, temp, _log) = host("read", false);
+    let path = temp.0.join("OSC").join("module.json");
+    host.update_path(
+        &path,
+        &mut |d| {
+            d.insert("a".into(), json!(1));
+            true
+        },
+        "T",
+        true,
+    )
+    .unwrap();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            for _ in 0..200 {
+                assert!(!host.read_path(&path).is_empty());
+            }
+        });
+        for i in 0..30 {
+            host.update_path(
+                &path,
+                &mut |d| {
+                    d.insert("a".into(), json!(i));
+                    true
+                },
+                "T",
+                true,
+            )
+            .unwrap();
+        }
+    });
+}
+
+#[test]
+fn a_delete_while_a_folder_sync_runs_ends_with_one_whole_state() {
+    let (host, temp, _log) = host("race", false);
+    let guid = "{AAAAAAAA-0000-4000-8000-000000000001}";
+    let made = host.ensure_device_dir("Old Stick", guid).unwrap();
+    host.update_path(&made.join("module.json"), &mut |_| true, "T", true)
+        .unwrap();
+    std::thread::scope(|scope| {
+        scope.spawn(|| host.sync_dir_name("New Stick", guid));
+        scope.spawn(|| host.delete("Old Stick", guid, false, "T"));
+    });
+    // The folder is one of the two names, never both, and no half-written id file.
+    let old = temp.0.join("Old Stick").exists();
+    let new = temp.0.join("New Stick").exists();
+    assert!(old != new);
+    let dir = if old { "Old Stick" } else { "New Stick" };
+    let text = std::fs::read_to_string(temp.0.join(dir).join("device.json")).unwrap();
+    assert!(serde_json::from_str::<serde_json::Value>(&text).is_ok());
 }

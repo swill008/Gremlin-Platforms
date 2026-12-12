@@ -640,7 +640,7 @@ pub fn read_modules(folder: &Path) -> Vec<Module> {
 }
 
 /// An id key compared (`store._norm`): "name:" keys by slug, ids by [`guid_key`].
-fn norm_id(key: &str) -> String {
+pub fn norm_id(key: &str) -> String {
     let text = key.trim();
     if text.is_empty() {
         return String::new();
@@ -836,7 +836,7 @@ impl DeviceContext {
 
     /// `store._lookup_guid`: the id a lookup uses: the given one with a stale id filtered
     /// out; with none, a connected device's of that name (never for an output name).
-    fn lookup_guid(&self, name: &str, guid: &str) -> String {
+    pub fn lookup_guid(&self, name: &str, guid: &str) -> String {
         if stored_guid_key(guid).is_empty() {
             note_name_only(self, name);
             if is_output_name(name) {
@@ -849,7 +849,7 @@ impl DeviceContext {
 
     /// `device_class.device_kind` for a connected device (no module file): "keyboard",
     /// "osc", "logical_device", "xbox", "vjoy"; "" for an external device.
-    fn device_kind(&self, guid: &str, name: &str) -> &'static str {
+    pub fn device_kind(&self, guid: &str, name: &str) -> &'static str {
         let key = guid_key(guid);
         for (fixed, kind) in [
             (UUID_KEYBOARD, "keyboard"),
@@ -885,7 +885,7 @@ impl DeviceContext {
     /// `store.id_key`: the key a device's folder is found by (device.json "id"): the
     /// device's id; the fixed id of Keyboard, OSC, the Logical Device and the program's
     /// Xbox pad; "name:<slug>" for a device known by its name only (vJoy N).
-    fn id_key(&self, name: &str, guid: &str) -> String {
+    pub fn id_key(&self, name: &str, guid: &str) -> String {
         let kind = self.device_kind(guid, name);
         let slug = plain_slug(name);
         let input = matches!(kind, "keyboard" | "osc" | "logical_device");
@@ -952,7 +952,7 @@ impl DeviceContext {
     /// `store.shown_name_of`: the name the program shows for a device (its folder is named
     /// after it): the user's alias, else the twin name, else its name; Keyboard, OSC,
     /// Logical Device and the Xbox pad their fixed names; a vJoy module its own "vJoy N".
-    fn shown_name_of(&self, device_name: &str, guid: &str) -> String {
+    pub fn shown_name_of(&self, device_name: &str, guid: &str) -> String {
         let name = collapsed(device_name);
         let kind = self.device_kind(guid, &name);
         match kind {
@@ -1047,7 +1047,7 @@ pub struct FolderEntry {
 }
 
 /// A JSON object file read quietly (`store._read_json`): `{}` when missing or damaged.
-fn read_json_quiet(path: &Path) -> Map<String, Value> {
+pub(crate) fn read_json_quiet(path: &Path) -> Map<String, Value> {
     fs::read_to_string(path)
         .ok()
         .and_then(|text| crate::pyjson::parse(&text).ok())
@@ -1162,8 +1162,8 @@ fn may_use(folder: &FolderEntry, key: &str) -> bool {
 }
 
 /// `store.unique_name`: `base` when no other device's folder has it, else "base (2)", (3)
-/// ...: the first free (03 S132).
-fn unique_name(folders: &[FolderEntry], base: &str, key: &str) -> String {
+/// ...: the first free (03 S132). `keep`: a folder that may keep its name.
+pub fn unique_name(folders: &[FolderEntry], base: &str, key: &str, keep: Option<&Path>) -> String {
     let named = |name: &str| {
         folders
             .iter()
@@ -1174,6 +1174,7 @@ fn unique_name(folders: &[FolderEntry], base: &str, key: &str) -> String {
     loop {
         match named(&name) {
             None => return name,
+            Some(found) if keep.is_some_and(|k| k == found.path) => return name,
             Some(found) if !norm_id(key).is_empty() && norm_id(&found.id) == norm_id(key) => {
                 return name
             }
@@ -1244,7 +1245,7 @@ pub fn find_device_dir<'a>(
         }
         tried.push(candidate);
     }
-    DeviceDir::New(unique_name(folders, &shown, &key))
+    DeviceDir::New(unique_name(folders, &shown, &key, None))
 }
 
 /// The module a connected device uses (`registry.for_device`): the module file in the

@@ -165,6 +165,19 @@ pub trait ModuleStoreOwner: FileOwner {
         who: &str,
         report: bool,
     ) -> Result<bool>;
+    /// `store.delete_path(path, who)`: deletes one file (a module file is kept by History
+    /// once it is gone, 08 S12). A missing file is fine; an `Io` error is the OS error.
+    fn delete_path(&self, path: &Path, who: &str) -> Result<()>;
+    /// `store.delete(name, guid, pictures=, who=)`: deletes the device's module file, or with
+    /// `pictures` its whole folder. The reason it failed, or "" (Python's own text).
+    fn delete(&self, name: &str, guid: &str, pictures: bool, who: &str) -> String;
+    /// `store.ensure_device_dir(name, guid)`: the device's folder, made when missing, with its
+    /// `device.json` (id and shown name). An `Io` error is the OS error.
+    fn ensure_device_dir(&self, name: &str, guid: &str) -> Result<PathBuf>;
+    /// `store.sync_dir_name(name, guid)`: after a device scan or a names change the device's
+    /// folder takes its shown name when it differs; a failure is logged and tried again at
+    /// the next one. Main thread.
+    fn sync_dir_name(&self, name: &str, guid: &str);
 }
 
 /// The Logical Device file (`gremlin.logical_device.LogicalDevice`; J1 group E,

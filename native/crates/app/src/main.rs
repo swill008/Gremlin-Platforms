@@ -17,11 +17,11 @@ mod runtime; // J1 group C
 mod scripts;
 mod server;
 mod ssm;
+mod store_env; // J1-E finish: what the module store's owner asks of the app
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime (group C) at the switch")
 )]
-mod store_host; // J1-E: the module files' owner (ModuleStoreOwner)
 mod test_mode;
 
 use std::path::{Path, PathBuf};

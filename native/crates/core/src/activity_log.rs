@@ -19,6 +19,13 @@ pub fn line(action: &str, window: &str, function: &str, path: &str, result: &str
     format!("{action} | {window} | {function} | {path} | {result}\n")
 }
 
+/// `os.path.normcase(os.path.abspath(path))` (Windows: the full path with `\` separators, lower
+/// case): how a traced path is shown in the log.
+pub fn shown_path(path: &Path) -> String {
+    let full = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    full.display().to_string().replace('/', "\\").to_lowercase()
+}
+
 /// The text as Python's text-mode write puts it in the file.
 fn as_written(text: &str) -> String {
     if cfg!(windows) {

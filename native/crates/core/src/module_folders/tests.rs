@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The device-folder writers against the Python store's own results
+//! (`test/golden_files/make_module_folders_expected.py`, made by 4cb9187a's Python): each
+//! case's result, the events in order (trace line, folder index reset, burst notice, claims
+//! refresh) and the folder's files afterwards.
+
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+
+use serde_json::{json, Value};
+
+use super::*;
+use crate::clock::VirtualClock;
+use crate::module_store::{ModuleHistoryPort, ModuleStoreHooks, NoHooks};
+use crate::modules::DeviceContext;
+
+type Events = Arc<Mutex<Vec<Value>>>;
+
+struct Hooks {
+    events: Events,
+    root: PathBuf,
+}
+
+impl Hooks {
+    fn shown(&self, path: &Path) -> String {
+        path.to_string_lossy()
+            .replace(self.root.to_string_lossy().as_ref(), "<root>")
+            .replace('\\', "/")
+    }
+
+    fn push(&self, event: Value) {
+        self.events.lock().unwrap().push(event);
+    }
+}
+
+impl ModuleStoreHooks for Hooks {
+    fn trace(&self, action: &str, who: &str, function: &str, path: &Path, result: &str) {
+        self.push(json!([
+            "trace",
+            action,
+            who,
+            function,
+            self.shown(path),
+            result
+        ]));
+    }
+    fn saved(&self) {
+        self.push(json!(["saved"]));
+    }
+    fn dirs_changed(&self) {
+        self.push(json!(["dirs_changed"]));
+    }
+    fn notify_module_files(&self) {
+        self.push(json!(["notify"]));
+    }
+    fn warn(&self, message: &str) {
+        self.push(json!(["log", "WARNING", self.shown(Path::new(message))]));
+    }
+}
+
+/// History as the golden run saw it: a module file is `<root>/<Folder>/module.json`.
+struct History(PathBuf);
+
+impl ModuleHistoryPort for History {
+    fn is_module_file(&self, path: &Path) -> bool {
+        path.file_name().is_some_and(|n| n == "module.json")
+            && path.parent().and_then(Path::parent) == Some(self.0.as_path())
+    }
+    fn text_before(&self, _path: &Path) -> Option<String> {
+        None
+    }
+    fn before_change(&self, _path: &Path) {}
+    fn note_write(&self, _path: &Path, _text: &str, _old: Option<&str>) {}
+    fn deleting(
+        &self,
+        _path: &Path,
+        _moved_to: Option<&Path>,
+        delete: &mut dyn FnMut() -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        delete()
+    }
+}
+
+fn tree(root: &Path) -> serde_json::Map<String, Value> {
+    fn walk(dir: &Path, root: &Path, out: &mut Vec<(String, String)>) {
+        let mut entries: Vec<_> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .collect();
+        entries.sort();
+        for path in entries {
+            let rel = path
+                .strip_prefix(root)
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/");
+            if path.is_dir() {
+                out.push((rel, "<dir>".to_owned()));
+                walk(&path, root, out);
+            } else {
+                out.push((rel, std::fs::read_to_string(&path).unwrap()));
+            }
+        }
+    }
+    let mut found = Vec::new();
+    walk(root, root, &mut found);
+    found.sort();
+    found.into_iter().map(|(k, v)| (k, json!(v))).collect()
+}
+
+#[test]
+fn every_case_ends_as_the_python_store_ended_it() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!("testdata/expected.json")).unwrap();
+    assert_eq!(cases.len(), 15);
+    for case in cases {
+        let name = case["name"].as_str().unwrap();
+        let dir = std::env::temp_dir().join(format!("gp-folders-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let root = dir.join("modules");
+        std::fs::create_dir_all(&root).unwrap();
+        for (rel, text) in case["setup"].as_object().unwrap() {
+            let target = root.join(rel);
+            std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+            std::fs::write(&target, text.as_str().unwrap()).unwrap();
+        }
+        let events: Events = Arc::default();
+        let store = ModuleStore::with_history(
+            Arc::new(History(root.clone())),
+            Arc::new(VirtualClock::starting_now()),
+            Arc::new(Hooks {
+                events: Arc::clone(&events),
+                root: root.clone(),
+            }),
+        );
+        let hooks = Hooks {
+            events: Arc::clone(&events),
+            root: root.clone(),
+        };
+        let ctx = DeviceContext::default();
+        let mut results = Vec::new();
+        for op in case["ops"].as_array().unwrap() {
+            let s = |i: usize| op[i].as_str().unwrap();
+            let result = match s(0) {
+                "ensure" => {
+                    let path = ensure_device_dir(&store, &root, &ctx, s(1), s(2)).unwrap();
+                    json!(hooks.shown(&path))
+                }
+                "sync" => {
+                    sync_dir_name(&store, &root, &ctx, s(1), s(2));
+                    Value::Null
+                }
+                "rename" => {
+                    let (ok, why) = rename_device_dir(&store, &root, &ctx, s(1), s(2), s(3));
+                    json!([ok, hooks.shown(Path::new(&why))])
+                }
+                "delete" => json!(delete(
+                    &store,
+                    &root,
+                    &ctx,
+                    s(1),
+                    s(2),
+                    op[3].as_bool().unwrap(),
+                    s(4)
+                )),
+                other => panic!("{other}"),
+            };
+            results.push(result);
+        }
+        assert_eq!(Value::Array(results), case["results"], "{name}: results");
+        assert_eq!(
+            Value::Array(events.lock().unwrap().clone()),
+            case["events"],
+            "{name}: events"
+        );
+        assert_eq!(Value::Object(tree(&root)), case["tree"], "{name}: files");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[test]
+fn a_store_with_no_hooks_still_writes_the_id_file() {
+    let dir = std::env::temp_dir().join(format!("gp-folders-nohooks-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let store = ModuleStore::with_history(
+        Arc::new(History(dir.clone())),
+        Arc::new(VirtualClock::starting_now()),
+        Arc::new(NoHooks),
+    );
+    let path = ensure_device_dir(
+        &store,
+        &dir,
+        &DeviceContext::default(),
+        "Stick",
+        "{AAAAAAAA-0000-4000-8000-000000000001}",
+    )
+    .unwrap();
+    assert!(path.join("device.json").is_file());
+    let _ = std::fs::remove_dir_all(&dir);
+}

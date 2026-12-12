@@ -1001,6 +1001,20 @@ impl ModuleStoreOwner for NoFiles {
     ) -> GResult<bool> {
         Ok(false)
     }
+
+    fn delete_path(&self, _path: &Path, _who: &str) -> GResult<()> {
+        Ok(())
+    }
+
+    fn delete(&self, _name: &str, _guid: &str, _pictures: bool, _who: &str) -> String {
+        String::new()
+    }
+
+    fn ensure_device_dir(&self, _name: &str, _guid: &str) -> GResult<std::path::PathBuf> {
+        Ok(std::path::PathBuf::new())
+    }
+
+    fn sync_dir_name(&self, _name: &str, _guid: &str) {}
 }
 
 impl LogicalStoreOwner for NoFiles {

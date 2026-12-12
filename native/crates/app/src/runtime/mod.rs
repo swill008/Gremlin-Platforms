@@ -31,16 +31,20 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use gremlin_core::activity_log::ActivityLog;
 use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
 use gremlin_core::error::GremlinError;
+use gremlin_core::module_store::NoModuleHistory;
 use gremlin_core::notices::NoticeHub;
-use gremlin_core::owners::ConfigOwner;
+use gremlin_core::owners::{ConfigOwner, ModuleStoreOwner};
+use gremlin_core::store_host::StoreHost;
 use gremlin_core::sync::lock;
 use gremlin_core::Result;
 
 use crate::context::{AppContext, Mode};
 use crate::server::ControlSwitch;
+use crate::store_env::{AppStoreEnv, Devices, Refresh};
 use crate::test_mode::Engine;
 use devices::{DeviceList, HotPlug};
 use main_jobs::MainJobs;
@@ -243,6 +247,45 @@ pub(crate) struct Runtime {
     log: Arc<Mutex<Vec<String>>>,
 }
 
+/// Test mode's module files' owner: `StoreHost` over no History (test mode has none: nothing is
+/// a module file there, so nothing is kept), with the engine's connected devices and Output
+/// module behind it.
+fn test_mode_store(
+    engine: &Arc<Engine>,
+    clock: &Arc<dyn Clock>,
+    notices: &Arc<dyn NoticeHub>,
+    options: &Options,
+) -> Arc<dyn ModuleStoreOwner> {
+    let weak = Arc::downgrade(engine);
+    let devices: Devices = {
+        let weak = weak.clone();
+        Arc::new(move || {
+            weak.upgrade()
+                .map(|e| e.device_context())
+                .unwrap_or_default()
+        })
+    };
+    let refresh: Refresh = Arc::new(move || {
+        if let Some(engine) = weak.upgrade() {
+            engine.refresh_output();
+        }
+        Ok(())
+    });
+    let env = AppStoreEnv::new(
+        devices,
+        Arc::new(ActivityLog::new()),
+        Arc::clone(notices),
+        engine.main_thread(),
+        refresh,
+    );
+    Arc::new(StoreHost::new(
+        options.user_folder.join("modules"),
+        Arc::new(NoModuleHistory),
+        Arc::clone(clock),
+        Arc::new(env),
+    ))
+}
+
 impl Runtime {
     /// Builds the runtime over `context`: test mode over fakes; normal mode's real drivers
     /// are not built yet (the program refuses to start without test mode until J3).
@@ -259,6 +302,7 @@ impl Runtime {
                     Arc::clone(&context.clock),
                     Arc::clone(&context.config),
                     Arc::clone(&context.notices),
+                    Arc::clone(&context.module_store),
                     &options,
                 )
             }
@@ -279,11 +323,13 @@ impl Runtime {
             Some(Arc::clone(&inputs.config)),
         )
         .map_err(GremlinError::Gremlin)?;
+        let store = test_mode_store(&engine, &inputs.clock, &inputs.notices, options);
         Self::build_over(
             engine,
             inputs.clock,
             inputs.config as Arc<dyn ConfigOwner>,
             inputs.notices,
+            store,
             options,
         )
     }
@@ -293,6 +339,7 @@ impl Runtime {
         clock: Arc<dyn Clock>,
         config: Arc<dyn ConfigOwner>,
         notices: Arc<dyn NoticeHub>,
+        store: Arc<dyn ModuleStoreOwner>,
         options: &Options,
     ) -> Result<Runtime> {
         // Steps 37-38: the device list and the vJoy checks over the fakes.
@@ -308,6 +355,10 @@ impl Runtime {
             let w = weak.clone();
             hooks.has_module_file = Some(Arc::new(move |name: &str, guid: &str| {
                 w.upgrade().is_none_or(|e| e.has_module_file(name, guid))
+            }));
+            // The folder of each plugged-in stick follows its shown name (`store.sync_dir_name`).
+            hooks.sync_dir_name = Some(Arc::new(move |name: &str, guid: &str| {
+                store.sync_dir_name(name, guid);
             }));
             hooks.forget_hidhide = Some(Arc::new(move |label_gone: device_env::Gone<'_>| {
                 if let Some(engine) = weak.upgrade() {

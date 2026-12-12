@@ -36,6 +36,11 @@ _ALLOWED = {
     # cmd.exe runs the batch file as the program's launcher would (check=True
     # on its exit code); no Python child.
     "unit/test_device_reset_core.py": "cmd.exe batch, as the program runs it",
+    # The golden generator measures QProcess.startDetached itself (the command
+    # line Qt hands to Windows), so it cannot go through proc_tree; each child is
+    # a one-line probe that writes its command line and exits at once (manual
+    # script, never part of a test run).
+    "golden_files/make_launcher_expected.py": "measures QProcess.startDetached",
     # Being changed by another agent (CRASH-G2, 2026-10-10); move it to
     # proc_tree when that work lands, then drop this line.
     "unit/test_handson_G2_options_labels.py": "in progress elsewhere (CRASH-G2)",
