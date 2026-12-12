@@ -6,7 +6,7 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 **Pre-port commit** (the last pure-Python commit, parent of the first rust-port commit 42047191): `23a1a322`. "Affects" says "main Python repo" when the faulty code is present at `23a1a322` and "hybrid-only" when it came from a port batch (new files such as `gremlin/test_api.py`, `gremlin/ui/rust_install.py`, `gremlin/ui/rust_action_editors.py`, the Rust `InputIdentifier`); hybrid-only entries need no action in the main repo.
 
-**Count (2026-12-12):** 33 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
+**Count (2026-12-12):** 36 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
 
 ## How to apply an entry in the main Python repository
 
@@ -18,6 +18,33 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 Not every hunk applies without a hand edit: line numbers drift, and files that the port split (the condition editor) or rewrote (`gremlin/history.py`) are described in the entry.
 
+
+## FAM4-IMAGE-KEY-NOT-REREAD: A hand-edited module.json that loses its deviceImage key is not re-read
+
+- **Status:** logged only, found by agent FAM-4 (fu21-fam4, 2026-12-12); not fixed (decision 13). Text from the lead's report, details not re-checked
+- **Affects:** main Python repo (the `deviceImage` key and `module_model.py` image code exist at 23a1a322: `gremlin/modules/store.py` DEVICE_IMAGE_KEY, `gremlin/ui/module_model.py`)
+- **Symptom / how to trigger:** Add Image on a Home card, delete the `deviceImage` key from the module file by hand while the program runs, then right-click the card: it still offers Change / Remove Image.
+- **Cause:** the card's state is cached, and the module-folder watcher does not re-read it.
+- **Fix:** none applied; the card should re-read the module file when the watcher reports a change, with a test first.
+- **Spec:** none (not traced to a spec statement)
+
+## FAM4-CHOOSE-IMAGE-STILL-LISTED: The Choose Image window is still listed about 2 s after test.answer_dialog answers it
+
+- **Status:** logged only, found by agent FAM-4 (fu21-fam4, 2026-12-12); not fixed (decision 13). Text from the lead's report, details not re-checked (seen once)
+- **Affects:** not checked against 23a1a322 (the `Choose Image` dialog exists there: `qml/StatusPage.qml`, `qml/DialogConfigureModule.qml`; `test.answer_dialog` is hybrid-only)
+- **Symptom / how to trigger:** after `test.answer_dialog` answers the Choose Image dialog, the window list still shows it for about two seconds.
+- **Cause:** not analysed.
+- **Fix:** none applied.
+- **Spec:** none (not traced to a spec statement)
+
+## FAM4-HANG-TOOL-DEVICE-PHOTO: The test hang tool ends a test that waits more than 5 s for a regenerated device photo
+
+- **Status:** logged only, found by agent FAM-4 (fu21-fam4, 2026-12-12); not fixed (decision 13). Text from the lead's report, details not re-checked
+- **Affects:** test tooling, main Python repo (`test/conftest.py` hang tool exists at 23a1a322)
+- **Symptom / how to trigger:** a test that waits longer than 5 s for a regenerated device photo is ended by the hang tool with "stuck inside C code".
+- **Cause:** the photo is regenerated in a way that blocks the thread for longer than the hang tool allows; not analysed further.
+- **Fix:** none applied.
+- **Spec:** none (not traced to a spec statement)
 
 ## CRASH-EXIT-SEGFAULT: The process ends with a segfault at exit in test_macro_rust_parity
 
