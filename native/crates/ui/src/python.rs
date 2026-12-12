@@ -1163,6 +1163,26 @@ fn driver_installed_version(key: &str) -> String {
     )
 }
 
+/// `test.set_driver` (13 S47, test mode only): the state the Rust driver checks read for
+/// `key` ("vjoy", "vigembus", "hidhide"): "installed", "missing" or "old".
+#[pyfunction]
+fn driver_set_test_state(key: &str, state: &str) -> bool {
+    use gremlin_core::test_drivers;
+    let key = match key {
+        "vjoy" => "vjoy",
+        "vigembus" => "vigembus",
+        "hidhide" => "hidhide",
+        _ => return false,
+    };
+    match test_drivers::State::parse(state) {
+        Some(s) => {
+            test_drivers::set(key, s);
+            true
+        }
+        None => false,
+    }
+}
+
 /// The Python test guards (`RealCallBlocked`, `RealRunnerBlocked`): never swallowed.
 pub(crate) fn is_guard(py: Python<'_>, e: &PyErr) -> bool {
     e.get_type(py)
@@ -5597,6 +5617,7 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H8 (Drivers window)
     m.add_function(wrap_pyfunction!(set_drivers_backend, m)?)?;
     m.add_function(wrap_pyfunction!(driver_installed_version, m)?)?;
+    m.add_function(wrap_pyfunction!(driver_set_test_state, m)?)?;
     m.add_function(wrap_pyfunction!(set_drivers_test_hooks, m)?)?;
     // H9 (HidHide window)
     m.add_function(wrap_pyfunction!(set_hidhide_backend, m)?)?;

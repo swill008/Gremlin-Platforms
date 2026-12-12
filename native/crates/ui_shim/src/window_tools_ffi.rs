@@ -36,7 +36,58 @@ pub mod ffi {
         fn clipboard_text(out: &mut String) -> bool;
         /// Sets the clipboard's text; false (untouched) unless the platform is off-screen.
         fn clipboard_set_text(text: &str) -> bool;
+        /// `test.fire_timers`: running QML Timers under the window fired (-1: window gone).
+        fn fire_timers(window: usize, name: &str) -> i32;
+        /// `test.answer_dialog`: answers each shown QML file or folder dialog (test mode).
+        fn dialog_watch_install();
+    }
+
+    extern "Rust" {
+        /// The next queued dialog answer for a dialog of `kind`: a path, or "\u{1}" to
+        /// cancel (also when none is queued, which is logged).
+        fn take_dialog_answer(kind: &str) -> String;
     }
 }
 
-pub use ffi::*;
+pub use ffi::{
+    activate, clipboard_set_text, clipboard_text, dialog_watch_install, fire_timers, focus_item,
+    focused_id, items_json, key, mouse, platform_name, resize, set_value, window_geometry,
+    windows_json,
+};
+
+use std::collections::VecDeque;
+use std::sync::Mutex;
+
+/// `test.answer_dialog`'s queue (13 S48): `Some(path)` or `None` (cancel), oldest first.
+static ANSWERS: Mutex<VecDeque<Option<String>>> = Mutex::new(VecDeque::new());
+
+/// Queues the answer for the next file, folder or print dialog the program opens.
+pub fn push_dialog_answer(answer: Option<String>) {
+    ANSWERS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .push_back(answer);
+}
+
+/// The next answer for a dialog of `kind` ("file", "folder", "print"): `Some(path)`, or
+/// None to cancel; with none queued the dialog is cancelled and that is logged.
+pub fn next_dialog_answer(kind: &str) -> Option<String> {
+    let queued = ANSWERS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .pop_front();
+    match queued {
+        Some(answer) => answer,
+        None => {
+            log::warn!(
+                target: "system",
+                "Test mode: a {kind} dialog was cancelled; no answer was waiting."
+            );
+            None
+        }
+    }
+}
+
+fn take_dialog_answer(kind: &str) -> String {
+    next_dialog_answer(kind).unwrap_or_else(|| "\u{1}".to_owned())
+}

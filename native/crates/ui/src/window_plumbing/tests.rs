@@ -575,3 +575,34 @@ fn tray_texts_match_python() {
         serde_json::json!([[tray::NOTICE_TITLE, tray::NOTICE_TEXT]])
     );
 }
+
+/// `test.read_tray` (13 S46): the last tool tip and the last menu, separators left out.
+#[test]
+fn the_tray_reads_its_tool_tip_and_last_menu() {
+    use serde_json::json;
+    let calls = json!([
+        {"call": "create"},
+        {"call": "notify", "op": "add", "flags": 7, "tip": "Gremlin-Platforms"},
+        {"call": "notify", "op": "modify", "flags": 6, "tip": "Gremlin-Platforms - running"},
+        {"call": "notify", "op": "modify", "flags": 2},
+        {"call": "notify", "op": "modify", "flags": 16, "tip": "Gremlin-Platforms"},
+        {"call": "notify", "op": "delete"},
+        {"call": "menu", "items": [[0, 1023, "Show"], [0x800, 0, ""], [9, 1026, "Screen Saver Mode"]]},
+    ]);
+    assert_eq!(
+        tray::read_state(&calls, true, false),
+        json!({
+            "shown": true,
+            "trayed": false,
+            "tooltip": "Gremlin-Platforms - running",
+            "menu": [
+                {"text": "Show", "enabled": true, "checked": false},
+                {"text": "Screen Saver Mode", "enabled": false, "checked": true},
+            ],
+        })
+    );
+    assert_eq!(
+        tray::read_state(&json!([]), false, false),
+        json!({"shown": false, "trayed": false, "tooltip": "", "menu": []})
+    );
+}

@@ -54,4 +54,13 @@ rust::String platform_name();
 bool clipboard_text(rust::String& out);
 bool clipboard_set_text(rust::Str text);
 
+// test.fire_timers (13 S49): every running QML Timer under the window (or only the one whose
+// objectName is `name`) fires once now, as when its interval passes: a one-shot one stops,
+// a repeating one starts its interval again. How many fired; -1 when the window is gone.
+std::int32_t fire_timers(std::size_t window, rust::Str name);
+// test.answer_dialog (13 S48): from now on, every 100 ms, each shown QML FileDialog or
+// FolderDialog is answered with the next queued answer (take_dialog_answer, Rust) or
+// cancelled. Once; test mode only (the caller's check).
+void dialog_watch_install();
+
 }  // namespace gremlin_window_tools

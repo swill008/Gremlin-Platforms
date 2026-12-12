@@ -1072,6 +1072,27 @@ fn window_tool_call(name: &str, args: &str, program: &str) -> (bool, String, Str
     }
 }
 
+/// `test.answer_dialog` (13 S48): queues the answer (a path, or None to cancel) for the next
+/// file, folder or print dialog the program opens.
+#[pyfunction]
+#[pyo3(signature = (path=None))]
+fn dialog_answer_push(path: Option<String>) {
+    gremlin_ui_shim::window_tools_ffi::push_dialog_answer(path);
+}
+
+/// The next queued dialog answer for a dialog of `kind` (the print dialog's test-mode hook):
+/// a path, or None to cancel (logged when none was queued).
+#[pyfunction]
+fn dialog_answer_next(kind: &str) -> Option<String> {
+    gremlin_ui_shim::window_tools_ffi::next_dialog_answer(kind)
+}
+
+/// Test mode: from now on each shown QML file or folder dialog takes the queued answer.
+#[pyfunction]
+fn dialog_watch_install() {
+    gremlin_ui_shim::window_tools_ffi::dialog_watch_install();
+}
+
 /// `QFileInfo(path).absoluteDir()`: (exists, absolutePath).
 #[pyfunction]
 fn cw_folder(path: &str) -> (bool, String) {
@@ -1112,6 +1133,9 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         wrap_pyfunction!(cw_folder, m)?,
         wrap_pyfunction!(cw_grab, m)?,
         wrap_pyfunction!(window_tool_call, m)?,
+        wrap_pyfunction!(dialog_answer_push, m)?,
+        wrap_pyfunction!(dialog_answer_next, m)?,
+        wrap_pyfunction!(dialog_watch_install, m)?,
     ] {
         m.add_function(f)?;
     }

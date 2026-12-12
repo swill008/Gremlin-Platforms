@@ -492,6 +492,9 @@ pub trait Seam {
     fn platform(&self) -> String;
     fn clipboard_text(&self) -> Option<String>;
     fn clipboard_set(&self, text: &str) -> bool;
+    /// Running QML Timers under the window fired once (only `name` when not empty); None
+    /// when the window is gone.
+    fn fire_timers(&self, window: usize, name: &str) -> Option<i64>;
 }
 
 /// A call's answer and the system log line it writes (" by API" is the caller's).
@@ -839,6 +842,26 @@ fn clipboard_call(seam: &dyn Seam, args: &Value) -> Result<Done, CallError> {
     done(json!({"text": text}), None)
 }
 
+fn fire_timers_call(seam: &dyn Seam, args: &Value, program: &str) -> Result<Done, CallError> {
+    let win = find(seam, args, "test.fire_timers", program)?;
+    let name = args.get("timer").and_then(Value::as_str).unwrap_or("");
+    let fired = seam
+        .fire_timers(win.ptr, pytext::strip(name))
+        .ok_or_else(|| {
+            err(
+                format!("{} closed before the call.", cw::q(&win.title)),
+                "not_found",
+            )
+        })?;
+    if fired == 0 && !pytext::strip(name).is_empty() {
+        return Err(err(
+            format!("No running timer {} in {}.", cw::q(name), cw::q(&win.title)),
+            "not_found",
+        ));
+    }
+    done(json!({"fired": fired}), None)
+}
+
 /// The window tools' names (S39-S44) and the test-mode one (S45).
 pub const WINDOW_CALLS: [&str; 5] = [
     "window.key",
@@ -847,7 +870,7 @@ pub const WINDOW_CALLS: [&str; 5] = [
     "window.resize",
     "window.set",
 ];
-pub const TEST_CALLS: [&str; 1] = ["test.clipboard"];
+pub const TEST_CALLS: [&str; 2] = ["test.clipboard", "test.fire_timers"];
 
 /// Runs tool `name` (or `window.read` with details) with `args` (a JSON object); `program`
 /// is the program's title (windows may be named by their title bar text).
@@ -860,6 +883,7 @@ pub fn call(seam: &dyn Seam, name: &str, args: &Value, program: &str) -> Result<
         "window.set" => set_call(seam, args, program),
         "window.read" => read_call(seam, args, program),
         "test.clipboard" => clipboard_call(seam, args),
+        "test.fire_timers" => fire_timers_call(seam, args, program),
         _ => Err(err(
             format!("No call called {}.", cw::q(name)),
             "unknown_call",
@@ -972,6 +996,11 @@ pub mod qt {
 
         fn clipboard_set(&self, text: &str) -> bool {
             ffi::clipboard_set_text(text)
+        }
+
+        fn fire_timers(&self, window: usize, name: &str) -> Option<i64> {
+            let fired = ffi::fire_timers(window, name);
+            (fired >= 0).then_some(i64::from(fired))
         }
     }
 }

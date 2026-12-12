@@ -801,6 +801,42 @@ class FakeDill:
     def init(self) -> None:
         pass
 
+    def plug(
+        self, name: str, seed: int, axes: int, buttons: int, hats: int
+    ) -> Any:  # noqa: ANN401
+        """test.plug (13 S47): a stick of `axes` (DirectInput axes 1..axes),
+        `buttons` and `hats` joins the list; the driver's "connected" event
+        goes to the program's callback. Its GUID."""
+        import dill
+
+        guid = _guid(seed, False)
+        device = _summary(name, guid, False, len(self.devices), buttons)
+        for i in range(8):
+            linear = i + 1
+            device.axis_map[i] = dill._AxisMap(  # noqa: SLF001
+                linear_index=linear, axis_index=linear if linear <= axes else 0
+            )
+        device.axis_count = axes
+        device.hat_count = hats
+        self.devices.append(device)
+        self._changed(device, 1)
+        return guid
+
+    def unplug(self, guid: Any) -> bool:  # noqa: ANN401
+        """test.unplug (13 S47): the device leaves the list and its
+        "disconnected" event goes to the callback; False when not listed."""
+        key = _raw_guid(guid)
+        for i, device in enumerate(self.devices):
+            if bytes(device.device_guid) == key:
+                del self.devices[i]
+                self._changed(device, 2)
+                return True
+        return False
+
+    def _changed(self, device: Any, action: int) -> None:  # noqa: ANN401
+        if self.device_change_callback is not None:
+            self.device_change_callback(device, action)
+
     def set_input_event_callback(self, callback: Callable) -> None:
         self.input_event_callback = callback
 
@@ -1162,6 +1198,235 @@ def register_calls() -> None:
         summary="Test mode: reads the program's clipboard, or sets it {text?}; "
         "off-screen window system only.",
         args={"text": Arg("str", allow_empty=True, help="The text to put on it.")},
+    )
+    register(
+        "test.plug",
+        _plug,
+        summary="Test mode: plugs in a fake stick {name, axes, buttons, hats}.",
+        args={
+            "name": Arg("str", required=True, help="Its shown name."),
+            "axes": Arg("int", required=True, help="Axes, 0-8.", min=0, max=8),
+            "buttons": Arg(
+                "int", required=True, help="Buttons, 0-128.", min=0, max=128
+            ),
+            "hats": Arg("int", required=True, help="Hats, 0-4.", min=0, max=4),
+        },
+    )
+    register(
+        "test.unplug",
+        _unplug,
+        summary="Test mode: unplugs a device {device} (the Test Stick too).",
+        args={
+            "device": Arg("str", required=True, help="The device's id or shown name.")
+        },
+    )
+    register(
+        "test.set_driver",
+        _set_driver,
+        summary="Test mode: a driver's state as the driver checks read it "
+        "{driver, state}.",
+        args={
+            "driver": Arg("str", required=True, help="hidhide, vjoy or vigem.",
+                          choices=("hidhide", "vjoy", "vigem")),
+            "state": Arg("str", required=True, help="installed, missing or old.",
+                         choices=("installed", "missing", "old")),
+        },
+    )  # fmt: skip
+    register(
+        "test.answer_dialog",
+        _answer_dialog,
+        summary="Test mode: the answer for the next file, folder or print dialog "
+        "{path | cancel}.",
+        args={
+            "path": Arg("str", help="The full path the dialog answers."),
+            "cancel": Arg("bool", help="true: the dialog is cancelled."),
+        },
+    )
+    register(
+        "test.fire_timers",
+        _fire_timers,
+        main_thread=True,
+        summary="Test mode: the window's running QML Timers fire now {window, timer?}.",
+        args={
+            "window": Arg("str", required=True, help="The window's shown title."),
+            "timer": Arg("str", help="Only the Timer with this objectName."),
+        },
+    )
+    register(
+        "test.read_tray",
+        _read_tray,
+        main_thread=True,
+        summary="Test mode: the tray icon's state: shown, tool tip, menu.",
+    )
+    _install_dialog_watch()
+
+
+def _install_dialog_watch() -> None:
+    """Each QML file or folder dialog takes the queued answer (13 S48)."""
+    from gremlin import rust_ui, threads
+
+    def install() -> None:
+        try:
+            rust_ui.load().dialog_watch_install()
+        except Exception:  # noqa: BLE001 - logged: the dialogs then stay unanswered
+            import logging
+
+            logging.getLogger("system").exception("Test mode: no dialog answers")
+
+    if threading.current_thread() is threading.main_thread():
+        install()
+    else:
+        threads.main_call(install)
+
+
+# --- the test rig, dialogs, timers and tray (13 S46-S49) ----------------------
+
+
+_next_seed = 2  # the Test Stick is seed 1 (as the Rust test mode)
+LIST_WAIT_S = 5.0
+
+
+def _raw_guid(guid: Any) -> bytes:  # noqa: ANN401
+    """A GUID's bytes, from dill's ctypes struct or its GUID wrapper."""
+    raw: Any = getattr(guid, "ctypes", guid)
+    return bytes(raw)
+
+
+def _listed(guid: Any) -> bool:  # noqa: ANN401
+    from gremlin import device_initialization
+
+    key = _raw_guid(guid)
+    return any(
+        _raw_guid(d.device_guid) == key
+        for d in device_initialization.joystick_devices()
+    )
+
+
+def _wait_listed(guid: Any, present: bool) -> bool:  # noqa: ANN401
+    """Until the program's device list (after its hot-plug update) has or
+    hasn't the device; bounded by LIST_WAIT_S of real time."""
+    pause = threading.Event()
+    deadline = time.monotonic() + LIST_WAIT_S
+    while True:
+        try:
+            if _listed(guid) == present:
+                return True
+        except Exception:  # noqa: BLE001 - the list is being rebuilt: look again
+            pass
+        if time.monotonic() >= deadline:
+            return False
+        pause.wait(0.02)
+
+
+def _fake_dill() -> FakeDill:
+    import dill
+
+    fake = dill.DILL._dll  # noqa: SLF001
+    if not isinstance(fake, FakeDill):
+        from gremlin.control_api import CallError
+
+        raise CallError("The fake joystick driver isn't in place.", "not_ready")
+    return fake
+
+
+def _device_id(guid: Any) -> str:  # noqa: ANN401
+    import dill  # noqa: I001
+
+    from gremlin import control_api
+
+    raw = getattr(guid, "ctypes", guid)
+    return control_api._device_id(str(dill.GUID(raw)))  # noqa: SLF001
+
+
+def _plug(args: dict) -> dict:
+    """test.plug {name, axes, buttons, hats}: answers once the program lists
+    the stick ("listed" false if that wait ran out)."""
+    global _next_seed
+    with _lock:
+        seed = _next_seed
+        _next_seed += 1
+    guid = _fake_dill().plug(
+        str(args["name"]), seed, int(args["axes"]), int(args["buttons"]),
+        int(args["hats"]),
+    )  # fmt: skip
+    return {"device": _device_id(guid), "listed": _wait_listed(guid, True)}
+
+
+def _unplug(args: dict) -> dict:
+    """test.unplug {device}: answers once the program no longer lists it."""
+    guid = _find_device(str(args["device"]))
+    fake = _fake_dill()
+    if not fake.unplug(guid):
+        from gremlin.control_api import CallError
+
+        raise CallError(
+            f"No device '{args['device']}' (devices lists them).", "not_found"
+        )
+    return {"device": _device_id(guid), "listed": not _wait_listed(guid, False)}
+
+
+_DRIVER_KEYS = {"hidhide": "hidhide", "vjoy": "vjoy", "vigem": "vigembus"}
+
+
+def _set_driver(args: dict) -> dict:
+    """test.set_driver {driver, state}: the driver checks (Python's and the
+    Rust ones) read this state instead of the PC's registry."""
+    from gremlin import drivers, rust_ui
+
+    name, state = str(args["driver"]), str(args["state"])
+    key = _DRIVER_KEYS[name]
+    drivers.set_test_state(key, state)
+    rust_ui.load().driver_set_test_state(key, state)
+    return {"driver": name, "state": state}
+
+
+def _answer_dialog(args: dict) -> dict:
+    """test.answer_dialog {path | cancel}: the next file, folder or print
+    dialog takes this answer."""
+    from pathlib import Path
+
+    from gremlin import rust_ui
+    from gremlin.control_api import CallError
+
+    path, cancel = args.get("path"), bool(args.get("cancel"))
+    if (path is None) == (not cancel):
+        raise CallError("test.answer_dialog takes path or cancel: true.", "bad_args")
+    if path is not None and not Path(str(path)).is_absolute():
+        raise CallError("Give the full path.", "bad_args")
+    rust_ui.load().dialog_answer_push(None if cancel else str(path))
+    return {"answer": "cancel" if cancel else str(path)}
+
+
+def take_dialog_answer(kind: str) -> str | None:
+    """A dialog's test-mode answer (the print dialog's hook): a path, or None
+    to cancel (logged when none was queued)."""
+    from gremlin import rust_ui
+
+    return rust_ui.load().dialog_answer_next(kind)
+
+
+def _fire_timers(args: dict) -> dict:
+    from gremlin.ui import rust_install
+
+    return rust_install.window_tool_call("test.fire_timers", args)
+
+
+def _read_tray(_args: dict) -> dict:
+    """test.read_tray: the tray the test-mode program made without its
+    Windows icon (13 S46); nothing shown when there is none."""
+    import json
+
+    from PySide6 import QtCore
+
+    from gremlin import rust_ui
+
+    tray = getattr(QtCore.QCoreApplication.instance(), "tray_icon", None)
+    if tray is None:
+        return {"shown": False, "trayed": False, "tooltip": "", "menu": []}
+    from gremlin.ui import rust_install
+
+    return json.loads(
+        rust_ui.load().system_tray_read(rust_install._address(tray))  # noqa: SLF001
     )
 
 

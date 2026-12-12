@@ -197,11 +197,18 @@ def _client(run: dict) -> dict:
 def test_test_mode_lists_the_test_calls(run: dict) -> None:
     assert step(run, "enabled") is True
     assert _client(run)["help"] == [
-        "test.clipboard",  # 13 S45, D-RUST-J-WINDOW-TOOLS
+        # 13 S45-S49, D-RUST-J-WINDOW-TOOLS
+        "test.answer_dialog",
+        "test.clipboard",
+        "test.fire_timers",
+        "test.plug",
         "test.read_outputs",
+        "test.read_tray",
         "test.reset",
         "test.send_input",
+        "test.set_driver",
         "test.step_clock",
+        "test.unplug",
     ]
 
 

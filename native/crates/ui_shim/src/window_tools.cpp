@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The control API's window tools, Qt half (see include/gremlin_window_tools_shim.h).
 #include "gremlin_window_tools_shim.h"
+#include "gremlin_ui_shim/src/window_tools_ffi.cxx.h"
 
 #include <QtCore/QCoreApplication>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QPointer>
+#include <QtCore/QSet>
+#include <QtCore/QTimer>
+#include <QtCore/QUrl>
 #include <QtGui/QClipboard>
 #include <QtGui/QColor>
 #include <QtGui/QGuiApplication>
@@ -414,6 +418,118 @@ bool clipboard_set_text(rust::Str text)
         return false;
     QGuiApplication::clipboard()->setText(qtext(text));
     return true;
+}
+
+namespace {
+
+// Every object under the window (its own and its content item's children, once each).
+QList<QPointer<QObject>> objects_under(QQuickWindow* w, const char* cls)
+{
+    QSet<QObject*> seen;
+    QList<QPointer<QObject>> out;
+    for (QObject* root : {static_cast<QObject*>(w), static_cast<QObject*>(w->contentItem())}) {
+        if (root == nullptr)
+            continue;
+        for (QObject* o : root->findChildren<QObject*>()) {
+            if (o->inherits(cls) && !seen.contains(o)) {
+                seen.insert(o);
+                out.append(QPointer<QObject>(o));
+            }
+        }
+    }
+    return out;
+}
+
+// Answers each shown QML FileDialog / FolderDialog once (test mode).
+class DialogWatch : public QObject {
+public:
+    explicit DialogWatch(QObject* parent) : QObject(parent)
+    {
+        m_timer.setInterval(100);
+        QObject::connect(&m_timer, &QTimer::timeout, this, [this] { scan(); });
+        m_timer.start();
+    }
+
+private:
+    void scan()
+    {
+        // Answered dialogs that have closed may be answered again when they open again.
+        for (auto it = m_answered.begin(); it != m_answered.end();) {
+            if (it->isNull() || !(*it)->property("visible").toBool())
+                it = m_answered.erase(it);
+            else
+                ++it;
+        }
+        for (QWindow* top : QGuiApplication::topLevelWindows()) {
+            auto* w = qobject_cast<QQuickWindow*>(top);
+            if (w == nullptr)
+                continue;
+            for (const QPointer<QObject>& dialog : objects_under(w, "QQuickAbstractDialog")) {
+                if (dialog.isNull() || !dialog->property("visible").toBool())
+                    continue;
+                bool done = false;
+                for (const QPointer<QObject>& seen : m_answered)
+                    done = done || seen == dialog;
+                if (done)
+                    continue;
+                const bool folder = dialog->inherits("QQuickFolderDialog");
+                if (!folder && !dialog->inherits("QQuickFileDialog"))
+                    continue;
+                const QString answer = QString::fromStdString(
+                    std::string(take_dialog_answer(folder ? "folder" : "file")));
+                if (answer.isEmpty() || answer == QStringLiteral("\x01")) {
+                    QMetaObject::invokeMethod(dialog.data(), "reject");
+                } else {
+                    dialog->setProperty(folder ? "selectedFolder" : "selectedFile",
+                                        QUrl::fromLocalFile(answer));
+                    // done(Accepted), not accept(): the file and folder dialogs' accept()
+                    // takes the selection back from their own (unused) view.
+                    if (!QMetaObject::invokeMethod(dialog.data(), "done", Q_ARG(int, 1)))
+                        QMetaObject::invokeMethod(dialog.data(), "accept");
+                }
+                // One still shown after its answer isn't answered again until it closes;
+                // one that closed is answered afresh when it opens again, however soon.
+                if (!dialog.isNull() && dialog->property("visible").toBool())
+                    m_answered.append(dialog);
+            }
+        }
+    }
+
+    QTimer m_timer;
+    QList<QPointer<QObject>> m_answered;
+};
+
+}  // namespace
+
+std::int32_t fire_timers(std::size_t window, rust::Str name)
+{
+    QQuickWindow* w = window_of(window);
+    if (w == nullptr)
+        return -1;
+    const QString want = qtext(name);
+    std::int32_t fired = 0;
+    for (const QPointer<QObject>& timer : objects_under(w, "QQmlTimer")) {
+        if (timer.isNull() || !timer->property("running").toBool())
+            continue;
+        if (!want.isEmpty() && timer->objectName() != want)
+            continue;
+        // As QQmlTimer's own timeout: a one-shot timer stops first, a repeating one goes on.
+        if (timer->property("repeat").toBool())
+            QMetaObject::invokeMethod(timer.data(), "restart");
+        else
+            timer->setProperty("running", false);
+        if (!timer.isNull())
+            QMetaObject::invokeMethod(timer.data(), "triggered");
+        ++fired;
+    }
+    return fired;
+}
+
+void dialog_watch_install()
+{
+    static QPointer<QObject> watch;
+    if (watch.isNull() && QCoreApplication::instance() != nullptr)
+        watch = new DialogWatch(QCoreApplication::instance());
 }
 
 }  // namespace gremlin_window_tools

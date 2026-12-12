@@ -159,7 +159,7 @@ class Program:
         except OSError:
             return ""
 
-    def call(self, name: str, **args: Any) -> Any:  # noqa: ANN401
+    def call(self, name: str, /, **args: Any) -> Any:  # noqa: ANN401
         assert self.client is not None
         return self.client.call(name, **args)
 

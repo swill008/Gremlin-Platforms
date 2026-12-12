@@ -1176,9 +1176,13 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         # Red debug mode: a frame on every window while debugging.
         gremlin.ui.debug_mode.install(self)
         self.tray_icon = None
-        # No real tray icon during off-screen runs.
-        if not running_offscreen():
-            tray = rust_install.new_system_tray(self.main_window)
+        # No real tray icon during off-screen runs; in test mode the tray is
+        # made without its Windows icon, its calls recorded (13 S46,
+        # test.read_tray).
+        if not running_offscreen() or _test_api.enabled():
+            tray = rust_install.new_system_tray(
+                self.main_window, native=not running_offscreen()
+            )
             self.tray_icon = tray
             self.aboutToQuit.connect(lambda: rust_install.release_system_tray(tray))
         self.syslog.info("Gremlin UI launching")

@@ -29,6 +29,8 @@ cxx = { workspace = true, optional = true }
 cxx-qt = { workspace = true, optional = true }
 # Group H: `QImage` crosses the picture bridge as cxx-qt-lib's type.
 cxx-qt-lib = { workspace = true, optional = true }
+# The test-mode dialog answers log a cancelled dialog (13 S48).
+log.workspace = true
 
 [build-dependencies]
 cxx-qt-build = { workspace = true, optional = true }

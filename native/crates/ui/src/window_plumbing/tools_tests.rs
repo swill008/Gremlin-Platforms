@@ -167,6 +167,12 @@ impl Seam for Fake {
     fn clipboard_text(&self) -> Option<String> {
         (self.platform == "offscreen").then(|| self.clipboard.borrow().clone())
     }
+    fn fire_timers(&self, window: usize, name: &str) -> Option<i64> {
+        self.sent
+            .borrow_mut()
+            .push(format!("timers {window} {name:?}"));
+        Some(if name == "none" { 0 } else { 2 })
+    }
     fn clipboard_set(&self, text: &str) -> bool {
         if self.platform != "offscreen" {
             return false;
@@ -535,4 +541,32 @@ fn the_clipboard_tool_works_only_off_screen() {
 fn an_unknown_tool_is_unknown_call() {
     let e = run(&fake(), "window.fly", json!({})).unwrap_err();
     assert_eq!(e.code, "unknown_call");
+}
+
+#[test]
+fn fire_timers_fires_the_windows_timers_or_one_by_name() {
+    let f = fake();
+    let done = run(&f, "test.fire_timers", json!({"window": "History"})).unwrap();
+    assert_eq!(done.result, json!({"fired": 2}));
+    assert!(done.log.is_none());
+    run(
+        &f,
+        "test.fire_timers",
+        json!({"window": "History", "timer": " searchDelay "}),
+    )
+    .unwrap();
+    assert_eq!(
+        *f.sent.borrow(),
+        vec!["timers 22 \"\"", "timers 22 \"searchDelay\""]
+    );
+    let e = run(
+        &f,
+        "test.fire_timers",
+        json!({"window": "History", "timer": "none"}),
+    )
+    .unwrap_err();
+    assert_eq!(
+        (e.text.as_str(), e.code),
+        ("No running timer 'none' in 'History'.", "not_found")
+    );
 }
