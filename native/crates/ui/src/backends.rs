@@ -27,5 +27,8 @@ pub mod osc_server; // J2-W3A
 #[cfg(test)]
 pub(crate) mod osc_test_files; // J2-W3A: OSC's file in memory, for the tests
 
+// MAIN-HOSTS (J3): the main window's `backend` and the device models' facts.
+pub mod main_backend;
+
 #[cfg(test)]
 mod test_support;

@@ -53,6 +53,9 @@ std::size_t engine_create(const rust::Vec<rust::String>& import_paths, rust::Str
 int engine_load(std::size_t engine, rust::Str qml_file, rust::String& errors);
 // A text context property (Python `setContextProperty(name, str)`).
 void engine_set_context_text(std::size_t engine, rust::Str name, rust::Str value);
+void engine_set_context_object(std::size_t engine, rust::Str name, std::size_t object);
+void qml_register_module(rust::Str uri, int major, int minor);
+void open_local_folder(rust::Str folder);
 
 // `qputenv`: a variable Qt reads (the C library's environment, which a Rust `set_var` does
 // not reach on Windows), set before the application or the engine reads it.

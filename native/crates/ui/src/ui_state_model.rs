@@ -120,18 +120,19 @@ use cxx_qt_lib::{QString, QVariant};
 use gremlin_core::event::UUID_LOGICAL_DEVICE;
 use gremlin_core::modules::UUID_OSC;
 
-use crate::device_models_python as python;
 use crate::input_identifier_model::decode_fields;
-use crate::main_window::device::{uuid_text, DeviceSource};
+use crate::main_window::device::uuid_text;
+use crate::main_window::hosts::facts;
 use crate::main_window::ui_state::{CurrentInput, UiEmit, UiFacts, UiStateRules};
 use crate::main_window::PyError;
 
-/// The physical devices, from the Python device lists.
+/// The physical devices, from the installed device lists.
 struct Facts;
 
 impl UiFacts for Facts {
     fn physical_devices(&self) -> Result<Vec<String>, PyError> {
-        python::Source
+        facts()
+            .source()
             .physical_devices()
             .map(|rows| rows.into_iter().map(|r| uuid_text(&r.guid)).collect())
     }
@@ -304,7 +305,7 @@ impl qobject::UIState {
             .borrow_mut()
             .device_change(&Facts);
         if let Err(e) = result {
-            python::report(&e);
+            facts().report(&e);
         }
         self.flush();
     }
@@ -319,7 +320,7 @@ impl qobject::UIState {
             .borrow_mut()
             .device_change(&Facts);
         if let Err(e) = result {
-            python::report(&e);
+            facts().report(&e);
         }
         self.as_mut()
             .rust()
@@ -345,6 +346,7 @@ pub fn deliver(kind: i32) {
     qobject::ui_state_deliver(kind);
 }
 
+// TEMP (TMP-27): removed at J3 (the switch); only the Python entry points call it
 /// Calls a UIState slot by number (see `gremlin_ui_ui_state.h`).
 pub fn call(address: usize, slot: i32, text: &str, index: i32, object: usize) {
     qobject::ui_state_call(address, slot, &QString::from(text), index, object);

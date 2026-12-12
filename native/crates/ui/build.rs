@@ -27,6 +27,14 @@ const QT_FILES: &[&str] = &[
     "src/osc_server_model.rs",
     "src/osc_companion_model.rs",
     "src/osc_feedback_model.rs",
+    // H25 part b (the main window's models); MAIN-HOSTS (J3): over installed hosts
+    "src/input_identifier_model.rs",
+    "src/device_list_model.rs",
+    "src/ui_state_model.rs",
+    "src/device_model.rs",
+    "src/logical_selector_model.rs",
+    "src/axis_series_model.rs",
+    "src/backend_model.rs",
 ];
 
 /// C++ files of those models.
@@ -41,6 +49,15 @@ const QT_CPP: &[&str] = &[
     "src/osc_monitor_live.cpp",
     // J2-W3A
     "src/osc_live.cpp",
+    // H25 part b; MAIN-HOSTS (J3)
+    "src/input_identifier.cpp",
+    "src/device_models.cpp",
+    "src/ui_state.cpp",
+    "src/device_model.cpp",
+    "src/logical_selector.cpp",
+    "src/registry.cpp",
+    "src/axis_series.cpp",
+    "src/backend.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).
@@ -108,14 +125,6 @@ const PYEXT_FILES: &[&str] = &[
     "src/input_listener_model.rs",
     // H26 (system tray)
     "src/system_tray_python.rs",
-    // H25 part b (the main window's models)
-    "src/input_identifier_model.rs",
-    "src/device_list_model.rs",
-    "src/ui_state_model.rs",
-    "src/device_model.rs",
-    "src/logical_selector_model.rs",
-    "src/axis_series_model.rs",
-    "src/backend_model.rs",
 ];
 
 /// C++ files of those models.
@@ -154,15 +163,6 @@ const PYEXT_CPP: &[&str] = &[
     // Screen 25
     "src/input_listener_model.cpp",
     "src/system_tray.cpp",
-    // H25 part b
-    "src/input_identifier.cpp",
-    "src/device_models.cpp",
-    "src/ui_state.cpp",
-    "src/device_model.cpp",
-    "src/logical_selector.cpp",
-    "src/registry.cpp",
-    "src/axis_series.cpp",
-    "src/backend.cpp",
 ];
 
 /// The `pyext` lists, or none without `pyext`.

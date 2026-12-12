@@ -15,6 +15,7 @@ use crate::main_window::device::{
     type_name_of, DeviceFacts, DeviceInfo, DeviceInputFacts, DeviceRow, DeviceSource, LogicalFacts,
     LogicalInput,
 };
+use crate::main_window::hosts::MainWindowFacts;
 use crate::main_window::PyError;
 use crate::python::with_gil;
 
@@ -78,6 +79,33 @@ impl DeviceSource for Source {
 
     fn shown_name(&self, guid: &str) -> Result<String, PyError> {
         Self::call("shown_name", (guid,), |v| v.extract())
+    }
+}
+
+/// The hybrid's facts for the device models: Python's backends.
+pub struct PyFacts;
+
+impl MainWindowFacts for PyFacts {
+    fn identifier(&self) -> &dyn DeviceFacts {
+        &crate::input_identifier_python::Facts
+    }
+    fn device(&self) -> &dyn DeviceInputFacts {
+        &DeviceFactsPy
+    }
+    fn source(&self) -> &dyn DeviceSource {
+        &Source
+    }
+    fn logical(&self) -> &dyn LogicalFacts {
+        &LogicalFactsPy
+    }
+    fn report(&self, error: &PyError) {
+        report(error);
+    }
+    fn clock_now(&self) -> f64 {
+        clock_now()
+    }
+    fn log_warning(&self, text: &str) {
+        log_warning(text);
     }
 }
 
@@ -311,11 +339,14 @@ pub fn registry_axis_event(guid: &str, kind: i32, identifier: i32, value: f64, s
 /// the Python host object (`gremlin/ui/backend_host.py`), `ui_state` the address of its `UIState`.
 #[pyfunction]
 pub fn new_backend(host: Py<PyAny>, ui_state: usize, parent: usize) -> usize {
-    with_gil(|_| crate::backend_model::new_address(host, ui_state, parent))
+    let link = crate::backend_python::PyLink {
+        slot: std::sync::Arc::new(RwLock::new(Some(host))),
+    };
+    with_gil(|_| crate::backend_model::new_address(std::rc::Rc::new(link), ui_state, parent))
 }
 
 /// The exception the last failed `Backend.call` answered with (once), or `None`.
 #[pyfunction]
 pub fn backend_last_error() -> Option<Py<PyAny>> {
-    crate::backend_model::take_last_error()
+    crate::backend_python::take_last_error()
 }

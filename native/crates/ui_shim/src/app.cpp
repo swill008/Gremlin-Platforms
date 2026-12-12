@@ -11,6 +11,7 @@
 #include <QtCore/QDir>
 #include <QtCore/QString>
 #include <QtCore/QUrl>
+#include <QtGui/QDesktopServices>
 #include <QtGui/QFont>
 #include <QtGui/QFontDatabase>
 #include <QtGui/QGuiApplication>
@@ -217,6 +218,26 @@ void engine_set_context_text(std::size_t engine, rust::Str name, rust::Str value
     auto* e = qobject_cast<QQmlEngine*>(reinterpret_cast<QObject*>(engine));
     if (e != nullptr)
         e->rootContext()->setContextProperty(text(name), text(value));
+}
+
+void engine_set_context_object(std::size_t engine, rust::Str name, std::size_t object)
+{
+    auto* e = qobject_cast<QQmlEngine*>(reinterpret_cast<QObject*>(engine));
+    if (e != nullptr)
+        e->rootContext()->setContextProperty(text(name), reinterpret_cast<QObject*>(object));
+}
+
+void qml_register_module(rust::Str uri, int major, int minor)
+{
+    // The URI text must outlive the registration: Qt keeps the pointer.
+    static std::vector<QByteArray> kept;
+    kept.push_back(text(uri).toUtf8());
+    qmlRegisterModule(kept.back().constData(), major, minor);
+}
+
+void open_local_folder(rust::Str folder)
+{
+    QDesktopServices::openUrl(QUrl::fromLocalFile(text(folder)));
 }
 
 void env_set(rust::Str name, rust::Str value)

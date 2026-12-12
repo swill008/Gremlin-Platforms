@@ -90,8 +90,23 @@ use cxx_qt_lib::{QList, QString, QVariant};
 use gremlin_core::event::InputType;
 use gremlin_core::references::IdKey;
 
-use crate::device_models_python::{clock_now, log_warning, report, DeviceFactsPy};
 use crate::main_window::device::{AxisEvent, AxisSeriesRules, Emit, SeriesUpdate};
+use crate::main_window::hosts::facts;
+
+/// Reports an error as the program reports one (the installed facts).
+fn report(error: &crate::main_window::PyError) {
+    facts().report(error);
+}
+
+/// `clock.monotonic()` (the installed facts).
+fn clock_now() -> f64 {
+    facts().clock_now()
+}
+
+/// A warning on the "system" log (the installed facts).
+fn log_warning(text: &str) {
+    facts().log_warning(text);
+}
 
 /// Rust state behind `DeviceAxisSeries`.
 #[derive(Default)]
@@ -127,7 +142,7 @@ impl qobject::DeviceAxisSeries {
             .as_mut()
             .rust_mut()
             .rules
-            .set_guid(&DeviceFactsPy, &guid);
+            .set_guid(facts().device(), &guid);
         if let Err(e) = result {
             report(&e);
         }
@@ -168,7 +183,7 @@ impl qobject::DeviceAxisSeries {
             .as_mut()
             .rust_mut()
             .rules
-            .device_list_changed(&DeviceFactsPy);
+            .device_list_changed(facts().device());
         if let Err(e) = result {
             report(&e);
         }

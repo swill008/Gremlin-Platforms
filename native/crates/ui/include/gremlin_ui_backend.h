@@ -4,6 +4,7 @@
 #pragma once
 
 #include <QtCore/QString>
+#include <QtCore/QStringList>
 #include <QtCore/QVariant>
 #include <cstddef>
 #include <cstdint>
@@ -26,3 +27,8 @@ bool gremlin_ui_js_callable(const QVariant& function);
 
 // A JSON text as a QVariant (a map, a list, ...), as QML reads it.
 QVariant gremlin_ui_json_variant(const QString& json);
+
+// Sends the signal `name` of the QObject at `address` now (a direct call of its handlers):
+// `args` as Python wrote them, read as the signal's parameter types (bool: "True"/"False",
+// int, QString). False when the object has no such signal with that many parameters.
+bool gremlin_ui_object_emit(std::size_t address, const QString& name, const QStringList& args);

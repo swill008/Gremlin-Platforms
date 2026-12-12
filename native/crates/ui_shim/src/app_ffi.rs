@@ -65,6 +65,14 @@ pub mod app_shim {
         fn engine_load(engine: usize, qml_file: &str, errors: &mut String) -> i32;
         /// A text context property on the engine's root context.
         fn engine_set_context_text(engine: usize, name: &str, value: &str);
+        /// MAIN-HOSTS: a QObject (by address) as a context property on the engine's root
+        /// context (`backend`, `uiState`).
+        fn engine_set_context_object(engine: usize, name: &str, object: usize);
+        /// MAIN-HOSTS: `qmlRegisterModule(uri, major, minor)`: `import uri` resolves even when
+        /// the module has no type of its own yet.
+        fn qml_register_module(uri: &str, major: i32, minor: i32);
+        /// MAIN-HOSTS: `QDesktopServices::openUrl(QUrl::fromLocalFile(folder))`.
+        fn open_local_folder(folder: &str);
         /// `qputenv`: a variable Qt reads, in the C library's environment.
         fn env_set(name: &str, value: &str);
     }

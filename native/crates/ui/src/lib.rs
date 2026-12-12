@@ -255,26 +255,27 @@ pub mod window_placement_model;
 #[cfg(feature = "pyext")]
 mod window_placement_python;
 
-// H25 part b (the main window's models)
-#[cfg(feature = "pyext")]
+// H25 part b (the main window's models); MAIN-HOSTS (J3): the models read installed hosts
+// (`main_window::hosts`), so they build with `qt_base`; Python's hosts stay `pyext`.
+#[cfg(feature = "qt_base")]
 pub mod axis_series_model;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod backend_model;
 #[cfg(feature = "pyext")]
 pub mod backend_python;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod device_list_model;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod device_model;
 #[cfg(feature = "pyext")]
 pub mod device_models_python;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod input_identifier_model;
 #[cfg(feature = "pyext")]
 pub mod input_identifier_python;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod logical_selector_model;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod ui_state_model;
 
 #[cfg(feature = "pyext")]

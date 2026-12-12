@@ -119,9 +119,14 @@ use cxx_qt_lib::{
     QByteArray, QHash, QHashPair_i32_QByteArray, QModelIndex, QString, QStringList, QVariant,
 };
 
-use crate::device_models_python::{report, LogicalFactsPy};
 use crate::input_identifier_model::{decode_fields, encode_fields};
 use crate::main_window::device::{Emit, LogicalSelectorRules, SelectorCell};
+use crate::main_window::hosts::facts;
+
+/// Reports an error as the program reports one (the installed facts).
+fn report(error: &crate::main_window::PyError) {
+    facts().report(error);
+}
 
 /// Rust state behind `LogicalDeviceSelectorModel`.
 #[derive(Default)]
@@ -192,7 +197,7 @@ impl qobject::LogicalDeviceSelectorModel {
             .as_mut()
             .rust_mut()
             .rules
-            .set_valid_types(&LogicalFactsPy, &kinds);
+            .set_valid_types(facts().logical(), &kinds);
         match result {
             Ok(()) => self.as_mut().end_reset_model(),
             Err(e) => {
@@ -224,7 +229,7 @@ impl qobject::LogicalDeviceSelectorModel {
             .as_mut()
             .rust_mut()
             .rules
-            .set_current_identifier(&LogicalFactsPy, &identifier);
+            .set_current_identifier(facts().logical(), &identifier);
         if let Err(e) = result {
             report(&e);
         }
@@ -240,7 +245,7 @@ impl qobject::LogicalDeviceSelectorModel {
             .as_mut()
             .rust_mut()
             .rules
-            .set_current_index(&LogicalFactsPy, i64::from(value));
+            .set_current_index(facts().logical(), i64::from(value));
         if let Err(e) = result {
             report(&e);
         }
@@ -248,14 +253,14 @@ impl qobject::LogicalDeviceSelectorModel {
     }
 
     fn row_count(&self, _parent: &QModelIndex) -> i32 {
-        self.rust().rules.row_count(&LogicalFactsPy) as i32
+        self.rust().rules.row_count(facts().logical()) as i32
     }
 
     fn data(&self, index: &QModelIndex, role: i32) -> QVariant {
         match self
             .rust()
             .rules
-            .data(&LogicalFactsPy, i64::from(index.row()), role)
+            .data(facts().logical(), i64::from(index.row()), role)
         {
             Ok(Some(SelectorCell::Text(t))) => QVariant::from(&QString::from(t.as_str())),
             Ok(Some(SelectorCell::Int(n))) => QVariant::from(&(n as i32)),

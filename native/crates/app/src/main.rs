@@ -14,6 +14,8 @@ mod host;
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod library_host; // J1-D2: the Device Library's owner
+#[cfg(feature = "qt")]
+mod main_window; // MAIN-HOSTS (J3): the main window's backend and uiState
 mod module_sources;
 mod osc_feedback;
 mod osc_host;

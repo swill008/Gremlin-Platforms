@@ -123,6 +123,12 @@ pub(crate) struct AppProgram {
     folders: Option<DataFolders>,
     runtime: Option<Runtime>,
     version: String,
+    /// The notice hub the runtime and the main window share.
+    notices: Option<Arc<dyn NoticeHub>>,
+    /// The main window's `backend` and `uiState` (MAIN-HOSTS).
+    main_window: Option<crate::main_window::MainWindow>,
+    /// `Backend.restart_on_exit` (`setRestartOnExit`), read after the event loop.
+    restart_on_exit: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl AppProgram {
@@ -150,6 +156,9 @@ impl AppProgram {
             folders: None,
             runtime: None,
             version,
+            notices: None,
+            main_window: None,
+            restart_on_exit: Arc::default(),
         }
     }
 
@@ -162,8 +171,9 @@ impl AppProgram {
     }
 
     /// The runtime: test mode over the fakes; normal mode's real drivers are not built yet.
-    fn build_runtime(&self, config: &Arc<Config>) -> Result<Runtime, StartupError> {
+    fn build_runtime(&mut self, config: &Arc<Config>) -> Result<Runtime, StartupError> {
         let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::new(QtMainThread)));
+        self.notices = Some(Arc::clone(&notices));
         let options = runtime::Options {
             no_hooks: self.no_hooks,
             user_folder: self.user_folder.clone(),
@@ -200,6 +210,38 @@ impl AppProgram {
                 format!("qml={}/", path(&self.root.join("qml"))),
             ],
         )
+    }
+
+    /// The QML modules Python registered by importing its `@QmlElement` files, and the main
+    /// window's `backend` and `uiState` over the owners (`Backend(engine)` then the context
+    /// properties, `joystick_gremlin.py` steps 58-66); the constructor's last step,
+    /// `profileChanged`, before `Main.qml` loads.
+    fn install_main_window(&mut self, engine: usize, config: &Arc<Config>, runtime: &Runtime) {
+        // `import Gremlin.Device` (DeviceModuleMarker's only job, TMP-40), `Gremlin.UI`,
+        // `Gremlin.Config`: registered as modules; their types are added as they are built.
+        for uri in ["Gremlin.Device", "Gremlin.UI", "Gremlin.Config"] {
+            app_shim::qml_register_module(uri, 1, 0);
+        }
+        let (Some(folders), Some(notices)) = (self.folders.as_ref(), self.notices.clone()) else {
+            return;
+        };
+        let window = crate::main_window::build(crate::main_window::Inputs {
+            config,
+            folders,
+            notices,
+            clock: Arc::clone(&self.clock),
+            devices: runtime.devices(),
+            version: self.version.clone(),
+            exe: &self.exe,
+            root: &self.root,
+        });
+        app_shim::engine_set_context_object(engine, "backend", window.installed.backend);
+        app_shim::engine_set_context_object(engine, "uiState", window.installed.ui_state);
+        window
+            .installed
+            .call("profile_changed", &serde_json::json!([]));
+        self.restart_on_exit = Arc::clone(&window.restart_on_exit);
+        self.main_window = Some(window);
     }
 
     /// The screens' Rust backends (Python `install_defaults`): none is installed yet; each is
@@ -350,6 +392,7 @@ impl Program for AppProgram {
             );
         } else {
             self.install_screens();
+            self.install_main_window(engine, &config, &runtime);
             let roots = app_shim::engine_load(
                 engine,
                 &self.root.join(MAIN_QML).display().to_string(),
@@ -424,6 +467,11 @@ impl Program for AppProgram {
     }
 
     fn shutdown_cleanup(&mut self) {
+        // `app.aboutToQuit -> _recovery.forget_session` (a clean close), the timer first; the
+        // main window's notice links go before the hub closes.
+        if let Some(window) = self.main_window.take() {
+            window.profile.quit();
+        }
         if let Some(runtime) = self.runtime.take() {
             runtime.shutdown(super::THREADS_LIMIT);
         }
@@ -452,7 +500,8 @@ impl Program for AppProgram {
     }
 
     fn restart_requested(&mut self, _app: &mut App) -> bool {
-        false
+        self.restart_on_exit
+            .load(std::sync::atomic::Ordering::SeqCst)
     }
 
     fn restart_command(&mut self) -> RestartCommand {
