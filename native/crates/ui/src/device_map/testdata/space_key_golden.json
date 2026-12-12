@@ -1,0 +1,312 @@
+{
+ "steps": [
+  {
+   "type": 6,
+   "name": "press",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": true,
+   "signals": [
+    true
+   ]
+  },
+  {
+   "type": 6,
+   "name": "press",
+   "key": 32,
+   "repeat": true,
+   "returned": false,
+   "held": true,
+   "signals": []
+  },
+  {
+   "type": 6,
+   "name": "press",
+   "key": 32,
+   "repeat": true,
+   "returned": false,
+   "held": true,
+   "signals": []
+  },
+  {
+   "type": 6,
+   "name": "press",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": true,
+   "signals": []
+  },
+  {
+   "type": 7,
+   "name": "release",
+   "key": 32,
+   "repeat": true,
+   "returned": false,
+   "held": true,
+   "signals": []
+  },
+  {
+   "type": 7,
+   "name": "release",
+   "key": 65,
+   "repeat": false,
+   "returned": false,
+   "held": true,
+   "signals": []
+  },
+  {
+   "type": 7,
+   "name": "release",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": false,
+   "signals": [
+    false
+   ]
+  },
+  {
+   "type": 7,
+   "name": "release",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": false,
+   "signals": []
+  },
+  {
+   "type": 6,
+   "name": "press",
+   "key": 65,
+   "repeat": false,
+   "returned": false,
+   "held": false,
+   "signals": []
+  },
+  {
+   "type": 6,
+   "name": "press",
+   "key": 16777216,
+   "repeat": false,
+   "returned": false,
+   "held": false,
+   "signals": []
+  },
+  {
+   "type": 6,
+   "name": "press",
+   "key": 0,
+   "repeat": false,
+   "returned": false,
+   "held": false,
+   "signals": []
+  },
+  {
+   "type": 7,
+   "name": "release",
+   "key": 32,
+   "repeat": true,
+   "returned": false,
+   "held": false,
+   "signals": []
+  },
+  {
+   "type": 6,
+   "name": "press",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": true,
+   "signals": [
+    true
+   ]
+  },
+  {
+   "type": 6,
+   "name": "press",
+   "key": 65,
+   "repeat": false,
+   "returned": false,
+   "held": true,
+   "signals": []
+  },
+  {
+   "type": 7,
+   "name": "release",
+   "key": 65,
+   "repeat": false,
+   "returned": false,
+   "held": true,
+   "signals": []
+  },
+  {
+   "type": 9,
+   "name": "focus_out",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": true,
+   "signals": []
+  },
+  {
+   "type": 8,
+   "name": "focus_in",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": true,
+   "signals": []
+  },
+  {
+   "type": 2,
+   "name": "mouse",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": true,
+   "signals": []
+  },
+  {
+   "type": 51,
+   "name": "shortcut",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": true,
+   "signals": []
+  },
+  {
+   "type": 25,
+   "name": "window_deactivate",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": true,
+   "signals": []
+  },
+  {
+   "type": 121,
+   "name": "activate",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": true,
+   "signals": []
+  },
+  {
+   "type": 122,
+   "name": "deactivate",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": false,
+   "signals": [
+    false
+   ]
+  },
+  {
+   "type": 122,
+   "name": "deactivate",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": false,
+   "signals": []
+  },
+  {
+   "type": 6,
+   "name": "press",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": true,
+   "signals": [
+    true
+   ]
+  },
+  {
+   "type": 7,
+   "name": "release",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": false,
+   "signals": [
+    false
+   ]
+  },
+  {
+   "type": 6,
+   "name": "press",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": true,
+   "signals": [
+    true
+   ]
+  },
+  {
+   "type": 122,
+   "name": "deactivate",
+   "key": 0,
+   "repeat": true,
+   "returned": false,
+   "held": false,
+   "signals": [
+    false
+   ]
+  },
+  {
+   "type": 7,
+   "name": "release",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": false,
+   "signals": []
+  },
+  {
+   "type": 6,
+   "name": "press",
+   "key": 32,
+   "repeat": true,
+   "returned": false,
+   "held": false,
+   "signals": []
+  },
+  {
+   "type": 7,
+   "name": "release",
+   "key": 32,
+   "repeat": true,
+   "returned": false,
+   "held": false,
+   "signals": []
+  },
+  {
+   "type": 6,
+   "name": "press",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": true,
+   "signals": [
+    true
+   ]
+  },
+  {
+   "type": 7,
+   "name": "release",
+   "key": 32,
+   "repeat": false,
+   "returned": false,
+   "held": false,
+   "signals": [
+    false
+   ]
+  }
+ ]
+}

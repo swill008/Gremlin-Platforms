@@ -16,3 +16,4 @@ pub mod photo;
 pub mod photo_url;
 pub mod pictures;
 pub mod pynum;
+pub mod space_key;

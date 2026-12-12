@@ -176,8 +176,7 @@ ApplicationWindow {
         function onChanged() { _editorWin.applyOptionsToEditor() }
     }
     // Space held: the map pans with a left-drag in Edit (07 S14).
-    readonly property DeviceMapSpaceKey _spaceKey:
-        ModelFactory.create("DeviceMapSpaceKey", _editorWin, {})
+    readonly property DeviceMapSpaceKey _spaceKey: DeviceMapSpaceKey {}
     Binding {
         target: _cardLoader.item && _cardLoader.item.editorItem ? _cardLoader.item.editorItem.face : null
         property: "spaceHeld"

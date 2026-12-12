@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 import typing
 
-from PySide6 import QtCore, QtGui
+from PySide6 import QtCore
 
 import gremlin.ui.type_aliases as ta
 from gremlin.config import Configuration
@@ -588,36 +588,8 @@ def _register_pane_group(cfg: Configuration) -> None:
 # native/crates/ui/src/device_map_options_model.rs, H23).
 
 
-@ta.QmlElement
-class DeviceMapSpaceKey(QtCore.QObject):
-    """Whether Space is held down, for Space + left-drag panning in Edit
-    (07 S14). It only watches: every key still goes where it went."""
-
-    heldChanged = QtCore.Signal()
-
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(parent)
-        self._held = False
-        app = QtCore.QCoreApplication.instance()
-        if app is not None:
-            app.installEventFilter(self)
-
-    def _set_held(self, value: bool) -> None:
-        if value != self._held:
-            self._held = value
-            self.heldChanged.emit()
-
-    def eventFilter(self, watched: QtCore.QObject, event: QtCore.QEvent) -> bool:  # noqa: N802
-        kind = event.type()
-        if kind in (QtCore.QEvent.Type.KeyPress, QtCore.QEvent.Type.KeyRelease):
-            key = typing.cast(QtGui.QKeyEvent, event)
-            if key.key() == QtCore.Qt.Key.Key_Space and not key.isAutoRepeat():
-                self._set_held(kind == QtCore.QEvent.Type.KeyPress)
-        elif kind == QtCore.QEvent.Type.ApplicationDeactivate:
-            self._set_held(False)
-        return False
-
-    held = QtCore.Property(bool, lambda self: self._held, notify=heldChanged)
+# DeviceMapSpaceKey (Space held, for Space + left-drag pan) is Rust too
+# (Gremlin.Backend, native/crates/ui/src/space_key_model.rs, H23).
 
 
 # The Rust Device Mapping Editor models (DeviceMapOptions, the mapped-control

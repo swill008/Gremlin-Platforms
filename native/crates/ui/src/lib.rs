@@ -133,6 +133,8 @@ pub mod mapped_model;
 pub mod qjson;
 #[cfg(feature = "qt")]
 pub mod screen_saver_model; // H13
+#[cfg(feature = "qt")]
+pub mod space_key_model; // H23 (Space key filter)
 
 // H14 (Device Library window)
 #[cfg(feature = "qt")]

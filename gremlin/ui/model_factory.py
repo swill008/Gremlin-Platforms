@@ -66,7 +66,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         # Stage 2 (section 4)
         "DeviceAxisSeries",
         "DeviceListModel",
-        "DeviceMapSpaceKey",
         "DeviceNames",
         "EditLock",
         "FolderMemory",
