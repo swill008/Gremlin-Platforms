@@ -42,6 +42,8 @@ pub mod modules;
 pub mod notices; // J0: the notice hub contract (replaces gremlin.signal)
 pub mod osc;
 pub mod osc_companion_check;
+pub mod osc_device;
+pub mod osc_device_model;
 pub mod osc_files; // J1-E: OSC file owner (RUST-OSC-FILE-WRITERS)
 pub mod osc_rows;
 pub mod output;

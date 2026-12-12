@@ -194,6 +194,7 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
             *lock(&f.stub.fail) = state["fail_discovery"].as_bool().unwrap();
             *lock(&f.stub.available) = state["available"].as_bool().unwrap();
             *lock(&f.files.write_fails) = state["write_fails"].as_bool().unwrap();
+            *lock(&f.files.write_text) = state["write_text"].as_str().unwrap().to_owned();
             lock(&f.stub.calls).clear();
             f.fresh_tracer();
             f.traced();

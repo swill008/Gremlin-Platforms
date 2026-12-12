@@ -909,7 +909,7 @@ impl OscFiles {
         let written = self
             .store
             .update_path(&path, &mut change, non_empty(who), true)
-            .map_err(|e| OscError::Hook(e.to_string()))?;
+            .map_err(|e| OscError::Hook(store_failure_text(&e)))?;
         if !written {
             if same {
                 self.hooks.trace(
@@ -972,7 +972,7 @@ impl OscFiles {
         let written = self
             .store
             .update_path(&path, &mut change, non_empty(who), true)
-            .map_err(|e| OscError::Hook(e.to_string()))?;
+            .map_err(|e| OscError::Hook(store_failure_text(&e)))?;
         if !written {
             if same {
                 self.hooks.trace(
@@ -1016,7 +1016,7 @@ impl OscFiles {
         let written = self
             .store
             .update_path(&path, &mut change, non_empty(who), true)
-            .map_err(|e| OscError::Hook(e.to_string()))?;
+            .map_err(|e| OscError::Hook(store_failure_text(&e)))?;
         if !written {
             self.hooks.trace(
                 "OSC/module.json not saved: the file is damaged (refused)",
@@ -1028,6 +1028,36 @@ impl OscFiles {
             .trace(&format!("OSC/module.json saved ({count} inputs)"), None)?;
         self.hooks.file_changed();
         Ok(true)
+    }
+
+    /// `load()`'s first half: the file as the store reads it, and the "missing" line when
+    /// the file is not there.
+    pub fn load_doc(&self) -> OscResult<Doc> {
+        let path = self.hooks.path()?;
+        let doc = self.store.read_path(&path);
+        if !path.exists() {
+            self.hooks.trace(
+                "OSC/module.json missing: defaults used (made on the first save)",
+                None,
+            )?;
+        }
+        Ok(doc)
+    }
+
+    /// `load()`'s trace lines after the rows read `doc`: each warning logged and traced with
+    /// its place, then the cleaned server values and the "loaded" line.
+    pub fn loaded_doc(&self, doc: &Doc, places: &[usize], warnings: &[String]) -> OscResult<()> {
+        for (n, warning) in warnings.iter().enumerate() {
+            log::warn!(target: "system", "{warning}");
+            let place = places.get(n).map_or(n + 1, |p| p + 1);
+            let why = why_of(warning).unwrap_or(warning);
+            self.hooks.trace(
+                &format!("row {place} unreadable: {why} (kept in the file)"),
+                Some(true),
+            )?;
+        }
+        self.trace_cleaned(doc.get(SERVER_KEY))?;
+        self.trace_loaded(doc, places.len())
     }
 
     /// `ensure_companion_target(who)`: the Companion target, added (127.0.0.1:12321) when
@@ -1152,6 +1182,38 @@ impl OscFiles {
     }
 }
 
+/// `_WHY.search(warning).group(1)`: the reason in a skipped-input warning, the text between
+/// `"): "` and `". It is kept in the file"` (regex `\): (.*?)\.? It is kept in the file`).
+fn why_of(warning: &str) -> Option<&str> {
+    const TAIL: &str = " It is kept in the file";
+    let mut from = 0;
+    while let Some(at) = warning[from..].find("): ") {
+        let start = from + at + 3;
+        if let Some(end) = warning[start..].find(TAIL) {
+            let end = start + end;
+            let cut = if end > start && warning.as_bytes()[end - 1] == b'.' {
+                end - 1
+            } else {
+                end
+            };
+            return Some(&warning[start..cut]);
+        }
+        from = start;
+    }
+    None
+}
+
+/// The text of a store error that stopped a write: Python raised the `OSError` and printed
+/// `str(error)` (`"[Errno 13] Permission denied: 'path'"`); the store's error carries that
+/// text as its context, so it is the whole text (the OS's own words after it are not
+/// Python's).
+pub fn store_failure_text(error: &crate::error::GremlinError) -> String {
+    match error {
+        crate::error::GremlinError::Io { context, .. } => context.clone(),
+        other => other.to_string(),
+    }
+}
+
 fn non_empty(who: &str) -> &str {
     if who.is_empty() {
         WHO
@@ -1224,6 +1286,22 @@ impl OscFilesOwner for OscFiles {
 
     fn ensure_companion_target(&self, who: &str) -> OscResult<Doc> {
         OscFiles::ensure_companion_target(self, who)
+    }
+
+    fn load_doc(&self) -> OscResult<Doc> {
+        OscFiles::load_doc(self)
+    }
+
+    fn loaded(&self, doc: &Doc, places: &[usize], warnings: &[String]) -> OscResult<()> {
+        self.loaded_doc(doc, places, warnings)
+    }
+
+    fn save_rows(&self, rows: &SaveRows, who: &str) -> OscResult<bool> {
+        OscFiles::save_rows(self, rows, who)
+    }
+
+    fn reloaded(&self, warnings: &[String]) {
+        OscFiles::reloaded(self, warnings);
     }
 }
 

@@ -109,3 +109,128 @@ fn skipped_entries_come_back_in_file_order_with_their_place() {
         ]
     );
 }
+
+// -- the editable rows against what Python's OscRows did (osc_rows_expected.json) ---------
+
+mod golden {
+    use super::*;
+    use crate::osc_device::testkit::{counting_ids, golden, take_logs};
+
+    fn map(value: &Value) -> Map<String, Value> {
+        value.as_object().cloned().unwrap_or_default()
+    }
+
+    /// Python's answer shape for a result of ours.
+    fn answer<T>(result: Result<T, RowError>, ok: impl FnOnce(T) -> Value) -> Value {
+        match result {
+            Ok(value) => json!({"ok": ok(value)}),
+            Err(e) => json!({"error": e.to_string(), "value": e.value}),
+        }
+    }
+
+    #[test]
+    fn every_call_gives_python_s_answer_and_leaves_python_s_rows() {
+        let golden = golden();
+        let mut checked = 0;
+        for (name, ops) in golden["rows"].as_object().unwrap() {
+            let mut rows = OscRows::new(counting_ids());
+            for (n, step) in ops.as_array().unwrap().iter().enumerate() {
+                let case = format!("{name} #{n} {}", step["op"]);
+                let op = &step["op"];
+                take_logs();
+                let got: Option<Value> = match op[0].as_str().unwrap() {
+                    "create" => {
+                        let kind = to_enum(op[1].as_str().unwrap()).unwrap();
+                        Some(answer(
+                            rows.create(
+                                kind,
+                                op[2].as_str().unwrap(),
+                                op[3].as_str(),
+                                op[4].as_i64(),
+                                &map(&op[5]),
+                            ),
+                            |r| r.to_json(),
+                        ))
+                    }
+                    "update" => Some(answer(
+                        rows.update(op[1].as_str().unwrap(), &map(&op[2])),
+                        |r| r.to_json(),
+                    )),
+                    "set_label" => Some(answer(
+                        rows.set_label(op[1].as_str().unwrap(), op[2].as_str().unwrap()),
+                        |()| Value::Null,
+                    )),
+                    "delete" => Some(answer(rows.delete(op[1].as_str().unwrap()), |()| {
+                        Value::Null
+                    })),
+                    "set_layout" => {
+                        rows.set_layout(map(&op[1]), map(&op[2]));
+                        None
+                    }
+                    "mark_dirty" => {
+                        rows.mark_dirty();
+                        None
+                    }
+                    "mark_saved" => {
+                        rows.mark_saved();
+                        None
+                    }
+                    "reset" => {
+                        rows.reset();
+                        None
+                    }
+                    "load" | "load_raw" => {
+                        let data = if op[0] == "load" {
+                            json!({"inputs": op[1]})
+                        } else {
+                            op[1].clone()
+                        };
+                        rows.load_dict(&data, op[2].as_bool().unwrap());
+                        Some(json!({"ok": null}))
+                    }
+                    "by_number" => {
+                        let kind = to_enum(op[1].as_str().unwrap()).unwrap();
+                        Some(json!({"ok": rows.uid_of(kind, op[2].as_i64().unwrap())}))
+                    }
+                    "identifier_of_uid" => Some(json!({"ok": rows
+                        .identifier_of_uid(op[1].as_str().unwrap())
+                        .map(|(t, id)| json!([t.name(), id]))})),
+                    "by_uid" => Some(json!({"ok": rows
+                        .by_uid(op[1].as_str().unwrap())
+                        .map(|r| r.label.clone())})),
+                    other => panic!("unknown op {other}"),
+                };
+                match (&got, &step["result"]) {
+                    (Some(got), want) => assert_eq!(got, want, "{case}"),
+                    (None, want) => assert!(want.is_null(), "{case}"),
+                }
+                let want = &step["state"];
+                assert_eq!(rows.to_dict()["inputs"], want["inputs"], "{case}");
+                assert_eq!(rows.dirty(), want["dirty"], "{case}");
+                assert_eq!(Value::Object(rows.layout.clone()), want["layout"], "{case}");
+                assert_eq!(Value::Object(rows.names.clone()), want["names"], "{case}");
+                let unreadable: Vec<Value> =
+                    rows.unreadable.iter().map(|(i, e)| json!([i, e])).collect();
+                assert_eq!(Value::Array(unreadable), want["unreadable"], "{case}");
+                assert_eq!(json!(rows.load_warnings), want["warnings"], "{case}");
+                assert_eq!(json!(take_logs()), step["logs"], "{case}");
+                checked += 1;
+            }
+        }
+        assert!(checked > 150, "{checked}");
+    }
+
+    #[test]
+    fn a_save_that_started_before_an_edit_leaves_the_edit_to_save() {
+        let mut rows = OscRows::new(counting_ids());
+        rows.create(InputType::JoystickButton, "/a", None, None, &Map::new())
+            .unwrap();
+        let revision = rows.revision();
+        rows.create(InputType::JoystickButton, "/b", None, None, &Map::new())
+            .unwrap();
+        rows.mark_saved_at(revision);
+        assert!(rows.dirty());
+        rows.mark_saved_at(rows.revision());
+        assert!(!rows.dirty());
+    }
+}

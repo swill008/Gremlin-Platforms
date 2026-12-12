@@ -533,7 +533,13 @@ class OscRows:
                     input_id=int(raw_id) if raw_id is not None else None,
                     **settings,
                 )
-            except (GremlinError, AttributeError, TypeError, ValueError) as error:
+            except (
+                GremlinError,
+                AttributeError,
+                TypeError,
+                ValueError,
+                OverflowError,
+            ) as error:
                 skipped.append((index, entry))
                 warnings.append(
                     f"OSC input {index + 1} skipped ({_short(entry)}): {error}. "

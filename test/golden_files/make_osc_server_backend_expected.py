@@ -143,7 +143,12 @@ def run(name, sc):
     stub = Stub(FOUND)
     be = rust_install._OscServerBackend()
 
-    state = {"fail_discovery": False, "available": True, "write_fails": False}
+    state = {
+        "fail_discovery": False,
+        "available": True,
+        "write_fails": False,
+        "write_text": "disk full",
+    }
 
     def record(op, args, result):
         state["fail_discovery"] = stub._fail
@@ -222,6 +227,21 @@ def run(name, sc):
             odf, "write_targets", mock.Mock(side_effect=OSError("disk full"))
         ):
             record("write_targets", [[]], be.write_targets(json.dumps([])))
+        # A real OSError: the text Python printed is "[Errno 13] ...: 'path'" (the store's
+        # error, not a second text after it).
+        denied = OSError(13, "Permission denied", "C:/x/OSC/module.json.ab12cd34.tmp")
+        state["write_fails"] = True
+        state["write_text"] = str(denied)
+        with mock.patch.object(odf, "write_server", mock.Mock(side_effect=denied)):
+            record(
+                "write_server", [{"port": 10}], be.write_server(json.dumps({"port": 10}))
+            )
+            record(
+                "add_sender", ["192.168.9.8"], json.loads(be.add_sender("192.168.9.8"))
+            )
+        with mock.patch.object(odf, "write_targets", mock.Mock(side_effect=denied)):
+            record("write_targets", [[]], be.write_targets(json.dumps([])))
+        state["write_text"] = "disk full"
         state["write_fails"] = False
         record(
             "write_server",

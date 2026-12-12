@@ -221,6 +221,9 @@ pub trait LogicalStoreOwner: FileOwner {
     fn sort_groups(&self);
 }
 
+/// What an owner without OSC's module file says to the calls that need it (J2-W3A rows owner).
+const NOT_HELD: &str = "this owner does not hold OSC's module file";
+
 /// OSC's own file (`gremlin.osc_device_file`; J1 group E, `core/src/osc_files.rs`,
 /// RUST-OSC-FILE-WRITERS). Every writer calls the engine's `osc_file_changed` and sends the
 /// matching notice (`OscServerSettingsChanged`, `OscFeedbackChanged`, `OscDeviceModified`).
@@ -244,6 +247,28 @@ pub trait OscFilesOwner: FileOwner {
     fn save_if_dirty(&self, who: &str) -> OscResult<bool>;
     /// `new_id()`.
     fn new_id(&self) -> OscResult<String>;
+    /// `load()`'s first half: the module file as `store.read_path` reads it (empty when
+    /// missing or damaged), with the "missing: defaults used" trace line when the file is not
+    /// there. Owners that do not hold OSC's module file (the test fakes) refuse.
+    fn load_doc(&self) -> OscResult<Doc> {
+        Err(crate::osc_files::OscError::Hook(NOT_HELD.to_owned()))
+    }
+    /// `load()`'s trace lines once the rows read the document: one warning per unreadable
+    /// input (also logged), the cleaned server values and the "loaded" line. `places` are the
+    /// unreadable entries' places in the list.
+    fn loaded(&self, _doc: &Doc, _places: &[usize], _warnings: &[String]) -> OscResult<()> {
+        Err(crate::osc_files::OscError::Hook(NOT_HELD.to_owned()))
+    }
+    /// `osc_device_file.save(rows, who)`: the input rows into the file, keeping its other
+    /// keys and the entries the last load couldn't read. False when a damaged file was
+    /// refused. The caller marks its rows saved after a true.
+    fn save_rows(&self, _rows: &crate::osc_files::SaveRows, _who: &str) -> OscResult<bool> {
+        Err(crate::osc_files::OscError::Hook(NOT_HELD.to_owned()))
+    }
+    /// `osc_device_file.reloaded(warnings)`: OSC's rows were read again after the file was
+    /// replaced (the notification for what couldn't be read, `oscDeviceReloaded`,
+    /// `oscDeviceModified`, `oscServerSettingsChanged`, `oscFeedbackChanged`, then the engine).
+    fn reloaded(&self, _warnings: &[String]) {}
     /// `ensure_companion_target(who)`: the Companion target, added (127.0.0.1:12321) when
     /// there is none (J2-W3A: the Feedback section and the OSC page ask the owner, as
     /// Python's `osc_device_file.ensure_companion_target` did).
