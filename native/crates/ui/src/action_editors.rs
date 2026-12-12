@@ -13,6 +13,7 @@ use gremlin_core::profile_xml::py_float;
 
 pub mod axis_pair;
 pub mod base;
+pub mod condition;
 pub mod curve;
 pub mod map_to_keyboard;
 pub mod response_curve;
