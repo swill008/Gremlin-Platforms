@@ -113,12 +113,13 @@ generators working).
 | TMP-60 | Old PySide6 tests of family C's first half kept for what the window tools can't reach: the card model, the card's outline colour, the Device Mapping Editor's Save keeping the image, the Logical Device card's own picture, the device folder functions, source scans | `test/unit/test_card_cant_send.py`, `test/unit/test_device_folders_setup_ui.py`, `test/unit/test_device_image_e2e.py` (2), `test/unit/test_device_image_setup.py` (model cases), `test/unit/test_b2_card.py` (1), `test/unit/device_image_e2e_smoke.py` | J3 (the switch) | open | FAM-4, family C. Each goes when the tools exist or the case is dropped with the Python UI. |
 | TMP-61 | The worker starter hook of Save Diagnostics (`diagnostics_model::set_worker_starter`, `WorkerStarter`, `start_worker`'s `Some` branch) and its one caller in `python.rs` (`set_live_log_backends`): the hybrid lists the worker in Python's `gremlin.threads` through `python::start_tracked`; the Rust program starts it on `gremlin_core::threads` | `native/crates/ui/src/diagnostics_model.rs`, `native/crates/ui/src/python.rs` | J3 (the switch) | open | Added by J2-W5 so the model can move to `qt_base`; at J3 the hook and its caller go and `start_worker` is the plain thread start. |
 | TMP-62 | The `#![cfg_attr(not(test), allow(dead_code))]` at the top of `pack_owners.rs`: `AppPackOwners` (Export / Import Device's owners over the store, the profile owner and the disk) is built and tested but nothing builds it until `AppContext` exists | `native/crates/app/src/pack_owners.rs` | J3 (the switch) | open | J2-W8. Only the attribute goes; the code stays. |
+| TMP-63 | The `#[cfg_attr(not(test), allow(dead_code))]` on `mod layout_world` in `main.rs`: the layout pages' world (`AppLayoutWorld`, `LayoutWorld` over `ProfileHost`) is built and tested but nothing builds it until `AppContext` exists | `native/crates/app/src/main.rs` | J3 (the switch) | open | PG-P (fu21-pgP). Only the attribute goes; the code stays. Number to be renumbered by the lead at merge. |
 ## Summary
 
 | Removed at | Open | Removed | Kept |
 |---|---|---|---|
 | J2 screen backends (TMP-25, 26, 39) | 3 | 0 | 0 |
-| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 62) | 57 | 0 | 0 |
+| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 63) | 58 | 0 | 0 |
 | stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
 
 Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final
