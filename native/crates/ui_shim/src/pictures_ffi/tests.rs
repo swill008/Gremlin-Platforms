@@ -1,0 +1,441 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The picture work against `testdata/pictures.json`, made by
+//! `test/golden_files/make_pictures_expected.py` from the real Python functions (same Qt
+//! version). Pictures compare as a SHA-256 of their format, size, pixel ratio and pixels; files
+//! by their bytes; a PDF without its dates, document id and cross-reference table.
+//!
+//! The clipboard, the print job (a PDF file, no printer) and the window grab need a Qt
+//! application; they run in one test on the off-screen platform, so nothing opens on a screen
+//! and the real clipboard is never touched.
+
+use std::path::{Path, PathBuf};
+
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+
+use super::{test_seams, PageSetup, QImage};
+
+fn golden() -> Value {
+    serde_json::from_str(include_str!("../../testdata/pictures.json")).expect("golden file")
+}
+
+fn testdata(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("testdata")
+        .join(name)
+}
+
+/// A fresh empty folder for one test.
+fn work_dir(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("gremlin_pictures_{}_{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("work dir");
+    dir
+}
+
+fn spec(v: &Value) -> (i32, i32, i32, f64) {
+    let a = v.as_array().expect("spec");
+    (
+        a[0].as_i64().expect("w") as i32,
+        a[1].as_i64().expect("h") as i32,
+        a[2].as_i64().expect("fmt") as i32,
+        a[3].as_f64().expect("dpr"),
+    )
+}
+
+fn source(v: &Value) -> QImage {
+    let (w, h, f, d) = spec(v);
+    if w == 0 {
+        return QImage::default();
+    }
+    test_seams::image(w, h, f, d)
+}
+
+fn hex(data: &[u8]) -> String {
+    Sha256::digest(data)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+fn digest(image: &QImage) -> Value {
+    if image.is_null() {
+        Value::Null
+    } else {
+        Value::String(hex(&super::image_raw(image)))
+    }
+}
+
+fn sha_of(data: &[u8]) -> Value {
+    serde_json::json!({"sha": hex(data), "len": data.len()})
+}
+
+/// `pdf_stable` of the generator.
+fn pdf_stable(mut data: Vec<u8>) -> Vec<u8> {
+    fn find(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
+        hay.get(from..)?
+            .windows(needle.len())
+            .position(|w| w == needle)
+            .map(|p| p + from)
+    }
+    let spans: [(&[u8], u8); 6] = [
+        (b"CreationDate (", b')'),
+        (b"ModDate (", b')'),
+        (b"xmp:CreateDate=\"", b'"'),
+        (b"xmp:ModifyDate=\"", b'"'),
+        (b"xmp:MetadataDate=\"", b'"'),
+        (b"DocumentID=\"", b'"'),
+    ];
+    for (start, end) in spans {
+        let mut at = find(&data, start, 0);
+        while let Some(pos) = at {
+            let begin = pos + start.len();
+            let stop = begin + data[begin..].iter().position(|b| *b == end).expect("end");
+            data.drain(begin..stop);
+            at = find(&data, start, begin + 1);
+        }
+    }
+    if let Some(cut) = data.windows(6).rposition(|w| w == b"\nxref\n") {
+        data.truncate(cut);
+    }
+    data
+}
+
+fn file_sha(path: &Path, pdf: bool) -> Value {
+    match std::fs::read(path) {
+        Ok(data) => sha_of(&if pdf { pdf_stable(data) } else { data }),
+        Err(_) => Value::Null,
+    }
+}
+
+fn setup_of(v: &Value) -> PageSetup {
+    PageSetup {
+        paper: v["paper"].as_str().expect("paper").to_owned(),
+        landscape: v["landscape"].as_bool().expect("landscape"),
+        margin: v["margin"].as_f64().expect("margin"),
+    }
+}
+
+fn size_of(v: &Value) -> (i32, i32) {
+    let a = v.as_array().expect("size");
+    (
+        a[0].as_i64().expect("w") as i32,
+        a[1].as_i64().expect("h") as i32,
+    )
+}
+
+fn exact_page_matches_python() {
+    for case in golden()["exact_page"].as_array().expect("cases") {
+        let (w, h) = size_of(&case["size"]);
+        let page = super::exact_page(&source(&case["src"]), w, h);
+        let got = page.as_ref().map_or(Value::Null, digest);
+        assert_eq!(got, case["out"], "{case}");
+        if let Some(page) = page {
+            assert_eq!(
+                super::device_pixel_ratio(&page),
+                case["ratio"].as_f64().expect("r")
+            );
+        }
+    }
+}
+
+fn png_bytes_match_python() {
+    for case in golden()["png_bytes"].as_array().expect("cases") {
+        let got = super::png_bytes(&source(&case["src"])).map(|b| sha_of(&b));
+        if case.get("null").is_some() {
+            assert!(got.is_none(), "{case}");
+        } else {
+            assert_eq!(
+                got,
+                Some(serde_json::json!({"sha": case["sha"], "len": case["len"]})),
+                "{case}"
+            );
+        }
+    }
+}
+
+fn save_image_matches_python() {
+    let dir = work_dir("save_image");
+    for case in golden()["save_image"].as_array().expect("cases") {
+        let (w, h) = size_of(&case["size"]);
+        let page = super::exact_page(&source(&case["src"]), w, h).expect("page");
+        let path = dir.join("out.bin");
+        let _ = std::fs::remove_file(&path);
+        let ok = super::save_image(&page, &path, case["kind"].as_str().expect("kind"));
+        assert_eq!(ok, case["ok"].as_bool().expect("ok"), "{case}");
+        assert_eq!(file_sha(&path, false), case["file"], "{case}");
+    }
+}
+
+fn save_area_matches_python() {
+    let dir = work_dir("save_area");
+    for case in golden()["save_area"].as_array().expect("cases") {
+        let (w, h) = size_of(&case["size"]);
+        let fmt = case["fmt"].as_str().expect("fmt");
+        let image = source(&case["src"]);
+        let bad_folder = case["file"].is_null() && case["ok"] == false && !image.is_null();
+        let path = if bad_folder {
+            dir.join("no_such_folder").join(format!("x.{fmt}"))
+        } else {
+            dir.join("area.out")
+        };
+        let _ = std::fs::remove_file(&path);
+        let ok = super::save_area(&image, w, h, &path, fmt, &setup_of(&case["setup"]));
+        assert_eq!(ok, case["ok"].as_bool().expect("ok"), "{case}");
+        assert_eq!(
+            file_sha(&path, fmt.to_lowercase() == "pdf"),
+            case["file"],
+            "{case}"
+        );
+    }
+}
+
+fn adjust_photo_matches_python() {
+    for case in golden()["adjust_photo"].as_array().expect("cases") {
+        let look: Vec<f64> = case["look"]
+            .as_array()
+            .expect("look")
+            .iter()
+            .map(|v| v.as_f64().expect("n"))
+            .collect();
+        let got = super::adjust_photo(&source(&case["src"]), look[0], look[1], look[2]);
+        assert_eq!(digest(&got), case["out"], "{case}");
+    }
+}
+
+fn matte_and_with_key_match_python() {
+    let g = golden();
+    let black = super::load_picture(&testdata("matte_black.png"));
+    let white = super::load_picture(&testdata("matte_white.png"));
+    assert_eq!(digest(&super::matte(&black, &white)), g["matte"]["out"]);
+    assert_eq!(digest(&super::matte(&white, &black)), g["matte"]["swapped"]);
+    assert_eq!(digest(&super::matte(&black, &black)), g["matte"]["same"]);
+    let b = testdata("matte_black.png");
+    let w = testdata("matte_white.png");
+    let key = |_name: &str, other: &Path, k: &str| {
+        super::with_key(&b, other, k).map_or(Value::Null, |d| sha_of(&d))
+    };
+    assert_eq!(key("ok", &w, "key-1"), g["with_key"]["ok"]);
+    assert_eq!(key("empty_key", &w, ""), g["with_key"]["empty_key"]);
+    assert_eq!(
+        key("unicode_key", &w, "Kl\u{e9} \u{2603}"),
+        g["with_key"]["unicode_key"]
+    );
+    assert_eq!(
+        key("other_size", &testdata("matte_small.png"), "k"),
+        g["with_key"]["other_size"]
+    );
+    assert_eq!(
+        key("missing", &testdata("nope.png"), "k"),
+        g["with_key"]["missing"]
+    );
+}
+
+fn colour_of_a_pixel_matches_python() {
+    for case in golden()["color_at_image"].as_array().expect("cases") {
+        let p = case["point"].as_array().expect("point");
+        let got = super::color_at_image(
+            &source(&case["src"]),
+            p[0].as_f64().expect("x"),
+            p[1].as_f64().expect("y"),
+        );
+        assert_eq!(Value::String(got), case["out"], "{case}");
+    }
+}
+
+fn local_paths_read_as_pathlib_writes_them() {
+    for case in golden()["windows_path_text"].as_array().expect("cases") {
+        let text = case["in"].as_str().expect("in");
+        assert_eq!(
+            super::windows_path_text(text),
+            case["out"].as_str().expect("out"),
+            "{text:?}"
+        );
+    }
+}
+
+/// The off-screen application the Qt-bound cases need: refuses to go on (before any clipboard
+/// call) when it is not the off-screen platform, whose clipboard lives in the process.
+fn offscreen_app() {
+    let platform = test_seams::app_start();
+    assert_eq!(
+        platform, "offscreen",
+        "the tests need Qt's off-screen platform"
+    );
+}
+
+fn image_files(dir: &Path, names: &[&str]) {
+    for name in names {
+        std::fs::write(dir.join(name), b"x").expect("file");
+    }
+}
+
+fn clipboard_cases(g: &Value) {
+    let dir = work_dir("clipboard");
+    let names: Vec<String> = g["clipboard"]["names"]
+        .as_array()
+        .expect("names")
+        .iter()
+        .map(|n| n.as_str().expect("name").to_owned())
+        .collect();
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    image_files(&dir, &refs);
+    std::fs::create_dir_all(dir.join("folder.png")).expect("folder");
+    let prefix = super::windows_path_text(&dir.to_string_lossy());
+    for case in g["clipboard"]["cases"].as_array().expect("cases") {
+        let set = &case["set"];
+        if set.is_null() {
+            test_seams::clipboard_clear();
+        } else if let Some(img) = set.get("image").filter(|_| set.get("names").is_none()) {
+            test_seams::clipboard_set_image(&source(img));
+        } else if let Some(list) = set.get("names").filter(|_| set.get("remote").is_none()) {
+            let files: Vec<String> = list
+                .as_array()
+                .expect("names")
+                .iter()
+                .map(|n| {
+                    dir.join(n.as_str().expect("n"))
+                        .to_string_lossy()
+                        .into_owned()
+                })
+                .collect();
+            test_seams::clipboard_set_files(&files);
+        } else if set.get("text").is_some() {
+            // Text only: no picture and no file (the files seam with none).
+            test_seams::clipboard_set_files(&[]);
+        } else {
+            // Local and remote addresses: the seam takes local files only.
+            let files: Vec<String> = set["names"]
+                .as_array()
+                .expect("names")
+                .iter()
+                .map(|n| {
+                    dir.join(n.as_str().expect("n"))
+                        .to_string_lossy()
+                        .into_owned()
+                })
+                .collect();
+            test_seams::clipboard_set_files(&files);
+        }
+        let what = case["what"].as_str().expect("what");
+        let has_image = super::clipboard_has_image();
+        let read = super::clipboard_pictures();
+        let files: Vec<String> = read
+            .files
+            .iter()
+            .map(|f| {
+                f.strip_prefix(&format!("{prefix}\\"))
+                    .unwrap_or(f)
+                    .to_owned()
+            })
+            .collect();
+        let want_files: Vec<String> = case["files"]
+            .as_array()
+            .expect("files")
+            .iter()
+            .map(|f| f.as_str().expect("f").to_owned())
+            .collect();
+        assert_eq!(
+            has_image,
+            case["has_image"].as_bool().expect("has"),
+            "{what}"
+        );
+        assert_eq!(
+            read.there,
+            case["there"].as_bool().expect("there"),
+            "{what}"
+        );
+        assert_eq!(files, want_files, "{what}");
+        assert_eq!(digest(&read.image), case["image"], "{what}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn window_cases(g: &Value) {
+    let w = &g["color_at_window"];
+    let (width, height) = size_of(&w["size"]);
+    let colour = w["colour"].as_u64().expect("colour") as u32;
+    let window = test_seams::window_new(width, height, colour, true);
+    for case in w["cases"].as_array().expect("cases") {
+        let p = case["point"].as_array().expect("point");
+        let got =
+            super::color_at_window(window, p[0].as_f64().expect("x"), p[1].as_f64().expect("y"));
+        assert_eq!(Value::String(got), case["out"], "{case}");
+    }
+    // The debug frame is shown again after the grab (hidden_frames).
+    assert_eq!(
+        test_seams::window_frame_opacity(window),
+        w["frame_opacity_after"].as_f64().expect("o")
+    );
+    test_seams::window_free(window);
+    assert_eq!(super::color_at_window(0, 1.0, 1.0), "");
+}
+
+fn print_cases(g: &Value) {
+    let dir = work_dir("print");
+    let path = dir.join("print.pdf");
+    for case in g["print_area"].as_array().expect("cases") {
+        if case.get("declined").is_some() {
+            continue; // The dialog is Qt's; the seam has none to decline.
+        }
+        let (w, h) = size_of(&case["size"]);
+        let _ = std::fs::remove_file(&path);
+        let ok = super::print_area(
+            &source(&case["src"]),
+            w,
+            h,
+            case["title"].as_str().expect("title"),
+            &setup_of(&case["setup"]),
+            Some(&path),
+        );
+        assert_eq!(ok, case["ok"].as_bool().expect("ok"), "{case}");
+        if case.get("is_pdf").is_some() {
+            assert!(
+                std::fs::read(&path).expect("pdf").starts_with(b"%PDF-"),
+                "{case}"
+            );
+        } else if let Some(file) = case.get("file") {
+            assert_eq!(file_sha(&path, true), *file, "{case}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The seams refuse every platform but `offscreen`: with any other name the clipboard
+/// seams do nothing and no test window is made, so a failed platform check leaves the real
+/// clipboard and the screen alone. (No Qt application is needed to prove the rule.)
+#[test]
+fn the_seams_refuse_any_platform_but_offscreen() {
+    assert!(test_seams::seam_allowed("offscreen"));
+    for other in [
+        "windows",
+        "minimal",
+        "direct2d",
+        "Offscreen",
+        "",
+        "offscreen ",
+    ] {
+        assert!(!test_seams::seam_allowed(other), "{other:?}");
+    }
+}
+
+/// One test, on one thread, with the application made first: Qt's pictures carry the screen's
+/// dots per inch (a PNG's `pHYs` chunk), so the golden bytes only match once the off-screen
+/// application exists, and the clipboard and the window need that same thread.
+#[test]
+fn pictures_match_python() {
+    offscreen_app();
+    local_paths_read_as_pathlib_writes_them();
+    exact_page_matches_python();
+    png_bytes_match_python();
+    save_image_matches_python();
+    save_area_matches_python();
+    adjust_photo_matches_python();
+    matte_and_with_key_match_python();
+    colour_of_a_pixel_matches_python();
+    let g = golden();
+    clipboard_cases(&g);
+    window_cases(&g);
+    print_cases(&g);
+}
