@@ -71,6 +71,29 @@
     5,
     1
    ]
+  },
+  {
+   "buttons": [
+    1180591620717411303424,
+    "123456789012345678901234",
+    1e+30,
+    18446744073709551617,
+    -1180591620717411303424,
+    NaN,
+    3
+   ]
+  },
+  {
+   "buttons": [
+    1,
+    Infinity
+   ]
+  },
+  {
+   "buttons": 1180591620717411303424
+  },
+  {
+   "buttons": NaN
   }
  ],
  "claim_ids": [
@@ -526,6 +549,141 @@
   },
   {
    "claim": 13,
+   "kind": "other",
+   "ids": []
+  },
+  {
+   "claim": 14,
+   "kind": "button",
+   "ids": [
+    3,
+    18446744073709551617,
+    1180591620717411303424,
+    123456789012345678901234,
+    1000000000000000019884624838656
+   ]
+  },
+  {
+   "claim": 14,
+   "kind": "axis",
+   "ids": []
+  },
+  {
+   "claim": 14,
+   "kind": "hat",
+   "ids": []
+  },
+  {
+   "claim": 14,
+   "kind": "key",
+   "ids": []
+  },
+  {
+   "claim": 14,
+   "kind": "",
+   "ids": []
+  },
+  {
+   "claim": 14,
+   "kind": "other",
+   "ids": []
+  },
+  {
+   "claim": 15,
+   "kind": "button",
+   "raised": [
+    "OverflowError",
+    "cannot convert float infinity to integer"
+   ]
+  },
+  {
+   "claim": 15,
+   "kind": "axis",
+   "ids": []
+  },
+  {
+   "claim": 15,
+   "kind": "hat",
+   "ids": []
+  },
+  {
+   "claim": 15,
+   "kind": "key",
+   "ids": []
+  },
+  {
+   "claim": 15,
+   "kind": "",
+   "ids": []
+  },
+  {
+   "claim": 15,
+   "kind": "other",
+   "ids": []
+  },
+  {
+   "claim": 16,
+   "kind": "button",
+   "raised": [
+    "TypeError",
+    "'int' object is not iterable"
+   ]
+  },
+  {
+   "claim": 16,
+   "kind": "axis",
+   "ids": []
+  },
+  {
+   "claim": 16,
+   "kind": "hat",
+   "ids": []
+  },
+  {
+   "claim": 16,
+   "kind": "key",
+   "ids": []
+  },
+  {
+   "claim": 16,
+   "kind": "",
+   "ids": []
+  },
+  {
+   "claim": 16,
+   "kind": "other",
+   "ids": []
+  },
+  {
+   "claim": 17,
+   "kind": "button",
+   "raised": [
+    "TypeError",
+    "'float' object is not iterable"
+   ]
+  },
+  {
+   "claim": 17,
+   "kind": "axis",
+   "ids": []
+  },
+  {
+   "claim": 17,
+   "kind": "hat",
+   "ids": []
+  },
+  {
+   "claim": 17,
+   "kind": "key",
+   "ids": []
+  },
+  {
+   "claim": 17,
+   "kind": "",
+   "ids": []
+  },
+  {
+   "claim": 17,
    "kind": "other",
    "ids": []
   }

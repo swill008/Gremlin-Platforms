@@ -48,6 +48,20 @@ CLAIMS = [
     {"axes": [1, 2, 8], "hats": "12"},
     {"hats": 3},
     {"keys": [5, 5, 1]},
+    {
+        "buttons": [
+            2**70,
+            "123456789012345678901234",
+            1e30,
+            2**64 + 1,
+            -(2**70),
+            float("nan"),
+            3,
+        ]
+    },
+    {"buttons": [1, float("inf")]},
+    {"buttons": 2**70},
+    {"buttons": float("nan")},
 ]
 KINDS = ["button", "axis", "hat", "key", "", "other"]
 

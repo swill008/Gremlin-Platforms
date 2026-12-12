@@ -44,14 +44,19 @@ pub trait DestFacts {
     fn gremlin_error(&self, text: &str);
 }
 
-/// Python's type name of a JSON value, as `TypeError` texts give it.
+/// Python's type name of a JSON value, as `TypeError` texts give it (a held big integer is
+/// an int, a held `NaN` / `Infinity` a float).
 fn type_name(v: &Value) -> &'static str {
     match v {
         Value::Null => "NoneType",
         Value::Bool(_) => "bool",
         Value::Number(n) if n.is_f64() => "float",
         Value::Number(_) => "int",
-        Value::String(_) => "str",
+        Value::String(s) => match crate::pyjson::held_literal(s) {
+            Some("NaN" | "Infinity" | "-Infinity") => "float",
+            Some(_) => "int",
+            None => "str",
+        },
         Value::Array(_) => "list",
         Value::Object(_) => "dict",
     }
@@ -70,8 +75,9 @@ fn truthy(v: &Value) -> bool {
 }
 
 /// Python `int(text)`: blanks around, one sign, decimal digits of any script with single `_`
-/// between them. None for `ValueError` (and past `i64`, where Python's int keeps going).
-pub fn int_of_str(text: &str) -> Option<i64> {
+/// between them. None for `ValueError` (and past the core wide int, `i128`, where Python's
+/// int keeps going).
+pub fn int_of_str(text: &str) -> Option<i128> {
     let t = crate::pytext::strip(text);
     let (negative, digits) = match t.strip_prefix('-') {
         Some(rest) => (true, rest),
@@ -80,7 +86,7 @@ pub fn int_of_str(text: &str) -> Option<i64> {
     if digits.is_empty() || digits.starts_with('_') || digits.ends_with('_') {
         return None;
     }
-    let mut value: i64 = 0;
+    let mut value: i128 = 0;
     let mut last_underscore = false;
     for c in digits.chars() {
         if c == '_' {
@@ -92,34 +98,63 @@ pub fn int_of_str(text: &str) -> Option<i64> {
         }
         last_underscore = false;
         let d = crate::pytext::decimal_digit(c)?;
-        value = value.checked_mul(10)?.checked_add(i64::from(d))?;
+        value = value.checked_mul(10)?.checked_add(i128::from(d))?;
     }
     Some(if negative { -value } else { value })
 }
 
-/// Python `int(v)` of one JSON value; None for `TypeError` / `ValueError`.
-pub fn int_of(v: &Value) -> Option<i64> {
-    match v {
-        Value::Number(n) => n.as_i64().or_else(|| {
-            n.as_f64()
-                .filter(|f| f.is_finite())
-                .map(|f| f.trunc() as i64)
-        }),
-        Value::Bool(b) => Some(i64::from(*b)),
-        Value::String(s) => int_of_str(s),
+/// Python `int(v)` of one JSON value as `crate::pyjson` reads it (a held big integer is its
+/// digits, `NaN` / `Infinity` are floats). Ok(None) for `TypeError` / `ValueError`; Err for
+/// the `OverflowError` of an infinite float, which `_ints` does not catch.
+pub fn int_of(v: &Value) -> Result<Option<i128>, PyRaise> {
+    Ok(match v {
+        Value::Number(n) => match n.as_i64() {
+            Some(i) => Some(i128::from(i)),
+            None => match n.as_u64() {
+                Some(u) => Some(i128::from(u)),
+                // An integral float is exact in i128 up to its range.
+                None => n.as_f64().map(|f| f.trunc() as i128),
+            },
+        },
+        Value::Bool(b) => Some(i128::from(*b)),
+        Value::String(s) => match crate::pyjson::held_literal(s) {
+            Some("NaN") => None,
+            Some("Infinity" | "-Infinity") => {
+                return Err(PyRaise {
+                    class: "OverflowError",
+                    text: "cannot convert float infinity to integer".to_owned(),
+                })
+            }
+            Some(digits) => digits.parse::<i128>().ok(),
+            None => int_of_str(s),
+        },
         _ => None,
+    })
+}
+
+/// A whole number as `crate::pyjson` holds it: a JSON number within 64 bits, a held big
+/// integer beyond.
+pub fn int_json(n: i128) -> Value {
+    if let Ok(i) = i64::try_from(n) {
+        return Value::from(i);
     }
+    if let Ok(u) = u64::try_from(n) {
+        return Value::from(u);
+    }
+    crate::pyjson::parse(&n.to_string()).unwrap_or(Value::Null)
 }
 
 /// `claim._ints(values)`: the positive whole numbers of `for raw in values or []`, in order.
-/// Err: the `TypeError` of iterating a bare number.
-pub fn ints(values: Option<&Value>) -> Result<Vec<i64>, PyRaise> {
+/// Err: the `TypeError` of iterating a bare number, the `OverflowError` of an infinite float.
+pub fn ints(values: Option<&Value>) -> Result<Vec<i128>, PyRaise> {
     let Some(values) = values.filter(|v| truthy(v)) else {
         return Ok(Vec::new());
     };
     let raws: Vec<Value> = match values {
         Value::Array(a) => a.clone(),
-        Value::String(s) => s.chars().map(|c| Value::String(c.to_string())).collect(),
+        Value::String(s) if crate::pyjson::held_literal(s).is_none() => {
+            s.chars().map(|c| Value::String(c.to_string())).collect()
+        }
         Value::Object(o) => o.keys().map(|k| Value::String(k.clone())).collect(),
         other => {
             return Err(PyRaise::type_error(format!(
@@ -128,7 +163,13 @@ pub fn ints(values: Option<&Value>) -> Result<Vec<i64>, PyRaise> {
             )))
         }
     };
-    Ok(raws.iter().filter_map(int_of).filter(|n| *n > 0).collect())
+    let mut out = Vec::new();
+    for raw in &raws {
+        if let Some(n) = int_of(raw)?.filter(|n| *n > 0) {
+            out.push(n);
+        }
+    }
+    Ok(out)
 }
 
 /// `claim._BUCKET`.
@@ -145,7 +186,7 @@ fn bucket_of(kind: &str) -> Option<&'static str> {
 /// `claim.claim_ids(claim, kind)`: claimed ids of one kind, sorted without repeats; `[]` for
 /// an unknown kind or an empty claim. `claim` is the dict (any other value reads as Python's
 /// falsy / missing `get`).
-pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i64>, PyRaise> {
+pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i128>, PyRaise> {
     let Some(bucket) = bucket_of(kind) else {
         return Ok(Vec::new());
     };
@@ -163,7 +204,7 @@ pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i64>, PyRaise> {
 
 /// `claim.claim_allows(claim, kind, hid)` for a whole number.
 pub fn claim_allows(claim: &Value, kind: &str, hid: i64) -> Result<bool, PyRaise> {
-    Ok(claim_ids(claim, kind)?.contains(&hid))
+    Ok(claim_ids(claim, kind)?.contains(&i128::from(hid)))
 }
 
 /// `claim.kind_of(InputType(number))` for the seven `InputType` values: "key", "axis",

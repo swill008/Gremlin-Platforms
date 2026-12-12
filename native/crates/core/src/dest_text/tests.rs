@@ -7,7 +7,7 @@ use serde_json::Value;
 use super::*;
 
 fn golden() -> Value {
-    serde_json::from_str(include_str!("testdata/golden.json")).unwrap()
+    crate::pyjson::parse(include_str!("testdata/golden.json")).unwrap()
 }
 
 struct Fake {
@@ -56,7 +56,9 @@ fn claim_ids_match_python() {
     for case in cases {
         let claim = &g["claims"][usize::try_from(case["claim"].as_u64().unwrap()).unwrap()];
         let kind = case["kind"].as_str().unwrap();
-        expect(case, claim_ids(claim, kind).map(|v| serde_json::json!(v)));
+        let got =
+            claim_ids(claim, kind).map(|v| Value::Array(v.into_iter().map(int_json).collect()));
+        expect(case, got);
     }
 }
 
@@ -118,6 +120,10 @@ fn int_of_str_reads_like_python() {
     assert_eq!(int_of_str("_1"), None);
     assert_eq!(int_of_str("-3"), Some(-3));
     assert_eq!(int_of_str("\u{663}"), Some(3));
+    assert_eq!(
+        int_of_str("123456789012345678901234"),
+        Some(123_456_789_012_345_678_901_234)
+    );
     assert_eq!(int_of_str("x"), None);
     assert_eq!(int_of_str(""), None);
 }

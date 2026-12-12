@@ -35,6 +35,7 @@ G2 = "ffffffff-0000-0000-0000-000000000001"
 G3 = "11111111-2222-3333-4444-555555555555"
 G4 = "44444444-0000-0000-0000-000000000004"
 G5 = "55555555-0000-0000-0000-000000000005"
+G6 = "66666666-0000-0000-0000-000000000006"
 TYPES = {
     "button": InputType.JoystickButton,
     "axis": InputType.JoystickAxis,
@@ -133,6 +134,7 @@ WORLD = {
         G3: "Stick Three",
         G4: "Stick Four",
         G5: "Stick Five",
+        G6: "Stick Six",
     },
     "docs": {
         "Stick One": {
@@ -146,6 +148,7 @@ WORLD = {
         "Stick Three": {"claim": {"buttons": [], "axes": "no", "hats": []}},
         "Stick Four": {"claim": {"buttons": 5, "axes": [1]}},
         "Stick Five": {"claim": {"buttons": "31", "axes": {"2": 0}, "hats": 0}},
+        "Stick Six": {"claim": {"buttons": [2**70, 3], "axes": [1e30]}},
     },
     "reported": {
         G1: [[1, 2, 3, 4], [1, 2], [1]],
@@ -331,7 +334,7 @@ for guid in (G1, G3, G2):
                     "raised": type(exc).__name__,
                 },
             )
-for guid in GUIDS + [" " + G3 + " ", G4, G5]:
+for guid in GUIDS + [" " + G3 + " ", G4, G5, G6]:
     try:
         add("chips", {"guid": guid, "rows": hp.chips_for_guid(guid)})
     except Exception as exc:  # noqa: BLE001

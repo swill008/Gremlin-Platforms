@@ -207,7 +207,7 @@ impl Pairing for World {
 
 #[test]
 fn chips_match_python() {
-    let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+    let golden: Value = gremlin_core::pyjson::parse(GOLDEN).unwrap();
     let mut world = World {
         w: golden["world"].clone(),
         logged: std::cell::RefCell::default(),
@@ -300,7 +300,7 @@ fn chips_match_python() {
 
 #[test]
 fn a_claim_bucket_that_is_a_number_raises_like_python() {
-    let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+    let golden: Value = gremlin_core::pyjson::parse(GOLDEN).unwrap();
     let world = World {
         w: golden["world"].clone(),
         logged: std::cell::RefCell::default(),

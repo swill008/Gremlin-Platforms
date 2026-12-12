@@ -1791,7 +1791,8 @@ impl PyPairing {
         name: &str,
         args: impl for<'py> pyo3::call::PyCallArgs<'py>,
     ) -> serde_json::Value {
-        serde_json::from_str(&self.text(name, args)).unwrap_or(serde_json::Value::Null)
+        // Python's json.dumps: big integers and NaN / Infinity held as Python reads them.
+        gremlin_core::pyjson::parse(&self.text(name, args)).unwrap_or(serde_json::Value::Null)
     }
 
     fn run(&self, name: &str, args: impl for<'py> pyo3::call::PyCallArgs<'py>) {

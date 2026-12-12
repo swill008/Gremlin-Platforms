@@ -302,8 +302,9 @@ pub fn profile_input_ids(p: &dyn Pairing, guid: &str) -> (Vec<i64>, Vec<i64>, Ve
 }
 
 /// `claim.claim_ids(claim, kind)` (`gremlin_core::dest_text::claim_ids`): a bucket that is no
-/// list reads as Python reads it, and a bare number is Python's `TypeError`.
-pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i64>, PyRaise> {
+/// list reads as Python reads it, and a bare number is Python's `TypeError`. Ids beyond 64 bits
+/// are kept (the core wide int), as Python's int keeps them.
+pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i128>, PyRaise> {
     dest_text::claim_ids(claim, kind)
 }
 
@@ -326,10 +327,26 @@ pub fn chips_for_guid(p: &dyn Pairing, guid: &str) -> Result<Vec<Value>, PyRaise
     };
     let reported = p.reported_ids(text);
     let stored = profile_input_ids(p, text);
+    let wide = |ids: Vec<i64>| -> Vec<i128> { ids.into_iter().map(i128::from).collect() };
     let groups = [
-        ("btn", claim_ids(&claim, "button")?, reported.0, stored.0),
-        ("axis", claim_ids(&claim, "axis")?, reported.1, stored.1),
-        ("hat", claim_ids(&claim, "hat")?, reported.2, stored.2),
+        (
+            "btn",
+            claim_ids(&claim, "button")?,
+            wide(reported.0),
+            wide(stored.0),
+        ),
+        (
+            "axis",
+            claim_ids(&claim, "axis")?,
+            wide(reported.1),
+            wide(stored.1),
+        ),
+        (
+            "hat",
+            claim_ids(&claim, "hat")?,
+            wide(reported.2),
+            wide(stored.2),
+        ),
     ];
     let names = p.osc_names(text);
     let mut rows = Vec::new();
@@ -344,8 +361,12 @@ pub fn chips_for_guid(p: &dyn Pairing, guid: &str) -> Result<Vec<Value>, PyRaise
         for hw_id in ids {
             let mut row = Map::new();
             row.insert("kind".into(), json!(kind));
-            row.insert("hwId".into(), json!(hw_id));
-            row.insert("dest".into(), json!(label_for(p, text, kind, hw_id)));
+            row.insert("hwId".into(), dest_text::int_json(hw_id));
+            // No input of the profile has an id beyond 64 bits: no label.
+            let dest = i64::try_from(hw_id)
+                .map(|id| label_for(p, text, kind, id))
+                .unwrap_or_default();
+            row.insert("dest".into(), json!(dest));
             if let Some(address) = names
                 .get(&format!("{kind}:{hw_id}"))
                 .filter(|a| !a.is_empty())
@@ -412,25 +433,22 @@ pub fn device_controls(p: &dyn Pairing, guid: &str) -> Result<Value, PyRaise> {
     } else {
         p.connected_ids(text)
     };
-    let (buttons, axes, hats): (Vec<i64>, Vec<i64>, Vec<i64>) = match reported {
-        Some((b, a, h)) => (
-            b.into_iter().collect(),
-            a.into_iter().collect(),
-            h.into_iter().collect(),
-        ),
+    let ints = |ids: BTreeSet<i64>| -> Vec<Value> { ids.into_iter().map(Value::from).collect() };
+    let (buttons, axes, hats): (Vec<Value>, Vec<Value>, Vec<Value>) = match reported {
+        Some((b, a, h)) => (ints(b), ints(a), ints(h)),
         None => {
             let rows = if text.is_empty() {
                 Vec::new()
             } else {
                 chips_for_guid(p, text)?
             };
-            let pick = |kind: &str| -> Vec<i64> {
-                let ids: BTreeSet<i64> = rows
+            let pick = |kind: &str| -> Vec<Value> {
+                let ids: BTreeSet<i128> = rows
                     .iter()
                     .filter(|r| r["kind"] == kind)
-                    .filter_map(|r| r["hwId"].as_i64())
+                    .filter_map(|r| dest_text::int_of(&r["hwId"]).ok().flatten())
                     .collect();
-                ids.into_iter().collect()
+                ids.into_iter().map(dest_text::int_json).collect()
             };
             (pick("btn"), pick("axis"), pick("hat"))
         }
