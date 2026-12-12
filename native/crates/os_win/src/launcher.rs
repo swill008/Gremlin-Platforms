@@ -86,12 +86,13 @@ const ELEVATION_REQUIRED: u32 = 740;
 
 /// The two OS calls of Qt's `QProcessPrivate::startDetached` (qprocess_win.cpp).
 pub trait ProcessApi: Send + Sync {
-    /// `CreateProcess` with no application name from a command line; nothing is waited for.
-    /// `Err` is `GetLastError()`.
-    fn create_process(&self, command_line: &str) -> Result<(), u32>;
+    /// `CreateProcess` with no application name from a command line, in the working folder
+    /// `dir` ("" for this process's own); nothing is waited for. `Err` is `GetLastError()`.
+    fn create_process(&self, command_line: &str, dir: &str) -> Result<(), u32>;
     /// `startDetachedUacPrompt`: `ShellExecuteEx` with the `runas` verb (the elevation
-    /// prompt) for `program` (native separators) and `parameters`. True when it started.
-    fn shell_runas(&self, program: &str, parameters: &str) -> bool;
+    /// prompt) for `program` (native separators) and `parameters`, in the working folder
+    /// `dir` ("" for none). True when it started.
+    fn shell_runas(&self, program: &str, parameters: &str, dir: &str) -> bool;
 }
 
 /// The Windows calls, as Qt 6.11.2 makes them (`QProcessPrivate::startDetached`,
@@ -100,8 +101,14 @@ pub trait ProcessApi: Send + Sync {
 pub struct WinApi;
 
 impl ProcessApi for WinApi {
-    fn create_process(&self, command_line: &str) -> Result<(), u32> {
+    fn create_process(&self, command_line: &str, dir: &str) -> Result<(), u32> {
         let mut wide: Vec<u16> = command_line.encode_utf16().chain(Some(0)).collect();
+        // `QDir::toNativeSeparators(workingDirectory)`, or none.
+        let wide_dir: Vec<u16> = dir
+            .replace('/', "\\")
+            .encode_utf16()
+            .chain(Some(0))
+            .collect();
         // createStartupInfo: default window position and size, and the standard handles of
         // this process (the channels are not redirected).
         let handle = |which| {
@@ -128,8 +135,9 @@ impl ProcessApi for WinApi {
         if !has_console {
             flags |= CREATE_NO_WINDOW;
         }
-        // SAFETY: `wide` is a writable, NUL-terminated command line that outlives the call;
-        // every other pointer is null (allowed) or points at the locals above. Handles are
+        // SAFETY: `wide` is a writable, NUL-terminated command line and `wide_dir` a NUL-terminated
+        // folder (or the pointer is null), both outliving the call; every other pointer is null
+        // (allowed) or points at the locals above. Handles are
         // inherited (bInheritHandles is true in Qt's call).
         let created = unsafe {
             CreateProcessW(
@@ -140,7 +148,11 @@ impl ProcessApi for WinApi {
                 true,
                 flags,
                 None,
-                None,
+                if dir.is_empty() {
+                    PCWSTR::null()
+                } else {
+                    PCWSTR(wide_dir.as_ptr())
+                },
                 &startup,
                 &mut info,
             )
@@ -158,8 +170,13 @@ impl ProcessApi for WinApi {
         Ok(())
     }
 
-    fn shell_runas(&self, program: &str, parameters: &str) -> bool {
+    fn shell_runas(&self, program: &str, parameters: &str, dir: &str) -> bool {
         let file: Vec<u16> = program.encode_utf16().chain(Some(0)).collect();
+        let folder: Vec<u16> = dir
+            .replace('/', "\\")
+            .encode_utf16()
+            .chain(Some(0))
+            .collect();
         let params: Vec<u16> = parameters.encode_utf16().chain(Some(0)).collect();
         let class: Vec<u16> = "exefile".encode_utf16().chain(Some(0)).collect();
         let verb: Vec<u16> = "runas".encode_utf16().chain(Some(0)).collect();
@@ -173,6 +190,11 @@ impl ProcessApi for WinApi {
                 PCWSTR::null()
             } else {
                 PCWSTR(params.as_ptr())
+            },
+            lpDirectory: if dir.is_empty() {
+                PCWSTR::null()
+            } else {
+                PCWSTR(folder.as_ptr())
             },
             nShow: SW_SHOWNORMAL.0,
             ..SHELLEXECUTEINFOW::default()
@@ -196,6 +218,23 @@ pub struct Launcher {
 }
 
 impl Launcher {
+    /// `QProcess::startDetached(program, arguments, workingDirectory)`: as the trait's
+    /// `start_detached`, in the folder `dir` (the update's installer starts in its own).
+    pub fn start_detached_in(&mut self, executable: &str, arguments: &[String], dir: &str) -> bool {
+        match self
+            .api
+            .create_process(&qt_command_line(executable, arguments), dir)
+        {
+            Ok(()) => true,
+            Err(ELEVATION_REQUIRED) => self.api.shell_runas(
+                &executable.replace('/', "\\"),
+                &qt_command_line("", arguments),
+                dir,
+            ),
+            Err(_) => false,
+        }
+    }
+
     /// The Windows launcher.
     pub fn new() -> Self {
         Self::with_api(Box::new(WinApi))
@@ -217,17 +256,7 @@ impl CommandLauncher for Launcher {
     /// `QProcess::startDetached(program, arguments)`: `CreateProcess`, and when Windows says
     /// the program needs elevation, the same program through the elevation prompt.
     fn start_detached(&mut self, executable: &str, arguments: &[String]) -> bool {
-        match self
-            .api
-            .create_process(&qt_command_line(executable, arguments))
-        {
-            Ok(()) => true,
-            Err(ELEVATION_REQUIRED) => self.api.shell_runas(
-                &executable.replace('/', "\\"),
-                &qt_command_line("", arguments),
-            ),
-            Err(_) => false,
-        }
+        self.start_detached_in(executable, arguments, "")
     }
 }
 
@@ -298,12 +327,23 @@ mod tests {
     }
 
     impl ProcessApi for Fake {
-        fn create_process(&self, command_line: &str) -> Result<(), u32> {
-            gremlin_core::sync::lock(&self.calls).push(format!("create {command_line}"));
+        fn create_process(&self, command_line: &str, dir: &str) -> Result<(), u32> {
+            let at = if dir.is_empty() {
+                String::new()
+            } else {
+                format!(" in {dir}")
+            };
+            gremlin_core::sync::lock(&self.calls).push(format!("create {command_line}{at}"));
             self.create
         }
-        fn shell_runas(&self, program: &str, parameters: &str) -> bool {
-            gremlin_core::sync::lock(&self.calls).push(format!("runas {program} |{parameters}"));
+        fn shell_runas(&self, program: &str, parameters: &str, dir: &str) -> bool {
+            let at = if dir.is_empty() {
+                String::new()
+            } else {
+                format!(" in {dir}")
+            };
+            gremlin_core::sync::lock(&self.calls)
+                .push(format!("runas {program} |{parameters}{at}"));
             self.runas
         }
     }
@@ -350,6 +390,26 @@ mod tests {
         );
         let (mut refused, _) = launcher(Err(740), false);
         assert!(!refused.start_detached("admin.exe", &[]));
+    }
+
+    /// The update's installer starts in its own folder, also through the elevation prompt.
+    #[test]
+    fn a_working_folder_goes_to_both_calls() {
+        let (mut started, calls) = launcher(Ok(()), false);
+        assert!(started.start_detached_in("C:/u/Setup.exe", &["/SILENT".to_owned()], "C:/u"));
+        let (mut elevated, calls2) = launcher(Err(740), true);
+        assert!(elevated.start_detached_in("C:/u/Setup.exe", &["/SILENT".to_owned()], "C:/u"));
+        assert_eq!(
+            *gremlin_core::sync::lock(&calls),
+            vec!["create C:\\u\\Setup.exe  /SILENT in C:/u".to_owned()]
+        );
+        assert_eq!(
+            *gremlin_core::sync::lock(&calls2),
+            vec![
+                "create C:\\u\\Setup.exe  /SILENT in C:/u".to_owned(),
+                "runas C:\\u\\Setup.exe | /SILENT in C:/u".to_owned()
+            ]
+        );
     }
 
     /// Windows finds no such program: nothing starts (Python's `QProcess.startDetached` is

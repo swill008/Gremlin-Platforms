@@ -32,6 +32,14 @@ const QT_FILES: &[&str] = &[
     "src/osc_server_model.rs",
     "src/osc_companion_model.rs",
     "src/osc_feedback_model.rs",
+    // J2-W4A (Reset Devices)
+    "src/reset_devices_model.rs",
+    // J2-W4A (Drivers)
+    "src/drivers_model.rs",
+    // J2-W4A (HidHide, Update, What's New)
+    "src/hidhide_model.rs",
+    "src/update_model.rs",
+    "src/whats_new_model.rs",
 ];
 
 /// C++ files of those models.
@@ -46,20 +54,15 @@ const QT_CPP: &[&str] = &[
     "src/osc_monitor_live.cpp",
     // J2-W3A
     "src/osc_live.cpp",
+    // J2-W4A (Update, What's New)
+    "src/update_model.cpp",
+    "src/whats_new_model.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).
 #[cfg(feature = "pyext")]
 // TEMP (TMP-27): removed at J3 (the switch); the pyext file lists
 const PYEXT_FILES: &[&str] = &[
-    "src/update_model.rs",
-    "src/whats_new_model.rs",
-    // H6 (Reset Devices window)
-    "src/reset_devices_model.rs",
-    // H8 (Drivers window)
-    "src/drivers_model.rs",
-    // H9 (HidHide window)
-    "src/hidhide_model.rs",
     // H12 (History window)
     "src/history_model.rs",
     // H23 (Device Mapping Editor)
@@ -119,8 +122,6 @@ const PYEXT_FILES: &[&str] = &[
 /// C++ files of those models.
 #[cfg(feature = "pyext")]
 const PYEXT_CPP: &[&str] = &[
-    "src/update_model.cpp",
-    "src/whats_new_model.cpp",
     // H23
     "src/device_map_live.cpp",
     "src/space_key.cpp",

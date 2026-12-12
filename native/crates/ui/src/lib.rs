@@ -95,10 +95,11 @@ pub mod xbox_setup;
 #[cfg(feature = "qt_base")]
 pub mod option_models_model;
 
-#[cfg(feature = "pyext")]
+// J2-W4A: the Update and What's New models have no Python adapter of their own.
+#[cfg(feature = "qt_base")]
 pub mod update_model;
 
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod whats_new_model;
 
 #[cfg(feature = "qt_base")]
@@ -112,20 +113,20 @@ pub mod axis_calibration_model;
 #[cfg(feature = "qt_base")]
 pub mod module_calibration_model;
 
-// H6 (Reset Devices window)
-#[cfg(feature = "pyext")]
+// H6 (Reset Devices window); J2-W4A: no Python adapter of its own.
+#[cfg(feature = "qt_base")]
 pub mod reset_devices_model;
 
 // H7 (Options window list models); J2-W1B: no Python adapter of its own.
 #[cfg(feature = "qt_base")]
 pub mod options_window_model;
 
-// H8 (Drivers window)
-#[cfg(feature = "pyext")]
+// H8 (Drivers window); J2-W4A: no Python adapter of its own.
+#[cfg(feature = "qt_base")]
 pub mod drivers_model;
 
-// H9 (HidHide window)
-#[cfg(feature = "pyext")]
+// H9 (HidHide window); J2-W4A: no Python adapter of its own.
+#[cfg(feature = "qt_base")]
 pub mod hidhide_model;
 // H11 (Health window)
 #[cfg(feature = "pyext")]

@@ -2003,7 +2003,16 @@ impl DisablerSeams for RealDisablerSeams {
             if e.code() == windows::core::HRESULT::from_win32(ERROR_CANCELLED) {
                 return Err(LaunchError::Refused);
             }
-            return Err(LaunchError::Failed(format!("ShellExecuteExW failed: {e}")));
+            // Python's `OSError(get_last_error(), "ShellExecuteExW failed")`.
+            let h = e.code().0 as u32;
+            let code = if h & 0xFFFF_0000 == 0x8007_0000 {
+                h & 0xFFFF
+            } else {
+                h
+            };
+            return Err(LaunchError::Failed(format!(
+                "[Errno {code}] ShellExecuteExW failed"
+            )));
         }
         let handle = (!info.hProcess.0.is_null()).then_some(info.hProcess.0 as isize);
         // The helper exe is the process that connects (Python `_connects_itself`).
