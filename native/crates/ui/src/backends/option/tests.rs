@@ -294,3 +294,28 @@ fn history_restore_puts_the_values_back_as_options_does() {
         Some(Value::Text("Info".into()))
     );
 }
+
+#[test]
+fn a_scale_set_on_a_worker_thread_refreshes_the_models_on_the_main_thread() {
+    use std::time::Duration;
+
+    let r = rig(&registered());
+    r.backend.subscribe();
+    let backend = Arc::new(r.backend);
+    let worker = Arc::clone(&backend);
+    let handle = gremlin_core::threads::start(
+        "options-test-worker",
+        move || worker.set_ui_scale(150),
+        None,
+    )
+    .expect("thread starts");
+    assert!(handle.wait(Duration::from_secs(30)), "the worker ended");
+    // The notice was sent from the worker: the refresh waits for the main thread.
+    assert_eq!(r.refreshes.load(Ordering::SeqCst), 0);
+    assert_eq!(
+        r.config.get("ui", "general", "ui-scale"),
+        Some(Value::Int(150))
+    );
+    r.main.run_pending();
+    assert_eq!(r.refreshes.load(Ordering::SeqCst), 1);
+}
