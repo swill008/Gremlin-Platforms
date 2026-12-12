@@ -10,8 +10,10 @@
 //! `gremlin_ui.device_list_deliver(kind)`, now in the sender's thread (a queued call from
 //! another thread), as the Python connections did.
 //!
-//! One difference from Python: the rules change their state first and the model then sends the
-//! reset signals, so `modelAboutToBeReset` listeners already see the new list.
+//! A reset is sent around the change as Python did: `beginResetModel`, the lists are read and
+//! the rules change, `endResetModel` (not sent when the read raised), so `modelAboutToBeReset`
+//! listeners still see the old list. The rules queue the same two signals for the golden tests;
+//! the model skips those two and sends them itself at the right moments.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -157,8 +159,8 @@ impl qobject::DeviceListModel {
         };
         for emit in emits {
             match emit {
-                Emit::BeginReset => self.as_mut().begin_reset_model(),
-                Emit::EndReset => self.as_mut().end_reset_model(),
+                // Sent around the change by `reset_with`.
+                Emit::BeginReset | Emit::EndReset => {}
                 Emit::DeviceTypeChanged => self.as_mut().device_type_changed(),
                 Emit::DataChanged { first, last, roles } => {
                     let top = self.index(first as i32, 0, &QModelIndex::default());
@@ -178,16 +180,31 @@ impl qobject::DeviceListModel {
         QString::from(self.rules().map_or("all", DeviceListRules::device_type))
     }
 
-    fn set_device_type(mut self: Pin<&mut Self>, value: &QString) {
+    fn set_device_type(self: Pin<&mut Self>, value: &QString) {
         let types = value.to_string();
-        let result = self
-            .as_mut()
-            .rust_mut()
-            .rules
-            .as_mut()
-            .map(|rules| rules.set_device_type(&python::Source, &types));
-        if let Some(Err(e)) = result {
-            python::report(&e);
+        let Some(current) = self.rules().map(|r| r.device_type().to_owned()) else {
+            return;
+        };
+        if types == current {
+            return;
+        }
+        self.reset_with(|rules| rules.set_device_type(&python::Source, &types));
+    }
+
+    /// `beginResetModel`, the change, `endResetModel` (not after a raise), then the other
+    /// signals the change queued.
+    fn reset_with(
+        mut self: Pin<&mut Self>,
+        change: impl FnOnce(&mut DeviceListRules) -> Result<(), crate::main_window::PyError>,
+    ) {
+        self.as_mut().begin_reset_model();
+        let result = match self.as_mut().rust_mut().rules.as_mut() {
+            Some(rules) => change(rules),
+            None => Ok(()),
+        };
+        match result {
+            Ok(()) => self.as_mut().end_reset_model(),
+            Err(e) => python::report(&e),
         }
         self.flush();
     }
@@ -238,17 +255,8 @@ impl qobject::DeviceListModel {
         self.update();
     }
 
-    fn update(mut self: Pin<&mut Self>) {
-        let result = self
-            .as_mut()
-            .rust_mut()
-            .rules
-            .as_mut()
-            .map(|rules| rules.update_model(&python::Source));
-        if let Some(Err(e)) = result {
-            python::report(&e);
-        }
-        self.flush();
+    fn update(self: Pin<&mut Self>) {
+        self.reset_with(|rules| rules.update_model(&python::Source));
     }
 
     fn names_changed(mut self: Pin<&mut Self>) {
