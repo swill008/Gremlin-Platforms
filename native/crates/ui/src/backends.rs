@@ -17,6 +17,7 @@
 pub mod auto_mapping;
 pub mod binding_edits; // the edits Search and Health share
 pub mod health;
+pub mod history; // J2-W8
 pub mod rows; // the rows Search and Health share
 pub mod search;
 pub mod xbox_setup;

@@ -32,6 +32,8 @@ const QT_FILES: &[&str] = &[
     "src/osc_server_model.rs",
     "src/osc_companion_model.rs",
     "src/osc_feedback_model.rs",
+    // J2-W8 (History window: Rust backend)
+    "src/history_model.rs",
 ];
 
 /// C++ files of those models.
@@ -60,8 +62,6 @@ const PYEXT_FILES: &[&str] = &[
     "src/drivers_model.rs",
     // H9 (HidHide window)
     "src/hidhide_model.rs",
-    // H12 (History window)
-    "src/history_model.rs",
     // H23 (Device Mapping Editor)
     "src/mapped_model.rs",
     "src/device_map_options_model.rs",
