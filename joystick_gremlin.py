@@ -135,6 +135,7 @@ if _startup_failure is None:
         import gremlin.device_initialization
         import gremlin.error
         import gremlin.error_report
+        import gremlin.log_file  # noqa: F401  (system, user and event log files)
         import gremlin.event_handler
         import gremlin.gc_guard
         import gremlin.mode_manager
@@ -195,13 +196,16 @@ if _startup_failure is None:
 def configure_logger(config: dict[str, Any]) -> None:
     logger = logging.getLogger(config["name"])
     logger.setLevel(config["level"])
+    # The files are written by the Rust owner (gremlin.log_file, J1-F).
     if config["mode"] == "rotate":
-        handler = logging.handlers.RotatingFileHandler(
+        handler = gremlin.log_file.RotatingLogHandler(
             config["logfile"], maxBytes=1 * 1024 * 1024, backupCount=1,
             encoding="utf-8",
         )
     elif config["mode"] == "session":
-        handler = logging.FileHandler(config["logfile"], mode="w", encoding="utf-8")
+        handler = gremlin.log_file.SessionLogHandler(
+            config["logfile"], encoding="utf-8"
+        )
     else:
         raise gremlin.error.GremlinError(f"Invalid logging mode: {config['mode']}")
     handler.setLevel(config["level"])

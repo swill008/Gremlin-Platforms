@@ -113,6 +113,14 @@ class RustActivityLog:
     def empty(self, dest: str) -> None: ...
 
 
+# J1-F: the writer of the program log files (core::log_file) behind gremlin.log_file.
+class RustLogFile:
+    def __init__(
+        self, path: str, mode: str, max_bytes: int = 0, backups: int = 0
+    ) -> None: ...
+    def emit(self, text: str) -> None: ...
+    def close(self) -> None: ...
+
 class UpdateBackend:
     """The object set_update_backend takes (gremlin.ui.update_model.UpdateBackend;
     native/crates/ui/src/update.rs)."""

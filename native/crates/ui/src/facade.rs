@@ -17,6 +17,8 @@ use gremlin_core::error::GremlinError;
 pub mod activity_log; // J1-F: gremlin.activity_log over core::activity_log
 #[cfg(feature = "pyext")]
 pub mod config; // J1-F: gremlin.config.Configuration over core::config::Config
+#[cfg(feature = "pyext")]
+pub mod log_file; // J1-F: the Python log handlers' file writer
 
 /// The Python exception a facade raises for `error`: (module, class name).
 pub fn python_exception(error: &GremlinError) -> (&'static str, &'static str) {
