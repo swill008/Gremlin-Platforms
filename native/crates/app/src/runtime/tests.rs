@@ -1176,3 +1176,26 @@ fn shutdown_while_a_run_is_starting_ends_within_its_limits() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// `device_initialization.device_name` / `shown_name` / `_joystick_devices.get` (DEV-DB: what
+/// the device aliases ask the list).
+#[test]
+fn a_devices_names_come_from_the_list_with_the_vjoy_number() {
+    let case = &golden("device_init_expected.json")["start_one_stick_and_vjoy"]["case"];
+    let fake = Fake::new(case);
+    fake.set_scan(&case["steps"][0]);
+    let list = list_over(&fake, Arc::new(SentNotices::default()), Arc::new(HereMain));
+    list.initialize().unwrap();
+    let stick = "00000001-0000-0000-0000-000000000001";
+    let vjoy = "00000002-0000-0000-0000-000000000002";
+    assert_eq!(list.device_name(stick), "Stick");
+    assert_eq!(list.shown_name(stick), "Stick");
+    assert_eq!(list.device_name(vjoy), "vJoy Device");
+    assert_eq!(list.shown_name(vjoy), "vJoy Device 1");
+    assert!(list.device_by_guid(vjoy).is_some_and(|d| d.is_virtual()));
+    // Not in the list: the driver's name (none from this fake), else the open profile's.
+    let gone = "00000003-0000-0000-0000-000000000003";
+    assert!(list.device_by_guid(gone).is_none());
+    assert_eq!(list.device_name(gone), "");
+    assert_eq!(list.shown_name(gone), "");
+}

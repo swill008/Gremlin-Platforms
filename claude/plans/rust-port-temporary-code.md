@@ -115,12 +115,13 @@ generators working).
 | TMP-62 | The `#![cfg_attr(not(test), allow(dead_code))]` at the top of `pack_owners.rs`: `AppPackOwners` (Export / Import Device's owners over the store, the profile owner and the disk) is built and tested but nothing builds it until `AppContext` exists | `native/crates/app/src/pack_owners.rs` | J3 (the switch) | open | J2-W8. Only the attribute goes; the code stays. |
 | TMP-63 | The `#[cfg_attr(not(test), allow(dead_code))]` on `mod layout_world` in `main.rs`: the layout pages' world (`AppLayoutWorld`, `LayoutWorld` over `ProfileHost`) is built and tested but nothing builds it until `AppContext` exists | `native/crates/app/src/main.rs` | J3 (the switch) | open | PG-P (fu21-pgP). Only the attribute goes; the code stays. Number to be renumbered by the lead at merge. |
 | TMP-64 | The `#![cfg_attr(not(test), allow(dead_code))]` at the top of `library_owners.rs`: `AppLibraryOwners` (the Device Library window's owners over the Library's owner, the module store, History and the open profile) is built and tested but nothing builds it until `AppContext` exists | `native/crates/app/src/library_owners.rs` | J3 (the switch) | open | LIB-VIEW. Only the attribute goes; the code stays. Number to be renumbered by the lead at merge. |
+| TMP-300 | The `#![cfg_attr(not(test), allow(dead_code))]` at the top of `native/crates/app/src/alias_port.rs` and `native/crates/app/src/device_names.rs`, the allow on `AppLayoutWorld::with_input_names` and the marker on `DeviceList::device_by_guid`: the device aliases' port (`AppAliasPort`) and the input names (`AppInputNames`) are built and tested but nothing builds them until `AppContext` / the shell wires them at the switch. | `native/crates/app/src/alias_port.rs`, `native/crates/app/src/device_names.rs`, `native/crates/app/src/layout_world.rs`, `native/crates/app/src/runtime/devices.rs` | J3 (the switch) | open | Built at the switch; the markers are in the four files. |
 ## Summary
 
 | Removed at | Open | Removed | Kept |
 |---|---|---|---|
 | J2 screen backends (TMP-25, 26, 39) | 3 | 0 | 0 |
-| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 64; TMP-56 removed) | 58 | 1 | 0 |
+| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 64, 300; TMP-56 removed) | 59 | 1 | 0 |
 | stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
 
 Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final

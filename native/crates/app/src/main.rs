@@ -6,8 +6,10 @@
 //! S32-S37): headless, fake drivers, the test clock and the control pipe. Without it the
 //! program says so and ends.
 
+mod alias_port; // DEV-DB: the device aliases' port over the settings, device list and store (TMP-300)
 mod axis_refresh;
 mod context; // J0: the app context (owners and their threads)
+mod device_names; // DEV-DB: a stick's own input names (TMP-300)
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
