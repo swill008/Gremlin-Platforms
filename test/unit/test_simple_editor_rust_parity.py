@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -19,7 +20,7 @@ from typing import Any
 import pytest
 from PySide6 import QtCore
 
-from gremlin import edits
+from gremlin import edits, shared_state
 from gremlin.signal import signal
 from gremlin.types import InputType
 from gremlin.ui import action_models
@@ -31,13 +32,136 @@ _FROZEN = (
     / "native/crates/ui/src/action_editors/testdata/frozen_models"
 )
 
-# folder -> (input type, [(property, values to set in turn)])
+# folder -> (input type, [(property, values to set in turn)]); a step
+# "call:<slot>" calls the slot with each argument tuple in turn (its value
+# recorded, a raise as its class), a step "read:<property>" reads it once.
 CASES: dict[str, tuple[InputType, list[tuple[str, list[Any]]]]] = {
     "axis_delta": (
         InputType.JoystickAxis,
         [("changeThreshold", [0.25, 0.25, 0.5, 0.0])],
     ),
+    "smart_toggle": (InputType.JoystickButton, [("delay", [0.5, 0.5, 1.25])]),
+    "load_profile": (
+        InputType.JoystickButton,
+        [("profile_filename", ["a.xml", "a.xml", "b.xml"])],
+    ),
+    "description": (InputType.JoystickButton, [("description", ["x", "x", "y"])]),
+    "pause_resume": (
+        InputType.JoystickButton,
+        [("operation", ["Resume", "Resume", "Toggle", "Pause"])],
+    ),
+    "split_axis": (InputType.JoystickAxis, [("splitValue", [0.2, 0.2, -0.5])]),
+    "double_tap": (
+        InputType.JoystickButton,
+        [("threshold", [0.3, 0.3]), ("activateOn", ["combined", "exclusive"])],
+    ),
+    "tempo": (
+        InputType.JoystickButton,
+        [("threshold", [0.4]), ("activateOn", ["release", "press"])],
+    ),
+    "play_sound": (
+        InputType.JoystickButton,
+        [("soundFilename", ["s.wav"]), ("soundVolume", [30, 30, 75])],
+    ),
+    "run_command": (
+        InputType.JoystickButton,
+        [("executable", ["a.exe", "a.exe"]), ("arguments", ["-x"])],
+    ),
+    "text_to_speech": (
+        InputType.JoystickButton,
+        [
+            ("text", ["hi", "hi"]),
+            # A text enum (TTSQueueMode), kept by its value.
+            ("queueMode", ["queue-front", "queue-front", "interrupt"]),
+            ("playbackRate", [1.5]),
+            ("playbackVolume", [0.5]),
+            ("playbackPitch", [1.2]),
+        ],
+    ),
+    "root": (InputType.JoystickButton, []),
+    "map_to_vjoy": (
+        InputType.JoystickAxis,
+        [
+            ("axisScaling", [0.5, 0.5, 2.0]),
+            # Enums kept by their stored text (InputType, AxisMode).
+            ("vjoyInputType", ["button", "button", "axis", "nope"]),
+            ("axisMode", ["relative", "relative", "absolute", "nope"]),
+            ("buttonInverted", [True, True, False]),
+        ],
+    ),
+    "axis_sensitivity": (
+        InputType.JoystickAxis,
+        [
+            ("shape", ["one-end", "one-end", "center", "nope"]),
+            ("curvature", [3, 3, 47]),
+            ("outputRange", [50, 120]),
+            ("read:graphValues", [()]),
+        ],
+    ),
+    "change_mode": (
+        InputType.JoystickButton,
+        [
+            ("read:targetModes", [()]),
+            # An enum kept by its name (ChangeType).
+            ("changeType", ["Cycle", "Cycle", "Switch", "Nope"]),
+            ("call:addTargetMode", [()]),
+            ("call:setTargetMode", [("Default", 0), ("Other", 5)]),
+            ("call:deleteTargetMode", [(3,), (0,)]),
+            ("read:targetModes", [()]),
+        ],
+    ),
+    "hat_buttons": (
+        InputType.JoystickHat,
+        [
+            ("buttonCount", [8, 8, 4]),
+            ("call:buttonName", [(0,), (3,)]),
+            ("call:actionsDroppedBy", [(4,), (8,)]),
+        ],
+    ),
+    "chain": (
+        InputType.JoystickButton,
+        [
+            ("timeout", [0.5, 0.5, 1.0]),
+            ("call:addSequence", [(), ()]),
+            ("read:chainCount", [()]),
+            ("call:removeSequence", [(1,), (7,)]),
+            ("read:chainCount", [()]),
+        ],
+    ),
+    "map_to_mouse": (
+        InputType.JoystickButton,
+        [
+            # An enum kept by its name (MapToMouseMode).
+            ("mode", ["Motion", "Motion", "Button", "Nope"]),
+            ("direction", [90, 90, 270]),
+            ("minSpeed", [10, 10, 400]),
+            ("maxSpeed", [800, 800, 1200]),
+            ("timeToMaxSpeed", [2.5, 2.5, 0.0]),
+            # The recorded buttons (a MouseButton, kept by name): only the first is
+            # kept, none (Esc held) keeps it; every button once.
+            ("call:updateInputs", [([n],) for n in (1, 2, 3, 4, 5, 10, 11)]),
+            ("call:updateInputs", [([], ), ([2, 1],), ([11, 10],)]),
+            ("read:button", [()]),
+        ],
+    ),
 }
+
+
+def _call_args(folder: str, slot: str, value: tuple, rust: bool) -> tuple:
+    """The slot's arguments as the model takes them: the recorded mouse buttons
+    are Events for the Python model and the listener's plain maps for Rust."""
+    if (folder, slot) != ("map_to_mouse", "updateInputs"):
+        return value
+    import uuid
+
+    from gremlin.types import Event, MouseButton
+    from gremlin.ui.util import InputListenerModel
+
+    events = [
+        Event(InputType.Mouse, MouseButton(n), uuid.uuid4(), "Default")
+        for n in value[0]
+    ]
+    return (InputListenerModel().plain(events) if rust else events,)
 
 
 class _Binding(QtCore.QObject):
@@ -49,7 +173,18 @@ class _Binding(QtCore.QObject):
         super().__init__()
         self.behavior_type = it
         self.root_action = None
-        self.input_item_binding = SimpleNamespace(input_item=None)
+        self.input_item_binding = SimpleNamespace(
+            input_item=None, library=SimpleNamespace(release=lambda *_a: None)
+        )
+        self.synced = 0
+        # The input's row (InputItemModel) the editors tell to redraw.
+        self._item = SimpleNamespace(enumeration_index=7)
+
+    def parent(self) -> Any:  # noqa: ANN401 - QObject.parent's place
+        return self._item
+
+    def sync_data(self) -> None:
+        self.synced += 1
 
 
 def _frozen(folder: str) -> ModuleType:
@@ -73,14 +208,35 @@ def _record(model: Any, seen: list[str]) -> None:  # noqa: ANN401
         getattr(model, name).connect(lambda *_a, n=name: seen.append(f"sig:{n}"))
 
 
+@pytest.fixture
+def profile(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """A loaded profile's first mode (Change Mode's "add"), as the golden had,
+    and no vJoy (a new Map to vJoy starts at vJoy 1, input 1)."""
+    from gremlin import device_initialization
+
+    monkeypatch.setattr(device_initialization, "output_vjoy_devices", lambda: [])
+    saved = shared_state.current_profile
+    from gremlin.profile import Profile
+
+    # A real (empty) profile: other listeners of the program's notices read it.
+    shared_state.current_profile = Profile()
+    yield
+    shared_state.current_profile = saved
+
+
 @pytest.mark.parametrize("folder", sorted(CASES))
-def test_the_rust_editor_reads_and_writes_as_the_python_model(folder: str) -> None:
+def test_the_rust_editor_reads_and_writes_as_the_python_model(
+    folder: str, profile: None
+) -> None:
     it, steps = CASES[folder]
     package = importlib.import_module(f"action_plugins.{folder}")
     owner = QtCore.QObject()
     index = SequenceIndex(None, None, 0)
     runs = []
-    for make in (_frozen(folder).model, action_models.model_for(package.create(it))):
+    for rust, make in (
+        (False, _frozen(folder).model),
+        (True, action_models.model_for(package.create(it))),
+    ):
         data = package.create(it)
         binding = _Binding(it)
         model = make(data, binding, index, index, owner)
@@ -89,18 +245,45 @@ def test_the_rust_editor_reads_and_writes_as_the_python_model(folder: str) -> No
         def told(*_a: object, s: list[str] = seen) -> None:
             s.append("actionsChanged")
 
+        def item(index: int, s: list[str] = seen) -> None:
+            s.append(f"inputItemChanged:{index}")
+
         signal.actionsChanged.connect(told)
+        signal.inputItemChanged.connect(item)
         values = []
         start = edits.edit_count()
         for prop, settings in steps:
             for value in settings:
+                if prop.startswith("call:"):
+                    try:
+                        got = getattr(model, prop[5:])(
+                            *_call_args(folder, prop[5:], value, rust)
+                        )
+                    except Exception as e:  # noqa: BLE001 - Python raised it
+                        # The Rust slot logs it (RUST-H8-SLOT-RAISE) and gives
+                        # the type's default.
+                        got = f"raised {type(e).__name__}"
+                    values.append((prop, got, dict(vars(data))))
+                    continue
+                if prop.startswith("read:"):
+                    values.append((prop, getattr(model, prop[5:]), dict(vars(data))))
+                    continue
                 # The data as each signal handler sees it.
-                setattr(model, prop, value)
+                try:
+                    setattr(model, prop, value)
+                except Exception as e:  # noqa: BLE001 - Python raised it
+                    values.append((prop, f"raised {type(e).__name__}", {}))
+                    continue
                 values.append((prop, getattr(model, prop), dict(vars(data))))
         signal.actionsChanged.disconnect(told)
+        signal.inputItemChanged.disconnect(item)
         runs.append((values, seen, edits.edit_count() - start))
         model.dispose()
     py, rs = runs
+    # Where Python raised, the Rust slot logged the same and gave its default.
+    raised = [i for i, v in enumerate(py[0]) if str(v[1]).startswith("raised ")]
+    for i in raised:
+        rs[0][i] = py[0][i][:2] + (rs[0][i][2] if py[0][i][2] else {},)
     assert [v[:2] for v in rs[0]] == [v[:2] for v in py[0]]
     # The fields as Python left them (the action's own id differs).
     strip = ("_id", "id")

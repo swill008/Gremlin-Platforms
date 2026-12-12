@@ -286,7 +286,9 @@ class _Random:
             if pane is None or pane.rowCount() == 0:
                 m.endPane()
                 return
-            root = pane.data(pane.index(0, 0), 0x0100 + 1).rootAction
+            from gremlin.ui.rust_action_editors import editor_of
+
+            root = editor_of(pane.data(pane.index(0, 0), 0x0100 + 1).rootAction)
             if "Map to vJoy" not in list(root.compatibleActions):
                 m.endPane()
                 return

@@ -27,4 +27,6 @@ rust_action_editors.register_tag(
     {"qml_path": _qml_path, "behavior": lambda _rec: "button"},
 )
 
-model = rust_action_editors.RustModel("axis-delta", "AxisDeltaModel")
+AxisDeltaModel = rust_action_editors.RustModel("axis-delta", "AxisDeltaModel")
+
+model = AxisDeltaModel

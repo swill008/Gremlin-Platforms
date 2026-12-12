@@ -13,6 +13,8 @@
 std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handle,
                                          std::size_t parent);
 QVariant gremlin_ui_editor_object_variant(std::size_t address);
+// The address of the QObject* the variant holds (0 for none).
+std::size_t gremlin_ui_editor_variant_address(const QVariant& value);
 // Emits the signal `name` of the QObject at `address` at once (no argument / one double).
 void gremlin_ui_editor_emit(std::size_t address, const QString& name);
 void gremlin_ui_editor_emit_double(std::size_t address, const QString& name, double value);

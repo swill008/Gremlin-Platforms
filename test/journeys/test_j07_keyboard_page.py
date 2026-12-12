@@ -77,7 +77,9 @@ def story(j: Journey) -> None:
     editor = layout.paneModel
     out["bindings-shown"] = editor.rowCount()
     binding = editor.data(editor.index(0, 0), 0x0100 + 1)
-    root = binding.rootAction
+    from gremlin.ui.rust_action_editors import editor_of
+
+    root = editor_of(binding.rootAction)
     out["offered"] = "Map to vJoy" in root.compatibleActions
     root.appendAction("Map to vJoy", "children")
     vjoy_editor = root.getActions("children")[0]

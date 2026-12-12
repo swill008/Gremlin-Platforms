@@ -2,60 +2,28 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Load Profile's editor (UI side; registered by gremlin.ui.action_models)."""
+"""Load Profile's editor (UI side; registered by gremlin.ui.action_models).
+
+The editor model is Rust (`LoadProfileModel` in the Rust UI module, table-driven:
+native/crates/ui/src/action_editors/simple.rs); its fields are read from and
+written to the action's data by gremlin.ui.rust_action_editors."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from PySide6 import QtCore
 
-from gremlin.ui.action_model import (
-    ActionModel,
-    SequenceIndex,
-)
-
-if TYPE_CHECKING:
-    from gremlin.base_classes import AbstractActionData
-    from gremlin.ui.profile import InputItemBindingModel
+from gremlin.ui import rust_action_editors
 
 
-class LoadProfileModel(ActionModel):
-    fileChanged = QtCore.Signal()
-
-    def __init__(
-        self,
-        data: AbstractActionData,
-        binding_model: InputItemBindingModel,
-        action_index: SequenceIndex,
-        parent_index: SequenceIndex,
-        parent: QtCore.QObject,
-    ) -> None:
-        super().__init__(data, binding_model, action_index, parent_index, parent)
-
-    def _qml_path_impl(self) -> str:
-        return (
-            "file:///"
-            + QtCore.QFile("core_plugins:load_profile/LoadProfileAction.qml").fileName()
-        )
-
-    def _action_behavior(self) -> str:
-        return self._binding_model.get_action_model_by_sidx(
-            self._parent_sequence_index.index
-        ).actionBehavior
-
-    def _get_profile_filename(self) -> str:
-        return self._data.profile_filename
-
-    def _set_profile_filename(self, value: str) -> None:
-        if str(value) == self._data.profile_filename:
-            return
-        self._data.profile_filename = str(value)
-        self.fileChanged.emit()
-
-    profile_filename = QtCore.Property(
-        str, fget=_get_profile_filename, fset=_set_profile_filename, notify=fileChanged
+def _qml_path(_rec: object) -> str:
+    return (
+        "file:///"
+        + QtCore.QFile("core_plugins:load_profile/LoadProfileAction.qml").fileName()
     )
 
+
+rust_action_editors.register_tag("load-profile", {"qml_path": _qml_path})
+
+LoadProfileModel = rust_action_editors.RustModel("load-profile", "LoadProfileModel")
 
 model = LoadProfileModel

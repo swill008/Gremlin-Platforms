@@ -967,7 +967,10 @@ class Journey:
         pane = catalog.paneModel
         assert pane is not None, "no pane open"
         binding_model = pane.data(pane.index(binding, 0), 0x0100 + 1)
-        root = binding_model.rootAction
+        from gremlin.ui.rust_action_editors import editor_of
+
+        # A Rust editor (Root is one) as Python code reads it.
+        root = editor_of(binding_model.rootAction) or binding_model.rootAction
         return [root, *root.getActions("children")]
 
     def reload_modules(self) -> None:

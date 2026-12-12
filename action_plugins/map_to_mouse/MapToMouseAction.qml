@@ -8,7 +8,7 @@ import QtQuick.Window
 
 import QtQuick.Controls.Universal as U
 
-import Gremlin.ActionPlugins
+import Gremlin.Backend
 import Gremlin.Base as Base
 import Gremlin.Compact as Compact
 import Gremlin.Profile
@@ -85,6 +85,7 @@ Item {
             InputListener {
                 callback: (inputs) => { _root.action.updateInputs(inputs) }
                 multipleInputs: false
+                plainEvents: true
                 eventTypes: ["mouse"]
 
                 text: _root.action.button

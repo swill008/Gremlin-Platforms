@@ -50,11 +50,13 @@ def _simple_state(rec: _Record, fields: list[str]) -> dict:
     return state
 
 
-def _simple_write(rec: _Record, values: dict, in_place: list[str]) -> None:
+def _simple_write(
+    rec: _Record, values: dict, in_place: list[str], set_again: bool = False
+) -> None:
     """The table's changes into the data; the operation by its stored name."""
     rest = dict(values)
     operation = rest.pop("operation", None)
-    rust_action_editors._simple_write(rec, rest, in_place)
+    rust_action_editors._simple_write(rec, rest, in_place, set_again)
     if operation is not None:
         assert isinstance(rec.data, MergeAxisData)
         rec.data.operation = MergeOperation.to_enum(operation)

@@ -145,6 +145,21 @@ fn py_of_variant(py: Python<'_>, v: &QVariant) -> PyResult<Py<PyAny>> {
             .map(|t| t.to_string())
             .unwrap_or_default()
             .into_py_any(py)?,
+        "QVariantList" => {
+            let items = v
+                .value::<QList<QVariant>>()
+                .unwrap_or_default()
+                .iter()
+                .map(|item| py_of_variant(py, item))
+                .collect::<PyResult<Vec<_>>>()?;
+            pyo3::types::PyList::new(py, items)?.into_any().unbind()
+        }
+        // A QObject as ("__qobject__", address): Python wraps it (rust_action_editors.invoke).
+        "QObject*" => (
+            "__qobject__",
+            crate::action_editor_models::variant_address(v),
+        )
+            .into_py_any(py)?,
         _ => py.None(),
     })
 }

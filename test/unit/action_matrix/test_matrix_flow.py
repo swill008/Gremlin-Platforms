@@ -214,7 +214,9 @@ def _other_input(case: Any) -> Any:  # noqa: ANN401
     item.add_item_binding()
     owner = InputItemModel(item, 0, None)
     case._kept.append(owner)  # noqa: SLF001
-    root = owner.data(owner.index(0, 0), 0x0100 + 1).rootAction
+    from gremlin.ui.rust_action_editors import editor_of
+
+    root = editor_of(owner.data(owner.index(0, 0), 0x0100 + 1).rootAction)
     root.appendAction(plugin(MAP).name, "children")
     settle()
     child = root.getActions("children")[-1]

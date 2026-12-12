@@ -275,11 +275,24 @@ def _log_trace(_rec: _Record, control: str, text: str) -> None:
 # ---- table-driven editors (action_editors/simple.rs) ----------------------
 
 
+def _stored_name_enums() -> tuple[type, ...]:
+    """The enums the editor's table keeps by their stored (lower-case) text,
+    as `to_string` / `to_enum` give it."""
+    from action_plugins.merge_axis import MergeOperation
+    from gremlin.types import AxisMode
+
+    return (InputType, AxisMode, MergeOperation)
+
+
 def _field_value(value: object) -> object:
-    """A data field as the editor's table holds it: an enum by its name, an
-    action in a list by its id, float("nan") as None (no JSON form)."""
+    """A data field as the editor's table holds it: an enum by its stored
+    text (InputType, AxisMode, MergeOperation), a text enum by its value, any
+    other enum by its name; an action in a list by its id; float("nan") as
+    None (no JSON form)."""
+    if isinstance(value, _stored_name_enums()):
+        return type(value).to_string(value)  # type: ignore[attr-defined]
     if isinstance(value, enum.Enum):
-        return value.name
+        return value.value if isinstance(value, str) else value.name
     if isinstance(value, float) and math.isnan(value):
         return None
     if isinstance(value, (list, tuple)):
@@ -305,7 +318,9 @@ def _simple_state(rec: _Record, fields: list[str]) -> dict:
     return {"fields": found, "first_mode": first_mode, "enumeration_index": index}
 
 
-def _simple_write(rec: _Record, values: dict, in_place: list[str]) -> None:
+def _simple_write(
+    rec: _Record, values: dict, in_place: list[str], set_again: bool = False
+) -> None:
     """The fields the editor's rule changed, back into the data: by
     assignment (EditNoted counts it, as Python's own assignment did), an
     enum by its name, and a list Python changed in place into the same list
@@ -313,14 +328,59 @@ def _simple_write(rec: _Record, values: dict, in_place: list[str]) -> None:
     data = rec.data
     for field, value in values.items():
         current = getattr(data, field)
-        if isinstance(current, enum.Enum):
+        if isinstance(current, _stored_name_enums()):
+            value = type(current).to_enum(value)  # type: ignore[attr-defined]
+        elif isinstance(current, enum.Enum) and isinstance(current, str):
+            value = type(current)(value)
+        elif isinstance(current, enum.Enum):
             value = type(current)[value]
         elif value is None and isinstance(current, float):
             value = math.nan
+        elif _holds_actions(current):
+            value = _actions_by_id(rec, current, cast(list, value))
         if field in in_place and isinstance(current, list):
             current[:] = cast(list, value)
+            if set_again:
+                # The same list set back on the data (EditNoted notes it).
+                setattr(data, field, current)
         else:
             setattr(data, field, value)
+
+
+def _holds_actions(value: object) -> bool:
+    """A list of lists of actions (Chain's sequences)."""
+    return isinstance(value, list) and any(
+        isinstance(inner, list) and any(hasattr(a, "id") for a in inner)
+        for inner in value
+    )
+
+
+def _actions_by_id(rec: _Record, current: list, ids: list) -> list:
+    """The rule's lists of action ids as lists of the actions themselves; the
+    actions left out are kept for the release that follows (library.release)."""
+    known = {str(a.id): a for inner in current for a in inner}
+    # A sequence the rule kept as it was stays the same list object (Python
+    # changed the outer list only); a new one is a new list.
+    unused = list(current)
+    kept = []
+    for inner in ids:
+        same = next(
+            (old for old in unused if [str(a.id) for a in old] == list(inner)), None
+        )
+        if same is not None:
+            unused = [old for old in unused if old is not same]
+            kept.append(same)
+        else:
+            kept.append([known[i] for i in inner])
+    left = {i for inner in ids for i in inner}
+    rec.extra["released"] = [a for i, a in known.items() if i not in left]
+    return kept
+
+
+def _release(rec: _Record, _ids: str) -> None:
+    """`self.library.release(removed)`: the actions a rule took out."""
+    removed = cast(list, rec.extra.pop("released", []))
+    rec.binding.input_item_binding.library.release(removed)
 
 
 _BASE_CALLS: dict[str, Callable[..., Any]] = {
@@ -341,6 +401,7 @@ _BASE_CALLS: dict[str, Callable[..., Any]] = {
     "action.start_new": _start_new,
     "data.insert_action": _insert_action,
     "binding.sync_data": lambda rec, arg: rec.binding.sync_data(),
+    "library.release": _release,
     "binding.move_action": _move_action,
     "binding.remove_action": lambda rec, arg: rec.binding.remove_action(int(arg)),
     # The program's notices.
@@ -525,7 +586,21 @@ def invoke(obj: QtCore.QObject, method: str, *args: object) -> object:
     """Calls a Rust model's slot or invokable at once on this thread (by its
     parameter types, as QML does) and gives its value."""
     address = int(shiboken6.getCppPointer(obj)[0])
-    return rust_ui.load().editor_invoke(address, method, list(args))
+    return _objects(rust_ui.load().editor_invoke(address, method, list(args)))
+
+
+def _objects(value: object) -> object:
+    """A slot's value with each QObject (`("__qobject__", address)`) as Python
+    code knew it: a Rust editor's view, else the Python object itself."""
+    if isinstance(value, list):
+        return [_objects(v) for v in value]
+    if isinstance(value, tuple) and len(value) == 2 and value[0] == "__qobject__":
+        address = int(value[1])
+        if not address:
+            return None
+        qobject = cast(QtCore.QObject, shiboken6.wrapInstance(address, QtCore.QObject))
+        return editor_of(qobject) or qobject
+    return value
 
 
 class RustModel:

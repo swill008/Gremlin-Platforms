@@ -34,6 +34,57 @@ std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handl
     if (tag == QStringLiteral("axis-delta")) {
         return made<AxisDeltaModel>(handle, parent);
     }
+    if (tag == QStringLiteral("smart-toggle")) {
+        return made<SmartToggleModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("load-profile")) {
+        return made<LoadProfileModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("description")) {
+        return made<DescriptionModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("pause-resume")) {
+        return made<PauseResumeModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("split-axis")) {
+        return made<SplitAxisModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("double-tap")) {
+        return made<DoubleTapModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("tempo")) {
+        return made<TempoModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("play-sound")) {
+        return made<PlaySoundModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("run-command")) {
+        return made<RunCommandModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("text-to-speech")) {
+        return made<TextToSpeechModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("root")) {
+        return made<RootModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("map-to-vjoy")) {
+        return made<MapToVjoyModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("axis-sensitivity")) {
+        return made<AxisSensitivityModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("change-mode")) {
+        return made<ChangeModeModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("hat-buttons")) {
+        return made<HatButtonsModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("chain")) {
+        return made<ChainModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("map-to-mouse")) {
+        return made<MapToMouseModel>(handle, parent);
+    }
     if (tag == QStringLiteral("map-to-keyboard")) {
         return made<MapToKeyboardModel>(handle, parent);
     }
@@ -51,6 +102,11 @@ std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handl
     }
     // END FACTORY
     return 0;
+}
+
+std::size_t gremlin_ui_editor_variant_address(const QVariant& value)
+{
+    return reinterpret_cast<std::size_t>(value.value<QObject*>());
 }
 
 QVariant gremlin_ui_editor_object_variant(std::size_t address)
