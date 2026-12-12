@@ -1,0 +1,4321 @@
+{
+ "scenarios": [
+  {
+   "name": "profile open",
+   "world": {
+    "physical": [
+     [
+      "97b77b40-07d8-11f0-8028-444553540000",
+      "Left stick"
+     ],
+     [
+      "12345678-1234-1234-1234-1234567890ab",
+      "Right stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000001",
+      "Twin stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000002",
+      "Twin stick"
+     ]
+    ],
+    "input_devices": [
+     [
+      "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+      "Keyboard"
+     ]
+    ],
+    "joystick": [
+     [
+      "97b77b40-07d8-11f0-8028-444553540000",
+      "Left stick"
+     ],
+     [
+      "12345678-1234-1234-1234-1234567890ab",
+      "Right stick"
+     ],
+     [
+      "33333333-3333-3333-3333-333333333333",
+      "vJoy Device"
+     ]
+    ],
+    "internal": [
+     [
+      "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+      "Keyboard"
+     ],
+     [
+      "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+      "OSC"
+     ],
+     [
+      "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "Logical Device"
+     ]
+    ],
+    "profile_devices": [
+     "97b77b40-07d8-11f0-8028-444553540000"
+    ],
+    "device_kind": {
+     "[\"6f1d2b61-d5a0-11cf-bfc7-444553540000\", \"\"]": "keyboard",
+     "[\"a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70\", \"\"]": "osc",
+     "[\"f0af472f-8e17-493b-a1eb-7333ee8543f2\", \"\"]": "logical_device",
+     "[\"c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60\", \"\"]": "xbox",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Left stick\"]": "",
+     "[\"None\", \"vJoy 2\"]": "vjoy",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"\"]": "",
+     "[\"12345678-1234-1234-1234-1234567890ab\", \"Right stick\"]": "",
+     "[\"aaaaaaaa-0000-0000-0000-000000000001\", \"Twin stick\"]": "",
+     "[\"aaaaaaaa-0000-0000-0000-000000000002\", \"Twin stick\"]": "",
+     "[\"6f1d2b61-d5a0-11cf-bfc7-444553540000\", \"Keyboard\"]": "keyboard",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Right stick\"]": "",
+     "[\"None\", \"Right stick\"]": "",
+     "[\"not an id\", \"x\"]": ""
+    },
+    "internal_kind": {
+     "[\"keyboard\"]": true,
+     "[\"osc\"]": true,
+     "[\"logical_device\"]": true,
+     "[\"xbox\"]": false,
+     "[\"vjoy\"]": false
+    },
+    "display_name": {
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Left stick\"]": "Left stick",
+     "[\"12345678-1234-1234-1234-1234567890ab\", \"Right stick\"]": "Right stick",
+     "[\"aaaaaaaa-0000-0000-0000-000000000001\", \"Twin stick\"]": "Twin stick",
+     "[\"aaaaaaaa-0000-0000-0000-000000000002\", \"Twin stick\"]": "Twin stick",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Right stick\"]": "Right stick",
+     "[\"not an id\", \"x\"]": "x",
+     "[\"6f1d2b61-d5a0-11cf-bfc7-444553540000\", \"Keyboard\"]": "Keyboard",
+     "[\"a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70\", \"\"]": "",
+     "[\"c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60\", \"\"]": "",
+     "[\"f0af472f-8e17-493b-a1eb-7333ee8543f2\", \"\"]": ""
+    },
+    "store_exists": {
+     "[\"Left stick\", \"97b77b40-07d8-11f0-8028-444553540000\"]": true,
+     "[\"Right stick\", \"12345678-1234-1234-1234-1234567890ab\"]": true,
+     "[\"Twin stick\", \"aaaaaaaa-0000-0000-0000-000000000001\"]": true,
+     "[\"Twin stick\", \"aaaaaaaa-0000-0000-0000-000000000002\"]": false,
+     "[\"Keyboard\", \"6f1d2b61-d5a0-11cf-bfc7-444553540000\"]": true
+    },
+    "vjoy_module_name": {
+     "[1]": "vJoy 1",
+     "[2]": ""
+    },
+    "vjoy_claim": {
+     "[1]": {
+      "buttons": [],
+      "axes": [],
+      "hats": [],
+      "keys": [],
+      "friendly": {}
+     },
+     "[2]": {}
+    },
+    "output_module": {
+     "[1]": {
+      "doc": {
+       "kind": "control.hardware",
+       "device": "vJoy 1",
+       "direction": "dest"
+      }
+     },
+     "[2]": null
+    },
+    "vjoy_guid": {
+     "[1]": "33333333-3333-3333-3333-333333333333",
+     "[2]": ""
+    },
+    "store_read": {
+     "[\"vJoy 2\", \"\"]": null,
+     "[\"Left stick\", \"97b77b40-07d8-11f0-8028-444553540000\"]": {
+      "kind": "control.hardware",
+      "device": "Left stick",
+      "claim": {
+       "buttons": [
+        1,
+        2
+       ],
+       "axes": [
+        3
+       ],
+       "hats": []
+      },
+      "nodes": [
+       {
+        "id": "bg",
+        "kind": "draw",
+        "shape": "image",
+        "plane": "background",
+        "src": "pictures/photo.jpg"
+       },
+       {
+        "id": "fg",
+        "kind": "image",
+        "src": "pictures/photo.jpg"
+       }
+      ]
+     },
+     "[\"Right stick\", \"97b77b40-07d8-11f0-8028-444553540000\"]": {
+      "kind": "control.hardware",
+      "device": "Right stick",
+      "direction": "source"
+     },
+     "[\"Right stick\", \"12345678-1234-1234-1234-1234567890ab\"]": {
+      "kind": "control.hardware",
+      "device": "Right stick",
+      "direction": "source"
+     },
+     "[\"x\", \"not an id\"]": null
+    },
+    "home_key": {
+     "[\"\"]": ""
+    },
+    "kind_display_name": {
+     "[\"keyboard\"]": "Keyboard"
+    },
+    "builtin_label": {
+     "[\"\", 2, 3]": "",
+     "[\"\", 3, 1]": "",
+     "[\"\", 3, 2]": ""
+    },
+    "items": {
+     "12345678-1234-1234-1234-1234567890ab": [],
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": [],
+     "97b77b40-07d8-11f0-8028-444553540000": [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       1
+      ],
+      [
+       3,
+       2
+      ],
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       4
+      ],
+      [
+       4,
+       1
+      ],
+      [
+       3,
+       5
+      ]
+     ],
+     "None": [],
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": [],
+     "aaaaaaaa-0000-0000-0000-000000000001": [],
+     "aaaaaaaa-0000-0000-0000-000000000002": [],
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": [],
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": [],
+     "not an id": []
+    },
+    "refs": {
+     "12345678-1234-1234-1234-1234567890ab": [],
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": [],
+     "97b77b40-07d8-11f0-8028-444553540000": [
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "checks-input",
+        false,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         2
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         3
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         2,
+         4
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         2,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         4
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "checks-input",
+        false,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         11
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         11
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "uses-action",
+        true,
+        "chain",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         15
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        false,
+        "macro",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        false,
+        "macro",
+        [],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "macro",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         4,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         2
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         4,
+         2
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         3,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         3,
+         6
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         6
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ]
+     ],
+     "None": [],
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": [],
+     "aaaaaaaa-0000-0000-0000-000000000001": [],
+     "aaaaaaaa-0000-0000-0000-000000000002": [],
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": [],
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": [],
+     "not an id": []
+    },
+    "init_device_name": {
+     "12345678-1234-1234-1234-1234567890ab": "Right stick",
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": "Keyboard",
+     "97b77b40-07d8-11f0-8028-444553540000": "Left stick",
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": "",
+     "aaaaaaaa-0000-0000-0000-000000000001": "Twin stick",
+     "aaaaaaaa-0000-0000-0000-000000000002": "Twin stick",
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": "",
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": ""
+    },
+    "internal_name": {
+     "12345678-1234-1234-1234-1234567890ab": null,
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": "Keyboard",
+     "97b77b40-07d8-11f0-8028-444553540000": null,
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": "OSC",
+     "aaaaaaaa-0000-0000-0000-000000000001": null,
+     "aaaaaaaa-0000-0000-0000-000000000002": null,
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": null,
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": "Logical Device"
+    },
+    "shown_name": {
+     "12345678-1234-1234-1234-1234567890ab": "Right stick",
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": "Keyboard",
+     "97b77b40-07d8-11f0-8028-444553540000": "Left stick",
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": "",
+     "aaaaaaaa-0000-0000-0000-000000000001": "Twin stick",
+     "aaaaaaaa-0000-0000-0000-000000000002": "Twin stick",
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": "",
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": ""
+    }
+   },
+   "device_rows": [
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "name": "Left stick",
+     "deviceName": "Left stick",
+     "pairLabel": "vJoy 1, vJoy 2",
+     "mapped": true,
+     "destEmpty": true
+    }
+   ],
+   "pair_rows": [
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Left stick",
+     "type": 2,
+     "rows": [
+      {
+       "identifier": 3,
+       "label": "Z",
+       "vjoyId": 2,
+       "vjoyInput": 4,
+       "vjoyLabel": "vJoy 2 Rx (no output module)",
+       "vjoyGuid": "",
+       "destClaimed": false
+      }
+     ]
+    },
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Left stick",
+     "type": 3,
+     "rows": [
+      {
+       "identifier": 1,
+       "label": "1",
+       "vjoyId": 1,
+       "vjoyInput": 1,
+       "vjoyLabel": "vJoy 1 B1 (not claimed)",
+       "vjoyGuid": "33333333-3333-3333-3333-333333333333",
+       "destClaimed": false
+      },
+      {
+       "identifier": 2,
+       "label": "2",
+       "vjoyId": 1,
+       "vjoyInput": 11,
+       "vjoyLabel": "vJoy 1 B11 (not claimed)",
+       "vjoyGuid": "33333333-3333-3333-3333-333333333333",
+       "destClaimed": false
+      }
+     ]
+    },
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Right stick",
+     "type": 2,
+     "rows": []
+    },
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Right stick",
+     "type": 4,
+     "rows": []
+    },
+    {
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "deviceName": "Right stick",
+     "type": 2,
+     "rows": []
+    },
+    {
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "deviceName": "Right stick",
+     "type": 4,
+     "rows": []
+    },
+    {
+     "guid": "not an id",
+     "deviceName": "x",
+     "type": 2,
+     "rows": []
+    },
+    {
+     "guid": "not an id",
+     "deviceName": "x",
+     "type": 4,
+     "rows": []
+    }
+   ],
+   "viewer_rows": [
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "name": "Left stick",
+     "pairLabel": "vJoy Device 1, vJoy Device 2",
+     "mapped": true
+    },
+    {
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "name": "Right stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+     "name": "Twin stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+     "name": "Twin stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+     "name": "Keyboard",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+     "name": "Logical Device",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+     "name": "OSC",
+     "pairLabel": "",
+     "mapped": false
+    }
+   ]
+  },
+  {
+   "name": "no profile open",
+   "world": {
+    "physical": [
+     [
+      "97b77b40-07d8-11f0-8028-444553540000",
+      "Left stick"
+     ],
+     [
+      "12345678-1234-1234-1234-1234567890ab",
+      "Right stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000001",
+      "Twin stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000002",
+      "Twin stick"
+     ]
+    ],
+    "input_devices": [
+     [
+      "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+      "Keyboard"
+     ]
+    ],
+    "joystick": [
+     [
+      "97b77b40-07d8-11f0-8028-444553540000",
+      "Left stick"
+     ],
+     [
+      "12345678-1234-1234-1234-1234567890ab",
+      "Right stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000001",
+      "Twin stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000002",
+      "Twin stick"
+     ],
+     [
+      "33333333-3333-3333-3333-333333333333",
+      "vJoy Device"
+     ]
+    ],
+    "internal": [
+     [
+      "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+      "Keyboard"
+     ],
+     [
+      "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+      "OSC"
+     ],
+     [
+      "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "Logical Device"
+     ]
+    ],
+    "profile_devices": null,
+    "device_kind": {
+     "[\"6f1d2b61-d5a0-11cf-bfc7-444553540000\", \"\"]": "keyboard",
+     "[\"a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70\", \"\"]": "osc",
+     "[\"f0af472f-8e17-493b-a1eb-7333ee8543f2\", \"\"]": "logical_device",
+     "[\"c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60\", \"\"]": "xbox",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Left stick\"]": "",
+     "[\"12345678-1234-1234-1234-1234567890ab\", \"Right stick\"]": "",
+     "[\"aaaaaaaa-0000-0000-0000-000000000001\", \"Twin stick\"]": "",
+     "[\"aaaaaaaa-0000-0000-0000-000000000002\", \"Twin stick\"]": "",
+     "[\"6f1d2b61-d5a0-11cf-bfc7-444553540000\", \"Keyboard\"]": "keyboard",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Right stick\"]": "",
+     "[\"None\", \"Right stick\"]": "",
+     "[\"not an id\", \"x\"]": ""
+    },
+    "internal_kind": {
+     "[\"keyboard\"]": true,
+     "[\"osc\"]": true,
+     "[\"logical_device\"]": true,
+     "[\"xbox\"]": false
+    },
+    "display_name": {
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Left stick\"]": "Left stick",
+     "[\"12345678-1234-1234-1234-1234567890ab\", \"Right stick\"]": "Right stick",
+     "[\"aaaaaaaa-0000-0000-0000-000000000001\", \"Twin stick\"]": "Twin stick",
+     "[\"aaaaaaaa-0000-0000-0000-000000000002\", \"Twin stick\"]": "Twin stick",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Right stick\"]": "Right stick",
+     "[\"not an id\", \"x\"]": "x",
+     "[\"6f1d2b61-d5a0-11cf-bfc7-444553540000\", \"Keyboard\"]": "Keyboard",
+     "[\"a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70\", \"\"]": "",
+     "[\"c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60\", \"\"]": "",
+     "[\"f0af472f-8e17-493b-a1eb-7333ee8543f2\", \"\"]": ""
+    },
+    "store_exists": {
+     "[\"Left stick\", \"97b77b40-07d8-11f0-8028-444553540000\"]": true,
+     "[\"Right stick\", \"12345678-1234-1234-1234-1234567890ab\"]": true,
+     "[\"Twin stick\", \"aaaaaaaa-0000-0000-0000-000000000001\"]": true,
+     "[\"Twin stick\", \"aaaaaaaa-0000-0000-0000-000000000002\"]": false,
+     "[\"Keyboard\", \"6f1d2b61-d5a0-11cf-bfc7-444553540000\"]": true
+    },
+    "kind_display_name": {
+     "[\"keyboard\"]": "Keyboard"
+    },
+    "store_read": {
+     "[\"Right stick\", \"97b77b40-07d8-11f0-8028-444553540000\"]": {
+      "kind": "control.hardware",
+      "device": "Right stick",
+      "direction": "source"
+     },
+     "[\"Right stick\", \"12345678-1234-1234-1234-1234567890ab\"]": {
+      "kind": "control.hardware",
+      "device": "Right stick",
+      "direction": "source"
+     },
+     "[\"x\", \"not an id\"]": null
+    },
+    "items": {
+     "12345678-1234-1234-1234-1234567890ab": [],
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": [],
+     "97b77b40-07d8-11f0-8028-444553540000": [],
+     "None": [],
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": [],
+     "aaaaaaaa-0000-0000-0000-000000000001": [],
+     "aaaaaaaa-0000-0000-0000-000000000002": [],
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": [],
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": [],
+     "not an id": []
+    },
+    "refs": {
+     "12345678-1234-1234-1234-1234567890ab": [],
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": [],
+     "97b77b40-07d8-11f0-8028-444553540000": [],
+     "None": [],
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": [],
+     "aaaaaaaa-0000-0000-0000-000000000001": [],
+     "aaaaaaaa-0000-0000-0000-000000000002": [],
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": [],
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": [],
+     "not an id": []
+    },
+    "init_device_name": {
+     "12345678-1234-1234-1234-1234567890ab": "Right stick",
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": "Keyboard",
+     "97b77b40-07d8-11f0-8028-444553540000": "Left stick",
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": "",
+     "aaaaaaaa-0000-0000-0000-000000000001": "Twin stick",
+     "aaaaaaaa-0000-0000-0000-000000000002": "Twin stick",
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": "",
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": ""
+    },
+    "internal_name": {
+     "12345678-1234-1234-1234-1234567890ab": null,
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": "Keyboard",
+     "97b77b40-07d8-11f0-8028-444553540000": null,
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": "OSC",
+     "aaaaaaaa-0000-0000-0000-000000000001": null,
+     "aaaaaaaa-0000-0000-0000-000000000002": null,
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": null,
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": "Logical Device"
+    },
+    "shown_name": {
+     "12345678-1234-1234-1234-1234567890ab": "Right stick",
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": "Keyboard",
+     "97b77b40-07d8-11f0-8028-444553540000": "Left stick",
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": "",
+     "aaaaaaaa-0000-0000-0000-000000000001": "Twin stick",
+     "aaaaaaaa-0000-0000-0000-000000000002": "Twin stick",
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": "",
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": ""
+    }
+   },
+   "device_rows": [],
+   "pair_rows": [
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Right stick",
+     "type": 2,
+     "rows": []
+    },
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Right stick",
+     "type": 4,
+     "rows": []
+    },
+    {
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "deviceName": "Right stick",
+     "type": 2,
+     "rows": []
+    },
+    {
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "deviceName": "Right stick",
+     "type": 4,
+     "rows": []
+    },
+    {
+     "guid": "not an id",
+     "deviceName": "x",
+     "type": 2,
+     "rows": []
+    },
+    {
+     "guid": "not an id",
+     "deviceName": "x",
+     "type": 4,
+     "rows": []
+    }
+   ],
+   "viewer_rows": [
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "name": "Left stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "name": "Right stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+     "name": "Twin stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+     "name": "Twin stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+     "name": "Keyboard",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+     "name": "Logical Device",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+     "name": "OSC",
+     "pairLabel": "",
+     "mapped": false
+    }
+   ]
+  },
+  {
+   "name": "no keyboard, one stick gone",
+   "world": {
+    "physical": [
+     [
+      "12345678-1234-1234-1234-1234567890ab",
+      "Right stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000001",
+      "Twin stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000002",
+      "Twin stick"
+     ]
+    ],
+    "input_devices": [],
+    "joystick": [
+     [
+      "12345678-1234-1234-1234-1234567890ab",
+      "Right stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000001",
+      "Twin stick"
+     ],
+     [
+      "33333333-3333-3333-3333-333333333333",
+      "vJoy Device"
+     ]
+    ],
+    "internal": [
+     [
+      "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+      "Keyboard"
+     ],
+     [
+      "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+      "OSC"
+     ],
+     [
+      "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "Logical Device"
+     ]
+    ],
+    "profile_devices": [
+     "97b77b40-07d8-11f0-8028-444553540000"
+    ],
+    "display_name": {
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Left stick\"]": "Left stick",
+     "[\"12345678-1234-1234-1234-1234567890ab\", \"Right stick\"]": "Right stick",
+     "[\"aaaaaaaa-0000-0000-0000-000000000001\", \"Twin stick\"]": "Twin stick",
+     "[\"aaaaaaaa-0000-0000-0000-000000000002\", \"Twin stick\"]": "Twin stick",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Right stick\"]": "Right stick",
+     "[\"not an id\", \"x\"]": "x",
+     "[\"6f1d2b61-d5a0-11cf-bfc7-444553540000\", \"Keyboard\"]": "Keyboard",
+     "[\"a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70\", \"\"]": "",
+     "[\"c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60\", \"\"]": "",
+     "[\"f0af472f-8e17-493b-a1eb-7333ee8543f2\", \"\"]": ""
+    },
+    "vjoy_module_name": {
+     "[1]": "vJoy 1",
+     "[2]": ""
+    },
+    "vjoy_claim": {
+     "[1]": {
+      "buttons": [],
+      "axes": [],
+      "hats": [],
+      "keys": [],
+      "friendly": {}
+     },
+     "[2]": {}
+    },
+    "device_kind": {
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"\"]": "",
+     "[\"6f1d2b61-d5a0-11cf-bfc7-444553540000\", \"\"]": "keyboard",
+     "[\"a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70\", \"\"]": "osc",
+     "[\"f0af472f-8e17-493b-a1eb-7333ee8543f2\", \"\"]": "logical_device",
+     "[\"c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60\", \"\"]": "xbox",
+     "[\"12345678-1234-1234-1234-1234567890ab\", \"Right stick\"]": "",
+     "[\"aaaaaaaa-0000-0000-0000-000000000001\", \"Twin stick\"]": "",
+     "[\"aaaaaaaa-0000-0000-0000-000000000002\", \"Twin stick\"]": "",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Left stick\"]": "",
+     "[\"None\", \"vJoy 2\"]": "vjoy",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Right stick\"]": "",
+     "[\"None\", \"Right stick\"]": "",
+     "[\"not an id\", \"x\"]": ""
+    },
+    "internal_kind": {
+     "[\"\"]": false,
+     "[\"keyboard\"]": true,
+     "[\"osc\"]": true,
+     "[\"logical_device\"]": true,
+     "[\"xbox\"]": false,
+     "[\"vjoy\"]": false
+    },
+    "store_exists": {
+     "[\"Right stick\", \"12345678-1234-1234-1234-1234567890ab\"]": true,
+     "[\"Twin stick\", \"aaaaaaaa-0000-0000-0000-000000000001\"]": true,
+     "[\"Twin stick\", \"aaaaaaaa-0000-0000-0000-000000000002\"]": false,
+     "[\"Left stick\", \"97b77b40-07d8-11f0-8028-444553540000\"]": true
+    },
+    "output_module": {
+     "[1]": {
+      "doc": {
+       "kind": "control.hardware",
+       "device": "vJoy 1",
+       "direction": "dest"
+      }
+     },
+     "[2]": null
+    },
+    "vjoy_guid": {
+     "[1]": "33333333-3333-3333-3333-333333333333",
+     "[2]": ""
+    },
+    "store_read": {
+     "[\"vJoy 2\", \"\"]": null,
+     "[\"Left stick\", \"97b77b40-07d8-11f0-8028-444553540000\"]": {
+      "kind": "control.hardware",
+      "device": "Left stick",
+      "claim": {
+       "buttons": [
+        1,
+        2
+       ],
+       "axes": [
+        3
+       ],
+       "hats": []
+      },
+      "nodes": [
+       {
+        "id": "bg",
+        "kind": "draw",
+        "shape": "image",
+        "plane": "background",
+        "src": "pictures/photo.jpg"
+       },
+       {
+        "id": "fg",
+        "kind": "image",
+        "src": "pictures/photo.jpg"
+       }
+      ]
+     },
+     "[\"Right stick\", \"97b77b40-07d8-11f0-8028-444553540000\"]": {
+      "kind": "control.hardware",
+      "device": "Right stick",
+      "direction": "source"
+     },
+     "[\"Right stick\", \"12345678-1234-1234-1234-1234567890ab\"]": {
+      "kind": "control.hardware",
+      "device": "Right stick",
+      "direction": "source"
+     },
+     "[\"x\", \"not an id\"]": null
+    },
+    "home_key": {
+     "[\"\"]": ""
+    },
+    "builtin_label": {
+     "[\"\", 2, 3]": "",
+     "[\"\", 3, 1]": "",
+     "[\"\", 3, 2]": ""
+    },
+    "items": {
+     "12345678-1234-1234-1234-1234567890ab": [],
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": [],
+     "97b77b40-07d8-11f0-8028-444553540000": [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       1
+      ],
+      [
+       3,
+       2
+      ],
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       4
+      ],
+      [
+       4,
+       1
+      ],
+      [
+       3,
+       5
+      ]
+     ],
+     "None": [],
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": [],
+     "aaaaaaaa-0000-0000-0000-000000000001": [],
+     "aaaaaaaa-0000-0000-0000-000000000002": [],
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": [],
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": [],
+     "not an id": []
+    },
+    "refs": {
+     "12345678-1234-1234-1234-1234567890ab": [],
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": [],
+     "97b77b40-07d8-11f0-8028-444553540000": [
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "checks-input",
+        false,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         2
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         3
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         2,
+         4
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         2,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         4
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "checks-input",
+        false,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         11
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         11
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "uses-action",
+        true,
+        "chain",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         15
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        false,
+        "macro",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        false,
+        "macro",
+        [],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "macro",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         4,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         2
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         4,
+         2
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         3,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         3,
+         6
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         6
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ]
+     ],
+     "None": [],
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": [],
+     "aaaaaaaa-0000-0000-0000-000000000001": [],
+     "aaaaaaaa-0000-0000-0000-000000000002": [],
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": [],
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": [],
+     "not an id": []
+    },
+    "init_device_name": {
+     "12345678-1234-1234-1234-1234567890ab": "Right stick",
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": "Keyboard",
+     "97b77b40-07d8-11f0-8028-444553540000": "Left stick",
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": "",
+     "aaaaaaaa-0000-0000-0000-000000000001": "Twin stick",
+     "aaaaaaaa-0000-0000-0000-000000000002": "Twin stick",
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": "",
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": ""
+    },
+    "internal_name": {
+     "12345678-1234-1234-1234-1234567890ab": null,
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": "Keyboard",
+     "97b77b40-07d8-11f0-8028-444553540000": null,
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": "OSC",
+     "aaaaaaaa-0000-0000-0000-000000000001": null,
+     "aaaaaaaa-0000-0000-0000-000000000002": null,
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": null,
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": "Logical Device"
+    },
+    "shown_name": {
+     "12345678-1234-1234-1234-1234567890ab": "Right stick",
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": "Keyboard",
+     "97b77b40-07d8-11f0-8028-444553540000": "Left stick",
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": "",
+     "aaaaaaaa-0000-0000-0000-000000000001": "Twin stick",
+     "aaaaaaaa-0000-0000-0000-000000000002": "Twin stick",
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": "",
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": ""
+    }
+   },
+   "device_rows": [
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "name": "Left stick",
+     "deviceName": "Left stick",
+     "pairLabel": "vJoy 1, vJoy 2",
+     "mapped": true,
+     "destEmpty": true
+    }
+   ],
+   "pair_rows": [
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Left stick",
+     "type": 2,
+     "rows": [
+      {
+       "identifier": 3,
+       "label": "Z",
+       "vjoyId": 2,
+       "vjoyInput": 4,
+       "vjoyLabel": "vJoy 2 Rx (no output module)",
+       "vjoyGuid": "",
+       "destClaimed": false
+      }
+     ]
+    },
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Left stick",
+     "type": 3,
+     "rows": [
+      {
+       "identifier": 1,
+       "label": "1",
+       "vjoyId": 1,
+       "vjoyInput": 1,
+       "vjoyLabel": "vJoy 1 B1 (not claimed)",
+       "vjoyGuid": "33333333-3333-3333-3333-333333333333",
+       "destClaimed": false
+      },
+      {
+       "identifier": 2,
+       "label": "2",
+       "vjoyId": 1,
+       "vjoyInput": 11,
+       "vjoyLabel": "vJoy 1 B11 (not claimed)",
+       "vjoyGuid": "33333333-3333-3333-3333-333333333333",
+       "destClaimed": false
+      }
+     ]
+    },
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Right stick",
+     "type": 2,
+     "rows": []
+    },
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Right stick",
+     "type": 4,
+     "rows": []
+    },
+    {
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "deviceName": "Right stick",
+     "type": 2,
+     "rows": []
+    },
+    {
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "deviceName": "Right stick",
+     "type": 4,
+     "rows": []
+    },
+    {
+     "guid": "not an id",
+     "deviceName": "x",
+     "type": 2,
+     "rows": []
+    },
+    {
+     "guid": "not an id",
+     "deviceName": "x",
+     "type": 4,
+     "rows": []
+    }
+   ],
+   "viewer_rows": [
+    {
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "name": "Right stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+     "name": "Twin stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+     "name": "Twin stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+     "name": "Keyboard",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+     "name": "Logical Device",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+     "name": "OSC",
+     "pairLabel": "",
+     "mapped": false
+    }
+   ]
+  },
+  {
+   "name": "an alias",
+   "world": {
+    "physical": [
+     [
+      "97b77b40-07d8-11f0-8028-444553540000",
+      "Left stick"
+     ],
+     [
+      "12345678-1234-1234-1234-1234567890ab",
+      "Right stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000001",
+      "Twin stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000002",
+      "Twin stick"
+     ]
+    ],
+    "input_devices": [
+     [
+      "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+      "Keyboard"
+     ]
+    ],
+    "joystick": [
+     [
+      "97b77b40-07d8-11f0-8028-444553540000",
+      "Left stick"
+     ],
+     [
+      "12345678-1234-1234-1234-1234567890ab",
+      "Right stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000001",
+      "Twin stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000002",
+      "Twin stick"
+     ],
+     [
+      "33333333-3333-3333-3333-333333333333",
+      "vJoy Device"
+     ]
+    ],
+    "internal": [
+     [
+      "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+      "Keyboard"
+     ],
+     [
+      "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+      "OSC"
+     ],
+     [
+      "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "Logical Device"
+     ]
+    ],
+    "profile_devices": [
+     "97b77b40-07d8-11f0-8028-444553540000"
+    ],
+    "device_kind": {
+     "[\"6f1d2b61-d5a0-11cf-bfc7-444553540000\", \"\"]": "keyboard",
+     "[\"a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70\", \"\"]": "osc",
+     "[\"f0af472f-8e17-493b-a1eb-7333ee8543f2\", \"\"]": "logical_device",
+     "[\"c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60\", \"\"]": "xbox",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Left stick\"]": "",
+     "[\"None\", \"vJoy 2\"]": "vjoy",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"\"]": "",
+     "[\"12345678-1234-1234-1234-1234567890ab\", \"Right stick\"]": "",
+     "[\"aaaaaaaa-0000-0000-0000-000000000001\", \"Twin stick\"]": "",
+     "[\"aaaaaaaa-0000-0000-0000-000000000002\", \"Twin stick\"]": "",
+     "[\"6f1d2b61-d5a0-11cf-bfc7-444553540000\", \"Keyboard\"]": "keyboard",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Right stick\"]": "",
+     "[\"None\", \"Right stick\"]": "",
+     "[\"not an id\", \"x\"]": ""
+    },
+    "internal_kind": {
+     "[\"keyboard\"]": true,
+     "[\"osc\"]": true,
+     "[\"logical_device\"]": true,
+     "[\"xbox\"]": false,
+     "[\"vjoy\"]": false
+    },
+    "display_name": {
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Left stick\"]": "My left stick",
+     "[\"12345678-1234-1234-1234-1234567890ab\", \"Right stick\"]": "Right stick",
+     "[\"aaaaaaaa-0000-0000-0000-000000000001\", \"Twin stick\"]": "Twin stick",
+     "[\"aaaaaaaa-0000-0000-0000-000000000002\", \"Twin stick\"]": "Twin stick",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Right stick\"]": "My left stick",
+     "[\"not an id\", \"x\"]": "x",
+     "[\"6f1d2b61-d5a0-11cf-bfc7-444553540000\", \"Keyboard\"]": "Keyboard",
+     "[\"a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70\", \"\"]": "",
+     "[\"c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60\", \"\"]": "",
+     "[\"f0af472f-8e17-493b-a1eb-7333ee8543f2\", \"\"]": ""
+    },
+    "store_exists": {
+     "[\"Left stick\", \"97b77b40-07d8-11f0-8028-444553540000\"]": true,
+     "[\"Right stick\", \"12345678-1234-1234-1234-1234567890ab\"]": true,
+     "[\"Twin stick\", \"aaaaaaaa-0000-0000-0000-000000000001\"]": true,
+     "[\"Twin stick\", \"aaaaaaaa-0000-0000-0000-000000000002\"]": false,
+     "[\"Keyboard\", \"6f1d2b61-d5a0-11cf-bfc7-444553540000\"]": true
+    },
+    "vjoy_module_name": {
+     "[1]": "vJoy 1",
+     "[2]": ""
+    },
+    "vjoy_claim": {
+     "[1]": {
+      "buttons": [],
+      "axes": [],
+      "hats": [],
+      "keys": [],
+      "friendly": {}
+     },
+     "[2]": {}
+    },
+    "output_module": {
+     "[1]": {
+      "doc": {
+       "kind": "control.hardware",
+       "device": "vJoy 1",
+       "direction": "dest"
+      }
+     },
+     "[2]": null
+    },
+    "vjoy_guid": {
+     "[1]": "33333333-3333-3333-3333-333333333333",
+     "[2]": ""
+    },
+    "store_read": {
+     "[\"vJoy 2\", \"\"]": null,
+     "[\"Left stick\", \"97b77b40-07d8-11f0-8028-444553540000\"]": {
+      "kind": "control.hardware",
+      "device": "Left stick",
+      "claim": {
+       "buttons": [
+        1,
+        2
+       ],
+       "axes": [
+        3
+       ],
+       "hats": []
+      },
+      "nodes": [
+       {
+        "id": "bg",
+        "kind": "draw",
+        "shape": "image",
+        "plane": "background",
+        "src": "pictures/photo.jpg"
+       },
+       {
+        "id": "fg",
+        "kind": "image",
+        "src": "pictures/photo.jpg"
+       }
+      ]
+     },
+     "[\"Right stick\", \"97b77b40-07d8-11f0-8028-444553540000\"]": {
+      "kind": "control.hardware",
+      "device": "Right stick",
+      "direction": "source"
+     },
+     "[\"Right stick\", \"12345678-1234-1234-1234-1234567890ab\"]": {
+      "kind": "control.hardware",
+      "device": "Right stick",
+      "direction": "source"
+     },
+     "[\"x\", \"not an id\"]": null
+    },
+    "home_key": {
+     "[\"\"]": ""
+    },
+    "kind_display_name": {
+     "[\"keyboard\"]": "Keyboard"
+    },
+    "builtin_label": {
+     "[\"\", 2, 3]": "",
+     "[\"\", 3, 1]": "",
+     "[\"\", 3, 2]": ""
+    },
+    "items": {
+     "12345678-1234-1234-1234-1234567890ab": [],
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": [],
+     "97b77b40-07d8-11f0-8028-444553540000": [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       1
+      ],
+      [
+       3,
+       2
+      ],
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       4
+      ],
+      [
+       4,
+       1
+      ],
+      [
+       3,
+       5
+      ]
+     ],
+     "None": [],
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": [],
+     "aaaaaaaa-0000-0000-0000-000000000001": [],
+     "aaaaaaaa-0000-0000-0000-000000000002": [],
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": [],
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": [],
+     "not an id": []
+    },
+    "refs": {
+     "12345678-1234-1234-1234-1234567890ab": [],
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": [],
+     "97b77b40-07d8-11f0-8028-444553540000": [
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "checks-input",
+        false,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         2
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         3
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         2,
+         4
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         2,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         4
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "checks-input",
+        false,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         11
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         11
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "uses-action",
+        true,
+        "chain",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         15
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        false,
+        "macro",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        false,
+        "macro",
+        [],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "macro",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         4,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         2
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         4,
+         2
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         3,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         3,
+         6
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         6
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ]
+     ],
+     "None": [],
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": [],
+     "aaaaaaaa-0000-0000-0000-000000000001": [],
+     "aaaaaaaa-0000-0000-0000-000000000002": [],
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": [],
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": [],
+     "not an id": []
+    },
+    "init_device_name": {
+     "12345678-1234-1234-1234-1234567890ab": "Right stick",
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": "Keyboard",
+     "97b77b40-07d8-11f0-8028-444553540000": "Left stick",
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": "",
+     "aaaaaaaa-0000-0000-0000-000000000001": "Twin stick",
+     "aaaaaaaa-0000-0000-0000-000000000002": "Twin stick",
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": "",
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": ""
+    },
+    "internal_name": {
+     "12345678-1234-1234-1234-1234567890ab": null,
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": "Keyboard",
+     "97b77b40-07d8-11f0-8028-444553540000": null,
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": "OSC",
+     "aaaaaaaa-0000-0000-0000-000000000001": null,
+     "aaaaaaaa-0000-0000-0000-000000000002": null,
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": null,
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": "Logical Device"
+    },
+    "shown_name": {
+     "12345678-1234-1234-1234-1234567890ab": "Right stick",
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": "Keyboard",
+     "97b77b40-07d8-11f0-8028-444553540000": "My left stick",
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": "",
+     "aaaaaaaa-0000-0000-0000-000000000001": "Twin stick",
+     "aaaaaaaa-0000-0000-0000-000000000002": "Twin stick",
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": "",
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": ""
+    }
+   },
+   "device_rows": [
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "name": "My left stick",
+     "deviceName": "Left stick",
+     "pairLabel": "vJoy 1, vJoy 2",
+     "mapped": true,
+     "destEmpty": true
+    }
+   ],
+   "pair_rows": [
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Left stick",
+     "type": 2,
+     "rows": [
+      {
+       "identifier": 3,
+       "label": "Z",
+       "vjoyId": 2,
+       "vjoyInput": 4,
+       "vjoyLabel": "vJoy 2 Rx (no output module)",
+       "vjoyGuid": "",
+       "destClaimed": false
+      }
+     ]
+    },
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Left stick",
+     "type": 3,
+     "rows": [
+      {
+       "identifier": 1,
+       "label": "1",
+       "vjoyId": 1,
+       "vjoyInput": 1,
+       "vjoyLabel": "vJoy 1 B1 (not claimed)",
+       "vjoyGuid": "33333333-3333-3333-3333-333333333333",
+       "destClaimed": false
+      },
+      {
+       "identifier": 2,
+       "label": "2",
+       "vjoyId": 1,
+       "vjoyInput": 11,
+       "vjoyLabel": "vJoy 1 B11 (not claimed)",
+       "vjoyGuid": "33333333-3333-3333-3333-333333333333",
+       "destClaimed": false
+      }
+     ]
+    },
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Right stick",
+     "type": 2,
+     "rows": []
+    },
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Right stick",
+     "type": 4,
+     "rows": []
+    },
+    {
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "deviceName": "Right stick",
+     "type": 2,
+     "rows": []
+    },
+    {
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "deviceName": "Right stick",
+     "type": 4,
+     "rows": []
+    },
+    {
+     "guid": "not an id",
+     "deviceName": "x",
+     "type": 2,
+     "rows": []
+    },
+    {
+     "guid": "not an id",
+     "deviceName": "x",
+     "type": 4,
+     "rows": []
+    }
+   ],
+   "viewer_rows": [
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "name": "My left stick",
+     "pairLabel": "vJoy Device 1, vJoy Device 2",
+     "mapped": true
+    },
+    {
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "name": "Right stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+     "name": "Twin stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+     "name": "Twin stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+     "name": "Keyboard",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+     "name": "Logical Device",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+     "name": "OSC",
+     "pairLabel": "",
+     "mapped": false
+    }
+   ]
+  },
+  {
+   "name": "a claimed vJoy 1",
+   "world": {
+    "physical": [
+     [
+      "97b77b40-07d8-11f0-8028-444553540000",
+      "Left stick"
+     ],
+     [
+      "12345678-1234-1234-1234-1234567890ab",
+      "Right stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000001",
+      "Twin stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000002",
+      "Twin stick"
+     ]
+    ],
+    "input_devices": [
+     [
+      "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+      "Keyboard"
+     ]
+    ],
+    "joystick": [
+     [
+      "97b77b40-07d8-11f0-8028-444553540000",
+      "Left stick"
+     ],
+     [
+      "12345678-1234-1234-1234-1234567890ab",
+      "Right stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000001",
+      "Twin stick"
+     ],
+     [
+      "aaaaaaaa-0000-0000-0000-000000000002",
+      "Twin stick"
+     ],
+     [
+      "33333333-3333-3333-3333-333333333333",
+      "vJoy Device"
+     ]
+    ],
+    "internal": [
+     [
+      "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+      "Keyboard"
+     ],
+     [
+      "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+      "OSC"
+     ],
+     [
+      "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "Logical Device"
+     ]
+    ],
+    "profile_devices": [
+     "97b77b40-07d8-11f0-8028-444553540000"
+    ],
+    "device_kind": {
+     "[\"6f1d2b61-d5a0-11cf-bfc7-444553540000\", \"\"]": "keyboard",
+     "[\"a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70\", \"\"]": "osc",
+     "[\"f0af472f-8e17-493b-a1eb-7333ee8543f2\", \"\"]": "logical_device",
+     "[\"c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60\", \"\"]": "xbox",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Left stick\"]": "",
+     "[\"33333333-3333-3333-3333-333333333333\", \"vJoy 1\"]": "vjoy",
+     "[\"None\", \"vJoy 2\"]": "vjoy",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"\"]": "",
+     "[\"12345678-1234-1234-1234-1234567890ab\", \"Right stick\"]": "",
+     "[\"aaaaaaaa-0000-0000-0000-000000000001\", \"Twin stick\"]": "",
+     "[\"aaaaaaaa-0000-0000-0000-000000000002\", \"Twin stick\"]": "",
+     "[\"6f1d2b61-d5a0-11cf-bfc7-444553540000\", \"Keyboard\"]": "keyboard",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Right stick\"]": "",
+     "[\"None\", \"Right stick\"]": "",
+     "[\"not an id\", \"x\"]": ""
+    },
+    "internal_kind": {
+     "[\"keyboard\"]": true,
+     "[\"osc\"]": true,
+     "[\"logical_device\"]": true,
+     "[\"xbox\"]": false,
+     "[\"vjoy\"]": false
+    },
+    "display_name": {
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Left stick\"]": "My left stick",
+     "[\"12345678-1234-1234-1234-1234567890ab\", \"Right stick\"]": "Right stick",
+     "[\"aaaaaaaa-0000-0000-0000-000000000001\", \"Twin stick\"]": "Twin stick",
+     "[\"aaaaaaaa-0000-0000-0000-000000000002\", \"Twin stick\"]": "Twin stick",
+     "[\"97b77b40-07d8-11f0-8028-444553540000\", \"Right stick\"]": "My left stick",
+     "[\"not an id\", \"x\"]": "x",
+     "[\"33333333-3333-3333-3333-333333333333\", \"vJoy Device\"]": "vJoy Device",
+     "[\"6f1d2b61-d5a0-11cf-bfc7-444553540000\", \"Keyboard\"]": "Keyboard",
+     "[\"a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70\", \"\"]": "",
+     "[\"c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60\", \"\"]": "",
+     "[\"f0af472f-8e17-493b-a1eb-7333ee8543f2\", \"\"]": ""
+    },
+    "store_exists": {
+     "[\"Left stick\", \"97b77b40-07d8-11f0-8028-444553540000\"]": true,
+     "[\"Right stick\", \"12345678-1234-1234-1234-1234567890ab\"]": true,
+     "[\"Twin stick\", \"aaaaaaaa-0000-0000-0000-000000000001\"]": true,
+     "[\"Twin stick\", \"aaaaaaaa-0000-0000-0000-000000000002\"]": false,
+     "[\"Keyboard\", \"6f1d2b61-d5a0-11cf-bfc7-444553540000\"]": true
+    },
+    "vjoy_module_name": {
+     "[1]": "vJoy 1",
+     "[2]": ""
+    },
+    "vjoy_claim": {
+     "[1]": {
+      "buttons": [],
+      "axes": [],
+      "hats": [],
+      "keys": [],
+      "friendly": {}
+     },
+     "[2]": {}
+    },
+    "output_module": {
+     "[1]": null,
+     "[2]": null
+    },
+    "vjoy_guid": {
+     "[1]": "33333333-3333-3333-3333-333333333333",
+     "[2]": ""
+    },
+    "store_read": {
+     "[\"vJoy 1\", \"33333333-3333-3333-3333-333333333333\"]": {
+      "kind": "control.hardware",
+      "device": "Output one",
+      "direction": "dest",
+      "claim": {
+       "buttons": [
+        1,
+        2
+       ],
+       "axes": [
+        1
+       ],
+       "friendly": {
+        "button:1": "Fire"
+       }
+      }
+     },
+     "[\"vJoy 2\", \"\"]": null,
+     "[\"Left stick\", \"97b77b40-07d8-11f0-8028-444553540000\"]": {
+      "kind": "control.hardware",
+      "device": "Left stick",
+      "claim": {
+       "buttons": [
+        1,
+        2
+       ],
+       "axes": [
+        3
+       ],
+       "hats": []
+      },
+      "nodes": [
+       {
+        "id": "bg",
+        "kind": "draw",
+        "shape": "image",
+        "plane": "background",
+        "src": "pictures/photo.jpg"
+       },
+       {
+        "id": "fg",
+        "kind": "image",
+        "src": "pictures/photo.jpg"
+       }
+      ]
+     },
+     "[\"Right stick\", \"97b77b40-07d8-11f0-8028-444553540000\"]": {
+      "kind": "control.hardware",
+      "device": "Right stick",
+      "direction": "source"
+     },
+     "[\"Right stick\", \"12345678-1234-1234-1234-1234567890ab\"]": {
+      "kind": "control.hardware",
+      "device": "Right stick",
+      "direction": "source"
+     },
+     "[\"x\", \"not an id\"]": null
+    },
+    "home_key": {
+     "[\"\"]": ""
+    },
+    "kind_display_name": {
+     "[\"keyboard\"]": "Keyboard"
+    },
+    "builtin_label": {
+     "[\"\", 2, 3]": "",
+     "[\"\", 3, 1]": "",
+     "[\"\", 3, 2]": ""
+    },
+    "items": {
+     "12345678-1234-1234-1234-1234567890ab": [],
+     "33333333-3333-3333-3333-333333333333": [],
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": [],
+     "97b77b40-07d8-11f0-8028-444553540000": [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       1
+      ],
+      [
+       3,
+       2
+      ],
+      [
+       3,
+       3
+      ],
+      [
+       3,
+       4
+      ],
+      [
+       4,
+       1
+      ],
+      [
+       3,
+       5
+      ]
+     ],
+     "None": [],
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": [],
+     "aaaaaaaa-0000-0000-0000-000000000001": [],
+     "aaaaaaaa-0000-0000-0000-000000000002": [],
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": [],
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": [],
+     "not an id": []
+    },
+    "refs": {
+     "12345678-1234-1234-1234-1234567890ab": [],
+     "33333333-3333-3333-3333-333333333333": [],
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": [],
+     "97b77b40-07d8-11f0-8028-444553540000": [
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "checks-input",
+        false,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         2
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         3
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         2,
+         4
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         2,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         4
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "checks-input",
+        false,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "condition",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         11
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         11
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "uses-action",
+        true,
+        "chain",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         15
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        false,
+        "macro",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        false,
+        "macro",
+        [],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "macro",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         4,
+         1
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         2
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         4,
+         2
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ],
+      [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         3,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         3,
+         6
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         5
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         6
+        ],
+        false
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-vjoy",
+        [],
+        false
+       ],
+       [
+        "reads-input",
+        true,
+        "",
+        [],
+        false
+       ],
+       [
+        "runs-in-mode",
+        true,
+        "",
+        [],
+        false
+       ]
+      ]
+     ],
+     "None": [],
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": [],
+     "aaaaaaaa-0000-0000-0000-000000000001": [],
+     "aaaaaaaa-0000-0000-0000-000000000002": [],
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": [],
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": [],
+     "not an id": []
+    },
+    "init_device_name": {
+     "12345678-1234-1234-1234-1234567890ab": "Right stick",
+     "33333333-3333-3333-3333-333333333333": "vJoy Device",
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": "Keyboard",
+     "97b77b40-07d8-11f0-8028-444553540000": "Left stick",
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": "",
+     "aaaaaaaa-0000-0000-0000-000000000001": "Twin stick",
+     "aaaaaaaa-0000-0000-0000-000000000002": "Twin stick",
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": "",
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": ""
+    },
+    "internal_name": {
+     "12345678-1234-1234-1234-1234567890ab": null,
+     "33333333-3333-3333-3333-333333333333": null,
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": "Keyboard",
+     "97b77b40-07d8-11f0-8028-444553540000": null,
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": "OSC",
+     "aaaaaaaa-0000-0000-0000-000000000001": null,
+     "aaaaaaaa-0000-0000-0000-000000000002": null,
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": null,
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": "Logical Device"
+    },
+    "shown_name": {
+     "12345678-1234-1234-1234-1234567890ab": "Right stick",
+     "33333333-3333-3333-3333-333333333333": "vJoy Device",
+     "6f1d2b61-d5a0-11cf-bfc7-444553540000": "Keyboard",
+     "97b77b40-07d8-11f0-8028-444553540000": "My left stick",
+     "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70": "",
+     "aaaaaaaa-0000-0000-0000-000000000001": "Twin stick",
+     "aaaaaaaa-0000-0000-0000-000000000002": "Twin stick",
+     "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60": "",
+     "f0af472f-8e17-493b-a1eb-7333ee8543f2": ""
+    }
+   },
+   "device_rows": [
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "name": "My left stick",
+     "deviceName": "Left stick",
+     "pairLabel": "Output one, vJoy 2",
+     "mapped": true,
+     "destEmpty": false
+    }
+   ],
+   "pair_rows": [
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Left stick",
+     "type": 2,
+     "rows": [
+      {
+       "identifier": 3,
+       "label": "Z",
+       "vjoyId": 2,
+       "vjoyInput": 4,
+       "vjoyLabel": "vJoy 2 Rx (no output module)",
+       "vjoyGuid": "",
+       "destClaimed": false
+      }
+     ]
+    },
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Left stick",
+     "type": 3,
+     "rows": [
+      {
+       "identifier": 1,
+       "label": "1",
+       "vjoyId": 1,
+       "vjoyInput": 1,
+       "vjoyLabel": "Fire",
+       "vjoyGuid": "33333333-3333-3333-3333-333333333333",
+       "destClaimed": true
+      },
+      {
+       "identifier": 2,
+       "label": "2",
+       "vjoyId": 1,
+       "vjoyInput": 11,
+       "vjoyLabel": "vJoy 1 B11 (not claimed)",
+       "vjoyGuid": "33333333-3333-3333-3333-333333333333",
+       "destClaimed": false
+      }
+     ]
+    },
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Right stick",
+     "type": 2,
+     "rows": []
+    },
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "deviceName": "Right stick",
+     "type": 4,
+     "rows": []
+    },
+    {
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "deviceName": "Right stick",
+     "type": 2,
+     "rows": []
+    },
+    {
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "deviceName": "Right stick",
+     "type": 4,
+     "rows": []
+    },
+    {
+     "guid": "not an id",
+     "deviceName": "x",
+     "type": 2,
+     "rows": []
+    },
+    {
+     "guid": "not an id",
+     "deviceName": "x",
+     "type": 4,
+     "rows": []
+    }
+   ],
+   "viewer_rows": [
+    {
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "name": "My left stick",
+     "pairLabel": "vJoy Device 1, vJoy Device 2",
+     "mapped": true
+    },
+    {
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "name": "Right stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+     "name": "Twin stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+     "name": "Twin stick",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+     "name": "Keyboard",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+     "name": "Logical Device",
+     "pairLabel": "",
+     "mapped": false
+    },
+    {
+     "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+     "name": "OSC",
+     "pairLabel": "",
+     "mapped": false
+    }
+   ]
+  }
+ ]
+}
