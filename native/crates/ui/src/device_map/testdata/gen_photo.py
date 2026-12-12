@@ -17,7 +17,17 @@ sys.path.insert(0, sys.argv[1])
 from PySide6 import QtCore, QtGui  # noqa: E402
 
 app = QtGui.QGuiApplication([])
-from gremlin.ui import device_photo as dp  # noqa: E402
+# The Python HardwareProfile / DevicePhotoMaker moved to Rust (H23): their frozen copies.
+def _frozen(name: str) -> types.ModuleType:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parent / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+dp = _frozen("frozen_device_photo")
 
 ROOT = Path(tempfile.mkdtemp(prefix="h23_ph_")).resolve()
 MODULES = ROOT / "modules"

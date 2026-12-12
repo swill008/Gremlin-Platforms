@@ -32,7 +32,6 @@ import importlib.util  # noqa: E402
 
 import gremlin.device_pack as dp  # noqa: E402
 import gremlin.shared_state as shared_state  # noqa: E402
-import gremlin.ui.hardware_profile as hp  # noqa: E402
 
 # The Device Pack slots left hardware_profile.py for Rust (2026-12-12); their frozen copy.
 _spec = importlib.util.spec_from_file_location(
@@ -41,6 +40,7 @@ _spec = importlib.util.spec_from_file_location(
 frozen = importlib.util.module_from_spec(_spec)
 sys.modules["frozen_hardware_profile_pack"] = frozen
 _spec.loader.exec_module(frozen)
+hp = frozen.hp  # the Python HardwareProfile's frozen copy (moved to Rust, H23)
 from gremlin import threads  # noqa: E402
 from gremlin.modules import store  # noqa: E402
 from gremlin.ui.util import to_local_path  # noqa: E402

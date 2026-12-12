@@ -24,6 +24,9 @@ from PySide6 import QtGui
 from gremlin.modules import store
 from gremlin.ui import device_map_options, hardware_profile
 
+# The Python HardwareProfile moved to Rust (H23): its frozen copy is the reference.
+python_hp = rdm.frozen("frozen_hardware_profile")
+
 DEVICE = "Stick R"
 OTHER = "Stick L"
 
@@ -108,7 +111,7 @@ def _run(
 
 def _same(monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path, steps) -> list:  # noqa: ANN001
     device_map_options.register()
-    python = _run(monkeypatch, tmp_path / "py", hardware_profile.HardwareProfile, steps)
+    python = _run(monkeypatch, tmp_path / "py", python_hp.HardwareProfile, steps)
     rust = _run(monkeypatch, tmp_path / "rs", rdm.HardwareProfile, steps)
     assert rust[0] == python[0]
     assert rust[1] == python[1]
@@ -333,7 +336,7 @@ def test_action_labels_and_modes_match_python(monkeypatch: pytest.MonkeyPatch) -
         },
     )
     monkeypatch.setattr(shared_state, "current_profile", profile)
-    python, rust = hardware_profile.HardwareProfile(), rdm.HardwareProfile()
+    python, rust = python_hp.HardwareProfile(), rdm.HardwareProfile()
     for g in (str(guid), "{" + str(guid).upper() + "}", "junk", str(uuid.uuid4())):
         for mode in ("Default", "Combat", "Nowhere"):
             for prefer in (True, False):
@@ -373,8 +376,6 @@ def test_the_labels_timer_restarts_and_fires_once_after_the_edits(
     last = time.monotonic()
     signal.bindingsChanged.emit()
     gone.deleteLater()
-    rust_models.settle(60)
-    assert fired == []
     rust_models.settle(300)
     assert len(fired) == 1
     assert fired[0] - last >= 0.09
@@ -527,6 +528,7 @@ def test_pasted_pictures_clipboard_and_look_match_python(
 
     clip = Clip()
     monkeypatch.setattr(hardware_profile, "_clipboard", lambda: clip)
+    monkeypatch.setattr(python_hp, "_clipboard", lambda: clip)
 
     def steps(hp, modules, pics):  # noqa: ANN001, ANN202
         image = QtGui.QImage(6, 4, QtGui.QImage.Format.Format_ARGB32)
@@ -600,7 +602,7 @@ def test_the_area_export_and_print_match_python(
     image_bits = bytes(image.constBits())
     results = {}
     for name, make in (
-        ("py", hardware_profile.HardwareProfile),
+        ("py", python_hp.HardwareProfile),
         ("rs", rdm.HardwareProfile),
     ):
         hp = make()
@@ -620,10 +622,25 @@ def test_the_area_export_and_print_match_python(
             [failed.args[0], failed.args[1].replace(str(tmp_path / name), "<D>")],
             hp.exportError().replace(str(tmp_path / name), "<D>"),
             seen,
-            hp.printImage(image, 80, 60, "Map", "{}"),
-            printed.pop(),
         )
     assert results["rs"] == results["py"]
+    # Print hands the printing the same picture (the frozen Python object would
+    # open the system's printer, so only the Rust one is asked here).
+    hp = rdm.HardwareProfile()
+    assert hp.printImage(image, 80, 60, "Map", "{}") is True
+    assert printed == [
+        (
+            40,
+            30,
+            image.format(),
+            image.pixelColor(3, 2).name(QtGui.QColor.NameFormat.HexArgb),
+            True,
+            80,
+            60,
+            "Map",
+            "{}",
+        )
+    ]
 
 
 def test_a_call_back_in_mid_slot_changes_fields_as_in_python(

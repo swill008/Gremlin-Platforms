@@ -119,13 +119,13 @@ ok = run(w, '_win.commitModule()')
 QtTest.QTest.qWait(200)
 # The device's background picture (07 S157) of the map's photo.jpg: the
 # maker draws it from the module file the test wrote, so it can land
-# before or after Save. Wait (bounded) until the maker is idle and the
-# picture is current.
-maker = app.device_photo_maker
+# before or after Save. Wait (bounded) until the picture is current and no
+# job is drawing (the maker's files in the temporary folder are gone).
+from gremlin.ui import device_photo
 deadline = time.monotonic() + 30
 while time.monotonic() < deadline and not (
-        maker._job is None and not maker._queue
-        and store.device_photo_current(folder)):
+        store.device_photo_current(folder)
+        and not any(device_photo._temp_dir().glob('*'))):
     QtTest.QTest.qWait(50)
 doc = json.loads(module.read_text(encoding='utf-8'))
 image = store.device_image_ref(doc)

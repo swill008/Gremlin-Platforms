@@ -1341,14 +1341,15 @@ class JoystickGremlinApp(QtWidgets.QApplication):
             "deviceLibrary", self.device_library
         )
 
-        # The device's background picture (07 S157): drawn by DevicePhotoHost.qml.
-        from gremlin.ui.device_photo import DevicePhotoMaker
-
-        self.device_photo_maker = DevicePhotoMaker(self)
+        # The device's background picture (07 S157): drawn by DevicePhotoHost.qml,
+        # asked for by the Rust DevicePhotoMaker.
+        self.device_photo_maker = rust_install.new_device_photo_maker(self)
         self.engine.rootContext().setContextProperty(
             "devicePhotoMaker", self.device_photo_maker
         )
-        self.aboutToQuit.connect(self.device_photo_maker.close)
+        self.aboutToQuit.connect(
+            lambda: rust_install.close_device_photo_maker(self.device_photo_maker)
+        )
 
 
 def _check_second_copy() -> tuple[QtCore.QLockFile | None, bool]:

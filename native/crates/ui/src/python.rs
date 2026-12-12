@@ -4556,6 +4556,12 @@ impl crate::device_map::photo::PhotoStore for PyPhotoHost {
 }
 
 impl crate::device_photo_model::PhotoHost for PyPhotoHost {
+    fn start_delay_ms(&self) -> Option<u64> {
+        self.call("start_delay_ms", (), None, |v| v.extract())
+    }
+    fn job_timeout_ms(&self) -> Option<u64> {
+        self.call("job_timeout_ms", (), None, |v| v.extract())
+    }
     fn with_key(
         &self,
         on_black: &std::path::Path,

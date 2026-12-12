@@ -149,8 +149,9 @@ def test_module_setup_save_is_refused(
 def test_device_mapping_editor_save_is_refused(
     damaged: tuple[pathlib.Path, bytes, str], errors: list
 ) -> None:
-    from gremlin.ui.hardware_profile import HardwareProfile
-
+    from rust_device_map import (
+        HardwareProfile,  # pyright: ignore[reportMissingImports]  (test/)
+    )
     path, before, guid = damaged
     profile = HardwareProfile()
     profile.setDeviceGuid(guid)

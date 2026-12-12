@@ -22,14 +22,13 @@ is given) stands in for DevicePhotoHost.qml.
 
 from __future__ import annotations
 
-import gc
 import json
 import time
-import weakref
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+import rust_device_map as rdm  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui
 
 from gremlin.modules import store
@@ -70,7 +69,7 @@ def notices(monkeypatch: pytest.MonkeyPatch) -> list[int]:
 class _Host:
     """Records each job; answers at once with a 40 x 20 PNG when auto."""
 
-    def __init__(self, maker: device_photo.DevicePhotoMaker) -> None:
+    def __init__(self, maker: rdm.PhotoMaker) -> None:
         self.maker = maker
         self.jobs: list[tuple[str, str, str, int, str]] = []
         self.auto = True
@@ -111,14 +110,14 @@ def _temp_files() -> list[Path]:
 @pytest.fixture
 def maker(
     modules: Path, notices: list[int], qapp: QtCore.QCoreApplication
-) -> Iterator[device_photo.DevicePhotoMaker]:
-    made = device_photo.DevicePhotoMaker()
+) -> Iterator[rdm.PhotoMaker]:
+    made = rdm.PhotoMaker()
     yield made
     made.close()
 
 
 @pytest.fixture
-def host(maker: device_photo.DevicePhotoMaker) -> _Host:
+def host(maker: rdm.PhotoMaker) -> _Host:
     return _Host(maker)
 
 
@@ -161,7 +160,7 @@ def _key_now(path: Path) -> str:
 
 
 def test_a_missing_file_is_drawn_and_saved_with_the_background_key(
-    maker: device_photo.DevicePhotoMaker, host: _Host, notices: list[int]
+    maker: rdm.PhotoMaker, host: _Host, notices: list[int]
 ) -> None:
     path = _device("Stick One", [_bg(), dict(_CHIP)])
     maker.setProperty("hostReady", True)
@@ -209,7 +208,7 @@ def test_the_matte_keeps_part_transparency() -> None:
 
 
 def test_a_current_file_and_a_foreground_change_make_nothing(
-    maker: device_photo.DevicePhotoMaker, host: _Host
+    maker: rdm.PhotoMaker, host: _Host
 ) -> None:
     path = _device("Stick One", [_bg(), dict(_CHIP)])
     maker.setProperty("hostReady", True)
@@ -230,7 +229,7 @@ def test_a_current_file_and_a_foreground_change_make_nothing(
 
 
 def test_no_visible_background_removes_the_file(
-    maker: device_photo.DevicePhotoMaker, host: _Host, notices: list[int]
+    maker: rdm.PhotoMaker, host: _Host, notices: list[int]
 ) -> None:
     path = _device("Stick One", [_bg()])
     maker.setProperty("hostReady", True)
@@ -246,9 +245,7 @@ def test_no_visible_background_removes_the_file(
     assert len(notices) == 2, "nothing left to remove: no notice"
 
 
-def test_requests_wait_for_the_host(
-    maker: device_photo.DevicePhotoMaker, host: _Host
-) -> None:
+def test_requests_wait_for_the_host(maker: rdm.PhotoMaker, host: _Host) -> None:
     path = _device("Stick One", [_bg()])
     maker.request("Stick One", "")
     assert host.jobs == []
@@ -259,7 +256,7 @@ def test_requests_wait_for_the_host(
     assert store.device_photo_current(path)
 
 
-def test_one_job_at_a_time(maker: device_photo.DevicePhotoMaker, host: _Host) -> None:
+def test_one_job_at_a_time(maker: rdm.PhotoMaker, host: _Host) -> None:
     first = _device("Stick One", [_bg()])
     second = _device("Stick Two", [_bg()])
     host.auto = False
@@ -276,7 +273,7 @@ def test_one_job_at_a_time(maker: device_photo.DevicePhotoMaker, host: _Host) ->
 
 
 def test_a_failed_job_is_retried_once_then_waits_for_a_change(
-    maker: device_photo.DevicePhotoMaker, host: _Host
+    maker: rdm.PhotoMaker, host: _Host
 ) -> None:
     path = _device("Stick One", [_bg()])
     host.ok = False
@@ -296,7 +293,7 @@ def test_a_failed_job_is_retried_once_then_waits_for_a_change(
 
 
 def test_a_timed_out_job_is_dropped_and_a_late_answer_ignored(
-    maker: device_photo.DevicePhotoMaker,
+    maker: rdm.PhotoMaker,
     host: _Host,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -317,7 +314,7 @@ def test_a_timed_out_job_is_dropped_and_a_late_answer_ignored(
 
 
 def test_a_background_changed_while_drawn_is_drawn_again(
-    maker: device_photo.DevicePhotoMaker, host: _Host
+    maker: rdm.PhotoMaker, host: _Host
 ) -> None:
     path = _device("Stick One", [_bg()])
     host.auto = False
@@ -347,7 +344,7 @@ def test_the_module_files_notice_runs_the_check(
     fake = _Signals()
     monkeypatch.setattr(device_photo, "signal", fake)
     path = _device("Stick One", [_bg()])
-    made = device_photo.DevicePhotoMaker()
+    made = rdm.PhotoMaker()
     try:
         host = _Host(made)
         made.setProperty("hostReady", True)  # the start-up check waits 2 s
@@ -361,7 +358,7 @@ def test_the_module_files_notice_runs_the_check(
 
 
 def test_the_start_up_check_runs_once_the_host_is_ready(
-    maker: device_photo.DevicePhotoMaker,
+    maker: rdm.PhotoMaker,
     host: _Host,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -377,37 +374,43 @@ def test_want_reaches_the_running_maker_only(
     modules: Path,
     notices: list[int],
     qapp: QtCore.QCoreApplication,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     path = _device("Stick One", [_bg()])
-    monkeypatch.setattr(device_photo, "_running", None)
-    device_photo.want("Stick One", "")  # no maker: nothing happens
-
-    made = device_photo.DevicePhotoMaker()
+    made = rdm.PhotoMaker()
     try:
-        host = _Host(made)
+        host = _Host(made)  # type: ignore[arg-type]
         made.setProperty("hostReady", True)
         device_photo.want("Stick One", "")
         assert len(host.jobs) == 1
         assert store.device_photo_current(path)
     finally:
         made.close()
-    assert device_photo._running is None
+    store.device_photo_path(path).unlink()
+    device_photo.want("Stick One", "")
+    assert len(host.jobs) == 1, "a closed maker is not the running one"
 
 
 def test_a_maker_let_go_after_a_job_is_freed_at_once(
     modules: Path, notices: list[int], qapp: QtCore.QCoreApplication
 ) -> None:
+    """A maker deleted after a job is gone at once: nothing it made holds it,
+    and a late timer tick or notice for it does nothing (it used to delete the
+    maker from inside its own timer: Fatal Python error)."""
+    import shiboken6
+
+    from gremlin.signal import signal
+
     path = _device("Stick One", [_bg()])
-    made = device_photo.DevicePhotoMaker()
-    host = _Host(made)
+    made = rdm.PhotoMaker()
+    host = _Host(made)  # type: ignore[arg-type]
     made.setProperty("hostReady", True)
     made.request("Stick One", "")
     assert store.device_photo_current(path)
     made.close()
-    gone = weakref.ref(made)
-    del made, host
-    gc.collect()
-    assert gone() is None, "something the maker made still holds it"
-    # Nothing it left waits to be deleted later.
-    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    shiboken6.delete(made.m)  # its window went: the maker with it
+    valid = shiboken6.isValid(made.m)
+    assert valid is False, "the maker is deleted"
+    del host
+    # A notice and the event loop after it reach nothing.
+    signal.moduleFilesChanged.emit()
+    _settle(seconds=0.2)

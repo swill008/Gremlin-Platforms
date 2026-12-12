@@ -45,6 +45,7 @@ from collections.abc import Iterator
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import pairing
@@ -439,7 +440,7 @@ def test_saved_layouts_skip_damaged_other_files(maps: pathlib.Path) -> None:
     put_module(maps, "Not UTF8", b"\xff\xfe{ nodes")
     put_module(maps, "A List", "[1, 2]")
     put_module(maps, "A Number", "7")
-    profile = hardware_profile.HardwareProfile()
+    profile = rust_device_map.HardwareProfile()
     # Each device's folder is its slug (03 S128).
     assert profile.savedLayouts("Mine") == [{"name": "Good", "slug": "Good"}]
     for slug in ("Not UTF8", "A List", "A Number"):
@@ -453,7 +454,7 @@ def test_picture_folder_is_not_made_in_the_install_folder(
     install = tmp_path / "install"
     install.mkdir()
     monkeypatch.setattr(hardware_profile, "_install_root", lambda: install)
-    hardware_profile.HardwareProfile().imagesFolderUrl()
+    rust_device_map.HardwareProfile().imagesFolderUrl()
     assert list(install.iterdir()) == []
 
 
@@ -472,7 +473,7 @@ def test_picture_folder_with_a_read_only_install_folder(
 
     # The class, not a shared instance: monkeypatch puts it back.
     monkeypatch.setattr(pathlib.Path, "mkdir", mkdir)
-    url = hardware_profile.HardwareProfile().imagesFolderUrl()
+    url = rust_device_map.HardwareProfile().imagesFolderUrl()
     assert str(install).replace("\\", "/") not in url
 
 

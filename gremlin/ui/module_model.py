@@ -40,9 +40,9 @@ from gremlin.modules.registry import (
 from gremlin.shared_state import runtime_active
 from gremlin.signal import signal
 from gremlin.types import Event, InputType, PropertyType
+from gremlin.ui import rust_install
 from gremlin.ui.hardware_profile import (
     PAGE_SIZE,
-    HardwareProfile,
     delete_device,
     delete_module_file,
     delete_preview,
@@ -994,7 +994,8 @@ class ModuleListModel(QtCore.QAbstractListModel):
         self._focus = ""
         self._last: dict[str, tuple[str, str]] = {}
         self._last_saved_path = ""
-        self._hw = HardwareProfile(self)
+        # The Rust HardwareProfile (Module Setup's card photos).
+        self._hw = rust_install.hardware_profile(self)
         _ensure_display_options()
         self._reload_timer = QtCore.QTimer(self)
         self._reload_timer.setSingleShot(True)

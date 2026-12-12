@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
@@ -129,7 +130,7 @@ ApplicationWindow {
     Shortcut { sequence: "Enter"; onActivated: {} }
 
     // Made by ModelFactory, freed with this window (memory-qml-factory.md).
-    readonly property HardwareProfile _hw: ModelFactory.create("HardwareProfile", _win, {})
+    readonly property HardwareProfile _hw: HardwareProfile {}
     readonly property DriverInputModel _driver: ModelFactory.create("DriverInputModel", _win, {})
     Connections {
         target: _driver

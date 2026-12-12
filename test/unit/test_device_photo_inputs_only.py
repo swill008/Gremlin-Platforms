@@ -21,11 +21,12 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui
 
 from gremlin import device_library as library
 from gremlin.modules import ids, store
-from gremlin.ui import device_photo, hardware_profile
+from gremlin.ui import device_photo
 
 LD = "Logical Device"
 
@@ -43,7 +44,7 @@ def modules(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 class _Host:
     """Answers each job at once with a 40 x 20 picture on black and white."""
 
-    def __init__(self, maker: device_photo.DevicePhotoMaker) -> None:
+    def __init__(self, maker: rust_device_map.PhotoMaker) -> None:
         self.maker = maker
         self.jobs: list[str] = []
         maker.renderWanted.connect(self._job)
@@ -62,7 +63,7 @@ class _Host:
 
 @pytest.fixture
 def host(modules: Path, qapp: QtCore.QCoreApplication) -> Iterator[_Host]:
-    made = device_photo.DevicePhotoMaker()
+    made = rust_device_map.PhotoMaker()
     made.setProperty("hostReady", True)
     yield _Host(made)
     made.close()
@@ -158,7 +159,7 @@ def test_their_photo_is_the_bottom_picture_as_before(
     path = _device(name, guid, direction)
     doc = store.read_path(store.module_file_in(path))
     assert store.shown_photo_ref(doc, lambda _r: True) == "pictures/back.png"
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     if guid:
         hw.setDeviceGuid(guid)
     url = hw.profilePhotoUrl(name)

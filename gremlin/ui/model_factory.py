@@ -73,7 +73,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "DriverInputModel",
         "EditLock",
         "FolderMemory",
-        "HardwareProfile",
         "HistoryModel",
         "HidHideModel",
         "InputListenerModel",

@@ -23,6 +23,7 @@ import uuid
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 import rust_viewer  # pyright: ignore[reportMissingImports]  (test/)
 import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
 
@@ -31,7 +32,6 @@ from gremlin.modules import store
 from gremlin.modules.ids import guid_key
 from gremlin.modules.runtime import InputModuleRuntime
 from gremlin.types import Event, InputType
-from gremlin.ui import hardware_profile
 from test.unit._device_folders import put_module
 
 _ROOT = pathlib.Path(__file__).parents[2]
@@ -180,7 +180,7 @@ def test_a_save_cut_short_leaves_the_old_file_whole(
         return real(self, data)
 
     monkeypatch.setattr(pathlib.Path, "write_bytes", cut_short)
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     new = {"nodes": [{"id": "b9", "kind": "btn", "hwId": 9}]}
     # The store raises OSError for a failed write (the window then says
     # "Not written", S20); either way nothing counts as written.

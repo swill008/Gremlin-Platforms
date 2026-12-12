@@ -24,6 +24,7 @@ from pathlib import Path
 
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import device_initialization, history, util
@@ -122,7 +123,7 @@ def test_renamed_sticks_photo_goes_with_the_file_its_device_mapping_editor_opens
     own = folder / "Old Name"
     picture = tmp_path / "shot.jpg"
     picture.write_bytes(b"\xff\xd8\xff\xd9")
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(guid)
 
     # Module Setup's Add Image… on an input module (03 S52,
@@ -172,7 +173,7 @@ def test_renamed_sticks_saved_photo_is_shown(folder: Path) -> None:
     _write(folder, "Old Name", doc)
     (folder / "Old Name" / "pictures").mkdir()
     (folder / "Old Name" / "pictures" / "photo.jpg").write_bytes(b"\xff\xd8\xff\xd9")
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(guid)
     # Old: looked in pjoy_pro/ and threw the file's own photo away.
     assert "Old%20Name/pictures/photo.jpg" in hw.profilePhotoUrl("pJoy Pro")
@@ -371,7 +372,7 @@ def test_a_module_file_that_is_not_utf8_doesnt_stop_home(folder: Path) -> None:
     model = module_model.ModuleListModel()
     assert json.loads(model.viewConfigJson("pJoy Pro", guid))["layout"]
     assert calibration._load(path) == {}
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     assert hw.load("pJoy Pro") == ""
     row = next(r for r in model._rows if r.slug == "pjoy_pro")
     assert row.damaged

@@ -18,6 +18,7 @@ import pathlib
 import types
 
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import device_library as library
 from gremlin import profile
@@ -107,7 +108,7 @@ def test_cancel_puts_the_starting_photo_back(
     doc = put_module(modules, "Stick R", {"nodes": [_background(ref)]})
     before = doc.read_bytes()
     folder = doc.parent / "pictures"
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
 
     hw.beginEditFor("Stick R", "")
     assert hw.editActiveFor("Stick R", "")
@@ -138,7 +139,7 @@ def test_clearing_the_background_changes_nothing_until_save(
     ref = put_picture(modules, "Stick R", "photo.jpg", b"original")
     doc = put_module(modules, "Stick R", {"nodes": [_background(ref)]})
     folder = picture_file(modules, "Stick R", "photo.jpg").parent
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
 
     # Clear Background only changes the window's map: Cancel keeps it (07
     # S41, S26).

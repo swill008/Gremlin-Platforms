@@ -65,7 +65,6 @@ from PySide6 import QtCore, QtGui, QtQml, QtTest  # noqa: E402
 
 import dill  # noqa: E402
 from gremlin import clock, history  # noqa: E402
-from gremlin.ui import hardware_profile as hp  # noqa: E402
 
 # A third stick, with no module file (GL-175).
 third = fake_hardware.raw_device(is_virtual=False)
@@ -739,7 +738,10 @@ def part_outside(app: joystick_gremlin.JoystickGremlinApp, out: dict) -> None:
     # Module Setup's photo while editing, then Save (07 Q6, GL-071).
     w.enter_edit()
     w.move(2, 0.05)
-    setup = hp.HardwareProfile()
+    sys.path.insert(0, str(ROOT / "test"))  # rust_device_map lives in test/
+    import rust_device_map  # pyright: ignore[reportMissingImports]
+
+    setup = rust_device_map.HardwareProfile()
     setup.setDeviceGuid(GUID)
     setup_ref = setup.keepPhoto(
         NAME, QtCore.QUrl.fromLocalFile(str(setup_photo)).toString())

@@ -24,7 +24,7 @@ Item {
     // Made by ModelFactory, freed with this page (memory-qml-factory.md).
     // The Rust DeviceMapOptions (Gremlin.Backend); it lives as long as this item.
     readonly property DeviceMapOptions _opts: DeviceMapOptions {}
-    readonly property HardwareProfile _hw: ModelFactory.create("HardwareProfile", _library, {})
+    readonly property HardwareProfile _hw: HardwareProfile {}
 
     property var templateList: _hw.templates()
     property string renaming: ""

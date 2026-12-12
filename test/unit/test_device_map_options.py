@@ -18,7 +18,6 @@ import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin.config import Configuration
 from gremlin.ui import device_map_options as bmo
-from gremlin.ui import hardware_profile
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -66,7 +65,7 @@ def test_recent_colours_follow_the_option() -> None:
     bmo.register()
     Configuration().set("global", "internal", "device-map-recent-colours", [])
     bmo.set_value("recent-colours", 4)
-    profile = hardware_profile.HardwareProfile()
+    profile = rust_device_map.HardwareProfile()
     for i in range(6):
         profile.noteColour(f"#0000{i:02X}")
     assert len(profile.recentColours) == 4

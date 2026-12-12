@@ -20,8 +20,10 @@ import rust_device_map as rdm  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin.modules import store
-from gremlin.ui import device_photo
 from test.unit import test_device_photo_maker as base
+
+# The Python DevicePhotoMaker moved to Rust (H23): its frozen copy is the reference.
+python_dp = rdm.frozen("frozen_device_photo")
 
 modules = base.modules
 notices = base.notices
@@ -45,7 +47,7 @@ def test_the_picture_and_its_key_match_the_python_maker(
     modules: Path, notices: list[int], qapp: QtCore.QCoreApplication
 ) -> None:
     results = []
-    for make in (device_photo.DevicePhotoMaker, rdm.PhotoMaker):
+    for make in (python_dp.DevicePhotoMaker, rdm.PhotoMaker):
         path = base._device("Stick One", [base._bg(), dict(base._CHIP)])
         made = make()
         try:
@@ -157,4 +159,6 @@ def test_want_reaches_the_running_rust_maker(maker: rdm.PhotoMaker) -> None:
     assert len(host.jobs) == 1
     assert store.device_photo_current(path)
     maker.close()
-    assert rust_ui.load().device_photo_want("Stick One", "") is False
+    store.device_photo_path(path).unlink()
+    rust_ui.load().device_photo_want("Stick One", "")
+    assert len(host.jobs) == 1, "a closed maker takes no request"

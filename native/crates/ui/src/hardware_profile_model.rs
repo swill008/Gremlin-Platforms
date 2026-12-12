@@ -4,9 +4,10 @@
 //! QML. Moved from `gremlin/ui/hardware_profile.py` (`HardwareProfile`); the rules are
 //! [`crate::device_map`] (`HardwareRules` over the module store, the chips, the labels).
 //!
-//! Not a registered QML type yet (H23 slice a): the Python class still serves the pages until
-//! the one switch commit (slice c); Python makes this one with
-//! `gremlin_ui.new_hardware_profile()` for the tests. Every QML-facing name is kept.
+//! Made by QML (`HardwareProfile {}`, `import Gremlin.Backend`: the Device Mapping Editor,
+//! the Device Map card, Module Setup, the Device Library's option page and the device photo's
+//! hidden renderer); Python code that needs one (Module Setup's photo, the HidHide page's
+//! photos) makes it with `gremlin_ui.new_hardware_profile()`. Every QML-facing name is kept.
 //!
 //! What it works through: the module store over Python ([`PyMapStore`], `update_path` /
 //! `commit_edit` calling back into the Rust change under the store's own lock), the settings
@@ -71,6 +72,7 @@ pub mod qobject {
     #[auto_cxx_name]
     extern "RustQt" {
         #[qobject]
+        #[qml_element]
         #[qproperty(QString, path, READ = get_path, NOTIFY = path_changed)]
         #[qproperty(QString, text, READ = get_text, NOTIFY = document_changed)]
         #[qproperty(QList_QVariant, recent_colours, READ = get_recent_colours, NOTIFY = recent_colours_changed)]

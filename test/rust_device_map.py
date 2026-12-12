@@ -271,9 +271,17 @@ class HardwareProfile:
 
         def call(*args: object) -> object:
             import json
+            from pathlib import PurePath
 
+            # Python's optional last arguments ("" as Python's default).
+            if name in ("layoutNodes", "templateNodes") and len(args) == 1:
+                args = (args[0], "")
             parts = []
             for i, a in enumerate(args):
+                if isinstance(a, PurePath):
+                    a = str(a)
+                elif isinstance(a, QtCore.QUrl):
+                    a = a.toString()
                 if isinstance(a, (QtCore.QObject, QtGui.QImage)):
                     # A picture or a window: handed over as a context value.
                     self._context.setContextProperty(f"a{i}", a)
@@ -379,3 +387,41 @@ class PhotoMaker:
         from gremlin.ui import rust_install
 
         rust_install.close_device_photo_maker(self.m)
+
+
+def frozen(name: str) -> Any:  # noqa: ANN401
+    """A frozen copy of a Python module that moved to Rust (H23), from
+    native/crates/ui/src/device_map/testdata: the Python reference the parity
+    tests compare the Rust objects with."""
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    found = sys.modules.get(name)
+    if found is not None:
+        return found
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "native"
+        / "crates"
+        / "ui"
+        / "src"
+        / "device_map"
+        / "testdata"
+        / f"{name}.py"
+    )
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    # Not registered as a QML type: the Rust type of the same name is the one QML
+    # gets (two would make the name ambiguous for the pages loaded after).
+    import gremlin.ui.type_aliases as ta
+
+    register = ta.QmlElement
+    ta.QmlElement = lambda cls: cls  # type: ignore[assignment]
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        ta.QmlElement = register  # type: ignore[assignment]
+    return module

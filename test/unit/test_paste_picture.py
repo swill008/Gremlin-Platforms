@@ -16,21 +16,21 @@ sys.path.append(".")
 import pathlib
 
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import (
     QtCore,
     QtGui,
 )
 
 from gremlin.modules import store
-from gremlin.ui import hardware_profile
 
 
 @pytest.fixture
 def profile(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
-) -> hardware_profile.HardwareProfile:
+) -> rust_device_map.HardwareProfile:
     monkeypatch.setattr(store, "folder", lambda: tmp_path)
-    return hardware_profile.HardwareProfile()
+    return rust_device_map.HardwareProfile()
 
 
 def _image() -> QtGui.QImage:
@@ -40,7 +40,7 @@ def _image() -> QtGui.QImage:
 
 
 def test_saves_under_a_free_name(
-    profile: hardware_profile.HardwareProfile, tmp_path: pathlib.Path
+    profile: rust_device_map.HardwareProfile, tmp_path: pathlib.Path
 ) -> None:
     first = profile.savePastedImage(_image(), "Test Stick")
     second = profile.savePastedImage(_image(), "Test Stick")
@@ -54,12 +54,12 @@ def test_saves_under_a_free_name(
     assert not (tmp_path / "library").exists()
 
 
-def test_nothing_to_paste(profile: hardware_profile.HardwareProfile) -> None:
+def test_nothing_to_paste(profile: rust_device_map.HardwareProfile) -> None:
     assert profile.savePastedImage(QtGui.QImage(), "Test Stick") == ""
 
 
 def test_dropped_files_keep_only_pictures(
-    profile: hardware_profile.HardwareProfile, tmp_path: pathlib.Path
+    profile: rust_device_map.HardwareProfile, tmp_path: pathlib.Path
 ) -> None:
     source = tmp_path / "from"
     source.mkdir()
@@ -78,7 +78,7 @@ def test_dropped_files_keep_only_pictures(
 
 
 def test_image_aspect_reads_through_store_picture_size(
-    profile: hardware_profile.HardwareProfile,
+    profile: rust_device_map.HardwareProfile,
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -107,7 +107,7 @@ def test_image_aspect_reads_through_store_picture_size(
 
 
 def test_picture_size_reads_files_through_store_picture_size(
-    profile: hardware_profile.HardwareProfile,
+    profile: rust_device_map.HardwareProfile,
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

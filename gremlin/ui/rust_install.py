@@ -920,9 +920,7 @@ class _HidHideBackend:
 
     def photo_begin(self) -> None:
         try:
-            from gremlin.ui.hardware_profile import HardwareProfile
-
-            self._hw = HardwareProfile()
+            self._hw = hardware_profile()
         except Exception:
             self._hw = None
 
@@ -4025,14 +4023,13 @@ class _DevicePackBackend:
         self._next = 1
         self._hardware: object | None = None
 
-    # The pictures' resolver is a HardwareProfile method (it reads a device's own
-    # folder and the program's pictures); one object serves every call.
+    # The pictures' resolver reads a device's own folder and the program's
+    # pictures (hardware_profile._resolver_for; the Python HardwareProfile's
+    # method before H23).
     def _resolver(self, name: str, guid: str):  # noqa: ANN202
-        from gremlin.ui.hardware_profile import HardwareProfile
+        from gremlin.ui.hardware_profile import _resolver_for
 
-        if self._hardware is None:
-            self._hardware = HardwareProfile()
-        return self._hardware._resolver_for(name, guid)  # pyright: ignore[reportAttributeAccessIssue]
+        return _resolver_for(name, guid)
 
     def _hold(self, value: object) -> int:
         with self._lock:
@@ -6595,6 +6592,18 @@ class _PhotoBackend:
         logging.getLogger("system").warning(text)
 
     @staticmethod
+    def start_delay_ms() -> int:
+        from gremlin.ui import device_photo
+
+        return int(device_photo.START_DELAY * 1000)
+
+    @staticmethod
+    def job_timeout_ms() -> int:
+        from gremlin.ui import device_photo
+
+        return int(device_photo.JOB_TIMEOUT * 1000)
+
+    @staticmethod
     def with_key(on_black: str, on_white: str, key: str) -> bytes | None:
         from pathlib import Path
 
@@ -6604,12 +6613,13 @@ class _PhotoBackend:
 
 
 def new_device_photo_maker(parent: QtCore.QObject | None = None) -> QtCore.QObject:
-    """The Rust DevicePhotoMaker (07 S157), following signal.moduleFilesChanged
-    (a Qt connection: it ends with the maker). The program's context property
-    devicePhotoMaker; tests make their own."""
+    """The Rust DevicePhotoMaker (07 S157), following the module-files notice
+    (device_photo.signal's moduleFilesChanged, a Qt connection: it ends with
+    the maker). The program's context property devicePhotoMaker; tests make
+    their own."""
     import shiboken6
 
-    from gremlin.signal import signal
+    from gremlin.ui import device_photo
 
     module = rust_ui.load()
     module.set_photo_backend(_PhotoBackend())
@@ -6619,17 +6629,95 @@ def new_device_photo_maker(parent: QtCore.QObject | None = None) -> QtCore.QObje
     )
     if parent is not None:
         maker.setParent(parent)
-    QtCore.QObject.connect(
-        signal, QtCore.SIGNAL("moduleFilesChanged()"), maker, QtCore.SLOT("check_all()")
-    )
+    notices = device_photo.signal
+    QtCore.QObject.connect(notices, *_photo_methods(notices, maker))
+    _photo_notices[id(maker)] = notices
     return maker
+
+
+# Each maker's notice object (what close disconnects).
+_photo_notices: dict[int, QtCore.QObject] = {}
+
+
+def _photo_methods(
+    notices: QtCore.QObject, maker: QtCore.QObject
+) -> tuple[QtCore.QMetaMethod, QtCore.QObject, QtCore.QMetaMethod]:
+    """moduleFilesChanged -> check_all by meta-method (check_all is an
+    invokable, not a slot: the SLOT() string form warns)."""
+    sent = notices.metaObject()
+    made = maker.metaObject()
+    return (
+        sent.method(sent.indexOfSignal("moduleFilesChanged()")),
+        maker,
+        made.method(made.indexOfMethod("check_all()")),
+    )
 
 
 def close_device_photo_maker(maker: QtCore.QObject) -> None:
     """DevicePhotoMaker.close(): stops following module files, drops any job."""
     from gremlin.signal import signal
 
-    QtCore.QObject.disconnect(
-        signal, QtCore.SIGNAL("moduleFilesChanged()"), maker, QtCore.SLOT("check_all()")
-    )
+    notices = _photo_notices.pop(id(maker), signal)
+    with contextlib.suppress(RuntimeError, TypeError):
+        QtCore.QObject.disconnect(notices, *_photo_methods(notices, maker))
     QtCore.QMetaObject.invokeMethod(maker, "close")
+
+
+class _PythonHardwareProfile:
+    """A Rust HardwareProfile for Python code (Module Setup's card photos, the
+    HidHide page's photos): the two slots it calls, through Qt's meta-object
+    calls (the object has no Python methods of its own). The Python object it
+    replaces kept answering after its Qt side went (its slots were Python): a
+    call after the Rust object was deleted with its parent makes a new one,
+    with this object's device id, so it answers the same."""
+
+    def __init__(self, parent: QtCore.QObject | None = None) -> None:
+        self._guid = ""
+        self.qobject = self._make(parent)
+
+    @staticmethod
+    def _make(parent: QtCore.QObject | None) -> QtCore.QObject:
+        import shiboken6
+
+        module = rust_ui.load()
+        made = typing.cast(
+            QtCore.QObject,
+            shiboken6.wrapInstance(module.new_hardware_profile(), QtCore.QObject),
+        )
+        if parent is not None:
+            made.setParent(parent)
+        return made
+
+    def _object(self) -> QtCore.QObject:
+        import shiboken6
+
+        if not shiboken6.isValid(self.qobject):
+            self.qobject = self._make(None)
+            QtCore.QMetaObject.invokeMethod(
+                self.qobject, "setDeviceGuid", QtCore.Q_ARG(str, self._guid)
+            )
+        return self.qobject
+
+    def setDeviceGuid(self, guid: str) -> None:  # noqa: N802 - the slot's name
+        self._guid = str(guid or "")
+        QtCore.QMetaObject.invokeMethod(
+            self._object(), "setDeviceGuid", QtCore.Q_ARG(str, self._guid)
+        )
+
+    def profilePhotoUrl(self, device_name: str, guid: str | None = None) -> str:  # noqa: N802
+        args = [QtCore.Q_ARG(str, str(device_name or ""))]
+        if guid is not None:
+            self._guid = str(guid)
+            args.append(QtCore.Q_ARG(str, self._guid))
+        return str(
+            QtCore.QMetaObject.invokeMethod(
+                self._object(), "profilePhotoUrl", QtCore.Q_RETURN_ARG(str), *args
+            )
+            or ""
+        )
+
+
+def hardware_profile(parent: QtCore.QObject | None = None) -> _PythonHardwareProfile:
+    """A Rust HardwareProfile for Python code, with parent as its Qt parent."""
+    install_device_map()
+    return _PythonHardwareProfile(parent)

@@ -153,8 +153,9 @@ def _module(slug: str, name: str, guid: str, buttons: list[int]) -> Path:
 
 
 def test_the_device_map_of_the_second_twin_opens_its_own_file(twins: list) -> None:
-    from gremlin.ui.hardware_profile import HardwareProfile
-
+    from rust_device_map import (
+        HardwareProfile,  # pyright: ignore[reportMissingImports]  (test/)
+    )
     first, second = _first_guid(), _twin_guid()
     _module("pjoy_pro", "pJoy Pro", first, [1])
     device_initialization.joystick_devices_initialization()

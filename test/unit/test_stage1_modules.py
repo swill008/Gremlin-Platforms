@@ -33,6 +33,7 @@ from unittest import mock
 
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtQml
 
 from gremlin import (
@@ -1021,7 +1022,7 @@ def test_a_damaged_file_keeps_its_photo_on_import_image(
     old = picture_file(folder, "pJoy Pro", "photo.png", stick_guid())
     new = tmp_path / "new.jpg"
     new.write_bytes(b"new")
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(stick_guid())
     assert hw.copyImage(new.as_uri(), "pJoy Pro") == ""
     assert old.read_bytes() == b"old"
@@ -1036,7 +1037,7 @@ def test_a_refused_device_map_save_copies_no_picture(
     _damaged_stick(folder)
     picture = tmp_path / "chosen.png"
     picture.write_bytes(b"picture")
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(stick_guid())
     payload = {"image": picture.as_uri(), "nodes": []}
     assert not hw.save("pJoy Pro", json.dumps(payload))

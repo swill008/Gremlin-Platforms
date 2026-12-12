@@ -23,6 +23,7 @@ from collections.abc import Iterator
 
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui, QtQml
 from rust_device_pack import DevicePackModel  # pyright: ignore[reportMissingImports]
 
@@ -123,7 +124,7 @@ def test_choose_photo_writes_no_image_into_the_module_file(
     image = QtGui.QImage(4, 4, QtGui.QImage.Format.Format_RGB32)
     image.fill(QtGui.QColor("#336699"))
     image.save(str(picture))
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.beginEditFor("Test Stick", "")
     rel = hw.copyImage(picture.as_uri(), "Test Stick")
     assert rel == "pictures/photo.png"
@@ -142,7 +143,7 @@ def test_choose_photo_writes_no_image_into_the_module_file(
 
 def test_a_ui_change_makes_no_module_file(maps: pathlib.Path) -> None:
     # 07 S29, S96 (GL-175): the ui block waits in the window until Save.
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     assert hw.saveUi("Test Stick", json.dumps({"ui": {"guidesX": [0.5]}})) is False
     assert not module_path(maps, "Test Stick").exists()
     path = put_module(maps, "Test Stick", {"kind": "control.hardware", "nodes": []})
@@ -205,7 +206,7 @@ def test_the_picture_dialogs_open_where_the_last_picture_came_from(
     install = tmp_path / "install"
     install.mkdir()
     monkeypatch.setattr(hardware_profile, "_install_root", lambda: install)
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     first = QtCore.QUrl(hw.imagesFolderUrl()).toLocalFile()
     assert "install" not in first
     shots = tmp_path / "shots"
@@ -227,7 +228,7 @@ def test_the_pool_rows_key_changes_only_with_what_they_depend_on(
 
     guid = "{11111111-2222-3333-4444-555555555555}"
     monkeypatch.setattr(pairing, "_device_name", lambda g: "Test Stick")
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     first = hw.chipsKey(guid)
     assert first and hw.chipsKey(guid) == first
     put_module(maps, "Test Stick", {"claim": {"buttons": [1]}})
@@ -255,12 +256,14 @@ def test_device_controls_come_from_the_pool_when_not_connected(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(store, "connected_input_ids", lambda g: None)
-    monkeypatch.setattr(hardware_profile, "chips_for_guid", lambda g: [
-        {"kind": "btn", "hwId": 2}, {"kind": "axis", "hwId": 1}])
-    have = hardware_profile.HardwareProfile().deviceControls("some-guid")
+    # The pool: the inputs the device's module reports (its chips).
+    monkeypatch.setattr(
+        hardware_profile, "_device_input_ids", lambda g: ({2}, {1}, set())
+    )
+    have = rust_device_map.HardwareProfile().deviceControls("some-guid")
     assert have == {"known": True, "btn": [2], "axis": [1], "hat": []}
     monkeypatch.setattr(store, "connected_input_ids", lambda g: ({1, 3}, set(), {1}))
-    have = hardware_profile.HardwareProfile().deviceControls("some-guid")
+    have = rust_device_map.HardwareProfile().deviceControls("some-guid")
     assert have == {"known": True, "btn": [1, 3], "axis": [], "hat": [1]}
 
 
@@ -272,7 +275,7 @@ def test_a_failed_export_names_the_file_and_why(
 ) -> None:
     # 07 Q19: as Template export does.
     target = tmp_path / "no folder" / "map.png"
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     image = QtGui.QImage(20, 10, QtGui.QImage.Format.Format_RGB32)
     image.fill(QtGui.QColor("#202020"))
     with qtbot.waitSignal(hw.areaSaved, timeout=10000) as blocker:  # type: ignore[attr-defined]

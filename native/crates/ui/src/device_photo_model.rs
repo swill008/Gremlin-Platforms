@@ -9,8 +9,8 @@
 //! `hostReadyChanged`, the slots `check_all`, `rendered`, `_timed_out`, and `request` /
 //! `close`.
 //!
-//! Not a registered QML type until the H23 switch commit; Python makes it with
-//! `gremlin_ui.new_device_photo_maker()` (the program's context property `devicePhotoMaker`).
+//! The program makes it with `rust_install.new_device_photo_maker` (the context property
+//! `devicePhotoMaker`, held by `DevicePhotoHost.qml`); a registered QML type as well.
 //! Its two single-shot timers are the clock's, each tick queued to the main thread and
 //! ignored when the timer was stopped or started again meanwhile (Python's QTimer children
 //! ended with the maker: a tick for a deleted maker does nothing).
@@ -61,6 +61,7 @@ pub mod qobject {
     #[auto_cxx_name]
     extern "RustQt" {
         #[qobject]
+        #[qml_element]
         #[qproperty(bool, host_ready, READ = get_host_ready, WRITE = set_host_ready, NOTIFY = host_ready_changed)]
         type DevicePhotoMaker = super::DevicePhotoMakerRust;
 
@@ -117,6 +118,10 @@ use crate::device_map::photo::{Effect, PhotoMaker, PhotoStore};
 
 /// The store and the picture work, over Python (`rust_install._PhotoBackend`).
 pub trait PhotoHost: PhotoStore + Send + Sync {
+    /// `device_photo.START_DELAY` and `JOB_TIMEOUT` in milliseconds, read at each start
+    /// (the program's values; a test may set others, as it did for the Python maker).
+    fn start_delay_ms(&self) -> Option<u64>;
+    fn job_timeout_ms(&self) -> Option<u64>;
     /// `_with_key(on_black, on_white, key)`: the PNG made from the two renders with the key in
     /// its text chunk; None when either is unreadable.
     fn with_key(&self, on_black: &Path, on_white: &Path, key: &str) -> Option<Vec<u8>>;
@@ -270,9 +275,15 @@ impl qobject::DevicePhotoMaker {
                         &QString::from(out.display().to_string().as_str()),
                     );
                 }
-                Effect::JobTimerStart(ms) => self.start_timer(&self.job_gen, ms, false),
+                Effect::JobTimerStart(ms) => {
+                    let ms = host().and_then(|h| h.job_timeout_ms()).unwrap_or(ms);
+                    self.start_timer(&self.job_gen, ms, false);
+                }
                 Effect::JobTimerStop => self.job_gen.set(0),
-                Effect::StartTimerStart(ms) => self.start_timer(&self.start_gen, ms, true),
+                Effect::StartTimerStart(ms) => {
+                    let ms = host().and_then(|h| h.start_delay_ms()).unwrap_or(ms);
+                    self.start_timer(&self.start_gen, ms, true);
+                }
                 Effect::StartTimerStop => self.start_gen.set(0),
             }
         }

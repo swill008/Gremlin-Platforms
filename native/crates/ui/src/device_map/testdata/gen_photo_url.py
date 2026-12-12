@@ -22,7 +22,19 @@ from PySide6 import QtGui  # noqa: E402
 app = QtGui.QGuiApplication(["x", "-platform", "offscreen"])
 import gremlin.modules.store as real  # noqa: E402
 from gremlin.ui import device_photo  # noqa: E402
-from gremlin.ui import hardware_profile as hp  # noqa: E402
+
+
+# The Python HardwareProfile / DevicePhotoMaker moved to Rust (H23): their frozen copies.
+def _frozen(name):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parent / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+hp = _frozen("frozen_hardware_profile")
 
 NS = types.SimpleNamespace
 ROOT = Path(tempfile.mkdtemp(prefix="h23_pu_")).resolve()
