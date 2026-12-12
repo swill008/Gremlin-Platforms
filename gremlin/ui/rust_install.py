@@ -6137,6 +6137,11 @@ def hardware_backend_of(model: QtCore.QObject) -> _HardwareBackend | None:
 _OSC_FEEDBACK_WHO = "OSC page"
 
 
+osc_backends: weakref.WeakValueDictionary[int, _OscLayoutBackend] = (
+    weakref.WeakValueDictionary()
+)
+
+
 class _OscLayoutBackend(_LayoutProfileBackend):
     """What the Rust OscLayoutModel asks of the program (native/crates/ui
     binding_pages/osc_python.rs `PyOscBackend`), one object per model: OSC's
@@ -6146,7 +6151,10 @@ class _OscLayoutBackend(_LayoutProfileBackend):
     Lists and dicts cross as JSON text."""
 
     def bind(self, model: int) -> None:
+        """The model this backend serves (its QObject* address); the backend
+        of a model is found in `osc_backends`."""
         self._model = int(model)
+        osc_backends[int(model)] = self
 
     # OSC's rows
 
@@ -6183,8 +6191,8 @@ class _OscLayoutBackend(_LayoutProfileBackend):
                     "delay_ms": r.delay_ms,
                     "cmd_mode": r.cmd_mode,
                     "data": list(r.data),
-                    "trigger": r.trigger,
-                    "invert": r.invert,
+                    "trigger": bool(r.trigger),
+                    "invert": bool(r.invert),
                     "deadzone": list(r.deadzone),
                     "is_pattern": bool(r.is_pattern),
                 }

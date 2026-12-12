@@ -125,8 +125,8 @@ impl OscInput {
                 .iter()
                 .map(|v| v.as_str().unwrap_or("").to_owned())
                 .collect(),
-            trigger: d.get("trigger")?.as_bool()?,
-            invert: d.get("invert")?.as_bool()?,
+            trigger: truthy(d.get("trigger")),
+            invert: truthy(d.get("invert")),
             deadzone: (
                 d.get("deadzone")?.get(0)?.as_f64()?,
                 d.get("deadzone")?.get(1)?.as_f64()?,

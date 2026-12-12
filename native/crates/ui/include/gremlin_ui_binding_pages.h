@@ -21,6 +21,8 @@ bool gremlin_ui_layout_emit(ControlLayoutModel& model, const QString& name);
 
 // Lists a page model (any subclass of the base) so the program's notices reach it.
 void gremlin_ui_layout_register(const ControlLayoutModel& model);
+/// The same list, for the OSC page (one declaration per bridge).
+void gremlin_ui_osc_layout_register(const ControlLayoutModel& model);
 
 // Calls `_onNotice(what, first, second)` on every listed model: at once when the caller is
 // the model's thread, queued from any other. A model without that method is skipped.

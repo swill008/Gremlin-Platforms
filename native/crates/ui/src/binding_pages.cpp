@@ -33,6 +33,11 @@ void gremlin_ui_layout_register(const ControlLayoutModel& model)
     list.push_back(QPointer<QObject>(const_cast<ControlLayoutModel*>(&model)));
 }
 
+void gremlin_ui_osc_layout_register(const ControlLayoutModel& model)
+{
+    gremlin_ui_layout_register(model);
+}
+
 void gremlin_ui_layout_deliver(const QString& what, const QString& first, const QString& second)
 {
     std::vector<QPointer<QObject>> copy;

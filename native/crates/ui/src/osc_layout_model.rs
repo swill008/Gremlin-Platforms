@@ -33,8 +33,8 @@ pub mod qobject {
         include!("gremlin_ui_binding_pages.h");
 
         /// Lists a page model so the program's notices reach it (`_onNotice`).
-        #[cxx_name = "gremlin_ui_layout_register"]
-        fn layout_register(model: &ControlLayoutModel);
+        #[cxx_name = "gremlin_ui_osc_layout_register"]
+        fn osc_layout_register(model: &ControlLayoutModel);
     }
 
     #[auto_cxx_name]
@@ -187,7 +187,7 @@ pub struct OscLayoutModelRust {
 
 impl cxx_qt::Initialize for qobject::OscLayoutModel {
     fn initialize(mut self: Pin<&mut Self>) {
-        qobject::layout_register(Upcast::<qobject::ControlLayoutModel>::upcast(
+        qobject::osc_layout_register(Upcast::<qobject::ControlLayoutModel>::upcast(
             self.as_ref().get_ref(),
         ));
         // `__init__`: the page over its Python backend, its first rebuild through the base.
