@@ -75,6 +75,15 @@ impl<K: Eq + Hash + Clone> LiveInputs<K> {
         index
     }
 
+    /// How many inputs have an index.
+    pub fn len(&self) -> usize {
+        self.keys.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.keys.is_empty()
+    }
+
     pub fn known(&self, key: &K) -> bool {
         self.at.contains_key(key)
     }

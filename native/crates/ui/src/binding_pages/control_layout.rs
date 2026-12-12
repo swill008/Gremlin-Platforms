@@ -86,7 +86,7 @@ pub fn input_type_value(kind: InputType) -> i64 {
 
 /// `InputType.to_enum` for a profile name (case-insensitive, no trimming); `None` where
 /// Python raises `GremlinError`.
-fn type_of_name(name: &str) -> Option<InputType> {
+pub fn type_of_name(name: &str) -> Option<InputType> {
     match pytext::lower(name).as_str() {
         "axis" => Some(InputType::JoystickAxis),
         "button" => Some(InputType::JoystickButton),
@@ -122,14 +122,30 @@ pub fn py_int(text: &str) -> Option<i64> {
     Some(if neg { -value } else { value })
 }
 
-/// `parse_parent`: `"parent:<word>:<id>"` or `"<word>:<id>"`.
-pub fn parse_parent(key: &str) -> Option<(InputType, i64)> {
+/// `parse_parent`: `"parent:<word>:<id>"` or `"<word>:<id>"`. Python's `InputType.to_enum`
+/// logs an ERROR line (`Invalid type in lookup`) when the word is unknown; `on_invalid` is
+/// called then, before the number is read.
+pub fn parse_parent_with(key: &str, on_invalid: impl FnOnce()) -> Option<(InputType, i64)> {
     let text = key.strip_prefix("parent:").unwrap_or(key);
     let parts: Vec<&str> = text.split(':').collect();
     if parts.len() != 2 {
         return None;
     }
-    Some((type_of_name(parts[0])?, py_int(parts[1])?))
+    let Some(kind) = type_of_name(parts[0]) else {
+        on_invalid();
+        return None;
+    };
+    Some((kind, py_int(parts[1])?))
+}
+
+/// [`parse_parent_with`] for a caller that does not log.
+pub fn parse_parent(key: &str) -> Option<(InputType, i64)> {
+    parse_parent_with(key, || {})
+}
+
+/// The log line `InputType.to_enum` writes when a word is no input type.
+pub fn invalid_type_log() -> Event {
+    Event::Log("error", "Invalid type in lookup".into())
 }
 
 pub fn parent_key(kind: InputType, input_id: i64) -> String {
@@ -292,6 +308,9 @@ pub struct Row {
     pub group_custom_names: i64,
     pub group_other_modes: Vec<String>,
     pub extra: BTreeMap<String, Value>,
+    /// Roles this row does not have at all (a page's own plain row: Python built it as a
+    /// dict without them, so the QML side reads `undefined`, not a default).
+    pub absent: Vec<String>,
 }
 
 /// The role names, in role-id order (`UserRole + 1 + index`).
@@ -371,11 +390,28 @@ impl Row {
             group_custom_names: 0,
             group_other_modes: Vec::new(),
             extra: extra_defaults.iter().cloned().collect(),
+            absent: Vec::new(),
         }
+    }
+
+    /// A row that has only these roles (Python built it from a dict literal): every other
+    /// role, the page's own included, reads as missing.
+    pub fn only(extra_defaults: &[(String, Value)], present: &[&str]) -> Self {
+        let mut row = Self::new(extra_defaults);
+        row.absent = ROLES
+            .iter()
+            .map(|r| (*r).to_owned())
+            .chain(extra_defaults.iter().map(|(n, _)| n.clone()))
+            .filter(|r| !present.contains(&r.as_str()))
+            .collect();
+        row
     }
 
     /// A role's value as the QML side sees it.
     pub fn get(&self, role: &str) -> Option<Value> {
+        if self.absent.iter().any(|a| a == role) {
+            return None;
+        }
         Some(match role {
             "rowKind" => json!(self.row_kind),
             "key" => json!(self.key),
@@ -660,7 +696,7 @@ pub enum Event {
 /// The page: its layout store, its hooks and the profile questions the rows ask.
 pub trait Page {
     // The signals of the engine, in order.
-    fn event(&mut self, event: &Event);
+    fn event(&self, event: &Event);
 
     // --- Required hooks.
     fn device_guid(&self) -> String;
@@ -697,7 +733,8 @@ pub trait Page {
     fn extra_defaults(&self) -> Vec<(String, Value)> {
         Vec::new()
     }
-    fn extra_rows(&mut self, _item: &Item, _base: &Row) -> Vec<Row> {
+    /// `mode` is the shown mode.
+    fn extra_rows(&mut self, _item: &Item, _base: &Row, _mode: &str) -> Vec<Row> {
         Vec::new()
     }
     fn parent_title(&self, item: &Item) -> String {
@@ -1033,7 +1070,7 @@ impl<P: Page> ControlLayout<P> {
     // --- Undo.
 
     /// `_refused`: the edit lock.
-    fn refused(&mut self) -> bool {
+    pub fn refused(&mut self) -> bool {
         if !self.page.editing_locked() {
             return false;
         }
@@ -1333,7 +1370,7 @@ impl<P: Page> ControlLayout<P> {
             let mut shown: Vec<Entry> = Vec::new();
             for item in members {
                 let base = self.new_row();
-                let extra = self.page.extra_rows(&item, &base);
+                let extra = self.page.extra_rows(&item, &base, &self.mode);
                 let mut children = self.child_rows(&item);
                 let found = self.parent_details(&item, &others);
                 for row in &mut children {
@@ -1462,13 +1499,8 @@ impl<P: Page> ControlLayout<P> {
         self.rows.get(row)?.get(names.get(index)?)
     }
 
-    fn item_for(&self, key: &str) -> Option<Item> {
-        let (kind, id) = parse_parent(key)?;
-        let ident = self.page.identifier(kind, id);
-        if !self.page.exists(&ident) {
-            return None;
-        }
-        self.page.item(&ident)
+    pub fn item_for(&self, key: &str) -> Option<Item> {
+        item_for(&self.page, key)
     }
 
     // --- Slots.
@@ -2172,8 +2204,9 @@ impl<P: Page> ControlLayout<P> {
     }
 }
 
-fn item_for<P: Page>(page: &P, key: &str) -> Option<Item> {
-    let (kind, id) = parse_parent(key)?;
+/// `_item_for`.
+pub fn item_for<P: Page + ?Sized>(page: &P, key: &str) -> Option<Item> {
+    let (kind, id) = parse_parent_with(key, || page.event(&invalid_type_log()))?;
     let ident = page.identifier(kind, id);
     if !page.exists(&ident) {
         return None;

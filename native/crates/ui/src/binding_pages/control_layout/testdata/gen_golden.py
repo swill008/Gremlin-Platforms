@@ -86,6 +86,33 @@ class FakeItem:
 
 
 class FakeStore:
+    device_guid = GUID
+
+    def create_many(self, kind, count, group, user_name):
+        LOG.append(
+            "store.create_many(" + fmt(WORD.get(kind), count, group, user_name) + ")"
+        )
+        if count > 50:
+            raise GremlinError("Too many")
+        top = max([i["id"] for i in self.items if i["kind"] == WORD[kind]] or [0])
+        for n in range(count):
+            word = WORD[kind]
+            name = f"{word.capitalize()} {top + 1 + n}"
+            self.items.append(
+                {
+                    "kind": word,
+                    "id": top + 1 + n,
+                    "group": group,
+                    "system_name": name,
+                    "second_name": user_name,
+                    "label": "",
+                    "row_title": name,
+                    "choice_label": name,
+                }
+            )
+            if group and group not in self.groups:
+                self.groups.append(group)
+
     def __init__(self, sc: dict) -> None:
         self.groups = list(sc.get("groups", []))
         self.items = [dict(i) for i in sc.get("items", [])]
@@ -827,6 +854,12 @@ def scenarios() -> list[dict]:
             {"op": "findQuery", "args": ["parent:button:1_0"]},
             {"op": "findQuery", "args": ["button: 2 "]},
             {"op": "findQuery", "args": ["parent:button:99"]},
+            {"op": "findQuery", "args": ["parent:foo:1"]},
+            {"op": "findQuery", "args": ["parent:foo:x"]},
+            {"op": "findQuery", "args": ["parent:button:x"]},
+            {"op": "findQuery", "args": [""]},
+            {"op": "hidesSystem", "args": ["parent:bogus:2"]},
+            {"op": "deleteParents", "args": [["parent:nope:3"]]},
             {"op": "setFilter", "args": ["button", "all", False, False, False]},
             {"op": "setFilter", "args": ["  ünï ", "all", False, False, False]},
             {"op": "setFilter", "args": ["", "axis", False, False, False]},
