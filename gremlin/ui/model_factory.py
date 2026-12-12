@@ -85,7 +85,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "ModuleFileWatch",
         "OscBulkCapture",
         "OscDeviceManagementModel",
-        "OscLayoutModel",
         "OscModuleSetupLink",
         "OutputModuleDevices",
         "OutputVJoyListModel",

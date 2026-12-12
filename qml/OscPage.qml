@@ -467,8 +467,8 @@ Item {
         _layout.setPatternsOnly(_find.isChecked("patterns"))
     }
 
-    readonly property OscLayoutModel _layout:
-        ModelFactory.create("OscLayoutModel", _root)
+    // The page's rows: the Rust OscLayoutModel (Gremlin.Backend).
+    readonly property OscLayoutModel _layout: OscLayoutModel {}
     Connections {
         target: _layout
         function onPaneLost() { _pane.closeNow() }
