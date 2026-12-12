@@ -853,3 +853,9 @@ MOD-PICS (2026-12-12, fu21-modpics; Spec: none, no behaviour change; Rust side o
 - Section 10 (known gaps): TMP-82 left: the OSC sender (sends are still recorded in normal mode), the real Screen Saver Mode (RUST-SSM-REST), the mouse hook, and the Xbox bus's own-pads list (RUST-DRV-XBOX-OWN-PADS: the device environment holds the only `OwnPads`; the Xbox driver must share it).
 - Section 11 (tests): `rs:app::runtime::drivers::tests::the_fakes_never_go_live`; live: test mode still answers `test.send_input` (handled, settled) through the same engine.
 
+### J3-ASM step 4d (2026-12-12, normal mode's OSC output; Spec: none, no behaviour change in test mode)
+
+- Section 2 (files): `app/src/runtime/hosts.rs` (`LiveOsc`: Python `osc_output` over one `os_win::osc_net::UdpOscSender` sharing the OSC manager's `OscShared`; its routes read from OSC's module file at each Run's start and when OSC's file changes (`invalidate`); sends only while a Run is on; sockets closed at Stop; `Hosts::osc_run`, called by `Host::set_run` after sound and speech); `app/src/test_mode.rs` (normal mode attaches it once the manager exists; `osc_file_changed` refreshes its routes); `app/src/host.rs`.
+- Section 10 (known gaps): TMP-82 left: the real Screen Saver Mode (RUST-SSM-REST), the mouse hook, the Xbox bus's own-pads list (RUST-DRV-XBOX-OWN-PADS).
+- Section 11 (tests): `rs:app::runtime::hosts::tests::osc_output_sends_nothing_before_the_manager_is_attached` (no socket is opened by any test).
+

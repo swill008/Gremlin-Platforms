@@ -196,9 +196,8 @@ impl AppProgram {
                 ::log::error!(
                     target: "system",
                     "TODO (TMP-82): normal mode runs on the real drivers, keys, mouse, keyboard hook, \
-                     sound, speech and commands, but OSC sends are still recorded, Screen Saver \
-                     Mode is the test one, there is no mouse hook and the Xbox bus has no \
-                     own-pads list"
+                     sound, speech, commands and OSC, but Screen Saver Mode is the test one, \
+                     there is no mouse hook and the Xbox bus has no own-pads list"
                 );
                 Runtime::build_with(
                     TestInputs {

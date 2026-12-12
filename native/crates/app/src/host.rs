@@ -47,9 +47,11 @@ impl Host {
         if on && !was {
             self.hosts.sound_run.start();
             self.hosts.speech_run.start();
+            self.hosts.osc_run.start();
         } else if was && !on {
             self.hosts.sound_run.stop();
             self.hosts.speech_run.stop();
+            self.hosts.osc_run.stop();
         }
     }
 

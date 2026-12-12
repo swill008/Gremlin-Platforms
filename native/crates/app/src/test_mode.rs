@@ -50,7 +50,7 @@ use crate::osc_host::{self, AppOscHost};
 use crate::outputs::{core_hat, fake_key_send, AppInputs, Sent, SharedKeys, VJoyOut, XboxOut};
 use crate::runtime::devices::{DeviceDriver, DeviceInfo, HotPlug, HotPlugSink, VJoySetup};
 use crate::runtime::drivers::{Drivers, Fakes, Live, VJoyDriver, XboxDriver};
-use crate::runtime::hosts::Hosts;
+use crate::runtime::hosts::{Hosts, LiveOsc};
 use crate::runtime::main_jobs::MainJobs;
 use crate::scripts;
 
@@ -382,6 +382,8 @@ pub struct Engine {
     fakes: Option<Fakes>,
     /// Normal mode's live output (`Drivers::live`): the mouse goes out through SendInput.
     live: bool,
+    /// Normal mode's OSC output (its routes follow OSC's file).
+    live_osc: Option<LiveOsc>,
     /// Normal mode's low-level keyboard hook (none off-screen and in test mode).
     keyboard_hook: Mutex<Option<KeyboardHook>>,
     input: InputThread<Event>,
@@ -551,8 +553,20 @@ impl Engine {
         }));
         let recorder = HostRecorder::new();
         let main_thread = Arc::clone(&main) as Arc<dyn MainThread>;
-        let (hosts, spoken_on) = match live {
-            Some(_) => (Hosts::real(&config, main_thread, &recorder), Arc::default()),
+        // Normal mode's OSC output reads its routes from OSC's file (`osc_output._settings`).
+        let live_osc = live.map(|_| {
+            let folder = modules_folder.clone();
+            LiveOsc::new(Arc::new(move || {
+                read_osc_doc(&folder)
+                    .and_then(|doc| match doc {
+                        Value::Object(doc) => Some(OscManager::routes_of(&ModuleFile { doc })),
+                        _ => None,
+                    })
+                    .unwrap_or_default()
+            }))
+        });
+        let (hosts, spoken_on) = match &live_osc {
+            Some(osc) => (Hosts::real(&config, main_thread, osc), Arc::default()),
             None => Hosts::recording(&recorder, main_thread),
         };
         let host = Host::new(hosts);
@@ -577,6 +591,9 @@ impl Engine {
             gremlin_core::trace::global().clone(),
             live.is_none(),
         );
+        if let Some(live_osc) = &live_osc {
+            live_osc.attach(osc_manager.shared().clone());
+        }
         let logical = read_logical_device(user_folder);
         let feedback = osc_feedback(
             &me_cell,
@@ -600,6 +617,7 @@ impl Engine {
             time: clock,
             fakes,
             live: live.is_some(),
+            live_osc,
             keyboard_hook: Mutex::new(keyboard_hook),
             input,
             factory: Mutex::new(factory),
@@ -763,6 +781,9 @@ impl Engine {
     /// oscServerSettingsChanged, oscDeviceReloaded): Feedback reads its rows and settings
     /// again, mid-Run too (09 S155). Any thread; OSC's file owner calls it (J3).
     pub fn osc_file_changed(&self) {
+        if let Some(live_osc) = &self.live_osc {
+            live_osc.refresh_routes();
+        }
         self.feedback.file_changed();
     }
 
