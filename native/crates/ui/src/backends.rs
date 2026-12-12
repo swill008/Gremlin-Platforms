@@ -53,6 +53,9 @@ pub mod osc_server; // J2-W3A
 #[cfg(test)]
 pub(crate) mod osc_test_files; // J2-W3A: OSC's file in memory, for the tests
 
+// PG-H: the Device Bindings page.
+pub mod hardware_layout;
+
 // J2-W5 (Live Log, Trace, Save Diagnostics, red debug mode, Screen Saver Mode): one block of its own.
 pub mod debug_mode; // J2-W5
 pub mod diagnostics; // J2-W5
