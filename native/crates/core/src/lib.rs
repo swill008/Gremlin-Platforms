@@ -11,6 +11,7 @@ pub mod clock;
 pub mod config;
 pub mod control;
 pub mod data_folder;
+pub mod dest_text;
 pub mod device_helper_protocol;
 pub mod device_pack;
 pub mod device_zip;

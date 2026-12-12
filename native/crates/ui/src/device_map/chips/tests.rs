@@ -13,6 +13,19 @@ const GOLDEN: &str = include_str!("../testdata/chips_golden.json");
 
 struct World {
     w: Value,
+    logged: std::cell::RefCell<Vec<String>>,
+}
+
+impl World {
+    /// What was logged since the last call, as the case's `logged` (absent when nothing).
+    fn take_logged(&self) -> Value {
+        let logged = std::mem::take(&mut *self.logged.borrow_mut());
+        if logged.is_empty() {
+            Value::Null
+        } else {
+            json!(logged)
+        }
+    }
 }
 
 fn type_number(name: &str) -> i64 {
@@ -135,26 +148,20 @@ impl Pairing for World {
     fn device_name(&self, guid: &str) -> String {
         self.w["names"][guid].as_str().unwrap_or(guid).to_owned()
     }
-    fn vjoy_short(&self, id: i64, input_type: i64, control: i64) -> Result<String, PyError> {
-        let name = match input_type {
-            1 => "Keyboard",
-            2 => "JoystickAxis",
-            3 => "JoystickButton",
-            4 => "JoystickHat",
-            5 => "Mouse",
-            _ => return Err(PyError),
-        };
-        Ok(if id == 7 {
-            String::new()
-        } else {
-            format!("vJoy {id} {name}{control}")
-        })
+    fn vjoy_module_name(&self, vjoy_id: i64) -> String {
+        self.w["vjoy_modules"][vjoy_id.to_string()]
+            .as_str()
+            .unwrap_or("")
+            .to_owned()
     }
-    fn xbox_short(&self, pad: i64, target: &str) -> Result<String, PyError> {
-        if target == "z" {
-            return Err(PyError);
-        }
-        Ok(format!("Xbox {pad} {target}"))
+    fn vjoy_claim(&self, vjoy_id: i64) -> Value {
+        self.w["vjoy_claims"]
+            .get(vjoy_id.to_string())
+            .cloned()
+            .unwrap_or_else(|| json!({}))
+    }
+    fn gremlin_error(&self, text: &str) {
+        self.logged.borrow_mut().push(text.to_owned());
     }
     fn read_doc(&self, name: &str, _guid: &str) -> Map<String, Value> {
         self.w["docs"][name]
@@ -203,6 +210,14 @@ fn chips_match_python() {
     let golden: Value = serde_json::from_str(GOLDEN).unwrap();
     let mut world = World {
         w: golden["world"].clone(),
+        logged: std::cell::RefCell::default(),
+    };
+    let logged = |world: &World, c: &Value| {
+        assert_eq!(
+            world.take_logged(),
+            c.get("logged").cloned().unwrap_or(Value::Null),
+            "logs of {c}"
+        );
     };
     let cases = &golden["cases"];
     for c in cases["mapped"].as_array().unwrap() {
@@ -215,6 +230,7 @@ fn chips_match_python() {
                 assert_eq!(Value::Array(rows), c["rows"], "{c}");
             }
         }
+        logged(&world, c);
     }
     for c in cases["dest"].as_array().unwrap() {
         let rows = mapped_rows(
@@ -228,6 +244,7 @@ fn chips_match_python() {
             c["text"].as_str().unwrap(),
             "{c}"
         );
+        logged(&world, c);
     }
     for c in cases["labels"].as_array().unwrap() {
         let guid = c["guid"].as_str().unwrap();
@@ -235,6 +252,7 @@ fn chips_match_python() {
             let items = world.items_for_guid(guid);
             let item = &items[i[0].as_u64().unwrap() as usize];
             if c.get("raised").is_some() {
+                world.take_logged();
                 continue;
             }
             assert_eq!(
@@ -251,20 +269,21 @@ fn chips_match_python() {
             );
             assert_eq!(got, c["text"].as_str().unwrap(), "{c}");
         }
+        logged(&world, c);
     }
     for c in cases["chips"].as_array().unwrap() {
-        assert_eq!(
-            Value::Array(chips_for_guid(&world, c["guid"].as_str().unwrap())),
-            c["rows"],
-            "{c}"
-        );
+        match chips_for_guid(&world, c["guid"].as_str().unwrap()) {
+            Ok(rows) => assert_eq!(Value::Array(rows), c["rows"], "{c}"),
+            Err(e) => assert_eq!(json!([e.class, e.text]), c["raised"], "{c}"),
+        }
+        logged(&world, c);
     }
     for c in cases["controls"].as_array().unwrap() {
-        assert_eq!(
-            device_controls(&world, c["guid"].as_str().unwrap()),
-            c["controls"],
-            "{c}"
-        );
+        match device_controls(&world, c["guid"].as_str().unwrap()) {
+            Ok(v) => assert_eq!(v, c["controls"], "{c}"),
+            Err(e) => assert_eq!(json!([e.class, e.text]), c["raised"], "{c}"),
+        }
+        logged(&world, c);
     }
     for c in cases["keys"].as_array().unwrap() {
         if let Some(g) = c.get("generation") {
@@ -275,7 +294,37 @@ fn chips_match_python() {
             c["key"].as_str().unwrap(),
             "{c}"
         );
+        logged(&world, c);
     }
+}
+
+#[test]
+fn a_claim_bucket_that_is_a_number_raises_like_python() {
+    let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+    let world = World {
+        w: golden["world"].clone(),
+        logged: std::cell::RefCell::default(),
+    };
+    let err = chips_for_guid(&world, "44444444-0000-0000-0000-000000000004").unwrap_err();
+    assert_eq!(
+        (err.class, err.text.as_str()),
+        ("TypeError", "'int' object is not iterable")
+    );
+    // A string bucket is its characters, a dict its keys, 0 is empty (Python's iteration).
+    let rows = chips_for_guid(&world, "55555555-0000-0000-0000-000000000005").unwrap();
+    let ids: Vec<(String, i64)> = rows
+        .iter()
+        .map(|r| {
+            (
+                r["kind"].as_str().unwrap().to_owned(),
+                r["hwId"].as_i64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        ids,
+        vec![("btn".into(), 1), ("btn".into(), 3), ("axis".into(), 2)]
+    );
 }
 
 #[test]

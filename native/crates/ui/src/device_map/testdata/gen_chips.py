@@ -30,6 +30,8 @@ NS = types.SimpleNamespace
 G1 = "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9"
 G2 = "ffffffff-0000-0000-0000-000000000001"
 G3 = "11111111-2222-3333-4444-555555555555"
+G4 = "44444444-0000-0000-0000-000000000004"
+G5 = "55555555-0000-0000-0000-000000000005"
 TYPES = {
     "button": InputType.JoystickButton,
     "axis": InputType.JoystickAxis,
@@ -122,7 +124,13 @@ WORLD = {
             item("button", 4, [ref(target=vj(5, "button", 4))]),
         ],
     },
-    "names": {G1: "Stick One", G2: "Stick Two", G3: "Stick Three"},
+    "names": {
+        G1: "Stick One",
+        G2: "Stick Two",
+        G3: "Stick Three",
+        G4: "Stick Four",
+        G5: "Stick Five",
+    },
     "docs": {
         "Stick One": {
             "claim": {
@@ -133,6 +141,8 @@ WORLD = {
         },
         "Stick Two": {"claim": "junk"},
         "Stick Three": {"claim": {"buttons": [], "axes": "no", "hats": []}},
+        "Stick Four": {"claim": {"buttons": 5, "axes": [1]}},
+        "Stick Five": {"claim": {"buttons": "31", "axes": {"2": 0}, "hats": 0}},
     },
     "reported": {
         G1: [[1, 2, 3, 4], [1, 2], [1]],
@@ -147,6 +157,12 @@ WORLD = {
         "Stick Three": [5, 6],
     },
     "vjoy_guids": {"1": "VJ-1", "2": "", "5": "VJ-5", "9": "VJ-9"},
+    "vjoy_modules": {"1": "vJoy Out", "2": "Two", "5": "Five", "9": "Nine"},
+    "vjoy_claims": {
+        "1": {"buttons": [1, 5, 6], "axes": [1], "hats": [1]},
+        "2": {"buttons": 9, "axes": [2]},
+        "5": {"buttons": [4], "axes": "1"},
+    },
     "generation": 7,
 }
 
@@ -189,22 +205,18 @@ def items_for_guid(guid):
     return list(ITEMS.get(str(uid), []))
 
 
-def fake_vjoy_dest(vjoy_id, input_type, input_id, short=False):
-    if input_type == "bogus":
-        raise ValueError("bad type")
-    if vjoy_id == 7:
-        return ""
-    return f"vJoy {vjoy_id} {input_type.name}{input_id}"
+import logging  # noqa: E402
 
+from gremlin.modules import output, wiring  # noqa: E402
 
-def fake_xbox_dest(pad_id, target, short=False):
-    if target == "z":
-        raise TypeError("nope")
-    return f"Xbox {pad_id} {target}"
+LOGGED: list = []
+logging.getLogger("system").exception = lambda msg, *a, **k: LOGGED.append(str(msg))
+output.vjoy_module_name = lambda vid: WORLD["vjoy_modules"].get(str(int(vid)), "")
+output.vjoy_claim = lambda vid: WORLD["vjoy_claims"].get(str(int(vid)), {})
 
 
 pairing.item_refs = lambda item: item.refs
-pairing.wiring = NS(vjoy_dest=fake_vjoy_dest, xbox_dest=fake_xbox_dest)
+pairing.wiring = wiring
 pairing.walk_actions = lambda root: root.walk
 pairing._items_for_guid = items_for_guid
 pairing._vjoy_guid = lambda vid: WORLD["vjoy_guids"].get(str(vid), "")
@@ -255,61 +267,81 @@ cases = {
     "keys": [],
     "controls": [],
 }
+
+
+def add(section, case):
+    """One case, with what Python logged while making it."""
+    if LOGGED:
+        case["logged"] = list(LOGGED)
+    LOGGED.clear()
+    cases[section].append(case)
+
+
 GUIDS = [G1, G2, G3, "{" + G1.upper() + "}", "junk", ""]
 for guid in GUIDS:
     for kind in ("button", "axis", "hat", "key"):
         try:
             rows = pairing._mapped_rows(guid, TYPES[kind])
-            cases["mapped"].append({"guid": guid, "kind": kind, "rows": rows})
+            add("mapped", {"guid": guid, "kind": kind, "rows": rows})
         except Exception as exc:  # noqa: BLE001
-            cases["mapped"].append(
-                {"guid": guid, "kind": kind, "raised": type(exc).__name__}
-            )
+            add("mapped", {"guid": guid, "kind": kind, "raised": type(exc).__name__})
 for kind in ("button", "axis", "hat"):
     rows = pairing._mapped_rows(G3, TYPES[kind])
     for ident in (1, 4, 11, 99, -1):
-        cases["dest"].append(
+        add(
+            "dest",
             {
                 "guid": G3,
                 "kind": kind,
                 "identifier": ident,
                 "text": ip._MappedModel.destLabel(NS(_rows=rows), ident),
-            }
+            },
         )
 for guid in (G1, G3, G2):
     for kind in ("btn", "axis", "hat", "other"):
         for hw in (0, 1, 2, 3, 4, 9, 11):
-            cases["labels"].append(
+            add(
+                "labels",
                 {
                     "guid": guid,
                     "kind": kind,
                     "hw": hw,
                     "text": hp._label_for(guid, kind, hw),
-                }
+                },
             )
     for it_spec, it in zip(WORLD["items"][guid], ITEMS[guid]):
         try:
-            cases["labels"].append(
+            add(
+                "labels",
                 {
                     "guid": guid,
                     "item": [WORLD["items"][guid].index(it_spec)],
                     "text": hp._output_labels(it),
-                }
+                },
             )
         except Exception as exc:  # noqa: BLE001
-            cases["labels"].append(
+            add(
+                "labels",
                 {
                     "guid": guid,
                     "item": [WORLD["items"][guid].index(it_spec)],
                     "raised": type(exc).__name__,
-                }
+                },
             )
-for guid in GUIDS + [" " + G3 + " "]:
-    cases["chips"].append({"guid": guid, "rows": hp.chips_for_guid(guid)})
-    cases["keys"].append({"guid": guid, "key": hp.chips_key(guid), "generation": 7})
-    cases["controls"].append(
-        {"guid": guid, "controls": hp.HardwareProfile().deviceControls(guid)}
-    )
+for guid in GUIDS + [" " + G3 + " ", G4, G5]:
+    try:
+        add("chips", {"guid": guid, "rows": hp.chips_for_guid(guid)})
+    except Exception as exc:  # noqa: BLE001
+        add("chips", {"guid": guid, "raised": [type(exc).__name__, str(exc)]})
+    add("keys", {"guid": guid, "key": hp.chips_key(guid), "generation": 7})
+    try:
+        add(
+            "controls",
+            {"guid": guid, "controls": hp.HardwareProfile().deviceControls(guid)},
+        )
+    except Exception as exc:  # noqa: BLE001
+        add("controls", {"guid": guid, "raised": [type(exc).__name__, str(exc)]})
+
 hp._profile_generation = 8
 cases["keys"].append({"guid": G1, "key": hp.chips_key(G1), "generation": 8})
 

@@ -8,12 +8,13 @@
 //!
 //! The uses of an input are `gremlin_core::usages::Ref`s (the core owner of
 //! `gremlin/usages.py`). What the program holds live is reached through [`Pairing`]: the open
-//! profile's inputs of a device, the device names, the vJoy and Xbox short destination texts
-//! (`gremlin/modules/wiring.py`, not in core yet: merge note), the module file's stamp and the
-//! OSC addresses.
+//! profile's inputs of a device, the device names, the output modules' facts the vJoy and Xbox
+//! short destination texts are made from (`gremlin/modules/wiring.py`, ported to
+//! `gremlin_core::dest_text`), the module file's stamp and the OSC addresses.
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use gremlin_core::dest_text::{self, DestFacts, PyRaise};
 use gremlin_core::py_repr::str_repr;
 use gremlin_core::usages::Ref;
 use serde_json::{json, Map, Value};
@@ -52,11 +53,12 @@ pub trait Pairing {
     fn vjoy_guid(&self, vjoy_id: i64) -> String;
     /// `pairing.device_name(guid)`.
     fn device_name(&self, guid: &str) -> String;
-    /// `wiring.vjoy_dest(id, InputType(type), control, short=True)`; Err: `TypeError` /
-    /// `ValueError`.
-    fn vjoy_short(&self, vjoy_id: i64, input_type: i64, control: i64) -> Result<String, PyError>;
-    /// `wiring.xbox_dest(pad, target, short=True)`.
-    fn xbox_short(&self, pad: i64, target: &str) -> Result<String, PyError>;
+    /// `output.vjoy_module_name(vjoy_id)`.
+    fn vjoy_module_name(&self, vjoy_id: i64) -> String;
+    /// `output.vjoy_claim(vjoy_id)`: the claim dict.
+    fn vjoy_claim(&self, vjoy_id: i64) -> Value;
+    /// A `GremlinError(text)` was made: logged to the system log.
+    fn gremlin_error(&self, text: &str);
     /// `store.read(name, guid)`: the module file's document.
     fn read_doc(&self, name: &str, guid: &str) -> Map<String, Value>;
     /// `store.device_input_ids(guid)`: what the connected device reports.
@@ -69,6 +71,21 @@ pub trait Pairing {
     fn module_stamp(&self, name: &str, guid: &str) -> Option<(i128, u64)>;
     /// `_profile_generation`.
     fn profile_generation(&self) -> u64;
+}
+
+/// The output facts of a [`Pairing`], for `gremlin_core::dest_text`.
+struct Facts<'a>(&'a dyn Pairing);
+
+impl DestFacts for Facts<'_> {
+    fn vjoy_module_name(&self, vjoy_id: i64) -> String {
+        self.0.vjoy_module_name(vjoy_id)
+    }
+    fn vjoy_claim(&self, vjoy_id: i64) -> Value {
+        self.0.vjoy_claim(vjoy_id)
+    }
+    fn gremlin_error(&self, text: &str) {
+        self.0.gremlin_error(text);
+    }
 }
 
 const MAP_TAGS: [&str; 2] = ["map-to-vjoy", "map-to-xbox"];
@@ -121,9 +138,9 @@ pub fn labels_of(refs: &[Ref], p: &dyn Pairing) -> Vec<String> {
                 if !known_type(*kind) {
                     continue;
                 }
-                p.vjoy_short(*id, *kind, *control)
+                dest_text::vjoy_dest_short(&Facts(p), *id, *kind, *control)
             }
-            Target::Xbox(pad, target) => p.xbox_short(*pad, target),
+            Target::Xbox(pad, target) => Ok(dest_text::xbox_dest_short(&Facts(p), *pad, target)),
             _ => continue,
         };
         if let Ok(text) = text {
@@ -137,11 +154,7 @@ pub fn labels_of(refs: &[Ref], p: &dyn Pairing) -> Vec<String> {
 
 /// `axis_names.short_name`.
 pub fn short_axis(number: i64) -> String {
-    const SHORT: [&str; 8] = ["X", "Y", "Z", "Rx", "Ry", "Rz", "S1", "S2"];
-    usize::try_from(number - 1)
-        .ok()
-        .and_then(|i| SHORT.get(i))
-        .map_or_else(|| format!("A{number}"), |s| (*s).to_owned())
+    dest_text::axis_short(number)
 }
 
 /// One row of `_mapped_rows` (the roles `identifier`, `label`, `vjoyId`, `vjoyInput`,
@@ -288,39 +301,18 @@ pub fn profile_input_ids(p: &dyn Pairing, guid: &str) -> (Vec<i64>, Vec<i64>, Ve
     )
 }
 
-/// `claim._ints` then `claim_ids`: the claim's positive whole numbers of one bucket, sorted,
-/// without repeats. A bucket that is no list is empty here (Python raises for a number).
-pub fn claim_ids(claim: &Value, bucket: &str) -> Vec<i64> {
-    let ids: BTreeSet<i64> = claim
-        .get(bucket)
-        .and_then(Value::as_array)
-        .map(|a| a.iter().filter_map(py_int).filter(|n| *n > 0).collect())
-        .unwrap_or_default();
-    ids.into_iter().collect()
-}
-
-/// Python `int(x)` of a JSON value; None for `TypeError` / `ValueError`.
-fn py_int(v: &Value) -> Option<i64> {
-    match v {
-        Value::Number(n) => n.as_i64().or_else(|| {
-            n.as_f64()
-                .filter(|f| f.is_finite())
-                .map(|f| f.trunc() as i64)
-        }),
-        Value::Bool(b) => Some(i64::from(*b)),
-        Value::String(s) => gremlin_core::pytext::strip(s)
-            .replace('_', "")
-            .parse::<i64>()
-            .ok(),
-        _ => None,
-    }
+/// `claim.claim_ids(claim, kind)` (`gremlin_core::dest_text::claim_ids`): a bucket that is no
+/// list reads as Python reads it, and a bare number is Python's `TypeError`.
+pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i64>, PyRaise> {
+    dest_text::claim_ids(claim, kind)
 }
 
 /// `chips_for_guid`: one chip per input this device's module reports, labeled from its outputs.
-pub fn chips_for_guid(p: &dyn Pairing, guid: &str) -> Vec<Value> {
+/// Err: the claim's `TypeError`, raised out of the slot as Python did.
+pub fn chips_for_guid(p: &dyn Pairing, guid: &str) -> Result<Vec<Value>, PyRaise> {
     let text = gremlin_core::pytext::strip(guid);
     if text.is_empty() {
-        return Vec::new();
+        return Ok(Vec::new());
     }
     let name = p.device_name(text);
     let doc = if name.is_empty() {
@@ -335,9 +327,9 @@ pub fn chips_for_guid(p: &dyn Pairing, guid: &str) -> Vec<Value> {
     let reported = p.reported_ids(text);
     let stored = profile_input_ids(p, text);
     let groups = [
-        ("btn", claim_ids(&claim, "buttons"), reported.0, stored.0),
-        ("axis", claim_ids(&claim, "axes"), reported.1, stored.1),
-        ("hat", claim_ids(&claim, "hats"), reported.2, stored.2),
+        ("btn", claim_ids(&claim, "button")?, reported.0, stored.0),
+        ("axis", claim_ids(&claim, "axis")?, reported.1, stored.1),
+        ("hat", claim_ids(&claim, "hat")?, reported.2, stored.2),
     ];
     let names = p.osc_names(text);
     let mut rows = Vec::new();
@@ -363,7 +355,7 @@ pub fn chips_for_guid(p: &dyn Pairing, guid: &str) -> Vec<Value> {
             rows.push(Value::Object(row));
         }
     }
-    rows
+    Ok(rows)
 }
 
 fn list_repr(v: &[i64]) -> String {
@@ -412,7 +404,8 @@ pub fn chips_key(p: &dyn Pairing, guid: &str) -> String {
 }
 
 /// `deviceControls(guid)`: the controls a device has, `{"known", "btn", "axis", "hat"}`.
-pub fn device_controls(p: &dyn Pairing, guid: &str) -> Value {
+/// Err: [`chips_for_guid`]'s raise.
+pub fn device_controls(p: &dyn Pairing, guid: &str) -> Result<Value, PyRaise> {
     let text = gremlin_core::pytext::strip(guid);
     let reported = if text.is_empty() {
         None
@@ -429,7 +422,7 @@ pub fn device_controls(p: &dyn Pairing, guid: &str) -> Value {
             let rows = if text.is_empty() {
                 Vec::new()
             } else {
-                chips_for_guid(p, text)
+                chips_for_guid(p, text)?
             };
             let pick = |kind: &str| -> Vec<i64> {
                 let ids: BTreeSet<i64> = rows
@@ -443,7 +436,7 @@ pub fn device_controls(p: &dyn Pairing, guid: &str) -> Value {
         }
     };
     let known = !(buttons.is_empty() && axes.is_empty() && hats.is_empty());
-    json!({"known": known, "btn": buttons, "axis": axes, "hat": hats})
+    Ok(json!({"known": known, "btn": buttons, "axis": axes, "hat": hats}))
 }
 
 #[cfg(test)]
