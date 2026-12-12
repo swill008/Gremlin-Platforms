@@ -13,6 +13,7 @@ use gremlin_core::profile_xml::py_float;
 
 pub mod curve;
 pub mod response_curve;
+pub mod simple;
 
 /// What one slot call did, in the order Python did it.
 #[derive(Clone, Debug, PartialEq)]
@@ -28,6 +29,9 @@ pub enum Effect {
     /// One WINDOW trace line: control "Response Curve" etc., then the text. Only produced
     /// while the caller says the Window trace row is on.
     Trace(&'static str, String),
+    /// A call into a backend the model uses (`library.release`, `binding.sync_data`): its
+    /// name, then its argument as text.
+    Backend(&'static str, String),
     /// A log record: level name, then the message (`logging.getLogger("system")`).
     Log(&'static str, String),
 }
@@ -41,6 +45,7 @@ impl Effect {
             Effect::ActionsChanged => "program:actionsChanged".to_owned(),
             Effect::NoteEdit => "note_edit".to_owned(),
             Effect::Trace(control, text) => format!("trace:{control}:{text}"),
+            Effect::Backend(name, arg) => format!("backend:{name}:{arg}"),
             Effect::Log(level, text) => format!("log:{level}:{text}"),
         }
     }
@@ -80,6 +85,10 @@ impl SlotError {
 
     pub fn index() -> Self {
         Self::new("IndexError", "list index out of range")
+    }
+
+    pub fn index_text(text: &str) -> Self {
+        Self::new("IndexError", text)
     }
 
     pub fn zero_division() -> Self {

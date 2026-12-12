@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Golden test: the real Python models of the table-driven editors over a real action data
+//! object and a fake binding (`testdata/gen_simple.py`), step by step.
+
+use super::*;
+use serde_json::Value;
+
+const GOLDEN: &str = include_str!("../testdata/simple_golden.json");
+
+fn val(v: &Value) -> Val {
+    let o = v.as_object().expect("typed value");
+    if let Some(f) = o.get("f") {
+        Val::F(f.as_str().expect("f").parse().expect("float"))
+    } else if let Some(i) = o.get("i") {
+        Val::I(i.as_i64().expect("i"))
+    } else if let Some(s) = o.get("s") {
+        Val::S(s.as_str().expect("s").to_owned())
+    } else if let Some(b) = o.get("b") {
+        Val::B(b.as_bool().expect("b"))
+    } else if let Some(l) = o.get("l") {
+        Val::L(strings(l))
+    } else {
+        Val::LL(
+            o["ll"]
+                .as_array()
+                .expect("ll")
+                .iter()
+                .map(strings)
+                .collect(),
+        )
+    }
+}
+
+fn strings(v: &Value) -> Vec<String> {
+    v.as_array()
+        .expect("list")
+        .iter()
+        .map(|s| s.as_str().expect("text").to_owned())
+        .collect()
+}
+
+fn texts(v: &Value) -> Vec<String> {
+    strings(v)
+}
+
+fn state(e: &SimpleEditor, spec: &ModelSpec) -> Value {
+    let mut props = serde_json::Map::new();
+    for p in spec.props {
+        if let Some(v) = e.get(p.qml) {
+            props.insert(p.qml.to_owned(), v.text().into());
+        }
+    }
+    let mut fields = serde_json::Map::new();
+    for (k, v) in e.data() {
+        fields.insert(k.clone(), v.text().into());
+    }
+    serde_json::json!({"props": props, "fields": fields})
+}
+
+/// The properties and fields the golden lists, as the Rust editor shows them.
+fn compare_state(e: &SimpleEditor, spec: &ModelSpec, want: &Value, ctx: &str) {
+    let have = state(e, spec);
+    for key in ["props", "fields"] {
+        let want = want[key].as_object().expect("state map");
+        let have = have[key].as_object().expect("state map");
+        for (name, want_text) in want {
+            // Chain's count and Hat Buttons' count come from fields.
+            let got = have.get(name).or_else(|| {
+                let field = spec.props.iter().find(|p| p.qml == name).map(|p| p.field);
+                field.and_then(|f| have.get(f))
+            });
+            let got = match (got, name.as_str()) {
+                (_, "chainCount") => {
+                    let n = e.get("chainCount").map_or("?".to_owned(), |v| v.text());
+                    Some(Value::from(n))
+                }
+                (_, "buttonCount") => e.data().get("button_count").map(|v| Value::from(v.text())),
+                (g, _) => g.cloned(),
+            };
+            assert_eq!(got.as_ref(), Some(want_text), "{key} {name}: {ctx}");
+        }
+    }
+}
+
+#[test]
+fn matches_the_python_models_step_by_step() {
+    let golden: Vec<Value> = serde_json::from_str(GOLDEN).expect("golden");
+    let mut steps = 0;
+    for sc in &golden {
+        let label = sc["name"].as_str().unwrap();
+        let spec = spec_of(sc["model"].as_str().unwrap()).expect("spec");
+        let data: BTreeMap<String, Val> = sc["initial"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(k, v)| (k.clone(), val(v)))
+            .collect();
+        let mut e = SimpleEditor::new(spec, data);
+        e.first_mode = sc["first_mode"].as_str().unwrap().to_owned();
+        compare_state(&e, spec, &sc["state0"], label);
+        for (n, (step, want)) in sc["steps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .zip(sc["results"].as_array().unwrap())
+            .enumerate()
+        {
+            let step = step.as_array().unwrap();
+            let ctx = format!("{label} step {n} {step:?}");
+            let (effects, error, ret) = if step[0] == "set" {
+                let o = e.set(step[1].as_str().unwrap(), val(&step[2]));
+                (o.effects, o.result.err(), None)
+            } else {
+                let args: Vec<Val> = step[2].as_array().unwrap().iter().map(val).collect();
+                let o = e.call(step[1].as_str().unwrap(), &args);
+                let ret = o.result.clone().ok().flatten();
+                (o.effects, o.result.err(), ret)
+            };
+            let effects: Vec<String> = effects.iter().map(Effect::text).collect();
+            assert_eq!(effects, texts(&want["effects"]), "effects: {ctx}");
+            let error = error.map(|x| format!("{}: {}", x.class, x.text));
+            assert_eq!(error.as_deref(), want["error"].as_str(), "error: {ctx}");
+            let want_ret = if want["ret"].is_null() {
+                None
+            } else {
+                Some(val(&want["ret"]))
+            };
+            assert_eq!(ret, want_ret, "return: {ctx}");
+            compare_state(&e, spec, &want["state"], &ctx);
+            steps += 1;
+        }
+    }
+    assert!(steps > 300, "{steps} steps");
+}
