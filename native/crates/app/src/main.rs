@@ -14,7 +14,7 @@ mod host;
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod library_host; // J1-D2: the Device Library's owner
-// TEMP (TMP-62): removed at J3 (the switch): the attribute below
+                  // TEMP (TMP-62): removed at J3 (the switch): the attribute below
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")

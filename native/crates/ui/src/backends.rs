@@ -64,8 +64,8 @@ pub mod trace; // J2-W5 // J2-W5
 // J2-W6 (Modules, Xbox page, Device Map and photo maker, the pages' edit lock): one block.
 pub mod device_map_pairing; // J2-W6
 pub mod edit_lock; // J2-W6
-pub mod xbox_page; // J2-W6
-pub mod layout_profile; // J2-W7 PG-P: the layout pages' profile questions
+pub mod layout_profile;
+pub mod xbox_page; // J2-W6 // J2-W7 PG-P: the layout pages' profile questions
 
 /// The clipboard (`search_model._set_clipboard`): text goes on it, on the GUI thread only.
 /// The app implements it over Qt's clipboard; Search and Health take it as a port.

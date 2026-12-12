@@ -83,6 +83,12 @@ pub trait FollowsDevice {
     fn set_guid(&self, uuid: &str);
 }
 
+impl FollowsDevice for super::layout_profile::RustLayoutProfile {
+    fn set_guid(&self, uuid: &str) {
+        super::layout_profile::RustLayoutProfile::set_guid(self, uuid);
+    }
+}
+
 /// The edit the Sensitivity window set for `applyEdit` (it changes the input's bindings in the
 /// profile); a raise is the edit's.
 pub type PendingEdit = Rc<dyn Fn() -> Res<()>>;

@@ -885,3 +885,74 @@ fn race_a_save_during_a_page_edit() {
     );
     assert_eq!(m.parent_titles(), fresh.parent_titles());
 }
+
+// -- over the real profile questions (PG-P's RustLayoutProfile) ----------------------------
+
+mod over_the_real_profile {
+    use gremlin_core::library_profiles::OpenProfile;
+
+    use super::*;
+    use crate::backends::layout_profile::test_world::{repo_file, TestWorld};
+    use crate::backends::logical_layout::ProfileModels;
+
+    const STICK: &str = "11111111-1111-4111-8111-111111111111";
+
+    /// The open profile of a [`TestWorld`] for the notes.
+    struct Open(Arc<TestWorld>);
+
+    impl ProfileModels for Open {
+        fn with_profile(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
+            self.0.with(f);
+        }
+    }
+
+    fn page() -> ControlLayout<
+        HardwarePage<RustHardwareBackend<crate::backends::layout_profile::RustLayoutProfile>>,
+    > {
+        let devices = json!([{
+            "guid": STICK, "axes": [1, 2, 3, 4], "axis_count": 4, "button_count": 8,
+            "hat_count": 1, "nested_uuid": false, "mapping": null,
+        }]);
+        let w = world(&devices);
+        w.files.write_text(
+            STICK,
+            &json!({"claim": {"axes": [1, 2, 3, 4], "buttons": [1, 2, 3, 4, 5, 6, 7, 8], "hats": [1]}})
+                .to_string(),
+        );
+        let tw = TestWorld::from_xml(&repo_file("test/golden_files/profile/actions_all.xml"));
+        tw.set_facts(Arc::new(NoFacts));
+        let notes = ProfileNotes::new(Rc::new(Open(Arc::clone(&tw))), Rc::new(NoFacts));
+        let b = install(
+            &w.parts,
+            tw.profile(STICK),
+            Box::new(notes),
+            EventQueue::new(),
+            AnnouncedInputs::default(),
+        );
+        let mut m = ControlLayout::new(HardwarePage::new(b));
+        m.set_device(STICK, "Stick");
+        m
+    }
+
+    #[test]
+    fn the_page_shows_the_profile_s_bindings_and_follows_the_device() {
+        let m = page();
+        assert_eq!(m.parent_count(), 13, "4 axes, 8 buttons and a hat");
+        assert!(m.page.b.profile().has_profile());
+        assert!(
+            !m.page.b.device_bound_modes().is_empty(),
+            "the profile follows the device"
+        );
+    }
+
+    #[test]
+    fn random_walk_over_the_real_profile_questions() {
+        let counts = run_all(
+            "Device Bindings (real profile)",
+            page,
+            |_m, _rng| Ok(()),
+            exact,
+        );
+        assert!(counts.steps >= crate::binding_pages::random_walk::STEPS);
+    }
+}
