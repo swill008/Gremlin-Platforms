@@ -6,6 +6,8 @@
 //! S32-S37): headless, fake drivers, the test clock and the control pipe. Without it the
 //! program says so and ends.
 
+#[cfg(feature = "qt")]
+mod activity; // J3: when the activity log's lines reach logs.txt
 mod axis_refresh;
 mod context; // J0: the app context (owners and their threads)
 mod host;

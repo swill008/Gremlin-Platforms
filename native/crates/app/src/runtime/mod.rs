@@ -262,6 +262,8 @@ pub(crate) struct Runtime {
     api: Option<Arc<ControlApi>>,
     /// OSC's own file (J1-E `OscFiles`).
     osc_files: Option<Arc<OscFiles>>,
+    /// The program's activity log (`logs.txt`'s waiting lines).
+    activity: Option<Arc<ActivityLog>>,
     /// Steps run so far, in order (what the order tests read).
     log: Arc<Mutex<Vec<String>>>,
 }
@@ -271,6 +273,7 @@ pub(crate) struct Runtime {
 /// module behind it.
 fn test_mode_store(
     engine: &Arc<Engine>,
+    activity: &Arc<ActivityLog>,
     clock: &Arc<dyn Clock>,
     notices: &Arc<dyn NoticeHub>,
     options: &Options,
@@ -292,7 +295,7 @@ fn test_mode_store(
     });
     let env = AppStoreEnv::new(
         devices,
-        Arc::new(ActivityLog::new()),
+        Arc::clone(activity),
         Arc::clone(notices),
         engine.main_thread(),
         refresh,
@@ -354,15 +357,19 @@ impl Runtime {
             Some(Arc::clone(&inputs.config)),
         )
         .map_err(GremlinError::Gremlin)?;
-        let store = test_mode_store(&engine, &inputs.clock, &inputs.notices, options);
-        Self::build_over(
+        // The program's one activity log (`logs.txt`): the stores and the Live Log share it.
+        let activity = Arc::new(ActivityLog::new());
+        let store = test_mode_store(&engine, &activity, &inputs.clock, &inputs.notices, options);
+        let mut runtime = Self::build_over(
             engine,
             inputs.clock,
             inputs.config as Arc<dyn ConfigOwner>,
             inputs.notices,
             store,
             options,
-        )
+        )?;
+        runtime.activity = Some(activity);
+        Ok(runtime)
     }
 
     fn build_over(
@@ -498,6 +505,7 @@ impl Runtime {
             engine: Some(engine),
             api: Some(api),
             osc_files: Some(osc_files),
+            activity: None,
             log: Arc::default(),
         })
     }
@@ -512,6 +520,7 @@ impl Runtime {
             engine: None,
             api: None,
             osc_files: None,
+            activity: None,
             log: Arc::default(),
         }
     }
@@ -534,6 +543,15 @@ impl Runtime {
     )]
     pub(crate) fn devices(&self) -> Option<&Arc<DeviceList>> {
         self.devices.as_ref()
+    }
+
+    /// The program's activity log.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Live Log (feature qt)")
+    )]
+    pub(crate) fn activity(&self) -> Option<&Arc<ActivityLog>> {
+        self.activity.as_ref()
     }
 
     /// OSC's own file.

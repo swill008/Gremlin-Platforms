@@ -45,7 +45,7 @@ struct File {
     name: &'static str,
     mode: FileMode,
     format: Format,
-    file: Mutex<Option<LogFile>>,
+    file: Mutex<Option<Arc<LogFile>>>,
 }
 
 impl File {
@@ -102,9 +102,24 @@ impl ProgramLogs {
     pub(crate) fn open(&self, folder: &Path) -> std::io::Result<()> {
         for file in [&self.system, &self.user, &self.event] {
             let opened = LogFile::open(folder.join(file.name), file.mode)?;
-            *lock(&file.file) = Some(opened);
+            *lock(&file.file) = Some(Arc::new(opened));
         }
         Ok(())
+    }
+}
+
+impl ProgramLogs {
+    /// The open files by logger name (the Live Log's Clear, which empties a file through its
+    /// own handle).
+    fn open_files(&self) -> Vec<(String, Arc<LogFile>)> {
+        [
+            ("system", &self.system),
+            ("user", &self.user),
+            ("event", &self.event),
+        ]
+        .into_iter()
+        .filter_map(|(name, file)| lock(&file.file).clone().map(|f| (name.to_owned(), f)))
+        .collect()
     }
 }
 
@@ -221,6 +236,18 @@ pub(crate) fn apply(value: &str) {
     if let Some(installed) = INSTALLED.get() {
         installed.feed.apply_level(normalize_level(value));
     }
+}
+
+/// The open log files by logger name.
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Live Log screen (feature qt)")
+)]
+pub(crate) fn open_files() -> Vec<(String, Arc<LogFile>)> {
+    INSTALLED
+        .get()
+        .map(|i| i.logs.open_files())
+        .unwrap_or_default()
 }
 
 /// The Live feed (the Live Log screen's owner).

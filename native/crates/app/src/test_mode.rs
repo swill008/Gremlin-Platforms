@@ -18,6 +18,7 @@ use gremlin_core::config::Config;
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, LONG_TIMEOUT};
 use gremlin_core::event::{Event, InputId, InputType, InputValue, UUID_KEYBOARD};
 use gremlin_core::health::{self, Facts};
+use gremlin_core::input_monitor::{InputMonitor, MonitorNames};
 use gremlin_core::input_thread::InputThread;
 use gremlin_core::modules::{guid_key, Claim, InputModules, Kind, OutputModule, UUID_OSC};
 use gremlin_core::notices::MainThread;
@@ -352,6 +353,33 @@ impl HotPlugSink for EngineHotPlug {
     }
 }
 
+/// The names the Input Monitor shows: the device as every screen shows it, the key's name.
+struct EngineNames(
+    Arc<OnceLock<Weak<Engine>>>,
+    Mutex<gremlin_core::keys::KeyTables>,
+);
+
+impl MonitorNames for EngineNames {
+    fn shown_name(&self, guid: &str) -> Option<String> {
+        let engine = self.0.get().and_then(Weak::upgrade)?;
+        let key = gremlin_core::trace::parse_uuid(guid)?;
+        Some(engine.sources.shown_name(key))
+    }
+
+    fn key_name(&self, scan_code: u32, extended: bool) -> Option<String> {
+        // `key_from_code(...).name` over this PC's keyboard layout (as the actions' keys).
+        let mut tables = lock(&self.1);
+        let key = tables
+            .key_from_code(
+                &gremlin_os_win::key_layout::WinKeyLayout,
+                scan_code,
+                extended,
+            )
+            .ok()?;
+        Some(key.name().to_owned())
+    }
+}
+
 /// Starts the low-level keyboard hook (normal mode, Python `KeyboardHook`): every key it hears
 /// goes where the fake send function's keys go (`heard`: the hook queue, drained on the input
 /// thread). The forwarding thread ends when the hook stops and its queue closes.
@@ -384,6 +412,8 @@ pub struct Engine {
     live: bool,
     /// The own-pads list the real Xbox bus keeps (normal mode), for the device list.
     own_pads: Option<Arc<gremlin_drivers::xbox_own_pads::OwnPads>>,
+    /// The Input Monitor capture (Live Log Reader); fed by the input path while it is on.
+    monitor: Arc<InputMonitor>,
     /// Normal mode's OSC output (its routes follow OSC's file).
     live_osc: Option<LiveOsc>,
     /// Normal mode's low-level keyboard hook (none off-screen and in test mode).
@@ -615,11 +645,17 @@ impl Engine {
         factory.set_vjoy_reader(Arc::new(ModuleReader(output.clone())));
         factory.set_osc_runtime(osc.clone());
         let clock_for_ssm = Arc::clone(&clock);
+        let clock_for_monitor = Arc::clone(&clock);
+        let me_cell_monitor = Arc::clone(&me_cell);
         scripts::register(&mut factory);
         let engine = Arc::new_cyclic(|me| Self {
             time: clock,
             fakes,
             live: live.is_some(),
+            monitor: InputMonitor::new(
+                Arc::clone(&clock_for_monitor),
+                Arc::new(EngineNames(me_cell_monitor.clone(), Mutex::default())),
+            ),
             live_osc,
             own_pads,
             keyboard_hook: Mutex::new(keyboard_hook),
@@ -684,6 +720,25 @@ impl Engine {
     /// True over the fakes (test mode): the `test.*` calls exist and control stays on.
     pub(crate) fn test_mode(&self) -> bool {
         self.fakes.is_some()
+    }
+
+    /// The Input Monitor capture.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Live Log (feature qt)")
+    )]
+    pub(crate) fn input_monitor(&self) -> Arc<InputMonitor> {
+        Arc::clone(&self.monitor)
+    }
+
+    /// `listener.gremlin_active`: a profile runs.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Live Log (feature qt)")
+    )]
+    pub(crate) fn running_check(&self) -> Arc<dyn Fn() -> bool + Send + Sync> {
+        let me = self.me.clone();
+        Arc::new(move || me.upgrade().is_some_and(|e| lock(&e.state).running))
     }
 
     /// The own-pads list the real Xbox bus keeps (none on the fakes).

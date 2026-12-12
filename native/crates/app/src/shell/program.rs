@@ -125,6 +125,8 @@ pub(crate) struct AppProgram {
     main_jobs: Arc<MainJobs>,
     config: Option<Arc<Config>>,
     folders: Option<DataFolders>,
+    /// When the activity log's lines reach `logs.txt`.
+    activity: Option<crate::activity::ActivityWriter>,
     runtime: Option<Runtime>,
     version: String,
 }
@@ -152,6 +154,7 @@ impl AppProgram {
             main_jobs: Arc::new(MainJobs::default()),
             config: None,
             folders: None,
+            activity: None,
             runtime: None,
             version,
         }
@@ -248,6 +251,45 @@ impl AppProgram {
             backends::option::refresh_models(),
         ));
         backends::option::install(&rows);
+        // Live Log Reader (Config, Debug, Input Monitor tabs; 01 S125): the program's log files,
+        // the Live feed, the activity log and the Input Monitor capture.
+        if let (Some(feed), Some(activity), Some(engine), Some(folders)) = (
+            crate::logs::feed(),
+            runtime.activity(),
+            runtime.engine(),
+            self.folders.as_ref(),
+        ) {
+            let running = engine.running_check();
+            let log = backends::live_log::RustLogBackend::new(
+                &folders.logs_dir(),
+                Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
+                Arc::clone(activity),
+                Arc::clone(&self.clock),
+                backends::live_log::LogPorts {
+                    feed: Arc::clone(&feed) as Arc<dyn backends::live_log::LogFeed>,
+                    handlers: Arc::new(backends::live_log::OpenLogFiles::new(
+                        crate::logs::open_files(),
+                    )),
+                    profile_running: Arc::clone(&running),
+                    local_file: Arc::new(|url: &str| {
+                        // `QUrl(url).toLocalFile()`: "" for anything but a file: URL.
+                        if url
+                            .get(..5)
+                            .is_some_and(|s| s.eq_ignore_ascii_case("file:"))
+                        {
+                            gremlin_ui::device_library_window::url_to_local_file(url)
+                        } else {
+                            String::new()
+                        }
+                    }),
+                },
+            );
+            let monitor = backends::live_log::RustMonitorBackend::new(
+                engine.input_monitor() as Arc<dyn backends::live_log::InputMonitorFeed>,
+                running,
+            );
+            backends::live_log::install(Arc::new(log), Arc::new(monitor));
+        }
         // Red debug mode (01 S125): the frame follows the Live feed, tracing and the level.
         if let Some(feed) = crate::logs::feed() {
             backends::debug_mode::install(Arc::new(
@@ -326,7 +368,7 @@ const NOT_INSTALLED: &[&str] = &[
     "Configure Module",
     "Device Mapping Editor",
     "Screen Saver Mode",
-    "Live Log, Trace, Save Diagnostics, debug mode",
+    "Trace tab, Save Diagnostics",
     "tray",
 ];
 
@@ -509,6 +551,13 @@ impl Program for AppProgram {
             window_calls::register(api, &self.program_title(), self.test_mode());
         }
         // Step 77: the vJoy notice once the window is up.
+        if let (Some(activity), Some(folders)) = (runtime.activity(), self.folders.as_ref()) {
+            // `activity_log.start()`.
+            self.activity = Some(crate::activity::ActivityWriter::start(
+                Arc::clone(activity),
+                &folders.logs_dir(),
+            ));
+        }
         runtime.announce_vjoy();
         self.runtime = Some(runtime);
         // Test runs end by the session limit, through the ordinary quit.
@@ -572,6 +621,9 @@ impl Program for AppProgram {
     fn flush_deferred_writes(&mut self) {
         if let Some(config) = &self.config {
             config.flush();
+        }
+        if let Some(activity) = &self.activity {
+            activity.flush();
         }
     }
 

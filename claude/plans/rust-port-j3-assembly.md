@@ -108,6 +108,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
   15:02-15:04. Step 4c (live keys, mouse, keyboard hook, real hosts, OSC port) 15:04-15:10.
   Step 4d (OSC output) 15:10-15:15. Step 4e (own pads, mouse hook checked) 15:15-15:20.
 - Merge of rust-port (e07b504f) 15:21. Step 5a (logs over the Live feed, red debug mode) 15:21-15:35.
+  Step 5b (Live Log, activity log, Input Monitor owner) 15:35-15:43.
 
 ## 9. What is left (not window work; QML-PROFILE and MAIN-HOSTS own the main window)
 
@@ -124,3 +125,21 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
     USERPROFILE=<temp folder> QT_QPA_PLATFORM=offscreen GREMLIN_RESOURCE_DIR=<repo>
       GREMLIN_TEST_HANG_LIMIT=25 GREMLIN_ASSEMBLY_KEEP_RUNNING=1 gremlin_app.exe --test-api
     USERPROFILE=<same temp folder> python -m gremlin_ctl state | windows | call help
+
+## 10. J3-BACKEND-WIRING: who wires which backend (coordinator, 2026-12-12)
+
+`shell/program.rs` and the fu21-j3 merges stay J3-ASM's; each group adds its implementations under
+`app/src/` and one marked install block (or sends it), reconciled at merge.
+
+| Group | Backends | Owner | State |
+|---|---|---|---|
+| 1 | Live Log + Input Monitor, Trace tab, Save Diagnostics; the input path's Input Monitor tap; one program activity log | J3-ASM | Live Log, activity log, Input Monitor owner installed (5b); tap, Trace, Diagnostics open |
+| 2 | Search, Health | Sonnet agent (slot pending) | open |
+| 3 | Xbox page, Xbox Setup, Auto Mapping | Sonnet agent (slot pending) | open |
+| 4 | Reset Devices, Drivers, HidHide, Update | Sonnet agent (slot pending) | open |
+| 5 | Options window, Scripts | Sonnet agent (slot pending) | open |
+| 6 | Calibration, OSC Server, OSC Feedback | Sonnet agent (slot pending) | open |
+| - | Device Map pairing, map store, photo maker | waits for MAIN-HOSTS' model hosts (their installs are still `pyext`) | blocked |
+| - | edit lock | needs one program-wide Run scope and the main window's `Backend` address (MAIN-HOSTS) | blocked |
+| - | Screen Saver Mode (real) | its own agent (next free slot) | open |
+
