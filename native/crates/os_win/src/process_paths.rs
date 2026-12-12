@@ -98,6 +98,12 @@ fn splitroot(path: &str) -> (String, String, String) {
     (String::new(), String::new(), path.to_owned())
 }
 
+/// `ntpath.splitdrive` (Python 3.13): the drive (or UNC share) and the rest, root included.
+pub fn nt_splitdrive(path: &str) -> (String, String) {
+    let (drive, root, rest) = splitroot(path);
+    (drive, format!("{root}{rest}"))
+}
+
 /// `ntpath.basename`.
 pub fn nt_basename(path: &str) -> String {
     let (_, _, rest) = splitroot(path);

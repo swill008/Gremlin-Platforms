@@ -12,6 +12,7 @@ pub mod event_hook;
 pub mod file_identity;
 pub mod hid_report_scan;
 pub mod http;
+pub mod input_tester_link; // INPUT-TESTER-LINK: gremlin/input_tester_link.py
 pub mod instance_win;
 pub mod key_layout;
 pub mod launcher;
