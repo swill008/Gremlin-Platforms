@@ -1,4 +1,4 @@
-# ruff: noqa: ANN001, ANN002, ANN201, ANN202, ANN205, E501, E731
+# ruff: noqa: ANN001, ANN002, ANN003, ANN201, ANN202, ANN205, E501, E731
 """Golden for device_map/labels.rs: runs the real gremlin/ui/device_map_labels.py over fake profile
 objects built from a plain description (the same description the Rust test reads).
 
