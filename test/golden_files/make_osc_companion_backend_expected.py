@@ -62,7 +62,10 @@ ROW = {
     "max": 1.0,
     "type": "auto",
 }
-FEEDBACK = {"none": [], "two": [ROW, dict(ROW, address="/gremlin/mode2")]}
+FEEDBACK = {
+    "none": [],
+    "two": [dict(ROW, id="e" * 32), dict(ROW, id="f" * 32, address="/gremlin/mode2")],
+}
 RUNTIME = {
     "open": (True, None),
     "free": (False, None),
