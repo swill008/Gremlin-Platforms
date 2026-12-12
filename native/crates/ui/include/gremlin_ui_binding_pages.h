@@ -26,3 +26,10 @@ bool gremlin_ui_layout_emit_text(ControlLayoutModel& model, const QString& name,
 
 // The QObject* at `address` (0: none).
 QObject* gremlin_ui_layout_pane(std::size_t address);
+
+// Lists a page model (the base's `install`) so the program's change notices reach it at once.
+void gremlin_ui_layout_register(const ControlLayoutModel& model);
+
+// Calls the slot `onProgramNotice(name, a, b)` on every listed model, in the order they were
+// listed, now. False (nothing called) when the calling thread is not the models' thread.
+bool gremlin_ui_layout_notice(const QString& name, const QString& a, const QString& b);

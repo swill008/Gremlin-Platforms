@@ -43,10 +43,6 @@ pub mod qobject {
         /// listed model, now; false when this is not the models' thread.
         #[cxx_name = "gremlin_ui_keyboard_deliver"]
         fn keyboard_deliver(kind: i32, ident: i64, pressed: bool, synthetic: bool) -> bool;
-        /// Calls the model slot `onNotice` on every listed model, now; false when this is not
-        /// the models' thread.
-        #[cxx_name = "gremlin_ui_keyboard_notice"]
-        fn keyboard_notice(name: &QString, a: &QString, b: &QString) -> bool;
     }
 
     #[auto_cxx_name]
@@ -91,10 +87,7 @@ pub mod qobject {
         /// The unsaved layout was discarded or replaced: read it again.
         #[qinvokable]
         fn on_pending(self: Pin<&mut KeyboardLayoutModel>);
-        /// One of the program's change notices (`_on_profile`, `_on_mode_renamed(old, new)`,
-        /// `_on_mode_deleted(mode)`, `_on_cant_send`).
-        #[qinvokable]
-        fn on_notice(self: Pin<&mut KeyboardLayoutModel>, name: &QString, a: &QString, b: &QString);
+
     }
 
     impl cxx_qt::Initialize for KeyboardLayoutModel {}
@@ -110,7 +103,6 @@ use cxx_qt_lib::{QList, QString, QVariant};
 use crate::binding_pages::keyboard_layout::KeyLive;
 use crate::binding_pages::keyboard_python::{new_parts, PyKeyboard};
 use crate::binding_pages::keyboard_qt::KeyboardCore;
-use crate::binding_pages::qt_base::BaseCall;
 use crate::control_layout_model::qobject::ControlLayoutModel;
 
 /// The Rust side of `KeyboardLayoutModel`.
@@ -213,24 +205,6 @@ impl qobject::KeyboardLayoutModel {
     }
 }
 
-impl qobject::KeyboardLayoutModel {
-    fn on_notice(self: Pin<&mut Self>, name: &QString, a: &QString, b: &QString) {
-        let (a, b) = (a.to_string(), b.to_string());
-        let call = match name.to_string().as_str() {
-            "_on_profile" => BaseCall::OnProfile,
-            "_on_mode_renamed" => BaseCall::OnModeRenamed(a, b),
-            "_on_mode_deleted" => BaseCall::OnModeDeleted(a),
-            "_on_cant_send" => BaseCall::OnCantSend,
-            other => {
-                log::error!("KeyboardLayoutModel: no notice {other}");
-                return;
-            }
-        };
-        let base: Pin<&mut ControlLayoutModel> = self.upcast_pin();
-        base.call(call);
-    }
-}
-
 /// A key event for every live model, now (the program's key listener, on the main thread).
 pub fn deliver_key(ident: i64, pressed: bool, synthetic: bool) {
     if !qobject::keyboard_deliver(0, ident, pressed, synthetic) {
@@ -242,12 +216,5 @@ pub fn deliver_key(ident: i64, pressed: bool, synthetic: bool) {
 pub fn deliver_pending() {
     if !qobject::keyboard_deliver(1, 0, false, false) {
         log::error!("KeyboardLayoutModel: a layout notice off the main thread");
-    }
-}
-
-/// One of the program's change notices for every live model, now.
-pub fn deliver_notice(name: &str, a: &str, b: &str) {
-    if !qobject::keyboard_notice(&QString::from(name), &QString::from(a), &QString::from(b)) {
-        log::error!("KeyboardLayoutModel: a notice off the main thread");
     }
 }

@@ -8,8 +8,8 @@
 //! A key event never needs the engine: the tint and the stamp live in [`KeyLive`], so an event
 //! that arrives while a step runs (the pane's commit) is counted at once and its signals go
 //! out with the step's own, in order, when the step ends. A pending-layout notice that
-//! arrives during a step is skipped silently, as Python's `_writing` guard skipped the
-//! model's re-read.
+//! arrives during a step reloads the store at the next point it is free and skips only the
+//! rebuild, as Python's `_writing` guard did.
 
 use std::rc::Rc;
 
@@ -56,8 +56,14 @@ impl<B: KeyboardBackend> KeyboardCore<B> {
 
     /// `_on_pending` and `_pending_changed` for a "discarded" or "replaced" notice that is
     /// ours: the store reads the layout again, then the model rebuilds and drops its Undo
-    /// steps (`_on_reloaded`). One step; skipped silently while another runs.
+    /// steps (`_on_reloaded`). One step; while another runs only the store reloads.
     pub fn pending_reloaded(&self, sink: &mut dyn QtSink) {
+        if self.driver.busy() {
+            // Python loaded the store at once and only the model's re-read was skipped
+            // (`_writing`): the store reads the layout again as soon as the step lets it.
+            self.live.reload.set(true);
+            return;
+        }
         self.driver.step("_on_reloaded", Call::Notice, sink, |e| {
             e.page.load();
             e.on_reloaded();

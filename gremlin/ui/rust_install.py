@@ -3150,6 +3150,67 @@ class _LayoutProfileBackend:
 # ---- H24 part C: the Keyboard page (05 S128, S131) ---------------------------------
 
 
+class _NoticeForwarder(QtCore.QObject):
+    """The program's change notices every binding-page model took from the
+    signal hub in its constructor (control_layout's __init__): one connection
+    here hands each to every live Rust page model, in their creation order,
+    now (native/crates/ui control_layout_model.rs `deliver_notice`)."""
+
+    @QtCore.Slot()
+    def on_profile(self) -> None:
+        rust_ui.load().layout_notice("_on_profile", "", "")
+
+    @QtCore.Slot(str, str)
+    def on_mode_renamed(self, old: str, new: str) -> None:
+        rust_ui.load().layout_notice("_on_mode_renamed", old, new)
+
+    @QtCore.Slot(str)
+    def on_mode_deleted(self, name: str) -> None:
+        rust_ui.load().layout_notice("_on_mode_deleted", name, "")
+
+    @QtCore.Slot()
+    def on_cant_send(self) -> None:
+        rust_ui.load().layout_notice("_on_cant_send", "", "")
+
+
+_notices: _NoticeForwarder | None = None
+
+
+def connect_layout_notices() -> None:
+    """Connects the signal hub's notices to the Rust page models (once; every
+    page's backend calls it)."""
+    global _notices
+    if _notices is not None:
+        return
+    from gremlin.signal import signal
+
+    _notices = _NoticeForwarder()
+    signal.profileChanged.connect(_notices.on_profile)
+    signal.modeRenamed.connect(_notices.on_mode_renamed)
+    signal.modeDeleted.connect(_notices.on_mode_deleted)
+    # What can be sent changed: the output layer's one notice.
+    signal.cantSendChanged.connect(_notices.on_cant_send)
+
+
+def disconnect_layout_notices() -> None:
+    """Takes the connections back (tests; the app keeps them for its run)."""
+    global _notices
+    forwarder, _notices = _notices, None
+    if forwarder is None:
+        return
+    from gremlin.signal import signal
+
+    for notice, slot in (
+        (signal.profileChanged, forwarder.on_profile),
+        (signal.modeRenamed, forwarder.on_mode_renamed),
+        (signal.modeDeleted, forwarder.on_mode_deleted),
+        (signal.cantSendChanged, forwarder.on_cant_send),
+    ):
+        with contextlib.suppress(RuntimeError, TypeError):
+            notice.disconnect(slot)
+    forwarder.deleteLater()
+
+
 class _KeyForwarder(QtCore.QObject):
     """Hands the Keyboard module's key events to the Rust Keyboard models
     (every live one counts them): the slot the Python model had, on the main
@@ -3169,24 +3230,6 @@ class _KeyForwarder(QtCore.QObject):
             bool(event.is_pressed),  # type: ignore[attr-defined]
             bool(getattr(event, "synthetic", False)),
         )
-
-    # The program's notices the base model took (control_layout's __init__).
-
-    @QtCore.Slot()
-    def on_profile(self) -> None:
-        rust_ui.load().keyboard_notice("_on_profile", "", "")
-
-    @QtCore.Slot(str, str)
-    def on_mode_renamed(self, old: str, new: str) -> None:
-        rust_ui.load().keyboard_notice("_on_mode_renamed", old, new)
-
-    @QtCore.Slot(str)
-    def on_mode_deleted(self, name: str) -> None:
-        rust_ui.load().keyboard_notice("_on_mode_deleted", name, "")
-
-    @QtCore.Slot()
-    def on_cant_send(self) -> None:
-        rust_ui.load().keyboard_notice("_on_cant_send", "", "")
 
 
 class _KeyboardBackend(_LayoutProfileBackend):
@@ -3215,14 +3258,9 @@ class _KeyboardBackend(_LayoutProfileBackend):
             return
         from gremlin import input_thread
         from gremlin.modules.runtime import InputModuleRuntime
-        from gremlin.signal import signal
 
+        connect_layout_notices()
         self._forwarder = _KeyForwarder()
-        signal.profileChanged.connect(self._forwarder.on_profile)
-        signal.modeRenamed.connect(self._forwarder.on_mode_renamed)
-        signal.modeDeleted.connect(self._forwarder.on_mode_deleted)
-        # What can be sent changed: the output layer's one notice.
-        signal.cantSendChanged.connect(self._forwarder.on_cant_send)
         InputModuleRuntime().key_event.connect(
             self._forwarder.on_key,
             QtCore.Qt.ConnectionType.AutoConnection
@@ -3237,18 +3275,11 @@ class _KeyboardBackend(_LayoutProfileBackend):
         if forwarder is None:
             return
         from gremlin.modules.runtime import InputModuleRuntime
-        from gremlin.signal import signal
 
-        for notice, slot in (
-            (signal.profileChanged, forwarder.on_profile),
-            (signal.modeRenamed, forwarder.on_mode_renamed),
-            (signal.modeDeleted, forwarder.on_mode_deleted),
-            (signal.cantSendChanged, forwarder.on_cant_send),
-            (InputModuleRuntime().key_event, forwarder.on_key),
-        ):
-            with contextlib.suppress(RuntimeError, TypeError):
-                notice.disconnect(slot)
+        with contextlib.suppress(RuntimeError, TypeError):
+            InputModuleRuntime().key_event.disconnect(forwarder.on_key)
         forwarder.deleteLater()
+        disconnect_layout_notices()
 
     # The Keyboard module file's layout and names
 

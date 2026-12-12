@@ -122,8 +122,6 @@ class _Random:
     # --- the page ------------------------------------------------------------
 
     def model(self) -> Any:  # noqa: ANN401
-        import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
-
         from gremlin.ui.hardware_layout import HardwareLayoutModel
         from gremlin.ui.logical_layout import LogicalLayoutModel
         from gremlin.ui.osc_layout import OscLayoutModel
@@ -137,6 +135,8 @@ class _Random:
         if item is None:
             return None
         if cls is None:  # the Keyboard page's model is Rust
+            import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
+
             return rust_keyboard_layout.find_in(item)
         return item.findChild(cls)
 

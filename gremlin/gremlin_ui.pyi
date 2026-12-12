@@ -468,6 +468,7 @@ def keyboard_pending() -> None:
     """The unsaved Keyboard layout was discarded or replaced: every live model reads it
     again."""
 
-def keyboard_notice(name: str, a: str, b: str) -> None:
+def layout_notice(name: str, a: str, b: str) -> None:
     """One of the program's change notices (_on_profile, _on_mode_renamed(a, b),
-    _on_mode_deleted(a), _on_cant_send) for every live KeyboardLayoutModel."""
+    _on_mode_deleted(a), _on_cant_send) for every live binding-page model, in creation
+    order, now."""

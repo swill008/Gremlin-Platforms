@@ -146,6 +146,11 @@ pub trait KeyboardEnv {
 /// `KeyboardLayoutStore`: order, groups and names of the keys.
 #[derive(Debug, Clone, Default)]
 pub struct KeyboardStore {
+    /// A "discarded" or "replaced" notice arrived while a step ran: Python loaded the store at
+    /// once, in the middle of the step. Here it loads at the next point the store is free:
+    /// right after the layout is handed to the unsaved layouts (where the notice came from),
+    /// else at the next rebuild. Shared with [`KeyLive`].
+    pub reload: Rc<Cell<bool>>,
     groups: Vec<String>,
     order: Vec<i64>,
     group_of: Vec<(i64, String)>,
@@ -238,7 +243,7 @@ impl KeyboardStore {
         }
     }
 
-    fn save(&self, env: &mut dyn KeyboardEnv, back: &[(i64, String)]) {
+    fn save(&mut self, env: &mut dyn KeyboardEnv, back: &[(i64, String)]) {
         // `{**back, **self._names}`: back's keys first, then the new ones.
         let mut names: Vec<(i64, String)> = back.to_vec();
         for (i, n) in &self.names {
@@ -249,6 +254,11 @@ impl KeyboardStore {
             .map(|(i, n)| (format!("{KEY_PREFIX}{i}"), n))
             .collect();
         env.set_pending(&self.layout_doc(), &names);
+        // A notice that came while it was handed over: the store reads the layout again now,
+        // as Python's listener did, and the rest of the step goes on with it.
+        if self.reload.take() {
+            self.load(&*env);
+        }
     }
 
     // --- Undo.
@@ -658,6 +668,8 @@ impl<B: KeyboardBackend> KeyHooks for BackendHooks<'_, B> {
 /// separate from the engine, so key events and the tint reads never wait for a step.
 #[derive(Default)]
 pub struct KeyLive {
+    /// See [`KeyboardStore::reload`].
+    pub reload: Rc<Cell<bool>>,
     live: RefCell<LiveInputs<i64>>,
     stamp: Cell<i64>,
 }
@@ -726,11 +738,11 @@ impl<B: KeyboardBackend> KeyboardPage<B> {
 
     /// The page over a [`KeyLive`] the Qt model keeps too.
     pub fn with_live(b: B, live: Rc<KeyLive>) -> Self {
-        Self {
-            b,
-            store: KeyboardStore::new(),
-            live,
-        }
+        let store = KeyboardStore {
+            reload: live.reload.clone(),
+            ..KeyboardStore::new()
+        };
+        Self { b, store, live }
     }
 
     /// `KeyboardLayoutStore.load`.
@@ -793,6 +805,12 @@ impl<B: KeyboardBackend> Page for KeyboardPage<B> {
     }
     fn identifier(&self, _kind: InputType, id: i64) -> String {
         id.to_string()
+    }
+    fn before_rebuild(&mut self, _mode: &str) {
+        // A notice that came during a step and found the store busy.
+        if self.store.reload.take() {
+            self.store.load(&self.b);
+        }
     }
     fn emit_store_changed(&mut self) {
         // The store already handed its change to the unsaved layouts; nothing else reads it.

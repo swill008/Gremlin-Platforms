@@ -62,6 +62,15 @@ pub mod qobject {
             text: &QString,
         ) -> bool;
 
+        /// Lists a page model so the program's change notices reach it (`install`).
+        #[cxx_name = "gremlin_ui_layout_register"]
+        fn layout_register(model: &ControlLayoutModel);
+
+        /// Calls `onProgramNotice` on every listed model, in listing order, now; false when
+        /// this is not the models' thread.
+        #[cxx_name = "gremlin_ui_layout_notice"]
+        fn layout_notice(name: &QString, a: &QString, b: &QString) -> bool;
+
         /// The model's `QObject*` (the pane model's parent).
         #[cxx_name = "gremlin_ui_layout_pane"]
         fn layout_pane(address: usize) -> *mut QObject;
@@ -209,6 +218,17 @@ pub mod qobject {
         /// `_on_profile`, `_on_cant_send`); skipped while a step runs.
         #[qinvokable]
         fn notice(self: Pin<&mut ControlLayoutModel>, name: &QString);
+        /// One of the program's change notices, as the signal hub's Python signals sent them
+        /// to every page model (`_on_profile`, `_on_mode_renamed(old, new)`,
+        /// `_on_mode_deleted(mode)`, `_on_cant_send`); called for every live model, in creation
+        /// order, by [`deliver_notice`].
+        #[qinvokable]
+        fn on_program_notice(
+            self: Pin<&mut ControlLayoutModel>,
+            name: &QString,
+            a: &QString,
+            b: &QString,
+        );
     }
 
     #[auto_cxx_name]
@@ -403,6 +423,7 @@ impl qobject::ControlLayoutModel {
             rust.driver = Some(driver);
             rust.host = Some(host);
         }
+        qobject::layout_register(&self);
         self.call(BaseCall::Rebuild);
     }
 
@@ -647,6 +668,21 @@ impl qobject::ControlLayoutModel {
         QString::from(state.to_string().as_str())
     }
 
+    fn on_program_notice(self: Pin<&mut Self>, name: &QString, a: &QString, b: &QString) {
+        let (a, b) = (a.to_string(), b.to_string());
+        let call = match name.to_string().as_str() {
+            "_on_profile" => BaseCall::OnProfile,
+            "_on_mode_renamed" => BaseCall::OnModeRenamed(a, b),
+            "_on_mode_deleted" => BaseCall::OnModeDeleted(a),
+            "_on_cant_send" => BaseCall::OnCantSend,
+            other => {
+                log::error!("ControlLayoutModel: no notice {other}");
+                return;
+            }
+        };
+        self.call(call);
+    }
+
     fn notice(self: Pin<&mut Self>, name: &QString) {
         let call = match name.to_string().as_str() {
             "_on_external" => BaseCall::OnExternal,
@@ -711,4 +747,13 @@ fn map_of(map: &Map<String, Value>) -> VariantMap {
         out.insert(QString::from(key.as_str()), variant_of(item));
     }
     out
+}
+
+/// One of the program's change notices for every live page model, in creation order, now (the
+/// signal hub's `profileChanged`, `modeRenamed`, `modeDeleted`, `cantSendChanged`): `name` is
+/// the Python hook's name, `a` and `b` its arguments.
+pub fn deliver_notice(name: &str, a: &str, b: &str) {
+    if !qobject::layout_notice(&QString::from(name), &QString::from(a), &QString::from(b)) {
+        log::error!("ControlLayoutModel: a notice off the main thread");
+    }
 }

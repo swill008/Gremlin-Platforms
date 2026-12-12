@@ -22,6 +22,8 @@ pub(crate) struct KFake {
     log: Log,
     /// Called inside `set_pending` (a write the page is making).
     pub(crate) on_write: Option<Box<dyn FnMut()>>,
+    /// What `layout()` answers instead, when set (another writer's file).
+    pub(crate) other_layout: Rc<RefCell<Option<KeyLayout>>>,
 }
 
 pub(crate) fn read_layout(v: &Value) -> KeyLayout {
@@ -73,6 +75,7 @@ impl KFake {
             }),
             log,
             on_write: None,
+            other_layout: Rc::default(),
         }
     }
 
@@ -90,6 +93,9 @@ impl KFake {
 
 impl KeyboardEnv for KFake {
     fn layout(&self) -> KeyLayout {
+        if let Some(other) = self.other_layout.borrow().clone() {
+            return other;
+        }
         self.pending
             .clone()
             .unwrap_or_else(|| read_layout(&self.sc["layout"]))

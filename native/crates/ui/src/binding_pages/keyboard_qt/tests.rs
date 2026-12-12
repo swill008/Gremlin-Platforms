@@ -10,7 +10,7 @@ use std::rc::Rc;
 use serde_json::Value;
 
 use super::*;
-use crate::binding_pages::control_layout::{Event, InputKey, RowChange};
+use crate::binding_pages::control_layout::{Event, InputKey, Page, RowChange};
 use crate::binding_pages::keyboard_layout::tests::{read_layout, KFake};
 use crate::binding_pages::keyboard_layout::KeyHooks;
 use crate::binding_pages::keyboard_layout::{
@@ -312,12 +312,19 @@ fn a_key_during_a_write_is_counted_now_and_sent_with_the_steps_events() {
 }
 
 #[test]
-fn a_replaced_layout_during_a_write_is_skipped_and_the_next_one_works() {
+fn a_replaced_layout_during_a_write_reloads_the_store_and_skips_only_the_rebuild() {
+    // Python: the listener loads the store at once (in the middle of the write); the model's
+    // re-read is skipped by `_writing`, so the Undo step stays.
     let held: Rc<RefCell<Option<Rc<Rig>>>> = Rc::default();
     let nested = RecSink::default();
     let mut k = KFake::new(&setup(), log());
+    let other = k.other_layout.clone();
     let (h, n) = (held.clone(), nested.clone());
     k.on_write = Some(Box::new(move || {
+        // Another writer's file now holds group Z; the notice comes inside the write.
+        *other.borrow_mut() = Some(read_layout(&serde_json::json!({
+            "groups": ["Z"], "order": ["key:57"], "group_of": {}
+        })));
         let rig = h.borrow().clone().expect("rig");
         let mut sink = n.clone();
         rig.core.pending_reloaded(&mut sink);
@@ -325,18 +332,19 @@ fn a_replaced_layout_during_a_write_is_skipped_and_the_next_one_works() {
     let rig = rig_with(k);
     *held.borrow_mut() = Some(rig.clone());
     let mut sink = rig.sink.clone();
-    let before = rig.core.driver.engine_rows();
     rig.core.add_key(&mut sink, &[100, 0], "Default");
-    // The notice made no step and sent nothing; the write finished and is one Undo step.
+    // The notice sent nothing and made no step; the write is one Undo step, kept.
     assert!(nested.take().is_empty());
     assert!(rig.core.driver.read(|e| e.can_undo()).unwrap());
-    assert_ne!(rig.core.driver.engine_rows(), before);
+    // The store read the other layout in the middle of the write ...
+    let names =
+        |rig: &Rig| -> Vec<String> { rig.core.driver.read(|e| e.page.group_names()).unwrap() };
+    assert_eq!(names(&rig), ["Z"]);
     assert_eq!(rig.core.driver.shown_rows(), rig.core.driver.engine_rows());
-    // Another writer replaced the file's layout: the next notice reads it and drops Undo.
+    // ... and the next notice (nothing running) rebuilds and drops the Undo steps.
     rig.sink.take();
     rig.core.pending_reloaded(&mut sink);
-    let lines = rig.sink.take();
-    assert!(lines.iter().any(|l| l == "Revision"), "{lines:?}");
+    assert!(rig.sink.take().iter().any(|l| l == "Revision"));
     assert!(!rig.core.driver.read(|e| e.can_undo()).unwrap());
     assert_eq!(rig.core.driver.shown_rows(), rig.core.driver.engine_rows());
 }

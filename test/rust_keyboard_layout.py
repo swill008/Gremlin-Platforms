@@ -64,8 +64,12 @@ class RustKeyboardPage:
             self.backend = rust_install._keyboard_backend
             self._made = None
             self.m = existing
-        address = int(shiboken6.getCppPointer(self.m)[0])
-        self._list = shiboken6.wrapInstance(address, QtCore.QAbstractListModel)
+        if isinstance(self.m, QtCore.QAbstractListModel):
+            # Found in a window (find_in): already typed, not owned by Python.
+            self._list = self.m
+        else:
+            address = int(shiboken6.getCppPointer(self.m)[0])
+            self._list = shiboken6.wrapInstance(address, QtCore.QAbstractListModel)
 
     # -- what the Python model's tests read -----------------------------------
 
@@ -148,11 +152,18 @@ class RustKeyboardPage:
         ):
             return lambda *args: self._call(name, *args)
         return getattr(self._list, name)
+# What findChildren wrapped, kept for the test run (a wrapper PySide6 made may be
+# invalidated when it is collected).
+# What findChildren wrapped, kept for the test run (a wrapper PySide6 made may be
+# invalidated when it is collected).
+_KEEP: list[QtCore.QObject] = []
 
 
 def find_in(root: QtCore.QObject) -> RustKeyboardPage | None:
     """The Keyboard page model a window's QML made (`KeyboardLayoutModel {}`)."""
-    for child in root.findChildren(QtCore.QObject):
+    found = root.findChildren(QtCore.QAbstractListModel)
+    _KEEP.extend(found)
+    for child in found:
         if child.metaObject().className() == "KeyboardLayoutModel":
             return RustKeyboardPage(existing=child)
     return None

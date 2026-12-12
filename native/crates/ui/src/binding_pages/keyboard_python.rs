@@ -243,18 +243,9 @@ fn keyboard_pending() {
     crate::keyboard_layout_model::deliver_pending();
 }
 
-/// One of the program's change notices (`signal.profileChanged`, `modeRenamed`, `modeDeleted`,
-/// `cantSendChanged`) for every live model: `name` is the Python hook's name (`_on_profile`,
-/// `_on_mode_renamed`, `_on_mode_deleted`, `_on_cant_send`), `a` and `b` its arguments.
-#[pyfunction]
-fn keyboard_notice(name: &str, a: &str, b: &str) {
-    crate::keyboard_layout_model::deliver_notice(name, a, b);
-}
-
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_keyboard_backend, m)?)?;
     m.add_function(wrap_pyfunction!(keyboard_key, m)?)?;
     m.add_function(wrap_pyfunction!(keyboard_pending, m)?)?;
-    m.add_function(wrap_pyfunction!(keyboard_notice, m)?)?;
     Ok(())
 }

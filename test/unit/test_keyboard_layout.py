@@ -65,6 +65,65 @@ def page(qapp: object, modules: Path) -> Iterator[RustKeyboardPage]:
         shared_state.current_profile = old
 
 
+def test_every_live_page_hears_a_notice_in_creation_order_at_once(
+    page: RustKeyboardPage,
+) -> None:
+    """The one connection to the signal hub reaches every live model in the
+    order they were made, inside the emit (no event loop in between), as the
+    Python models' own connections did."""
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+    from gremlin.signal import signal
+
+    _add(page, A)
+    made = rust_models.Made("KeyboardLayoutModel")
+    second = RustKeyboardPage(existing=made.m)
+    _add(second, S)  # an Undo step each
+    assert page.canUndo and second.canUndo
+    heard: list[str] = []
+    page.revisionChanged.connect(lambda: heard.append("first"))  # type: ignore[attr-defined]
+    second.revisionChanged.connect(lambda: heard.append("second"))  # type: ignore[attr-defined]
+    signal.modeDeleted.emit("Gone")  # steps could bring inputs back into it
+    assert heard == ["first", "second"]
+    assert not page.canUndo and not second.canUndo
+    second.deleteLater()
+
+
+def test_a_new_page_shows_what_the_module_file_holds(
+    qapp: object, modules: Path
+) -> None:
+    """Saved groups and keys show when the page is first opened, not only
+    after a discard or a replaced file (the Python page never read the file
+    until then: 05 section 10)."""
+    from gremlin.modules import store
+
+    put_module(
+        modules,
+        "Keyboard",
+        {
+            "name": "Keyboard",
+            store.LAYOUT_KEY: {
+                "groups": ["Fn"],
+                "order": ["key:30"],
+                "group_of": {"key:30": "Fn"},
+            },
+        },
+        guid=str(dill.UUID_Keyboard),
+    )
+    old = shared_state.current_profile
+    shared_state.current_profile = Profile()
+    store.discard_pending("")
+    model = RustKeyboardPage()
+    try:
+        assert [g["name"] for g in model.groups] == ["", "Fn"]
+        assert _keys(model) == [key_row(A)]
+        assert _rows(model, "parent")[0]["groupName"] == "Fn"
+    finally:
+        model.deleteLater()
+        store.discard_pending("")
+        shared_state.current_profile = old
+
+
 def _must(item: InputItem | None) -> InputItem:
     assert item is not None
     return item

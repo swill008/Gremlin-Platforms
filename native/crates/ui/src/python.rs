@@ -2469,6 +2469,13 @@ fn new_control_layout_test_model(
     Ok(crate::control_layout_model::new_address(driver, host))
 }
 
+/// One of the program's change notices for every live binding-page model, in creation order
+/// (`_on_profile`, `_on_mode_renamed(a, b)`, `_on_mode_deleted(a)`, `_on_cant_send`).
+#[pyfunction]
+fn layout_notice(name: &str, a: &str, b: &str) {
+    crate::control_layout_model::deliver_notice(name, a, b);
+}
+
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
@@ -2535,6 +2542,7 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H24 (binding pages)
     m.add_function(wrap_pyfunction!(set_edit_lock_backend, m)?)?;
     m.add_function(wrap_pyfunction!(new_control_layout_test_model, m)?)?;
+    m.add_function(wrap_pyfunction!(layout_notice, m)?)?;
     crate::binding_pages::keyboard_python::register(m)?;
     Ok(())
 }
