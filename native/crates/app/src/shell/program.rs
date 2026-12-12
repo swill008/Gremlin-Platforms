@@ -258,6 +258,14 @@ impl AppProgram {
                 ),
             ));
         }
+        // WIRE-2: Search + Health
+        crate::search_health::install_program(
+            runtime,
+            config,
+            notices,
+            self.folders.as_ref(),
+            &self.clock,
+        );
         let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
             return;
         };
@@ -303,8 +311,6 @@ const NOT_INSTALLED: &[&str] = &[
     "Calibration",
     "OSC Server",
     "OSC Feedback",
-    "Search",
-    "Health",
     "Xbox Setup",
     "Auto Mapping",
     "Reset Devices",
@@ -557,6 +563,7 @@ impl Program for AppProgram {
     }
 
     fn shutdown_cleanup(&mut self) {
+        crate::search_health::stop(); // WIRE-2
         if let Some(runtime) = self.runtime.take() {
             runtime.shutdown(super::THREADS_LIMIT);
         }
