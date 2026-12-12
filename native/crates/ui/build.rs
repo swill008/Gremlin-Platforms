@@ -40,6 +40,11 @@ const QT_FILES: &[&str] = &[
     "src/logical_selector_model.rs",
     "src/axis_series_model.rs",
     "src/backend_model.rs",
+    // MAIN-HOSTS (J3): the program's types under Python's URIs, ModelFactory
+    "src/program_types.rs",
+    "src/folder_memory_model.rs",
+    "src/input_tester_link_model.rs",
+    "src/osc_setup_link_model.rs",
     // J2-W4A (Reset Devices)
     "src/reset_devices_model.rs",
     // J2-W4A (Drivers)
@@ -79,6 +84,9 @@ const QT_CPP: &[&str] = &[
     "src/registry.cpp",
     "src/axis_series.cpp",
     "src/backend.cpp",
+    // MAIN-HOSTS (J3); the header is a hand-written QObject (moc runs on it)
+    "src/program_types.cpp",
+    "include/gremlin_ui_model_factory.h",
     // J2-W4A (Update, What's New)
     "src/update_model.cpp",
     "src/whats_new_model.cpp",

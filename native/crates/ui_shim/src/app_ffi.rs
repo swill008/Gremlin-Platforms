@@ -68,9 +68,6 @@ pub mod app_shim {
         /// MAIN-HOSTS: a QObject (by address) as a context property on the engine's root
         /// context (`backend`, `uiState`).
         fn engine_set_context_object(engine: usize, name: &str, object: usize);
-        /// MAIN-HOSTS: `qmlRegisterModule(uri, major, minor)`: `import uri` resolves even when
-        /// the module has no type of its own yet.
-        fn qml_register_module(uri: &str, major: i32, minor: i32);
         /// MAIN-HOSTS: `QDesktopServices::openUrl(QUrl::fromLocalFile(folder))`.
         fn open_local_folder(folder: &str);
         /// `qputenv`: a variable Qt reads, in the C library's environment.

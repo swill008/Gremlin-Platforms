@@ -595,3 +595,104 @@ impl DeviceSource for NoDevices {
         Ok(String::new())
     }
 }
+
+// ---- the program's QML types (Gremlin.UI, Gremlin.Device, Gremlin.Config) -------------
+
+/// The setting global/internal/last-folders (`folder_memory.ensure()`: registered with what it
+/// holds, a dictionary of kind to folder).
+struct AppFolders {
+    config: Arc<Config>,
+}
+
+impl AppFolders {
+    fn ensure(&self) -> serde_json::Map<String, Value> {
+        let held = match self.config.value("global", "internal", "last-folders") {
+            Ok(gremlin_core::config::Value::Json(Value::Object(map))) => map,
+            _ => serde_json::Map::new(),
+        };
+        if let Err(error) = self.config.register(
+            "global",
+            "internal",
+            "last-folders",
+            gremlin_core::config::PropertyType::Dict,
+            gremlin_core::config::Value::Json(Value::Object(held.clone())),
+            "The last folder used for each kind of file, by kind.",
+            serde_json::Map::new(),
+            false,
+        ) {
+            ::log::error!(target: "system", "last-folders not registered: {error}");
+        }
+        held
+    }
+}
+
+impl gremlin_ui::folder_memory::FolderStore for AppFolders {
+    fn folders(&self) -> serde_json::Map<String, Value> {
+        self.ensure()
+    }
+    fn set_folders(&self, folders: serde_json::Map<String, Value>) {
+        self.ensure();
+        if let Err(error) = self.config.set(
+            "global",
+            "internal",
+            "last-folders",
+            gremlin_core::config::Value::Json(Value::Object(folders)),
+        ) {
+            ::log::error!(target: "system", "last-folders not written: {error}");
+        }
+    }
+}
+
+/// `input_tester_link`: the tester next to the program (installed), or the dev build in
+/// `dist\Gremlin Input Tester\` of the program folder. Starting it is not built yet.
+struct AppTester {
+    exe: PathBuf,
+    root: PathBuf,
+}
+
+/// `TESTER_EXE`, `TESTER_FOLDER`.
+const TESTER_EXE: &str = "Gremlin Input Tester.exe";
+const TESTER_FOLDER: &str = "Gremlin Input Tester";
+
+impl AppTester {
+    fn tester_path(&self) -> Option<PathBuf> {
+        let installed = self.exe.parent().map(|p| p.join(TESTER_EXE));
+        let dev = self.root.join("dist").join(TESTER_FOLDER).join(TESTER_EXE);
+        installed.into_iter().chain([dev]).find(|p| p.is_file())
+    }
+}
+
+impl gremlin_ui::program_types::TesterLink for AppTester {
+    fn built(&self) -> bool {
+        self.tester_path().is_some()
+    }
+    fn launch(&self) -> String {
+        if self.tester_path().is_none() {
+            // `NOT_BUILT`.
+            return "The Input Tester isn't built. From the program folder run: \
+                    python tools/build_input_tester.py"
+                .to_owned();
+        }
+        todo("Input Tester start (input_tester_link.launch)");
+        "TODO (TMP-83): starting the Input Tester is not built in the Rust program yet".to_owned()
+    }
+}
+
+/// Registers the program's QML types and their hosts (before `Main.qml` loads).
+pub(crate) fn install_program_types(
+    config: &Arc<Config>,
+    notices: Arc<dyn NoticeHub>,
+    exe: &Path,
+    root: &Path,
+) {
+    gremlin_ui::program_types::install(gremlin_ui::program_types::Hosts {
+        folders: Arc::new(AppFolders {
+            config: Arc::clone(config),
+        }),
+        tester: Arc::new(AppTester {
+            exe: exe.to_path_buf(),
+            root: root.to_path_buf(),
+        }),
+        notices,
+    });
+}

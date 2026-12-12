@@ -217,14 +217,17 @@ impl AppProgram {
     /// properties, `joystick_gremlin.py` steps 58-66); the constructor's last step,
     /// `profileChanged`, before `Main.qml` loads.
     fn install_main_window(&mut self, engine: usize, config: &Arc<Config>, runtime: &Runtime) {
-        // `import Gremlin.Device` (DeviceModuleMarker's only job, TMP-40), `Gremlin.UI`,
-        // `Gremlin.Config`: registered as modules; their types are added as they are built.
-        for uri in ["Gremlin.Device", "Gremlin.UI", "Gremlin.Config"] {
-            app_shim::qml_register_module(uri, 1, 0);
-        }
         let (Some(folders), Some(notices)) = (self.folders.as_ref(), self.notices.clone()) else {
             return;
         };
+        // `Gremlin.Device` (DeviceModuleMarker's only job, TMP-40), `Gremlin.UI`,
+        // `Gremlin.Config` and the types Python registered in them, `ModelFactory`.
+        crate::main_window::install_program_types(
+            config,
+            Arc::clone(&notices),
+            &self.exe,
+            &self.root,
+        );
         let window = crate::main_window::build(crate::main_window::Inputs {
             config,
             folders,

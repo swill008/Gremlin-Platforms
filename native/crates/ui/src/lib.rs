@@ -54,6 +54,7 @@ pub mod diagnostics_window; // H16: Save Diagnostics and red debug mode rules
 pub mod driver_input_window; // H22: Configure Module input list rules
 pub mod drivers_window; // H8: Drivers window rules
 pub mod facade; // J0: the hybrid facades' error mapping (D-RUST-J-HANDOVER)
+pub mod folder_memory; // MAIN-HOSTS: the last folder per kind of file (FolderMemory's rules)
 pub mod health_window; // H11: Health window rules
 pub mod hidhide_window; // H9: HidHide window rules
 pub mod history_window; // H12: History window list rules
@@ -279,6 +280,16 @@ pub mod input_identifier_python;
 pub mod logical_selector_model;
 #[cfg(feature = "qt_base")]
 pub mod ui_state_model;
+
+// MAIN-HOSTS (J3): the QML types the Rust program registers under Python's URIs.
+#[cfg(feature = "qt_base")]
+pub mod folder_memory_model;
+#[cfg(feature = "qt_base")]
+pub mod input_tester_link_model;
+#[cfg(feature = "qt_base")]
+pub mod osc_setup_link_model;
+#[cfg(feature = "qt_base")]
+pub mod program_types;
 
 #[cfg(feature = "pyext")]
 mod python;
