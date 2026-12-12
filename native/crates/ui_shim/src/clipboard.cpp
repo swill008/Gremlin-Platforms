@@ -56,10 +56,16 @@ QStringList image_files(const QList<QUrl>& urls)
 // the process: on any other platform they would reach the user's real clipboard.
 QClipboard* test_clipboard()
 {
-    return QGuiApplication::platformName() == QLatin1String("offscreen") ? clipboard() : nullptr;
+    return test_seam_allowed(rust::Str(QGuiApplication::platformName().toStdString())) ? clipboard()
+                                                                                       : nullptr;
 }
 
 }  // namespace
+
+bool test_seam_allowed(rust::Str platform)
+{
+    return text(platform) == QLatin1String("offscreen");
+}
 
 bool clipboard_has_image()
 {

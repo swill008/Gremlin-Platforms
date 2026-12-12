@@ -63,6 +63,9 @@ rust::String test_app_start()
 std::size_t test_window_new(std::int32_t width, std::int32_t height, std::uint32_t colour,
                             bool with_frame)
 {
+    // Never a window on a real screen: refused unless the platform is off-screen.
+    if (!test_seam_allowed(rust::Str(QGuiApplication::platformName().toStdString())))
+        return 0;
     QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
     auto* window = new QQuickWindow;
     window->resize(width, height);

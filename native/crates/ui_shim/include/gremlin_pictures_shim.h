@@ -51,6 +51,9 @@ void clipboard_set_files_for_test(const rust::Vec<rust::String>& files);
 
 // window_grab.cpp
 rust::String color_at_window(std::size_t window, double x, double y);
+// The one rule every test seam obeys: only the off-screen platform (its clipboard and windows
+// live in the process). Anything else, an empty name included, is refused.
+bool test_seam_allowed(rust::Str platform);
 rust::String test_app_start();
 std::size_t test_window_new(std::int32_t width, std::int32_t height, std::uint32_t colour,
                             bool with_frame);

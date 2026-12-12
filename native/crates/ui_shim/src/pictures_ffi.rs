@@ -87,6 +87,8 @@ pub mod ffi {
 
         /// `color_at` on a `QQuickWindow*` (as `usize`), with the debug frame hidden.
         fn color_at_window(window: usize, x: f64, y: f64) -> String;
+        /// The rule of every test seam: true only for the platform `offscreen`.
+        fn test_seam_allowed(platform: &str) -> bool;
         /// Test seam: makes the off-screen `QGuiApplication` (once) and returns its platform
         /// name; the clipboard seams do nothing on any other platform.
         fn test_app_start() -> String;
@@ -319,6 +321,11 @@ pub mod test_seams {
 
     pub fn clipboard_set_files(files: &[String]) {
         ffi::clipboard_set_files_for_test(&files.to_vec());
+    }
+
+    /// Whether the seams may act on this platform (only `offscreen`).
+    pub fn seam_allowed(platform: &str) -> bool {
+        ffi::test_seam_allowed(platform)
     }
 
     /// The platform name of the off-screen application (made on the first call).

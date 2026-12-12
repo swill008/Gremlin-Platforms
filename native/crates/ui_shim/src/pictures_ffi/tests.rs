@@ -402,6 +402,24 @@ fn print_cases(g: &Value) {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The seams refuse every platform but `offscreen`: with any other name the clipboard
+/// seams do nothing and no test window is made, so a failed platform check leaves the real
+/// clipboard and the screen alone. (No Qt application is needed to prove the rule.)
+#[test]
+fn the_seams_refuse_any_platform_but_offscreen() {
+    assert!(test_seams::seam_allowed("offscreen"));
+    for other in [
+        "windows",
+        "minimal",
+        "direct2d",
+        "Offscreen",
+        "",
+        "offscreen ",
+    ] {
+        assert!(!test_seams::seam_allowed(other), "{other:?}");
+    }
+}
+
 /// One test, on one thread, with the application made first: Qt's pictures carry the screen's
 /// dots per inch (a PNG's `pHYs` chunk), so the golden bytes only match once the off-screen
 /// application exists, and the clipboard and the window need that same thread.
