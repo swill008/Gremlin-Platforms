@@ -1,0 +1,474 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Golden test: `testdata/hardware_golden.json` was made by running the real
+//! `gremlin/ui/hardware_profile.py` (`testdata/gen_hardware.py`) over a fake module store on a
+//! temporary folder. The same fake store and the same starting files are built here; every
+//! step's result, the object's state, the files changed, the log lines and the signals must be
+//! the same.
+
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use gremlin_core::device_zip::template::local_path;
+use gremlin_core::modules::folder_name_for;
+use gremlin_core::pyjson;
+use serde_json::{json, Map, Value};
+
+use super::super::pictures::{layer_refs, picture_ref, safe_picture_name, PICTURES};
+use super::*;
+
+const GOLDEN: &str = include_str!("../testdata/hardware_golden.json");
+const NOW: &str = "2026-01-02T03:04:05";
+
+struct Fake {
+    root: PathBuf,
+    log: RefCell<Vec<Value>>,
+    staged_log: RefCell<Vec<Value>>,
+}
+
+impl Fake {
+    fn modules(&self) -> PathBuf {
+        self.root.join("modules")
+    }
+    fn io(e: &std::io::Error) -> StoreError {
+        StoreError(e.to_string())
+    }
+}
+
+impl MapStore for Fake {
+    fn folder(&self) -> PathBuf {
+        self.modules()
+    }
+    fn device_dir(&self, name: &str, _guid: &str) -> PathBuf {
+        self.modules().join(folder_name_for(name))
+    }
+    fn module_file(&self, name: &str, guid: &str) -> PathBuf {
+        self.device_dir(name, guid).join("module.json")
+    }
+    fn module_file_in(&self, dir: &Path) -> PathBuf {
+        dir.join("module.json")
+    }
+    fn templates_dir(&self) -> PathBuf {
+        self.modules().join("templates")
+    }
+    fn template_dir(&self, name: &str) -> PathBuf {
+        self.templates_dir().join(folder_name_for(name))
+    }
+    fn recovery_path(&self, name: &str, guid: &str) -> PathBuf {
+        self.device_dir(name, guid).join("recovery.json")
+    }
+    fn ensure_device_dir(&self, name: &str, guid: &str) -> Result<(), StoreError> {
+        fs::create_dir_all(self.device_dir(name, guid)).map_err(|e| Self::io(&e))
+    }
+    fn module_files(&self) -> Vec<PathBuf> {
+        let mut found: Vec<PathBuf> = fs::read_dir(self.modules())
+            .map(|it| it.filter_map(|e| e.ok().map(|e| e.path())).collect())
+            .unwrap_or_default();
+        found.sort();
+        found
+            .into_iter()
+            .filter(|p| {
+                p.is_dir()
+                    && p.join("module.json").is_file()
+                    && !RESERVED.contains(&pytext::lower(&file_name(p)).as_str())
+            })
+            .map(|p| p.join("module.json"))
+            .collect()
+    }
+    fn read_path(&self, path: &Path) -> Map<String, Value> {
+        let text = fs::read_to_string(path).unwrap_or_default();
+        match pyjson::parse(&text) {
+            Ok(Value::Object(m)) => m,
+            _ => Map::new(),
+        }
+    }
+    fn staged_dir(&self, name: &str, _guid: &str, owner: &str) -> PathBuf {
+        let who = if owner.is_empty() { "map" } else { owner };
+        self.root
+            .join("edit")
+            .join(who)
+            .join(folder_name_for(name))
+            .join("added")
+    }
+    fn stage_picture(
+        &self,
+        name: &str,
+        guid: &str,
+        src: StageSrc<'_>,
+        as_name: &str,
+        owner: &str,
+    ) -> Result<String, StoreError> {
+        let added = self.staged_dir(name, guid, owner);
+        fs::create_dir_all(&added).map_err(|e| Self::io(&e))?;
+        let data = match src {
+            StageSrc::File(p) => fs::read(p).map_err(|e| Self::io(&e))?,
+            StageSrc::Bytes(b) => b.to_vec(),
+        };
+        let clean = safe_picture_name(as_name, "image.jpg");
+        self.staged_log
+            .borrow_mut()
+            .push(json!([name, clean, owner]));
+        fs::write(added.join(&clean), data).map_err(|e| Self::io(&e))?;
+        Ok(picture_ref(&clean))
+    }
+    fn stage_copied(
+        &self,
+        name: &str,
+        guid: &str,
+        src_dir: &Path,
+        refs: &BTreeSet<String>,
+        owner: &str,
+    ) -> Result<BTreeMap<String, String>, StoreError> {
+        let added = self.staged_dir(name, guid, owner);
+        fs::create_dir_all(&added).map_err(|e| Self::io(&e))?;
+        let mut moved = BTreeMap::new();
+        for reference in refs {
+            let Some(src) = find_picture(src_dir, reference, None) else {
+                continue;
+            };
+            fs::copy(&src, added.join(file_name(&src))).map_err(|e| Self::io(&e))?;
+            moved.insert(reference.clone(), picture_ref(&file_name(&src)));
+        }
+        Ok(moved)
+    }
+    fn put_picture_at(&self, dest: &Path, src: &Path) -> Result<(), StoreError> {
+        fs::create_dir_all(dest.parent().unwrap()).map_err(|e| Self::io(&e))?;
+        fs::copy(src, dest).map(|_| ()).map_err(|e| Self::io(&e))
+    }
+    fn write_bytes(&self, path: &Path, data: &[u8]) -> Result<(), StoreError> {
+        fs::create_dir_all(path.parent().unwrap()).map_err(|e| Self::io(&e))?;
+        fs::write(path, data).map_err(|e| Self::io(&e))
+    }
+    fn damage_of(&self, _path: &Path) -> String {
+        String::new()
+    }
+    fn named_refs(&self, doc: &Value) -> BTreeSet<String> {
+        layer_refs(doc)
+    }
+    fn device_image_name(&self, src: &Path) -> String {
+        let ext = pytext::lower(suffix(&file_name(src)));
+        let ok = [".png", ".jpg", ".jpeg", ".webp", ".bmp"].contains(&ext.as_str());
+        format!("device-image{}", if ok { ext } else { ".jpg".to_owned() })
+    }
+    fn trace(&self, action: &str, who: &str, function: &str, target: &str, result: &str) {
+        self.log
+            .borrow_mut()
+            .push(json!(["trace", action, who, function, target, result]));
+    }
+    fn warn(&self, text: &str) {
+        self.log.borrow_mut().push(json!(["warning", text]));
+    }
+    fn report_refused(&self, _path: &Path, _reason: &str) {}
+}
+
+struct Dir(PathBuf);
+
+impl Drop for Dir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Every file and folder under `root` as `relative path` ("/" ends a folder) to its text.
+fn tree(root: &Path) -> BTreeMap<String, Value> {
+    fn walk(dir: &Path, root: &Path, out: &mut BTreeMap<String, Value>) {
+        let mut entries: Vec<PathBuf> = fs::read_dir(dir)
+            .unwrap()
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .collect();
+        entries.sort();
+        for p in entries {
+            let rel = p
+                .strip_prefix(root)
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/");
+            if p.is_dir() {
+                out.insert(format!("{rel}/"), Value::Null);
+                walk(&p, root, out);
+            } else {
+                let raw = fs::read(&p).unwrap();
+                out.insert(
+                    rel,
+                    Value::String(String::from_utf8_lossy(&raw).into_owned()),
+                );
+            }
+        }
+    }
+    let mut out = BTreeMap::new();
+    walk(root, root, &mut out);
+    out
+}
+
+/// Python's text for a JSON value in the golden, with the temporary folder and path
+/// separators normalised.
+fn norm(value: &Value, root: &str) -> Value {
+    match value {
+        Value::String(s) => Value::String(s.replace('\\', "/").replace(root, "<R>")),
+        Value::Array(a) => Value::Array(a.iter().map(|v| norm(v, root)).collect()),
+        Value::Object(o) => {
+            Value::Object(o.iter().map(|(k, v)| (k.clone(), norm(v, root))).collect())
+        }
+        other => other.clone(),
+    }
+}
+
+fn unfix(value: &Value, root: &str) -> Value {
+    match value {
+        Value::String(s) if s.contains("<R>") => Value::String(s.replace("<R>", root)),
+        Value::String(s) if s == "NaN" => json!(f64::NAN.to_string()),
+        Value::Array(a) => Value::Array(a.iter().map(|v| unfix(v, root)).collect()),
+        Value::Object(o) => {
+            Value::Object(o.iter().map(|(k, v)| (k.clone(), unfix(v, root))).collect())
+        }
+        other => other.clone(),
+    }
+}
+
+fn s(a: &[Value], i: usize) -> String {
+    a[i].as_str().unwrap_or("").to_owned()
+}
+
+fn url_to_path(text: &str) -> PathBuf {
+    local_path(text)
+}
+
+/// A float argument: the golden writes NaN and the infinities as text.
+fn float_arg(v: &Value) -> Value {
+    match v.as_str() {
+        Some("NaN") | Some("Infinity") | Some("-Infinity") => v.clone(),
+        _ => v.clone(),
+    }
+}
+
+fn look_arg(v: &Value) -> Value {
+    // Held non-finite values: Python's NaN / Infinity floats; serde has no such number, so the
+    // text stands for the float here (`look_values` reads text as a number the same way:
+    // float("NaN"), float("Infinity")).
+    match v {
+        Value::Object(o) => {
+            Value::Object(o.iter().map(|(k, x)| (k.clone(), float_arg(x))).collect())
+        }
+        other => other.clone(),
+    }
+}
+
+#[test]
+fn every_step_matches_python() {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static N: AtomicU32 = AtomicU32::new(0);
+    let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+    let base = std::env::temp_dir().join(format!(
+        "gremlin_h23_hw_{}_{}",
+        std::process::id(),
+        N.fetch_add(1, Ordering::SeqCst)
+    ));
+    let root_path = base.canonicalize().unwrap_or(base.clone());
+    fs::create_dir_all(&root_path).unwrap();
+    let root_path = root_path.canonicalize().unwrap();
+    let _guard = Dir(root_path.clone());
+    // `\\?\` prefixes from canonicalize are not wanted.
+    let root_text = root_path
+        .to_string_lossy()
+        .trim_start_matches(r"\\?\")
+        .replace('\\', "/");
+    let root = PathBuf::from(&root_text);
+    for (rel, text) in golden["world"].as_object().unwrap() {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, text.as_str().unwrap()).unwrap();
+    }
+    let fake = Fake {
+        root: root.clone(),
+        log: RefCell::new(vec![]),
+        staged_log: RefCell::new(vec![]),
+    };
+    let now = || NOW.to_owned();
+    let mut rules = HardwareRules::new(&fake, &now, root.join("no_install_root"));
+    let mut prev = tree(&root);
+    for (n, step) in golden["steps"].as_array().unwrap().iter().enumerate() {
+        let op = step["op"].as_str().unwrap();
+        let args: Vec<Value> = step["args"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| unfix(a, &root_text))
+            .collect();
+        let label = format!("step {n}: {op} {}", step["args"]);
+        let result: Value = match op {
+            "is_hex_colour" => json!(is_hex_colour(&args[0])),
+            "look_values" => {
+                let (a, b, c) = look_values(&look_arg(&args[0]));
+                json!([a, b, c])
+            }
+            "setup_of" => setup_of(args[0].as_str().unwrap_or("")),
+            "missing_template" => {
+                let path = args[1].as_str().map(PathBuf::from);
+                json!(missing_template(
+                    args[0].as_str().unwrap(),
+                    path.as_deref(),
+                    args[2].as_str().unwrap()
+                ))
+            }
+            "is_picture" => json!(is_picture(args[0].as_object().unwrap())),
+            "pack_options" => {
+                let (modes, notes, guid) = pack_options(&s(&args, 0));
+                json!([modes, notes, guid])
+            }
+            "layout_dir" => json!(layout_dir(&fake, &s(&args, 0)).map(|p| file_name(&p))),
+            "local_image_raw" => {
+                json!(local_image(&s(&args, 0), &url_to_path)
+                    .map(|p| p.to_string_lossy().into_owned()))
+            }
+            "hasPictureFiles_paths" => {
+                let paths: Vec<PathBuf> = args[0]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|v| PathBuf::from(v.as_str().unwrap()))
+                    .collect();
+                json!(image_files(&paths)
+                    .iter()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .collect::<Vec<_>>())
+            }
+            "savedLayouts" => json!(rules.saved_layouts(&s(&args, 0))),
+            "layoutNodes" => json!(rules.layout_nodes(
+                &s(&args, 0),
+                &args.get(1).map_or(String::new(), |_| s(&args, 1))
+            )),
+            "templates" => json!(rules.templates()),
+            "templateExists" => json!(rules.template_exists(&s(&args, 0))),
+            "templateNodes" => json!(rules.template_nodes(
+                &s(&args, 0),
+                &args.get(1).map_or(String::new(), |_| s(&args, 1))
+            )),
+            "saveTemplate" => json!(rules.save_template(&s(&args, 0), &s(&args, 1), &s(&args, 2))),
+            "renameTemplate" => json!(rules.rename_template(&s(&args, 0), &s(&args, 1))),
+            "templateError" => json!(rules.template_error),
+            "deleteTemplate" => json!(rules.delete_template(&s(&args, 0))),
+            "saveRecovery" => json!(rules.save_recovery(&s(&args, 0), &s(&args, 1))),
+            "loadRecovery" => json!(rules.load_recovery(&s(&args, 0))),
+            "clearRecovery" => {
+                rules.clear_recovery(&s(&args, 0));
+                Value::Null
+            }
+            "copyOverlay" => {
+                let src = url_to_path(&s(&args, 0));
+                json!(rules.copy_overlay(&src, &s(&args, 1)))
+            }
+            "copyImage" => {
+                let src = local_image(&s(&args, 0), &url_to_path);
+                json!(rules.copy_image(src.as_deref(), &s(&args, 1)))
+            }
+            "keepImage" | "keepPhoto" => {
+                let src = local_image(&s(&args, 1), &url_to_path);
+                if op == "keepImage" {
+                    json!(rules.keep_image(&s(&args, 0), src.as_deref()))
+                } else {
+                    // keepPhoto(device_name, url) is copyImage(url, device_name).
+                    json!(rules.copy_image(src.as_deref(), &s(&args, 0)))
+                }
+            }
+            "choosePictureFor" => {
+                let src = local_image(&s(&args, 1), &url_to_path);
+                json!(rules.choose_picture_for(src.as_deref()))
+            }
+            "safe_picture_name" => json!(safe_picture_name(&s(&args, 0), &s(&args, 1))),
+            "picture_ref" => json!(picture_ref(&s(&args, 0))),
+            "normal_ref" => json!(super::super::pictures::normal_ref(&s(&args, 0))),
+            "find_picture_rel" => {
+                let rel = s(&args, 0);
+                let base = if Path::new(&rel).is_absolute() {
+                    PathBuf::from(&rel)
+                } else {
+                    root.join(&rel)
+                };
+                let staged = args[2].as_str().map(|p| root.join(p));
+                json!(find_picture(&base, &s(&args, 1), staged.as_deref())
+                    .map(|p| p.to_string_lossy().into_owned()))
+            }
+            "export_failure" => json!(export_failure(
+                Path::new(&s(&args, 0)),
+                &s(&args, 1),
+                &s(&args, 2),
+                &s(&args, 3)
+            )),
+            "setDeviceGuid" => {
+                rules.set_device_guid(args[0].as_str().unwrap_or(""));
+                Value::Null
+            }
+            other => panic!("unknown op {other}"),
+        };
+        // setDeviceGuid(None) in Python is `str(guid or "")`.
+        let want = &step["result"];
+        assert_eq!(norm(&result, &root_text), *want, "{label}");
+        let state = &step["state"];
+        assert_eq!(
+            rules.device_name,
+            state["_device_name"].as_str().unwrap(),
+            "{label}: name"
+        );
+        assert_eq!(
+            rules.device_guid,
+            state["_device_guid"].as_str().unwrap(),
+            "{label}: guid"
+        );
+        assert_eq!(
+            rules.owner,
+            state["_owner"].as_str().unwrap(),
+            "{label}: owner"
+        );
+        assert_eq!(
+            rules
+                .template_error
+                .replace('\\', "/")
+                .replace(&root_text, "<R>"),
+            state["_template_error"].as_str().unwrap(),
+            "{label}: error"
+        );
+        assert_eq!(
+            norm(&Value::Array(fake.log.borrow().clone()), &root_text),
+            step["log"],
+            "{label}: log"
+        );
+        fake.log.borrow_mut().clear();
+        assert_eq!(
+            Value::Array(fake.staged_log.borrow().clone()),
+            step["staged"],
+            "{label}: staged"
+        );
+        fake.staged_log.borrow_mut().clear();
+        assert_eq!(json!(rules.signals), step["signals"], "{label}: signals");
+        rules.signals.clear();
+        let now_tree = tree(&root);
+        let changed: BTreeMap<String, Value> = now_tree
+            .iter()
+            .filter(|(k, v)| prev.get(*k) != Some(*v))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        let want_files: BTreeMap<String, Value> = step["files"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        assert_eq!(changed, want_files, "{label}: files");
+        let gone: Vec<&String> = prev.keys().filter(|k| !now_tree.contains_key(*k)).collect();
+        let want_gone: Vec<String> = step["gone"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap().to_owned())
+            .collect();
+        assert_eq!(
+            gone.into_iter().cloned().collect::<Vec<_>>(),
+            want_gone,
+            "{label}: gone"
+        );
+        prev = now_tree;
+    }
+    let _ = PICTURES;
+}

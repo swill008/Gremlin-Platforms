@@ -1,0 +1,4188 @@
+{
+ "world": {
+  "modules/dev_a/module.json": "{\"device\": \"Dev A\", \"nodes\": [{\"id\": 1, \"shape\": \"image\", \"src\": \"pictures/a.png\", \"srcUrl\": \"x\", \"lookUrl\": \"y\"}]}",
+  "modules/dev_a/pictures/a.png": "PNG-A",
+  "src/Cool Pic!.JPEG": "JPEG-DATA",
+  "src/noext": "RAW",
+  "src/shot.gif": "GIF",
+  "src/a b.png": "PNG-B",
+  "modules/dev_b/module.json": "{\"device\": \"Dev B\", \"nodes\": [{\"id\": 5}]}",
+  "modules/dev_c/module.json": "{\"nodes\": []}",
+  "modules/dev_d/module.json": "{not json",
+  "modules/dev_e/module.json": "{\"device\": \"Zed\", \"nodes\": [{\"id\": 1}]}",
+  "modules/dev_f/module.json": "{\"device\": \"alpha\", \"nodes\": [{\"id\": 1}]}",
+  "modules/cache/module.json": "{\"nodes\": [{\"id\": 9}]}",
+  "modules/templates/old/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Old One\", \"savedAt\": \"2025-05-05T00:00:00\", \"nodes\": [{\"id\": 1, \"shape\": \"image\", \"src\": \"pictures/t.png\"}]}",
+  "modules/templates/old/pictures/t.png": "PNG-T",
+  "modules/templates/bad/template.json": "[1,2]",
+  "modules/templates/empty/template.json": "{\"nodes\": []}",
+  "modules/templates/nonodes/template.json": "{\"name\": \"x\"}",
+  "modules/templates/zeta/template.json": "{\"nodes\": [{\"id\": 1}], \"name\": \"zeta\"}",
+  "modules/templates/loose.txt": "not a folder"
+ },
+ "now": "2026-01-02T03:04:05",
+ "steps": [
+  {
+   "op": "is_hex_colour",
+   "args": [
+    "#aBc123"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "is_hex_colour",
+   "args": [
+    "#abc"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "is_hex_colour",
+   "args": [
+    null
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "is_hex_colour",
+   "args": [
+    "#ggg123"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "is_hex_colour",
+   "args": [
+    5
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "is_hex_colour",
+   "args": [
+    "#12345é"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "is_hex_colour",
+   "args": [
+    ""
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "look_values",
+   "args": [
+    {
+     "bright": 2,
+     "contrast": -3,
+     "grey": -1
+    }
+   ],
+   "result": [
+    1.0,
+    -1.0,
+    0.0
+   ],
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "look_values",
+   "args": [
+    {
+     "bright": "x",
+     "contrast": null,
+     "grey": 0.5
+    }
+   ],
+   "result": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "look_values",
+   "args": [
+    {
+     "bright": "NaN",
+     "contrast": "0.25",
+     "grey": "2"
+    }
+   ],
+   "result": [
+    0.0,
+    0.25,
+    1.0
+   ],
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "look_values",
+   "args": [
+    {
+     "bright": true
+    }
+   ],
+   "result": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "look_values",
+   "args": [
+    null
+   ],
+   "result": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "look_values",
+   "args": [
+    [
+     1
+    ]
+   ],
+   "result": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "look_values",
+   "args": [
+    {
+     "bright": [
+      1
+     ],
+     "contrast": {},
+     "grey": "Infinity"
+    }
+   ],
+   "result": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "setup_of",
+   "args": [
+    "{\"a\": 1}"
+   ],
+   "result": {
+    "a": 1
+   },
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "setup_of",
+   "args": [
+    "[1]"
+   ],
+   "result": {},
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "setup_of",
+   "args": [
+    "junk"
+   ],
+   "result": {},
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "setup_of",
+   "args": [
+    ""
+   ],
+   "result": {},
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "setup_of",
+   "args": [
+    null
+   ],
+   "result": {},
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "missing_template",
+   "args": [
+    "Rename failed.",
+    "tpl/x",
+    "x"
+   ],
+   "result": "Rename failed. x could not be read in tpl: it is missing or damaged.",
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "missing_template",
+   "args": [
+    "Export failed.",
+    null,
+    "a/b"
+   ],
+   "result": "Export failed. a/b is not a name a template file can have.",
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "is_picture",
+   "args": [
+    {
+     "shape": "image",
+     "src": "a"
+    }
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "is_picture",
+   "args": [
+    {
+     "kind": "image",
+     "src": ""
+    }
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "is_picture",
+   "args": [
+    {
+     "kind": "rect",
+     "src": "a"
+    }
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "pack_options",
+   "args": [
+    ""
+   ],
+   "result": [
+    null,
+    {
+     "author": null,
+     "note": null
+    },
+    ""
+   ],
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "pack_options",
+   "args": [
+    "junk"
+   ],
+   "result": [
+    null,
+    {
+     "author": null,
+     "note": null
+    },
+    ""
+   ],
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "pack_options",
+   "args": [
+    "[1]"
+   ],
+   "result": [
+    null,
+    {
+     "author": null,
+     "note": null
+    },
+    ""
+   ],
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "pack_options",
+   "args": [
+    "{\"modes\": [\"A\", 2], \"author\": \"me\", \"note\": null, \"guid\": \" {X} \"}"
+   ],
+   "result": [
+    [
+     "A",
+     "2"
+    ],
+    {
+     "author": "me",
+     "note": null
+    },
+    "{X}"
+   ],
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "pack_options",
+   "args": [
+    "{\"modes\": \"A\", \"guid\": 5}"
+   ],
+   "result": [
+    null,
+    {
+     "author": null,
+     "note": null
+    },
+    ""
+   ],
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layout_dir",
+   "args": [
+    "dev_a"
+   ],
+   "result": "dev_a",
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layout_dir",
+   "args": [
+    "dev_zz"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layout_dir",
+   "args": [
+    "../x"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layout_dir",
+   "args": [
+    "a:b"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layout_dir",
+   "args": [
+    ""
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layout_dir",
+   "args": [
+    ".."
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layout_dir",
+   "args": [
+    "Cache"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layout_dir",
+   "args": [
+    "templates"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layout_dir",
+   "args": [
+    "a\\b"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "local_image_raw",
+   "args": [
+    "file:///C:/x/y.png?t=1#a"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "local_image_raw",
+   "args": [
+    "  "
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "local_image_raw",
+   "args": [
+    "x.png"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "local_image_raw",
+   "args": [
+    "<R>/src/a b.png"
+   ],
+   "result": "<R>/src/a b.png",
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "local_image_raw",
+   "args": [
+    "<R>/src/a b.png?x=1#f"
+   ],
+   "result": "<R>/src/a b.png",
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "local_image_raw",
+   "args": [
+    "file:///<R>/src/a%20b.png"
+   ],
+   "result": "<R>/src/a b.png",
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "local_image_raw",
+   "args": [
+    "<R>/src"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "VKBsim Gladiator EVO R",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "copyOverlay",
+   "args": [
+    "file:///<R>/src/Cool%20Pic!.JPEG",
+    "Dev A"
+   ],
+   "result": "pictures/Cool_Pic_.jpeg",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [
+    [
+     "Dev A",
+     "Cool_Pic_.jpeg",
+     ""
+    ]
+   ],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/Cool_Pic_.jpeg",
+     "ok"
+    ]
+   ],
+   "signals": [],
+   "files": {
+    "edit/": null,
+    "edit/map/": null,
+    "edit/map/Dev A/": null,
+    "edit/map/Dev A/added/": null,
+    "edit/map/Dev A/added/Cool_Pic_.jpeg": "JPEG-DATA"
+   },
+   "gone": []
+  },
+  {
+   "op": "copyOverlay",
+   "args": [
+    "<R>/src/noext",
+    "Dev A"
+   ],
+   "result": "pictures/noext.png",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [
+    [
+     "Dev A",
+     "noext.png",
+     ""
+    ]
+   ],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/noext.png",
+     "ok"
+    ]
+   ],
+   "signals": [],
+   "files": {
+    "edit/map/Dev A/added/noext.png": "RAW"
+   },
+   "gone": []
+  },
+  {
+   "op": "copyOverlay",
+   "args": [
+    "<R>/src/shot.gif",
+    "Dev B"
+   ],
+   "result": "pictures/shot.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [
+    [
+     "Dev B",
+     "shot.png",
+     ""
+    ]
+   ],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/shot.png",
+     "ok"
+    ]
+   ],
+   "signals": [],
+   "files": {
+    "edit/map/Dev B/": null,
+    "edit/map/Dev B/added/": null,
+    "edit/map/Dev B/added/shot.png": "GIF"
+   },
+   "gone": []
+  },
+  {
+   "op": "copyOverlay",
+   "args": [
+    "<R>/src/none.png",
+    "Dev B"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "copyOverlay",
+   "args": [
+    "file:///<R>/src/a%20b.png",
+    ""
+   ],
+   "result": "pictures/a_b.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [
+    [
+     "Dev B",
+     "a_b.png",
+     ""
+    ]
+   ],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/a_b.png",
+     "ok"
+    ]
+   ],
+   "signals": [],
+   "files": {
+    "edit/map/Dev B/added/a_b.png": "PNG-B"
+   },
+   "gone": []
+  },
+  {
+   "op": "copyImage",
+   "args": [
+    "<R>/src/Cool Pic!.JPEG",
+    "Dev A"
+   ],
+   "result": "pictures/photo.jpeg",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [
+    [
+     "Dev A",
+     "photo.jpeg",
+     ""
+    ]
+   ],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/photo.jpeg",
+     "ok"
+    ]
+   ],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {
+    "edit/map/Dev A/added/photo.jpeg": "JPEG-DATA"
+   },
+   "gone": []
+  },
+  {
+   "op": "copyImage",
+   "args": [
+    "<R>/src/noext",
+    "Dev A"
+   ],
+   "result": "pictures/photo.jpg",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [
+    [
+     "Dev A",
+     "photo.jpg",
+     ""
+    ]
+   ],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/photo.jpg",
+     "ok"
+    ]
+   ],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {
+    "edit/map/Dev A/added/photo.jpg": "RAW"
+   },
+   "gone": []
+  },
+  {
+   "op": "copyImage",
+   "args": [
+    "<R>/src/shot.gif?z=1",
+    "Dev A"
+   ],
+   "result": "pictures/photo.jpg",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [
+    [
+     "Dev A",
+     "photo.jpg",
+     ""
+    ]
+   ],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/photo.jpg",
+     "ok"
+    ]
+   ],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {
+    "edit/map/Dev A/added/photo.jpg": "GIF"
+   },
+   "gone": []
+  },
+  {
+   "op": "copyImage",
+   "args": [
+    "<R>/src/none.png",
+    "Dev A"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "keepImage",
+   "args": [
+    "Dev A",
+    "<R>/src/a b.png"
+   ],
+   "result": "pictures/device-image.png",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [
+    [
+     "Dev A",
+     "device-image.png",
+     ""
+    ]
+   ],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/device-image.png",
+     "ok"
+    ]
+   ],
+   "signals": [],
+   "files": {
+    "edit/map/Dev A/added/device-image.png": "PNG-B"
+   },
+   "gone": []
+  },
+  {
+   "op": "keepImage",
+   "args": [
+    "Dev A",
+    "<R>/src/none.png"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "keepPhoto",
+   "args": [
+    "Dev B",
+    "<R>/src/a b.png"
+   ],
+   "result": "pictures/photo.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [
+    [
+     "Dev B",
+     "photo.png",
+     ""
+    ]
+   ],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/photo.png",
+     "ok"
+    ]
+   ],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {
+    "edit/map/Dev B/added/photo.png": "PNG-B"
+   },
+   "gone": []
+  },
+  {
+   "op": "choosePictureFor",
+   "args": [
+    "pictures/old.png",
+    "<R>/src/a b.png"
+   ],
+   "result": "pictures/a_b.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [
+    [
+     "Dev B",
+     "a_b.png",
+     ""
+    ]
+   ],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/a_b.png",
+     "ok"
+    ]
+   ],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "choosePictureFor",
+   "args": [
+    "x",
+    "<R>/src/shot.gif"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "choosePictureFor",
+   "args": [
+    "x",
+    "<R>/src/noext"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "choosePictureFor",
+   "args": [
+    "x",
+    "<R>/src/nope.png"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "export_failure",
+   "args": [
+    "<R>/nofolder/x.png",
+    "Export failed.",
+    "",
+    "the picture could not be written there"
+   ],
+   "result": "Export failed. x.png could not be written to <R>/nofolder: the folder does not exist.",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "export_failure",
+   "args": [
+    "<R>/modules",
+    "Export failed.",
+    "",
+    "fb"
+   ],
+   "result": "Export failed. modules could not be written to <R>: a folder has that name.",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "export_failure",
+   "args": [
+    "<R>/src/shot.gif",
+    "Export failed.",
+    "",
+    "fb"
+   ],
+   "result": "Export failed. shot.gif could not be written to <R>/src: fb.",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "export_failure",
+   "args": [
+    "<R>/src/new.png",
+    "Rename failed.",
+    "",
+    "fb2"
+   ],
+   "result": "Rename failed. new.png could not be written to <R>/src: fb2.",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "export_failure",
+   "args": [
+    "<R>/src/new.png",
+    "Rename failed.",
+    "because",
+    "fb2"
+   ],
+   "result": "Rename failed. new.png could not be written to <R>/src: because.",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "export_failure",
+   "args": [
+    "",
+    "Export failed.",
+    "",
+    "fb"
+   ],
+   "result": "Export failed.  could not be written to .: a folder has that name.",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "a b.png",
+    "image.jpg"
+   ],
+   "result": "a_b.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "a b.png"
+   ],
+   "result": "pictures/a b.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "a b.png"
+   ],
+   "result": "pictures/a b.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "..hidden..",
+    "image.jpg"
+   ],
+   "result": "hidden.jpg",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "..hidden.."
+   ],
+   "result": "pictures/..hidden..",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "..hidden.."
+   ],
+   "result": "pictures/..hidden..",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "x/y/z.JPG",
+    "image.jpg"
+   ],
+   "result": "z.JPG",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "x/y/z.JPG"
+   ],
+   "result": "pictures/z.JPG",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "x/y/z.JPG"
+   ],
+   "result": "pictures/z.JPG",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "C:\\dir\\p.gif",
+    "image.jpg"
+   ],
+   "result": "p.gif.jpg",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "C:\\dir\\p.gif"
+   ],
+   "result": "pictures/p.gif",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "C:\\dir\\p.gif"
+   ],
+   "result": "C:/dir/p.gif",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "",
+    "image.jpg"
+   ],
+   "result": "image.jpg",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    ""
+   ],
+   "result": "pictures/",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    ""
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "...",
+    "image.jpg"
+   ],
+   "result": "image.jpg",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "..."
+   ],
+   "result": "pictures/...",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "..."
+   ],
+   "result": "pictures/...",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "éè.png",
+    "image.jpg"
+   ],
+   "result": "éè.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "éè.png"
+   ],
+   "result": "pictures/éè.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "éè.png"
+   ],
+   "result": "pictures/éè.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "á.png",
+    "image.jpg"
+   ],
+   "result": "a_.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "á.png"
+   ],
+   "result": "pictures/á.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "á.png"
+   ],
+   "result": "pictures/á.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "na me!.bmp",
+    "image.jpg"
+   ],
+   "result": "na_me_.bmp",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "na me!.bmp"
+   ],
+   "result": "pictures/na me!.bmp",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "na me!.bmp"
+   ],
+   "result": "pictures/na me!.bmp",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "photo",
+    "image.jpg"
+   ],
+   "result": "photo.jpg",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "photo"
+   ],
+   "result": "pictures/photo",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "photo"
+   ],
+   "result": "pictures/photo",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    ".png",
+    "image.jpg"
+   ],
+   "result": "png.jpg",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    ".png"
+   ],
+   "result": "pictures/.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    ".png"
+   ],
+   "result": "pictures/.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "a.PNG",
+    "image.jpg"
+   ],
+   "result": "a.PNG",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "a.PNG"
+   ],
+   "result": "pictures/a.PNG",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "a.PNG"
+   ],
+   "result": "pictures/a.PNG",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "dir/",
+    "image.jpg"
+   ],
+   "result": "dir.jpg",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "dir/"
+   ],
+   "result": "pictures/dir",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "dir/"
+   ],
+   "result": "pictures/dir",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    ".",
+    "image.jpg"
+   ],
+   "result": "image.jpg",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "."
+   ],
+   "result": "pictures/",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "."
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "..",
+    "image.jpg"
+   ],
+   "result": "image.jpg",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    ".."
+   ],
+   "result": "pictures/..",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    ".."
+   ],
+   "result": "pictures/..",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "x:",
+    "image.jpg"
+   ],
+   "result": "image.jpg",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "x:"
+   ],
+   "result": "pictures/",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "x:"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "①.png",
+    "image.jpg"
+   ],
+   "result": "①.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "①.png"
+   ],
+   "result": "pictures/①.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "①.png"
+   ],
+   "result": "pictures/①.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "file:///C:/a/b.png"
+   ],
+   "result": "file:///C:/a/b.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "FILE:x"
+   ],
+   "result": "FILE:x",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "C:\\a\\b.png"
+   ],
+   "result": "C:/a/b.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "C:rel.png"
+   ],
+   "result": "pictures/rel.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "a\\b\\c.png"
+   ],
+   "result": "pictures/c.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "  pictures/q.png  "
+   ],
+   "result": "pictures/q.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "old/dir/q.png"
+   ],
+   "result": "pictures/q.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "/rooted/q.png"
+   ],
+   "result": "pictures/q.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "normal_ref",
+   "args": [
+    "//srv/share/q.png"
+   ],
+   "result": "//srv/share/q.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "noext",
+    "picture.png"
+   ],
+   "result": "noext.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "a.gif",
+    "b.png"
+   ],
+   "result": "a.gif.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "find_picture_rel",
+   "args": [
+    "modules/dev_a",
+    "pictures/a.png",
+    null
+   ],
+   "result": "<R>/modules/dev_a/pictures/a.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "find_picture_rel",
+   "args": [
+    "modules/dev_a",
+    "a.png",
+    null
+   ],
+   "result": "<R>/modules/dev_a/pictures/a.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "find_picture_rel",
+   "args": [
+    "modules/dev_a",
+    "other/a.png",
+    null
+   ],
+   "result": "<R>/modules/dev_a/pictures/a.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "find_picture_rel",
+   "args": [
+    "modules/dev_a",
+    "pictures/zz.png",
+    null
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "find_picture_rel",
+   "args": [
+    "modules/dev_b",
+    "pictures/a.png",
+    null
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "find_picture_rel",
+   "args": [
+    "modules/dev_b",
+    "pictures/a.png",
+    "modules/dev_a/pictures"
+   ],
+   "result": "<R>/modules/dev_a/pictures/a.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "find_picture_rel",
+   "args": [
+    "modules/dev_b",
+    "<R>/src/shot.gif",
+    null
+   ],
+   "result": "<R>/src/shot.gif",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "find_picture_rel",
+   "args": [
+    "modules/dev_b",
+    "file:///<R>/src/a%20b.png",
+    null
+   ],
+   "result": "<R>/src/a b.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "find_picture_rel",
+   "args": [
+    "modules/dev_b",
+    "",
+    null
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "find_picture_rel",
+   "args": [
+    "modules/dev_b",
+    "file:",
+    null
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "setDeviceGuid",
+   "args": [
+    "{G-1}"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "{G-1}",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "setDeviceGuid",
+   "args": [
+    null
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "hasPictureFiles_paths",
+   "args": [
+    [
+     "<R>/src/a b.png",
+     "<R>/src/shot.gif",
+     "<R>/src/Cool Pic!.JPEG",
+     "<R>/src"
+    ]
+   ],
+   "result": [
+    "<R>/src/a b.png",
+    "<R>/src/Cool Pic!.JPEG"
+   ],
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "savedLayouts",
+   "args": [
+    "Dev A"
+   ],
+   "result": [
+    {
+     "name": "alpha",
+     "slug": "dev_f"
+    },
+    {
+     "name": "Dev A",
+     "slug": "dev_a"
+    },
+    {
+     "name": "Dev B",
+     "slug": "dev_b"
+    },
+    {
+     "name": "Zed",
+     "slug": "dev_e"
+    }
+   ],
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "savedLayouts",
+   "args": [
+    ""
+   ],
+   "result": [
+    {
+     "name": "alpha",
+     "slug": "dev_f"
+    },
+    {
+     "name": "Dev A",
+     "slug": "dev_a"
+    },
+    {
+     "name": "Dev B",
+     "slug": "dev_b"
+    },
+    {
+     "name": "Zed",
+     "slug": "dev_e"
+    }
+   ],
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "savedLayouts",
+   "args": [
+    "nobody"
+   ],
+   "result": [
+    {
+     "name": "alpha",
+     "slug": "dev_f"
+    },
+    {
+     "name": "Dev A",
+     "slug": "dev_a"
+    },
+    {
+     "name": "Dev B",
+     "slug": "dev_b"
+    },
+    {
+     "name": "Zed",
+     "slug": "dev_e"
+    }
+   ],
+   "state": {
+    "_device_name": "nobody",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layoutNodes",
+   "args": [
+    "dev_b"
+   ],
+   "result": "[{\"id\": 5}]",
+   "state": {
+    "_device_name": "nobody",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layoutNodes",
+   "args": [
+    "dev_a",
+    "Dev B"
+   ],
+   "result": "[{\"id\": 1, \"shape\": \"image\", \"src\": \"pictures/a.png\"}]",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {
+    "edit/map/Dev B/added/a.png": "PNG-A"
+   },
+   "gone": []
+  },
+  {
+   "op": "layoutNodes",
+   "args": [
+    "dev_a",
+    ""
+   ],
+   "result": "[{\"id\": 1, \"shape\": \"image\", \"src\": \"pictures/a.png\", \"srcUrl\": \"x\", \"lookUrl\": \"y\"}]",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layoutNodes",
+   "args": [
+    "dev_c"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layoutNodes",
+   "args": [
+    "dev_d"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layoutNodes",
+   "args": [
+    "cache"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layoutNodes",
+   "args": [
+    "../x"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layoutNodes",
+   "args": [
+    "nope"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "layoutNodes",
+   "args": [
+    "dev_e",
+    "  "
+   ],
+   "result": "[{\"id\": 1}]",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templates",
+   "args": [],
+   "result": [
+    {
+     "name": "Old One",
+     "savedAt": "2025-05-05T00:00:00",
+     "count": 1
+    },
+    {
+     "name": "zeta",
+     "savedAt": "",
+     "count": 1
+    }
+   ],
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templateExists",
+   "args": [
+    "Old One"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templateExists",
+   "args": [
+    "old"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templateExists",
+   "args": [
+    ""
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templateExists",
+   "args": [
+    "   "
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templateExists",
+   "args": [
+    "nope"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templateNodes",
+   "args": [
+    "old"
+   ],
+   "result": "[{\"id\": 1, \"shape\": \"image\", \"src\": \"pictures/t.png\"}]",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templateNodes",
+   "args": [
+    "old",
+    "Dev B"
+   ],
+   "result": "[{\"id\": 1, \"shape\": \"image\", \"src\": \"pictures/t.png\"}]",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {
+    "edit/map/Dev B/added/t.png": "PNG-T"
+   },
+   "gone": []
+  },
+  {
+   "op": "templateNodes",
+   "args": [
+    "bad"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templateNodes",
+   "args": [
+    "nope"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templateNodes",
+   "args": [
+    "empty"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templateNodes",
+   "args": [
+    ""
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "saveTemplate",
+   "args": [
+    "T1",
+    "[{\"id\": 1, \"shape\": \"image\", \"src\": \"pictures/a.png\", \"srcUrl\": \"x\", \"lookUrl\": \"y\"}, {\"id\": 2, \"kind\": \"image\", \"src\": \" pictures/missing.png \"}, {\"id\": 3, \"kind\": \"rect\", \"children\": [{\"shape\": \"image\", \"src\": \"pictures/a.png\"}]}]",
+    "Dev A"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {
+    "modules/templates/T1/": null,
+    "modules/templates/T1/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"T1\",\n \"device\": \"Dev A\",\n \"savedAt\": \"2026-01-02T03:04:05\",\n \"nodes\": [\n  {\n   \"id\": 1,\n   \"shape\": \"image\",\n   \"src\": \"pictures/a.png\"\n  },\n  {\n   \"id\": 2,\n   \"kind\": \"image\",\n   \"src\": \" pictures/missing.png \"\n  },\n  {\n   \"id\": 3,\n   \"kind\": \"rect\",\n   \"children\": [\n    {\n     \"shape\": \"image\",\n     \"src\": \"pictures/a.png\"\n    }\n   ]\n  }\n ]\n}"
+   },
+   "gone": []
+  },
+  {
+   "op": "saveTemplate",
+   "args": [
+    "T1",
+    "junk",
+    "Dev A"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "saveTemplate",
+   "args": [
+    "T1",
+    "[]",
+    "Dev A"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "saveTemplate",
+   "args": [
+    "T1",
+    "{}",
+    "Dev A"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "saveTemplate",
+   "args": [
+    "",
+    "[1]",
+    "Dev A"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "saveTemplate",
+   "args": [
+    "  T2  ",
+    "[{\"id\": 1, \"label\": \"\\u00e9\"}]",
+    "Dev B"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {
+    "modules/templates/T2/": null,
+    "modules/templates/T2/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"T2\",\n \"device\": \"Dev B\",\n \"savedAt\": \"2026-01-02T03:04:05\",\n \"nodes\": [\n  {\n   \"id\": 1,\n   \"label\": \"\\u00e9\"\n  }\n ]\n}"
+   },
+   "gone": []
+  },
+  {
+   "op": "saveTemplate",
+   "args": [
+    "T1",
+    "[{\"id\": 7}]",
+    "Dev A"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {
+    "modules/templates/T1/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"T1\",\n \"device\": \"Dev A\",\n \"savedAt\": \"2026-01-02T03:04:05\",\n \"nodes\": [\n  {\n   \"id\": 7\n  }\n ]\n}"
+   },
+   "gone": []
+  },
+  {
+   "op": "templates",
+   "args": [],
+   "result": [
+    {
+     "name": "Old One",
+     "savedAt": "2025-05-05T00:00:00",
+     "count": 1
+    },
+    {
+     "name": "T1",
+     "savedAt": "2026-01-02T03:04:05",
+     "count": 1
+    },
+    {
+     "name": "T2",
+     "savedAt": "2026-01-02T03:04:05",
+     "count": 1
+    },
+    {
+     "name": "zeta",
+     "savedAt": "",
+     "count": 1
+    }
+   ],
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templateNodes",
+   "args": [
+    "T1"
+   ],
+   "result": "[{\"id\": 7}]",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templateNodes",
+   "args": [
+    "T2",
+    "Dev A"
+   ],
+   "result": "[{\"id\": 1, \"label\": \"/u00e9\"}]",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "renameTemplate",
+   "args": [
+    "T1",
+    "T3"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {
+    "modules/templates/T3/": null,
+    "modules/templates/T3/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"T3\",\n \"device\": \"Dev A\",\n \"savedAt\": \"2026-01-02T03:04:05\",\n \"nodes\": [\n  {\n   \"id\": 7\n  }\n ]\n}"
+   },
+   "gone": [
+    "modules/templates/T1/",
+    "modules/templates/T1/template.json"
+   ]
+  },
+  {
+   "op": "templateError",
+   "args": [],
+   "result": "",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "renameTemplate",
+   "args": [
+    "T3",
+    "t3"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {
+    "modules/templates/t3/": null,
+    "modules/templates/t3/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"t3\",\n \"device\": \"Dev A\",\n \"savedAt\": \"2026-01-02T03:04:05\",\n \"nodes\": [\n  {\n   \"id\": 7\n  }\n ]\n}"
+   },
+   "gone": [
+    "modules/templates/T3/",
+    "modules/templates/T3/template.json"
+   ]
+  },
+  {
+   "op": "renameTemplate",
+   "args": [
+    "T3",
+    "T2"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. T2 could not be written to <R>/modules/templates: a template already has that name."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templateError",
+   "args": [],
+   "result": "Rename failed. T2 could not be written to <R>/modules/templates: a template already has that name.",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. T2 could not be written to <R>/modules/templates: a template already has that name."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "renameTemplate",
+   "args": [
+    "nope",
+    "x"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/nope: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templateError",
+   "args": [],
+   "result": "Rename failed. template.json could not be read in <R>/modules/templates/nope: it is missing or damaged.",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/nope: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "renameTemplate",
+   "args": [
+    "T3",
+    ""
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed.  is not a name a template file can have."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templateError",
+   "args": [],
+   "result": "Rename failed.  is not a name a template file can have.",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed.  is not a name a template file can have."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "renameTemplate",
+   "args": [
+    "T3",
+    "Old One"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {
+    "modules/templates/Old One/": null,
+    "modules/templates/Old One/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"Old One\",\n \"device\": \"Dev A\",\n \"savedAt\": \"2026-01-02T03:04:05\",\n \"nodes\": [\n  {\n   \"id\": 7\n  }\n ]\n}"
+   },
+   "gone": [
+    "modules/templates/t3/",
+    "modules/templates/t3/template.json"
+   ]
+  },
+  {
+   "op": "renameTemplate",
+   "args": [
+    "T3",
+    "T4"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templates",
+   "args": [],
+   "result": [
+    {
+     "name": "Old One",
+     "savedAt": "2025-05-05T00:00:00",
+     "count": 1
+    },
+    {
+     "name": "Old One",
+     "savedAt": "2026-01-02T03:04:05",
+     "count": 1
+    },
+    {
+     "name": "T2",
+     "savedAt": "2026-01-02T03:04:05",
+     "count": 1
+    },
+    {
+     "name": "zeta",
+     "savedAt": "",
+     "count": 1
+    }
+   ],
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "deleteTemplate",
+   "args": [
+    "nope"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "deleteTemplate",
+   "args": [
+    "T4"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "deleteTemplate",
+   "args": [
+    ""
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "templates",
+   "args": [],
+   "result": [
+    {
+     "name": "Old One",
+     "savedAt": "2025-05-05T00:00:00",
+     "count": 1
+    },
+    {
+     "name": "Old One",
+     "savedAt": "2026-01-02T03:04:05",
+     "count": 1
+    },
+    {
+     "name": "T2",
+     "savedAt": "2026-01-02T03:04:05",
+     "count": 1
+    },
+    {
+     "name": "zeta",
+     "savedAt": "",
+     "count": 1
+    }
+   ],
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "saveRecovery",
+   "args": [
+    "Dev A",
+    "junk"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "saveRecovery",
+   "args": [
+    "Dev A",
+    "[1]"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "saveRecovery",
+   "args": [
+    "Dev A",
+    "{\"nodes\": 5}"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "saveRecovery",
+   "args": [
+    "Dev A",
+    "{\"nodes\": [{\"id\": 1}], \"extra\": \"\\u00e9\"}"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {
+    "modules/Dev A/": null,
+    "modules/Dev A/recovery.json": "{\"nodes\": [{\"id\": 1}], \"extra\": \"\\u00e9\", \"device\": \"Dev A\", \"savedAt\": \"2026-01-02T03:04:05\"}"
+   },
+   "gone": []
+  },
+  {
+   "op": "loadRecovery",
+   "args": [
+    "Dev A"
+   ],
+   "result": "{\"nodes\": [{\"id\": 1}], \"extra\": \"/u00e9\", \"device\": \"Dev A\", \"savedAt\": \"2026-01-02T03:04:05\"}",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "loadRecovery",
+   "args": [
+    "Dev B"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "clearRecovery",
+   "args": [
+    "Dev A"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": [
+    "modules/Dev A/recovery.json"
+   ]
+  },
+  {
+   "op": "loadRecovery",
+   "args": [
+    "Dev A"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "clearRecovery",
+   "args": [
+    "Dev A"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Dev A",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  }
+ ]
+}
