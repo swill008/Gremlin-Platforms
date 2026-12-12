@@ -710,13 +710,17 @@ pub struct LogicalControl {
 #[derive(Clone, Default)]
 pub struct LogicalDevice {
     controls: Arc<Vec<LogicalControl>>,
-    values: Arc<Mutex<HashMap<(InputType, u32), InputValue>>>,
+    values: LogicalValues,
     /// Label -> control (`_label_lookup`), set by [`LogicalDevice::with_labels`].
     labels: Arc<HashMap<String, (InputType, u32)>>,
     /// Per control, the user's name (empty: none) and the hide-system flag, as the module file
     /// gives them (`second_name`, `hide_system`); only [`LogicalDevice::from_rows`] sets them.
     names: Arc<HashMap<(InputType, u32), (String, bool)>>,
 }
+
+/// The Logical Device's live values, one map shared by the rows' owner
+/// (`core::logical_device`) and every Run device made from it (`_VALUE_LOCK`).
+pub type LogicalValues = Arc<Mutex<HashMap<(InputType, u32), InputValue>>>;
 
 /// `Input.system_name`: "Button 3".
 fn system_name(input_type: InputType, id: u32) -> String {
@@ -735,6 +739,23 @@ impl LogicalDevice {
             values: Arc::default(),
             labels: Arc::default(),
             names: Arc::default(),
+        }
+    }
+
+    /// The Run's device over the rows' owner (J2-W7): its controls, labels and names as the
+    /// rows hold them now, its values the owner's own map, so what the Run writes the
+    /// Logical page reads and a Stop's reset reaches both.
+    pub fn from_parts(
+        controls: Vec<LogicalControl>,
+        labels: HashMap<String, (InputType, u32)>,
+        names: HashMap<(InputType, u32), (String, bool)>,
+        values: LogicalValues,
+    ) -> Self {
+        Self {
+            controls: Arc::new(controls),
+            values,
+            labels: Arc::new(labels),
+            names: Arc::new(names),
         }
     }
 

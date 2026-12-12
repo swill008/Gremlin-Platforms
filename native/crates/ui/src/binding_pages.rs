@@ -266,6 +266,9 @@ macro_rules! forward_profile {
     };
 }
 
+/// The page backends in `crate::backends` forward their profile questions with it too.
+pub(crate) use forward_profile;
+
 pub mod control_layout; // 05 S142: the shared row model of the control pages
 pub mod hardware_layout; // 05 S121-S131: the Device Bindings page
 #[cfg(feature = "pyext")]

@@ -38,6 +38,8 @@ pub mod library_swap;
 pub mod log;
 pub mod log_feed; // J2W5-FEED-OWNER: gremlin/log_feed.py + log_level.apply_log_level (the Live feed and the loggers' levels)
 pub mod log_file; // J1-F: writer of the program log files (Python FileHandler / RotatingFileHandler)
+pub mod logical_device; // J2-W7: the Logical Device rows' owner (LogicalStoreOwner)
+pub mod logical_rows; // J2-W7: the Logical Device rows' rules (LogicalRows)
 pub mod logical_store; // J1-E: Logical Device file owner
 pub mod module_file_io;
 pub mod module_folders;

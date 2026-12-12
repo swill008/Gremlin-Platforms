@@ -9,7 +9,7 @@
 //! queued calls), a fake in the tests. Used by `pairing` (`bindingsChanged`) and
 //! `device_aliases` (`deviceNamesChanged`).
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
 use crate::error::Result;
@@ -43,6 +43,8 @@ pub struct Burst {
     turns: Arc<dyn Turns>,
     started: AtomicBool,
     pending: AtomicBool,
+    /// Moves on each [`Burst::sent_elsewhere`]: a send posted before it is dropped.
+    generation: AtomicU64,
 }
 
 impl Burst {
@@ -60,6 +62,7 @@ impl Burst {
             turns,
             started: AtomicBool::new(false),
             pending: AtomicBool::new(false),
+            generation: AtomicU64::new(0),
         })
     }
 
@@ -86,8 +89,21 @@ impl Burst {
         if self.pending.swap(true, Ordering::SeqCst) {
             return;
         }
+        let generation = self.generation.load(Ordering::SeqCst);
         let this = Arc::clone(self);
-        self.turns.next_turn(Box::new(move || this.fire()));
+        self.turns.next_turn(Box::new(move || {
+            if this.generation.load(Ordering::SeqCst) == generation {
+                this.fire();
+            }
+        }));
+    }
+
+    /// `NoticeTimer.sent_elsewhere` (main thread): the signal went out by hand after the
+    /// change, so the pending send is dropped (`timer.stop()`); nothing when none is pending.
+    pub fn sent_elsewhere(&self) {
+        if self.pending.swap(false, Ordering::SeqCst) {
+            self.generation.fetch_add(1, Ordering::SeqCst);
+        }
     }
 
     fn fire(&self) {

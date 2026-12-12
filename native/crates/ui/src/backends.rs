@@ -66,6 +66,8 @@ pub mod xbox_page; // J2-W6
 // J2-W9B (the Device Map editor's store and the photo maker's store).
 pub mod map_store; // J2-W9B
 
+pub mod logical_layout; // J2-W7: the Logical Device page
+
 /// The clipboard (`search_model._set_clipboard`): text goes on it, on the GUI thread only.
 /// The app implements it over Qt's clipboard; Search and Health take it as a port.
 pub trait Clipboard: Send + Sync {
