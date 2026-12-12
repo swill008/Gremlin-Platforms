@@ -391,6 +391,21 @@ impl ProfileHost {
         f(&mut lock(&self.slots).open)
     }
 
+    /// What the program knows about devices, outputs and inputs (the pages' summaries ask).
+    pub fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
+        self.env.facts()
+    }
+
+    /// `binding_summary.editing_locked()`: nothing is edited while the profile runs.
+    pub fn editing_locked(&self) -> bool {
+        self.env.editing_locked()
+    }
+
+    /// Sends a notice the pages make (`signal.showNotification`, `actionsChanged`).
+    pub fn send_notice(&self, notice: Notice) {
+        self.notices.send(notice, Origin::Rust);
+    }
+
     // ---- new, load, save -----------------------------------------------------------
 
     /// `self.profile = profile.Profile(); self.profile.mark_clean()`.

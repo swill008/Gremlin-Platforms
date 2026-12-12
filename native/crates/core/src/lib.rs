@@ -31,6 +31,7 @@ pub mod history_profile;
 pub mod input_monitor; // J2W5-FEED-OWNER: gremlin/input_monitor.py (the Input Monitor capture)
 pub mod input_thread;
 pub mod keys;
+pub mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
 pub mod library;
 pub mod library_build;
 pub mod library_copy;
