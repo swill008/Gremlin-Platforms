@@ -9,5 +9,6 @@
 pub mod edit;
 pub mod hardware;
 pub mod options;
+pub mod photo;
 pub mod pictures;
 pub mod pynum;
