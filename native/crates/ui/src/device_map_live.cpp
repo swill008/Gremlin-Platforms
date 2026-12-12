@@ -2,6 +2,7 @@
 // Direct delivery to the mapped-control models (src/mapped_model.rs).
 #include "gremlin_ui_device_map.h"
 #include "gremlin_ui/src/device_map_options_model.cxxqt.h"
+#include "gremlin_ui/src/hardware_profile_model.cxxqt.h"
 #include "gremlin_ui/src/mapped_model.cxxqt.h"
 
 #include <QtCore/QCoreApplication>
@@ -140,4 +141,9 @@ void gremlin_ui_options_deliver_after(int32_t kind, uint64_t id)
             QMetaObject::invokeMethod(object, method, Qt::DirectConnection);
         }
     }
+}
+
+HardwareProfile* gremlin_ui_new_hardware_profile()
+{
+    return new HardwareProfile();
 }

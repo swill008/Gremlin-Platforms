@@ -90,6 +90,10 @@ pub mod history_model;
 #[cfg(feature = "qt")]
 pub mod device_map_options_model;
 #[cfg(feature = "qt")]
+pub mod hardware_profile_model;
+#[cfg(feature = "qt")]
+pub mod hardware_store;
+#[cfg(feature = "qt")]
 pub mod mapped_model;
 #[cfg(feature = "qt")]
 pub mod qjson;

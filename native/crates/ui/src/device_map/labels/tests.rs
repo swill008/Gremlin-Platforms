@@ -10,61 +10,8 @@ use super::*;
 
 const GOLDEN: &str = include_str!("../testdata/labels_golden.json");
 
-fn strings(v: Option<&Value>) -> Vec<String> {
-    v.and_then(Value::as_array)
-        .map(|a| a.iter().map(|s| s.as_str().unwrap().to_owned()).collect())
-        .unwrap_or_default()
-}
-
-fn action_of(spec: &Value) -> LabelAction {
-    let s = |k: &str| spec.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
-    LabelAction {
-        tag: s("tag"),
-        description: s("description"),
-        keys: strings(spec.get("keys")),
-        dest_label: s("dest_label"),
-        change_type: s("change_type"),
-        target_modes: strings(spec.get("target_modes")),
-        text: s("text"),
-    }
-}
-
 fn profile_of(spec: &Value) -> LabelProfile {
-    let modes = spec.get("modes").and_then(Value::as_array).map(|a| {
-        a.iter()
-            .map(|m| ModeNode {
-                value: m["value"].as_str().unwrap().to_owned(),
-                parent: m["parent"].as_str().unwrap().to_owned(),
-            })
-            .collect()
-    });
-    let mut inputs: HashMap<String, Vec<LabelItem>> = HashMap::new();
-    for (guid, items) in spec["inputs"].as_object().unwrap() {
-        let key = guid_key(guid).unwrap();
-        let rows = items
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|i| LabelItem {
-                mode: i["mode"].as_str().unwrap().to_owned(),
-                kind: match i["kind"].as_str().unwrap() {
-                    "btn" => Some(Kind::Button),
-                    "axis" => Some(Kind::Axis),
-                    "hat" => Some(Kind::Hat),
-                    _ => None,
-                },
-                input_id: i["input_id"].as_i64(),
-                sequences: i["sequences"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .map(|seq| seq.as_array().map(|a| a.iter().map(action_of).collect()))
-                    .collect(),
-            })
-            .collect();
-        inputs.insert(key, rows);
-    }
-    LabelProfile { modes, inputs }
+    profile_from_json(spec).unwrap()
 }
 
 #[test]
@@ -110,7 +57,7 @@ fn mode_order_and_texts_match_python() {
             Some(spec) => mode_order(&profile_of(spec)),
             None => mode_order(&LabelProfile::default()),
         };
-        assert_eq!(got, strings(Some(want)), "mode order of {name}");
+        assert_eq!(got, strings_of(Some(want)), "mode order of {name}");
     }
     for t in golden["texts"].as_array().unwrap() {
         assert_eq!(

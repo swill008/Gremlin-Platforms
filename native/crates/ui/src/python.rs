@@ -32,7 +32,7 @@ use gremlin_helper::drivers::VJoyDevice; // H8
 /// calling Python then crashed (access violation, `test/unit/test_rust_backend_gil.py`).
 /// There the GIL is taken back through CPython's own state API for the call.
 #[allow(unsafe_code)] // three CPython GIL state calls, see SAFETY comments
-fn with_gil<T>(f: impl for<'py> FnOnce(Python<'py>) -> T) -> T {
+pub(crate) fn with_gil<T>(f: impl for<'py> FnOnce(Python<'py>) -> T) -> T {
     Python::attach(|py| {
         // SAFETY: a read-only query of this thread's GIL state; the interpreter is running
         // (attach returned a token).
@@ -1689,6 +1689,95 @@ fn set_device_map_backend(backend: Py<PyAny>) {
     crate::device_map_options_model::set_host(backend);
 }
 
+/// Installs the Python side of the Rust HardwareProfile (`_HardwareBackend` in
+/// `gremlin/ui/rust_install.py`): the module store and what the model reads besides it.
+#[pyfunction]
+fn set_hardware_backend(backend: Py<PyAny>) {
+    let store = crate::hardware_store::PyMapStore {
+        backend: with_gil(|py| backend.clone_ref(py)),
+    };
+    crate::hardware_profile_model::set_host(std::sync::Arc::new(PyHardwareHost { store, backend }));
+}
+
+/// A new Rust HardwareProfile (H23 slice a: not a QML type yet), as an address for
+/// `shiboken6.wrapInstance`; the caller owns it.
+#[pyfunction]
+fn new_hardware_profile() -> usize {
+    crate::hardware_profile_model::new_address()
+}
+
+/// Python's `signal.bindingsChanged`: every HardwareProfile restarts its labels timer.
+#[pyfunction]
+fn hardware_bindings_changed() {
+    crate::hardware_profile_model::bindings_changed();
+}
+
+/// [`HardwareHost`](crate::hardware_profile_model::HardwareHost) over one Python object.
+struct PyHardwareHost {
+    store: crate::hardware_store::PyMapStore,
+    backend: Py<PyAny>,
+}
+
+impl PyHardwareHost {
+    fn call<T>(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+        default: T,
+        extract: impl for<'py> FnOnce(Bound<'py, PyAny>) -> PyResult<T>,
+    ) -> T {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(name, args)
+                .and_then(extract)
+                .unwrap_or_else(|e| {
+                    log::warn!("Device Mapping Editor: {name} failed: {e}");
+                    default
+                })
+        })
+    }
+
+    fn text(&self, name: &str, args: impl for<'py> pyo3::call::PyCallArgs<'py>) -> String {
+        self.call(name, args, String::new(), |v| v.extract())
+    }
+}
+
+impl crate::hardware_profile_model::HardwareHost for PyHardwareHost {
+    fn store(&self) -> &dyn crate::device_map::hardware::MapStore {
+        &self.store
+    }
+    fn now(&self) -> String {
+        self.text("now", ())
+    }
+    fn install_root(&self) -> std::path::PathBuf {
+        self.text("install_root", ()).into()
+    }
+    fn persist_log(&self, message: &str) {
+        self.call("persist_log", (message,), (), |_| Ok(()));
+    }
+    fn to_local_path(&self, url: &str) -> std::path::PathBuf {
+        self.text("to_local_path", (url,)).into()
+    }
+    fn local_image(&self, url: &str) -> Option<std::path::PathBuf> {
+        let found: Option<String> = self.call("local_image", (url,), None, |v| v.extract());
+        found.map(Into::into)
+    }
+    fn pictures_location(&self) -> String {
+        self.text("pictures_location", ())
+    }
+    fn home(&self) -> std::path::PathBuf {
+        self.text("home", ()).into()
+    }
+    fn label_profile(&self, guid: &str) -> serde_json::Value {
+        gremlin_core::pyjson::parse(&self.text("label_profile", (guid,)))
+            .unwrap_or(serde_json::Value::Null)
+    }
+    fn hook_profile_generation(&self) {
+        self.call("hook_profile_generation", (), (), |_| Ok(()));
+    }
+}
+
 /// Python's `signal.configChanged`: every DeviceMapOptions runs `_on_config`.
 #[pyfunction]
 fn options_config_changed() {
@@ -2087,5 +2176,8 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_device_map_backend, m)?)?;
     m.add_function(wrap_pyfunction!(mapped_bindings_changed, m)?)?;
     m.add_function(wrap_pyfunction!(options_config_changed, m)?)?;
+    m.add_function(wrap_pyfunction!(set_hardware_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(new_hardware_profile, m)?)?;
+    m.add_function(wrap_pyfunction!(hardware_bindings_changed, m)?)?;
     Ok(())
 }

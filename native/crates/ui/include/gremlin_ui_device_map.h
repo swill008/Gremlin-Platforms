@@ -32,3 +32,8 @@ int32_t gremlin_ui_options_deliver(int32_t kind, uint64_t stop);
 
 // The same to the models listed after the one numbered `id`, now.
 void gremlin_ui_options_deliver_after(int32_t kind, uint64_t id);
+
+class HardwareProfile;
+
+// A new HardwareProfile for Python (gremlin_ui.new_hardware_profile), owned by the caller.
+HardwareProfile* gremlin_ui_new_hardware_profile();

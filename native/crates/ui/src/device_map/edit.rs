@@ -16,7 +16,7 @@ use gremlin_core::pyjson;
 use gremlin_core::pytext;
 use serde_json::{json, Map, Value};
 
-use super::hardware::{is_hex_colour, page_size, HardwareRules, StageSrc};
+use super::hardware::{is_hex_colour, page_size, Change, HardwareRules, StageSrc};
 use super::options;
 use super::pictures::{find_picture, is_picture, normal_ref, picture_ref, PICTURES};
 use super::pynum::truthy;
@@ -239,7 +239,7 @@ impl HardwareRules<'_> {
             "Configure Module"
         };
         self.store
-            .commit_edit(&name, &self.device_guid, &mut |_| false, owner, who)
+            .commit_edit(&name, &self.device_guid, Box::new(|_| false), owner, who)
     }
 
     fn file_path(&mut self, device_name: &str) -> PathBuf {
@@ -281,11 +281,7 @@ impl HardwareRules<'_> {
 
     /// `_write_map`: `store.update_path` for the editor's slots: a failed write is false,
     /// logged once; the old file stays whole.
-    fn write_map(
-        &mut self,
-        path: &Path,
-        change: &mut dyn FnMut(&mut Map<String, Value>) -> bool,
-    ) -> bool {
+    fn write_map(&mut self, path: &Path, change: Change) -> bool {
         match self
             .store
             .update_path(path, change, "Device Mapping Editor")
@@ -442,7 +438,7 @@ impl HardwareRules<'_> {
             _ => return false,
         };
         let output = is_output_name(&name);
-        let mut change = move |doc: &mut Map<String, Value>| -> bool {
+        let change: Change = Box::new(move |doc: &mut Map<String, Value>| -> bool {
             for (key, value) in doc.iter() {
                 if !packed.contains_key(key) {
                     packed.insert(key.clone(), value.clone());
@@ -456,12 +452,12 @@ impl HardwareRules<'_> {
                 doc.insert(k.clone(), v.clone());
             }
             true
-        };
+        });
         if self.editing(&name, None) {
             let error = self.store.commit_edit(
                 &name,
                 &self.device_guid,
-                &mut change,
+                change,
                 &self.owner,
                 "Device Mapping Editor",
             );
@@ -481,7 +477,7 @@ impl HardwareRules<'_> {
                 ));
                 return false;
             }
-            if !self.write_map(&path, &mut change) {
+            if !self.write_map(&path, change) {
                 return false;
             }
             self.store.remove_unused_pictures(&name, &self.device_guid);
@@ -501,7 +497,7 @@ impl HardwareRules<'_> {
         if !incoming.is_object() || !path.is_file() {
             return false;
         }
-        let mut change = |doc: &mut Map<String, Value>| -> bool {
+        let change: Change = Box::new(move |doc: &mut Map<String, Value>| -> bool {
             let ui = match incoming.get("ui") {
                 Some(v) => v.clone(),
                 None => match doc.get("ui") {
@@ -511,8 +507,8 @@ impl HardwareRules<'_> {
             };
             doc.insert("ui".into(), ui);
             true
-        };
-        if !self.write_map(&path, &mut change) {
+        });
+        if !self.write_map(&path, change) {
             return false;
         }
         self.after_save(&path);

@@ -15,7 +15,7 @@ from typing import Any
 
 import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 import shiboken6
-from PySide6 import QtCore
+from PySide6 import QtCore, QtQml
 
 ROLES = ("identifier", "label", "vjoyId", "vjoyInput", "vjoyLabel", "vjoyGuid")
 TYPES = {
@@ -162,3 +162,62 @@ class Options:
 
     def set_property(self, name: str, value: object) -> None:
         self.m.setProperty(name, value)
+
+
+# ---- HardwareProfile (H23 slice a: made by Python until the QML switch) ------------
+
+PROFILE_PROPERTIES = frozenset({"path", "text", "recentColours"})
+PROFILE_SIGNALS = frozenset(
+    {"documentChanged", "pathChanged", "recentColoursChanged", "profileLabelsChanged"}
+)
+
+_engine: QtQml.QQmlEngine | None = None
+
+
+class HardwareProfile:
+    """A Rust HardwareProfile made the way the tests made the Python one
+    (gremlin_ui.new_hardware_profile, owned here), read like it: properties
+    as attributes, signals' `connect`, and slots as methods (called through a
+    QML expression, as the pages call them)."""
+
+    def __init__(self, parent: QtCore.QObject | None = None) -> None:
+        global _engine
+        from gremlin import rust_ui
+
+        install()
+        module = rust_ui.load()
+        rust_models.app()
+        self.m = shiboken6.wrapInstance(module.new_hardware_profile(), QtCore.QObject)
+        if parent is not None:
+            self.m.setParent(parent)
+        if _engine is None:
+            _engine = QtQml.QQmlEngine()
+        self._context = QtQml.QQmlContext(_engine.rootContext())
+        self._context.setContextProperty("m", self.m)
+
+    def run(self, code: str) -> object:
+        expression = QtQml.QQmlExpression(self._context, None, code)
+        value, _undefined = expression.evaluate()
+        assert not expression.hasError(), (code, expression.error().toString())
+        if isinstance(value, QtQml.QJSValue):
+            return value.toVariant()
+        return value
+
+    def __getattr__(self, name: str) -> Any:  # noqa: ANN401
+        if name in PROFILE_PROPERTIES:
+            return self.m.property(name)
+        if name in PROFILE_SIGNALS:
+            return _Signal(self.m, name)
+        if name.startswith("_"):
+            raise AttributeError(name)
+
+        def call(*args: object) -> object:
+            import json
+
+            text = ", ".join(json.dumps(a) for a in args)
+            return self.run(f"m.{name}({text})")
+
+        return call
+
+    def deleteLater(self) -> None:  # noqa: N802 - the Qt name the tests call
+        self.m.deleteLater()

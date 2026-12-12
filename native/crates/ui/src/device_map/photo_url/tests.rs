@@ -11,7 +11,7 @@ use std::time::{Duration, SystemTime};
 
 use serde_json::json;
 
-use super::super::hardware::{MapStore, StageSrc, StoreError};
+use super::super::hardware::{Change, MapStore, StageSrc, StoreError};
 use super::*;
 
 const GOLDEN: &str = include_str!("../testdata/photo_url_golden.json");
@@ -119,22 +119,10 @@ impl MapStore for Store {
     fn read_text(&self, _p: &Path) -> Option<String> {
         unreachable!()
     }
-    fn update_path(
-        &self,
-        _p: &Path,
-        _c: &mut dyn FnMut(&mut Map<String, Value>) -> bool,
-        _w: &str,
-    ) -> Result<bool, StoreError> {
+    fn update_path(&self, _p: &Path, _c: Change, _w: &str) -> Result<bool, StoreError> {
         unreachable!()
     }
-    fn commit_edit(
-        &self,
-        _n: &str,
-        _g: &str,
-        _c: &mut dyn FnMut(&mut Map<String, Value>) -> bool,
-        _o: &str,
-        _w: &str,
-    ) -> String {
+    fn commit_edit(&self, _n: &str, _g: &str, _c: Change, _o: &str, _w: &str) -> String {
         unreachable!()
     }
     fn edit_temp_dir(&self, _n: &str, _g: &str, _o: &str) -> PathBuf {

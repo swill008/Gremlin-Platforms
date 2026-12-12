@@ -182,12 +182,7 @@ impl MapStore for Fake {
     fn read_text(&self, path: &Path) -> Option<String> {
         fs::read(path).ok().and_then(|b| String::from_utf8(b).ok())
     }
-    fn update_path(
-        &self,
-        path: &Path,
-        change: &mut dyn FnMut(&mut Map<String, Value>) -> bool,
-        _who: &str,
-    ) -> Result<bool, StoreError> {
+    fn update_path(&self, path: &Path, mut change: Change, _who: &str) -> Result<bool, StoreError> {
         if path.display().to_string().contains("Locked") {
             return Err(StoreError("disk locked".to_owned()));
         }
@@ -208,7 +203,7 @@ impl MapStore for Fake {
         &self,
         name: &str,
         guid: &str,
-        change: &mut dyn FnMut(&mut Map<String, Value>) -> bool,
+        change: Change,
         owner: &str,
         who: &str,
     ) -> String {

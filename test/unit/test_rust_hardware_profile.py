@@ -1,0 +1,377 @@
+# -*- coding: utf-8; -*-
+# SPDX-License-Identifier: GPL-3.0-only
+
+"""The Rust HardwareProfile (H23 slice a: the edit, file and labels slots,
+hardware_profile_model.rs over the real module store through
+rust_install._HardwareBackend) against the Python HardwareProfile it
+replaces: the same steps on a fresh modules folder each, and the same
+results, files, module files and signals. Plus the store's callback: Python
+calls the Rust change under the store's own lock, and the change takes no
+Rust lock a Qt-thread slot could hold (another model's slots run from inside
+it), and a save while a picture is staging."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+from collections.abc import Callable
+
+import pytest
+import rust_device_map as rdm  # pyright: ignore[reportMissingImports]  (test/)
+from PySide6 import QtGui
+
+from gremlin.modules import store
+from gremlin.ui import device_map_options, hardware_profile
+
+DEVICE = "Stick R"
+OTHER = "Stick L"
+
+
+def _png(path: pathlib.Path, colour: str = "#336699") -> pathlib.Path:
+    image = QtGui.QImage(8, 8, QtGui.QImage.Format.Format_RGB32)
+    image.fill(QtGui.QColor(colour))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    assert image.save(str(path))
+    return path
+
+
+def _payload(image: str = "", nodes: list | None = None) -> str:
+    background = (
+        [
+            {
+                "id": "bg",
+                "kind": "draw",
+                "shape": "image",
+                "src": image,
+                "plane": "background",
+            }
+        ]
+        if image
+        else []
+    )
+    return json.dumps(
+        {
+            "kind": "control.hardware",
+            "device": DEVICE,
+            "ui": {},
+            "nodes": background + (nodes or []),
+        }
+    )
+
+
+def _node(ref: str, node_id: str = "p1") -> dict:
+    return {"id": node_id, "kind": "draw", "shape": "image", "src": ref}
+
+
+def _files(root: pathlib.Path) -> dict[str, str]:
+    out = {}
+    for p in sorted(root.rglob("*")):
+        if p.is_file():
+            rel = str(p.relative_to(root)).replace("\\", "/")
+            if p.suffix == ".json":
+                text = p.read_text(encoding="utf-8")
+                # Times differ between the two runs.
+                try:
+                    doc = json.loads(text)
+                    if isinstance(doc, dict):
+                        doc.pop("savedAt", None)
+                    text = json.dumps(doc, sort_keys=True)
+                except ValueError:
+                    pass
+                out[rel] = text
+            else:
+                out[rel] = f"{p.stat().st_size} bytes"
+    return out
+
+
+def _run(
+    monkeypatch: pytest.MonkeyPatch,
+    root: pathlib.Path,
+    make: Callable[[], object],
+    steps: Callable[[object, pathlib.Path, pathlib.Path], list],
+) -> tuple[list, dict[str, str]]:
+    modules = root / "modules"
+    modules.mkdir(parents=True)
+    pictures = root / "pics"
+    monkeypatch.setattr(store, "folder", lambda: modules)
+    store._dirs_changed()
+    hp = make()
+    got = steps(hp, modules, pictures)
+    text = json.dumps(got, default=str).replace(str(root).replace("\\", "/"), "<R>")
+    text = text.replace(str(root).replace("\\", "\\\\"), "<R>")
+    text = text.replace(pathlib.Path(root).as_uri(), "<URI>")
+    return json.loads(text), _files(modules)
+
+
+def _same(monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path, steps) -> list:  # noqa: ANN001
+    device_map_options.register()
+    python = _run(monkeypatch, tmp_path / "py", hardware_profile.HardwareProfile, steps)
+    rust = _run(monkeypatch, tmp_path / "rs", rdm.HardwareProfile, steps)
+    assert rust[0] == python[0]
+    assert rust[1] == python[1]
+    return rust[0]
+
+
+def test_load_copy_and_save_match_python(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    def steps(hp, modules, pics):  # noqa: ANN001, ANN202
+        source = _png(pics / "my photo.png")
+        other = _png(pics / "deck.jpg", "#aa0000")
+        out = [hp.load(DEVICE), hp.path.replace("\\", "/"), hp.text]
+        photo = hp.copyImage(source.as_uri(), DEVICE)
+        picture = hp.copyOverlay(other.as_uri(), DEVICE)
+        again = hp.copyOverlay(other.as_uri(), DEVICE)
+        out += [photo, picture, again, hp.imageUrl(picture) != ""]
+        out.append(
+            hp.save(DEVICE, _payload(photo, [_node(picture), _node(again, "p2")]))
+        )
+        out += [hp.load(DEVICE), hp.hasDeviceImage(DEVICE), hp.imageAspect(photo)]
+        out.append(hp.saveUi(DEVICE, json.dumps({"ui": {"zoom": 2}})))
+        out.append(hp.saveUi("Nobody", json.dumps({"ui": {}})))
+        out.append(hp.save(DEVICE, "not json"))
+        out.append(hp.text)
+        return out
+
+    _same(monkeypatch, tmp_path, steps)
+
+
+def test_layouts_templates_and_recovery_match_python(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    def steps(hp, modules, pics):  # noqa: ANN001, ANN202
+        art = _png(pics / "art.png")
+        out = [hp.load(OTHER)]
+        ref = hp.copyOverlay(art.as_uri(), OTHER)
+        out.append(hp.save(OTHER, _payload("", [_node(ref)])))
+        out.append(hp.load(DEVICE))
+        rows = hp.savedLayouts(DEVICE)
+        out.append(rows)
+        out.append(hp.layoutNodes(rows[0]["slug"], DEVICE))
+        out.append(hp.layoutNodes("..", DEVICE))
+        nodes = json.dumps([_node(ref)])
+        out += [
+            hp.saveTemplate("Flight Deck", nodes, OTHER),
+            hp.templateExists("Flight Deck"),
+            [{k: v for k, v in r.items() if k != "savedAt"} for r in hp.templates()],
+            hp.templateNodes("Flight Deck", DEVICE),
+            hp.renameTemplate("Nope", "X"),
+            hp.templateError(),
+            hp.renameTemplate("Flight Deck", "Deck"),
+            hp.templateError(),
+            hp.deleteTemplate("Deck"),
+            hp.deleteTemplate("Deck"),
+        ]
+        out += [
+            hp.saveRecovery(DEVICE, json.dumps({"nodes": []})),
+            json.loads(hp.loadRecovery(DEVICE) or "{}").get("device"),
+            hp.saveRecovery(DEVICE, "[]"),
+        ]
+        hp.clearRecovery(DEVICE)
+        out.append(hp.loadRecovery(DEVICE))
+        out.append(hp.cancelEdit(DEVICE))
+        return out
+
+    _same(monkeypatch, tmp_path, steps)
+
+
+def test_the_edit_slots_match_python(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    def steps(hp, modules, pics):  # noqa: ANN001, ANN202
+        new = _png(pics / "new.png")
+        out = [
+            hp.load(DEVICE),
+            hp.save(DEVICE, _payload("", [_node("pictures/gone.png")])),
+        ]
+        hp.beginEditFor(DEVICE, "")
+        out += [
+            hp.editActiveFor(DEVICE, ""),
+            hp.editActiveFor(DEVICE, "setup"),
+            hp.imageUrl("pictures/gone.png"),
+            hp.choosePictureFor("pictures/gone.png", new.as_uri()),
+            hp.choosePictureFor("x", (pics / "none.png").as_uri()),
+            hp.recoverEditFor(DEVICE, ""),
+            hp.commitEditFor(DEVICE, ""),
+            hp.cancelEditFor(DEVICE, ""),
+        ]
+        hp.beginEditFor(DEVICE, "setup")
+        out += [hp.keepImage(DEVICE, new.as_uri()), hp.commitEditFor(DEVICE, "setup")]
+        return out
+
+    _same(monkeypatch, tmp_path, steps)
+
+
+def test_signals_match_python(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    def steps(hp, modules, pics):  # noqa: ANN001, ANN202
+        seen: list[str] = []
+        for name in ("pathChanged", "documentChanged", "recentColoursChanged"):
+            getattr(hp, name).connect(lambda n=name: seen.append(n))
+        hp.load(DEVICE)
+        hp.save(DEVICE, _payload())
+        hp.copyImage(_png(pics / "p.png").as_uri(), DEVICE)
+        hp.noteColour("#ff0000")
+        hp.noteColour("nope")
+        return seen + [hp.recentColours[:1]]
+
+    _same(monkeypatch, tmp_path, steps)
+
+
+def test_the_store_callback_takes_no_lock_a_slot_holds(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    """store.update_path calls the Rust change under its own lock; from inside
+    it another HardwareProfile's slot and the options model run (they take
+    the models' shared state): a lock held across the call would hang here."""
+    modules = tmp_path / "modules"
+    modules.mkdir()
+    monkeypatch.setattr(store, "folder", lambda: modules)
+    store._dirs_changed()
+    device_map_options.register()
+    hp, other = rdm.HardwareProfile(), rdm.HardwareProfile()
+    opts = rdm.Options()
+    pics = tmp_path / "pics"
+    staged: list[str] = []
+    real = store.update_path
+
+    def update_path(path, change, who, **kw):  # noqa: ANN001, ANN003, ANN202
+        def wrapped(doc: dict) -> object:
+            # A picture staged and a setting read while this save runs.
+            staged.append(other.copyOverlay(_png(pics / "mid.png").as_uri(), OTHER))
+            staged.append(str(opts.paneGroup))
+            return change(doc)
+
+        return real(path, wrapped, who, **kw)
+
+    monkeypatch.setattr(store, "update_path", update_path)
+    hp.load(DEVICE)
+    assert hp.save(DEVICE, _payload("", [_node("pictures/a.png")]))
+    assert staged[0] == "pictures/mid.png" and staged[1]
+    doc = json.loads((store.module_file(DEVICE)).read_text(encoding="utf-8"))
+    assert doc["nodes"][0]["src"] == "pictures/a.png"
+    # The staged picture waits in the other device's edit, its file there.
+    assert other.imageUrl("pictures/mid.png")
+    other.cancelEdit(OTHER)
+
+
+def test_action_labels_and_modes_match_python(monkeypatch: pytest.MonkeyPatch) -> None:
+    import uuid
+    from types import SimpleNamespace
+
+    from gremlin import shared_state
+    from gremlin.tree import TreeNode
+    from gremlin.types import InputType
+
+    guid = uuid.UUID("12345678-1234-1234-1234-123456789abc")
+
+    def action(tag: str, children: list | None = None, **fields: object) -> object:
+        a = SimpleNamespace(tag=tag, **fields)
+        if children is not None:
+            a.get_actions = lambda: ([*children],)
+        return a
+
+    def item(mode: str, kind: InputType, input_id: object, *actions: object) -> object:
+        return SimpleNamespace(
+            mode=mode,
+            input_type=kind,
+            input_id=input_id,
+            action_sequences=[
+                SimpleNamespace(root_action=action("root", list(actions)))
+            ],
+        )
+
+    class Modes:
+        def __init__(self) -> None:
+            self.top = TreeNode("")
+            self.default = TreeNode("Default")
+            self.top.add_child(self.default)
+            self.combat = TreeNode("Combat")
+            self.default.add_child(self.combat)
+
+        def mode_list(self) -> list:
+            return [self.default, self.combat]
+
+        def find_mode(self, name: str) -> object:
+            return {"Default": self.default, "Combat": self.combat}[name]
+
+    btn, axis = InputType.JoystickButton, InputType.JoystickAxis
+    keys = action("map-to-keyboard", keys=[SimpleNamespace(name="F5")])
+    profile = SimpleNamespace(
+        modes=Modes(),
+        inputs={
+            guid: [
+                item(
+                    "Default",
+                    btn,
+                    1,
+                    keys,
+                    action("macro"),
+                    action("description", description="Lights"),
+                ),
+                item("Default", btn, 2, action("description", description="Flaps")),
+                item("Combat", btn, 2, action("description", description="Fire")),
+                item("Combat", btn, 1),
+                item(
+                    "Default",
+                    axis,
+                    3,
+                    action(
+                        "change-mode",
+                        change_type=SimpleNamespace(name="Cycle"),
+                        target_modes=["A", "B"],
+                    ),
+                ),
+                item("Default", btn, "x", action("macro")),
+                item("Default", InputType.Keyboard, 4, action("macro")),
+                item("Combat", btn, 9, action("text-to-speech", text=" hi ")),
+            ]
+        },
+    )
+    monkeypatch.setattr(shared_state, "current_profile", profile)
+    python, rust = hardware_profile.HardwareProfile(), rdm.HardwareProfile()
+    for g in (str(guid), "{" + str(guid).upper() + "}", "junk", str(uuid.uuid4())):
+        for mode in ("Default", "Combat", "Nowhere"):
+            for prefer in (True, False):
+                for join in (True, False):
+                    want = python.actionLabels(g, mode, prefer, join)
+                    got = rust.actionLabels(g, mode, prefer, join)
+                    assert got == want, (g, mode, prefer, join)
+    assert rust.profileModes() == python.profileModes() == ["Default", "Combat"]
+    monkeypatch.setattr(shared_state, "current_profile", None)
+    assert rust.actionLabels(str(guid), "Default", True, False) == {}
+    assert rust.profileModes() == []
+
+
+def test_the_labels_timer_restarts_and_fires_once_after_the_edits(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    """signal.bindingsChanged restarts the 100 ms labels timer (QTimer.start);
+    an edit while it runs doesn't stop it; it fires once after the last notice,
+    and not at all for a model deleted before it fires."""
+    import time
+
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+    from gremlin.signal import signal
+
+    modules = tmp_path / "modules"
+    modules.mkdir()
+    monkeypatch.setattr(store, "folder", lambda: modules)
+    store._dirs_changed()
+    hp, gone = rdm.HardwareProfile(), rdm.HardwareProfile()
+    fired: list[float] = []
+    hp.profileLabelsChanged.connect(lambda: fired.append(time.monotonic()))
+    signal.bindingsChanged.emit()
+    rust_models.settle(40)
+    # Mid-edit: a save and another notice while the timer runs.
+    assert hp.save(DEVICE, _payload())
+    last = time.monotonic()
+    signal.bindingsChanged.emit()
+    gone.deleteLater()
+    rust_models.settle(60)
+    assert fired == []
+    rust_models.settle(300)
+    assert len(fired) == 1
+    assert fired[0] - last >= 0.09

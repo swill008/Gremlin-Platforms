@@ -27,6 +27,7 @@ fn main() {
             // H23 (Device Mapping Editor)
             "src/mapped_model.rs",
             "src/device_map_options_model.rs",
+            "src/hardware_profile_model.rs",
         ])
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")

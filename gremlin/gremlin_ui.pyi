@@ -390,3 +390,15 @@ def mapped_bindings_changed() -> None:
 
 def options_config_changed() -> None:
     """signal.configChanged: every live DeviceMapOptions runs _on_config at once."""
+
+def set_hardware_backend(backend: object) -> None:
+    """Installs the Python side of the Rust HardwareProfile
+    (gremlin.ui.rust_install._HardwareBackend: the module store and what the
+    model reads besides it); replaces an earlier one."""
+
+def new_hardware_profile() -> int:
+    """A new Rust HardwareProfile (not a QML type until the H23 switch), as an
+    address for shiboken6.wrapInstance; the caller owns it."""
+
+def hardware_bindings_changed() -> None:
+    """signal.bindingsChanged: every HardwareProfile restarts its labels timer."""

@@ -13,6 +13,7 @@
 use std::collections::{HashMap, HashSet};
 
 use gremlin_core::pytext;
+use serde_json::Value;
 
 /// One action as the label rules read it.
 #[derive(Debug, Clone, Default)]
@@ -282,6 +283,78 @@ pub fn action_labels(
         }
     }
     labels
+}
+
+fn strings_of(v: Option<&Value>) -> Vec<String> {
+    v.and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .map(|s| s.as_str().unwrap_or("").to_owned())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn action_of(spec: &Value) -> LabelAction {
+    let s = |k: &str| spec.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
+    LabelAction {
+        tag: s("tag"),
+        description: s("description"),
+        keys: strings_of(spec.get("keys")),
+        dest_label: s("dest_label"),
+        change_type: s("change_type"),
+        target_modes: strings_of(spec.get("target_modes")),
+        text: s("text"),
+    }
+}
+
+/// The profile as plain JSON (`{"modes": [{value, parent}] | null, "inputs": {guid: [{mode,
+/// kind: "btn" | "axis" | "hat" | other, input_id: int | null, sequences: [[action] | null]}]}}`,
+/// each action `{tag, description, keys, dest_label, change_type, target_modes, text}`): what
+/// the model's backend reads from the open profile, and the golden file's form. None for no
+/// profile (`null`).
+pub fn profile_from_json(spec: &Value) -> Option<LabelProfile> {
+    if spec.is_null() {
+        return None;
+    }
+    let modes = spec.get("modes").and_then(Value::as_array).map(|a| {
+        a.iter()
+            .map(|m| ModeNode {
+                value: m["value"].as_str().unwrap_or("").to_owned(),
+                parent: m["parent"].as_str().unwrap_or("").to_owned(),
+            })
+            .collect()
+    });
+    let mut inputs: HashMap<String, Vec<LabelItem>> = HashMap::new();
+    let empty = serde_json::Map::new();
+    for (guid, items) in spec["inputs"].as_object().unwrap_or(&empty) {
+        let Some(key) = guid_key(guid) else { continue };
+        let rows = items
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+            .iter()
+            .map(|i| LabelItem {
+                mode: i["mode"].as_str().unwrap_or("").to_owned(),
+                kind: match i["kind"].as_str().unwrap_or("") {
+                    "btn" => Some(Kind::Button),
+                    "axis" => Some(Kind::Axis),
+                    "hat" => Some(Kind::Hat),
+                    _ => None,
+                },
+                input_id: i["input_id"].as_i64(),
+                sequences: i["sequences"]
+                    .as_array()
+                    .map(Vec::as_slice)
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|seq| seq.as_array().map(|a| a.iter().map(action_of).collect()))
+                    .collect(),
+            })
+            .collect();
+        inputs.insert(key, rows);
+    }
+    Some(LabelProfile { modes, inputs })
 }
 
 #[cfg(test)]

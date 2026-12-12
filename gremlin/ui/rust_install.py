@@ -12,6 +12,8 @@ The loader itself is gremlin/rust_ui.py (core)."""
 
 from __future__ import annotations
 
+import typing
+
 from PySide6 import QtCore
 
 from gremlin import rust_ui
@@ -1457,7 +1459,7 @@ class _DeviceMapBackend:
         for item in pairing.items_for_guid(guid):
             kind = getattr(item, "input_type", None)
             try:
-                input_id: int | None = int(item.input_id)
+                input_id: int | None = int(typing.cast(typing.Any, item).input_id)
             except Exception:  # noqa: BLE001 - Python skipped such an input
                 input_id = None
             refs = [
@@ -1671,8 +1673,416 @@ def install_device_map(backend: object | None = None) -> None:
     module.set_device_map_backend(
         backend if backend is not None else _DeviceMapBackend()
     )
+    module.set_hardware_backend(_HardwareBackend())
     global _device_map_hooked
     if not _device_map_hooked:
         signal.bindingsChanged.connect(module.mapped_bindings_changed)
         signal.configChanged.connect(module.options_config_changed)
+        signal.bindingsChanged.connect(module.hardware_bindings_changed)
         _device_map_hooked = True
+
+
+class _HardwareBackend:
+    """The module store calls of the Rust HardwareProfile (MapStore in
+    native/crates/ui/src/device_map/hardware.rs), one Python call each, paths
+    as text. A store error (OSError) goes back as its text. update_path and
+    commit_edit get the Rust change as a callable that edits the document in
+    place, called under the store's own lock as the Python function was."""
+
+    @staticmethod
+    def folder() -> str:
+        from gremlin.modules import store
+
+        return str(store.folder())
+
+    @staticmethod
+    def device_dir(name: str, guid: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.device_dir(name, guid))
+
+    @staticmethod
+    def module_file(name: str, guid: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.module_file(name, guid))
+
+    @staticmethod
+    def module_file_in(folder: str) -> str:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return str(store.module_file_in(Path(folder)))
+
+    @staticmethod
+    def templates_dir() -> str:
+        from gremlin.modules import store
+
+        return str(store.templates_dir())
+
+    @staticmethod
+    def template_dir(name: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.template_dir(name))
+
+    @staticmethod
+    def recovery_path(name: str, guid: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.recovery_path(name, guid))
+
+    @staticmethod
+    def ensure_device_dir(name: str, guid: str) -> str:
+        """ "" when made (or there), else the OSError's text."""
+        from gremlin.modules import store
+
+        try:
+            store.ensure_device_dir(name, guid)
+        except OSError as exc:
+            return str(exc)
+        return ""
+
+    @staticmethod
+    def module_files() -> list[str]:
+        from gremlin.modules import store
+
+        return [str(p) for p in store.module_files()]
+
+    @staticmethod
+    def read_path(path: str) -> str:
+        import json
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return json.dumps(store.read_path(Path(path)))
+
+    @staticmethod
+    def staged_dir(name: str, guid: str, owner: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.staged_dir(name, guid, owner))
+
+    @staticmethod
+    def stage_picture(
+        name: str, guid: str, src: str | bytes, as_name: str, owner: str
+    ) -> tuple[bool, str]:
+        """(True, reference) or (False, the OSError's text)."""
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        source = src if isinstance(src, bytes) else Path(src)
+        try:
+            return True, store.stage_picture(name, guid, source, as_name, owner)
+        except OSError as exc:
+            return False, str(exc)
+
+    @staticmethod
+    def stage_copied(
+        name: str, guid: str, src_dir: str, refs: list[str], owner: str
+    ) -> tuple[bool, dict | str]:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        try:
+            moved = store.stage_copied(name, guid, Path(src_dir), refs, owner)
+        except OSError as exc:
+            return False, str(exc)
+        return True, dict(moved)
+
+    @staticmethod
+    def put_picture_at(dest: str, src: str) -> str:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        try:
+            store.put_picture_at(Path(dest), Path(src))
+        except OSError as exc:
+            return str(exc)
+        return ""
+
+    @staticmethod
+    def write_bytes(path: str, data: bytes) -> str:
+        from pathlib import Path
+
+        from gremlin.modules import module_file
+
+        try:
+            module_file.write_bytes(Path(path), bytes(data))
+        except OSError as exc:
+            return str(exc)
+        return ""
+
+    @staticmethod
+    def damage_of(path: str) -> str:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return str(store.damage_of(Path(path)))
+
+    @staticmethod
+    def named_refs(doc: str) -> list[str]:
+        import json
+
+        from gremlin.modules import store
+
+        return sorted(store.named_refs(json.loads(doc)))
+
+    @staticmethod
+    def device_image_name(src: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.device_image_name(src))
+
+    @staticmethod
+    def trace(action: str, who: str, function: str, target: str, result: str) -> None:
+        from gremlin.activity_log import trace
+
+        trace(action, who, function, target, result)
+
+    @staticmethod
+    def warn(text: str) -> None:
+        import logging
+
+        logging.getLogger("system").warning(text)
+
+    @staticmethod
+    def report_refused(path: str, reason: str) -> None:
+        from pathlib import Path
+
+        from gremlin.modules import module_file
+
+        module_file.report_refused(module_file.ModuleFileDamaged(Path(path), reason))
+
+    @staticmethod
+    def read_text(path: str) -> str | None:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return store.read_text(Path(path))
+
+    @staticmethod
+    def update_path(path: str, change: object, who: str) -> tuple[bool, bool | str]:
+        """(True, written) or (False, the OSError's text)."""
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        try:
+            return True, store.update_path(Path(path), change, who)  # type: ignore[arg-type]
+        except OSError as exc:
+            return False, str(exc)
+
+    @staticmethod
+    def commit_edit(name: str, guid: str, change: object, owner: str, who: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.commit_edit(name, guid, change, owner, who))  # type: ignore[arg-type]
+
+    @staticmethod
+    def edit_temp_dir(name: str, guid: str, owner: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.edit_temp_dir(name, guid, owner))
+
+    @staticmethod
+    def begin_edit(name: str, guid: str, owner: str) -> str:
+        from gremlin.modules import store
+
+        try:
+            store.begin_edit(name, guid, owner)
+        except OSError as exc:
+            return str(exc)
+        return ""
+
+    @staticmethod
+    def cancel_edit(name: str, guid: str, owner: str) -> None:
+        from gremlin.modules import store
+
+        store.cancel_edit(name, guid, owner)
+
+    @staticmethod
+    def recover_edit(name: str, guid: str, owner: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.recover_edit(name, guid, owner))
+
+    @staticmethod
+    def remove_unused_pictures(name: str, guid: str) -> None:
+        from gremlin.modules import store
+
+        store.remove_unused_pictures(name, guid)
+
+    @staticmethod
+    def picture_size(folder: str | None, ref: str) -> tuple[int, int]:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        width, height = store.picture_size(Path(folder) if folder else None, ref)
+        return int(width), int(height)
+
+    # --- what the HardwareProfile model reads besides the store ---
+
+    @staticmethod
+    def install_root() -> str:
+        import os
+        import sys
+
+        return os.path.normcase(os.path.dirname(os.path.abspath(sys.argv[0])))
+
+    @staticmethod
+    def hook_profile_generation() -> None:
+        from gremlin.ui import hardware_profile
+
+        hardware_profile._hook_profile_generation()
+
+    @staticmethod
+    def now() -> str:
+        from datetime import datetime
+
+        return datetime.now().isoformat(timespec="seconds")
+
+    @staticmethod
+    def persist_log(message: str) -> None:
+        from gremlin.ui import hardware_profile
+
+        hardware_profile.persist_log(message)
+
+    @staticmethod
+    def to_local_path(url: str) -> str:
+        from gremlin.ui.util import to_local_path
+
+        return str(to_local_path(url))
+
+    @staticmethod
+    def local_image(url: str) -> str | None:
+        """HardwareProfile._local_image: the picture file a URL names, or None."""
+        from pathlib import Path
+
+        from gremlin.ui.util import to_local_path
+
+        raw = str(url or "").strip().split("?")[0].split("#")[0]
+        if not raw:
+            return None
+        try:
+            if raw.startswith("file:"):
+                local = QtCore.QUrl(raw).toLocalFile()
+                src = Path(local) if local else Path()
+            else:
+                src = to_local_path(raw)
+        except Exception:  # noqa: BLE001 - as the Python slot read it
+            src = Path(raw)
+        return str(src) if src.is_file() else None
+
+    @staticmethod
+    def pictures_location() -> str:
+        return QtCore.QStandardPaths.writableLocation(
+            QtCore.QStandardPaths.StandardLocation.PicturesLocation
+        )
+
+    @staticmethod
+    def home() -> str:
+        from pathlib import Path
+
+        return str(Path.home())
+
+    @staticmethod
+    def label_profile(guid: str) -> str:
+        """The open profile's modes and, for guid ("" for none), that device's
+        inputs as plain JSON (labels.rs profile_from_json); "null" for no
+        profile. Read as gremlin/ui/device_map_labels.py read the objects."""
+        import json
+        import uuid
+
+        from gremlin import shared_state
+        from gremlin.modules import wiring
+        from gremlin.pairing import walk_actions
+        from gremlin.types import InputType
+
+        profile = shared_state.current_profile
+        if profile is None:
+            return "null"
+        kinds = {
+            InputType.JoystickButton: "btn",
+            InputType.JoystickAxis: "axis",
+            InputType.JoystickHat: "hat",
+        }
+        modes = getattr(profile, "modes", None)
+        mode_rows = None
+        if modes is not None:
+            mode_rows = [
+                {
+                    "value": str(node.value),
+                    "parent": str(
+                        getattr(getattr(node, "parent", None), "value", "") or ""
+                    ),
+                }
+                for node in modes.mode_list()
+            ]
+
+        def action(a: object) -> dict:
+            tag = str(getattr(a, "tag", "") or "")
+            return {
+                "tag": tag,
+                "description": str(getattr(a, "description", "") or ""),
+                "keys": [
+                    str(getattr(k, "name", "") or "") for k in getattr(a, "keys", [])
+                ]
+                if tag == "map-to-keyboard"
+                else [],
+                "dest_label": wiring.dest_label(a, short=True)
+                if tag in ("map-to-vjoy", "map-to-xbox")
+                else "",
+                "change_type": str(
+                    getattr(getattr(a, "change_type", None), "name", "") or ""
+                ),
+                "target_modes": [
+                    str(t) for t in (getattr(a, "target_modes", None) or [])
+                ]
+                if tag == "change-mode"
+                else [],
+                "text": str(getattr(a, "text", "") or ""),
+            }
+
+        inputs: dict[str, list] = {}
+        try:
+            uid = uuid.UUID(str(guid or "").strip().strip("{}"))
+        except ValueError:
+            uid = None
+        for key, items in profile.inputs.items() if uid is not None else []:
+            if key != uid:
+                continue
+            rows = []
+            for item in items or []:
+                try:
+                    input_id: int | None = int(typing.cast(typing.Any, item).input_id)
+                except (TypeError, ValueError):
+                    input_id = None
+                seqs: list = []
+                for seq in getattr(item, "action_sequences", []) or []:
+                    root = getattr(seq, "root_action", None)
+                    seqs.append(
+                        None
+                        if root is None
+                        else [action(a) for a in walk_actions(root)]
+                    )
+                rows.append(
+                    {
+                        "mode": str(getattr(item, "mode", "")),
+                        "kind": typing.cast(dict, kinds).get(
+                            getattr(item, "input_type", None), "other"
+                        ),
+                        "input_id": input_id,
+                        "sequences": seqs,
+                    }
+                )
+            inputs[str(key)] = rows
+        return json.dumps({"modes": mode_rows, "inputs": inputs})

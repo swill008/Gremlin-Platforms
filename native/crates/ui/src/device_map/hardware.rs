@@ -55,6 +55,11 @@ pub enum StageSrc<'a> {
     Bytes(&'a [u8]),
 }
 
+/// What `store.update_path` / `store.commit_edit` let edit the module file's document: owned
+/// and `Send`, so the model can hand it to Python as a callable that Python calls under the
+/// store's own lock, as it called the Python function.
+pub type Change = Box<dyn FnMut(&mut Map<String, Value>) -> bool + Send>;
+
 /// The module store's calls the editor's slots make (names as in `gremlin.modules.store`),
 /// and the app hooks.
 pub trait MapStore {
@@ -103,22 +108,11 @@ pub trait MapStore {
     fn read_text(&self, path: &Path) -> Option<String>;
     /// `store.update_path`: reads the module file fresh, lets `change` edit it and writes it
     /// back; `change` returning false writes nothing. True when written.
-    fn update_path(
-        &self,
-        path: &Path,
-        change: &mut dyn FnMut(&mut Map<String, Value>) -> bool,
-        who: &str,
-    ) -> Result<bool, StoreError>;
+    fn update_path(&self, path: &Path, change: Change, who: &str) -> Result<bool, StoreError>;
     /// `store.commit_edit`: the edit's pictures go into the device's folder, the map is
     /// written and pictures nothing names go. The error text, or "".
-    fn commit_edit(
-        &self,
-        name: &str,
-        guid: &str,
-        change: &mut dyn FnMut(&mut Map<String, Value>) -> bool,
-        owner: &str,
-        who: &str,
-    ) -> String;
+    fn commit_edit(&self, name: &str, guid: &str, change: Change, owner: &str, who: &str)
+        -> String;
     fn edit_temp_dir(&self, name: &str, guid: &str, owner: &str) -> PathBuf;
     fn begin_edit(&self, name: &str, guid: &str, owner: &str) -> Result<(), StoreError>;
     fn cancel_edit(&self, name: &str, guid: &str, owner: &str);

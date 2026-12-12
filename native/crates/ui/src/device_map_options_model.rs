@@ -167,7 +167,7 @@ pub fn set_host(host: Arc<dyn OptionsHost>) {
 }
 
 /// The host, cloned out so no lock is held across a Python call.
-fn host() -> Option<Arc<dyn OptionsHost>> {
+pub(crate) fn host() -> Option<Arc<dyn OptionsHost>> {
     HOST.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
