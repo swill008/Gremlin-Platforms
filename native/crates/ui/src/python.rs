@@ -2077,6 +2077,140 @@ impl crate::osc_companion_window::CompanionBackend for PyOscBackend {
     }
 }
 
+// ---- H15: OSC Module Setup Feedback section ---------------------------------------------
+
+/// Installs the Python side of OSC's Module Setup Feedback section: an object with
+/// `read_server()`, `read_feedback()`, `read_targets()` (JSON), `write_server(json) -> bool`,
+/// `write_feedback(json) -> bool`, `new_row() -> json`, `check_pattern(address) -> str`,
+/// `vjoy_ids() -> json`, `companion_target(targets json) -> str` ("" when the file can't be
+/// written), `logical_choices()`, `osc_choices()` and `action_choices()` (JSON lists).
+#[pyfunction]
+fn set_osc_feedback_backend(backend: Py<PyAny>) {
+    crate::osc_feedback_window::set_backend(std::sync::Arc::new(PyOscBackend { backend }));
+}
+
+/// Python's `oscFeedbackChanged`, `oscServerSettingsChanged` and `oscDeviceReloaded`: every
+/// `OscFeedbackModel` reads OSC's file again at the end of the current step.
+#[pyfunction]
+fn osc_feedback_reload() {
+    crate::osc_feedback_model::reload_all();
+}
+
+/// Python's `logicalDeviceModified`: every `OscFeedbackModel` announces `changed`.
+#[pyfunction]
+fn osc_feedback_logical() {
+    crate::osc_feedback_model::logical_all();
+}
+
+impl PyOscBackend {
+    fn text_call(&self, slot: &str, default: &str, method: &str) -> String {
+        self.call(
+            slot,
+            default.to_owned(),
+            |b| b.call_method0(method),
+            |v| v.extract(),
+        )
+    }
+}
+
+impl crate::osc_feedback_window::FeedbackBackend for PyOscBackend {
+    fn read_server(&self) -> serde_json::Map<String, serde_json::Value> {
+        json_map(&self.text_call("OscFeedbackModel.reload", "{}", "read_server"))
+    }
+
+    fn read_feedback(&self) -> Vec<serde_json::Map<String, serde_json::Value>> {
+        json_maps(&self.text_call("OscFeedbackModel.reload", "[]", "read_feedback"))
+    }
+
+    fn read_targets(&self) -> Vec<serde_json::Map<String, serde_json::Value>> {
+        json_maps(&self.text_call("OscFeedbackModel.reload", "[]", "read_targets"))
+    }
+
+    fn write_server(&self, settings: &serde_json::Map<String, serde_json::Value>) -> bool {
+        let text = serde_json::Value::Object(settings.clone()).to_string();
+        self.call(
+            "OscFeedbackModel.setSetting",
+            false,
+            |b| b.call_method1("write_server", (text,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn write_feedback(&self, rows: &[serde_json::Map<String, serde_json::Value>]) -> bool {
+        let text = serde_json::to_string(rows).unwrap_or_default();
+        self.call(
+            "OscFeedbackModel._write",
+            false,
+            |b| b.call_method1("write_feedback", (text,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn new_row(&self) -> serde_json::Map<String, serde_json::Value> {
+        json_map(&self.text_call("OscFeedbackModel.addRow", "{}", "new_row"))
+    }
+
+    fn check_pattern(&self, address: &str) -> String {
+        self.call(
+            "OscFeedbackModel.check_address",
+            String::new(),
+            |b| b.call_method1("check_pattern", (address,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn vjoy_ids(&self) -> Vec<i64> {
+        let text = self.text_call("OscFeedbackModel.vjoyChoices", "[]", "vjoy_ids");
+        let ids: Vec<i64> = serde_json::from_str(&text).unwrap_or_default();
+        if ids.is_empty() {
+            (1..=16).collect()
+        } else {
+            ids
+        }
+    }
+
+    fn companion_target(
+        &self,
+        targets: &[serde_json::Map<String, serde_json::Value>],
+    ) -> Option<String> {
+        let text = serde_json::to_string(targets).unwrap_or_default();
+        let id: String = self.call(
+            "OscFeedbackModel.addTemplateRow",
+            String::new(),
+            |b| b.call_method1("companion_target", (text,)),
+            |v| v.extract(),
+        );
+        if id.is_empty() {
+            None
+        } else {
+            Some(id)
+        }
+    }
+
+    fn logical_choices(&self) -> Vec<serde_json::Value> {
+        serde_json::from_str(&self.text_call(
+            "OscFeedbackModel.logicalChoices",
+            "[]",
+            "logical_choices",
+        ))
+        .unwrap_or_default()
+    }
+
+    fn osc_choices(&self) -> Vec<serde_json::Value> {
+        serde_json::from_str(&self.text_call("OscFeedbackModel.oscChoices", "[]", "osc_choices"))
+            .unwrap_or_default()
+    }
+
+    fn action_choices(&self) -> Vec<serde_json::Value> {
+        serde_json::from_str(&self.text_call(
+            "OscFeedbackModel.actionChoices",
+            "[]",
+            "action_choices",
+        ))
+        .unwrap_or_default()
+    }
+}
+
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
@@ -2136,5 +2270,8 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(osc_server_reload, m)?)?;
     m.add_function(wrap_pyfunction!(osc_server_found, m)?)?;
     m.add_function(wrap_pyfunction!(set_osc_companion_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(set_osc_feedback_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(osc_feedback_reload, m)?)?;
+    m.add_function(wrap_pyfunction!(osc_feedback_logical, m)?)?;
     Ok(())
 }

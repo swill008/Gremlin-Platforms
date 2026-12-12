@@ -1884,3 +1884,174 @@ def install_osc_companion(backend: object | None = None) -> None:
     rust_ui.load().set_osc_companion_backend(
         backend if backend is not None else _OscCompanionBackend()
     )
+
+
+class _OscFeedbackBackend:
+    """What the Rust OscFeedbackModel needs from Python: OSC's file, the OSC address
+    checker, the vJoy list, the Logical Device and the profile's stateful actions. A
+    failed write is logged and traced here, as the old model did."""
+
+    @staticmethod
+    def read_server() -> str:
+        import json
+
+        from gremlin import osc_device_file
+
+        return json.dumps(osc_device_file.read_server())
+
+    @staticmethod
+    def read_feedback() -> str:
+        import json
+
+        from gremlin import osc_device_file
+
+        return json.dumps(osc_device_file.read_feedback())
+
+    @staticmethod
+    def read_targets() -> str:
+        import json
+
+        from gremlin import osc_device_file
+
+        return json.dumps(osc_device_file.read_targets())
+
+    @staticmethod
+    def _failed(what: str, exc: BaseException) -> None:
+        import logging
+
+        from gremlin import trace
+
+        logging.getLogger("system").error("OSC: %s not written: %s", what, exc)
+        trace.osc("setup", f"{what} not written: {exc}", warning=True, key="write")
+
+    def write_server(self, settings: str) -> bool:
+        import json
+
+        from gremlin import osc_device_file
+        from gremlin.ui import osc_feedback_model
+
+        try:
+            osc_device_file.write_server(json.loads(settings), osc_feedback_model.WHO)
+        except OSError as exc:
+            self._failed("feedback settings", exc)
+            return False
+        return True
+
+    def write_feedback(self, rows: str) -> bool:
+        import json
+
+        from gremlin import osc_device_file
+        from gremlin.ui import osc_feedback_model
+
+        try:
+            osc_device_file.write_feedback(json.loads(rows), osc_feedback_model.WHO)
+        except OSError as exc:
+            self._failed("feedback rows", exc)
+            return False
+        return True
+
+    @staticmethod
+    def new_row() -> str:
+        import json
+
+        from gremlin.ui import osc_feedback_model
+
+        return json.dumps(osc_feedback_model.new_row())
+
+    @staticmethod
+    def check_pattern(address: str) -> str:
+        from gremlin import osc_pattern
+
+        # Outgoing addresses are exact (S149).
+        return osc_pattern.check(address, allow_pattern=False)
+
+    @staticmethod
+    def vjoy_ids() -> str:
+        import json
+
+        from gremlin.ui import osc_feedback_model
+
+        return json.dumps(osc_feedback_model._vjoy_ids())
+
+    def companion_target(self, targets: str) -> str:
+        """The Companion target's id, added when missing; "" when the file can't
+        be written."""
+        import json
+
+        from gremlin import osc_device_file
+        from gremlin.ui import osc_feedback_model
+
+        found = osc_device_file.find_companion_target(json.loads(targets))
+        try:
+            if found is None:
+                # Same target as Module Setup's Add Companion (Output tab).
+                found = osc_device_file.ensure_companion_target(osc_feedback_model.WHO)
+        except OSError as exc:
+            self._failed("Companion target", exc)
+            return ""
+        return str(found["id"])
+
+    @staticmethod
+    def logical_choices() -> str:
+        import json
+
+        from gremlin.ui import osc_feedback_model
+
+        return json.dumps(osc_feedback_model.logical_choices())
+
+    @staticmethod
+    def osc_choices() -> str:
+        import json
+
+        from gremlin import osc_device_file
+
+        out = []
+        for row in osc_device_file.read_inputs():
+            uid = str(row.get("uid") or "")
+            if uid:
+                out.append({"value": uid, "text": str(row.get("label") or uid)})
+        return json.dumps(out)
+
+    @staticmethod
+    def action_choices() -> str:
+        import json
+
+        from gremlin import action_state
+        from gremlin.ui import osc_feedback_model
+
+        profile = osc_feedback_model._current_profile()
+        if profile is None:
+            return "[]"
+        return json.dumps(
+            [
+                {"value": str(aid), "text": label}
+                for aid, label in action_state.stateful_actions(profile)
+            ]
+        )
+
+
+_osc_feedback_connected = False
+
+
+def install_osc_feedback(backend: object | None = None) -> None:
+    """Connects the Rust OscFeedbackModel (OSC's Module Setup Feedback section) to
+    OSC's file and its other owners, and Python's OSC file and Logical Device
+    notices to every live model. `backend` is for tests."""
+    from gremlin.signal import signal
+
+    module = rust_ui.load()
+    module.set_osc_feedback_backend(
+        backend if backend is not None else _OscFeedbackBackend()
+    )
+    global _osc_feedback_connected
+    if not _osc_feedback_connected:
+        for name in (
+            "oscFeedbackChanged",
+            "oscServerSettingsChanged",
+            "oscDeviceReloaded",
+        ):
+            sig = getattr(signal, name, None)
+            if sig is not None:
+                sig.connect(module.osc_feedback_reload)
+        signal.logicalDeviceModified.connect(module.osc_feedback_logical)
+        _osc_feedback_connected = True

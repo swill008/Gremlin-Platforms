@@ -29,6 +29,7 @@ fn main() {
             "src/osc_card_model.rs",
             "src/osc_server_model.rs",
             "src/osc_companion_model.rs",
+            "src/osc_feedback_model.rs",
         ])
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")

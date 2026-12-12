@@ -194,3 +194,34 @@ class OscCompanionCheck:
 
     def run(self) -> None:
         self._made.run("m.run()")
+
+
+class OscFeedbackModel:
+    """A Rust OscFeedbackModel made by QML (OSC's Module Setup Feedback section), with
+    the old model's calling style: `property(name)`, the signals and the slots through
+    QML expressions."""
+
+    def __init__(self, backend: object | None = None) -> None:
+        from gremlin.ui import rust_install
+
+        rust_install.install_osc_feedback(backend)
+        self._made = rust_models.Made("OscFeedbackModel")
+        self.m: QtCore.QObject = self._made.m
+
+    def property(self, name: str) -> object:
+        return self.m.property(name)
+
+    def deleteLater(self) -> None:  # noqa: N802
+        self.m.deleteLater()
+
+    def __getattr__(self, name: str) -> Any:  # noqa: ANN401
+        if name == "changed" or name.endswith("Changed"):
+            return _Signal(self.m, f"{name}()")
+        if name.startswith("_"):
+            raise AttributeError(name)
+
+        def call(*args: object) -> object:
+            text = ", ".join(json.dumps(a) for a in args)
+            return self._made.run(f"m.{name}({text})")
+
+        return call

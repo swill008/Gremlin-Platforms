@@ -33,8 +33,6 @@ fake_hardware.install()
 import gremlin.ui.update_model as um
 um.startup = lambda *a, **k: None
 import joystick_gremlin
-# Registers OscFeedbackModel even before the program's own import list does.
-import gremlin.ui.osc_feedback_model  # noqa: F401
 from PySide6 import QtCore, QtQml, QtQuick, QtTest
 app = joystick_gremlin.JoystickGremlinApp([sys.argv[0]])
 win = app.main_window
