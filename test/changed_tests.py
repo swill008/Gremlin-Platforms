@@ -36,7 +36,8 @@ _ROOT = pathlib.Path(__file__).parents[1]
 # Where the program's Python lives (and joystick_gremlin.py at the top).
 _CODE = ["gremlin", "action_plugins", "vjoy", "vigem", "dill", "test"]
 _QML = ["qml", "theme"]
-_TESTS = ["test/unit", "test/action_interaction", "test/integration", "test/behaviour"]
+_TESTS = ["test/unit", "test/action_interaction", "test/integration", "test/behaviour",
+          "test/parity_ui"]
 # Imported by nearly everything: not searched through.
 _HUBS = {"joystick_gremlin", "test.unit.conftest", "test.conftest"}
 # Steps from a changed module to the tests that use it.
