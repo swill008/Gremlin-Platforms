@@ -22,11 +22,18 @@ disallowed_methods = "warn"
 
 [features]
 # Off by default: without it the crate builds no C++ and needs no Qt.
-qt = ["dep:cxx", "dep:cxx-qt", "dep:cxx-qt-build"]
+qt = ["dep:cxx", "dep:cxx-qt", "dep:cxx-qt-build", "dep:cxx-qt-lib"]
 
 [dependencies]
 cxx = { workspace = true, optional = true }
 cxx-qt = { workspace = true, optional = true }
+# Group H: `QImage` crosses the picture bridge as cxx-qt-lib's type.
+cxx-qt-lib = { workspace = true, optional = true }
 
 [build-dependencies]
 cxx-qt-build = { workspace = true, optional = true }
+
+[dev-dependencies]
+# Group H's tests: the Python golden file and the digests of pictures and PDF files.
+serde_json.workspace = true
+sha2.workspace = true

@@ -4,11 +4,29 @@
 
 fn main() {
     #[cfg(feature = "qt")]
-    cxx_qt_build::CxxQtBuilder::new()
-        .qt_module("Qml")
-        .files(["src/ffi.rs"])
-        .cpp_file("src/shim.cpp")
-        .include_dir("include")
-        .build()
-        .export();
+    {
+        let mut builder = cxx_qt_build::CxxQtBuilder::new()
+            .qt_module("Qml")
+            .files(["src/ffi.rs"])
+            .cpp_file("src/shim.cpp");
+
+        // Group H (Qt pictures): its bridge and C++ files, and the Qt modules they use: Gui
+        // (images), Quick (the window grab), Widgets and PrintSupport (the print dialog).
+        builder = builder
+            .qt_module("Gui")
+            .qt_module("Quick")
+            .qt_module("Widgets")
+            .qt_module("PrintSupport")
+            .files(["src/pictures_ffi.rs"]);
+        for file in [
+            "src/pictures.cpp",
+            "src/print.cpp",
+            "src/clipboard.cpp",
+            "src/window_grab.cpp",
+        ] {
+            builder = builder.cpp_file(file);
+        }
+
+        builder.include_dir("include").build().export();
+    }
 }
