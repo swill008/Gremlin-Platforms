@@ -224,22 +224,37 @@ void tray_note(const char* text)
 }
 } // namespace
 
-bool gremlin_ui_tray_enter(uint64_t window, uint64_t engine, int32_t delay_ms)
+bool gremlin_ui_tray_enter(uint64_t window, uint64_t engine, int32_t delay_ms,
+                           const QString& window_type, const QString& engine_type)
 {
     QObject* win = as_object(window);
     if (win == nullptr || !QMetaObject::invokeMethod(win, "enterTray")) {
         return false;
     }
-    // Let the pages finish unloading before the clean-up. Python's timer held the window
-    // and engine wrappers; a window gone by then runs nothing here (Python raised).
+    // Let the pages finish unloading before the clean-up. Python's timer had no context
+    // object: it fires whatever became of the window or engine, and a gone one raised
+    // RuntimeError into sys.excepthook (release(): window.isVisible(), then
+    // release_unused(): engine.findChild). The same here, with Python's text.
+    QPointer<QObject> guard_win(win);
     QPointer<QObject> eng(as_object(engine));
     const bool had_engine = engine != 0;
-    QTimer::singleShot(delay_ms, win, [win, eng, had_engine]() {
-        if (had_engine && eng.isNull()) {
-            return;
-        }
-        gremlin_ui_tray_release(address_of(win), address_of(eng.data()));
-    });
+    QTimer::singleShot(delay_ms, QCoreApplication::instance(),
+                       [guard_win, eng, had_engine, window_type, engine_type]() {
+                           auto* w = qobject_cast<QWindow*>(guard_win.data());
+                           if (w == nullptr) {
+                               gremlin_ui_wp_raise_deleted(window_type);
+                               return;
+                           }
+                           if (w->isVisible() || QCoreApplication::closingDown()) {
+                               tray_note("tray: release skipped");
+                               return;
+                           }
+                           if (had_engine && eng.isNull()) {
+                               gremlin_ui_wp_raise_deleted(engine_type);
+                               return;
+                           }
+                           gremlin_ui_tray_release(address_of(w), address_of(eng.data()));
+                       });
     return true;
 }
 
@@ -289,6 +304,7 @@ void gremlin_ui_release_hidden_graphics(uint64_t window)
 namespace {
 QPointer<QObject> g_trace;
 QPointer<QWindow> g_trace_window;
+bool g_trace_attached = false;
 QPointer<QQmlEngine> g_trace_engine;
 const char* const kSettleTimer = "gremlinTraceSettle";
 const char* const kActiveTimer = "gremlinTraceActive";
@@ -343,6 +359,7 @@ void gremlin_ui_wt_attach(uint64_t window, uint64_t engine)
         return;
     }
     g_trace_window = win;
+    g_trace_attached = true;
     g_trace_engine = qobject_cast<QQmlEngine*>(as_object(engine));
     QMetaObject::invokeMethod(bridge, "_attached", Qt::DirectConnection,
                               Q_ARG(QString, screen_name(win->screen())),
@@ -402,7 +419,8 @@ QString gremlin_ui_wt_read()
 {
     QWindow* win = g_trace_window.data();
     if (win == nullptr) {
-        return QStringLiteral("null");
+        // Attached, then destroyed: Python still held the dead wrapper.
+        return g_trace_attached ? QStringLiteral("\"gone\"") : QStringLiteral("null");
     }
     QJsonObject o;
     o.insert(QStringLiteral("visible"), win->isVisible());

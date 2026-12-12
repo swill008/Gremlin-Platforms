@@ -9649,6 +9649,12 @@ def memory_release_expose(engine: QtCore.QObject) -> QtCore.QObject:
 # Whether to enter is the caller's choice (SystemTrayIcon._sync_tray).
 
 
+def _wrapper_type(obj: object) -> str:
+    """The Python type PySide names in its "already deleted" error."""
+    kind = type(obj)
+    return f"{kind.__module__}.{kind.__qualname__}"
+
+
 def _address_or_0(obj: QtCore.QObject | None) -> int:
     return 0 if obj is None else _address(obj)
 
@@ -9658,7 +9664,14 @@ def enter_tray(window: QtCore.QObject, engine: QtCore.QObject | None) -> bool:
     400 ms later. False when the window could not be told (its pages stay
     loaded)."""
     module = _memory_release_ready()
-    return bool(module.tray_enter_window(_address(window), _address_or_0(engine)))
+    return bool(
+        module.tray_enter_window(
+            _address(window),
+            _address_or_0(engine),
+            _wrapper_type(window),
+            _wrapper_type(engine),
+        )
+    )
 
 
 def leave_tray(window: QtCore.QObject) -> bool:
@@ -9789,6 +9802,13 @@ class _WindowTraceBackend:
     def log_warning(text: str) -> None:
         logging.getLogger("system").warning(text)
 
+    window_type_text = "PySide6.QtGui.QWindow"
+
+    def window_type(self) -> str:
+        """The attached main window's Python type (PySide's "already deleted"
+        text names it)."""
+        return self.window_type_text
+
     @staticmethod
     def trace_window(control: str, text: str) -> None:
         from gremlin import trace
@@ -9847,6 +9867,7 @@ def window_trace_install(
             return
         if engine is not None:
             window_trace_expose(engine)
+        _WindowTraceBackend.window_type_text = _wrapper_type(window)
         _window_trace_ready().window_trace_attach(
             _address(window), _address_or_0(engine)
         )

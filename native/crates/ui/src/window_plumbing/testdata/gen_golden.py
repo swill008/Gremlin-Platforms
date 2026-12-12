@@ -155,6 +155,24 @@ def trace_rules() -> dict:
                            "recent_max": wt.trace.RECENT_MAX,
                            "text": wt.state_text()})
     out["blocks"] = blocks
+    # The window was destroyed after attaching: Python's except wrote the error.
+    gone = "libshiboken: Internal C++ object (PySide6.QtGui.QWindow) already deleted."
+
+    class _Gone(_Window):
+        def x(self) -> int:
+            raise RuntimeError(gone)
+
+    unreadable = []
+    for recent in ([], ["12:00:00 Main window  hidden"]):
+        b = wt.WindowTrace()
+        b._window = _Gone(dict(WINDOWS[0]))
+        b._remember_all = lambda: None
+        wt._bridge = b
+        wt.trace.recent_lines = lambda r=recent: list(r)
+        unreadable.append({"error": gone, "recent": recent,
+                           "recent_max": wt.trace.RECENT_MAX,
+                           "text": wt.state_text()})
+    out["unreadable"] = unreadable
     # The active gate: changes at given times, the timer as a stand-in.
     gates = []
     for script in ([0.0, 0.1, 0.2, 0.3, 0.4, 0.5, "fire@1.0"],

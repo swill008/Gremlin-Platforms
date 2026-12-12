@@ -150,6 +150,13 @@ wait(int(rust_install.WINDOW_TRACE_ACTIVE_GAP_S * 1000) + 700)
 gone = window_lines()[before:]
 out["gone"] = [d for (_c, d) in gone if d.startswith(("moved", "active", "inactive"))]
 out["state_gone"] = rust_install.window_trace_state_text().splitlines()[1]
+# A page report with the window gone: stored, no line (Python's
+# win.isVisible() raised inside its try).
+before = len(window_lines())
+QtCore.QMetaObject.invokeMethod(
+    rust_install.window_trace_bridge(), "page",
+    QtCore.Q_ARG(str, "OSC"), QtCore.Q_ARG(str, "loaded"))
+out["page_gone"] = [window_lines()[before:], window_state.snapshot()[0].get("OSC")]
 print("RESULT " + json.dumps(out, default=str), flush=True)
 os._exit(0)
 """
@@ -251,7 +258,12 @@ def test_last_known_is_plain_values() -> None:
     assert known["pages"]["Home"] == "loaded"
 
 
-def test_a_closed_window_stops_the_taps_quietly() -> None:
+def test_a_closed_window_stops_the_taps_as_python_did() -> None:
+    # Python held the dead wrapper: each tap raised inside its own try.
     out = _run()
     assert out["gone"] == []
-    assert out["state_gone"] == "  window: not known (window trace not installed)"
+    assert out["state_gone"] == (
+        "  (could not read all of it: RuntimeError: libshiboken: Internal C++"
+        " object (PySide6.QtGui.QWindow) already deleted.)"
+    )
+    assert out["page_gone"] == [[], "loaded"]

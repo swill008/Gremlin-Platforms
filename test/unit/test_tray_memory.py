@@ -80,14 +80,6 @@ window.show()
 released.clear()
 rust_install.tray_release(window, engine)
 print("skipped-when-shown", released == ["tray: release skipped"], flush=True)
-# Race: the window goes away during the settle delay; nothing runs.
-window.hide()
-released.clear()
-rust_install.enter_tray(window, engine)
-import shiboken6
-shiboken6.delete(window)
-QtTest.QTest.qWait(700)
-print("gone-quietly", released == [], flush=True)
 os._exit(0)
 """
 
@@ -108,8 +100,93 @@ def test_hidden_window_unloads_and_reloads() -> None:
         "waiting-dropped": "True",
         "shown-again": "True",
         "skipped-when-shown": "True",
-        "gone-quietly": "True",
     }, result.stderr[-2000:]
+
+
+# Race: the window (or the engine) goes away during the settle delay. The
+# Python module raised RuntimeError there, which PySide handed to
+# sys.excepthook (the program's "Unhandled exception" log); the port does
+# the same with the same text. The frozen copy of the Python runs the same
+# scenario in the same process.
+_RACE = r"""
+import importlib.util, json, os, pathlib, sys
+sys.path.insert(0, sys.argv[1])
+from PySide6 import QtGui, QtQml, QtTest
+import shiboken6
+app = QtGui.QGuiApplication([])
+from gremlin.ui import rust_install
+
+data = pathlib.Path(sys.argv[1]) / "native/crates/ui/src/window_plumbing/testdata"
+def frozen(name, as_name):
+    spec = importlib.util.spec_from_file_location(as_name, data / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[as_name] = module
+    spec.loader.exec_module(module)
+    return module
+frozen("frozen_memory_release", "gremlin.ui.memory_release")
+python_tray = frozen("frozen_tray_memory", "frozen_tray_memory")
+
+hooked = []
+sys.excepthook = lambda t, v, tb: hooked.append([t.__name__, str(v)])
+notes = []
+class _Quiet:
+    def collect(self):
+        pass
+    def note(self, text):
+        notes.append(text)
+rust_install.install_memory_release(_Quiet())
+
+QML = (b"import QtQuick\nimport QtQuick.Window\nWindow {\n"
+       b" function enterTray() {}\n function leaveTray() {} }\n")
+
+def run(enter, gone):
+    hooked.clear()
+    notes.clear()
+    engine = QtQml.QQmlApplicationEngine()
+    engine.loadData(QML)
+    window = engine.rootObjects()[0]
+    window.hide()
+    if gone == "window":
+        entered = enter(window, engine)
+        shiboken6.delete(window)
+    else:
+        # An engine of its own (the window's engine owns the window).
+        other = QtQml.QQmlEngine()
+        entered = enter(window, other)
+        shiboken6.delete(other)
+    QtTest.QTest.qWait(800)
+    return {"entered": entered, "hooked": list(hooked),
+            "notes": [n for n in notes if n.startswith("tray:")]}
+
+out = {}
+for gone in ("window", "engine"):
+    out[gone] = {"python": run(python_tray.enter_tray, gone),
+                 "port": run(rust_install.enter_tray, gone)}
+print("RESULT " + json.dumps(out), flush=True)
+os._exit(0)
+"""
+
+
+def test_a_window_or_engine_gone_during_the_delay_raises_as_python_did() -> None:
+    import json
+
+    result = proc_tree.run(
+        [sys.executable, "-c", _RACE, str(_ROOT)],
+        text=True,
+        timeout=60,
+        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
+    )
+    lines = [x for x in result.stdout.splitlines() if x.startswith("RESULT ")]
+    assert lines, result.stderr[-2000:]
+    out = json.loads(lines[-1][len("RESULT "):])
+    for gone in ("window", "engine"):
+        python, port = out[gone]["python"], out[gone]["port"]
+        assert port == python, (gone, port, python)
+    deleted = "libshiboken: Internal C++ object ({}) already deleted."
+    window_error = ["RuntimeError", deleted.format("PySide6.QtGui.QWindow")]
+    assert out["window"]["port"]["hooked"] == [window_error]
+    engine_error = ["RuntimeError", deleted.format("PySide6.QtQml.QQmlEngine")]
+    assert out["engine"]["port"]["hooked"] == [engine_error]
 
 
 def test_working_set_trim_is_safe_to_call() -> None:

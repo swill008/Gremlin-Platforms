@@ -45,9 +45,11 @@ bool gremlin_ui_mr_release(uint64_t engine);
 // ---- Memory while hidden to the tray (01 S87, S199; was gremlin/ui/tray_memory.py) -------
 
 // The window was hidden to the tray: calls its `enterTray` (its pages unload), then
-// `delay_ms` later gm_tray_release. False (nothing queued) when the window could not be
-// told. `engine` may be 0.
-bool gremlin_ui_tray_enter(uint64_t window, uint64_t engine, int32_t delay_ms);
+// `delay_ms` later gremlin_ui_tray_release. False (nothing queued) when the window could not
+// be told. `engine` may be 0. A window or engine gone by then raises Python's RuntimeError
+// into sys.excepthook, named by its Python type (`window_type`, `engine_type`).
+bool gremlin_ui_tray_enter(uint64_t window, uint64_t engine, int32_t delay_ms,
+                           const QString& window_type, const QString& engine_type);
 // The window is shown again: calls its `leaveTray`. False when it could not be told.
 bool gremlin_ui_tray_leave(uint64_t window);
 // Drops what a hidden window does not need (release_unused, the window's graphics, the
@@ -68,8 +70,8 @@ uint64_t gremlin_ui_wt_bridge();
 // Connects the main window's taps (window and application signals, the page's `trayed`
 // notify) to the bridge's slots; the window and engine are kept as guarded pointers.
 void gremlin_ui_wt_attach(uint64_t window, uint64_t engine);
-// The main window's state now as JSON (WindowRead's fields), "null" when not attached or
-// gone.
+// The main window's state now as JSON (WindowRead's fields), "null" when not attached,
+// "\"gone\"" when it was destroyed after attaching.
 QString gremlin_ui_wt_read();
 // `uiState.currentRoom` and `currentTab` as a JSON pair of texts, "null" when unreadable.
 QString gremlin_ui_wt_ui_state();

@@ -189,3 +189,26 @@ fn py_round_halves_to_even() {
         assert_eq!(trace::py_round(x), want, "{x}");
     }
 }
+
+#[test]
+fn trace_unreadable_state_block_matches_python() {
+    let g = golden();
+    let cases = g["trace"]["unreadable"].as_array().unwrap();
+    assert_eq!(cases.len(), 2);
+    for c in cases {
+        let inputs = trace::StateInputs {
+            recent: c["recent"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|l| s(l).to_owned())
+                .collect(),
+            recent_max: c["recent_max"].as_i64().unwrap(),
+            ..trace::StateInputs::default()
+        };
+        assert_eq!(
+            trace::state_text_unreadable("RuntimeError", s(&c["error"]), &inputs),
+            s(&c["text"])
+        );
+    }
+}

@@ -993,7 +993,9 @@ def memory_release_expose(engine: int) -> int:
     """Sets the context property memoryRelease; its address."""
 def install_leave_text(app: int) -> int:
     """Installs the text box filter (01 S134) on the application; its address."""
-def tray_enter_window(window: int, engine: int) -> bool:
+def tray_enter_window(
+    window: int, engine: int, window_type: str, engine_type: str
+) -> bool:
     """Tells the window it is hidden to the tray; releases 400 ms later."""
 def tray_leave_window(window: int) -> bool:
     """Tells the window it is shown again."""

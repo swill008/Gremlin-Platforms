@@ -902,6 +902,22 @@
     "text": "Window state (asked for):\n  window: not known (window trace not installed)\n  tray: tray says hidden-to-tray no, page says trayed unknown\n  pages: room ?, tab ?; loaded: Home, Keyboard; unloaded or failed: Device Bindings, OSC\n  displays: off (last report 01:02:03), last sleep/resume: resumed at 04:05:06\n  Screen Saver Mode: on, keeping displays off no\n  Recent window events (last 200):\n    12:00:00 Main window  hidden\n    x  y"
    }
   ],
+  "unreadable": [
+   {
+    "error": "libshiboken: Internal C++ object (PySide6.QtGui.QWindow) already deleted.",
+    "recent": [],
+    "recent_max": 200,
+    "text": "Window state (asked for):\n  (could not read all of it: RuntimeError: libshiboken: Internal C++ object (PySide6.QtGui.QWindow) already deleted.)\n  Recent window events (last 200):\n    (none)"
+   },
+   {
+    "error": "libshiboken: Internal C++ object (PySide6.QtGui.QWindow) already deleted.",
+    "recent": [
+     "12:00:00 Main window  hidden"
+    ],
+    "recent_max": 200,
+    "text": "Window state (asked for):\n  (could not read all of it: RuntimeError: libshiboken: Internal C++ object (PySide6.QtGui.QWindow) already deleted.)\n  Recent window events (last 200):\n    12:00:00 Main window  hidden"
+   }
+  ],
   "gates": [
    {
     "steps": [

@@ -50,7 +50,13 @@ pub mod ffi {
         fn mr_engine(release: &MemoryRelease) -> u64;
         /// Tray memory (01 S87, S199): see the header.
         #[cxx_name = "gremlin_ui_tray_enter"]
-        fn tray_enter(window: u64, engine: u64, delay_ms: i32) -> bool;
+        fn tray_enter(
+            window: u64,
+            engine: u64,
+            delay_ms: i32,
+            window_type: &QString,
+            engine_type: &QString,
+        ) -> bool;
         #[cxx_name = "gremlin_ui_tray_leave"]
         fn tray_leave(window: u64) -> bool;
         #[cxx_name = "gremlin_ui_tray_release"]
@@ -161,6 +167,9 @@ pub mod ffi {
         /// A Window trace step for "Main window" (the backend's `note`).
         #[cxx_name = "gremlin_ui_wp_note"]
         fn wp_note(text: &QString);
+        /// PySide's RuntimeError for a wrapper whose C++ object is gone, to sys.excepthook.
+        #[cxx_name = "gremlin_ui_wp_raise_deleted"]
+        fn raise_deleted(type_name: &QString);
     }
 }
 
@@ -229,6 +238,25 @@ fn py_collect() {
 
 fn wp_note(text: &QString) {
     mr_call(1, Some(&String::from(text)));
+}
+
+/// What PySide raised calling a method on a wrapper whose C++ object was deleted.
+pub fn deleted_text(type_name: &str) -> String {
+    format!("libshiboken: Internal C++ object ({type_name}) already deleted.")
+}
+
+/// Python's uncaught RuntimeError in a Qt callback: PySide handed it to `sys.excepthook`
+/// (the program logs it as "Unhandled exception"). No traceback: its frames were in the
+/// deleted Python module.
+fn raise_deleted(type_name: &QString) {
+    let text = deleted_text(&String::from(type_name));
+    crate::python::with_gil(|py| {
+        let error = pyo3::exceptions::PyRuntimeError::new_err(text);
+        let value = error.value(py);
+        if let Ok(hook) = py.import("sys").and_then(|sys| sys.getattr("excepthook")) {
+            let _ = hook.call1((value.get_type(), value, py.None()));
+        }
+    });
 }
 
 /// `set_memory_release_backend(collect, note)`.
@@ -305,8 +333,14 @@ pub const TRAY_SETTLE_MS: i32 = 400;
 
 /// `enter_tray(window, engine)`: tells the window, then releases TRAY_SETTLE_MS later.
 #[pyfunction]
-fn tray_enter_window(window: u64, engine: u64) -> bool {
-    ffi::tray_enter(window, engine, TRAY_SETTLE_MS)
+fn tray_enter_window(window: u64, engine: u64, window_type: &str, engine_type: &str) -> bool {
+    ffi::tray_enter(
+        window,
+        engine,
+        TRAY_SETTLE_MS,
+        &QString::from(window_type),
+        &QString::from(engine_type),
+    )
 }
 
 /// `leave_tray(window)`.
@@ -350,6 +384,8 @@ static WT_BACKEND: Mutex<Option<Py<PyAny>>> = Mutex::new(None);
 /// What the one WindowTrace keeps between taps.
 struct WtState {
     attached: bool,
+    /// The main window's Python type (PySide's "already deleted" text names it).
+    window_type: String,
     state: &'static str,
     screen: Option<String>,
     trayed_at: f64,
@@ -358,6 +394,7 @@ struct WtState {
 
 static WT: Mutex<WtState> = Mutex::new(WtState {
     attached: false,
+    window_type: String::new(),
     state: "normal",
     screen: None,
     trayed_at: -1e9,
@@ -400,11 +437,40 @@ fn monotonic(py: Python<'_>) -> f64 {
         .unwrap_or(0.0)
 }
 
+/// The main window now: not attached, destroyed after attaching, or its state.
+enum WinNow {
+    None,
+    Gone,
+    Read(WindowRead),
+}
+
+impl WinNow {
+    fn read(self) -> Option<WindowRead> {
+        match self {
+            WinNow::Read(w) => Some(w),
+            _ => None,
+        }
+    }
+}
+
+fn window_now() -> WinNow {
+    let text = String::from(&ffi::wt_read());
+    match serde_json::from_str::<serde_json::Value>(&text) {
+        Ok(serde_json::Value::String(g)) if g == "gone" => WinNow::Gone,
+        _ => read_window().map_or(WinNow::None, WinNow::Read),
+    }
+}
+
+/// The text of the RuntimeError Python raised reading the destroyed main window.
+fn gone_text() -> String {
+    deleted_text(&wt().window_type)
+}
+
 /// The main window's state now; None when not attached or gone.
 fn read_window() -> Option<WindowRead> {
     let text = String::from(&ffi::wt_read());
     let v: serde_json::Value = serde_json::from_str(&text).ok()?;
-    if v.is_null() {
+    if !v.is_object() {
         return None;
     }
     let int = |k: &str| v[k].as_i64().unwrap_or(0) as i32;
@@ -458,8 +524,9 @@ fn opt_text(v: Option<Bound<'_, PyAny>>) -> Option<String> {
 
 /// `state_text()`: the Save Window State block.
 fn state_text(py: Python<'_>) -> String {
-    let attached = wt().attached;
-    let win = if attached { read_window() } else { None };
+    let now = window_now();
+    let gone = matches!(now, WinNow::Gone);
+    let win = now.read();
     if win.is_some() {
         remember_all(py);
     }
@@ -486,6 +553,16 @@ fn state_text(py: Python<'_>) -> String {
     let recent_max = wt_call(py, "recent_max", ())
         .and_then(|v| v.extract().ok())
         .unwrap_or(0);
+    if gone {
+        // Python: win.x() raised RuntimeError inside its try; the window, tray, pages,
+        // displays and Screen Saver Mode lines were not written.
+        let inputs = StateInputs {
+            recent,
+            recent_max,
+            ..StateInputs::default()
+        };
+        return trace::state_text_unreadable("RuntimeError", &gone_text(), &inputs);
+    }
     let inputs = StateInputs {
         tray_says,
         pages,
@@ -508,7 +585,11 @@ impl ffi::WindowTrace {
         let (name, what) = (String::from(name), String::from(what));
         crate::python::with_gil(|py| {
             let _ = wt_call(py, "set_page", (&name, &what));
-            let win = if wt().attached { read_window() } else { None };
+            let win = match window_now() {
+                // Python: win.isVisible() raised; its except dropped the line.
+                WinNow::Gone => return,
+                now => now.read(),
+            };
             let noted = wt_call(py, "recall_page_trayed", ())
                 .and_then(|v| v.extract::<Option<bool>>().ok().flatten());
             let since = monotonic(py) - wt().trayed_at;
@@ -522,6 +603,11 @@ impl ffi::WindowTrace {
     }
 
     fn attached(&self, screen: &QString, has_screen: bool, state: i32) {
+        crate::python::with_gil(|py| {
+            if let Some(kind) = wt_call(py, "window_type", ()).and_then(|v| v.extract().ok()) {
+                wt().window_type = kind;
+            }
+        });
         let mut st = wt();
         st.attached = true;
         st.screen = has_screen.then(|| String::from(screen));
@@ -625,7 +711,11 @@ impl ffi::WindowTrace {
 /// `_active_changed`: at most one line a second.
 fn active_changed_now() {
     crate::python::with_gil(|py| {
-        let win = read_window();
+        let win = match window_now() {
+            // Python: win.isActive() raised first; nothing else ran.
+            WinNow::Gone => return,
+            now => now.read(),
+        };
         if let Some(w) = &win {
             remember(py, "active", Some(w.active));
         }
@@ -644,13 +734,18 @@ fn active_changed_now() {
 
 /// `_active_line`: the last state, with how many changes came between.
 fn active_line_now() {
-    let Some(win) = (if wt().attached { read_window() } else { None }) else {
-        return;
+    let win = match window_now() {
+        WinNow::None => return,
+        WinNow::Gone => None,
+        WinNow::Read(w) => Some(w),
     };
     crate::python::with_gil(|py| {
         let now = monotonic(py);
-        let text = wt().gate.line(now, win.active);
-        wt_note(py, trace::MAIN, &text, false);
+        // Python reset the count and the time, then raised on the gone window.
+        let text = wt().gate.line(now, win.as_ref().is_some_and(|w| w.active));
+        if win.is_some() {
+            wt_note(py, trace::MAIN, &text, false);
+        }
     });
 }
 
