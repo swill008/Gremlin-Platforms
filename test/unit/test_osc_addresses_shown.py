@@ -14,6 +14,7 @@ from collections.abc import Iterator
 
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtQml
 
 from gremlin import pairing
@@ -125,16 +126,40 @@ def test_a_user_name_still_wins_over_the_address(chips_js: QtQml.QJSEngine) -> N
 
 
 def _last_line(guid: str, claim: dict, kind: str, hid: int) -> tuple[str, str]:
-    from gremlin.ui import module_model
+    """The OSC card's last line after an input of `guid` (the OSC card stands
+    for it; its module file holds `claim`)."""
+    from gremlin import input_thread
+    from gremlin.modules import gate
+    from gremlin.ui import module_model, rust_install
 
-    row = types.SimpleNamespace(guid=guid, slug="osc")
-    emitter = types.SimpleNamespace(emit=lambda *a: None)
-    fake = types.SimpleNamespace(
-        _last={}, _rows=[row], index=lambda r, c: None,
-        dataChanged=emitter, lastChanged=emitter,
-    )
-    module_model.ModuleListModel._set_last(fake, row, kind, hid, claim)  # type: ignore[arg-type]
-    return fake._last["osc"]
+    real = (module_model.module_exists, gate.status_last_from_hid)
+    real_osc = module_model._osc_address
+    rust_install.install_modules()
+    backend = rust_install._modules_backend
+    backend.source_claim = lambda *_a: dict(claim)  # type: ignore[union-attr]
+    module_model.module_exists = lambda *_a: False  # type: ignore[assignment]
+    gate.status_last_from_hid = lambda _d: True  # type: ignore[assignment]
+    # The card's id is OSC's; the address is asked for `guid`.
+    module_model._osc_address = lambda _g, k, h: real_osc(guid, k, h)  # type: ignore[assignment]
+    try:
+        input_thread.set_inline(True)
+        model = rust_modules.ModuleListModel()
+        event = types.SimpleNamespace(
+            device_guid=module_model.OSC_GUID,
+            event_type={
+                "button": InputType.JoystickButton,
+                "axis": InputType.JoystickAxis,
+            }[kind],
+            identifier=hid,
+        )
+        model._on_joy(event)
+        card = model.cardMap("osc")
+        model.deleteLater()
+        return card["lastLine"], card["lastHardware"]
+    finally:
+        module_model.module_exists, gate.status_last_from_hid = real  # type: ignore[assignment]
+        del backend.source_claim  # type: ignore[union-attr]
+        module_model._osc_address = real_osc  # type: ignore[assignment]
 
 
 def test_home_osc_card_last_line_shows_the_address(osc_rows: object) -> None:

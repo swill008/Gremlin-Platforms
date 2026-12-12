@@ -33,6 +33,7 @@ from urllib.parse import unquote, urlsplit
 from urllib.request import url2pathname
 
 import pytest
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui
 
 from gremlin import (
@@ -45,7 +46,6 @@ from gremlin import (
 )
 from gremlin import device_library as library
 from gremlin.modules import module_file, store
-from gremlin.ui import module_model
 from test.unit.test_device_library_LW_swap import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     LEFT,
     RIGHT,
@@ -176,7 +176,7 @@ def test_the_home_card_writes_the_image_into_the_device_folder(
 ) -> None:
     target, target_guid = _plugged_stick()
     there = _put(target, target_guid)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     try:
         model.reload()
         slug = next(r.slug for r in model._rows if (r.raw_name or r.name) == target)

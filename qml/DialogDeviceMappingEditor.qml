@@ -165,14 +165,11 @@ ApplicationWindow {
     property int gridSize: 8
     property bool saveOk: true
 
-    // The Rust ViewerDeviceModel and HardwareProfile (Gremlin.Backend); they live as long
-    // as this window. Made by ModelFactory, freed with this window
-    // (memory-qml-factory.md): the others.
+    // The Rust ViewerDeviceModel, HardwareProfile, ModuleFileWatch and
+    // DeviceMapOptions (Gremlin.Backend); they live as long as this window.
     readonly property ViewerDeviceModel _devices: ViewerDeviceModel {}
     readonly property HardwareProfile _hw: HardwareProfile {}
-    readonly property ModuleFileWatch _fileWatch:
-        ModelFactory.create("ModuleFileWatch", _editorWin, {})
-    // The Rust DeviceMapOptions (Gremlin.Backend); it lives as long as this window.
+    readonly property ModuleFileWatch _fileWatch: ModuleFileWatch {}
     readonly property DeviceMapOptions _opts: DeviceMapOptions {}
     Connections {
         target: _opts

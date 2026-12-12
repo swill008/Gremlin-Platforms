@@ -896,3 +896,27 @@ def viewer_live_event(
 
 def viewer_run_changed(queued: bool = False) -> None:
     """A Run started or stopped: every live DeviceLiveState asks if it is locked."""
+
+# ---- H22: Home's status cards and Configure Module's list (module_model.rs) ----
+
+def set_modules_backend(backend: object) -> None:
+    """Installs the Python side of the module models (ModuleListModel,
+    DriverInputModel, ModuleFileWatch, CardSizes):
+    gremlin.ui.rust_install._ModulesBackend; replaces an earlier one. A call
+    that raises is logged and reads as nothing."""
+
+def modules_notice(cls: int, kind: str, a: str, b: str, n: float, queued: bool) -> None:
+    """A program notice for the module models of `cls` (0 Home cards, 1
+    Configure Module list, 2 module file watch): at once on the main thread
+    unless `queued`, else queued to the models' thread."""
+
+def module_apply_claim(doc: str, input: str, params: str) -> tuple[str, bool]:
+    """saveClaim's document rule (JSON in and out); True when an output's
+    photo is still to set (store.set_device_photo)."""
+
+def module_apply_view(doc: str, incoming: str, name: str) -> str:
+    """saveViewConfig's document rule (JSON in and out)."""
+
+def modules_quiet() -> None:
+    """Test seam: every module model made so far gets no more notices and its
+    timers stop."""

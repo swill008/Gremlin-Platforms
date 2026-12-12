@@ -345,8 +345,8 @@ def home() -> None:
     # Home Undo / Redo: one step each.
     undo: list[dict] = []
     for _ in range(3):
-        done = ev(win, "_moduleModel")._undo_steps  # type: ignore[attr-defined]
-        tip = f"Undo {done[-1][0]}" if done else ""
+        done = ev(win, "_moduleModel._stepLabels().undo")
+        tip = f"Undo {done[-1]}" if done else ""  # type: ignore[index]
         ev(win, "_moduleModel.undo()")
         settle()
         undo.append({

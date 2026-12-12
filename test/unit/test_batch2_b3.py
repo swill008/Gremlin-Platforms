@@ -17,6 +17,7 @@ from typing import cast
 from unittest import mock
 
 import pytest
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtQml
 
 from gremlin import shared_state
@@ -44,7 +45,7 @@ def test_a_fixed_file_is_no_longer_damaged_after_a_settings_change(
     folder: Path,  # noqa: F811
 ) -> None:
     path = write_module(folder, "pjoy_pro", stick_doc())
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     assert model.cardMap("pjoy_pro")["damaged"] == ""
     path.write_text('{"kind": "control.hardware", "dev', encoding="utf-8")
     model._refresh_inplace()  # what configChanged runs
@@ -65,7 +66,7 @@ def test_a_settings_change_gives_the_same_status_and_counts_as_a_reload(
 ) -> None:
     setup_cards(folder)
     monkeypatch.setattr(output, "vjoy_in_use_elsewhere", lambda vjoy_id: True)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     keys = ("status", "buttons", "axes", "hats", "damaged", "isModule")
     before = {
         slug: {k: model.cardMap(slug)[k] for k in keys}
@@ -84,7 +85,7 @@ def test_unstacking_another_card_keeps_a_hidden_card_in_its_stack(
     folder: Path,  # noqa: F811
 ) -> None:
     setup_cards(folder)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.stackSelected("pjoy_pro", "keyboard,osc")
     model.ignoreSlug("osc")
     model.unstackSlug("keyboard")
@@ -95,7 +96,7 @@ def test_unstacking_another_card_keeps_a_hidden_card_in_its_stack(
 
 def test_a_new_stack_keeps_a_hidden_card_in_its_old_stack(folder: Path) -> None:  # noqa: F811
     setup_cards(folder)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.stackSelected("pjoy_pro", "keyboard,osc")
     model.ignoreSlug("osc")
     model.stackSelected("vjoy_1", "xbox")
@@ -108,7 +109,7 @@ def test_unstack_all_and_reset_card_layout_still_clear_the_stack(
     folder: Path,  # noqa: F811
 ) -> None:
     setup_cards(folder)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.stackSelected("pjoy_pro", "keyboard,osc")
     model.ignoreSlug("osc")
     model.unstackAll("pjoy_pro")
@@ -127,7 +128,7 @@ def test_unstack_all_and_reset_card_layout_still_clear_the_stack(
 
 @pytest.mark.parametrize("name", ["Keyboard", "OSC", "keyboard"])
 def test_a_stick_named_keyboard_or_osc_is_a_stick(name: str) -> None:
-    setup = module_model.DriverInputModel()
+    setup = rust_modules.DriverInputModel()
     setup.loadDevice(str(_OTHER), name)
     assert not setup._is_keyboard() and not setup._is_osc()
     # A stick that isn't plugged in: its Save is refused (Keyboard and OSC
@@ -140,7 +141,7 @@ def test_a_stick_named_keyboard_or_osc_is_a_stick(name: str) -> None:
 
 
 def test_the_built_in_keyboard_and_osc_are_found_by_id() -> None:
-    setup = module_model.DriverInputModel()
+    setup = rust_modules.DriverInputModel()
     setup.loadDevice(module_model.KEYBOARD_GUID, "Keyboard")
     assert setup._is_keyboard() and setup.rowCount() > 0
     setup.loadDevice(module_model.OSC_GUID, "OSC")
@@ -152,13 +153,16 @@ def test_the_built_in_keyboard_and_osc_are_found_by_id() -> None:
 
 
 def test_first_input_card_is_not_the_logical_device(folder: Path) -> None:  # noqa: F811
-    model = module_model.ModuleListModel()
-    logical = module_model.ModuleRow()
-    logical.slug, logical.name, logical.tab = "logical", "Logical Device", "logical"
-    stick = module_model.ModuleRow()
-    stick.slug, stick.name = "pjoy_pro", "pJoy Pro"
-    model._rows = [logical, stick]
-    assert model.firstCardMap("source")["slug"] == "pjoy_pro"
+    model = rust_modules.ModuleListModel()
+    first = model.firstCardMap("source")
+    assert first and first["tab"] != "logical"
+    # Only the Logical Device left as an input card: none.
+    for row in model._rows:
+        if row.direction == "source" and row.slug != "logical":
+            model.ignoreSlug(row.slug)
+    assert [r.slug for r in model._rows if r.direction == "source"] == ["logical"]
+    assert model.firstCardMap("source") == {}
+    model.unignoreAll()
 
 
 # --- GL-043 / GL-147: Home's Delete Device ----------------------------------

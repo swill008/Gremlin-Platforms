@@ -70,7 +70,9 @@ class _Part:
 
 
 def _model(j: Journey) -> Any:  # noqa: ANN401
-    return j.ev("_moduleModel")
+    import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
+
+    return rust_modules.wrap(j.ev("_moduleModel"))
 
 
 def _row(j: Journey, name: str, direction: str = "") -> Any:  # noqa: ANN401

@@ -923,3 +923,11 @@ def _resolver_for(device_name: str, guid: str) -> Callable[[str], Path | None]:
 # HardwareProfile, the QML object over these rules, is Rust (Gremlin.Backend,
 # native/crates/ui/src/hardware_profile_model.rs, H23); its frozen copy is
 # native/crates/ui/src/device_map/testdata/frozen_hardware_profile.py.
+
+# The Device Mapping Editor's window (qml/DialogDeviceMappingEditor.qml) lists its devices
+# with the Rust ViewerDeviceModel, whose Python backend is installed here, wherever this
+# module is imported, so every page and test that loads that QML has it (installing
+# again, as the app does at start-up, replaces the backend).
+from gremlin.ui import rust_install  # noqa: E402
+
+rust_install.install_viewer()

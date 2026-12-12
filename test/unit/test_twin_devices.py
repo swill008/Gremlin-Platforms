@@ -99,7 +99,9 @@ def test_the_second_identical_device_gets_its_own_name(twins: list) -> None:
 
 
 def test_each_twin_has_its_own_card(twins: list) -> None:
-    from gremlin.ui.module_model import ModuleListModel
+    from rust_modules import (
+        ModuleListModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     device_initialization.joystick_devices_initialization()
     model = ModuleListModel()

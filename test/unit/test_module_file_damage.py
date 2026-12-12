@@ -118,8 +118,11 @@ def test_start_fresh_keeps_the_damaged_file(tmp_path: pathlib.Path) -> None:
 def test_layout_saves_are_refused(
     damaged: tuple[pathlib.Path, bytes, str], errors: list
 ) -> None:
+    from rust_modules import (
+        ModuleListModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     from gremlin.modules import store
-    from gremlin.ui.module_model import ModuleListModel
 
     path, before, guid = damaged
     model = ModuleListModel()
@@ -136,7 +139,9 @@ def test_layout_saves_are_refused(
 def test_module_setup_save_is_refused(
     damaged: tuple[pathlib.Path, bytes, str], errors: list
 ) -> None:
-    from gremlin.ui.module_model import DriverInputModel
+    from rust_modules import (
+        DriverInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     path, before, guid = damaged
     model = DriverInputModel()
@@ -177,7 +182,9 @@ def test_calibration_save_does_not_touch_it(
 def test_card_says_damaged_and_start_fresh_keeps_a_copy(
     damaged: tuple[pathlib.Path, bytes, str],
 ) -> None:
-    from gremlin.ui.module_model import ModuleListModel
+    from rust_modules import (
+        ModuleListModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     path, before, guid = damaged
     model = ModuleListModel()

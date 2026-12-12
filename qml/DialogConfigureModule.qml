@@ -131,7 +131,7 @@ ApplicationWindow {
 
     // Made by ModelFactory, freed with this window (memory-qml-factory.md).
     readonly property HardwareProfile _hw: HardwareProfile {}
-    readonly property DriverInputModel _driver: ModelFactory.create("DriverInputModel", _win, {})
+    readonly property DriverInputModel _driver: DriverInputModel {}
     Connections {
         target: _driver
         function onUserEdited() { claimDirty = true }
@@ -242,7 +242,7 @@ ApplicationWindow {
         // bottom background picture.
         var saved = isInput
             ? _driver.saveClaim(deviceName, direction, stagedImage, imageRemoved)
-            : _driver.saveClaim(deviceName, direction, stagedPhoto)
+            : _driver.saveClaim(deviceName, direction, stagedPhoto, false)
         if (!saved) {
             _saveGate.announce(false, _driver.saveBlockedReason()
                                || "Not written. It is still only on this screen.")

@@ -816,6 +816,8 @@ pub struct Listener {
     link: String,
     sd: SecurityDescriptor,
     closed: AtomicBool,
+    /// An accept holds the waiting instance (Python's `_accepting`).
+    accepting: AtomicBool,
     /// A connect did not finish cancelling: its event stays open for good.
     stuck: AtomicBool,
     close_event: Handle,
@@ -836,6 +838,7 @@ impl Listener {
             link: link.to_owned(),
             sd,
             closed: AtomicBool::new(false),
+            accepting: AtomicBool::new(false),
             stuck: AtomicBool::new(false),
             close_event: new_event()?,
             connect_event: Some(new_event()?),
@@ -930,6 +933,13 @@ impl Listener {
         self.closed.load(Ordering::SeqCst)
     }
 
+    /// True while an accept holds the waiting instance: from then on a
+    /// `close` or `stop` ends it with `Ok(None)`. Tests wait on it instead of
+    /// on the clock.
+    pub fn is_accepting(&self) -> bool {
+        self.accepting.load(Ordering::SeqCst)
+    }
+
     /// Closes the listener; wakes a running accept.
     pub fn close(&self) {
         if !self.closed.swap(true, Ordering::SeqCst) {
@@ -971,7 +981,10 @@ impl Listener {
         }
         let handle = {
             let mut pending = lock(&self.pending);
-            self.connected_instance(&mut pending, stop, deadline)?
+            self.accepting.store(true, Ordering::SeqCst);
+            let got = self.connected_instance(&mut pending, stop, deadline);
+            self.accepting.store(false, Ordering::SeqCst);
+            got?
         };
         let Some(handle) = handle else {
             return Ok(None);

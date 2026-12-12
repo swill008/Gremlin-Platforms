@@ -94,8 +94,10 @@ def test_no_other_axis_word_table() -> None:
 
 
 def test_output_view_asks_the_model_for_short_names() -> None:
-    from gremlin.ui.module_model import ModuleListModel
+    from rust_modules import (
+        ModuleListModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    assert ModuleListModel.axisShort(None, 7) == "S1"
+    assert ModuleListModel().axisShort(7) == "S1"
     qml = (_ROOT / "qml" / "OutputModuleView.qml").read_text(encoding="utf-8")
     assert "moduleModel.axisShort(hw)" in qml

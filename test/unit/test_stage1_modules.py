@@ -34,6 +34,7 @@ from unittest import mock
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtQml
 
 from gremlin import (
@@ -248,7 +249,7 @@ def open_profile(monkeypatch: pytest.MonkeyPatch) -> Profile:
 
 def test_stacked_cards_of_one_kind_share_a_pile_and_a_size(folder: Path) -> None:
     setup_cards(folder)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.setPileSize("keyboard", 300, 200)
     # vJoy 1 is an output: it doesn't join a pile of inputs (S84).
     model.stackSelected("pjoy_pro", "keyboard,vjoy_1")
@@ -259,7 +260,7 @@ def test_stacked_cards_of_one_kind_share_a_pile_and_a_size(folder: Path) -> None
     # Cards in a stack share a size (S83).
     assert (model.cardWidth("pjoy_pro"), model.cardHeight("pjoy_pro")) == (300, 200)
     # The stacks persist (a new Home reads them).
-    assert module_model.ModuleListModel().pileMembers("keyboard") == [
+    assert rust_modules.ModuleListModel().pileMembers("keyboard") == [
         "pjoy_pro",
         "keyboard",
     ]
@@ -267,7 +268,7 @@ def test_stacked_cards_of_one_kind_share_a_pile_and_a_size(folder: Path) -> None
 
 def test_an_input_and_an_output_card_are_not_stacked(folder: Path) -> None:
     setup_cards(folder)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.stackSelected("pjoy_pro", "vjoy_1")
     assert model.pileMembers("pjoy_pro") == ["pjoy_pro"]
     assert model.pileMembers("vjoy_1") == ["vjoy_1"]
@@ -275,7 +276,7 @@ def test_an_input_and_an_output_card_are_not_stacked(folder: Path) -> None:
 
 def test_raise_unstack_and_unstack_all(folder: Path) -> None:
     setup_cards(folder)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.stackSelected("pjoy_pro", "keyboard,osc")
     assert model.pileMembers("pjoy_pro") == ["pjoy_pro", "keyboard", "osc"]
     # Clicking a stacked card brings it to the top (the last one is on top).
@@ -291,7 +292,7 @@ def test_raise_unstack_and_unstack_all(folder: Path) -> None:
 
 def test_hide_card_and_hidden_cards_and_unhide_all(folder: Path) -> None:
     setup_cards(folder)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     showing = model.visibleCount()
     model.ignoreSlug("pjoy_pro")
     model.ignoreSlug("keyboard")
@@ -314,7 +315,7 @@ def test_hide_card_and_hidden_cards_and_unhide_all(folder: Path) -> None:
 
 def test_hiding_a_stacked_card_alone_keeps_its_stack(folder: Path) -> None:
     setup_cards(folder)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.stackSelected("pjoy_pro", "keyboard,osc")
     model.ignoreSlug("osc")
     assert model.pileMembers("pjoy_pro") == ["pjoy_pro", "keyboard"]
@@ -324,7 +325,7 @@ def test_hiding_a_stacked_card_alone_keeps_its_stack(folder: Path) -> None:
 
 def test_a_stack_edit_keeps_a_hidden_card_in_its_stack(folder: Path) -> None:
     setup_cards(folder)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.stackSelected("pjoy_pro", "keyboard,osc")
     model.ignoreSlug("osc")
     model.raiseSlug("pjoy_pro")  # any stack edit while OSC is hidden
@@ -335,20 +336,20 @@ def test_a_stack_edit_keeps_a_hidden_card_in_its_stack(folder: Path) -> None:
 
 def test_compact_view_and_layout_persist(folder: Path) -> None:
     setup_cards(folder)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     changes: list[int] = []
     model.panesChanged.connect(lambda: changes.append(1))
     model.setCompactView(True)
     model.setSplitMode("vertical")
     assert len(changes) == 2
-    again = module_model.ModuleListModel()
+    again = rust_modules.ModuleListModel()
     assert again.compactView is True
     assert again.splitMode == "vertical"
     # An unknown layout name is the single list.
     again.setSplitMode("sideways")
-    assert module_model.ModuleListModel().splitMode == "none"
+    assert rust_modules.ModuleListModel().splitMode == "none"
     again.setCompactView(False)
-    assert module_model.ModuleListModel().compactView is False
+    assert rust_modules.ModuleListModel().compactView is False
 
 
 # --- GL-011: Delete Device edge paths ------------------------------------------
@@ -365,7 +366,7 @@ def test_delete_device_removes_the_devices_actions_file_and_card_layout(
     setup_cards(folder)
     _stick_with_photo(folder)
     profile = open_profile(monkeypatch)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.setPileSize("pjoy_pro", 400, 300)
     model.stackSelected("pjoy_pro", "keyboard")
 
@@ -400,7 +401,7 @@ def test_delete_device_of_an_unplugged_stick(
         },
     )
     profile = open_profile(monkeypatch)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     result = json.loads(model.deleteDevice("Gone Stick", str(_OTHER)))
     assert result["ok"], result
     assert not (folder / "Gone Stick" / "module.json").exists()
@@ -525,7 +526,7 @@ def test_import_refusals_change_nothing(
         stick.write_text('{"kind": "control.hard', encoding="utf-8")
     files = {stick: stick.read_bytes(), vjoy: vjoy.read_bytes()}
 
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     assert model.importModuleFile(guid, device, source, direction) == message
     # S57: refused, nothing written, nothing to undo.
     assert {path: path.read_bytes() for path in files} == files
@@ -542,16 +543,23 @@ def test_import_into_a_renamed_stick_goes_into_the_file_it_uses(
     # name before Windows renamed it.
     old = folder / "Old Name"
     old.mkdir()
-    (old / "device.json").write_text(json.dumps({
-        "format": 1, "id": stored_guid_key(stick_guid()), "name": "Old Name",
-    }), encoding="utf-8")
+    (old / "device.json").write_text(
+        json.dumps(
+            {
+                "format": 1,
+                "id": stored_guid_key(stick_guid()),
+                "name": "Old Name",
+            }
+        ),
+        encoding="utf-8",
+    )
     (old / "module.json").write_text(
         json.dumps(stick_doc(device="Old Name")), encoding="utf-8"
     )
     store._dirs_changed()
     assert store.device_dir("pJoy Pro", stick_guid()) == old
     source = _source_file(tmp_path, "other_stick.json", _STICK_FILE)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     message = model.importModuleFile(stick_guid(), "pJoy Pro", source, "source")
     assert message.startswith("Imported "), message
     # Q13: into the folder the device uses (S130), not a new own-name one.
@@ -586,7 +594,7 @@ def _damaged_stick(folder: Path) -> Path:
 def test_start_fresh_moves_the_damaged_file_aside(folder: Path) -> None:
     path = _damaged_stick(folder)
     damaged = path.read_bytes()
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     assert model.cardMap("pjoy_pro")["damaged"]
     copy = Path(model.startFresh("pJoy Pro", stick_guid()))
     # S66: moved aside as module.json.bad-<date> in its folder, nothing
@@ -604,7 +612,7 @@ def test_start_fresh_moves_the_damaged_file_aside(folder: Path) -> None:
 
 def test_start_fresh_is_a_history_entry(folder: Path) -> None:
     _damaged_stick(folder)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     assert model.startFresh("pJoy Pro", stick_guid())
     settle_history()
     # Q17 / F3: Start Fresh is recorded (S69).
@@ -622,7 +630,7 @@ def test_card_counts_after_a_settings_change_are_the_claimed_counts(
     folder: Path,
 ) -> None:
     setup_cards(folder)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model._refresh_inplace()  # what configChanged runs
     card = model.cardMap("pjoy_pro")
     assert (card["buttons"], card["axes"], card["hats"]) == (2, 0, 0)
@@ -632,7 +640,7 @@ def test_card_counts_after_a_settings_change_are_the_claimed_counts(
 
 def test_card_counts_at_a_reload_are_the_claimed_counts(folder: Path) -> None:
     setup_cards(folder)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     # Q8 / S78: always the claimed counts (pJoy Pro has 6 axes, 2 hats).
     card = model.cardMap("pjoy_pro")
     assert (card["buttons"], card["axes"], card["hats"]) == (2, 0, 0)
@@ -645,7 +653,7 @@ def test_a_busy_vjoy_card_says_in_use(
 ) -> None:
     write_module(folder, "vjoy_1", vjoy_doc())
     monkeypatch.setattr(output, "vjoy_in_use_elsewhere", lambda vjoy_id: True)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     assert model.cardMap("vjoy_1")["status"] == "In use by another program"
 
 
@@ -654,7 +662,7 @@ def test_a_busy_vjoy_card_still_says_in_use_after_a_settings_change(
 ) -> None:
     write_module(folder, "vjoy_1", vjoy_doc())
     monkeypatch.setattr(output, "vjoy_in_use_elsewhere", lambda vjoy_id: True)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model._refresh_inplace()
     # S34: the card says "In use by another program".
     assert model.cardMap("vjoy_1")["status"] == "In use by another program"
@@ -675,7 +683,7 @@ def test_a_damaged_card_turns_back_after_history_restore(
     created = history.entries("modules")[0]
     assert created["title"].startswith("Created the module file")
     path.write_text('{"kind": "control.hardware", "dev', encoding="utf-8")
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     assert model.cardMap("pjoy_pro")["damaged"]
 
     result = history_restore.restore(created["id"], "after")
@@ -748,7 +756,10 @@ def test_card_menus_leave_out_what_does_not_apply() -> None:
     # S88.
     stick = card_menu("pjoy_pro", "pJoy Pro", "source", "DirectInput", "physical")
     assert {
-        "Module Setup…", "Calibration", "Auto Mapping Tool", "Swap with Another Stick…"
+        "Module Setup…",
+        "Calibration",
+        "Auto Mapping Tool",
+        "Swap with Another Stick…",
     } <= set(stick)
     assert "Swap Device…" not in stick
     assert "Start Fresh…" not in stick
@@ -758,7 +769,10 @@ def test_card_menus_leave_out_what_does_not_apply() -> None:
     assert "Start Fresh…" in damaged
     xbox = card_menu("xbox", "Xbox 360 Controller", "dest", "XInput", "xbox")
     assert not {
-        "Module Setup…", "Calibration", "Auto Mapping Tool", "Swap with Another Stick…"
+        "Module Setup…",
+        "Calibration",
+        "Auto Mapping Tool",
+        "Swap with Another Stick…",
     } & set(xbox)
     vjoy = card_menu("vjoy_1", "vJoy 1", "dest", "DirectInput", "physical")
     assert "Module Setup…" in vjoy

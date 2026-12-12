@@ -24,6 +24,7 @@ from collections.abc import Iterator
 
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import device_initialization
@@ -64,7 +65,7 @@ def test_unplugged_after_module_setup_opened_says_change_its_setup(
     from gremlin.ui import module_model
 
     guid = _pjoy_guid()
-    model = module_model.DriverInputModel()
+    model = rust_modules.DriverInputModel()
     model.loadDevice(guid, "pJoy Pro")
     assert model.saveBlockedReason() == ""
     # The stick is pulled out while Module Setup is open.
@@ -76,7 +77,9 @@ def test_unplugged_after_module_setup_opened_says_change_its_setup(
 
 
 def test_unplugged_before_module_setup_opened_says_the_same() -> None:
-    from gremlin.ui.module_model import DriverInputModel
+    from rust_modules import (
+        DriverInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     model = DriverInputModel()
     model.loadDevice("{DEADBEEF-0000-0000-0000-000000000000}", "pJoy Pro")

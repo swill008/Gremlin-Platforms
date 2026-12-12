@@ -144,9 +144,9 @@ def test_unused_pictures_keep_background_pictures(tmp_path: Path) -> None:
 
 from collections.abc import Iterator  # noqa: E402
 
+import rust_modules  # noqa: E402  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore  # noqa: E402
 
-from gremlin.ui import module_model  # noqa: E402
 from test.unit.test_stage1_modules import (  # noqa: E402,F401  # pyright: ignore[reportMissingImports]
     folder,
     stick_doc,
@@ -201,7 +201,7 @@ def test_import_keeps_this_devices_background_and_takes_the_foreground(
         ),
         encoding="utf-8",
     )
-    message = module_model.ModuleListModel().importModuleFile(
+    message = rust_modules.ModuleListModel().importModuleFile(
         stick_guid(), "pJoy Pro", str(chosen), "source"
     )
     assert message.startswith("Imported into pJoy Pro."), message
@@ -264,7 +264,7 @@ def test_module_setup_import_image_sets_the_bottom_picture(
     hw.beginEditFor("pJoy Pro", "setup")
     rel = hw.keepImage("pJoy Pro", url)
     assert rel == "pictures/device-image.png"
-    setup = module_model.DriverInputModel()
+    setup = rust_modules.DriverInputModel()
     try:
         setup.loadDevice(stick_guid(), "pJoy Pro")
         assert setup.saveClaim("pJoy Pro", "source", rel)
@@ -298,7 +298,7 @@ def test_module_setup_import_image_on_an_output_sets_the_bottom_picture(
     hw.beginEditFor("vJoy 1", "setup")
     rel = hw.keepPhoto("vJoy 1", QtCore.QUrl.fromLocalFile(str(chosen)).toString())
     assert rel
-    setup = module_model.DriverInputModel()
+    setup = rust_modules.DriverInputModel()
     try:
         setup.loadDevice("", "vJoy 1")
         assert setup.saveClaim("vJoy 1", "dest", rel)

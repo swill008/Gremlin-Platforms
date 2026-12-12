@@ -1302,6 +1302,8 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         rust_install.install_history()
         # Device Mapping Editor (07): the Rust mapped-control models, through Python.
         rust_install.install_device_map()
+        # Home cards and Configure Module (03): the Rust module models, through Python.
+        rust_install.install_modules()
         # Tools > Screen Saver Mode (12): the Rust ScreenSaverModeModel, through Python.
         rust_install.install_screen_saver()
         # Search (01 S157-S170): the Rust SearchModel works through Python's index.

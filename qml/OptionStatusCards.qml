@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
@@ -17,7 +18,7 @@ Item {
 
     // Only the reset; the card list itself lives on Home.
     // Made by ModelFactory (PYSIDE-1407); it lives as long as this row.
-    readonly property CardSizes _sizes: ModelFactory.create("CardSizes", _root)
+    readonly property CardSizes _sizes: CardSizes {}
 
     RowLayout {
         id: _row

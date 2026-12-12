@@ -179,7 +179,9 @@ def test_bindings_on_pads_lists_every_mode_and_nested(
 
 
 def test_home_has_one_xbox_card(folder: Path) -> None:
-    from gremlin.ui.module_model import ModuleListModel
+    from rust_modules import (
+        ModuleListModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     output.set_xbox_pad_count(4)
     with (

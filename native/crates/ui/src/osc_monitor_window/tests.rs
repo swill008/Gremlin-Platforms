@@ -269,9 +269,13 @@ fn the_card_line_matches_python() {
     }
 }
 
+/// Python's model, except one deliberate fix (S176): a message shown at once stops a throttle
+/// timer still armed, where Python left it to show a second line within 250 ms (see
+/// `a_late_throttle_timer_never_shows_two_lines_within_250_ms`).
 #[test]
 fn the_card_timers_follow_the_python_model() {
     let g = golden();
+    let mut fixed = 0;
     for scenario in g["card"]["scenarios"].as_array().unwrap() {
         let name = scenario["name"].as_str().unwrap();
         let mut st = CardStatus::new();
@@ -284,6 +288,7 @@ fn the_card_timers_follow_the_python_model() {
                    "throttle": throttle > 0, "throttle_ms": throttle, "changes": changes})
         };
         let mut got = vec![state(&st, back, throttle, changes)];
+        let mut want = scenario["results"].as_array().unwrap().clone();
         for op in scenario["ops"].as_array().unwrap() {
             let now = 100.0 + op["t"].as_f64().unwrap_or(0.0);
             let (changed, effects) = match op["op"].as_str().unwrap() {
@@ -311,12 +316,93 @@ fn the_card_timers_follow_the_python_model() {
                         throttle = 0;
                     }
                     Effect::StartThrottle(ms) => throttle = ms,
+                    Effect::StopThrottle => {
+                        throttle = 0;
+                        // Python still had the timer armed here.
+                        let step = &mut want[got.len()];
+                        assert_eq!(step["throttle"], json!(true), "{name}");
+                        step["throttle"] = json!(false);
+                        step["throttle_ms"] = json!(0);
+                        fixed += 1;
+                    }
                 }
             }
             changes += i64::from(changed);
             got.push(state(&st, back, throttle, changes));
         }
-        assert_eq!(Value::Array(got), scenario["results"], "{name}");
+        assert_eq!(got, want, "{name}");
+    }
+    assert_eq!(
+        fixed, 1,
+        "the golden's one stale-timer step (exact_throttle)"
+    );
+}
+
+/// A flood of 100 messages, 10 ms apart, on a stepped clock: the throttle timer reaches the
+/// card `late` seconds after it is due (a busy Qt thread), behind messages queued before it.
+/// Returns the change times and the last line. A timer acts only if it is the latest started
+/// and not stopped since (the model's stamp).
+fn flood(late: f64) -> (Vec<f64>, String) {
+    let mut st = CardStatus::new();
+    let _ = st.on_listen(&ListenInfo::from_json(
+        r#"{"state": "listening", "host": "127.0.0.1", "port": 9}"#,
+    ));
+    let (mut stamp, mut timers) = (0u64, Vec::<(f64, u64)>::new());
+    let mut changes = Vec::new();
+    let apply = |effects: Vec<Effect>, now: f64, stamp: &mut u64, timers: &mut Vec<_>| {
+        for effect in effects {
+            match effect {
+                Effect::StopTimers | Effect::StopThrottle => *stamp += 1,
+                Effect::StartThrottle(ms) => {
+                    *stamp += 1;
+                    timers.push((now + ms as f64 / 1000.0 + late, *stamp));
+                }
+                Effect::StartBack => {}
+            }
+        }
+    };
+    let mut n = 0;
+    loop {
+        let next_msg = (n < 100).then(|| f64::from(n) / 100.0);
+        let next_timer = timers.iter().map(|t| t.0).fold(f64::INFINITY, f64::min);
+        match next_msg {
+            // A message queued at or before the timer's delivery runs first.
+            Some(at) if at <= next_timer => {
+                let text = format!("From 127.0.0.1: /burst {n}");
+                let (changed, effects) = st.on_message(text, at);
+                apply(effects, at, &mut stamp, &mut timers);
+                if changed {
+                    changes.push(at);
+                }
+                n += 1;
+            }
+            _ if next_timer.is_finite() => {
+                let i = timers.iter().position(|t| t.0 == next_timer).unwrap();
+                let (at, id) = timers.remove(i);
+                if id == stamp && st.throttle_done(at) {
+                    changes.push(at);
+                }
+            }
+            _ => break,
+        }
+    }
+    (changes, st.text().to_owned())
+}
+
+#[test]
+fn a_late_throttle_timer_never_shows_two_lines_within_250_ms() {
+    // S176: at most 4 changes a second during a flood, ending on the newest. A timer due
+    // while queued messages are still handled used to show a second line a few ms after the
+    // at-once one (seen as 7 changes in 1.15 s under CPU load; the Python model did it too).
+    for late in [0.0, 0.004, 0.02, 0.04, 0.07, 0.12, 0.2] {
+        let (changes, last) = flood(late);
+        assert_eq!(last, "From 127.0.0.1: /burst 99", "late {late}");
+        for pair in changes.windows(2) {
+            assert!(
+                pair[1] - pair[0] >= 0.249 - 1e-9,
+                "late {late}: changes {changes:?}"
+            );
+        }
     }
 }
 

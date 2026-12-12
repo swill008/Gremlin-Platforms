@@ -31,7 +31,9 @@ from gremlin.util import modules_dir
 from test.unit._device_folders import put_module
 
 if TYPE_CHECKING:
-    from gremlin.ui.module_model import DriverInputModel
+    from rust_modules import (
+        DriverInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
 _APPS: list[QtCore.QCoreApplication] = []
 
@@ -76,7 +78,9 @@ def saved() -> Iterator[tuple[pathlib.Path, str]]:
 
 
 def _open(guid: str) -> DriverInputModel:
-    from gremlin.ui.module_model import DriverInputModel
+    from rust_modules import (
+        DriverInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     model = DriverInputModel()
     model.loadDevice(guid, "pJoy Pro")
