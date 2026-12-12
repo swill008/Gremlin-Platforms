@@ -145,6 +145,45 @@ the same folder, W9, harness only); `test_page_appearance.py` (1), `test_appeara
 and menus (family M / G screens: need W2 rows and right-click menus, W5, and for the folder picker a read of the
 dialog's start folder, which no tool gives); `option_models_smoke.py` stays with its test.
 
+## 5b. Family status (D-RUST-J-WINDOW-TOOLS: the tools exist; families move 2-3 at a time)
+
+Family L (Live Log, trace tab, diagnostics, Help; 18 files, 78 tests), converted 2026-12-12 by agent FAM-2 on
+`fu21-fam2` (from `fu21-ctltools`, which has the window tools S38-S50). Helpers: `test/parity_ui/wtools.py` (key,
+click, drag, resize, set, read with details) and `help_view.py` (the Help list as chapters, folds and topics).
+
+| New file (`test/parity_ui/`) | Tests | Replaces (deleted unless noted) | Old count |
+|---|---|---|---|
+| `test_help_list.py` | 10 | `test_help_list.py`, `help_list_smoke.py` | 10 |
+| `test_one_help_window.py` | 6 | `test_one_help_window.py` (2 left, TMP-50), its smoke trimmed | 6 |
+| `test_trace_tab.py` | 10 | `test_trace_tab.py` | 10 |
+| `test_live_log_view.py` | 3 | `test_live_log_view.py`, `live_log_view_smoke.py` | 3 |
+| `test_diagnostics.py` | 5 | `test_diagnostics_ui.py` (2 left, TMP-50), its smoke trimmed | 6 |
+
+Cases left in the old PySide6 files (the tool each needs):
+- `test_one_help_window.py::test_a_link_in_a_topics_text_opens_that_topic`: a click on a link inside a topic's rich
+  text (W2: `window.click` takes an item or a point; the link's point is inside rich text and not readable).
+- `test_one_help_window.py::test_each_menu_bar_has_one_help_item_with_its_shortcut_hint`: the shortcut hints "F1" and
+  "Ctrl+K" beside menu items (W6: a popup row has its text only).
+- `test_diagnostics_ui.py::test_the_save_dialog_starts_on_the_desktop`: the folder a Save dialog starts in (W8
+  answers a dialog, it does not read it).
+- `test_diagnostics_ui.py::test_the_guide_and_glossary_name_it`: a check of two documents, not of a window.
+- Not window tests, unchanged: `test_error_capture.py` (5), `test_live_log_rust_races.py` (6), `test_program_fixes.py`
+  (17), `test_ui_rust_bridge.py` (2), `test_help_topics_script.py` (2): internals of Python and the Rust models.
+- Stand-in models and a fake update feed (W7, and question 1 of section 7): `test_help_search_bar.py` (1),
+  `test_whats_new_qml.py` (3), `test_update_notes_window.py` (7).
+
+Differences from the old tests, none weaker in what a person sees: the Help list's total topic count (a QML
+property) is checked as "the expanded list has more topics than one chapter"; the Live Log view's `contentY` is
+checked as "a short log is drawn in the upper left of the view"; the trace module's `ticked()` state is read from the
+tick's colour, the "k of 5" count and the status line; the old probe line written with `trace.event` is replaced by
+the lines tracing writes when it starts.
+
+Program finding (not fixed here, no program code changes in this group): when several of the Help-window tests ran in
+one program and their windows were closed all at once at the end of a test, the hybrid program died about one run in
+two with "Windows fatal exception: access violation" (main thread inside Qt); closing the Help window first and
+waiting until each window is gone made it stable (3 runs in a row). It is likely a race when a tool window is closed
+while its Help window is still opening. The tests close in order and say so.
+
 ## 6. Order for the rest (T, J2 and J3)
 
 Family size, tool cost and what the screen owners need first: E (rest, after W1-W3), H and L (text pages; need W1
