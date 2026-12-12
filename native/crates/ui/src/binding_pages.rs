@@ -4,3 +4,4 @@
 //! models stay in place until the QML switch.
 
 pub mod control_layout; // 05 S142: the shared row model of the control pages
+pub mod live_follow; // 05 S131: live tint and follow
