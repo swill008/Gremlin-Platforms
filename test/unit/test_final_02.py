@@ -1121,7 +1121,10 @@ def test_s84_auto_load_loads_and_runs_the_programs_profile(
     game = tmp_path / "game.xml"
     game.write_text("<profile/>", encoding="utf-8")
     monkeypatch.setattr(backend.config, "get_profile_with_regex", lambda p: str(game))
-    callback = backend.Backend.klass._active_process_changed_cb
+    from test.unit.backend_fakes import call
+
+    def callback(stub: Any, path: str) -> None:  # noqa: ANN401
+        call(stub, "_active_process_changed_cb", path)
 
     calls: list = []
     callback(_autoload_backend(True, str(tmp_path / "open.xml"), False, calls),

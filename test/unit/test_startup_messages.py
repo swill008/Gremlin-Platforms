@@ -27,7 +27,6 @@ import ctypes
 import logging
 import pathlib
 from types import SimpleNamespace
-from unittest import mock
 
 import pytest
 
@@ -143,44 +142,32 @@ def test_logs_off_still_keeps_errors_in_system_log() -> None:
 
 
 def test_a_last_profile_that_wont_open_is_offered_to_forget() -> None:
-    from gremlin.ui.backend import Backend
+    from test.unit.backend_fakes import fake_backend
 
     failed: list = []
-    fake = SimpleNamespace(
-        _load_problem="",
-        lastProfileFailed=SimpleNamespace(emit=lambda *a: failed.append(a)),
-        profileChanged=SimpleNamespace(emit=lambda: None),
-        _record_profile_use=lambda path: failed.append("recorded"),
-    )
-
-    def load(path: str, report: bool = True) -> bool:
-        assert report is False  # said once, by the offer, not twice
-        fake._load_problem = "The file isn't there any more."
-        return False
-
-    fake._load_profile = load
-    with mock.patch("gremlin.ui.backend.signal"):
-        Backend.klass.openLastProfile(fake, "C:/gone/flight.xml")
+    be = fake_backend()
+    be.lastProfileFailed.connect(lambda *a: failed.append(a))
+    # Said once, by the offer, not also as an error box.
+    be.openLastProfile("C:/gone/flight.xml")
     path = str(pathlib.Path("C:/gone/flight.xml"))
     assert failed == [(path, "The file isn't there any more.")]
 
 
 def test_forget_takes_it_off_the_start_and_recent_lists(tmp_path: pathlib.Path) -> None:
-    from gremlin.ui.backend import Backend
+    from test.unit.backend_fakes import fake_backend
 
     gone, other = tmp_path / "gone.xml", tmp_path / "other.xml"
     values = {
         "last-profile": str(gone),
         "recent-profiles": [str(gone), str(other)],
     }
-    fake = SimpleNamespace(
+    be = fake_backend(
         config=SimpleNamespace(
             value=lambda s, g, key: values[key],
             set=lambda s, g, key, v: values.__setitem__(key, v),
-        ),
-        recentProfilesChanged=SimpleNamespace(emit=lambda: None),
+        )
     )
-    Backend.klass.forgetProfile(fake, str(gone))
+    be.forgetProfile(str(gone))
     assert values == {"last-profile": "", "recent-profiles": [str(other)]}
 
 

@@ -4,6 +4,9 @@
 
 from __future__ import annotations
 
+from PySide6 import QtCore
+
+import gremlin.ui.type_aliases as ta
 from gremlin.config import Configuration
 from gremlin.profile import InputItem
 from gremlin.types import (
@@ -12,6 +15,14 @@ from gremlin.types import (
 
 QML_IMPORT_NAME = "Gremlin.Device"
 QML_IMPORT_MAJOR_VERSION = 1
+
+
+@ta.QmlElement
+class DeviceModuleMarker(QtCore.QObject):
+    """Keeps the QML module Gremlin.Device registered once this file is imported:
+    the device models that lived here are Rust types now (Gremlin.Backend), but the
+    pages still `import Gremlin.Device` for the Python-made ones (device_names.py,
+    control_layout.py, osc_bulk.py ...), and a page must load without those."""
 
 
 def _description_from_item(item: InputItem | None) -> str:

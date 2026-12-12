@@ -169,6 +169,8 @@ def install() -> None:
     module = rust_ui.load()
     if _device_lists_hooked:
         return
+    if not hasattr(event_handler.EventListener(), "device_change_event"):
+        return  # a test's stand-in listener: hooked when a real one is there
     _device_lists_hooked = True
     module.set_device_list_backend(_Backend())
     event_handler.EventListener().device_change_event.connect(

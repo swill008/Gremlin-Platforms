@@ -6653,7 +6653,8 @@ def _edit_lock_owner() -> int:
     owner = getattr(getattr(backend, "Backend", None), "instance", None)
     if owner is None:
         return 0
-    return int(shiboken6.getCppPointer(owner)[0])
+    # The Python face of the Rust Backend: its QObject is `.object`.
+    return int(shiboken6.getCppPointer(owner.object)[0])
 
 
 @_default_install

@@ -1,3 +1,4 @@
+# ruff: noqa: ANN401
 # -*- coding: utf-8; -*-
 
 # SPDX-License-Identifier: GPL-3.0-only
@@ -10,7 +11,6 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable, Iterator
-from types import SimpleNamespace
 from typing import Any
 
 sys.path.append(".")
@@ -20,9 +20,7 @@ import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import shared_state, threads
-from gremlin.profile import Profile
 from gremlin.types import InputType
-from gremlin.ui import backend
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -30,36 +28,12 @@ def _app() -> Iterator[QtCore.QCoreApplication]:
     yield qt_app.app()
 
 
-class _Runner:
-    def __init__(self) -> None:
-        self.running = False
-
-    def start(self, _profile: object, _mode: str) -> None:
-        self.running = True
-
-    def stop(self) -> None:
-        self.running = False
-
-    def is_running(self) -> bool:
-        return self.running
-
-
-class _Backend(backend.Backend.klass):  # type: ignore[name-defined, misc]
+def _Backend() -> Any:  # noqa: ANN401, N802
     """The real Backend's Run/Stop and highlight pause, without the
     program's start-up (drivers, profile, process monitor)."""
+    from test.unit.backend_fakes import fake_backend
 
-    def __init__(self) -> None:
-        QtCore.QObject.__init__(self)
-        self.runner = _Runner()
-        self._run_control = SimpleNamespace(
-            start=self.runner.start, stop=self.runner.stop
-        )
-        self._starting = False
-        self._wanted_active = False
-        self.profile = Profile()
-        self.ui_state = SimpleNamespace(currentMode="Default")
-        self.config = SimpleNamespace(value=lambda *_a: True)
-        self._highlight_holders = set()  # F1's holders (old code)
+    return fake_backend()
 
 
 class _FakeTimer:
@@ -102,7 +76,7 @@ def _fire_all(timers: list[_FakeTimer]) -> None:
 
 
 @pytest.fixture
-def be() -> Iterator[_Backend]:
+def be() -> Iterator[Any]:
     shared_state.set_suspend_input_highlighting(False)
     yield _Backend()
     shared_state.set_suspend_input_highlighting(False)
@@ -128,7 +102,7 @@ def _recorder() -> Any:  # noqa: ANN401
 
 
 def test_ending_listen_while_calibration_is_open_keeps_highlighting_paused(
-    be: _Backend, timers: list[_FakeTimer]
+    be: Any, timers: list[_FakeTimer]
 ) -> None:
     be.pauseInputHighlighting("calibration")
     model = _listen()
@@ -141,7 +115,7 @@ def test_ending_listen_while_calibration_is_open_keeps_highlighting_paused(
 
 @pytest.mark.filterwarnings("ignore:libpyside. Failed to disconnect:RuntimeWarning")
 def test_ending_record_while_calibration_is_open_keeps_highlighting_paused(
-    be: _Backend, timers: list[_FakeTimer]
+    be: Any, timers: list[_FakeTimer]
 ) -> None:
     be.pauseInputHighlighting("calibration")
     recorder = _recorder()
@@ -156,7 +130,7 @@ def test_ending_record_while_calibration_is_open_keeps_highlighting_paused(
 
 @pytest.mark.filterwarnings("ignore:libpyside. Failed to disconnect:RuntimeWarning")
 def test_record_alone_turns_highlighting_back_on_when_it_stops(
-    be: _Backend, timers: list[_FakeTimer]
+    be: Any, timers: list[_FakeTimer]
 ) -> None:
     recorder = _recorder()
     recorder.start([InputType.JoystickButton], False)
@@ -165,7 +139,7 @@ def test_record_alone_turns_highlighting_back_on_when_it_stops(
 
 
 def test_listen_alone_turns_highlighting_back_on_after_its_delay(
-    be: _Backend, timers: list[_FakeTimer]
+    be: Any, timers: list[_FakeTimer]
 ) -> None:
     model = _listen()
     assert shared_state.suspend_input_highlighting() is True
@@ -178,7 +152,7 @@ def test_listen_alone_turns_highlighting_back_on_after_its_delay(
 
 
 def test_listen_again_before_the_delay_keeps_it_held(
-    be: _Backend, timers: list[_FakeTimer]
+    be: Any, timers: list[_FakeTimer]
 ) -> None:
     model = _listen()
     model.setProperty("enabled", False)
@@ -191,7 +165,7 @@ def test_listen_again_before_the_delay_keeps_it_held(
 
 
 def test_listen_ending_while_running_keeps_highlighting_paused(
-    be: _Backend, timers: list[_FakeTimer]
+    be: Any, timers: list[_FakeTimer]
 ) -> None:
     be.activate_gremlin(True)
     model = _listen()
@@ -203,7 +177,7 @@ def test_listen_ending_while_running_keeps_highlighting_paused(
 
 
 def test_stop_while_listening_keeps_listens_hold(
-    be: _Backend, timers: list[_FakeTimer]
+    be: Any, timers: list[_FakeTimer]
 ) -> None:
     be.activate_gremlin(True)
     model = _listen()

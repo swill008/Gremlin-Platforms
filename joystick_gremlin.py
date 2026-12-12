@@ -1269,7 +1269,7 @@ class JoystickGremlinApp(QtWidgets.QApplication):
             run_profile=self.backend.run_profile,
         )
         self.backend.newProfile()
-        self.engine.rootContext().setContextProperty("backend", self.backend)
+        self.engine.rootContext().setContextProperty("backend", self.backend.object)
         self.engine.rootContext().setContextProperty(
             "uiState", self.backend.ui_state.object
         )

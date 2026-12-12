@@ -57,6 +57,7 @@ from gremlin.base_classes import Value
 from gremlin.common import SingletonMetaclass
 from gremlin.profile import Profile
 from gremlin.types import AxisButtonDirection, Event, HatDirection, InputType
+from test.unit.backend_fakes import call, fake_backend
 
 _ROOT = Path(__file__).resolve().parents[2]
 _GUID = uuid.UUID("77777777-5555-2222-3333-444444444444")
@@ -211,7 +212,6 @@ def test_a_start_failing_late_leaves_the_runner_stopped(
 def test_a_failed_run_shows_one_error_and_reads_stopped(
     wired: SimpleNamespace,
 ) -> None:
-    from gremlin.ui import backend as backend_mod
 
     # The backend imports display_error by name, so the error is counted
     # where every display_error ends: the showError signal.
@@ -240,7 +240,7 @@ def test_a_failed_run_shows_one_error_and_reads_stopped(
     signal.signal.showError.connect(shown)
     try:
         with contextlib.suppress(Exception):
-            backend_mod.Backend.klass.activate_gremlin(stub, True)
+            call(stub, "activate_gremlin", True)
         assert stub.activityChanged.emit.called  # the toolbar/status update
         assert not wired.run.is_running()  # "Stopped"
         assert len(errors) == 1
@@ -1058,10 +1058,9 @@ def _status_text(active: bool, paused: bool, dirty: bool) -> str:
 
 
 def test_the_status_bar_says_running_paused(runner: code_runner.CodeRunner) -> None:
-    from gremlin.ui import backend as backend_mod
 
     def paused() -> bool:
-        return backend_mod.Backend.klass.gremlinPaused.fget(None)
+        return fake_backend().gremlinPaused
 
     eh = event_handler.EventHandler()
     runner.start(Profile(), "Default")
@@ -1196,11 +1195,10 @@ def _backend_stub(running: bool, options: dict[tuple, Any]) -> Any:  # noqa: ANN
 def test_device_change_follows_the_option(
     behaviour: str, running: bool, expected: list[bool]
 ) -> None:
-    from gremlin.ui import backend as backend_mod
 
     key = ("global", "general", "device-change-behavior")
     stub = _backend_stub(running, {key: behaviour})
-    backend_mod.Backend.klass._device_change(stub)
+    call(stub, "_device_change")
     assert stub.calls == expected
 
 
@@ -1220,7 +1218,7 @@ def test_auto_load_stops_on_focus_loss_unless_kept_running(
     stub = _backend_stub(True, options)
     # The program now in front has no profile.
     monkeypatch.setattr(backend_mod.config, "get_profile_with_regex", lambda _p: None)
-    backend_mod.Backend.klass._active_process_changed_cb(stub, "C:/other.exe")
+    call(stub, "_active_process_changed_cb", "C:/other.exe")
     assert stub.calls == expected
 
 

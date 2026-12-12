@@ -306,3 +306,16 @@ pub fn new_axis_series(parent: usize) -> usize {
 pub fn registry_axis_event(guid: &str, kind: i32, identifier: i32, value: f64, synthetic: bool) {
     crate::logical_selector_model::axis_event(guid, kind, identifier, value, synthetic);
 }
+
+/// A new `Backend` as a `QObject*` address, owned by the QObject at `parent` (0: none): `host` is
+/// the Python host object (`gremlin/ui/backend_host.py`), `ui_state` the address of its `UIState`.
+#[pyfunction]
+pub fn new_backend(host: Py<PyAny>, ui_state: usize, parent: usize) -> usize {
+    with_gil(|_| crate::backend_model::new_address(host, ui_state, parent))
+}
+
+/// The exception the last failed `Backend.call` answered with (once), or `None`.
+#[pyfunction]
+pub fn backend_last_error() -> Option<Py<PyAny>> {
+    crate::backend_model::take_last_error()
+}

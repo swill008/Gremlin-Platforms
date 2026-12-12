@@ -22,29 +22,35 @@ import pytest
 from gremlin.ui import backend
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
-# Backend is a singleton wrapper; the method lives on the class inside it.
-_LOAD = backend.Backend.klass._load_profile
 
 
-def _fake(previous: str, broken: str) -> types.SimpleNamespace:
-    fake = types.SimpleNamespace(
-        profile=types.SimpleNamespace(fpath=previous or None),
-        activate_gremlin=lambda on: None,
-        blank=False,
-        opened=[],
-    )
+def _fake(previous: str, broken: str) -> object:
+    """The real Backend with a profile open at `previous`, whose reading of
+    `broken` fails and of anything else works (recorded in `opened`)."""
+    from test.unit.backend_fakes import fake_backend
+
+    be = fake_backend(profile=types.SimpleNamespace(fpath=previous or None))
+    be.opened = []
+    be.blank = False
 
     def read(path: str) -> None:
         if path == broken:
             raise ValueError("not well-formed (invalid token): line 3")
-        fake.opened.append(path)
+        be.opened.append(path)
 
-    def new_profile() -> None:
-        fake.blank = True
+    be._host.profile_from_xml = read  # type: ignore[method-assign]
+    open_new = be._host.profile_open_new
 
-    fake._read_profile = read
-    fake.newProfile = new_profile
-    return fake
+    def blank() -> None:
+        be.blank = True
+        open_new()
+
+    be._host.profile_open_new = blank  # type: ignore[method-assign]
+    return be
+
+
+def _LOAD(be: object, path: str) -> bool:  # noqa: N802
+    return bool(be._load_profile(path))  # type: ignore[attr-defined]
 
 
 @pytest.fixture

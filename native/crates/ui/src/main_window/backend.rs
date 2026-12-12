@@ -44,6 +44,7 @@ use gremlin_core::references::IdKey;
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 /// `MAX_RECENT_PROFILES` in Python: the Recent list keeps this many.
 pub const MAX_RECENT_PROFILES: i64 = 5;
@@ -221,7 +222,7 @@ fn py_bool(value: bool) -> String {
 
 /// `Backend`'s state and rules.
 pub struct BackendRules {
-    ui_state: RefCell<UiStateRules>,
+    ui_state: Rc<RefCell<UiStateRules>>,
     starting: Cell<bool>,
     wanted_active: Cell<bool>,
     autoload_held: RefCell<Option<String>>,
@@ -243,8 +244,13 @@ impl Default for BackendRules {
 
 impl BackendRules {
     pub fn new() -> Self {
+        Self::with_ui_state(Rc::new(RefCell::new(UiStateRules::new())))
+    }
+
+    /// Rules working on the UIState rules `ui_state` (the `UIState` Qt object's own).
+    pub fn with_ui_state(ui_state: Rc<RefCell<UiStateRules>>) -> Self {
         Self {
-            ui_state: RefCell::new(UiStateRules::new()),
+            ui_state,
             starting: Cell::new(false),
             wanted_active: Cell::new(false),
             autoload_held: RefCell::new(None),
@@ -277,8 +283,24 @@ impl BackendRules {
         self.wanted_active.get()
     }
 
+    /// A test sets the Run state it starts from.
+    pub fn set_starting(&self, value: bool) {
+        self.starting.set(value);
+    }
+
+    /// A test sets what auto-load already said.
+    pub fn set_autoload(&self, held: Option<String>, missing: Vec<String>) {
+        *self.autoload_held.borrow_mut() = held;
+        *self.autoload_missing.borrow_mut() = missing.into_iter().collect();
+    }
+
     pub fn set_wanted_active(&self, value: bool) {
         self.wanted_active.set(value);
+    }
+
+    /// `takeRecoveryOffer()`: the offer, once.
+    pub fn take_recovery_offer(&self) -> Option<Value> {
+        self.recovery_offer.borrow_mut().take()
     }
 
     /// `_recovery_offer`: the recovery copy waiting to be offered.
@@ -653,7 +675,7 @@ impl BackendRules {
     }
 
     /// `_command_bridge`: both functions handed over and callable.
-    fn command_bridge(&self, host: &mut dyn BackendHost) -> bool {
+    pub fn command_bridge(&self, host: &mut dyn BackendHost) -> bool {
         if !self.command_list_set.get() || !self.command_run_set.get() {
             return false;
         }
@@ -828,7 +850,7 @@ impl BackendRules {
     // ---- profile files: save, load, new (04 S19, S94, GL-157) -------------------------
 
     /// `_set_recovery_offer(offer)`.
-    fn set_recovery_offer(&self, host: &mut dyn BackendHost, offer: Option<Value>) {
+    pub fn set_recovery_offer(&self, host: &mut dyn BackendHost, offer: Option<Value>) {
         *self.recovery_offer.borrow_mut() = offer;
         host.emit("recoveryOfferChanged", &[]);
     }

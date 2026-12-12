@@ -36,7 +36,9 @@ def _hook() -> Any:  # noqa: ANN401
     global _ui_states_hooked
     device_models.install()  # the physical device list the selection follows
     module = rust_ui.load()
-    if not _ui_states_hooked:
+    if not _ui_states_hooked and hasattr(
+        event_handler.EventListener(), "device_change_event"
+    ):
         _ui_states_hooked = True
         event_handler.EventListener().device_change_event.connect(
             lambda: module.ui_state_deliver(0)
@@ -63,6 +65,13 @@ class UIState:
         profile change do), now."""
         QtCore.QMetaObject.invokeMethod(
             self.object, "deviceChange", QtCore.Qt.ConnectionType.DirectConnection
+        )
+
+    def emit_signal(self, name: str) -> None:
+        """Sends one of the signals (deviceChanged, inputChanged, modeChanged,
+        tabChanged, roomChanged) now."""
+        QtCore.QMetaObject.invokeMethod(
+            self.object, name, QtCore.Qt.ConnectionType.DirectConnection
         )
 
     def setCurrentDevice(self, device_name: object) -> None:  # noqa: N802

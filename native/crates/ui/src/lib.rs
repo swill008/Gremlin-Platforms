@@ -104,6 +104,12 @@ pub mod logical_selector_model;
 pub mod axis_series_model;
 
 #[cfg(feature = "qt")]
+pub mod backend_model;
+
+#[cfg(feature = "qt")]
+pub mod backend_python;
+
+#[cfg(feature = "qt")]
 pub mod update_model;
 
 #[cfg(feature = "qt")]

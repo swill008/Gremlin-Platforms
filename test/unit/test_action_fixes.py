@@ -238,18 +238,17 @@ def test_run_starts_with_no_stale_macros(macros: "MacroManager") -> None:
 def test_loading_a_profile_keeps_the_search_path_in_order(
     monkeypatch: pytest.MonkeyPatch, tmp_path: object
 ) -> None:
-    from gremlin.ui import backend
+    from gremlin.ui import backend_host
+    from test.unit.backend_fakes import fake_backend
 
     order = ["z_first", "a_second", "m_third"]
     monkeypatch.setattr(sys, "path", list(order))
-    model = SimpleNamespace(profile=None)
     fake_profile = mock.MagicMock()
     fake_profile.from_xml.return_value = False
-    with (
-        mock.patch.object(backend.profile, "Profile", return_value=fake_profile),
-        mock.patch.object(backend, "LogicalDevice"),
-    ):
-        backend.Backend.klass._read_profile(model, str(tmp_path) + "/folder/p.xml")
+    fake_profile.load_warnings = []
+    be = fake_backend()
+    with mock.patch.object(backend_host.profile, "Profile", return_value=fake_profile):
+        be._read_profile(str(tmp_path) + "/folder/p.xml")
     assert sys.path == [str(tmp_path) + "/folder", *order]
 
 

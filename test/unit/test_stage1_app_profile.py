@@ -1419,7 +1419,13 @@ def test_load_profile_action_end_to_end(
     )
     monkeypatch.setattr(profile_switch, "_run_profile", real_backend.run_profile)
     switches: list[bool] = []
-    monkeypatch.setattr(real_backend, "activate_gremlin", switches.append)
+    # The Run and Stop the Backend sends, recorded instead of done.
+    for name in ("input_call", "run_direct"):
+        monkeypatch.setattr(
+            real_backend._host,
+            name,
+            lambda kind, _a, _b: switches.append(kind == "start"),
+        )
     notes: list[tuple[str, str]] = []
 
     def note(title: str, text: str) -> None:

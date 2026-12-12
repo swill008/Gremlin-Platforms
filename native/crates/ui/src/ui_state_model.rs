@@ -110,7 +110,10 @@ pub mod qobject {
     impl cxx_qt::Initialize for UIState {}
 }
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::pin::Pin;
+use std::rc::Rc;
 
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QString, QVariant};
@@ -135,13 +138,36 @@ impl UiFacts for Facts {
 }
 
 /// Rust state behind `UIState`.
-#[derive(Default)]
 pub struct UIStateRust {
-    rules: UiStateRules,
+    /// Shared with the `Backend` model that made this one (its rules read the current mode, tab,
+    /// room and input; see [`shared_rules`]).
+    rules: Rc<RefCell<UiStateRules>>,
+}
+
+impl Default for UIStateRust {
+    fn default() -> Self {
+        Self {
+            rules: Rc::new(RefCell::new(UiStateRules::new())),
+        }
+    }
+}
+
+thread_local! {
+    /// The rules of every live `UIState`, by the object's address.
+    static SHARED: RefCell<HashMap<usize, Rc<RefCell<UiStateRules>>>> =
+        RefCell::new(HashMap::new());
+}
+
+/// The rules of the `UIState` at `address` (the `Backend` model works on the same ones).
+pub fn shared_rules(address: usize) -> Option<Rc<RefCell<UiStateRules>>> {
+    SHARED.with(|map| map.borrow().get(&address).cloned())
 }
 
 impl cxx_qt::Initialize for qobject::UIState {
     fn initialize(self: Pin<&mut Self>) {
+        let address = &*self as *const Self as usize;
+        let rules = Rc::clone(&self.rust().rules);
+        SHARED.with(|map| map.borrow_mut().insert(address, rules));
         qobject::ui_state_register(&self);
     }
 }
@@ -149,7 +175,7 @@ impl cxx_qt::Initialize for qobject::UIState {
 impl qobject::UIState {
     /// Sends the signals the rules queued, in order.
     fn flush(mut self: Pin<&mut Self>) {
-        let emits = self.as_mut().rust_mut().rules.take_emits();
+        let emits = self.as_mut().rust().rules.borrow_mut().take_emits();
         for emit in emits {
             match emit {
                 UiEmit::DeviceChanged => self.as_mut().device_changed(),
@@ -170,40 +196,39 @@ impl qobject::UIState {
     }
 
     fn get_current_device(&self) -> QString {
-        QString::from(self.rust().rules.current_device().as_str())
+        QString::from(self.rust().rules.borrow().current_device().as_str())
     }
 
     fn get_current_input(&self) -> QVariant {
-        match self.rust().rules.current_input() {
+        match self.rust().rules.borrow().current_input() {
             CurrentInput::Set(handle) => qobject::ui_kept_variant(handle),
             CurrentInput::Fresh => qobject::ui_fresh_identifier(),
         }
     }
 
     fn get_current_input_index(&self) -> i32 {
-        self.rust().rules.current_input_index() as i32
+        self.rust().rules.borrow().current_input_index() as i32
     }
 
     fn get_current_input_guid(&self) -> QString {
-        QString::from(self.rust().rules.current_input_guid().unwrap_or(""))
+        QString::from(self.rust().rules.borrow().current_input_guid().unwrap_or(""))
     }
 
     fn get_current_mode(&self) -> QString {
-        QString::from(self.rust().rules.current_mode())
+        QString::from(self.rust().rules.borrow().current_mode())
     }
 
     fn get_current_tab(&self) -> QString {
-        QString::from(self.rust().rules.current_tab())
+        QString::from(self.rust().rules.borrow().current_tab())
     }
 
     fn get_current_room(&self) -> QString {
-        QString::from(self.rust().rules.current_room())
+        QString::from(self.rust().rules.borrow().current_room())
     }
 
     fn set_current_device(mut self: Pin<&mut Self>, device_name: &QString) {
         self.as_mut()
-            .rust_mut()
-            .rules
+            .rust().rules.borrow_mut()
             .set_current_device(&device_name.to_string());
         self.flush();
     }
@@ -220,43 +245,39 @@ impl qobject::UIState {
             decode_fields(&fields).map(|rules| (qobject::ui_keep_object(address), rules))
         };
         self.as_mut()
-            .rust_mut()
-            .rules
+            .rust().rules.borrow_mut()
             .set_current_input(given, i64::from(index));
         self.flush();
     }
 
     fn clear_keyboard_input(mut self: Pin<&mut Self>) {
-        self.as_mut().rust_mut().rules.clear_keyboard_input();
+        self.as_mut().rust().rules.borrow_mut().clear_keyboard_input();
         self.flush();
     }
 
     fn set_current_mode(mut self: Pin<&mut Self>, mode_name: &QString) {
         self.as_mut()
-            .rust_mut()
-            .rules
+            .rust().rules.borrow_mut()
             .set_current_mode(&mode_name.to_string());
         self.flush();
     }
 
     fn set_current_tab(mut self: Pin<&mut Self>, tab: &QString) {
         self.as_mut()
-            .rust_mut()
-            .rules
+            .rust().rules.borrow_mut()
             .set_current_tab(&tab.to_string());
         self.flush();
     }
 
     fn set_current_room(mut self: Pin<&mut Self>, room: &QString) {
         self.as_mut()
-            .rust_mut()
-            .rules
+            .rust().rules.borrow_mut()
             .set_current_room(&room.to_string());
         self.flush();
     }
 
     fn device_change(mut self: Pin<&mut Self>) {
-        let result = self.as_mut().rust_mut().rules.device_change(&Facts);
+        let result = self.as_mut().rust().rules.borrow_mut().device_change(&Facts);
         if let Err(e) = result {
             python::report(&e);
         }
@@ -266,17 +287,17 @@ impl qobject::UIState {
     fn profile_changed(mut self: Pin<&mut Self>) {
         // Two slots in the order they were connected: `_device_change`, then
         // `clearKeyboardInput`; the first raising does not stop the second.
-        let result = self.as_mut().rust_mut().rules.device_change(&Facts);
+        let result = self.as_mut().rust().rules.borrow_mut().device_change(&Facts);
         if let Err(e) = result {
             python::report(&e);
         }
-        self.as_mut().rust_mut().rules.clear_keyboard_input();
+        self.as_mut().rust().rules.borrow_mut().clear_keyboard_input();
         self.flush();
     }
 
     /// `str(state)`.
     fn get_state_text(&self) -> QString {
-        QString::from(self.rust().rules.to_text().as_str())
+        QString::from(self.rust().rules.borrow().to_text().as_str())
     }
 }
 

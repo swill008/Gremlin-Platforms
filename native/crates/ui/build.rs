@@ -57,6 +57,7 @@ fn main() {
             "src/device_model.rs",
             "src/logical_selector_model.rs",
             "src/axis_series_model.rs",
+            "src/backend_model.rs",
             // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
             "src/debug_mode_model.rs",
             "src/diagnostics_model.rs",
@@ -109,6 +110,7 @@ fn main() {
         .cpp_file("src/logical_selector.cpp")
         .cpp_file("src/registry.cpp")
         .cpp_file("src/axis_series.cpp")
+        .cpp_file("src/backend.cpp")
         // H16
         .cpp_file("src/live_log.cpp")
         // H19
