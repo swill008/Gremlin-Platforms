@@ -455,6 +455,10 @@ def health_notice() -> None:
     """A profile, binding, action or mode notice: the open profile is indexed
     again once 300 ms pass without another."""
 
+def logical_invoke(address: int, name: str, args: list[str]) -> bool:
+    """Calls the slot `name` (0 to 2 string arguments) of the Logical page model
+    at `address`."""
+
 def set_logical_layout_backend(factory: Callable[[int], object]) -> None:
     """The Logical Device page model's Python side (H24 part b): `factory(address)`
     makes the page backend of the new `LogicalLayoutModel` at `address`

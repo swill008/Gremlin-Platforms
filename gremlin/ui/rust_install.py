@@ -3182,18 +3182,13 @@ class _LogicalRelay(QtCore.QObject):
     below receives the signals once and calls every live relay in creation
     order (the shared base will take this over)."""
 
-    def __init__(self, model: QtCore.QObject, guid: str) -> None:
-        super().__init__(model)
-        self._model = model
+    def __init__(self, address: int, guid: str) -> None:
+        super().__init__()
+        self._address = address
         self._guid = guid
 
     def _call(self, name: str, *args: str) -> None:
-        QtCore.QMetaObject.invokeMethod(
-            self._model,
-            name,
-            QtCore.Qt.ConnectionType.DirectConnection,
-            *[QtCore.Q_ARG(str, a) for a in args],
-        )
+        rust_ui.load().logical_invoke(self._address, name, list(args))
 
     def on_profile(self) -> None:
         self._call("notice", "_on_profile")
@@ -3361,16 +3356,19 @@ class _LogicalPageBackend(_LayoutProfileBackend):
     def attach(self, address: int) -> None:
         """Makes the relay of the model at `address` (its notices come through
         the hub), before the model's first rebuild."""
-        import shiboken6
-
-        # As a list model: the one wrapper Python makes of the object (tests use
-        # its `rowCount`, `data` and `roleNames`).
-        model = shiboken6.wrapInstance(address, QtCore.QAbstractListModel)
-        relay = _LogicalRelay(model, self.device_guid())  # pyright: ignore[reportArgumentType]
-        self.relay = relay
+        # No Python wrapper of the model is made (shiboken keeps one per address and
+        # hands a dead one to a later object there); the relay knows its address.
+        self.relay = _LogicalRelay(address, self.device_guid())
         _logical_backends[address] = self
-        relay.destroyed.connect(lambda *_: _logical_backends.pop(address, None))
+        self._address = address
         _connect_logical_hub()
+
+    def closed(self) -> None:
+        """The model is gone (the Rust page was dropped): its relay goes with it."""
+        _logical_backends.pop(getattr(self, "_address", 0), None)
+        relay, self.relay = self.relay, None
+        if relay is not None:
+            relay.deleteLater()
 
     # The page's store
 

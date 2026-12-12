@@ -42,7 +42,7 @@ class RustLayout:
             rust_install.install_logical_layout()
         made = rust_models.Made(type_name)
         object.__setattr__(self, "_made", made)
-        object.__setattr__(self, "m", _as_list_model(made.m))
+        object.__setattr__(self, "m", made.m)
         object.__setattr__(self, "_type_name", type_name)
 
     @classmethod
@@ -57,7 +57,7 @@ class RustLayout:
         context.setContextProperty("m", model)
         self = object.__new__(cls)
         object.__setattr__(self, "_made", SimpleNamespace(context=context, m=model))
-        object.__setattr__(self, "m", _as_list_model(model))
+        object.__setattr__(self, "m", model)
         object.__setattr__(self, "_type_name", model.metaObject().className())
         return self
 
@@ -102,9 +102,6 @@ class RustLayout:
         private = _PRIVATE.get(name)
         if private is not None:
             return private(self)
-        # The item model's own calls (`rowCount`, `data`, `index`) are Qt's, not QML's.
-        if hasattr(QtCore.QAbstractListModel, name):
-            return getattr(self.model, name)
         found = self._meta(name)
         if found == "property":
             return self.m.property(name)
@@ -112,12 +109,31 @@ class RustLayout:
             return getattr(self.m, name)
         if found == "slot":
             return lambda *args: self.call(name, *args)
+        if hasattr(QtCore.QObject, name):  # property, setProperty, findChild, ...
+            return getattr(self.m, name)
         raise AttributeError(f"{self._type_name} has no {name}")
 
-    @property
-    def model(self) -> QtCore.QAbstractListModel:
-        """The object as a `QAbstractListModel` (`rowCount`, `data`, `roleNames`)."""
-        return self.m  # type: ignore[return-value]
+    # The item model's own calls, as QML sees them (no Python wrapper of the Rust object
+    # is used: shiboken's one-wrapper-per-address cache can hand out a dead one).
+
+    def rowCount(self, _parent: object = None) -> int:  # noqa: N802
+        return int(self.evaluate("m.rowCount()"))
+
+    def roleNames(self) -> dict[int, QtCore.QByteArray]:  # noqa: N802
+        base = int(QtCore.Qt.ItemDataRole.UserRole) + 1
+        return {
+            base + i: QtCore.QByteArray(name.encode())
+            for i, name in enumerate(self.state()["roles"])
+        }
+
+    def index(
+        self, row: int, column: int = 0, _parent: object = None
+    ) -> tuple[int, int]:
+        """A model index as `(row, column)`; `data` reads it."""
+        return (row, column)
+
+    def data(self, index: tuple[int, int], role: int) -> Any:  # noqa: ANN401
+        return self.evaluate(f"m.data(m.index({index[0]}, {index[1]}), {int(role)})")
 
     def deleteLater(self) -> None:  # noqa: N802
         self.m.deleteLater()
@@ -157,18 +173,6 @@ _PRIVATE: dict[str, Any] = {
     # The slot the program's input events reach (Python's relay; it calls the model).
     "_on_input": lambda layout: layout.backend.relay.on_input,
 }
-
-
-def _as_list_model(model: QtCore.QObject) -> QtCore.QAbstractListModel:
-    """The object as a `QAbstractListModel` for Python (`roleNames`, `data`): the
-    page backend wrapped it that way when it was made; a wrapper that is not one
-    is made again from the object's address."""
-    import shiboken6
-
-    if hasattr(model, "roleNames") and shiboken6.isValid(model):
-        return model  # type: ignore[return-value]
-    address = int(shiboken6.getCppPointer(model)[0])
-    return shiboken6.wrapInstance(address, QtCore.QAbstractListModel)
 
 
 def find_model(

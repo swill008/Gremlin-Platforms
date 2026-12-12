@@ -703,6 +703,7 @@ impl<P: Page> LayoutDriver for Driver<P> {
                 "pane_key": e.pane_key(),
                 "pane_shadow_mode": e.pane_shadow_mode(),
                 "pane_whole": e.pane_whole(),
+                "roles": e.role_names(),
                 "undo_steps": steps_json(e.steps().0),
                 "redo_steps": steps_json(e.steps().1),
                 "writing": e.writing(),

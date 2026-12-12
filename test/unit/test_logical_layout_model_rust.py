@@ -56,7 +56,7 @@ def _send(event: Event) -> None:
 
 
 def test_roles_and_rows_are_the_python_models(layout: rust_layout.RustLayout) -> None:
-    roles = rust_models.role_ids(layout.model)
+    roles = {bytes(v).decode(): r for r, v in layout.roleNames().items()}
     assert len(roles) == 33
     assert sorted(roles, key=roles.__getitem__)[-1] == "liveIndex"
     keys = [r["key"] for r in layout._rows]

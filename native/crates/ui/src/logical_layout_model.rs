@@ -39,6 +39,15 @@ pub mod qobject {
         /// Emits the object's signal `name` (one string argument), directly.
         #[cxx_name = "gremlin_ui_logical_emit_text"]
         fn logical_emit_text(address: usize, name: &QString, text: &QString) -> bool;
+        /// Calls the object's slot `name` with `count` (0 to 2) string arguments, directly.
+        #[cxx_name = "gremlin_ui_logical_invoke"]
+        fn logical_invoke(
+            address: usize,
+            name: &QString,
+            a: &QString,
+            b: &QString,
+            count: i32,
+        ) -> bool;
         /// Starts the 33 ms single-shot axis timer of the object at `address`.
         #[cxx_name = "gremlin_ui_logical_start_axis_timer"]
         fn logical_start_axis_timer(address: usize);
@@ -336,6 +345,18 @@ impl qobject::LogicalLayoutModel {
             driver.deliver(&mut sink);
         }
     }
+}
+
+/// Calls a slot of the model at `address` (Python's relay, which keeps no wrapper of it).
+pub fn invoke(address: usize, name: &str, args: &[String]) -> bool {
+    let text = |i: usize| QString::from(args.get(i).map_or("", String::as_str));
+    qobject::logical_invoke(
+        address,
+        &QString::from(name),
+        &text(0),
+        &text(1),
+        i32::try_from(args.len().min(2)).unwrap_or(2),
+    )
 }
 
 /// An input event as `rust_install`'s relay sends it: `{"type": kind name, "id": int,

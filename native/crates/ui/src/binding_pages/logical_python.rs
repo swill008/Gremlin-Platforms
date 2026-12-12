@@ -75,8 +75,15 @@ fn set_logical_layout_backend(factory: Py<PyAny>) {
     *FACTORY.write().unwrap_or_else(|e| e.into_inner()) = Some(factory);
 }
 
+/// Calls the slot `name` (0 to 2 string arguments) of the Logical page model at `address`.
+#[pyfunction]
+fn logical_invoke(address: usize, name: &str, args: Vec<String>) -> bool {
+    crate::logical_layout_model::invoke(address, name, &args)
+}
+
 pub(crate) fn register(m: &Bound<'_, pyo3::types::PyModule>) -> PyResult<()> {
-    m.add_function(wrap_pyfunction!(set_logical_layout_backend, m)?)
+    m.add_function(wrap_pyfunction!(set_logical_layout_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(logical_invoke, m)?)
 }
 
 /// A new model's page and host: the page backend (made by the factory, which connected the
@@ -121,6 +128,17 @@ fn is_guard(py: Python<'_>, e: &PyErr) -> bool {
     e.get_type(py)
         .name()
         .is_ok_and(|n| n == "RealCallBlocked" || n == "RealRunnerBlocked")
+}
+
+impl Drop for PyLogical {
+    /// The model is gone: Python lets go of its relay.
+    fn drop(&mut self) {
+        with_gil(|py| {
+            if let Err(e) = self.backend.bind(py).call_method0("closed") {
+                log::error!("Logical Device page: closed raised: {}", e.value(py));
+            }
+        });
+    }
 }
 
 impl PyLogical {
