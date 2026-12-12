@@ -1,6 +1,7 @@
 # -*- coding: utf-8; -*-
 
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-4): removed at J3 (the switch); hybrid-only, whole file
 
 """The Python side of the action editor models on Rust (05, Rust port stage H,
 H24 part b). An editor model whose action moved is a Rust QObject made by

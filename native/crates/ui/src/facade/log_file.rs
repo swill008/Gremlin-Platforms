@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-33): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! J1-F: the Python log handlers' file writer (`gremlin.log_file`) over
 //! `core::log_file::LogFile`. Python's `Formatter` still makes the line; this appends it.

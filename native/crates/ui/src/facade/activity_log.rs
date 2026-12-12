@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-33): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! J1-F: `gremlin.activity_log` over `core::activity_log::ActivityLog`. One `RustActivityLog`
 //! per process (Python's module held one buffer). Python makes the path text

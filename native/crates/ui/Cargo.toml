@@ -28,6 +28,7 @@ qt_base = [
     "dep:gremlin_ui_shim",
     "gremlin_ui_shim/qt",
 ]
+# TEMP (TMP-27): removed at J3 (the switch); the pyext feature and its gates
 # `pyext`: the `gremlin_ui` Python extension module and every Python adapter; lives only
 # while the hybrid does (D-RUST-J-HANDOVER) and is deleted at the switch (J3).
 pyext = ["qt_base", "dep:pyo3"]

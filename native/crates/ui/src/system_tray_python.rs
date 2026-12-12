@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-16): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! The system tray (01 S63, S73, S85, S87, S173-S176, S194; was gremlin/ui/system_tray.py
 //! SystemTrayIcon): the SystemTray object, which runs the tray's flow step by step as the

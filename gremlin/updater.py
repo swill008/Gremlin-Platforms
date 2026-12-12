@@ -130,6 +130,7 @@ def notes_html(entries: list[tuple[str, str]]) -> str:
     when none of them has a What's new part. Only "**bold**", "*italic*",
     "`code`" and https links are kept; raw HTML, scripts and images go.
     Rendered by the Rust UI module (native/crates/ui/src/notes.rs)."""
+    # TEMP (TMP-6): removed at J3 (the switch); Python call into the Rust notes renderer
     from gremlin import rust_ui
 
     return rust_ui.load().notes_html([(str(v), str(b or "")) for v, b in entries])

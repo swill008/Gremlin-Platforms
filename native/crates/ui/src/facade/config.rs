@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-33): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! J1-F: `gremlin.config.Configuration` over `core::config::Config` (D-RUST-J-HANDOVER,
 //! claude/plans/rust-port-j0-contract.md section 4). The Python class keeps its public names

@@ -23,6 +23,7 @@ pub mod log_file; // J1-F: the Python log handlers' file writer
 pub mod notices; // J1-B: the hybrid's bridge to the Rust notice hub
 
 /// The Python exception a facade raises for `error`: (module, class name).
+// TEMP (TMP-23): removed at J3 (the switch); the Rust-error to Python-exception mapping (facades only)
 pub fn python_exception(error: &GremlinError) -> (&'static str, &'static str) {
     const OWN: &str = "gremlin.error";
     const BUILTIN: &str = "builtins";

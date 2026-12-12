@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-21): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! [`MapStore`] over Python's module store (`gremlin/modules/store.py`, through
 //! `rust_install._ProfileHardwareBackend`): one Python call per store call, every one through the

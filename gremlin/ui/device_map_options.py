@@ -594,4 +594,5 @@ def _register_pane_group(cfg: Configuration) -> None:
 
 # The Rust Device Mapping Editor models (DeviceMapOptions, the mapped-control
 # models) work through Python: installed with the module that held them.
+# TEMP (TMP-6): removed at J3 (the switch); hybrid install call
 rust_install.install_device_map()

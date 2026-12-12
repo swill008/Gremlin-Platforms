@@ -1169,6 +1169,7 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         gremlin.device_initialization.announce_vjoy_problems()
 
         self.main_window = self.engine.rootObjects()[0]
+        # TEMP (TMP-7): removed at J3 (the switch); hybrid window-trace install
         from gremlin.ui import rust_install
 
         rust_install.window_trace_install(self.main_window, self.engine)
@@ -1238,6 +1239,7 @@ class JoystickGremlinApp(QtWidgets.QApplication):
             self.syslog.error("Failed to load BootstrapIcons")
         # The Rust UI module (stage H) on PySide6's own Qt, registered before
         # any QML loads; the program refuses to start otherwise.
+        # TEMP (TMP-7): removed at J3 (the switch); hybrid module load and installs
         from gremlin import rust_ui
         from gremlin.ui import rust_install
 
@@ -1445,6 +1447,7 @@ def main() -> int:
         from gremlin.ui import backend as ui_backend
         from gremlin.ui import rust_install as ui_rust
 
+        # TEMP (TMP-7): removed at J3 (the switch); hybrid control API window calls
         def menu_calls(api: object) -> None:
             backend = ui_backend.Backend.instance
             if backend is None:

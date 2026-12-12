@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-11): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! H22: the Python side of the module models (`module_model.rs`): [`ModulesBackend`] over
 //! `gremlin.ui.rust_install._ModulesBackend`, the notices Python's signals send, and the two

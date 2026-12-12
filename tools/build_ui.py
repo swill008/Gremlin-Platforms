@@ -1,6 +1,7 @@
 # -*- coding: utf-8; -*-
 
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-28): removed at J3 (the switch); hybrid-only, whole file
 
 """Builds the Rust UI module (native/crates/ui, feature `qt`) and puts it where
 Python imports it: gremlin/gremlin_ui.pyd (`gremlin.gremlin_ui`, loaded by

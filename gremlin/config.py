@@ -1,6 +1,7 @@
 # -*- coding: utf-8; -*-
 
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-34): removed at J3 (the switch); facade over the Rust owner, goes with the Python sources
 
 from __future__ import annotations
 

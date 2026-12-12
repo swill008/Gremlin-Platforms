@@ -1,0 +1,102 @@
+# Rust port: temporary code and its removal plan
+
+Created 2026-12-12. Status: rule approved by the user (2026-12-12); inventory of main at 26d507ea.
+
+## Purpose
+
+The user, 2026-12-12: "any temporary code for testing or interfacing purposes needs to have a plan to remove the
+code. I dont want dead code in the final product."
+
+Any temporary code (a bridge, adapter, marker class, test shim, compatibility branch, hybrid-only path) is listed
+here and marked where it lives, in the same commit that adds it. Code that a change makes unused is deleted in that
+change, not left for later. Prefer designs that need no temporary code (build the Rust owner now, wire it when its
+partner lands); never describe a temporary adapter as "no throwaway code". This is separate from the "One-time code"
+section of `claude/todo.md` (OT-n: one-time data moves and readers of old layouts); the two schemes do not merge.
+
+## Marker format
+
+A comment where the code lives (Python `#`, Rust `//`, C++ `//`, QML `//`, TOML `#`):
+
+    TEMP (TMP-n): removed at <stage or trigger>
+
+- `<stage or trigger>` is one of: `J1 group X`, `J2 screen N`/`J2 <screen name>`, `J3 (the switch)`, a named merge,
+  or `stays as a test reference until the user says so`.
+- A file that J3 deletes wholesale has one marker comment at its top and one row here (not a marker on every line).
+- A piece inside a file that survives its stage has a marker at the piece (the function, struct, call or gate).
+- Test groups and frozen references (`test/rust_*.py`, `frozen_*.py`, goldens) have a row with a glob and no
+  per-file comment (they are test-only and many files; a comment in each would only add merge conflicts).
+- New entry: take the next free TMP number, add the row in the same commit, and put the marker at the code.
+- When the code goes: delete it and its marker in one commit and set the row's status to `removed` (keep the row).
+
+## The guard
+
+`test/unit/test_temporary_code.py` (pure Python, no Qt):
+
+1. every `TEMP (TMP-n)` comment under `gremlin/`, `native/crates/`, `qml/`, `test/`, `tools/`, `action_plugins/`,
+   `joystick_gremlin.py` and `input_tester.py` is well formed and names a ref that has a row here;
+2. every row's files exist (a glob must match at least one file); a `removed` row has no marker left in the code;
+3. the J3 gate: when the gate is on, any row still `open` fails the test. The gate is on when the flag file
+   `claude/plans/rust-port-j3-gate.flag` exists in the repository. The J3 batch creates it first (so it
+   is the test that tells the batch what is left); until then the check is skipped. A row with status `kept`
+   (test references that stay until the user says so) does not count as open.
+
+## Table
+
+Status: `open` (code still present), `removed`, `kept` (stays as a test reference until the user says so).
+Removal stages are from `claude/plans/rust-port-stage-j.md` (J1 groups, J2 screen backends, J3 the switch;
+decision D-RUST-J-PY-SOURCES: the Python sources leave the program at J3 and a frozen reference copy keeps the golden
+generators working).
+
+| Ref | What it is | Files | Removed at | Status | Notes |
+|---|---|---|---|---|---|
+| TMP-1 | The hybrid's install layer: every `_*Backend` class (the Python side of a Rust screen), the relays (`_ListenerRelay`, `_LibraryRelay`, `_OscCardRelay`, `_LogicalRelay`, `_LogicalHub`, `_SensRelay`, `_ModulesFeed`), the forwarders (`_NoticeForwarder`, `_KeyForwarder`), every `install_*` function and `plain_events` | `gremlin/ui/rust_install.py` | J3 (the switch) | open | Each screen's section leaves earlier when its J2 Rust backend lands; the file goes at J3. 12000 lines. Tests use `plain_events` (TMP-30). |
+| TMP-2 | Loader of the Rust module into PySide6's process (`load`, `wrap`, `loaded`, DLL search path, Qt start-up guard call) | `gremlin/rust_ui.py` | J3 (the switch) | open | Python and Rust share one process only in the hybrid. |
+| TMP-3 | Type stub of the `gremlin_ui` extension module | `gremlin/gremlin_ui.pyi` | J3 (the switch) | open | |
+| TMP-4 | Python side of the action editor models on Rust: a record per handle, `Backend.call`, `RustEditor` | `gremlin/ui/rust_action_editors.py` | J3 (the switch) | open | The action data itself moves with the Python sources; the editors' Rust models stay. |
+| TMP-5 | `gremlin.signal` bridge to the Rust notice hub: `_hub_send`, `_forwarder`, `attach_hub`, `close_hub` | `gremlin/signal.py` | J3 (the switch) | open | J1 group B. The hub itself (`core/src/notices.rs`) is permanent. |
+| TMP-6 | Python call sites of the hybrid: import-time `install_*` calls, `rust_ui.load()` calls, Python editor models over Rust ones | `gremlin/ui/device_map_options.py`, `gremlin/ui/hardware_profile.py`, `gremlin/ui/log_option.py`, `gremlin/ui/ui_scale_option.py`, `gremlin/ui/device_names.py`, `gremlin/ui/backend.py`, `gremlin/ui/device_photo.py`, `gremlin/ui/update_model.py`, `gremlin/updater.py`, `action_plugins/macro/model.py`, `action_plugins/response_curve/model.py` | J3 (the switch) | open | Each is a one-line marker at the call or import. |
+| TMP-7 | `joystick_gremlin.py` hybrid blocks: module load, the `install_*` calls and `new_*_model` makers, window-trace install, control API window calls | `joystick_gremlin.py` | J3 (the switch) | open | The whole PySide6 shell goes at J3; three markers at the blocks. |
+| TMP-8 | The PyO3 extension: module init, QML registration, the one `with_gil` (PySide GIL workaround, RUST-UI-GIL), every `set_<screen>_backend` adapter and the Python-backed trait implementations | `native/crates/ui/src/python.rs` | J3 (the switch) | open | 5690 lines. Each screen's adapter leaves at its J2 batch; the file at J3. |
+| TMP-9 | Python adapter of the action editor models | `native/crates/ui/src/action_editor_python.rs` | J3 (the switch) | open | |
+| TMP-10 | Python adapter of the Health window | `native/crates/ui/src/health_python.rs` | J3 (the switch) | open | J2 wave 1 (Health) removes its part. |
+| TMP-11 | Python adapter of the Configure Module window | `native/crates/ui/src/module_python.rs` | J3 (the switch) | open | |
+| TMP-12 | Python adapter of the Search window | `native/crates/ui/src/search_python.rs` | J3 (the switch) | open | J2 wave 1 (Search). |
+| TMP-13 | Python adapter of the Sensitivity window | `native/crates/ui/src/sensitivity_python.rs` | J3 (the switch) | open | |
+| TMP-14 | Python adapter of the Tools (Auto Mapping Tool dialog) | `native/crates/ui/src/tools_python.rs` | J3 (the switch) | open | |
+| TMP-15 | Python adapter of WindowPlacement | `native/crates/ui/src/window_placement_python.rs` | J3 (the switch) | open | |
+| TMP-16 | Python entry points of the window plumbing (title bars, tray hand-over, C++ bridge) | `native/crates/ui/src/window_plumbing_python.rs`, `native/crates/ui/src/system_tray_python.rs` | J3 (the switch) | open | `system_tray_python.rs` (the system tray, merged as 5r) is marked TMP-16. |
+| TMP-17 | Python side of the Device Bindings page | `native/crates/ui/src/binding_pages/hardware_python.rs` | J3 (the switch) | open | |
+| TMP-18 | Python backend of the Keyboard page | `native/crates/ui/src/binding_pages/keyboard_python.rs` | J3 (the switch) | open | |
+| TMP-19 | Python backend of the Logical Device page | `native/crates/ui/src/binding_pages/logical_python.rs` | J3 (the switch) | open | |
+| TMP-20 | Python side of the OSC page | `native/crates/ui/src/binding_pages/osc_python.rs` | J3 (the switch) | open | |
+| TMP-21 | `MapStore` over Python's module store (`PyMapStore` and the Python hardware-profile calls) | `native/crates/ui/src/hardware_store.rs` | J3 (the switch) | open | Replaced by the Rust store owner (J1 group E / J2 Device Map). |
+| TMP-22 | `PyLogger`: the Rust `log::Log` that forwards into Python's logging (the Qt-free mapping above it stays until J3 with it) | `native/crates/ui/src/py_log.rs` | J3 (the switch) | open | |
+| TMP-23 | `python_exception`: the Rust-error to Python-exception name mapping for facades | `native/crates/ui/src/facade.rs` | J3 (the switch) | open | The module doc and its tests go with it. |
+| TMP-24 | The Python-to-Rust notice bridge (hub forwarder, echo drop) | `native/crates/ui/src/facade/notices.rs` | J3 (the switch) | open | J1 group B. |
+| TMP-25 | Python relay factory of the Record Inputs model: `FACTORY`, `set_factory`, `relay` | `native/crates/ui/src/input_listener_model.rs` | J2 screen 25 (Record Inputs backend) | open | The rules in `input_listener.rs` stay. |
+| TMP-26 | Python layout-profile adapter held by the Device Bindings and OSC page models (`PyLayoutProfile` via `with_gil`) | `native/crates/ui/src/hardware_layout_model.rs`, `native/crates/ui/src/osc_layout_model.rs` | J2 Hardware layout and OSC layout screens | open | Marker at each `with_gil` construction. |
+| TMP-27 | The `pyext` feature: Cargo feature, every `#[cfg(feature = "pyext")]` gate in `lib.rs` and `binding_pages.rs`, the `PYEXT_FILES` and `PYEXT_CPP` lists in `build.rs` | `native/crates/ui/Cargo.toml`, `native/crates/ui/src/lib.rs`, `native/crates/ui/src/binding_pages.rs`, `native/crates/ui/build.rs` | J3 (the switch) | open | After J3 the models are `qt_base` only; the gates and the `qt = [qt_base, pyext]` feature go. |
+| TMP-28 | Builds `gremlin_ui.pyd` and puts it next to the Python sources | `tools/build_ui.py` | J3 (the switch) | open | Packaging then follows `rust-port-packaging.md`. |
+| TMP-29 | Hybrid test helpers: one module per Rust screen or editor that loads the extension, installs a Python backend and drives the QML models | `test/rust_*.py`, `test/fake_tray.py` | J3 (the switch) | open | Re-pointed to the control API window tools first where a test covers behaviour (D-RUST-J-WINDOW-TESTS); retired where it tests Python internals. |
+| TMP-30 | Hybrid tests: Python-versus-Rust parity and bridge tests, the GIL regression, the install-twice guard | `test/unit/test_*rust*.py`, `test/unit/test_install_connects_once.py` | J3 (the switch) | open | `test_rust_backend_gil.py` is the RUST-UI-GIL regression; it ends with the PySide shell. Same re-point rule as TMP-29. |
+| TMP-31 | Frozen copies of Python modules, the references the screens' golden tests were made from | `native/crates/ui/src/**/testdata/frozen_*.py` | stays as a test reference until the user says so | kept | D-RUST-J-PY-SOURCES: not program code, not shipped. |
+| TMP-32 | Golden generators and goldens that run the frozen Python | `native/crates/ui/src/**/testdata/gen_*.py`, `native/crates/ui/src/**/testdata/golden.json` | stays as a test reference until the user says so | kept | Same rule as TMP-31. |
+| TMP-33 | Rust facades of the J1-F owners: settings, `logs.txt`, the log files | `native/crates/ui/src/facade/activity_log.rs`, `native/crates/ui/src/facade/config.rs`, `native/crates/ui/src/facade/log_file.rs` | J3 (the switch) | open | J1 group F. The owners (`core/src/config.rs`, `activity_log.rs`, `log_file.rs`) are permanent. Merged as 5s. |
+| TMP-34 | Python facades over those owners (the Python side of settings, the activity log and the log handlers) | `gremlin/activity_log.py`, `gremlin/config.py`, `gremlin/log_file.py` | J3 (the switch) | open | J1 group F; goes with the Python sources. |
+
+## Summary
+
+| Removed at | Open | Removed | Kept |
+|---|---|---|---|
+| J2 screen backends (TMP-25, 26) | 2 | 0 | 0 |
+| J3 (the switch) (TMP-1 to 24, 27 to 30, 33, 34) | 30 | 0 | 0 |
+| stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
+
+Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final
+section of the batch report that created this file; branch rows go here when the branch merges.
+
+## Dead code deleted with this inventory
+
+- `native/crates/ui/src/input_viewer.cpp`: `case 4` (the direct `logicalDeviceModified` notice) became unused
+  when d3368926 removed that notice; deleted with its header and doc comments. Nothing else used it
+  (`_reloadSoon` is still called by `case 0`).

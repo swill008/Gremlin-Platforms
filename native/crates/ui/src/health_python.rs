@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-10): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! H11: the Python side of the Health window (`gremlin_ui.set_health_backend` and the two
 //! entry points the program calls: `health_changed` and `health_notice`). Kept apart from
