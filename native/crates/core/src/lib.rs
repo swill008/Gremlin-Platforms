@@ -6,6 +6,7 @@
 pub const NAME: &str = "gremlin_core";
 
 pub mod action_write;
+pub mod activity_log; // J1-F: logs.txt, the activity log
 pub mod binding_edit;
 pub mod clock;
 pub mod config;
