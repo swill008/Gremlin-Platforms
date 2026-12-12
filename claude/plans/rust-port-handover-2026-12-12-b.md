@@ -57,3 +57,32 @@ Status line first; split table (with Model column) when starting agents; numbere
 - 07:20 next map pass: page 01 gained gap WINDOW-PLUMBING-SMALL-DIFFERENCES (README gap count not bumped); page 01/09 test-list lines still name old owners in places.
 - 07:22 batch 5n committed locally 284de8ef (window plumbing 6/7). MERGE-J0 (id a32722f19344868fb) merging fu21-j0 + fu21-crates into main and updating the contract's queued-notice rule. After it: start J1 groups from main (not from e7e82cd4).
 - 07:30 J1-F decisions: keep deferred_write in Python; RustConfig per Configuration in hybrid; Python quirks kept (same object = change). History -> separate agent (J1-F2) when a slot frees. Check on main: test_batch2_b5a_screens (_pane_shadow), test_cant_send_all (xbox initial property) — failed in J1-F's run on the J0 base.
+- 07:35 batch 5o committed locally b2e021e2 (J0 contract + crates in main). J1-E (id ab861f930eabde1b0, wt/jE fu21-jE from b2e021e2) started: OSC file, Logical Device file, module store facades. MERGE-J0 done (id a32722f19344868fb).
+
+## Snapshot 07:45 (for compaction; supersedes the "Agents running now" table above)
+Main: rust-port HEAD b2e021e2 (batch 5o), all local since 620d08ac; do not push until the end of the port.
+Commits tonight after 5l: 5m 6912ca47 (Tools + WindowPlacement), 5n 284de8ef (window plumbing 6/7), 5o b2e021e2 (J0 contract + crates; qt_base/pyext/qt split; proc_tree fix).
+In main now: stage H screens 1-24 complete; screen 25 parts Tools + WindowPlacement; screen 26 six of seven parts (system_tray left); stage I packaging script; stage J contract + libraries.
+
+Running agents (SendMessage ids):
+| Agent | id | Copy | State |
+|---|---|---|---|
+| H25 | a05cb0b09d00382c0 | wt/h25 fu20-h25 | Backend on Rust + facade; 37 test files converted, none dropped; frozen Backend re-entrancy test passes; final 126-file triage ~100 done; then pyright/clippy/map (02, 14) and commit; then merge straight into main; run test_leaks after merge (fails on main since 1f5bef58, RUST-TEST-LEAKS-DEVICE-SHELLS) |
+| H25-LISTENER | a04a07a1ee29399da | wt/listener fu21-listener | InputListenerModel → Rust plain maps; Keyboard keyCodes + Search listener + ~12 tests |
+| H26-TRAY | abb6269631fd9c56e | wt/tray fu21-tray | system_tray on Rust/C++; trialling sccache for C++ (CC/CXX) |
+| J1-B | a0c1eb5282b779406 | wt/jB fu21-jB (from e7e82cd4) | notice hub done (3ae3e594); now: queued notices posted before unsubscribe still run (match PySide), wire attach_hub() after rust_ui.load() + notice_close() at quit with a live test, bare-disconnect guard, check test_owner_notices_viewers 3/24 on main |
+| J1-F | a7852cc8b1433ded5 | wt/jF fu21-jF (from e7e82cd4) | settings owner done; now activity log logs.txt (CRLF), then system/user/event.log and trace.log; History goes to a separate agent |
+| J1-E | ab861f930eabde1b0 | wt/jE fu21-jE (from b2e021e2) | OSC file, Logical Device file, module store facades (closes RUST-OSC-FILE-WRITERS) |
+C: Temp build folders still to delete when their agent finishes (user pre-approved): jB_t, jF_t. New agents build on E:\RustBuild\<name>.
+
+Next to start (as slots free, ~6 heavy builds max; user: builds keep full threads, no job cap, no priority change):
+1. J1-F2: History facade (gremlin/history.py → core::history; ~45 test files poke internals; ~20 host callbacks).
+2. Wrap-point moves onto rust_objects.wrap/adopt (after H25 merges): rust_ui.wrap users, new_device_photo_maker, new_hardware_profile, rust_install owner wrap; one stale-wrapper/double-delete test each; then test/rust_*.py wrappers.
+3. OSC OscDeviceManagementModel + OscBulkCapture (after H25's InputIdentifier is in main).
+4. J1 groups C (runtime; sound + speech), I (network; WinHTTP updater, mdns-sd), A (shell; crash dump D-RUST-J-CRASH; qt.log), G (OS jobs; second-copy check as is), H (Qt pictures H23-QT-PICTURES + windows), T (window/journey tests onto control API), DOC (spec/map/Help); then D (Profile + Library) after E merges. Merge order B, F, E, C, A, G, H, I, T, DOC.
+5. J2 screen backends: 4-5 related screens per agent.
+6. J3 parity gate + switch; reword 01 S100, S98a, S182.
+7. End of port: parked checks (labels timer wt/labels, Macro OSC app test wt/macroosc, screen_saver::disabler under load, TEST-SIGNAL-RECEIVERS-GREW, test_batch2_b5a_screens _pane_shadow, test_cant_send_all xbox, page 01 README gap count), stage I build, silent install, live test, push, one CI, fix CI.
+
+Speed results so far: direct merges 8-19 min (were 33-73 min with pre-merge copies); sccache at 40% hits (C++ 44%, Rust 7% while filling).
+User asked tonight: full status (given), why screen-by-screen (explained; carry on), speed-ups (sccache approved; direct merges, targeted re-runs, parked load checks), disk (cleaned; E:), build threads (leave as is).
