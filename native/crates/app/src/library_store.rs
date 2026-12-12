@@ -28,6 +28,8 @@
 
 mod pictures;
 
+pub(crate) use pictures::find_picture;
+
 use std::collections::HashMap;
 use std::fs;
 use std::io;
@@ -126,6 +128,20 @@ struct KnownRow {
     has_file: bool,
     file_name: String,
     label: String,
+}
+
+/// A known-device row as Python's dict.
+fn row_doc(row: &KnownRow) -> Map<String, Value> {
+    let mut d = Map::new();
+    d.insert("name".into(), row.name.clone().into());
+    d.insert("guid".into(), row.guid.clone().into());
+    d.insert("connected".into(), row.connected.into());
+    d.insert("hasFile".into(), row.has_file.into());
+    d.insert("fileName".into(), row.file_name.clone().into());
+    if !row.label.is_empty() {
+        d.insert("label".into(), row.label.clone().into());
+    }
+    d
 }
 
 /// `" ".join(text.split())`.
@@ -451,6 +467,27 @@ impl LibraryStore {
             (a.label.to_lowercase(), &a.guid).cmp(&(b.label.to_lowercase(), &b.guid))
         });
         out
+    }
+
+    /// `store.known_devices()` as the rows Python's dicts are: `name`, `guid`, `connected`,
+    /// `hasFile`, `fileName`, `label`.
+    pub fn known_rows(&self) -> Vec<Map<String, Value>> {
+        self.known_devices().iter().map(row_doc).collect()
+    }
+
+    /// `store.match_known_device(name, guid)` as its dict (`label` only for a row of
+    /// `known_devices()`).
+    pub fn match_row(&self, name: &str, guid: &str) -> Option<Map<String, Value>> {
+        self.match_known(name, guid).map(|r| row_doc(&r))
+    }
+
+    /// `store.live_devices()` as (`device.name`, `guid_text(device.device_guid)`).
+    pub fn live_names(&self) -> Vec<(String, String)> {
+        self.outside
+            .live()
+            .into_iter()
+            .map(|d| (d.name, guid_text(&d.live.guid)))
+            .collect()
     }
 
     /// `store.match_known_device(name, guid)`.
@@ -1367,4 +1404,4 @@ fn module_is_built_in(ctx: &DeviceContext, bound_guid: &str, names: &[&str]) -> 
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import ast
 import pathlib
+import re
 
 _TEST = pathlib.Path(__file__).resolve().parents[1]
 
@@ -68,9 +69,22 @@ def _dotted(node: ast.AST) -> str:
     return ".".join(reversed(parts))
 
 
+# Text every way of starting a child needs in the source (an import from, a
+# module-qualified call, or a QProcess); a file without it has no problems, so
+# the 11 MB of test source is not all parsed (that took 35 s and outran the
+# test runner's stall watch under load).
+_NEEDS = re.compile(
+    r"subprocess|asyncio|QProcess"
+    r"|\bos\s*\.\s*(?:system|popen|startfile|spawn)"
+    r"|\bfrom\s+os\s+import"
+)
+
+
 def problems(src: str) -> list[str]:
     """Each place in one file's source that starts a process without
     proc_tree: 'line: what'."""
+    if not _NEEDS.search(src):
+        return []
     tree = ast.parse(src)
     out: list[str] = []
     # Names bound by `from subprocess import run` and the like.

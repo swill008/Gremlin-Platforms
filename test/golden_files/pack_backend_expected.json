@@ -1,0 +1,1925 @@
+{
+ "about": "Made by make_pack_backend_expected.py from today's Python; see its docstring.",
+ "calls": [
+  {
+   "method": "shown_name_of",
+   "args": [
+    "Left stick",
+    "97b77b40-07d8-11f0-8028-444553540000"
+   ],
+   "out": "Left stick",
+   "tree": null
+  },
+  {
+   "method": "module_file",
+   "args": [
+    "Left stick",
+    "97b77b40-07d8-11f0-8028-444553540000"
+   ],
+   "out": "<modules>/Left stick\\module.json",
+   "tree": null
+  },
+  {
+   "method": "direction_for",
+   "args": [
+    "Left stick",
+    "97b77b40-07d8-11f0-8028-444553540000"
+   ],
+   "out": "source",
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Left stick",
+    null
+   ],
+   "out": {
+    "name": "Left stick",
+    "guid": "97b77b40-07d8-11f0-8028-444553540000",
+    "connected": true,
+    "hasFile": true,
+    "fileName": "Left stick",
+    "label": "Left stick"
+   },
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Left stick",
+    "97b77b40-07d8-11f0-8028-444553540000"
+   ],
+   "out": {
+    "name": "Left stick",
+    "guid": "97b77b40-07d8-11f0-8028-444553540000",
+    "connected": true,
+    "hasFile": true,
+    "fileName": "Left stick"
+   },
+   "tree": null
+  },
+  {
+   "method": "shown_name_of",
+   "args": [
+    "Left stick",
+    ""
+   ],
+   "out": "Left stick",
+   "tree": null
+  },
+  {
+   "method": "module_file",
+   "args": [
+    "Left stick",
+    ""
+   ],
+   "out": "<modules>/Left stick\\module.json",
+   "tree": null
+  },
+  {
+   "method": "direction_for",
+   "args": [
+    "Left stick",
+    ""
+   ],
+   "out": "source",
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Left stick",
+    null
+   ],
+   "out": {
+    "name": "Left stick",
+    "guid": "97b77b40-07d8-11f0-8028-444553540000",
+    "connected": true,
+    "hasFile": true,
+    "fileName": "Left stick",
+    "label": "Left stick"
+   },
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Left stick",
+    ""
+   ],
+   "out": {
+    "name": "Left stick",
+    "guid": "97b77b40-07d8-11f0-8028-444553540000",
+    "connected": true,
+    "hasFile": true,
+    "fileName": "Left stick",
+    "label": "Left stick"
+   },
+   "tree": null
+  },
+  {
+   "method": "shown_name_of",
+   "args": [
+    "Right stick",
+    "12345678-1234-1234-1234-1234567890ab"
+   ],
+   "out": "Right stick",
+   "tree": null
+  },
+  {
+   "method": "module_file",
+   "args": [
+    "Right stick",
+    "12345678-1234-1234-1234-1234567890ab"
+   ],
+   "out": "<modules>/Right stick\\module.json",
+   "tree": null
+  },
+  {
+   "method": "direction_for",
+   "args": [
+    "Right stick",
+    "12345678-1234-1234-1234-1234567890ab"
+   ],
+   "out": "source",
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Right stick",
+    null
+   ],
+   "out": {
+    "name": "Right stick",
+    "guid": "12345678-1234-1234-1234-1234567890ab",
+    "connected": true,
+    "hasFile": true,
+    "fileName": "Right stick",
+    "label": "Right stick"
+   },
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Right stick",
+    "12345678-1234-1234-1234-1234567890ab"
+   ],
+   "out": {
+    "name": "Right stick",
+    "guid": "12345678-1234-1234-1234-1234567890ab",
+    "connected": true,
+    "hasFile": true,
+    "fileName": "Right stick"
+   },
+   "tree": null
+  },
+  {
+   "method": "shown_name_of",
+   "args": [
+    "Twin stick",
+    "aaaaaaaa-0000-0000-0000-000000000001"
+   ],
+   "out": "Twin stick",
+   "tree": null
+  },
+  {
+   "method": "module_file",
+   "args": [
+    "Twin stick",
+    "aaaaaaaa-0000-0000-0000-000000000001"
+   ],
+   "out": "<modules>/Twin stick\\module.json",
+   "tree": null
+  },
+  {
+   "method": "direction_for",
+   "args": [
+    "Twin stick",
+    "aaaaaaaa-0000-0000-0000-000000000001"
+   ],
+   "out": "source",
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Twin stick",
+    null
+   ],
+   "out": {
+    "name": "Twin stick",
+    "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+    "connected": true,
+    "hasFile": true,
+    "fileName": "Twin stick",
+    "label": "Twin stick"
+   },
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Twin stick",
+    "aaaaaaaa-0000-0000-0000-000000000001"
+   ],
+   "out": {
+    "name": "Twin stick",
+    "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+    "connected": true,
+    "hasFile": true,
+    "fileName": "Twin stick"
+   },
+   "tree": null
+  },
+  {
+   "method": "shown_name_of",
+   "args": [
+    "Twin stick",
+    "aaaaaaaa-0000-0000-0000-000000000002"
+   ],
+   "out": "Twin stick",
+   "tree": null
+  },
+  {
+   "method": "module_file",
+   "args": [
+    "Twin stick",
+    "aaaaaaaa-0000-0000-0000-000000000002"
+   ],
+   "out": "<modules>/Twin stick (2)\\module.json",
+   "tree": null
+  },
+  {
+   "method": "direction_for",
+   "args": [
+    "Twin stick",
+    "aaaaaaaa-0000-0000-0000-000000000002"
+   ],
+   "out": "source",
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Twin stick",
+    null
+   ],
+   "out": {
+    "name": "Twin stick",
+    "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+    "connected": true,
+    "hasFile": true,
+    "fileName": "Twin stick",
+    "label": "Twin stick"
+   },
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Twin stick",
+    "aaaaaaaa-0000-0000-0000-000000000002"
+   ],
+   "out": {
+    "name": "Twin stick",
+    "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+    "connected": true,
+    "hasFile": false,
+    "fileName": "Twin stick (2)"
+   },
+   "tree": null
+  },
+  {
+   "method": "shown_name_of",
+   "args": [
+    "Twin stick",
+    ""
+   ],
+   "out": "Twin stick",
+   "tree": null
+  },
+  {
+   "method": "module_file",
+   "args": [
+    "Twin stick",
+    ""
+   ],
+   "out": "<modules>/Twin stick\\module.json",
+   "tree": null
+  },
+  {
+   "method": "direction_for",
+   "args": [
+    "Twin stick",
+    ""
+   ],
+   "out": "source",
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Twin stick",
+    null
+   ],
+   "out": {
+    "name": "Twin stick",
+    "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+    "connected": true,
+    "hasFile": true,
+    "fileName": "Twin stick",
+    "label": "Twin stick"
+   },
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Twin stick",
+    ""
+   ],
+   "out": {
+    "name": "Twin stick",
+    "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+    "connected": true,
+    "hasFile": true,
+    "fileName": "Twin stick",
+    "label": "Twin stick"
+   },
+   "tree": null
+  },
+  {
+   "method": "shown_name_of",
+   "args": [
+    "Gone stick",
+    ""
+   ],
+   "out": "Gone stick",
+   "tree": null
+  },
+  {
+   "method": "module_file",
+   "args": [
+    "Gone stick",
+    ""
+   ],
+   "out": "<modules>/Gone stick\\module.json",
+   "tree": null
+  },
+  {
+   "method": "direction_for",
+   "args": [
+    "Gone stick",
+    ""
+   ],
+   "out": "source",
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Gone stick",
+    null
+   ],
+   "out": {
+    "name": "Gone stick",
+    "guid": "",
+    "connected": false,
+    "hasFile": true,
+    "fileName": "Gone stick",
+    "label": "Gone stick"
+   },
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Gone stick",
+    ""
+   ],
+   "out": {
+    "name": "Gone stick",
+    "guid": "",
+    "connected": false,
+    "hasFile": true,
+    "fileName": "Gone stick",
+    "label": "Gone stick"
+   },
+   "tree": null
+  },
+  {
+   "method": "shown_name_of",
+   "args": [
+    "Nobody",
+    ""
+   ],
+   "out": "Nobody",
+   "tree": null
+  },
+  {
+   "method": "module_file",
+   "args": [
+    "Nobody",
+    ""
+   ],
+   "out": "<modules>/Nobody\\module.json",
+   "tree": null
+  },
+  {
+   "method": "direction_for",
+   "args": [
+    "Nobody",
+    ""
+   ],
+   "out": "source",
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Nobody",
+    null
+   ],
+   "out": null,
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Nobody",
+    ""
+   ],
+   "out": null,
+   "tree": null
+  },
+  {
+   "method": "shown_name_of",
+   "args": [
+    "vJoy 1",
+    ""
+   ],
+   "out": "vJoy 1",
+   "tree": null
+  },
+  {
+   "method": "module_file",
+   "args": [
+    "vJoy 1",
+    ""
+   ],
+   "out": "<modules>/vJoy 1\\module.json",
+   "tree": null
+  },
+  {
+   "method": "direction_for",
+   "args": [
+    "vJoy 1",
+    ""
+   ],
+   "out": "dest",
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "vJoy 1",
+    null
+   ],
+   "out": {
+    "name": "vJoy 1",
+    "guid": "",
+    "connected": false,
+    "hasFile": true,
+    "fileName": "vJoy 1",
+    "label": "vJoy 1"
+   },
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "vJoy 1",
+    ""
+   ],
+   "out": {
+    "name": "vJoy 1",
+    "guid": "",
+    "connected": false,
+    "hasFile": true,
+    "fileName": "vJoy 1",
+    "label": "vJoy 1"
+   },
+   "tree": null
+  },
+  {
+   "method": "shown_name_of",
+   "args": [
+    "Keyboard",
+    ""
+   ],
+   "out": "Keyboard",
+   "tree": null
+  },
+  {
+   "method": "module_file",
+   "args": [
+    "Keyboard",
+    ""
+   ],
+   "out": "<modules>/Keyboard\\module.json",
+   "tree": null
+  },
+  {
+   "method": "direction_for",
+   "args": [
+    "Keyboard",
+    ""
+   ],
+   "out": "source",
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Keyboard",
+    null
+   ],
+   "out": {
+    "name": "Keyboard",
+    "guid": "",
+    "connected": false,
+    "hasFile": true,
+    "fileName": "Keyboard",
+    "label": "Keyboard"
+   },
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Keyboard",
+    ""
+   ],
+   "out": {
+    "name": "Keyboard",
+    "guid": "",
+    "connected": false,
+    "hasFile": true,
+    "fileName": "Keyboard",
+    "label": "Keyboard"
+   },
+   "tree": null
+  },
+  {
+   "method": "shown_name_of",
+   "args": [
+    "Broken",
+    ""
+   ],
+   "out": "Broken",
+   "tree": null
+  },
+  {
+   "method": "module_file",
+   "args": [
+    "Broken",
+    ""
+   ],
+   "out": "<modules>/Broken\\module.json",
+   "tree": null
+  },
+  {
+   "method": "direction_for",
+   "args": [
+    "Broken",
+    ""
+   ],
+   "out": "source",
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Broken",
+    null
+   ],
+   "out": null,
+   "tree": null
+  },
+  {
+   "method": "match_device",
+   "args": [
+    "Broken",
+    ""
+   ],
+   "out": null,
+   "tree": null
+  },
+  {
+   "method": "known_devices",
+   "args": [],
+   "out": [
+    {
+     "name": "Gone stick",
+     "guid": "",
+     "connected": false,
+     "hasFile": true,
+     "fileName": "Gone stick",
+     "label": "Gone stick"
+    },
+    {
+     "name": "Keyboard",
+     "guid": "",
+     "connected": false,
+     "hasFile": true,
+     "fileName": "Keyboard",
+     "label": "Keyboard"
+    },
+    {
+     "name": "Left stick",
+     "guid": "97b77b40-07d8-11f0-8028-444553540000",
+     "connected": true,
+     "hasFile": true,
+     "fileName": "Left stick",
+     "label": "Left stick"
+    },
+    {
+     "name": "Right stick",
+     "guid": "12345678-1234-1234-1234-1234567890ab",
+     "connected": true,
+     "hasFile": true,
+     "fileName": "Right stick",
+     "label": "Right stick"
+    },
+    {
+     "name": "Twin stick",
+     "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+     "connected": true,
+     "hasFile": true,
+     "fileName": "Twin stick",
+     "label": "Twin stick"
+    },
+    {
+     "name": "Twin stick",
+     "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+     "connected": true,
+     "hasFile": false,
+     "fileName": "Twin stick (2)",
+     "label": "Twin stick"
+    },
+    {
+     "name": "vJoy 1",
+     "guid": "",
+     "connected": false,
+     "hasFile": true,
+     "fileName": "vJoy 1",
+     "label": "vJoy 1"
+    },
+    {
+     "name": "vJoy Device",
+     "guid": "33333333-3333-3333-3333-333333333333",
+     "connected": true,
+     "hasFile": false,
+     "fileName": "vJoy Device",
+     "label": "vJoy Device"
+    }
+   ],
+   "tree": null
+  },
+  {
+   "method": "folder_name_for",
+   "args": [
+    "Left stick"
+   ],
+   "out": "Left stick",
+   "tree": null
+  },
+  {
+   "method": "folder_name_for",
+   "args": [
+    "My  Left stick!"
+   ],
+   "out": "My Left stick!",
+   "tree": null
+  },
+  {
+   "method": "folder_name_for",
+   "args": [
+    ""
+   ],
+   "out": "Device",
+   "tree": null
+  },
+  {
+   "method": "folder_name_for",
+   "args": [
+    "a/b"
+   ],
+   "out": "a_b",
+   "tree": null
+  },
+  {
+   "method": "folder_name_for",
+   "args": [
+    "CON"
+   ],
+   "out": "CON_",
+   "tree": null
+  },
+  {
+   "method": "damage_of",
+   "args": [
+    "<modules>/Broken\\module.json"
+   ],
+   "out": "it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))",
+   "tree": null
+  },
+  {
+   "method": "damage_of",
+   "args": [
+    "<modules>/Left stick\\module.json"
+   ],
+   "out": "",
+   "tree": null
+  },
+  {
+   "method": "is_file",
+   "args": [
+    "<modules>/Left stick\\module.json"
+   ],
+   "out": true,
+   "tree": null
+  },
+  {
+   "method": "is_file",
+   "args": [
+    "<modules>/Broken\\module.jsonx"
+   ],
+   "out": false,
+   "tree": null
+  },
+  {
+   "method": "is_inside",
+   "args": [
+    "<modules>/Left stick\\module.json"
+   ],
+   "out": true,
+   "tree": null
+  },
+  {
+   "method": "is_inside",
+   "args": [
+    "<exports>/a.gmap"
+   ],
+   "out": false,
+   "tree": null
+  },
+  {
+   "method": "file_size",
+   "args": [
+    "<modules>/Left stick\\module.json"
+   ],
+   "out": 433,
+   "tree": null
+  },
+  {
+   "method": "file_size",
+   "args": [
+    "<modules>/Broken\\module.jsonx"
+   ],
+   "out": {
+    "raised": "FileNotFoundError: [WinError 2] The system cannot find the file specified: '<modules>/\\Broken\\\\module.jsonx'"
+   },
+   "tree": null
+  },
+  {
+   "method": "export_refusal",
+   "args": [
+    "<modules>/Left stick\\module.json"
+   ],
+   "out": "",
+   "tree": null
+  },
+  {
+   "method": "read_module",
+   "args": [
+    "<modules>/Left stick\\module.json"
+   ],
+   "out": {
+    "kind": "control.hardware",
+    "device": "Left stick",
+    "claim": {
+     "buttons": [
+      1,
+      2
+     ],
+     "axes": [
+      3
+     ],
+     "hats": []
+    },
+    "nodes": [
+     {
+      "id": "bg",
+      "kind": "draw",
+      "shape": "image",
+      "plane": "background",
+      "src": "pictures/photo.jpg"
+     },
+     {
+      "id": "fg",
+      "kind": "image",
+      "src": "pictures/photo.jpg"
+     }
+    ]
+   },
+   "tree": null
+  },
+  {
+   "method": "export_refusal",
+   "args": [
+    "<modules>/Right stick\\module.json"
+   ],
+   "out": "",
+   "tree": null
+  },
+  {
+   "method": "read_module",
+   "args": [
+    "<modules>/Right stick\\module.json"
+   ],
+   "out": {
+    "kind": "control.hardware",
+    "device": "Right stick",
+    "direction": "source"
+   },
+   "tree": null
+  },
+  {
+   "method": "export_refusal",
+   "args": [
+    "<modules>/Broken\\module.json"
+   ],
+   "out": "The module file Broken\\module.json is damaged (it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))), so it can't be exported. Choose Start Fresh on the device's card first (the damaged file is kept).",
+   "tree": null
+  },
+  {
+   "method": "read_module",
+   "args": [
+    "<modules>/Broken\\module.json"
+   ],
+   "out": {},
+   "tree": null
+  },
+  {
+   "method": "export_refusal",
+   "args": [
+    "<modules>/Nobody\\module.json"
+   ],
+   "out": "This device has no module file yet.",
+   "tree": null
+  },
+  {
+   "method": "read_module",
+   "args": [
+    "<modules>/Nobody\\module.json"
+   ],
+   "out": {},
+   "tree": null
+  },
+  {
+   "method": "named_refs",
+   "args": [
+    "{\"kind\": \"control.hardware\", \"device\": \"Left stick\", \"claim\": {\"buttons\": [1, 2], \"axes\": [3], \"hats\": []}, \"nodes\": [{\"id\": \"bg\", \"kind\": \"draw\", \"shape\": \"image\", \"plane\": \"background\", \"src\": \"pictures/photo.jpg\"}, {\"id\": \"fg\", \"kind\": \"image\", \"src\": \"pictures/photo.jpg\"}]}"
+   ],
+   "out": [
+    "pictures/photo.jpg",
+    "pictures/device-photo.png"
+   ],
+   "tree": null
+  },
+  {
+   "method": "shown_photo_ref",
+   "args": [
+    "Left stick",
+    "97b77b40-07d8-11f0-8028-444553540000",
+    "{\"kind\": \"control.hardware\", \"device\": \"Left stick\", \"claim\": {\"buttons\": [1, 2], \"axes\": [3], \"hats\": []}, \"nodes\": [{\"id\": \"bg\", \"kind\": \"draw\", \"shape\": \"image\", \"plane\": \"background\", \"src\": \"pictures/photo.jpg\"}, {\"id\": \"fg\", \"kind\": \"image\", \"src\": \"pictures/photo.jpg\"}]}"
+   ],
+   "out": "pictures/photo.jpg",
+   "tree": null
+  },
+  {
+   "method": "resolve",
+   "args": [
+    "Left stick",
+    "97b77b40-07d8-11f0-8028-444553540000",
+    "pictures/photo.jpg"
+   ],
+   "out": "<modules>/Left stick\\pictures\\photo.jpg",
+   "tree": null
+  },
+  {
+   "method": "resolve",
+   "args": [
+    "Left stick",
+    "97b77b40-07d8-11f0-8028-444553540000",
+    "nope.png"
+   ],
+   "out": null,
+   "tree": null
+  },
+  {
+   "method": "profile_inputs",
+   "args": [
+    "97b77b40-07d8-11f0-8028-444553540000"
+   ],
+   "out": null,
+   "tree": null
+  },
+  {
+   "method": "can_undo_import",
+   "args": [],
+   "out": false,
+   "tree": null
+  },
+  {
+   "method": "assemble",
+   "args": [
+    "Left stick",
+    null,
+    "{\"author\": \"Pat\", \"note\": \"left pack\"}",
+    "97b77b40-07d8-11f0-8028-444553540000"
+   ],
+   "out": [
+    null,
+    1
+   ],
+   "tree": null
+  },
+  {
+   "method": "save_pack",
+   "args": [
+    1,
+    "<exports>/left.gmap"
+   ],
+   "out": {
+    "ok": true,
+    "path": "<exports>/left.gmap",
+    "folderUrl": "file:///<exports>",
+    "device": "Left stick",
+    "sizeText": "745 bytes"
+   },
+   "tree": null
+  },
+  {
+   "method": "plan_pack",
+   "args": [
+    "Left stick",
+    null,
+    "{\"author\": \"Pat\", \"note\": \"left pack\"}",
+    "97b77b40-07d8-11f0-8028-444553540000"
+   ],
+   "out": [
+    null,
+    2
+   ],
+   "tree": null
+  },
+  {
+   "method": "write_pack",
+   "args": [
+    2,
+    "<exports>/left-plan.gmap"
+   ],
+   "out": {
+    "ok": true,
+    "path": "<exports>/left-plan.gmap",
+    "folderUrl": "file:///<exports>",
+    "device": "Left stick",
+    "sizeText": "745 bytes"
+   },
+   "tree": null
+  },
+  {
+   "method": "assemble",
+   "args": [
+    "Right stick",
+    null,
+    "{\"author\": \"Pat\", \"note\": \"right pack\"}",
+    "12345678-1234-1234-1234-1234567890ab"
+   ],
+   "out": [
+    null,
+    3
+   ],
+   "tree": null
+  },
+  {
+   "method": "save_pack",
+   "args": [
+    3,
+    "<exports>/right.gmap"
+   ],
+   "out": {
+    "ok": true,
+    "path": "<exports>/right.gmap",
+    "folderUrl": "file:///<exports>",
+    "device": "Right stick",
+    "sizeText": "491 bytes"
+   },
+   "tree": null
+  },
+  {
+   "method": "plan_pack",
+   "args": [
+    "Right stick",
+    null,
+    "{\"author\": \"Pat\", \"note\": \"right pack\"}",
+    "12345678-1234-1234-1234-1234567890ab"
+   ],
+   "out": [
+    null,
+    4
+   ],
+   "tree": null
+  },
+  {
+   "method": "write_pack",
+   "args": [
+    4,
+    "<exports>/right-plan.gmap"
+   ],
+   "out": {
+    "ok": true,
+    "path": "<exports>/right-plan.gmap",
+    "folderUrl": "file:///<exports>",
+    "device": "Right stick",
+    "sizeText": "491 bytes"
+   },
+   "tree": null
+  },
+  {
+   "method": "assemble",
+   "args": [
+    "Nobody",
+    null,
+    "{}",
+    ""
+   ],
+   "out": [
+    "This device has no module file yet.",
+    0
+   ],
+   "tree": null
+  },
+  {
+   "method": "plan_pack",
+   "args": [
+    "Nobody",
+    null,
+    "{}",
+    ""
+   ],
+   "out": [
+    "This device has no module file yet.",
+    0
+   ],
+   "tree": null
+  },
+  {
+   "method": "assemble",
+   "args": [
+    "Twin stick",
+    null,
+    "{}",
+    ""
+   ],
+   "out": [
+    "More than one device is called Twin stick: export it from the Device Library, where each has its own id.",
+    0
+   ],
+   "tree": null
+  },
+  {
+   "method": "plan_pack",
+   "args": [
+    "Twin stick",
+    null,
+    "{}",
+    ""
+   ],
+   "out": [
+    "More than one device is called Twin stick: export it from the Device Library, where each has its own id.",
+    0
+   ],
+   "tree": null
+  },
+  {
+   "method": "assemble",
+   "args": [
+    "Broken",
+    null,
+    "{}",
+    ""
+   ],
+   "out": [
+    "The module file Broken\\module.json is damaged (it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))), so it can't be exported. Choose Start Fresh on the device's card first (the damaged file is kept).",
+    0
+   ],
+   "tree": null
+  },
+  {
+   "method": "plan_pack",
+   "args": [
+    "Broken",
+    null,
+    "{}",
+    ""
+   ],
+   "out": [
+    "The module file Broken\\module.json is damaged (it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))), so it can't be exported. Choose Start Fresh on the device's card first (the damaged file is kept).",
+    0
+   ],
+   "tree": null
+  },
+  {
+   "method": "export_failure",
+   "args": [
+    "<exports>/missing\\x.gmap",
+    "it did not work"
+   ],
+   "out": "Export failed. x.gmap could not be written to <exports>/missing: the folder does not exist.",
+   "tree": null
+  },
+  {
+   "method": "export_failure",
+   "args": [
+    "<exports>/ok.gmap",
+    "fallback"
+   ],
+   "out": "Export failed. ok.gmap could not be written to <exports>: fallback.",
+   "tree": null
+  },
+  {
+   "method": "describe_zip",
+   "args": [
+    "<exports>/left.gmap"
+   ],
+   "out": {
+    "ok": true,
+    "exportedName": "Left stick",
+    "exportedGuid": "{97B77B40-07D8-11F0-8028-444553540000}",
+    "suggestedName": "Left stick",
+    "photoUrl": "file:///C:/Users/Stacie/AppData/Local/Temp/gremlin-pack-8a7cez6q/photo.jpg",
+    "direction": "source",
+    "sections": [
+     {
+      "id": "input",
+      "title": "Input module",
+      "items": [
+       {
+        "id": "in.checks",
+        "title": "Checked controls",
+        "body": "Button 1\nButton 2\nAxis 3",
+        "checked": true,
+        "kind": "text",
+        "needs": []
+       }
+      ]
+     },
+     {
+      "id": "map",
+      "title": "Device map",
+      "items": [
+       {
+        "id": "in.layout",
+        "title": "Map",
+        "body": "Background picture\nPicture on the map",
+        "checked": true,
+        "kind": "text",
+        "needs": [
+         "pic:photo.jpg"
+        ]
+       },
+       {
+        "id": "pic:photo.jpg",
+        "title": "Map picture 1",
+        "body": "Map picture 1",
+        "checked": true,
+        "kind": "image",
+        "needs": [],
+        "url": "file:///C:/Users/Stacie/AppData/Local/Temp/gremlin-pack-8a7cez6q/photo.jpg",
+        "onMap": true
+       }
+      ]
+     }
+    ],
+    "drivers": [],
+    "deviceHasFolder": true,
+    "madeBy": "Pat",
+    "note": "left pack",
+    "modes": [],
+    "notes": {
+     "author": "Pat",
+     "note": "left pack",
+     "exportedOn": "2026-12-12",
+     "program": "1.1.3"
+    }
+   },
+   "tree": null
+  },
+  {
+   "method": "describe_zip",
+   "args": [
+    "<exports>/nothing.gmap"
+   ],
+   "out": "This file can't be read ([Errno 2] No such file or directory: '<exports>/\\nothing.gmap').",
+   "tree": null
+  },
+  {
+   "method": "describe_zip",
+   "args": [
+    "<modules>/Broken\\module.json"
+   ],
+   "out": "Not a valid zip.",
+   "tree": null
+  },
+  {
+   "method": "_items",
+   "args": [],
+   "out": [
+    "in.checks",
+    "in.layout",
+    "pic:photo.jpg"
+   ],
+   "tree": null
+  },
+  {
+   "method": "preview_import",
+   "args": [
+    "<exports>/left.gmap",
+    "Right stick",
+    "{\"items\": [\"in.checks\", \"in.layout\", \"pic:photo.jpg\"], \"outputs\": {}, \"createLogical\": false}",
+    "12345678-1234-1234-1234-1234567890ab"
+   ],
+   "out": {
+    "drivers": [],
+    "ok": true,
+    "device": "Right stick",
+    "pieces": [
+     "Device map: Map, Map picture 1"
+    ],
+    "addsChecks": true,
+    "modes": [],
+    "hasModuleFile": true,
+    "profileOpen": false,
+    "missingLogical": [],
+    "leftOut": [
+     "Axis 3"
+    ],
+    "moves": [],
+    "deviceKnown": true
+   },
+   "tree": null
+  },
+  {
+   "method": "preview_import",
+   "args": [
+    "<exports>/left.gmap",
+    "Nobody",
+    "{\"items\": [\"in.checks\", \"in.layout\", \"pic:photo.jpg\"], \"outputs\": {}, \"createLogical\": false}",
+    ""
+   ],
+   "out": {
+    "drivers": [],
+    "ok": true,
+    "device": "Nobody",
+    "pieces": [
+     "Device map: Map, Map picture 1"
+    ],
+    "addsChecks": true,
+    "modes": [],
+    "hasModuleFile": false,
+    "profileOpen": false,
+    "missingLogical": [],
+    "leftOut": [],
+    "moves": [],
+    "deviceKnown": false
+   },
+   "tree": null
+  },
+  {
+   "method": "preview_new",
+   "args": [
+    "<exports>/left.gmap",
+    "Brand new",
+    "{\"items\": [\"in.checks\", \"in.layout\", \"pic:photo.jpg\"], \"outputs\": {}, \"createLogical\": false}"
+   ],
+   "out": {
+    "drivers": [],
+    "ok": true,
+    "device": "Left stick",
+    "pieces": [
+     "Device map: Map, Map picture 1"
+    ],
+    "addsChecks": true,
+    "modes": [],
+    "hasModuleFile": false,
+    "profileOpen": false,
+    "missingLogical": [],
+    "leftOut": [],
+    "moves": [],
+    "deviceKnown": true,
+    "target": "new",
+    "folder": ""
+   },
+   "tree": null
+  },
+  {
+   "method": "apply_zip",
+   "args": [
+    "<exports>/left.gmap",
+    "Right stick",
+    "{\"items\": [\"in.checks\", \"in.layout\", \"pic:photo.jpg\"], \"outputs\": {}, \"createLogical\": false}",
+    "12345678-1234-1234-1234-1234567890ab"
+   ],
+   "out": {
+    "ok": true,
+    "device": "Right stick",
+    "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module <stamp>.json.\nLeft out controls Right stick doesn't have: Axis 3.",
+    "canUndo": true
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/module.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Right stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  },
+  {
+   "method": "can_undo_import",
+   "args": [],
+   "out": true,
+   "tree": null
+  },
+  {
+   "method": "undo_import",
+   "args": [
+    false
+   ],
+   "out": {
+    "ok": true,
+    "report": "Restored the device as it was before the import."
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/module.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  },
+  {
+   "method": "can_undo_import",
+   "args": [],
+   "out": false,
+   "tree": null
+  },
+  {
+   "method": "apply_zip",
+   "args": [
+    "<exports>/left.gmap",
+    "Right stick",
+    "{\"items\": []}",
+    "12345678-1234-1234-1234-1234567890ab"
+   ],
+   "out": {
+    "ok": false,
+    "error": "Choose at least one piece to import."
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/module.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  },
+  {
+   "method": "apply_zip",
+   "args": [
+    "<exports>/nothing.gmap",
+    "Right stick",
+    "{\"items\": [\"in.checks\", \"in.layout\", \"pic:photo.jpg\"], \"outputs\": {}, \"createLogical\": false}",
+    "12345678-1234-1234-1234-1234567890ab"
+   ],
+   "out": {
+    "ok": false,
+    "error": "This file can't be read ([Errno 2] No such file or directory: '<exports>/\\nothing.gmap')."
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/module.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  },
+  {
+   "method": "apply_zip",
+   "args": [
+    "<exports>/left.gmap",
+    "",
+    "{\"items\": [\"in.checks\", \"in.layout\", \"pic:photo.jpg\"], \"outputs\": {}, \"createLogical\": false}",
+    ""
+   ],
+   "out": {
+    "ok": false,
+    "error": "Choose the device this file is for."
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/module.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  },
+  {
+   "method": "apply_zip",
+   "args": [
+    "<exports>/left.gmap",
+    "vJoy 1",
+    "{\"items\": [\"in.checks\", \"in.layout\", \"pic:photo.jpg\"], \"outputs\": {}, \"createLogical\": false}",
+    ""
+   ],
+   "out": {
+    "ok": false,
+    "error": "A stick file cannot be copied onto a vJoy."
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/module.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  },
+  {
+   "method": "apply_zip",
+   "args": [
+    "<exports>/left.gmap",
+    "Right stick",
+    "{\"items\": [\"in.checks\", \"in.layout\", \"pic:photo.jpg\"], \"outputs\": {}, \"createLogical\": false}",
+    "12345678-1234-1234-1234-1234567890ab"
+   ],
+   "out": {
+    "ok": true,
+    "device": "Right stick",
+    "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module <stamp>_2.json.\nLeft out controls Right stick doesn't have: Axis 3.",
+    "canUndo": true
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/imported/module <stamp>_2.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/module.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Right stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  },
+  {
+   "method": "drop_import_undo",
+   "args": [],
+   "out": null,
+   "tree": null
+  },
+  {
+   "method": "can_undo_import",
+   "args": [],
+   "out": false,
+   "tree": null
+  },
+  {
+   "method": "undo_import",
+   "args": [
+    false
+   ],
+   "out": {
+    "ok": false,
+    "error": "There is no import to restore."
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/imported/module <stamp>_2.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/module.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Right stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  },
+  {
+   "method": "describe_zip",
+   "args": [
+    "<exports>/fresh.gmap"
+   ],
+   "out": {
+    "ok": true,
+    "exportedName": "Fresh stick",
+    "exportedGuid": "{ABCDEF01-0000-0000-0000-000000000001}",
+    "suggestedName": "",
+    "photoUrl": "file:///C:/Users/Stacie/AppData/Local/Temp/gremlin-pack-4w_6wb7_/photo.jpg",
+    "direction": "source",
+    "sections": [
+     {
+      "id": "input",
+      "title": "Input module",
+      "items": [
+       {
+        "id": "in.checks",
+        "title": "Checked controls",
+        "body": "Button 1\nButton 2\nAxis 3",
+        "checked": true,
+        "kind": "text",
+        "needs": []
+       }
+      ]
+     },
+     {
+      "id": "map",
+      "title": "Device map",
+      "items": [
+       {
+        "id": "in.layout",
+        "title": "Map",
+        "body": "Background picture\nPicture on the map",
+        "checked": true,
+        "kind": "text",
+        "needs": [
+         "pic:photo.jpg"
+        ]
+       },
+       {
+        "id": "pic:photo.jpg",
+        "title": "Map picture 1",
+        "body": "Map picture 1",
+        "checked": true,
+        "kind": "image",
+        "needs": [],
+        "url": "file:///C:/Users/Stacie/AppData/Local/Temp/gremlin-pack-4w_6wb7_/photo.jpg",
+        "onMap": true
+       }
+      ]
+     }
+    ],
+    "drivers": [],
+    "deviceHasFolder": false,
+    "madeBy": "Pat",
+    "note": "left pack",
+    "modes": [],
+    "notes": {
+     "author": "Pat",
+     "note": "left pack",
+     "exportedOn": "2026-12-12",
+     "program": "1.1.3"
+    }
+   },
+   "tree": null
+  },
+  {
+   "method": "preview_new",
+   "args": [
+    "<exports>/fresh.gmap",
+    "",
+    "{\"items\": [\"in.checks\", \"in.layout\", \"pic:photo.jpg\"], \"outputs\": {}, \"createLogical\": false}"
+   ],
+   "out": {
+    "drivers": [],
+    "ok": true,
+    "device": "Fresh stick",
+    "pieces": [
+     "Device map: Map, Map picture 1"
+    ],
+    "addsChecks": true,
+    "modes": [],
+    "hasModuleFile": false,
+    "profileOpen": false,
+    "missingLogical": [],
+    "leftOut": [],
+    "moves": [],
+    "deviceKnown": false,
+    "target": "new",
+    "folder": ""
+   },
+   "tree": null
+  },
+  {
+   "method": "import_as_new",
+   "args": [
+    "<exports>/fresh.gmap",
+    "",
+    "{\"items\": [\"in.checks\", \"in.layout\", \"pic:photo.jpg\"], \"outputs\": {}, \"createLogical\": false}"
+   ],
+   "out": {
+    "ok": true,
+    "device": "Fresh stick",
+    "report": "Saved Fresh stick\\module.json for Fresh stick.\nA new file was created.",
+    "canUndo": true,
+    "folder": "Fresh stick",
+    "target": "new"
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Fresh stick/module.json": "e66ef424e7b134b4237ba68a25e123ee6cc81a51",
+    "Fresh stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/imported/module <stamp>_2.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/module.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Right stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  },
+  {
+   "method": "can_undo_import",
+   "args": [],
+   "out": true,
+   "tree": null
+  },
+  {
+   "method": "undo_import",
+   "args": [
+    true
+   ],
+   "out": {
+    "ok": true,
+    "report": "Restored the device as it was before the import."
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/imported/module <stamp>_2.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/module.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Right stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  },
+  {
+   "method": "import_as_new",
+   "args": [
+    "<exports>/fresh.gmap",
+    "",
+    "{\"items\": [\"in.checks\", \"in.layout\", \"pic:photo.jpg\"], \"outputs\": {}, \"createLogical\": false}"
+   ],
+   "out": {
+    "ok": true,
+    "device": "Fresh stick",
+    "report": "Saved Fresh stick\\module.json for Fresh stick.\nA new file was created.",
+    "canUndo": true,
+    "folder": "Fresh stick",
+    "target": "new"
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Fresh stick/module.json": "e66ef424e7b134b4237ba68a25e123ee6cc81a51",
+    "Fresh stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/imported/module <stamp>_2.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/module.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Right stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  },
+  {
+   "method": "apply_zip",
+   "args": [
+    "<exports>/fresh.gmap",
+    "Right stick",
+    "{\"items\": [\"in.checks\", \"in.layout\", \"pic:photo.jpg\"], \"outputs\": {}, \"createLogical\": false}",
+    ""
+   ],
+   "out": {
+    "ok": true,
+    "device": "Right stick",
+    "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module <stamp>_3.json.\nLeft out controls Right stick doesn't have: Axis 3.",
+    "canUndo": true
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Fresh stick/module.json": "e66ef424e7b134b4237ba68a25e123ee6cc81a51",
+    "Fresh stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/imported/module <stamp>_2.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/imported/module <stamp>_3.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/imported/pictures/photo <stamp>.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/module.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Right stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  },
+  {
+   "method": "undo_import",
+   "args": [
+    false
+   ],
+   "out": {
+    "ok": true,
+    "report": "Restored the device as it was before the import."
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Fresh stick/module.json": "e66ef424e7b134b4237ba68a25e123ee6cc81a51",
+    "Fresh stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/imported/module <stamp>_2.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/imported/module <stamp>_3.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/imported/pictures/photo <stamp>.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/module.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Right stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  },
+  {
+   "method": "import_as_new",
+   "args": [
+    "<exports>/left.gmap",
+    "Left stick",
+    "{\"items\": [\"in.checks\", \"in.layout\", \"pic:photo.jpg\"], \"outputs\": {}, \"createLogical\": false}"
+   ],
+   "out": {
+    "ok": false,
+    "error": "Nothing was imported: Left stick already has a device folder, Left stick. Delete it first, or import the file onto another device."
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Fresh stick/module.json": "e66ef424e7b134b4237ba68a25e123ee6cc81a51",
+    "Fresh stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/imported/module <stamp>_2.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/imported/module <stamp>_3.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/imported/pictures/photo <stamp>.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/module.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Right stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  },
+  {
+   "method": "import_as_new",
+   "args": [
+    "<exports>/left.gmap",
+    "Brand new",
+    "{\"items\": []}"
+   ],
+   "out": {
+    "ok": false,
+    "error": "Choose at least one piece to import."
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Fresh stick/module.json": "e66ef424e7b134b4237ba68a25e123ee6cc81a51",
+    "Fresh stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/imported/module <stamp>_2.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/imported/module <stamp>_3.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/imported/pictures/photo <stamp>.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/module.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Right stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  },
+  {
+   "method": "import_as_new",
+   "args": [
+    "<exports>/left.gmap",
+    "",
+    "{\"items\": [\"in.checks\", \"in.layout\", \"pic:photo.jpg\"], \"outputs\": {}, \"createLogical\": false}"
+   ],
+   "out": {
+    "ok": false,
+    "error": "Nothing was imported: Left stick already has a device folder, Left stick. Delete it first, or import the file onto another device."
+   },
+   "tree": {
+    "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+    "Fresh stick/module.json": "e66ef424e7b134b4237ba68a25e123ee6cc81a51",
+    "Fresh stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+    "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+    "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+    "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/imported/module <stamp>.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/imported/module <stamp>_2.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+    "Right stick/imported/module <stamp>_3.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/imported/pictures/photo <stamp>.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Right stick/module.json": "e17d8d09fcf0bc02205e7691ffdf5b1d06f4fc25",
+    "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+    "Right stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+    "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+    "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+   }
+  }
+ ],
+ "packs": {
+  "left": "504b030414000000080067768c5d4a94a022d80000004f01000009000000676d61702e6a736f6e6d903f4fc33010c5f77c8ac833ad7ca94dd26c448809210636d4c1c4d7ca22fe23db5420c477e7ecb412039297f77e4fe77bf7ddb42d3bfa68556663cb4e11ed62dc46e3d9ccc86e0a3d634cc63bc250f58551fa118fb94dd9ccefec0f7952f65f6a7471f7fdd4f793e0bcbf1f001ef8c0bb410821e54e92c9f965928938e7f55796fc47bc2e839fc1c78cfaaeaedbf1ee76031dbd1710a38411e41a5321140e5bd8ee5627a8981379af246ae54563ac88d49b71dab85362240f356e95c6e9abcc78a6cb54cbf95c7b2da55750d75ad66bac830fcd4ff30b504b030414000000080067768c5d9b24727cbf000000970100000b0000006d6f64756c652e6a736f6e858f4d0e83201085f79e82b036366d773d436fd0b8180181aa4070ac4d8c772fa2adb631e90678ef9b9fc79010422b6d38bd10caac416feb4c81e73d7841d38972f1d04c4cfc2a4a242d6a56cd84d5a09b008620822c3a446bda60dca241c8315d1ea778e7b3a4f014dbaaf317548011e6418e718db17c533f2c5d54c7cc85a4ef259f7f700ffdeab60a5c8caf1b9062f55d0d26fa05b04a7adb85e6b5c9b30939cdb0f3a23d3865d166772769ac18d3bd2ce54e969fa5ffe686334fc6e405504b030414000000080067768c5d54633fe50c0000000a0000001200000070696374757265732f70686f746f2e6a7067cb494d2b5128c8c82fc90700504b0102140014000000080067768c5d4a94a022d80000004f010000090000000000000000000000800100000000676d61702e6a736f6e504b0102140014000000080067768c5d9b24727cbf000000970100000b00000000000000000000008001ff0000006d6f64756c652e6a736f6e504b0102140014000000080067768c5d54633fe50c0000000a0000001200000000000000000000008001e701000070696374757265732f70686f746f2e6a7067504b05060000000003000300b0000000230200000000",
+  "right": "504b030414000000080067768c5d274128a4cb0000005201000009000000676d61702e6a736f6e6d50cbaac23010ddf72b4ad62aa65a1fdde9078888bb8b8bdc66ac83e6c1248a22f7df6f325570212484f3e0cc9c3c8bb21447474645d194a2233017b4430d376c410cb27a030ae86c9225e39796dc3bec4eb10c11dbb3f89036ca7c9751675a5693693d9b2ff2fb7933b71cafd6af282468633f570477a5f73a70f78e22e8152f5c8dabd95056e9ece5b4a96523ebdea6bce76123399af48c571443e27e12e0d2170dc45242bf6835da2e88040f6c374ac3fa9133b6e96f98b22e7231e2625ebd7b19a781930fc55ff10f504b030414000000080067768c5d70e77c5e4a000000550000000b0000006d6f64756c652e6a736f6eabe6525050cacecc4b51b252504acecf2b29cacfd1cb482c4a294f2c4a55d201c9a6a4966526a782e48332d3334a148a4b3293b3a1529945a9c92599f97920d9e2fcd222a03aae5a2e00504b0102140014000000080067768c5d274128a4cb00000052010000090000000000000000000000800100000000676d61702e6a736f6e504b0102140014000000080067768c5d70e77c5e4a000000550000000b00000000000000000000008001f20000006d6f64756c652e6a736f6e504b0506000000000200020070000000650100000000",
+  "fresh": "504b030414000000080067768c5dba2b736bc70000005101000009000000676d61702e6a736f6e6d90b90ec2301044fb7c85e51a50361c453aae9488820e519878018bf8d0da4420c4bfe338205160b99979a3f58e9f1963fc64498bc04bc6cf84ba516628b15535f241475b24afac891892feb098ae08fd85f9a0ea2bff411ba1ff63253b7bbe58aed6550ef9ff039f518ab00efdbbdcdb1b7dd7c1bbb31450ced3c2455ecc8650c4bb8349398512a67d4c38d77118c168dc3b4e50f0d1db47914a371229a1a88eca4865ce9e477948712d242e1edd8c6dfc9b64191b52b1064f8139f1ada5adc434f890bdb237504b030414000000080067768c5dad10beb6c0000000980100000b0000006d6f64756c652e6a736f6e858f410ec2201045f73d0561ddd4a83b0fe0254c175340c0562040ad49d3bb3ba5d556d3c40df0ff9b61fef41921b4d686d313a1cc9ae86d5328f0bc032f683e522e1e9a89919fbd088a84a8593d21d680be23e951a0acda18ad09685c9241c83e9f1f87749793a4f014ebaae3175410132c510e698cb17c55dfcf5d54a7d095a4ef219f45b8876e71830297f2eb3b48b1f8ae0193fc0a582dbd6db17969f26c444eb3d8e2da3ba76cb4c5cd499a2a867c2bcb7523cbcfd07fffe2596643f602504b030414000000080067768c5d54633fe50c0000000a0000001200000070696374757265732f70686f746f2e6a7067cb494d2b5128c8c82fc90700504b0102140014000000080067768c5dba2b736bc700000051010000090000000000000000000000800100000000676d61702e6a736f6e504b0102140014000000080067768c5dad10beb6c0000000980100000b00000000000000000000008001ee0000006d6f64756c652e6a736f6e504b0102140014000000080067768c5d54633fe50c0000000a0000001200000000000000000000008001d701000070696374757265732f70686f746f2e6a7067504b05060000000003000300b0000000130200000000"
+ },
+ "before_import": {
+  "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+  "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+  "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+  "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+  "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+  "Right stick/module.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+  "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+  "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+  "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+ }
+}

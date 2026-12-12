@@ -73,6 +73,7 @@ pub mod store_host;
 pub mod stores;
 pub mod sync;
 pub mod test_drivers; // 13 S47: test mode's fake driver states
+pub mod text_diff; // J2-W8: gremlin/text_diff.py
 pub mod threads;
 pub mod trace;
 pub mod updater;

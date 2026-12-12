@@ -10,6 +10,11 @@
 mod activity; // J3: when the activity log's lines reach logs.txt
 mod axis_refresh;
 mod context; // J0: the app context (owners and their threads)
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "built by the runtime at the switch (J3)")
+)]
+mod history_host; // J3-ASM: History's host (what the History owner asks of the app)
 mod host;
 #[cfg_attr(
     not(test),
@@ -24,6 +29,7 @@ mod osc_feedback;
 mod osc_files_env; // J3: what OSC's file owner asks of the program
 mod osc_host;
 mod outputs;
+mod pack_owners; // J2-W8: the Export / Import Device window's owners
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")

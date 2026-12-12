@@ -604,6 +604,31 @@ fn a_source_refresh_from_before_a_build_is_dropped() {
 }
 
 #[test]
+fn wait_returns_only_after_the_last_change_notice_was_sent() {
+    let facts = Hooked::new("partly");
+    let temp = TempFolder::new("idle-after-notice");
+    let index = index_over(&temp.0, facts, Arc::new(SystemClock));
+    let test_thread = std::thread::current().id();
+    let gate = Arc::new(Gate::default());
+    let (g, watched) = (Arc::clone(&gate), Arc::downgrade(&index));
+    // The build thread's notice that says "ready" is held inside the listener.
+    index.add_listener(Arc::new(move || {
+        let ready = watched
+            .upgrade()
+            .is_some_and(|i| i.status().state == "ready");
+        if ready && std::thread::current().id() != test_thread {
+            g.pass();
+        }
+    }));
+    index.build_with(None);
+    assert!(gate.entered.wait_timeout(LONG));
+    // Old code set idle before this notice: wait() returned while the listener still ran.
+    assert!(!index.wait(Duration::from_millis(100)));
+    gate.open.set();
+    assert!(index.wait(LONG));
+}
+
+#[test]
 fn refresh_reads_the_sources_again_and_not_while_building() {
     let facts = Hooked::new("partly");
     let temp = TempFolder::new("refresh2");
