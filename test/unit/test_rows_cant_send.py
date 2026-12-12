@@ -119,7 +119,9 @@ def _check(model: Any, bad: str, good: str) -> None:  # noqa: ANN401
 
 @pytest.fixture
 def logical(qapp: object, cant: dict) -> Iterator[Any]:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().load_dict({"controls": [], "groups": []})
     old = shared_state.current_profile

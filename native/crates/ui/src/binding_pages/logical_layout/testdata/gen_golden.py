@@ -2,7 +2,7 @@
 # ruff: noqa: ANN001, ANN002, ANN003, ANN201, ANN202, ANN204, E501
 """Writes golden.json for binding_pages::logical_layout (H24 part 2).
 
-Drives the real gremlin.ui.logical_layout.LogicalLayoutModel (its hooks, writer rows, Assign
+Drives frozen_logical_layout.LogicalLayoutModel (the Python model as it was, frozen) (its hooks, writer rows, Assign
 Hardware list, links, axis settings and live tint) over fakes for what it reads from the
 program: the Logical Device file, the profile and its actions, devices, claims, the keyboard
 table and OSC. Same method as control_layout's generator (it reuses its fakes).
@@ -20,12 +20,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve()
 sys.path.insert(0, str(HERE.parents[7]))
 sys.path.insert(0, str(HERE.parents[2] / "control_layout" / "testdata"))
+sys.path.append(str(HERE.parent))
 
+import frozen_logical_layout as ll  # noqa: E402
 import gen_golden as base  # noqa: E402
 from PySide6 import QtCore  # noqa: E402
 
 import gremlin.ui.live_follow as lf  # noqa: E402
-import gremlin.ui.logical_layout as ll  # noqa: E402
 from gremlin.types import AxisMode, InputType  # noqa: E402
 
 LOG = base.LOG

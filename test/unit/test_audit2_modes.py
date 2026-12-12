@@ -106,7 +106,9 @@ def test_the_pane_of_a_deleted_mode_closes(profile: Profile) -> None:
 
 
 def test_logical_ok_goes_to_the_panes_own_mode(profile: Profile) -> None:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().create(InputType.JoystickButton)
     model = LogicalLayoutModel()

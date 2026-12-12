@@ -187,7 +187,9 @@ def test_catalog_delete_and_undo_are_refused_while_running(
 def test_logical_edits_are_refused_while_running(
     profile: Profile, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().reset()
     LogicalDevice().create(InputType.JoystickButton)

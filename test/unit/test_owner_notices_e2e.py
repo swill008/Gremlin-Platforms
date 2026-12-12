@@ -332,8 +332,11 @@ def _part_device_rename(j: Journey) -> None:
 
 
 def _part_ld_rename(j: Journey) -> None:
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin.logical_device import LogicalDevice
-    from gremlin.ui.logical_layout import LogicalLayoutModel
     from gremlin.ui.module_pairing import ModulePairButtonModel
     from gremlin.ui.xbox_output_list import XboxOutputListModel
 
@@ -380,9 +383,12 @@ def _part_ld_rename(j: Journey) -> None:
 
 
 def _part_script_variable(j: Journey) -> None:
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin import user_script
     from gremlin.types import InputType
-    from gremlin.ui.logical_layout import LogicalLayoutModel
 
     out = j.out
     page = LogicalLayoutModel()

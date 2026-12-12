@@ -172,7 +172,9 @@ def test_keyboard_row(modules: Any) -> None:  # noqa: ANN401
 
 
 def test_logical_row(qapp: object) -> None:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().load_dict({"controls": [], "groups": []})
     old = shared_state.current_profile

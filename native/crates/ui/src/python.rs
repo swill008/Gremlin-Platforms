@@ -2535,5 +2535,6 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H24 (binding pages)
     m.add_function(wrap_pyfunction!(set_edit_lock_backend, m)?)?;
     m.add_function(wrap_pyfunction!(new_control_layout_test_model, m)?)?;
+    crate::binding_pages::logical_python::register(m)?; // H24 part b: Logical Device page
     Ok(())
 }

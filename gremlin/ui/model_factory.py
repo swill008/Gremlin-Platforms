@@ -90,7 +90,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "InputListenerModel",
         "KeyboardLayoutModel",
         "LogicalDeviceSelectorModel",
-        "LogicalLayoutModel",
         "MappedAxisModel",
         "MappedButtonModel",
         "MappedHatModel",

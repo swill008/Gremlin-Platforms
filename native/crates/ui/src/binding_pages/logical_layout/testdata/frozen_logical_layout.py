@@ -1,6 +1,11 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
-"""Logical device layout: groups, names, hardware links, and the action pane."""
+# ruff: noqa: ANN001, ANN202, E501, ANN204, ANN003, ANN002
+"""FROZEN COPY of gremlin/ui/logical_layout.py as it was before the Logical Device
+page moved to Rust (H24 part b; the page is native/crates/ui/src/
+logical_layout_model.rs). Only gen_golden.py imports it, to regenerate golden.json
+byte for byte from the real Python model; the program never loads it. Not
+registered with QML."""
 
 from __future__ import annotations
 
@@ -60,9 +65,6 @@ from gremlin.ui.module_model import (
     LOGICAL_GUID,
     OSC_GUID,
 )
-
-QML_IMPORT_NAME = "Gremlin.Device"
-QML_IMPORT_MAJOR_VERSION = 1
 
 
 def _assign_input_modules() -> list[dict]:
@@ -169,7 +171,6 @@ def _live_value(event: Any) -> float:  # noqa: ANN401
     return 0.0 if raw in (None, (0, 0)) else 1.0
 
 
-@ta.QmlElement
 class LogicalLayoutModel(ControlLayoutModel):
     """Rows for the logical page: group headers, parents, writers, and actions."""
 

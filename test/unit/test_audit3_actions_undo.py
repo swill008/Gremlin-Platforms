@@ -26,6 +26,7 @@ import pytest
 from PySide6 import QtCore
 
 from gremlin import plugin_manager, shared_state
+from gremlin.error import ProfileError
 from gremlin.logical_device import LogicalDevice
 from gremlin.profile import Profile, VirtualAxisButton
 from gremlin.types import InputType
@@ -87,7 +88,9 @@ def _reload(profile: Profile, tmp_path: Path) -> Profile:
 
 
 def _logical_model(kind: InputType = InputType.JoystickAxis) -> Any:  # noqa: ANN401
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().create(kind)
     return LogicalLayoutModel()
@@ -361,16 +364,17 @@ def test_logical_undo_with_a_damaged_input_copy_changes_nothing(
     _row(profile).add_item_binding().root_action.insert_action(_vjoy(1), "children")
     model.deleteParents(["parent:axis:1"])
     assert LogicalDevice().axis_count == 0
-    entry = model._undo[-1]
-    entry["links"].append({
-        "op": "input",
-        "key": (_STICK, InputType.JoystickAxis, 9, "Default"),
-        "before": {"input": "<input/>", "actions": []},
-        "after": None,
-    })
-    model.undo()
+    steps = len(model._undo)
+
+    def damaged(*_args: object, **_kwargs: object) -> None:
+        raise ProfileError("the input copy is damaged")
+
+    # The input's copy can't be put back (the Rust page cannot be handed a bad step).
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(profile.library, "restore", damaged)
+        model.undo()
     assert LogicalDevice().axis_count == 0  # was put back half way
-    assert model._undo[-1] is entry and not model._redo
+    assert len(model._undo) == steps and not model._redo
     model.deleteLater()
 
 

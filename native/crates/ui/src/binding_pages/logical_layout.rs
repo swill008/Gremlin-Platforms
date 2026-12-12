@@ -12,6 +12,10 @@
 //! `_detach_links`) are backend calls: they edit `Map to Logical Device` actions inside the
 //! profile's bindings, which the profile owner (stage G/J) holds.
 
+use std::cell::RefCell;
+use std::collections::VecDeque;
+use std::rc::Rc;
+
 use gremlin_core::event::InputType;
 use gremlin_core::pytext;
 use serde_json::{json, Value};
@@ -208,6 +212,10 @@ pub struct LogicalPage<B: LogicalBackend> {
     live: LiveInputs<(InputType, i64)>,
     stamp: i64,
     axis_timer: bool,
+    /// Input events that arrived while a step ran (the engine was borrowed); the model parks
+    /// them here and the page applies them, in order, at the end of the step's rebuild or at
+    /// the next event.
+    parked: Rc<RefCell<VecDeque<InputEvent>>>,
 }
 
 impl<B: LogicalBackend> LogicalPage<B> {
@@ -217,6 +225,21 @@ impl<B: LogicalBackend> LogicalPage<B> {
             live: LiveInputs::new(),
             stamp: 0,
             axis_timer: false,
+            parked: Rc::default(),
+        }
+    }
+
+    /// The parking queue for input events that arrive while a step runs (shared with the Qt
+    /// model).
+    pub fn parked_inputs(&self) -> Rc<RefCell<VecDeque<InputEvent>>> {
+        self.parked.clone()
+    }
+
+    fn apply_parked(&mut self) {
+        loop {
+            let next = self.parked.borrow_mut().pop_front();
+            let Some(event) = next else { break };
+            self.apply_input(&event);
         }
     }
 
@@ -227,6 +250,10 @@ impl<B: LogicalBackend> LogicalPage<B> {
     /// The axis timer is running.
     pub fn axis_timer_active(&self) -> bool {
         self.axis_timer
+    }
+    /// The live value of an input (0.0 before any event).
+    pub fn live_value_of(&self, kind: InputType, id: i64) -> f64 {
+        self.live.value_of(&(kind, id))
     }
     /// `stamp`.
     pub fn stamp(&self) -> i64 {
@@ -253,8 +280,13 @@ impl<B: LogicalBackend> LogicalPage<B> {
         self.bump();
     }
 
-    /// `_on_input`: the live tint of one event; `parent_for` names the page's parent key.
+    /// `_on_input`: the live tint of one event (events parked during a step come first).
     pub fn on_input(&mut self, event: &InputEvent) {
+        self.apply_parked();
+        self.apply_input(event);
+    }
+
+    fn apply_input(&mut self, event: &InputEvent) {
         if !event.same_device {
             return;
         }
@@ -377,6 +409,9 @@ impl<B: LogicalBackend> Page for LogicalPage<B> {
     // The Logical page's own hooks.
     fn extra_defaults(&self) -> Vec<(String, Value)> {
         vec![("liveIndex".into(), json!(-1))]
+    }
+    fn after_rebuild(&mut self) {
+        self.apply_parked();
     }
     fn extra_rows(&mut self, item: &Item, _base: &Row, mode: &str) -> Vec<Row> {
         self.writer_rows(item, mode)

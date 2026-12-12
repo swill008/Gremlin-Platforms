@@ -13,6 +13,8 @@ use super::*;
 use crate::binding_pages::control_layout::{input_type_value, Event as CEvent, USER_ROLE};
 use crate::binding_pages::testkit::*;
 
+mod race;
+
 struct Fake {
     base: FakePage,
     sc: Value,
