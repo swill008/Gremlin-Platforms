@@ -55,6 +55,7 @@ int engine_load(std::size_t engine, rust::Str qml_file, rust::String& errors);
 void engine_set_context_text(std::size_t engine, rust::Str name, rust::Str value);
 void engine_set_context_object(std::size_t engine, rust::Str name, std::size_t object);
 void open_local_folder(rust::Str folder);
+std::size_t engine_root_window(std::size_t engine);
 
 // `qputenv`: a variable Qt reads (the C library's environment, which a Rust `set_var` does
 // not reach on Windows), set before the application or the engine reads it.

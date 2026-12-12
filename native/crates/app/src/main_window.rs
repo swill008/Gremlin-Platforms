@@ -565,6 +565,16 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
         }),
     };
     let installed = main_backend::install(ports, 0);
+    // The pages' edit lock (06 S13) follows the Backend's `activityChanged`. The Run is not
+    // wired yet, so its scope never runs: nothing is locked.
+    // TEMP (TMP-83): removed at J3 (the runtime's Run gives its RunScope)
+    let owner = installed.backend;
+    gremlin_ui::backends::edit_lock::install(Arc::new(
+        gremlin_ui::backends::edit_lock::RustEditLockBackend::new(
+            gremlin_core::run_scope::RunScope::new(),
+            Arc::new(move || owner),
+        ),
+    ));
     MainWindow {
         installed,
         profile,
@@ -681,10 +691,27 @@ impl gremlin_ui::program_types::TesterLink for AppTester {
 /// Registers the program's QML types and their hosts (before `Main.qml` loads).
 pub(crate) fn install_program_types(
     config: &Arc<Config>,
+    main_window: &Arc<std::sync::atomic::AtomicUsize>,
     notices: Arc<dyn NoticeHub>,
     exe: &Path,
     root: &Path,
 ) {
+    // The `Gremlin.Profile` models follow the program's notices for the program's life (the
+    // hub closes at quit, S13). Their port over the open profile is not built yet: they
+    // show empty lists until it is (TMP-83).
+    todo("Gremlin.Profile models' port (profile_qml::install)");
+    // Home's status cards and Configure Module (`module_model::set_backend`): no Rust
+    // `ModulesBackend` yet; the models show nothing until it is built.
+    todo("Home status cards' backend (module_model::ModulesBackend)");
+    let _ = gremlin_ui::profile_qml_model::install_notices(&notices);
+    gremlin_ui::tools_window::set_backend(Arc::new(AppTools {
+        config: Arc::clone(config),
+        notices: Arc::clone(&notices),
+    }));
+    gremlin_ui::window_placement::set_backend(Arc::new(AppPlacement {
+        config: Arc::clone(config),
+        main_window: Arc::clone(main_window),
+    }));
     gremlin_ui::program_types::install(gremlin_ui::program_types::Hosts {
         folders: Arc::new(AppFolders {
             config: Arc::clone(config),
@@ -695,4 +722,177 @@ pub(crate) fn install_program_types(
         }),
         notices,
     });
+}
+
+// ---- WindowPlacement ---------------------------------------------------------------------
+
+/// `gremlin.ui.window_placement`'s settings (global/internal) and the main window, for the
+/// Rust `WindowPlacement` (`rust_install._PlacementBackend`).
+pub(crate) struct AppPlacement {
+    pub config: Arc<Config>,
+    /// The main window's address once `Main.qml` is up (Python's `app.main_window`).
+    pub main_window: Arc<std::sync::atomic::AtomicUsize>,
+}
+
+/// `window_placement`'s keys: (name, type, initial) as `_ensure()` registers them.
+const PLACEMENT_KEYS: [(&str, gremlin_core::config::PropertyType, i64); 12] = {
+    use gremlin_core::config::PropertyType::{Bool, Int, String as Text};
+    [
+        ("window-x", Int, 0),
+        ("window-y", Int, 0),
+        ("window-width", Int, 1400),
+        ("window-height", Int, 900),
+        ("window-maximized", Bool, 0),
+        ("display-panels", Text, 0),
+        ("close-pane-after-ok", Bool, 0),
+        ("action-pane-width", Int, 560),
+        ("tool-windows", Text, 0),
+        ("pane-splits", Text, 0),
+        ("tool-rows", Text, 0),
+        ("list-appearance", Text, 0),
+    ]
+};
+
+impl gremlin_ui::window_placement::PlacementBackend for AppPlacement {
+    fn ensure(&self) {
+        use gremlin_core::config::{PropertyType, Value as V};
+        for (name, data_type, initial) in PLACEMENT_KEYS {
+            let initial = match data_type {
+                PropertyType::Int => V::Int(initial),
+                PropertyType::Bool => V::Bool(false),
+                _ => V::Text("{}".to_owned()),
+            };
+            let value = if self.config.exists("global", "internal", name) {
+                self.config
+                    .value("global", "internal", name)
+                    .unwrap_or(initial)
+            } else {
+                initial
+            };
+            let props = if data_type == PropertyType::Int {
+                serde_json::json!({"min": -100000, "max": 100000})
+                    .as_object()
+                    .cloned()
+                    .unwrap_or_default()
+            } else {
+                serde_json::Map::new()
+            };
+            if let Err(error) = self.config.register(
+                "global",
+                "internal",
+                name,
+                data_type,
+                value,
+                "Saved main window placement.",
+                props,
+                false,
+            ) {
+                ::log::error!(target: "system", "WindowPlacement: {name} not registered: {error}");
+            }
+        }
+    }
+
+    fn value(&self, key: &str) -> String {
+        match self.config.value("global", "internal", key) {
+            Ok(value) => main_backend::config_json(&value).to_string(),
+            Err(error) => {
+                ::log::error!(target: "system", "WindowPlacement: value raised: {error}");
+                "null".to_owned()
+            }
+        }
+    }
+
+    fn set(&self, key: &str, json_text: &str) {
+        let result = serde_json::from_str::<Value>(json_text)
+            .map_err(|e| e.to_string())
+            .and_then(|json| {
+                let data_type = self
+                    .config
+                    .data_type("global", "internal", key)
+                    .map_err(|e| e.to_string())?;
+                main_backend::config_value_of(data_type, &json)
+                    .ok_or_else(|| format!("{json_text} does not fit {key}"))
+            })
+            .and_then(|value| {
+                self.config
+                    .set("global", "internal", key, value)
+                    .map_err(|e| e.to_string())
+            });
+        if let Err(error) = result {
+            ::log::error!(target: "system", "WindowPlacement: set raised: {error}");
+        }
+    }
+
+    fn main_window_address(&self) -> usize {
+        self.main_window.load(std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
+// ---- Tools (the Auto Mapping Tool dialog) ------------------------------------------------
+
+/// `rust_install._ToolsBackend` over the app: the settings auto-mapping-tool/mapper and the
+/// hub. The mapper itself (`AutoMappingTool.generate_module_mappings`) is not ported.
+pub(crate) struct AppTools {
+    pub config: Arc<Config>,
+    pub notices: Arc<dyn NoticeHub>,
+}
+
+impl AppTools {
+    fn flag(&self, name: &str) -> bool {
+        self.config.exists("auto-mapping-tool", "mapper", name)
+            && self
+                .config
+                .value("auto-mapping-tool", "mapper", name)
+                .is_ok_and(|v| gremlin_ui::main_window::py_truthy(&main_backend::config_json(&v)))
+    }
+}
+
+impl gremlin_ui::tools_window::ToolsBackend for AppTools {
+    fn profile_open(&self) -> bool {
+        // `shared_state.current_profile is not None`: the program always has one open.
+        true
+    }
+    fn run_mapper(
+        &self,
+        _mode: &str,
+        _sources: &[String],
+        _dests: &[String],
+        _overwrite: bool,
+        _repeat: bool,
+        _claim_outputs: bool,
+        _toolbar_mode: &str,
+    ) -> Result<String, String> {
+        todo("Auto Mapping Tool's mapper (generate_module_mappings)");
+        Err(
+            "RuntimeError: TODO (TMP-83): the Auto Mapping Tool's mapper is not built in \
+             the Rust program yet"
+                .to_owned(),
+        )
+    }
+    fn emit_changed(&self) {
+        use gremlin_core::notices::{Notice, Origin, Topic};
+        for topic in [
+            Topic::ProfileChanged,
+            Topic::ReloadCurrentInputItem,
+            Topic::ConfigChanged,
+        ] {
+            self.notices.send(Notice::Plain(topic), Origin::Rust);
+        }
+    }
+    fn remember_overwrite(&self) -> bool {
+        self.flag("remember-overwrite")
+    }
+    fn set_overwrite_used(&self, overwrite: bool) {
+        if let Err(error) = self.config.set(
+            "auto-mapping-tool",
+            "mapper",
+            "overwrite-used-inputs",
+            gremlin_core::config::Value::Bool(overwrite),
+        ) {
+            ::log::error!(target: "system", "Tools: overwrite-used-inputs not set: {error}");
+        }
+    }
+    fn overwrite_used(&self) -> bool {
+        self.flag("overwrite-used-inputs")
+    }
 }

@@ -68,6 +68,9 @@ pub mod app_shim {
         /// MAIN-HOSTS: a QObject (by address) as a context property on the engine's root
         /// context (`backend`, `uiState`).
         fn engine_set_context_object(engine: usize, name: &str, object: usize);
+        /// MAIN-HOSTS: the engine's first root object that is a window (the main window), 0
+        /// for none (Python's `app.main_window`).
+        fn engine_root_window(engine: usize) -> usize;
         /// MAIN-HOSTS: `QDesktopServices::openUrl(QUrl::fromLocalFile(folder))`.
         fn open_local_folder(folder: &str);
         /// `qputenv`: a variable Qt reads, in the C library's environment.

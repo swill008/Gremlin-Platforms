@@ -594,6 +594,27 @@ pub fn register_types() {
     qobject::profile_register_types();
 }
 
+/// The six types `ModelFactory.create` makes (MAIN-HOSTS: each is put in the factory's list
+/// by `program_types::install`).
+pub const FACTORY_MADE: [&str; 6] = [
+    "ModeListModel",
+    "ModeHierarchyModel",
+    "StartupModeModel",
+    "ProfileSettingsModel",
+    "VJoyInputOrOutputModel",
+    "OutputVJoyListModel",
+];
+
+/// `ModelFactory.create(name, parent)` by the parent's address, for [`FACTORY_MADE`]'s
+/// types: the new object's address, 0 for any other name.
+pub fn make_at(name: &str, parent: usize) -> usize {
+    if FACTORY_MADE.contains(&name) {
+        qobject::profile_make_at(&QString::from(name), parent)
+    } else {
+        0
+    }
+}
+
 /// `ModelFactory.create(name, parent)` for this module's types that need only a parent;
 /// None for any other name.
 pub fn make(name: &str, parent: &cxx_qt::QObject) -> Option<usize> {

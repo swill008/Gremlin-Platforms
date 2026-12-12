@@ -227,6 +227,18 @@ void engine_set_context_object(std::size_t engine, rust::Str name, std::size_t o
         e->rootContext()->setContextProperty(text(name), reinterpret_cast<QObject*>(object));
 }
 
+std::size_t engine_root_window(std::size_t engine)
+{
+    auto* e = qobject_cast<QQmlApplicationEngine*>(reinterpret_cast<QObject*>(engine));
+    if (e == nullptr)
+        return 0;
+    for (QObject* root : e->rootObjects()) {
+        if (auto* window = qobject_cast<QWindow*>(root))
+            return reinterpret_cast<std::size_t>(window);
+    }
+    return 0;
+}
+
 void open_local_folder(rust::Str folder)
 {
     QDesktopServices::openUrl(QUrl::fromLocalFile(text(folder)));

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! MAIN-HOSTS (J3, `qt_base`): the QML types the Rust program registers under the URIs
-//! Python's `@QmlElement` classes used (`Gremlin.UI`, `Gremlin.Device`, `Gremlin.Config`), and
+//! Python's `@QmlElement` classes used (`Gremlin.UI`, `Gremlin.Device`, `Gremlin.Config`,
+//! `Gremlin.Profile`'s 12 types from `profile_qml_model`), and
 //! `ModelFactory` (`gremlin/ui/model_factory.py`). Only the app calls [`install`]: in the
 //! hybrid Python registers these URIs itself, and a Rust type must not share a URI with a
 //! Python one (`lib.rs`'s naming plan).
@@ -59,14 +60,14 @@ mod ffi {
 
 use cxx_qt_lib::QString;
 
-/// How a type is made: `new_address(parent)` of its model.
-pub type Maker = fn(usize) -> usize;
+/// How a type is made: the new object's address for a Qt parent's address.
+pub type Maker = Arc<dyn Fn(usize) -> usize + Send + Sync>;
 
 static FACTORY: Mutex<BTreeMap<String, Maker>> = Mutex::new(BTreeMap::new());
 
 /// Puts a type in `ModelFactory`'s list (each type's own module does, at [`install`]).
-pub fn factory_register(name: &str, make: Maker) {
-    lock(&FACTORY).insert(name.to_owned(), make);
+pub fn factory_register(name: &str, make: impl Fn(usize) -> usize + Send + Sync + 'static) {
+    lock(&FACTORY).insert(name.to_owned(), Arc::new(make));
 }
 
 /// The names `ModelFactory.create` can make.
@@ -79,7 +80,7 @@ fn factory_has(name: &QString) -> bool {
 }
 
 fn factory_make(name: &QString, parent: usize) -> usize {
-    let make = lock(&FACTORY).get(&name.to_string()).copied();
+    let make = lock(&FACTORY).get(&name.to_string()).cloned();
     make.map_or(0, |make| make(parent))
 }
 
@@ -124,5 +125,12 @@ pub fn install(hosts: Hosts) {
     crate::folder_memory_model::register();
     crate::input_tester_link_model::register();
     crate::osc_setup_link_model::register();
+    // `Gremlin.Profile` (QML-PROFILE): its 12 types; the six the factory makes.
+    crate::profile_qml_model::register_types();
+    for name in crate::profile_qml_model::FACTORY_MADE {
+        factory_register(name, move |parent| {
+            crate::profile_qml_model::make_at(name, parent)
+        });
+    }
     ffi::register_program_types();
 }

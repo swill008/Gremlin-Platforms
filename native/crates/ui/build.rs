@@ -42,6 +42,10 @@ const QT_FILES: &[&str] = &[
     "src/backend_model.rs",
     // MAIN-HOSTS (J3): the program's types under Python's URIs, ModelFactory
     "src/program_types.rs",
+    "src/binding_catalog.rs",
+    "src/window_placement_model.rs",
+    "src/module_model.rs",
+    "src/tools_model.rs",
     "src/folder_memory_model.rs",
     "src/input_tester_link_model.rs",
     "src/osc_setup_link_model.rs",
@@ -88,6 +92,9 @@ const QT_CPP: &[&str] = &[
     "src/backend.cpp",
     // MAIN-HOSTS (J3); the header is a hand-written QObject (moc runs on it)
     "src/program_types.cpp",
+    "src/edit_lock.cpp",
+    "src/placement.cpp",
+    "src/module_model_live.cpp",
     "include/gremlin_ui_model_factory.h",
     // J2-W4A (Update, What's New)
     "src/update_model.cpp",
@@ -110,9 +117,7 @@ const PYEXT_FILES: &[&str] = &[
     "src/device_photo_model.rs",
     "src/space_key_model.rs",
     // H22 (Home status cards, Configure Module's list)
-    "src/module_model.rs",
     // H24 (binding pages)
-    "src/binding_catalog.rs",
     "src/control_layout_model.rs",
     "src/hardware_layout_model.rs",
     "src/osc_layout_model.rs",
@@ -132,8 +137,6 @@ const PYEXT_FILES: &[&str] = &[
     // H21 part b (Sensitivity window)
     "src/sensitivity_model.rs",
     // H25 (Tools)
-    "src/tools_model.rs",
-    "src/window_placement_model.rs",
     // H26 (window plumbing)
     "src/window_plumbing_python.rs",
     // Screen 25 (the input listener)
@@ -149,7 +152,6 @@ const PYEXT_CPP: &[&str] = &[
     "src/device_map_live.cpp",
     "src/space_key.cpp",
     // H22
-    "src/module_model_live.cpp",
     // H24
     "src/binding_pages.cpp",
     "src/keyboard_layout_model.cpp",
@@ -165,7 +167,6 @@ const PYEXT_CPP: &[&str] = &[
     // H21 part b
     "src/sensitivity_live.cpp",
     // H25 (WindowPlacement's screens and windows)
-    "src/placement.cpp",
     // H26
     "src/window_plumbing.cpp",
     "src/leave_text.cpp",

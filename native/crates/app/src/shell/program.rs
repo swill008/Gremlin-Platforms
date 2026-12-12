@@ -129,6 +129,8 @@ pub(crate) struct AppProgram {
     main_window: Option<crate::main_window::MainWindow>,
     /// `Backend.restart_on_exit` (`setRestartOnExit`), read after the event loop.
     restart_on_exit: Arc<std::sync::atomic::AtomicBool>,
+    /// The main window's address once `Main.qml` is up (Python's `app.main_window`).
+    main_window_address: Arc<std::sync::atomic::AtomicUsize>,
 }
 
 impl AppProgram {
@@ -159,6 +161,7 @@ impl AppProgram {
             notices: None,
             main_window: None,
             restart_on_exit: Arc::default(),
+            main_window_address: Arc::default(),
         }
     }
 
@@ -224,6 +227,7 @@ impl AppProgram {
         // `Gremlin.Config` and the types Python registered in them, `ModelFactory`.
         crate::main_window::install_program_types(
             config,
+            &self.main_window_address,
             Arc::clone(&notices),
             &self.exe,
             &self.root,
@@ -400,6 +404,10 @@ impl Program for AppProgram {
                 engine,
                 &self.root.join(MAIN_QML).display().to_string(),
                 &mut errors,
+            );
+            self.main_window_address.store(
+                app_shim::engine_root_window(engine),
+                std::sync::atomic::Ordering::SeqCst,
             );
             if roots <= 0 {
                 let keep = std::env::var(KEEP_RUNNING_ENV).is_ok_and(|v| v == "1");

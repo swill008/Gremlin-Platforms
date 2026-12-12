@@ -2,7 +2,6 @@
 // Helpers for the binding pages' objects (src/binding_catalog.rs,
 // src/control_layout_model.rs).
 #include "gremlin_ui_binding_pages.h"
-#include "gremlin_ui/src/binding_catalog.cxxqt.h"
 #include "gremlin_ui/src/control_layout_model.cxxqt.h"
 
 #include <QtCore/QMetaObject>
@@ -14,15 +13,6 @@
 #include <algorithm>
 #include <mutex>
 #include <vector>
-
-// The connection Python's EditLock made at construction:
-// Backend.instance.activityChanged -> lockedChanged (direct, so QML hears Run and Stop at once).
-bool gremlin_ui_edit_lock_follow(EditLock& lock, std::size_t owner)
-{
-    auto* sender = reinterpret_cast<QObject*>(owner);
-    return static_cast<bool>(
-        QObject::connect(sender, SIGNAL(activityChanged()), &lock, SIGNAL(lockedChanged())));
-}
 
 ControlLayoutModel* gremlin_ui_new_control_layout_model()
 {

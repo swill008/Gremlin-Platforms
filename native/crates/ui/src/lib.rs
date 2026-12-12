@@ -228,13 +228,14 @@ pub mod osc_server_model; // J2-W3A: no Python adapter inside
 pub mod input_viewer_model;
 
 // H22 (Home status cards, Configure Module's list)
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside the models (the backend is a trait).
+#[cfg(feature = "qt_base")]
 pub mod module_model;
 #[cfg(feature = "pyext")]
 mod module_python;
 
-// H24 (binding pages)
-#[cfg(feature = "pyext")]
+// H24 (binding pages); MAIN-HOSTS (J3): `EditLock` has no Python adapter (J2-W6 backend).
+#[cfg(feature = "qt_base")]
 pub mod binding_catalog;
 #[cfg(feature = "pyext")]
 pub mod control_layout_model; // H24 part A: the binding pages' base QObject
@@ -254,11 +255,13 @@ pub mod sensitivity_model;
 mod sensitivity_python;
 
 // H25 (Tools)
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the backend is a trait).
+#[cfg(feature = "qt_base")]
 pub mod tools_model;
 #[cfg(feature = "pyext")]
 mod tools_python;
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python adapter inside (the backend is a trait).
+#[cfg(feature = "qt_base")]
 pub mod window_placement_model;
 #[cfg(feature = "pyext")]
 mod window_placement_python;
