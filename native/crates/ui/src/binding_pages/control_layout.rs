@@ -247,6 +247,8 @@ pub struct Item {
     pub choice_label: String,
     /// `None`: the store's items have no such attribute (Python `getattr` default).
     pub hide_system: Option<bool>,
+    /// The Keyboard page's key as the profile holds it: (scan code, extended).
+    pub code: Option<(i64, bool)>,
 }
 
 impl Item {
@@ -693,127 +695,10 @@ pub enum Event {
     PaneModelDeleted,
 }
 
-/// The page: its layout store, its hooks and the profile questions the rows ask.
-pub trait Page {
-    // The signals of the engine, in order.
-    fn event(&self, event: &Event);
-
-    // --- Required hooks.
-    fn device_guid(&self) -> String;
-    fn identifier(&self, kind: InputType, input_id: i64) -> String;
-    /// `_emit_store_changed`: tell the program the store changed. The engine holds
-    /// [`ControlLayout::writing`] around the call.
-    fn emit_store_changed(&mut self);
-
-    // --- The layout store.
-    fn memento(&self) -> Value;
-    fn restore_memento(&mut self, memento: &Value) -> Res<()>;
-    fn group_names(&self) -> Vec<String>;
-    fn ordered(&self) -> Vec<Item>;
-    fn exists(&self, identifier: &str) -> bool;
-    fn item(&self, identifier: &str) -> Option<Item>;
-    fn ensure_group(&mut self, name: &str) -> Res<()>;
-    fn rename_group(&mut self, old: &str, new: &str) -> Res<()>;
-    fn delete_group(&mut self, name: &str) -> Res<()>;
-    fn place(&mut self, identifier: &str, group: Option<&str>, before: Option<&str>) -> Res<()>;
-    fn move_group_before(&mut self, name: &str, before: Option<&str>) -> Res<()>;
-    /// `"system"` or `"user"`.
-    fn sort_within(&mut self, how: &str) -> Res<()>;
-    fn sort_groups(&mut self) -> Res<()>;
-    fn set_user_label(&mut self, identifier: &str, text: &str) -> Res<()>;
-    fn delete(&mut self, identifier: &str) -> Res<()>;
-    /// `setattr(item, "hide_system", hide)`; only called for items that have the attribute.
-    fn set_hide_system(&mut self, identifier: &str, hide: bool);
-
-    // --- Optional hooks (defaults as Python's).
-    fn type_order(&self) -> Vec<InputType> {
-        TYPE_ORDER.to_vec()
-    }
-    /// The page's own roles and their defaults (Logical: `EXTRA_DEFAULTS`).
-    fn extra_defaults(&self) -> Vec<(String, Value)> {
-        Vec::new()
-    }
-    /// `mode` is the shown mode.
-    fn extra_rows(&mut self, _item: &Item, _base: &Row, _mode: &str) -> Vec<Row> {
-        Vec::new()
-    }
-    fn parent_title(&self, item: &Item) -> String {
-        item.row_title.clone()
-    }
-    fn parent_subtitle(&self, _item: &Item, _extra: &[Row]) -> String {
-        String::new()
-    }
-    fn parent_fields(&mut self, _item: &Item, _extra: &[Row]) -> Vec<(String, Value)> {
-        Vec::new()
-    }
-    fn rows_before_actions(&mut self, _item: &Item, extra: &[Row]) -> Vec<Row> {
-        extra.to_vec()
-    }
-    fn rows_after_actions(&mut self, _item: &Item, _extra: &[Row]) -> Vec<Row> {
-        Vec::new()
-    }
-    fn rows_at_end(&mut self, _base: &Row) -> Vec<Row> {
-        Vec::new()
-    }
-    /// The profile's input behind a parent row in `mode` (Python `_real_item` with the
-    /// shown mode set to `mode`).
-    fn real_item(&self, item: &Item, mode: &str) -> Option<InputKey> {
-        if !self.has_profile() {
-            return None;
-        }
-        self.find_input(&self.device_guid(), item.kind, item.id, mode)
-    }
-    fn matches(&self, item: &Item, search: &str, type_filter: &str) -> bool {
-        default_matches(item, search, type_filter)
-    }
-    fn visible_parent(
-        &self,
-        filter: &Filter,
-        item: &Item,
-        extra_count: usize,
-        action_count: usize,
-    ) -> bool {
-        default_visible_parent(filter, item, extra_count, action_count)
-    }
-    fn filtering(&self, filter: &Filter) -> bool {
-        default_filtering(filter)
-    }
-    fn sort_system_label(&self) -> String {
-        "Sort by System Name".into()
-    }
-    fn can_remove(&self, _item: &Item) -> bool {
-        true
-    }
-    fn selection_name(&self, item: &Item) -> String {
-        item.system_name.clone()
-    }
-    /// True while Undo and Redo must wait (Device Bindings: an action open in the pane).
-    fn undo_waits(&self) -> bool {
-        false
-    }
-    /// Plays a page's own link record (`op` other than `"input"`).
-    fn play_link(&mut self, _link: &Link, _forward: bool) -> Res<()> {
-        Ok(())
-    }
-    /// `_steps_after_profile`: the store part of each step stays (the store is shared by every
-    /// profile), links go, a step with nothing left goes too.
-    fn steps_after_profile(&self, steps: Vec<Step>) -> Vec<Step> {
-        steps
-            .into_iter()
-            .filter(|s| s.before != s.after)
-            .map(|mut s| {
-                s.links.clear();
-                s
-            })
-            .collect()
-    }
-    /// `_delete_parent`: takes the page's own inputs (Undo copies), deletes the store entry.
-    fn delete_parent(&mut self, item: &Item) -> Res<Vec<Link>> {
-        let links = take_own_items(self, item.kind, item.id);
-        self.delete(&item.identifier)?;
-        Ok(links)
-    }
-
+/// What the rows ask of the open profile (Python reads it through
+/// `shared_state.current_profile`): inputs by mode, their actions, copies for Undo, and the
+/// pane's draft. One owner for every page.
+pub trait ProfileAccess {
     // --- The profile.
     fn has_profile(&self) -> bool;
     fn editing_locked(&self) -> bool;
@@ -868,6 +753,156 @@ pub trait Page {
     fn draft_commit(&mut self, real: &InputKey, place: Option<i64>) -> Res<i64>;
     /// `library.discard(draft)`.
     fn draft_discard(&mut self);
+}
+
+/// The page: its layout store and its hooks (the profile questions are [`ProfileAccess`]).
+pub trait Page: ProfileAccess {
+    // The signals of the engine, in order.
+    fn event(&self, event: &Event);
+
+    // --- Required hooks.
+    fn device_guid(&self) -> String;
+    fn identifier(&self, kind: InputType, input_id: i64) -> String;
+    /// `_emit_store_changed`: tell the program the store changed. The engine holds
+    /// [`ControlLayout::writing`] around the call.
+    fn emit_store_changed(&mut self);
+
+    // --- The layout store.
+    fn memento(&self) -> Value;
+    fn restore_memento(&mut self, memento: &Value) -> Res<()>;
+    fn group_names(&self) -> Vec<String>;
+    fn ordered(&self) -> Vec<Item>;
+    fn exists(&self, identifier: &str) -> bool;
+    fn item(&self, identifier: &str) -> Option<Item>;
+    fn ensure_group(&mut self, name: &str) -> Res<()>;
+    fn rename_group(&mut self, old: &str, new: &str) -> Res<()>;
+    fn delete_group(&mut self, name: &str) -> Res<()>;
+    fn place(&mut self, identifier: &str, group: Option<&str>, before: Option<&str>) -> Res<()>;
+    fn move_group_before(&mut self, name: &str, before: Option<&str>) -> Res<()>;
+    /// `"system"` or `"user"`.
+    fn sort_within(&mut self, how: &str) -> Res<()>;
+    fn sort_groups(&mut self) -> Res<()>;
+    fn set_user_label(&mut self, identifier: &str, text: &str) -> Res<()>;
+    fn delete(&mut self, identifier: &str) -> Res<()>;
+    /// `setattr(item, "hide_system", hide)`; only called for items that have the attribute.
+    fn set_hide_system(&mut self, identifier: &str, hide: bool);
+
+    // --- Optional hooks (defaults as Python's).
+    fn type_order(&self) -> Vec<InputType> {
+        TYPE_ORDER.to_vec()
+    }
+    /// The page's own roles and their defaults (Logical: `EXTRA_DEFAULTS`).
+    fn extra_defaults(&self) -> Vec<(String, Value)> {
+        Vec::new()
+    }
+    /// `mode` is the shown mode.
+    fn extra_rows(&mut self, _item: &Item, _base: &Row, _mode: &str) -> Vec<Row> {
+        Vec::new()
+    }
+    fn parent_title(&self, item: &Item) -> String {
+        item.row_title.clone()
+    }
+    fn parent_subtitle(&self, _item: &Item, _extra: &[Row], _mode: &str) -> String {
+        String::new()
+    }
+    fn parent_fields(&mut self, _item: &Item, _extra: &[Row]) -> Vec<(String, Value)> {
+        Vec::new()
+    }
+    fn rows_before_actions(&mut self, _item: &Item, extra: &[Row]) -> Vec<Row> {
+        extra.to_vec()
+    }
+    fn rows_after_actions(&mut self, _item: &Item, _extra: &[Row]) -> Vec<Row> {
+        Vec::new()
+    }
+    fn rows_at_end(&mut self, _base: &Row) -> Vec<Row> {
+        Vec::new()
+    }
+    /// The profile's input behind a parent row in `mode` (Python `_real_item` with the
+    /// shown mode set to `mode`).
+    fn real_item(&self, item: &Item, mode: &str) -> Option<InputKey> {
+        if !self.has_profile() {
+            return None;
+        }
+        self.find_input(&self.device_guid(), item.kind, item.id, mode)
+    }
+    fn matches(&self, item: &Item, search: &str, type_filter: &str) -> bool {
+        default_matches(item, search, type_filter)
+    }
+    fn visible_parent(
+        &self,
+        filter: &Filter,
+        item: &Item,
+        extra_count: usize,
+        action_count: usize,
+    ) -> bool {
+        if filter.ungrouped_only && !item.group_str().is_empty() {
+            return false;
+        }
+        if filter.no_writer && extra_count > 0 {
+            return false;
+        }
+        if filter.no_actions && action_count > 0 {
+            return false;
+        }
+        self.matches(item, &filter.search, &filter.type_filter)
+    }
+    fn filtering(&self, filter: &Filter) -> bool {
+        default_filtering(filter)
+    }
+    fn sort_system_label(&self) -> String {
+        "Sort by System Name".into()
+    }
+    /// A group row's text under its name, over the parents it shows (`_counts` and
+    /// `count_text`; the Keyboard page says "N keys").
+    fn group_subtitle(&self, items: &[&Item]) -> String {
+        let (b, a, h) = counts(items);
+        count_text(b, a, h)
+    }
+    /// A group's line in the `groups` property, over all its members (every type that is not a
+    /// button or axis counts as a hat).
+    fn group_summary(&self, items: &[&Item]) -> String {
+        let mut c = [0_i64; 3];
+        for item in items {
+            c[match item.kind {
+                InputType::JoystickButton => 0,
+                InputType::JoystickAxis => 1,
+                _ => 2,
+            }] += 1;
+        }
+        count_text(c[0], c[1], c[2])
+    }
+    fn can_remove(&self, _item: &Item, _mode: &str) -> bool {
+        true
+    }
+    fn selection_name(&self, item: &Item) -> String {
+        item.system_name.clone()
+    }
+    /// True while Undo and Redo must wait (Device Bindings: an action open in the pane).
+    fn undo_waits(&self) -> bool {
+        false
+    }
+    /// Plays a page's own link record (`op` other than `"input"`).
+    fn play_link(&mut self, _link: &Link, _forward: bool) -> Res<()> {
+        Ok(())
+    }
+    /// `_steps_after_profile`: the store part of each step stays (the store is shared by every
+    /// profile), links go, a step with nothing left goes too.
+    fn steps_after_profile(&self, steps: Vec<Step>) -> Vec<Step> {
+        steps
+            .into_iter()
+            .filter(|s| s.before != s.after)
+            .map(|mut s| {
+                s.links.clear();
+                s
+            })
+            .collect()
+    }
+    /// `_delete_parent`: takes the page's own inputs (Undo copies), deletes the store entry.
+    fn delete_parent(&mut self, item: &Item, _mode: &str) -> Res<Vec<Link>> {
+        let links = take_own_items(self, item.kind, item.id);
+        self.delete(&item.identifier)?;
+        Ok(links)
+    }
 }
 
 /// Python's `_pane_*` fields.
@@ -1209,9 +1244,7 @@ impl<P: Page> ControlLayout<P> {
         if !self.page.has_profile() {
             return rows;
         }
-        let real = self
-            .page
-            .find_input(&self.guid(), item.kind, item.id, &self.mode);
+        let real = self.page.real_item(item, &self.mode);
         let key = parent_key(item.kind, item.id);
         let group = group_key(item.group.as_deref());
         for (index, label, dest) in self.page.sequences(real.as_ref()) {
@@ -1232,15 +1265,6 @@ impl<P: Page> ControlLayout<P> {
             rows.push(row);
         }
         rows
-    }
-
-    fn counts(items: &[&Item]) -> (i64, i64, i64) {
-        let n = |k: InputType| items.iter().filter(|i| i.kind == k).count() as i64;
-        (
-            n(InputType::JoystickButton),
-            n(InputType::JoystickAxis),
-            n(InputType::JoystickHat),
-        )
     }
 
     fn other_modes(&self) -> Vec<String> {
@@ -1405,8 +1429,7 @@ impl<P: Page> ControlLayout<P> {
                 folder.clone()
             };
             let items: Vec<&Item> = shown.iter().map(|e| &e.0).collect();
-            let (b, a, h) = Self::counts(&items);
-            head.subtitle = count_text(b, a, h);
+            head.subtitle = self.page.group_subtitle(&items);
             head.group_key = group_key(Some(folder));
             head.group_name = folder.clone();
             head.child_count = shown.len() as i64;
@@ -1419,7 +1442,7 @@ impl<P: Page> ControlLayout<P> {
                     row.row_kind = "parent".into();
                     row.key = key.clone();
                     row.title = self.page.parent_title(item);
-                    row.subtitle = self.page.parent_subtitle(item, extra);
+                    row.subtitle = self.page.parent_subtitle(item, extra, &self.mode);
                     row.parent_key = key;
                     row.group_key = group_key(item.group.as_deref());
                     row.group_name = item.group_str().to_owned();
@@ -1656,7 +1679,10 @@ impl<P: Page> ControlLayout<P> {
         let parents: Vec<String> = keys
             .iter()
             .filter(|k| k.starts_with("parent:"))
-            .filter(|k| self.item_for(k).is_none_or(|i| self.page.can_remove(&i)))
+            .filter(|k| {
+                self.item_for(k)
+                    .is_none_or(|i| self.page.can_remove(&i, &self.mode))
+            })
             .cloned()
             .collect();
         if parents.is_empty() {
@@ -1667,11 +1693,12 @@ impl<P: Page> ControlLayout<P> {
             (1, Some(first)) => format!("Delete {}", first.choice_label),
             _ => format!("Delete {} rows", parents.len()),
         };
+        let mode = self.mode.clone();
         self.apply(&label, |page| {
             let mut links = Vec::new();
             for key in &parents {
                 if let Some(item) = item_for(page, key) {
-                    links.extend(page.delete_parent(&item)?);
+                    links.extend(page.delete_parent(&item, &mode)?);
                 }
             }
             Ok(links)
@@ -2167,34 +2194,26 @@ impl<P: Page> ControlLayout<P> {
     /// The `groups` property: `[{name, title, summary}]`, Ungrouped first.
     pub fn groups(&self) -> Value {
         let names = self.page.group_names();
-        let mut counts: Vec<(String, [i64; 3])> = vec![(String::new(), [0; 3])];
+        let mut members: Vec<(String, Vec<Item>)> = vec![(String::new(), Vec::new())];
         for n in &names {
-            if !counts.iter().any(|(k, _)| k == n) {
-                counts.push((n.clone(), [0; 3]));
+            if !members.iter().any(|(k, _)| k == n) {
+                members.push((n.clone(), Vec::new()));
             }
         }
         for item in self.page.ordered() {
             let g = item.group_str().to_owned();
-            let at = match counts.iter().position(|(k, _)| *k == g) {
-                Some(i) => i,
-                None => {
-                    counts.push((g, [0; 3]));
-                    counts.len() - 1
-                }
-            };
-            let slot = match item.kind {
-                InputType::JoystickButton => 0,
-                InputType::JoystickAxis => 1,
-                _ => 2,
-            };
-            counts[at].1[slot] += 1;
+            match members.iter().position(|(k, _)| *k == g) {
+                Some(i) => members[i].1.push(item),
+                None => members.push((g, vec![item])),
+            }
         }
         let summary = |name: &str| {
-            let c = counts
+            let items: Vec<&Item> = members
                 .iter()
                 .find(|(k, _)| k == name)
-                .map_or([0; 3], |(_, c)| *c);
-            count_text(c[0], c[1], c[2])
+                .map(|(_, v)| v.iter().collect())
+                .unwrap_or_default();
+            self.page.group_summary(&items)
         };
         let mut rows = vec![json!({"name": "", "title": "Ungrouped", "summary": summary("")})];
         for name in &names {
@@ -2212,6 +2231,16 @@ pub fn item_for<P: Page + ?Sized>(page: &P, key: &str) -> Option<Item> {
         return None;
     }
     page.item(&ident)
+}
+
+/// `(buttons, axes, hats)` of some parents (`_counts`).
+fn counts(items: &[&Item]) -> (i64, i64, i64) {
+    let n = |k: InputType| items.iter().filter(|i| i.kind == k).count() as i64;
+    (
+        n(InputType::JoystickButton),
+        n(InputType::JoystickAxis),
+        n(InputType::JoystickHat),
+    )
 }
 
 /// `_take_own_items`.

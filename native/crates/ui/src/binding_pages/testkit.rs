@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 
 use super::control_layout::{
     parent_key, ControlLayout, DraftInfo, Event, InputKey, InputScan, Item, Leaf, Link, Page,
-    Raise, Res, Row,
+    ProfileAccess, Raise, Res, Row,
 };
 
 pub(crate) type Log = Rc<RefCell<Vec<String>>>;
@@ -30,6 +30,7 @@ pub(crate) fn word(kind: InputType) -> Option<&'static str> {
 
 pub(crate) fn kind_of(word: &str) -> InputType {
     match word {
+        "key" => InputType::Keyboard,
         "button" => InputType::JoystickButton,
         "axis" => InputType::JoystickAxis,
         _ => InputType::JoystickHat,
@@ -160,6 +161,7 @@ impl FakePage {
             row_title: d["row_title"].as_str().unwrap().into(),
             choice_label: d["choice_label"].as_str().unwrap().into(),
             hide_system: d.get("hide_system").and_then(Value::as_bool),
+            code: None,
         }
     }
 
@@ -412,7 +414,7 @@ impl Page for FakePage {
             })
             .collect()
     }
-    fn parent_subtitle(&self, _item: &Item, extra: &[Row]) -> String {
+    fn parent_subtitle(&self, _item: &Item, extra: &[Row], _mode: &str) -> String {
         extra.first().map(|r| r.title.clone()).unwrap_or_default()
     }
     fn parent_fields(&mut self, item: &Item, extra: &[Row]) -> Vec<(String, Value)> {
@@ -469,7 +471,7 @@ impl Page for FakePage {
             })
             .collect()
     }
-    fn can_remove(&self, item: &Item) -> bool {
+    fn can_remove(&self, item: &Item, _mode: &str) -> bool {
         !strs(&self.sc["claimed"]).contains(&item.identifier)
     }
     fn undo_waits(&self) -> bool {
@@ -483,7 +485,9 @@ impl Page for FakePage {
         ));
         Ok(())
     }
+}
 
+impl ProfileAccess for FakePage {
     fn has_profile(&self) -> bool {
         self.profile
     }
@@ -848,4 +852,34 @@ pub(crate) fn run_engine_op<P: Page>(
         }
         _ => return None,
     })
+}
+
+/// Compares a step's event lines with the golden's and names the first line that differs.
+pub(crate) fn assert_events(at: &str, got: &[String], want: &Value) {
+    let want: Vec<String> = want
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .map(|v| v.as_str().unwrap_or("?").to_owned())
+                .collect()
+        })
+        .unwrap_or_default();
+    if got == want.as_slice() {
+        return;
+    }
+    let n = got
+        .iter()
+        .zip(want.iter())
+        .take_while(|(a, b)| a == b)
+        .count();
+    panic!(
+        "{at}: events differ at line {n}
+  rust:   {:?}
+  python: {:?}
+  (rust has {} lines, python {})",
+        got.get(n),
+        want.get(n),
+        got.len(),
+        want.len()
+    );
 }

@@ -116,6 +116,10 @@ impl Fake {
     }
 }
 
+impl ProfileAccess for Fake {
+    forward_profile!(base);
+}
+
 impl Page for Fake {
     forward_page!(base);
 }
@@ -536,8 +540,8 @@ fn matches_the_python_logical_page_step_by_step() {
                 ),
                 (a, b) => panic!("{at}: got {a:?}, golden raised {b:?}"),
             }
-            let events: Vec<Value> = log.borrow().iter().map(|l| json!(l)).collect();
-            assert_eq!(Value::Array(events), step["events"], "{at}: events");
+            let events: Vec<String> = log.borrow().clone();
+            assert_events(&at, &events, &step["events"]);
             log.borrow_mut().clear();
             assert_eq!(props(&m), step["props"], "{at}: properties");
             log.borrow_mut().clear();

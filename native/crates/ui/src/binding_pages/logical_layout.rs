@@ -18,7 +18,8 @@ use serde_json::{json, Value};
 
 use super::control_layout::{
     group_key, input_type_value, invalid_type_log, kind_word, parent_key, parse_parent_with,
-    py_int, take_own_items, type_of_name, ControlLayout, Item, Link, Page, Raise, Res, Row,
+    py_int, take_own_items, type_of_name, ControlLayout, Item, Link, Page, ProfileAccess, Raise,
+    Res, Row,
 };
 use super::live_follow::{follows, FollowState, LiveInputs};
 
@@ -366,6 +367,10 @@ impl<B: LogicalBackend> LogicalPage<B> {
     }
 }
 
+impl<B: LogicalBackend> ProfileAccess for LogicalPage<B> {
+    forward_profile!(b);
+}
+
 impl<B: LogicalBackend> Page for LogicalPage<B> {
     forward_page!(b);
 
@@ -376,7 +381,7 @@ impl<B: LogicalBackend> Page for LogicalPage<B> {
     fn extra_rows(&mut self, item: &Item, _base: &Row, mode: &str) -> Vec<Row> {
         self.writer_rows(item, mode)
     }
-    fn parent_subtitle(&self, _item: &Item, extra: &[Row]) -> String {
+    fn parent_subtitle(&self, _item: &Item, extra: &[Row], _mode: &str) -> String {
         extra.first().map(|r| r.title.clone()).unwrap_or_default()
     }
     fn parent_fields(&mut self, item: &Item, extra: &[Row]) -> Vec<(String, Value)> {
@@ -402,7 +407,7 @@ impl<B: LogicalBackend> Page for LogicalPage<B> {
     fn rows_before_actions(&mut self, _item: &Item, extra: &[Row]) -> Vec<Row> {
         extra.iter().skip(1).cloned().collect()
     }
-    fn delete_parent(&mut self, item: &Item) -> Res<Vec<Link>> {
+    fn delete_parent(&mut self, item: &Item, _mode: &str) -> Res<Vec<Link>> {
         let mut links: Vec<Link> = self
             .b
             .detach_links(item.kind, item.id)

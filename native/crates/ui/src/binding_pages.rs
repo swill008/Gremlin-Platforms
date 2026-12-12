@@ -123,8 +123,12 @@ macro_rules! forward_page {
         fn sort_system_label(&self) -> String {
             self.$field.sort_system_label()
         }
-        fn can_remove(&self, item: &$crate::binding_pages::control_layout::Item) -> bool {
-            self.$field.can_remove(item)
+        fn can_remove(
+            &self,
+            item: &$crate::binding_pages::control_layout::Item,
+            mode: &str,
+        ) -> bool {
+            self.$field.can_remove(item, mode)
         }
         fn selection_name(&self, item: &$crate::binding_pages::control_layout::Item) -> String {
             self.$field.selection_name(item)
@@ -138,6 +142,12 @@ macro_rules! forward_page {
         ) -> Vec<$crate::binding_pages::control_layout::Step> {
             self.$field.steps_after_profile(steps)
         }
+    };
+}
+
+/// Forwards every [`control_layout::ProfileAccess`] method to the field `$field`.
+macro_rules! forward_profile {
+    ($field:ident) => {
         fn has_profile(&self) -> bool {
             self.$field.has_profile()
         }
@@ -253,6 +263,7 @@ macro_rules! forward_page {
 }
 
 pub mod control_layout; // 05 S142: the shared row model of the control pages
+pub mod keyboard_layout; // 05 S128: the Keyboard page
 pub mod live_follow; // 05 S131: live tint and follow
 pub mod logical_layout; // 05 S142, S131: the Logical Device page
 
