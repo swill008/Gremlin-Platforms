@@ -616,6 +616,8 @@ Line numbers in 7.1-7.12 are from the 6 Oct mapping and have moved since (audit 
 - ~~The deleted devices folder holds two formats (Delete File's `.json`, Delete Device's `.zip` packs) written by two functions; nothing lists or prunes it.~~ Gone (2026-12-11 map audit): both deletes keep a Device Library autosave instead (page 10).
 - ~~The one Module Setup import Undo record is program-wide (`_import_undo`), not tied to a device or window.~~ Owned 2026-10-11: `store._import_undo`, tied to the device and window.
 
+- J1-D2 (2026-12-12, for page 10's RUST-LIBRARY-PROFILE-OPS): the Device Library's Copy, Restore and Swap need the module store's folder rules in Rust (`store.module_file`, `id_key`, `dir_of_id`, the device folder for a name and id, pictures) to implement their store ports; no Rust owner has them yet (`core::module_store` writes files, it doesn't find them).
+
 ## 11. Size and test coverage
 - J1-E finish (2026-12-12): `rs:core::module_folders::tests::*` (15 golden cases of `store.ensure_device_dir`, `rename_device_dir`, `sync_dir_name`, `delete` from 4cb9187a's Python), `rs:core::store_host::tests::*` (races), `rs:app::store_env::tests::*`.
 - ~~OT-2b map photo convert on disk~~ (removed 2026-12-11, D-RUST-OT-REMOVED): `test_planes_convert_files.py` (10 tests) deleted with the code.

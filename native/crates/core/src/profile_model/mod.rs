@@ -188,6 +188,177 @@ pub fn note_outside_edit() {
     OUTSIDE_EDITS.fetch_add(1, Ordering::Relaxed);
 }
 
+/// Why a profile's text didn't load, as Python's `Profile.from_xml` raised it: the
+/// exception's class and `str()`. XML that is not well formed is ElementTree's `ParseError`
+/// in its own words; a `GremlinError` reads as `repr(value)` (`error.GremlinError.__str__`).
+pub fn load_failure(text: &str, error: &GremlinError) -> (String, String) {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    if let Some(reason) = crate::device_pack::xml_error::parse_error_text(text) {
+        return ("ParseError".to_owned(), reason);
+    }
+    match error {
+        GremlinError::Profile(m) => ("ProfileError".to_owned(), crate::py_repr::str_repr(m)),
+        GremlinError::Gremlin(m) => ("GremlinError".to_owned(), crate::py_repr::str_repr(m)),
+        other => ("Exception".to_owned(), other.to_string()),
+    }
+}
+
+/// A Python exception: its class and `str()`.
+pub type PyFailure = (String, String);
+
+fn py_failure(class: &str, text: String) -> PyFailure {
+    (class.to_owned(), text)
+}
+
+/// `float(element.text)` as Python reads a settings value.
+fn py_float_of(text: Option<String>) -> std::result::Result<f64, PyFailure> {
+    match text.filter(|t| !t.is_empty()) {
+        None => Err(py_failure(
+            "TypeError",
+            "float() argument must be a string or a real number, not 'NoneType'".to_owned(),
+        )),
+        Some(t) => crate::pyfloat::python_float(&t).ok_or_else(|| {
+            py_failure(
+                "ValueError",
+                format!(
+                    "could not convert string to float: {}",
+                    crate::py_repr::str_repr(&t)
+                ),
+            )
+        }),
+    }
+}
+
+/// `int(text)` as Python reads a settings value or the version.
+fn py_int_of(text: Option<String>) -> std::result::Result<i64, PyFailure> {
+    match text.filter(|t| !t.is_empty()) {
+        None => Err(py_failure(
+            "TypeError",
+            "int() argument must be a string, a bytes-like object or a real number, not \
+             'NoneType'"
+                .to_owned(),
+        )),
+        Some(t) => crate::pyfloat::python_int(&t).ok_or_else(|| {
+            py_failure(
+                "ValueError",
+                format!(
+                    "invalid literal for int() with base 10: {}",
+                    crate::py_repr::str_repr(&t)
+                ),
+            )
+        }),
+    }
+}
+
+fn profile_failure(text: String) -> PyFailure {
+    py_failure("ProfileError", crate::py_repr::str_repr(&text))
+}
+
+/// `read_subelement_custom(node, tag, parse)`: the element is required.
+fn required<'a>(node: &'a Element, tag: &str) -> std::result::Result<&'a Element, PyFailure> {
+    node.child(tag).ok_or_else(|| {
+        profile_failure(format!(
+            "Element {} has no subelement with name {tag}",
+            node.tag
+        ))
+    })
+}
+
+/// Python `from_xml`'s checks, in its order, before the model reads the file: the version
+/// as `int()`, then `Settings.from_xml` (each required element, each value as `float()` /
+/// `int()`), then `Library.from_xml`'s first pass and passes (an incomplete entry, an id
+/// read twice, as UUIDs). What it raises is the exception's class and `str()`.
+fn python_checks(root: &Element) -> std::result::Result<(), PyFailure> {
+    let version = py_int_of(Some(root.attribute("version").unwrap_or("0").to_owned()))?;
+    if !u32::try_from(version).is_ok_and(|v| profile_xml::READABLE_VERSIONS.contains(&v)) {
+        return Ok(()); // the reader says which versions it reads
+    }
+    let settings = root
+        .elements()
+        .find(|e| e.tag == "settings")
+        .ok_or_else(|| profile_failure("Missing settings node in profile.".to_owned()))?;
+    required(settings, "startup-mode")?;
+    py_float_of(required(settings, "macro-default-delay")?.text())?;
+    for node in settings.elements().filter(|e| e.tag == "vjoy-input-id") {
+        py_int_of(node.text())?;
+    }
+    for node in settings
+        .elements()
+        .filter(|e| e.tag == "vjoy-initial-value")
+    {
+        py_int_of(required(node, "vjoy-id")?.text())?;
+        py_int_of(required(node, "axis-id")?.text())?;
+        py_float_of(required(node, "value")?.text())?;
+    }
+    let entries: Vec<&Element> = root
+        .elements()
+        .filter(|e| e.tag == "library")
+        .flat_map(|l| l.elements().filter(|a| a.tag == "action"))
+        .collect();
+    let mut parsed: HashSet<String> = HashSet::new();
+    let parse = |entry: &Element, parsed: &mut HashSet<String>| {
+        let id = normalize_uuid(entry.attribute("id").unwrap_or_default());
+        if parsed.insert(id.clone()) {
+            Ok(())
+        } else {
+            Err(profile_failure(format!(
+                "Duplicate library action entry with id '{id}'"
+            )))
+        }
+    };
+    let ready = |entry: &Element, parsed: &HashSet<String>| {
+        actions::child_ids(entry)
+            .iter()
+            .all(|c| parsed.contains(&normalize_uuid(c)))
+    };
+    let mut later = Vec::new();
+    for entry in &entries {
+        if entry.attribute("id").is_none() || entry.attribute("type").is_none() {
+            return Err(profile_failure(
+                "Incomplete library action specification".to_owned(),
+            ));
+        }
+        if ready(entry, &parsed) {
+            parse(entry, &mut parsed)?;
+        } else {
+            later.push(*entry);
+        }
+    }
+    while !later.is_empty() {
+        let mut waiting = Vec::new();
+        for entry in &later {
+            if ready(entry, &parsed) {
+                parse(entry, &mut parsed)?;
+            } else {
+                waiting.push(*entry);
+            }
+        }
+        if waiting.len() == later.len() {
+            break;
+        }
+        later = waiting;
+    }
+    Ok(())
+}
+
+impl ProfileModel {
+    /// [`load`](Self::load) failing as Python's `Profile.from_xml` raises: the checks in
+    /// Python's order first, the exception's class and `str()` on failure.
+    pub fn load_python(
+        text: &str,
+        fpath: Option<PathBuf>,
+        ctx: &LoadContext,
+    ) -> std::result::Result<Self, PyFailure> {
+        let body = text.strip_prefix('\u{feff}').unwrap_or(text);
+        let checked = match profile_xml::parse_element(body) {
+            Ok(root) => python_checks(&root),
+            Err(error) => Err(load_failure(body, &error)),
+        };
+        checked?;
+        Self::load(body, fpath, ctx).map_err(|error| load_failure(body, &error))
+    }
+}
+
 /// Undo of a change made outside the model, made by a change guard (see
 /// [`ProfileModel::add_change_guard`]).
 pub type ChangeUndo = Box<dyn FnOnce() + Send>;
@@ -352,6 +523,56 @@ fn normalize_input(input: &mut Input) {
     }
 }
 
+/// Python `Library.from_xml`'s passes: the ids (normalized) of the actions that can be
+/// read, each once every `<action-id>` it holds was read.
+fn resolvable_actions(library: &[Element]) -> HashSet<String> {
+    let mut done: HashSet<String> = HashSet::new();
+    let mut waiting: Vec<&Element> = library.iter().collect();
+    loop {
+        let before = waiting.len();
+        waiting.retain(|action| {
+            let ready = actions::child_ids(action)
+                .iter()
+                .all(|child| done.contains(&normalize_uuid(child)));
+            if ready {
+                if let Some(id) = action.attribute("id") {
+                    done.insert(normalize_uuid(id));
+                }
+            }
+            !ready
+        });
+        if waiting.is_empty() || waiting.len() == before {
+            return done;
+        }
+    }
+}
+
+/// Python `InputItem.descriptor()` of an input read from a file: the device as
+/// `str(UUID)`, the type's name, a key's id as the `(scan code, extended)` pair `from_xml`
+/// makes of it.
+pub(crate) fn python_descriptor_of(device_id: &str, input_type: &str, input_id: &str) -> String {
+    let kind = InputType::from_name(input_type).ok();
+    let number = crate::pyfloat::python_int(input_id);
+    let id = match (kind, &number) {
+        (Some(InputType::Keyboard), Some(number)) => {
+            let n = number.to_string().parse::<i64>().unwrap_or_default();
+            format!(
+                "({}, {})",
+                n & 0xFF,
+                if n >> 8 == 1 { "True" } else { "False" }
+            )
+        }
+        (_, Some(number)) => number.to_string(),
+        _ => input_id.to_owned(),
+    };
+    let name = kind.map_or_else(|| input_type.to_owned(), |k| k.name().to_owned());
+    format!("{}: {name} {id}", normalize_uuid(device_id))
+}
+
+fn python_descriptor(input: &Input) -> String {
+    python_descriptor_of(&input.device_id, &input.input_type, &input.input_id)
+}
+
 /// Reads one `<input>` element (Python `InputItem.from_xml`); `has_action` checks the
 /// bindings' root actions.
 fn parse_input(node: &Element, has_action: impl Fn(&str) -> bool) -> Result<Input> {
@@ -501,7 +722,21 @@ impl ProfileModel {
 
     /// Reads a profile file's text (Python `Profile.from_xml`); counts as saved.
     pub fn load(text: &str, fpath: Option<PathBuf>, ctx: &LoadContext) -> Result<Self> {
-        let (doc, mode_warnings) = profile_xml::read_with_warnings(text)?;
+        // Python `from_xml`: parsed, the version checked, then `_read_root` reads the
+        // settings first (the elements it requires), then the library, then the inputs.
+        let root = profile_xml::parse_element(text)?;
+        let readable = root
+            .attribute("version")
+            .and_then(|v| v.trim().parse::<u32>().ok())
+            .is_some_and(|v| profile_xml::READABLE_VERSIONS.contains(&v));
+        if readable {
+            let settings = root
+                .elements()
+                .find(|e| e.tag == "settings")
+                .ok_or_else(|| profile_error("Missing settings node in profile."))?;
+            Settings::check_element(settings)?;
+        }
+        let (mut doc, mode_warnings) = profile_xml::read_with_warnings(text)?;
         let mut model = Self::new();
         model.fpath = fpath;
         model.options_macro_delay = ctx.options_macro_delay;
@@ -540,7 +775,34 @@ impl ProfileModel {
             ));
         }
         model.load_warnings.extend(mode_warnings);
+        // Python `Library.from_xml`: an action is read once every action it holds is;
+        // one that holds an action the file doesn't have (or one of those) is left out
+        // ("action resolution chain"), and a binding to it stops the load below.
+        let library_ids = resolvable_actions(&doc.library);
+        if library_ids.len() < doc.library.len() {
+            log::error!(target: "system", "Loading profile failed due to action resolution chain");
+            doc.library.retain(|a| {
+                a.attribute("id")
+                    .is_some_and(|id| library_ids.contains(&normalize_uuid(id)))
+            });
+        }
         let inputs = doc.inputs.clone();
+        // Python `InputItemBinding.from_xml`: a binding whose root action the library doesn't
+        // have stops the load (a recovery copy or a Run copy of a profile with an unfinished
+        // action inside another has one: `_xml_text` leaves the unfinished action out).
+        for input in &inputs {
+            let mut shown = input.clone();
+            normalize_input(&mut shown);
+            for binding in &shown.bindings {
+                if !library_ids.contains(&normalize_uuid(&binding.root_action)) {
+                    return Err(profile_error(format!(
+                        "{} links to an invalid library item {}",
+                        python_descriptor(&shown),
+                        normalize_uuid(&binding.root_action)
+                    )));
+                }
+            }
+        }
         model.doc = doc;
         model.doc.version = profile_xml::CURRENT_VERSION;
         model.check_startup_mode();
@@ -721,6 +983,13 @@ impl ProfileModel {
         profile_xml::write_filtered(&self.writable(), &|a| !invalid(a))
     }
 
+    /// Python `_xml_text(keep_unfinished=True)`: with the unfinished actions inputs use,
+    /// so the text reads back whole (a recovery copy, the Run's copy;
+    /// J1D2-RECOVERY-UNFINISHED).
+    pub fn xml_text_keeping_unfinished(&self) -> String {
+        profile_xml::write_filtered(&self.writable(), &|_| true)
+    }
+
     /// The document as Python's `_xml_text` writes it: an OSC input's uid worked out from
     /// its type and number (`InputItem.to_xml`) is applied on a copy.
     fn writable(&self) -> Cow<'_, Profile> {
@@ -760,6 +1029,14 @@ impl ProfileModel {
     pub fn mark_clean(&mut self) {
         let text = self.xml_text();
         self.set_saved(text);
+    }
+
+    /// A profile restored from a recovery copy (Python `ProfileRecovery.restore`:
+    /// `_set_saved(base or "")`, then `_saved_snapshot = base`): unsaved against `base`, the
+    /// open profile's saved text when it is the same profile, else against nothing.
+    pub fn set_saved_base(&mut self, base: Option<String>) {
+        self.unsaved_seen = Some((self.edit_count(), false));
+        self.saved_snapshot = base;
     }
 
     fn other_files_unsaved(&self) -> bool {

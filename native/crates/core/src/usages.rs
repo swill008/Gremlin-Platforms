@@ -244,7 +244,7 @@ fn action_text(facts: &dyn UsageFacts, action: &Element) -> (String, String) {
 
 /// `collect_leaves`: (tag, type label, destination) of the actions that act, walking
 /// through the wrappers.
-fn collect_leaves(
+pub(crate) fn collect_leaves(
     facts: &dyn UsageFacts,
     profile: &Profile,
     action: &Element,

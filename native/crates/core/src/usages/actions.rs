@@ -25,29 +25,29 @@ pub(crate) fn prop(element: &Element, name: &str) -> Option<String> {
         .map(|p| p.child("value").and_then(Element::text).unwrap_or_default())
 }
 
-fn prop_int(element: &Element, name: &str) -> Option<i64> {
+pub(crate) fn prop_int(element: &Element, name: &str) -> Option<i64> {
     prop(element, name)?.trim().parse().ok()
 }
 
-fn prop_type(element: &Element, name: &str) -> Option<InputType> {
+pub(crate) fn prop_type(element: &Element, name: &str) -> Option<InputType> {
     InputType::from_name(&prop(element, name)?).ok()
 }
 
-fn prop_bool(element: &Element, name: &str) -> bool {
+pub(crate) fn prop_bool(element: &Element, name: &str) -> bool {
     prop(element, name).is_some_and(|t| matches!(t.trim().to_lowercase().as_str(), "true" | "1"))
 }
 
 /// `AbstractActionData.action_label`: what the user (or the program) named the action.
-pub(super) fn action_label(action: &Element) -> String {
+pub(crate) fn action_label(action: &Element) -> String {
     prop(action, "action-label").unwrap_or_default()
 }
 
-fn tag_of(action: &Element) -> &str {
+pub(crate) fn tag_of(action: &Element) -> &str {
     action.attribute("type").unwrap_or("")
 }
 
 /// The action's name as `getattr(action, "name") or tag or "Action"`.
-fn label_of(action: &Element) -> String {
+pub(crate) fn label_of(action: &Element) -> String {
     let tag = tag_of(action);
     if tag.is_empty() {
         "Action".to_owned()
@@ -610,7 +610,7 @@ fn xbox_dest(facts: &dyn UsageFacts, pad: i64, target: &str) -> String {
 }
 
 /// `summarize_action`: (type label, destination) of an action.
-pub(super) fn summarize(facts: &dyn UsageFacts, action: &Element) -> (String, String) {
+pub(crate) fn summarize(facts: &dyn UsageFacts, action: &Element) -> (String, String) {
     let tag = tag_of(action);
     let label = label_of(action);
     let own = action_label(action);

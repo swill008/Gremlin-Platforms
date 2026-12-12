@@ -2764,6 +2764,14 @@ pub trait HistoryPort: Send + Sync {
     /// History's own Restore of one entry (`which` is "before" or "after");
     /// `Ok(note)` ("" for none) or `Err(message)`.
     fn restore(&self, id: &str, which: &str) -> Result<String, String>;
+    /// Several entries put back are one History entry (`history.begin_group(
+    /// history.restore_title({"title": title}, which), "modules", extra={"of": ids[0],
+    /// "ofAll": ids, "restore": which})`): the group's token ("" for none).
+    fn begin_group(&self, _title: &str, _which: &str, _ids: &[String]) -> String {
+        String::new()
+    }
+    /// `history.end_group(token)`, after the last one (or the one that failed).
+    fn end_group(&self, _token: &str) {}
 }
 
 /// A step's own Undo or Redo (Copy, Swap, Change vJoy Output, Restore).
@@ -2873,6 +2881,11 @@ impl Steps {
         } else {
             step.ids.iter().rev().collect()
         };
+        let token = if order.len() > 1 {
+            self.history.begin_group(&step.title, which, &step.ids)
+        } else {
+            String::new()
+        };
         let mut notes = Vec::new();
         for id in order {
             match self.history.restore(id, which) {
@@ -2881,9 +2894,13 @@ impl Steps {
                         notes.push(note);
                     }
                 }
-                Err(message) => return LibResult::bad(message),
+                Err(message) => {
+                    self.history.end_group(&token);
+                    return LibResult::bad(message);
+                }
             }
         }
+        self.history.end_group(&token);
         LibResult {
             notes,
             ..LibResult::good()
@@ -4128,6 +4145,7 @@ mod tests {
         entries: Mutex<Vec<HistoryRef>>,
         restored: Mutex<Vec<(String, String)>>,
         fail_on: Mutex<Option<String>>,
+        groups: Mutex<Vec<String>>,
     }
 
     impl HistoryPort for FakeHistory {
@@ -4147,6 +4165,13 @@ mod tests {
             lock(&self.restored).push((id.to_owned(), which.to_owned()));
             Ok(String::new())
         }
+        fn begin_group(&self, title: &str, which: &str, ids: &[String]) -> String {
+            lock(&self.groups).push(format!("begin {title} {which} {}", ids.join(",")));
+            "t1".to_owned()
+        }
+        fn end_group(&self, token: &str) {
+            lock(&self.groups).push(format!("end {token}"));
+        }
     }
 
     fn history() -> Arc<FakeHistory> {
@@ -4154,6 +4179,7 @@ mod tests {
             entries: Mutex::new(Vec::new()),
             restored: Mutex::new(Vec::new()),
             fail_on: Mutex::new(None),
+            groups: Mutex::new(Vec::new()),
         })
     }
 
@@ -4229,6 +4255,31 @@ mod tests {
         assert_eq!(steps.redo_text(), "");
         steps.clear();
         assert_eq!(steps.undo_text(), "");
+    }
+
+    /// `library_undo.put_back`: several entries put back are one History entry (a group
+    /// begun before the first and ended after the last, also when one fails); one entry
+    /// alone is no group.
+    #[test]
+    fn several_entries_put_back_are_one_history_group() {
+        let h = history();
+        let steps = Steps::new(h.clone());
+        record_entry(&h, "e1", "library", "Deleted A", 1.0);
+        record_entry(&h, "e2", "files", "A file", 1.0);
+        assert!(steps.note(1.0, "", None, None));
+        assert!(steps.undo().ok);
+        assert_eq!(*lock(&h.groups), ["begin Deleted A before e2,e1", "end t1"]);
+        lock(&h.groups).clear();
+        *lock(&h.fail_on) = Some("e1".into());
+        assert!(!steps.redo().ok);
+        assert_eq!(*lock(&h.groups), ["begin Deleted A after e2,e1", "end t1"]);
+        // One entry: no group.
+        let one = history();
+        let steps = Steps::new(one.clone());
+        record_entry(&one, "e9", "library", "Renamed", 2.0);
+        assert!(steps.note(2.0, "", None, None));
+        assert!(steps.undo().ok);
+        assert_eq!(*lock(&one.groups), ["end "].map(str::to_owned));
     }
 
     #[test]

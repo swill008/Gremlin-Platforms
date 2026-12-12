@@ -81,10 +81,13 @@ class ProfileRecovery:
                 self._remove(target)
             self._seen = seen
             return
-        if self._written.get(target) == text and target.is_file():
+        # The copy keeps the unfinished actions, so it reads back whole
+        # (J1D2-RECOVERY-UNFINISHED): left out, their parents couldn't be read.
+        copy = profile._xml_text(keep_unfinished=True)
+        if self._written.get(target) == copy and target.is_file():
             self._seen = seen
             return
-        if self._write(target, getattr(profile, "fpath", None), text):
+        if self._write(target, getattr(profile, "fpath", None), copy):
             self._seen = seen
 
     def _write(self, target: Path, path: object, text: str) -> bool:

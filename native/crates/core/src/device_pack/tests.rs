@@ -933,7 +933,7 @@ const SIMPLE_MODULE: &str = r#"{"kind":"control.hardware","device":"Left stick",
 
 fn empty_profile() -> ProfileModel {
     ProfileModel::load(
-        "<profile version=\"16\"><devices/><modes><mode>Default</mode></modes><library/><inputs/></profile>",
+        "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode></modes><library/><inputs/></profile>",
         None,
         &LoadContext::default(),
     )
@@ -1141,7 +1141,7 @@ fn modes_are_made_under_their_parent_and_look_alikes_are_matched() {
     })
     .to_string();
     let mut profile = ProfileModel::load(
-        "<profile version=\"16\"><devices/><modes><mode>Default</mode><mode parent=\"Default\">Test Mode</mode></modes><library/><inputs/></profile>",
+        "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode><mode parent=\"Default\">Test Mode</mode></modes><library/><inputs/></profile>",
         None,
         &LoadContext::default(),
     )
@@ -2028,7 +2028,7 @@ fn undo_import_keeps_a_logical_input_that_has_actions() {
     }
     let logical_device = "f0af472f-8e17-493b-a1eb-7333ee8543f2";
     let text = format!(
-        "<profile version=\"16\"><devices/><modes><mode>Default</mode></modes><library>{WIRE_ACTION}{WIRE_CHILD}</library><inputs>{}</inputs></profile>",
+        "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><devices/><modes><mode>Default</mode></modes><library>{WIRE_ACTION}{WIRE_CHILD}</library><inputs>{}</inputs></profile>",
         input_block("button", 7, "Default", logical_device)
     );
     let mut profile = ProfileModel::load(&text, None, &LoadContext::default()).unwrap();

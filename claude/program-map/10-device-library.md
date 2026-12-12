@@ -63,6 +63,8 @@ Logical Device as a built-in (D-04-LD-FILE, 2026-10-09; S6, S6a): `device_class`
 Copy, Swap and Change vJoy Output change profiles only through the
 profile owner, and module files only through `modules/store.py`.
 
+- J1-D2 (2026-12-12, Rust owner built, not wired; the Python above is unchanged): `native/crates/app/src/library_host.rs` (`LibraryHost`: the Library over its folder, the profiles a change edits over the Rust open profile and the profile files, Undo / Redo steps over History with several put back as one group; Copy, Restore to This Stick and Swap given the module-store ports) and `core::library::HistoryPort::begin_group` / `end_group` (page 14 J1-D2 block).
+
 ## 3. What it owns
 
 - The library list and its saved setups (files above): new ones are `.gmap` device folder zips (S60, S63); no `.zip` is written or read (D-FIXLIST-B2, 2026-10-11). `gremlin/library_copy.py` writes its scratch file as `current-N.gmap`; `gremlin/ui/folder_memory.py` kind "device" (was "device-pack").
@@ -285,6 +287,8 @@ Built 2026-10-08/09 (S1-S56). Swap Devices (04 S77-S83), Delete Device's
   audit, and there is no recurrence in the last 30 continuous integration (CI)
   runs; reopen as a gap with proof if seen.
 
+- RUST-LIBRARY-PROFILE-OPS (narrowed 2026-12-12, J1-D2; page 14): the open profile, History and the profile files are wired in `LibraryHost`; the module-store ports (`PackPort` with `PackStore` / `PackWorld`, `StickPort`, `SwapStore`, `GmapEnv`, `LibraryEnv`) still need the store's folder rules (page 03).
+
 ## 11. Size and test coverage
 
 - The Device Library model on Rust (H14, 2026-12-11): Rust `device_library_ops/tests.rs` (28) and `device_library_window/tests.rs` (4); `test/unit/test_device_library_rust_parity.py` (the Rust model against Python's timing and raises, including `test_a_name_change_inside_another_models_call_refreshes_it_safely`, the GIL case) through the helper `test/rust_device_library.py`; the Device Library tests (`test_device_library_*_model.py`, `test_device_library_FM2_threads.py`, `test_library_*`, `test_b2_lib.py`, `test_device_image_carry.py`, `test_device_names_notice.py`, `test_owner_notices_e2e.py`, `test_lib_*`, journey `test_j13_multi_device.py`) and the smoke scripts `library_rows_smoke.py`, `library_undo_ui_smoke.py`, `device_library_*_smoke.py` run on the Rust model.
@@ -336,6 +340,8 @@ Pack choosers): `test_library_shared_pieces.py` (with
 
 W-MAP31 (2026-12-11; GAP-LIBHIST, the Rust side): `native/crates/core/src/library_build/tests.rs` has 11 tests, among them `export_setup_writes_the_pack_where_picked_and_logs_it` and `export_current_builds_the_current_settings_and_keeps_no_saved_setup`. The OS error texts of a failed library save (Python's texts) are the `OS_ERRORS` table in `native/crates/core/src/library.rs`, checked in that module's tests (page 14 section 11 has the counts).
 
+
+- J1-D2 (2026-12-12): `rs:app::library_host::tests::*` 3 (History's steps; a Library change while a profile loads, 8 rounds; a profile save recorded in History), `rs:core::library::tests::several_entries_put_back_are_one_history_group`.
 
 ## 12. Review
 

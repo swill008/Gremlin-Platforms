@@ -520,6 +520,7 @@ Things nothing owns:
 - MACRO-EXCLUSIVE (S66, closed by B4, 2026-11-23, D-05-MACRO-MANAGER): when a preemptive macro that had interrupted a running exclusive macro ended, the manager forgot the exclusive one, so other macros started alongside it. Fixed: exclusive is worked out from the running set each time (05 S149). Tests: added by B4-CORE and B4-PORT.
 - TRACE-ADDITIONS-06 (2026-11-23, S189, S190, `output.last_write_age_s`): built, untried: built 2026-11-23 in d5eeae3b (agent TRACE; names checked at 4958bd60: `trace.vjoy_keep_alive`, `output.last_write_age_s`, `code_runner._profile_name`); not yet tried on the user's PC. (checked 2026-12-11, gap audit: waits for the user — a live try on the user's PC; the code is there, `gremlin/modules/output.py:85` `last_write_age_s`, `gremlin/trace.py:1115` `vjoy_keep_alive`)
 
+- ~~The Run's copy of a profile with an unfinished action inside another action failed ("Could not run the profile.")~~ Fixed 2026-12-12 (J1-D2 follow-up, J1D2-RECOVERY-UNFINISHED, both programs): `profile_snapshot` reads the profile with its unfinished actions and prunes the copy as a save does (page 04 section 10).
 ## 11. Size and test coverage
 
 - D-XBOX-PADS (2026-10-12): tests to be named by the lead for S58, S64, S99 (`test_xbox_pads.py`, `test_xbox_output_module.py`).

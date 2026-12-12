@@ -450,13 +450,16 @@ fn read_input(node: &Element, library: &[Element]) -> Result<Input> {
     let mut bindings = Vec::new();
     for entry in node.elements().filter(|e| e.tag == "action-configuration") {
         let root_action = entry.required_text("root-action")?;
-        if !library
-            .iter()
-            .any(|a| a.attribute("id") == Some(root_action.as_str()))
-        {
+        // Python compares UUIDs (`library.has_action(uuid)`) and names them as
+        // `str(UUID)`, the input by `InputItem.descriptor()`.
+        let wanted = crate::profile_model::normalize_uuid(&root_action);
+        if !library.iter().any(|a| {
+            a.attribute("id")
+                .is_some_and(|id| crate::profile_model::normalize_uuid(id) == wanted)
+        }) {
             return Err(GremlinError::Profile(format!(
-                "{device_id}: {input_type} {input_id} links to an invalid library item \
-                 {root_action}"
+                "{} links to an invalid library item {wanted}",
+                crate::profile_model::python_descriptor_of(&device_id, &input_type, &input_id)
             )));
         }
         let behavior = entry.required_text("behavior")?;

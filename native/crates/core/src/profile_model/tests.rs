@@ -191,7 +191,7 @@ fn settings_follow_python() {
 
 #[test]
 fn load_warnings_name_odd_modes_and_unknown_actions() {
-    let text = "<profile version=\"16\"><modes><mode>A</mode><mode>A</mode><mode> </mode>\
+    let text = "<profile version=\"16\"><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><modes><mode>A</mode><mode>A</mode><mode> </mode>\
                 </modes><inputs><input><device-id>d</device-id><input-type>button</input-type>\
                 <mode>Gone</mode><input-id>1</input-id><action-configuration>\
                 <root-action>r</root-action><behavior>button</behavior>\
@@ -708,4 +708,91 @@ fn unknown_sections_are_dropped_on_save_byte_for_byte_as_python_does() {
         )
         .unwrap();
     assert_eq!(String::from_utf8(written).unwrap(), expected);
+}
+
+const SETTINGS: &str = "<settings><startup-mode>Last Active</startup-mode>\
+                        <macro-default-delay>0.05</macro-default-delay></settings>";
+
+fn bound_to(root: &str, library: &str, kind: &str, id: u32) -> String {
+    format!(
+        "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input>\
+         <device-id>{{{}}}</device-id><input-type>{kind}</input-type><mode>Default</mode>\
+         <input-id>{id}</input-id><action-configuration><root-action>{root}</root-action>\
+         <behavior>button</behavior></action-configuration></input></inputs>{SETTINGS}\
+         <library>{library}</library><modes><mode>Default</mode></modes><scripts/><devices/>\
+         </profile>",
+        STICK.to_uppercase()
+    )
+}
+
+fn load_error(text: &str) -> String {
+    match ProfileModel::load(text, None, &LoadContext::default()) {
+        Err(crate::error::GremlinError::Profile(message)) => message,
+        other => panic!("{other:?}"),
+    }
+}
+
+/// Python `InputItemBinding.from_xml`, and its UUID compare: the message names the device
+/// as `str(UUID)` and a key's id as `(scan, extended)` (test_golden: `profile_host`'s
+/// `dangling_*` steps).
+#[test]
+fn a_binding_to_an_action_the_library_lacks_stops_the_load_in_pythons_words() {
+    let root = "AAAAAAAA-0000-4000-8000-000000000001";
+    assert_eq!(
+        load_error(&bound_to(root, "", "key", 286)),
+        format!(
+            "{STICK}: key (30, True) links to an invalid library item {}",
+            root.to_lowercase()
+        )
+    );
+    // The same id in another spelling is the same action.
+    let library = "<action id=\"aaaaaaaa-0000-4000-8000-000000000001\" type=\"root\">\
+                   <actions/></action>";
+    ProfileModel::load(
+        &bound_to(root, library, "button", 3),
+        None,
+        &LoadContext::default(),
+    )
+    .unwrap();
+}
+
+/// Python `Library.from_xml`: an action holding one the file doesn't have is left out
+/// ("action resolution chain"), so a binding to it stops the load (a recovery copy of a
+/// profile with an unfinished action inside a Chain holds one).
+#[test]
+fn an_action_holding_a_missing_one_is_left_out_and_its_binding_stops_the_load() {
+    let root = "aaaaaaaa-0000-4000-8000-000000000001";
+    let library = format!(
+        "<action id=\"{root}\" type=\"root\"><actions>\
+         <action-id>aaaaaaaa-0000-4000-8000-000000000009</action-id></actions></action>"
+    );
+    assert_eq!(
+        load_error(&bound_to(root, &library, "button", 3)),
+        format!("{STICK}: button 3 links to an invalid library item {root}")
+    );
+}
+
+/// Python `Settings.from_xml`: a profile with no `<settings>` is refused.
+#[test]
+fn a_profile_without_settings_is_refused() {
+    let text = bound_to("x", "", "button", 1).replace(SETTINGS, "");
+    assert_eq!(load_error(&text), "Missing settings node in profile.");
+}
+
+/// Python `Settings.from_xml` requires `startup-mode` and `macro-default-delay`.
+#[test]
+fn the_settings_python_requires_are_required() {
+    let text = bound_to("x", "", "button", 1).replace(SETTINGS, "<settings/>");
+    assert_eq!(
+        load_error(&text),
+        "Element settings has no subelement with name startup-mode"
+    );
+    let text = bound_to("x", "", "button", 1).replace(
+        SETTINGS,
+        "<settings><startup-mode>Last Active</startup-mode></settings>",
+    );
+    assert_eq!(
+        load_error(&text),
+        "Element settings has no subelement with name macro-default-delay"
+    );
 }
