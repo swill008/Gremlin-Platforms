@@ -42,8 +42,16 @@ counter = [0]
 
 
 def row(row_id):
-    return {"id": row_id, "enabled": True, "source": {"kind": "mode", "device": None, "input": None},
-            "target": "reply", "address": "/gremlin/mode", "min": 0.0, "max": 1.0, "type": "auto"}
+    return {
+        "id": row_id,
+        "enabled": True,
+        "source": {"kind": "mode", "device": None, "input": None},
+        "target": "reply",
+        "address": "/gremlin/mode",
+        "min": 0.0,
+        "max": 1.0,
+        "type": "auto",
+    }
 
 
 def fixed_id():
@@ -62,33 +70,82 @@ class Capture(logging.Handler):
             self.lines.append(text)
 
 
-ADDRESSES = ["/fire", "/a/b", "/a/*", "/a b", "fire", "", " /x ", "/a/{b,c}", "/a//b", "/", "//",
-             "/a?", "/[ab]", "/a/b/", "/ünï", "/a\tb", "/#bundle", "/a,b", "/a b/c", "/a/**", "/a*b"]
-CONTROLS = [{"uid": "u1", "label": "Button 1", "user-label": "Fire"},
-            {"uid": "u2", "label": "Button 2"},
-            {"uid": "u3"},
-            {"uid": "", "label": "No uid"},
-            {"label": "No uid key"},
-            {"uid": "u4", "label": "", "user-label": ""},
-            {"uid": 5, "label": 6}]
-INPUTS = [{"uid": "o1", "label": "Fire"}, {"uid": "o2"}, {"uid": "", "label": "x"},
-          {"label": "no uid"}, {"uid": "o3", "label": None}, {"uid": "o4", "label": 7}]
-ACTIONS = [("11111111-1111-1111-1111-111111111111", "Button 1 · Default · Smart Toggle"),
-           ("22222222-2222-2222-2222-222222222222", "Button 2 · Mode · Tempo")]
+ADDRESSES = [
+    "/fire",
+    "/a/b",
+    "/a/*",
+    "/a b",
+    "fire",
+    "",
+    " /x ",
+    "/a/{b,c}",
+    "/a//b",
+    "/",
+    "//",
+    "/a?",
+    "/[ab]",
+    "/a/b/",
+    "/ünï",
+    "/a\tb",
+    "/#bundle",
+    "/a,b",
+    "/a b/c",
+    "/a/**",
+    "/a*b",
+]
+CONTROLS = [
+    {"uid": "u1", "label": "Button 1", "user-label": "Fire"},
+    {"uid": "u2", "label": "Button 2"},
+    {"uid": "u3"},
+    {"uid": "", "label": "No uid"},
+    {"label": "No uid key"},
+    {"uid": "u4", "label": "", "user-label": ""},
+    {"uid": 5, "label": 6},
+]
+INPUTS = [
+    {"uid": "o1", "label": "Fire"},
+    {"uid": "o2"},
+    {"uid": "", "label": "x"},
+    {"label": "no uid"},
+    {"uid": "o3", "label": None},
+    {"uid": "o4", "label": 7},
+]
+ACTIONS = [
+    ("11111111-1111-1111-1111-111111111111", "Button 1 · Default · Smart Toggle"),
+    ("22222222-2222-2222-2222-222222222222", "Button 2 · Mode · Tempo"),
+]
 FILES = {
     "defaults": {"server": {}, "targets": None, "feedback": []},
-    "with_rows": {"server": {"feedback_enabled": False, "feedback_rate": 20, "host": "10.0.0.2"},
-                  "targets": [{"id": "a" * 32, "name": "Companion", "host": "127.0.0.1", "port": 12321}],
-                  "feedback": [row("f" * 32)]},
-    "no_companion": {"server": {}, "targets": [{"id": "b" * 32, "name": "Other", "host": "10.0.0.9", "port": 8000}],
-                     "feedback": []},
-    "by_address": {"server": {}, "targets": [{"id": "c" * 32, "name": "Bitfocus", "host": "127.0.0.1", "port": 12321}],
-                   "feedback": []},
+    "with_rows": {
+        "server": {"feedback_enabled": False, "feedback_rate": 20, "host": "10.0.0.2"},
+        "targets": [
+            {"id": "a" * 32, "name": "Companion", "host": "127.0.0.1", "port": 12321}
+        ],
+        "feedback": [row("f" * 32)],
+    },
+    "no_companion": {
+        "server": {},
+        "targets": [
+            {"id": "b" * 32, "name": "Other", "host": "10.0.0.9", "port": 8000}
+        ],
+        "feedback": [],
+    },
+    "by_address": {
+        "server": {},
+        "targets": [
+            {"id": "c" * 32, "name": "Bitfocus", "host": "127.0.0.1", "port": 12321}
+        ],
+        "feedback": [],
+    },
 }
 
 
 def snapshot():
-    return {"server": odf.read_server(), "targets": odf.read_targets(), "feedback": odf.read_feedback()}
+    return {
+        "server": odf.read_server(),
+        "targets": odf.read_targets(),
+        "feedback": odf.read_feedback(),
+    }
 
 
 def run(name, sc):
@@ -96,8 +153,11 @@ def run(name, sc):
     if sc["targets"] is not None:
         odf.write_targets(sc["targets"], "gen")
     odf.write_feedback(sc["feedback"], "gen")
-    out = {"before": snapshot(), "ops": [],
-           "stubs": {"controls": CONTROLS, "inputs": INPUTS, "actions": ACTIONS}}
+    out = {
+        "before": snapshot(),
+        "ops": [],
+        "stubs": {"controls": CONTROLS, "inputs": INPUTS, "actions": ACTIONS},
+    }
     counter[0] = 0
     cap = Capture()
     logging.getLogger("system").addHandler(cap)
@@ -112,8 +172,17 @@ def run(name, sc):
     be = rust_install._OscFeedbackBackend()
 
     def record(op, args, result, **extra):
-        out["ops"].append({"op": op, "args": args, "result": result, "after": snapshot(),
-                           "logs": list(cap.lines), "traces": list(traces), **extra})
+        out["ops"].append(
+            {
+                "op": op,
+                "args": args,
+                "result": result,
+                "after": snapshot(),
+                "logs": list(cap.lines),
+                "traces": list(traces),
+                **extra,
+            }
+        )
         cap.lines.clear()
         traces.clear()
 
@@ -132,11 +201,17 @@ def run(name, sc):
         for ids in ([1, 3, 5], [], [2]):
             with mock.patch.object(mo, "vjoy_ids", lambda ids=ids: ids):
                 record("vjoy_ids", [ids], json.loads(be.vjoy_ids()))
+
         def boom():
             raise RuntimeError("no driver")
+
         with mock.patch.object(mo, "vjoy_ids", boom):
             record("vjoy_ids", ["raises"], json.loads(be.vjoy_ids()))
-        with mock.patch.object(ld, "LogicalDevice", lambda: SimpleNamespace(to_dict=lambda: {"controls": CONTROLS})):
+        with mock.patch.object(
+            ld,
+            "LogicalDevice",
+            lambda: SimpleNamespace(to_dict=lambda: {"controls": CONTROLS}),
+        ):
             record("logical_choices", [], json.loads(be.logical_choices()))
         with mock.patch.object(odf, "read_inputs", lambda: INPUTS):
             record("osc_choices", [], json.loads(be.osc_choices()))
@@ -144,21 +219,49 @@ def run(name, sc):
             record("action_choices", ["no profile"], json.loads(be.action_choices()))
         with (
             mock.patch.object(fm, "_current_profile", lambda: object()),
-            mock.patch.object(action_state, "stateful_actions", lambda profile: [(__import__("uuid").UUID(i), t) for i, t in ACTIONS]),
+            mock.patch.object(
+                action_state,
+                "stateful_actions",
+                lambda profile: [(__import__("uuid").UUID(i), t) for i, t in ACTIONS],
+            ),
         ):
             record("action_choices", ["profile"], json.loads(be.action_choices()))
         targets = odf.read_targets()
         record("companion_target", [targets], be.companion_target(json.dumps(targets)))
         record("companion_target", [targets], be.companion_target(json.dumps(targets)))
         record("companion_target", [[]], be.companion_target(json.dumps([])))
-        with mock.patch.object(odf, "ensure_companion_target", mock.Mock(side_effect=OSError("disk full"))):
-            record("companion_target", [[]], be.companion_target(json.dumps([])), write_fails=True)
-        with mock.patch.object(odf, "write_server", mock.Mock(side_effect=OSError("disk full"))):
-            record("write_server", [{"feedback_rate": 9}], be.write_server(json.dumps({"feedback_rate": 9})), write_fails=True)
-        with mock.patch.object(odf, "write_feedback", mock.Mock(side_effect=OSError("disk full"))):
-            record("write_feedback", [[]], be.write_feedback(json.dumps([])), write_fails=True)
-        record("write_server", [{"feedback_rate": 9, "feedback_enabled": True}],
-               be.write_server(json.dumps({"feedback_rate": 9, "feedback_enabled": True})))
+        with mock.patch.object(
+            odf, "ensure_companion_target", mock.Mock(side_effect=OSError("disk full"))
+        ):
+            record(
+                "companion_target",
+                [[]],
+                be.companion_target(json.dumps([])),
+                write_fails=True,
+            )
+        with mock.patch.object(
+            odf, "write_server", mock.Mock(side_effect=OSError("disk full"))
+        ):
+            record(
+                "write_server",
+                [{"feedback_rate": 9}],
+                be.write_server(json.dumps({"feedback_rate": 9})),
+                write_fails=True,
+            )
+        with mock.patch.object(
+            odf, "write_feedback", mock.Mock(side_effect=OSError("disk full"))
+        ):
+            record(
+                "write_feedback",
+                [[]],
+                be.write_feedback(json.dumps([])),
+                write_fails=True,
+            )
+        record(
+            "write_server",
+            [{"feedback_rate": 9, "feedback_enabled": True}],
+            be.write_server(json.dumps({"feedback_rate": 9, "feedback_enabled": True})),
+        )
         rows = [row("e" * 32), row("e" * 32)]
         record("write_feedback", [rows], be.write_feedback(json.dumps(rows)))
     logging.getLogger("system").removeHandler(cap)

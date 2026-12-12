@@ -74,12 +74,28 @@ class Capture(logging.Handler):
 
     def emit(self, record):
         text = record.getMessage()
-        if "not written" in text or "discovery switch" in text or "found devices" in text:
+        if (
+            "not written" in text
+            or "discovery switch" in text
+            or "found devices" in text
+        ):
             self.lines.append(text)
 
 
-SENDERS = ["192.168.1.5", " 192.168.1.5 ", "192.168.1.0/24", "10.0.0.0/8", "abc", "", "::1",
-           "fe80::/10", "192.168.001.005", "192.168.1.5/32", "300.1.1.1", "1.2.3.4/33"]
+SENDERS = [
+    "192.168.1.5",
+    " 192.168.1.5 ",
+    "192.168.1.0/24",
+    "10.0.0.0/8",
+    "abc",
+    "",
+    "::1",
+    "fe80::/10",
+    "192.168.001.005",
+    "192.168.1.5/32",
+    "300.1.1.1",
+    "1.2.3.4/33",
+]
 FOUND = [
     {"name": "Companion", "host": "192.168.1.9", "port": 12321},
     {"name": "", "host": "192.168.1.10", "port": 8000},
@@ -91,9 +107,17 @@ PORT_TEXTS = ["8001", " 8001 ", "8_001", "abc", "", "8,001", "70000", "0"]
 
 SCENARIOS = {
     "defaults": {"server": {}, "targets": None},
-    "with_senders": {"server": {"allow_senders": ["192.168.1.5", "10.0.0.0/8"], "host": "10.0.0.2",
-                                "port": 9000, "announce": True}, "targets": [
-        {"id": "a" * 32, "name": "Companion", "host": "127.0.0.1", "port": 12321}]},
+    "with_senders": {
+        "server": {
+            "allow_senders": ["192.168.1.5", "10.0.0.0/8"],
+            "host": "10.0.0.2",
+            "port": 9000,
+            "announce": True,
+        },
+        "targets": [
+            {"id": "a" * 32, "name": "Companion", "host": "127.0.0.1", "port": 12321}
+        ],
+    },
 }
 
 
@@ -124,9 +148,18 @@ def run(name, sc):
     def record(op, args, result):
         state["fail_discovery"] = stub._fail
         state["available"] = stub._available
-        out["ops"].append({"op": op, "args": args, "result": result, "state": dict(state), "after": snapshot(),
-                           "logs": list(cap.lines), "traces": list(traces),
-                           "discovery": list(stub.calls)})
+        out["ops"].append(
+            {
+                "op": op,
+                "args": args,
+                "result": result,
+                "state": dict(state),
+                "after": snapshot(),
+                "logs": list(cap.lines),
+                "traces": list(traces),
+                "discovery": list(stub.calls),
+            }
+        )
         cap.lines.clear()
         traces.clear()
         stub.calls.clear()
@@ -134,7 +167,9 @@ def run(name, sc):
     with (
         mock.patch.object(odf, "new_id", fixed_id),
         mock.patch.object(trace, "osc", spy),
-        mock.patch.object(rust_install._OscServerBackend, "_discovery", staticmethod(lambda: stub)),
+        mock.patch.object(
+            rust_install._OscServerBackend, "_discovery", staticmethod(lambda: stub)
+        ),
     ):
         for text in SENDERS:
             record("add_sender", [text], json.loads(be.add_sender(text)))
@@ -143,36 +178,79 @@ def run(name, sc):
         for key in ("announce", "port", "find_devices", "host", "enabled"):
             for port in PORT_TEXTS:
                 for flag in (False, True):
-                    record("apply_discovery", [key, port, flag, not flag],
-                           be.apply_discovery(key, port, flag, not flag))
+                    record(
+                        "apply_discovery",
+                        [key, port, flag, not flag],
+                        be.apply_discovery(key, port, flag, not flag),
+                    )
         record("found", [], json.loads(be.found()))
         record("discovery_available", [], be.discovery_available())
         stub._available = False
         record("discovery_available", [], be.discovery_available())
         stub._available = True
         stub._fail = True
-        record("apply_discovery", ["announce", "8001", True, False], be.apply_discovery("announce", "8001", True, False))
-        record("apply_discovery", ["find_devices", "8001", True, False], be.apply_discovery("find_devices", "8001", True, False))
+        record(
+            "apply_discovery",
+            ["announce", "8001", True, False],
+            be.apply_discovery("announce", "8001", True, False),
+        )
+        record(
+            "apply_discovery",
+            ["find_devices", "8001", True, False],
+            be.apply_discovery("find_devices", "8001", True, False),
+        )
         stub._fail = False
         # The file can't be written.
         state["write_fails"] = True
-        with mock.patch.object(odf, "write_server", mock.Mock(side_effect=OSError("disk full"))):
-            record("write_server", [{"port": 9}], be.write_server(json.dumps({"port": 9})))
-            record("add_sender", ["192.168.9.9"], json.loads(be.add_sender("192.168.9.9")))
+        with mock.patch.object(
+            odf, "write_server", mock.Mock(side_effect=OSError("disk full"))
+        ):
+            record(
+                "write_server", [{"port": 9}], be.write_server(json.dumps({"port": 9}))
+            )
+            record(
+                "add_sender", ["192.168.9.9"], json.loads(be.add_sender("192.168.9.9"))
+            )
             if sc["server"].get("allow_senders"):
-                record("remove_sender", ["192.168.1.5"], json.loads(be.remove_sender("192.168.1.5")))
+                record(
+                    "remove_sender",
+                    ["192.168.1.5"],
+                    json.loads(be.remove_sender("192.168.1.5")),
+                )
         state["write_fails"] = True
-        with mock.patch.object(odf, "write_targets", mock.Mock(side_effect=OSError("disk full"))):
+        with mock.patch.object(
+            odf, "write_targets", mock.Mock(side_effect=OSError("disk full"))
+        ):
             record("write_targets", [[]], be.write_targets(json.dumps([])))
         state["write_fails"] = False
-        record("write_server", [{"port": 9123, "host": "10.1.1.1"}], be.write_server(json.dumps({"port": 9123, "host": "10.1.1.1"})))
-        record("write_targets", [[{"id": "b" * 32, "name": "X", "host": "1.2.3.4", "port": 9}]],
-               be.write_targets(json.dumps([{"id": "b" * 32, "name": "X", "host": "1.2.3.4", "port": 9}])))
-        for ips in (["192.168.1.7", "127.0.0.1", "0.0.0.0"], ["127.0.0.1", "0.0.0.0"], [], ["10.0.0.5", "192.168.1.7"]):
-            with mock.patch.object(osc_option, "local_ipv4_addresses", lambda ips=ips: ips):
+        record(
+            "write_server",
+            [{"port": 9123, "host": "10.1.1.1"}],
+            be.write_server(json.dumps({"port": 9123, "host": "10.1.1.1"})),
+        )
+        record(
+            "write_targets",
+            [[{"id": "b" * 32, "name": "X", "host": "1.2.3.4", "port": 9}]],
+            be.write_targets(
+                json.dumps(
+                    [{"id": "b" * 32, "name": "X", "host": "1.2.3.4", "port": 9}]
+                )
+            ),
+        )
+        for ips in (
+            ["192.168.1.7", "127.0.0.1", "0.0.0.0"],
+            ["127.0.0.1", "0.0.0.0"],
+            [],
+            ["10.0.0.5", "192.168.1.7"],
+        ):
+            with mock.patch.object(
+                osc_option, "local_ipv4_addresses", lambda ips=ips: ips
+            ):
                 record("pc_addresses", [ips], json.loads(be.pc_addresses()))
     # Discovery missing altogether.
-    with mock.patch.object(rust_install._OscServerBackend, "_discovery", staticmethod(lambda: None)):
+    with mock.patch.object(
+        rust_install._OscServerBackend, "_discovery", staticmethod(lambda: None)
+    ):
         out["no_discovery"] = {
             "available": be.discovery_available(),
             "found": json.loads(be.found()),

@@ -42,26 +42,50 @@ SERVERS = {
 }
 TARGETS = {
     "none": [],
-    "companion_default": [{"id": "a" * 32, "name": "Companion", "host": "127.0.0.1", "port": 12321}],
-    "companion_other_port": [{"id": "b" * 32, "name": "companion", "host": "10.0.0.9", "port": 9000}],
-    "by_address": [{"id": "c" * 32, "name": "Bitfocus", "host": "127.0.0.1", "port": 12321}],
+    "companion_default": [
+        {"id": "a" * 32, "name": "Companion", "host": "127.0.0.1", "port": 12321}
+    ],
+    "companion_other_port": [
+        {"id": "b" * 32, "name": "companion", "host": "10.0.0.9", "port": 9000}
+    ],
+    "by_address": [
+        {"id": "c" * 32, "name": "Bitfocus", "host": "127.0.0.1", "port": 12321}
+    ],
     "unrelated": [{"id": "d" * 32, "name": "Other", "host": "10.0.0.9", "port": 8000}],
 }
-ROW = {"enabled": True, "source": {"kind": "mode", "device": None, "input": None},
-       "target": odf.REPLY, "address": "/gremlin/mode", "min": 0.0, "max": 1.0, "type": "auto"}
+ROW = {
+    "enabled": True,
+    "source": {"kind": "mode", "device": None, "input": None},
+    "target": odf.REPLY,
+    "address": "/gremlin/mode",
+    "min": 0.0,
+    "max": 1.0,
+    "type": "auto",
+}
 FEEDBACK = {"none": [], "two": [ROW, dict(ROW, address="/gremlin/mode2")]}
-RUNTIME = {"open": (True, None), "free": (False, None), "held": (False, ["Companion.exe", 1234]),
-           "held_unknown": (False, ["a program", 5])}
+RUNTIME = {
+    "open": (True, None),
+    "free": (False, None),
+    "held": (False, ["Companion.exe", 1234]),
+    "held_unknown": (False, ["a program", 5]),
+}
 
 
 def snapshot():
-    return {"server": odf.read_server(), "targets": odf.read_targets(), "feedback": odf.read_feedback()}
+    return {
+        "server": odf.read_server(),
+        "targets": odf.read_targets(),
+        "feedback": odf.read_feedback(),
+    }
 
 
 def main():
     out = []
     n = 0
-    for (sn, server), (tn, targets), (fn, feedback), (rn, (is_open, held)) in itertools.product(
+    for (sn, server), (tn, targets), (fn, feedback), (
+        rn,
+        (is_open, held),
+    ) in itertools.product(
         SERVERS.items(), TARGETS.items(), FEEDBACK.items(), RUNTIME.items()
     ):
         n += 1
@@ -80,8 +104,15 @@ def main():
             mock.patch.object(occ, "_port_holder", holder),
         ):
             lines = json.loads(be.check())
-        entry = {"name": f"{sn}/{tn}/{fn}/{rn}", "file": snapshot(), "is_open": is_open,
-                 "held": held, "lines": lines, "holder_calls": calls, "trace": {}}
+        entry = {
+            "name": f"{sn}/{tn}/{fn}/{rn}",
+            "file": snapshot(),
+            "is_open": is_open,
+            "held": held,
+            "lines": lines,
+            "holder_calls": calls,
+            "trace": {},
+        }
         for on in (True, False):
             traced = []
             real = trace.osc
