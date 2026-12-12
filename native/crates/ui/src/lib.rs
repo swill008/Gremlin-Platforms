@@ -69,6 +69,12 @@ pub mod input_identifier_model;
 pub mod input_identifier_python;
 
 #[cfg(feature = "qt")]
+pub mod device_list_model;
+
+#[cfg(feature = "qt")]
+pub mod device_models_python;
+
+#[cfg(feature = "qt")]
 pub mod update_model;
 
 #[cfg(feature = "qt")]

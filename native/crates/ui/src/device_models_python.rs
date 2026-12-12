@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Python's side of the device models (H25 part b): the device lists and shown names the
+//! `DeviceListModel` reads (`gremlin/ui/device_models.py`'s backend object) and the functions
+//! Python calls.
+
+use std::sync::RwLock;
+
+use pyo3::prelude::*;
+
+use crate::main_window::device::{DeviceRow, DeviceSource};
+use crate::main_window::PyError;
+use crate::python::with_gil;
+
+static BACKEND: RwLock<Option<Py<PyAny>>> = RwLock::new(None);
+
+/// A device as Python hands it over: (guid, axes, buttons, hats, product id, vendor id, joystick
+/// id, vJoy id).
+type Row = (String, i64, i64, i64, i64, i64, i64, i64);
+
+fn row_of(row: Row) -> DeviceRow {
+    DeviceRow {
+        guid: row.0,
+        axis_count: row.1,
+        button_count: row.2,
+        hat_count: row.3,
+        product_id: row.4,
+        vendor_id: row.5,
+        joystick_id: row.6,
+        vjoy_id: row.7,
+    }
+}
+
+/// The device lists, asked of the installed Python backend.
+pub struct Source;
+
+impl Source {
+    fn call<T>(
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+        extract: impl for<'py> FnOnce(Bound<'py, PyAny>) -> PyResult<T>,
+    ) -> Result<T, PyError> {
+        crate::input_identifier_python::call_backend(&BACKEND, name, args, extract)
+    }
+}
+
+impl DeviceSource for Source {
+    fn input_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+        Self::call("devices", ("input",), |v| v.extract::<Vec<Row>>())
+            .map(|rows| rows.into_iter().map(row_of).collect())
+    }
+
+    fn physical_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+        Self::call("devices", ("physical",), |v| v.extract::<Vec<Row>>())
+            .map(|rows| rows.into_iter().map(row_of).collect())
+    }
+
+    fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+        Self::call("devices", ("virtual",), |v| v.extract::<Vec<Row>>())
+            .map(|rows| rows.into_iter().map(row_of).collect())
+    }
+
+    fn joystick_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+        Self::call("devices", ("all",), |v| v.extract::<Vec<Row>>())
+            .map(|rows| rows.into_iter().map(row_of).collect())
+    }
+
+    fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, PyError> {
+        Self::call("information", (), |v| v.extract::<Vec<(Row, String)>>())
+            .map(|rows| rows.into_iter().map(|(r, n)| (row_of(r), n)).collect())
+    }
+
+    fn shown_name(&self, guid: &str) -> Result<String, PyError> {
+        Self::call("shown_name", (guid,), |v| v.extract())
+    }
+}
+
+/// Reports an exception a Python call raised, as PySide did for a Python slot or model
+/// method that raised: `sys.excepthook`.
+pub fn report(error: &PyError) {
+    crate::input_identifier_python::print_error(error);
+}
+
+/// Installs the Python backend: `devices(kind) -> [row]` with kind "input", "physical",
+/// "virtual" or "all", `information() -> [(row, note)]` and `shown_name(guid) -> str`.
+#[pyfunction]
+pub fn set_device_list_backend(backend: Py<PyAny>) {
+    *BACKEND.write().unwrap_or_else(|e| e.into_inner()) = Some(backend);
+}
+
+/// A new `DeviceListModel` as a `QObject*` address, owned by the QObject at `parent` (0:
+/// none, and the caller owns it).
+#[pyfunction]
+pub fn new_device_list_model(parent: usize) -> usize {
+    with_gil(|_| crate::device_list_model::new_address(parent))
+}
+
+/// Python's signal `kind` (0 device change event, 1 profile changed, 2 device names changed).
+#[pyfunction]
+pub fn device_list_deliver(kind: i32) {
+    crate::device_list_model::deliver(kind);
+}

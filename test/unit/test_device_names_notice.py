@@ -112,12 +112,12 @@ def test_the_device_strip_rereads_its_names(
     from PySide6 import QtCore
 
     from gremlin import device_initialization
-    from gremlin.ui.device import DeviceListModel
+    from gremlin.ui import device_models
 
     device_initialization.joystick_devices_initialization()
-    model = DeviceListModel()
+    model = device_models.new_list_model()
     try:
-        model._change_device_type("all")
+        model.setProperty("deviceType", "all")
         if model.rowCount() == 0:
             pytest.skip("the fake hardware lists no devices")
         name_role = QtCore.Qt.ItemDataRole.UserRole + 1

@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
@@ -148,7 +149,7 @@ Item {
         return out
     }
     readonly property DeviceListModel _physicalSticks:
-        ModelFactory.create("DeviceListModel", _root, { deviceType: "physical" })
+        DeviceListModel { deviceType: "physical" }
     Instantiator {
         id: _sticks
         model: _root._physicalSticks

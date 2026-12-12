@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 """A frozen copy of the Python `InputIdentifier` from before it became a Rust
-object (gremlin/ui/device.py at 2679c069): the reference the Rust object is compared with
+object (gremlin/ui/device.py at 2679c069): what the Rust object is compared with
 (test_input_identifier_label_raises.py). Not used by the program."""
 
 from __future__ import annotations

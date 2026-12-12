@@ -71,9 +71,30 @@ pub fn print_error(error: &PyError) {
             .and_then(|sys| sys.getattr("stderr"))
             .and_then(|stderr| stderr.call_method1("write", (text.as_str(),)));
         if written.is_err() {
-            eprint!("{text}");
+            log::error!("{text}");
         }
     });
+}
+
+/// Calls `name(args)` on the Python backend object kept in `slot`, turning a raised exception
+/// into a [`PyError`].
+pub fn call_backend<T>(
+    slot: &RwLock<Option<Py<PyAny>>>,
+    name: &str,
+    args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+    extract: impl for<'py> FnOnce(Bound<'py, PyAny>) -> PyResult<T>,
+) -> Result<T, PyError> {
+    with_gil(|py| {
+        let guard = slot.read().unwrap_or_else(|e| e.into_inner());
+        let Some(backend) = guard.as_ref() else {
+            return Err(PyError::new("RuntimeError", "the backend is not installed"));
+        };
+        backend
+            .bind(py)
+            .call_method1(name, args)
+            .and_then(extract)
+            .map_err(|e| error_of(py, &e))
+    })
 }
 
 impl Facts {

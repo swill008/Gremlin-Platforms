@@ -75,7 +75,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "CardSizes",
         "DebugMode",
         "DeviceAxisSeries",
-        "DeviceListModel",
         "DeviceMapOptions",
         "DeviceMapSpaceKey",
         "DeviceNames",

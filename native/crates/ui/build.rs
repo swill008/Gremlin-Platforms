@@ -38,6 +38,7 @@ fn main() {
             "src/scripts_model.rs",
             // H25 (main window)
             "src/input_identifier_model.rs",
+            "src/device_list_model.rs",
         ])
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
@@ -51,6 +52,7 @@ fn main() {
         .cpp_file("src/scripts.cpp")
         // H25
         .cpp_file("src/input_identifier.cpp")
+        .cpp_file("src/device_models.cpp")
         .include_dir("include")
         .build();
 }

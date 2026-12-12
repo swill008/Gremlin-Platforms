@@ -1249,7 +1249,7 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         # The Rust UI module (stage H) on PySide6's own Qt, registered before
         # any QML loads; the program refuses to start otherwise.
         from gremlin import rust_ui
-        from gremlin.ui import rust_install
+        from gremlin.ui import device_models, rust_install
 
         try:
             rust_ui.load()
@@ -1314,6 +1314,8 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         rust_install.install_auto_mapping_tool()
         # Options > Scripts (04): the Rust script models work through Python's scripts.
         rust_install.install_scripts()
+        # The device strip and Device Information (02): the Rust DeviceListModel.
+        device_models.install()
         # The Update window (01 S115-S118): the Rust UpdateModel, `updater` in QML.
         self.updater = rust_install.new_update_model(self)
         self.engine.rootContext().setContextProperty("updater", self.updater)
