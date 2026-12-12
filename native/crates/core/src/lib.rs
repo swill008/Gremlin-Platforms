@@ -24,6 +24,7 @@ pub mod error;
 pub mod event;
 pub mod fingerprint;
 pub mod health;
+pub mod held_layouts; // PG-H: the Device Bindings page's unsaved layouts (store.py _pending)
 pub mod history;
 pub mod history_modules;
 pub mod history_profile;
