@@ -1606,7 +1606,10 @@ impl qobject::InputItemBindingModel {
         if let (Some(b), Some(p)) = (&self.st, port()) {
             for f in b.user_feedback(p.as_ref()) {
                 let mut map = VariantMap::default();
-                map.insert(QString::from("type"), text(&f.kind));
+                map.insert(
+                    QString::from("type"),
+                    QVariant::from(&i32::try_from(f.kind.value()).unwrap_or(0)),
+                );
                 map.insert(QString::from("message"), text(&f.message));
                 out.append(QVariant::from(&map));
             }

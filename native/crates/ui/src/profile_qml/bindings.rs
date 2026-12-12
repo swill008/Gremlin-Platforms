@@ -9,14 +9,13 @@
 //! `InputItemBinding` object and made a new binding model when its root action was
 //! replaced (`_binding_model`), so the root is the binding's identity here too.
 //!
-//! Not here (no Rust owner yet, page 14 QML-PROFILE): the binding's action tree as editor
-//! objects (`rootAction`, `_create_action_models`, `move_action`, `append_action`,
-//! `remove_action`, `get_child_actions`): the action editors' data is still reached through
-//! the Python `EditorBackend` (`action_editor_host.rs`); and the warnings themselves
-//! (`action_analysis.action_sequence_feedback`), which the port answers.
+//! The binding's warnings are `gremlin_core::action_analysis` over the open profile. Not
+//! here: the binding's action tree as editor objects (`rootAction`), which `action_tree` and
+//! the editors' backend (`action_editor_backend.rs`) own.
 
 use std::time::Duration;
 
+use gremlin_core::action_analysis::sequence_feedback;
 use gremlin_core::event::InputType;
 use gremlin_core::notices::{Notice, Topic};
 use gremlin_core::profile_model::library_ops::ItemRef;
@@ -274,12 +273,8 @@ impl InputItem {
     }
 }
 
-/// One warning of a binding (`{"type": ..., "message": ...}`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Feedback {
-    pub kind: String,
-    pub message: String,
-}
+/// One warning of a binding (`{"type": 1 | 2 | 3, "message": ...}`): Python's `UserFeedback`.
+pub use gremlin_core::action_analysis::Feedback;
 
 /// `InputItemBindingModel`: one binding of an input.
 #[derive(Debug, Clone)]
@@ -380,9 +375,15 @@ impl ItemBinding {
     }
 
     /// `userFeedback`: the binding's warnings (`action_analysis.action_sequence_feedback`,
-    /// through the port).
+    /// `gremlin_core::action_analysis`), read from the open profile; none without one.
     pub fn user_feedback(&self, port: &dyn ProfilePort) -> Vec<Feedback> {
-        port.binding_feedback(&self.at)
+        with_open(port, |m| {
+            let Some(binding) = self.at.binding(m) else {
+                return Vec::new();
+            };
+            sequence_feedback(m, &binding.root_action, &binding.behavior)
+        })
+        .unwrap_or_default()
     }
 
     /// `_check_user_feedback(index)` on `inputItemChanged(index)`: only for this binding's
