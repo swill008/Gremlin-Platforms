@@ -667,7 +667,11 @@ class ControlLayoutModel(QtCore.QAbstractListModel):
 
     def _snapshot(self, item: InputItem | None) -> dict | None:
         profile = self._profile()
-        return profile.library.snapshot(item) if profile is not None else None
+        return (
+            profile.library.snapshot(item, keep_empty=True)
+            if profile is not None
+            else None
+        )
 
     def _play(self, links: list[dict], reverse: bool) -> None:
         entries = list(reversed(links)) if reverse else list(links)

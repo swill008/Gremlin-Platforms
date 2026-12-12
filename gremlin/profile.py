@@ -1070,10 +1070,18 @@ class Library:
 
     # --- Undo and History ---------------------------------------------------------
 
-    def snapshot(self, item: InputItem | None) -> dict | None:
+    def snapshot(self, item: InputItem | None, keep_empty: bool = False) -> dict | None:
         """An input and its actions as XML ({"input", "actions"}); None
-        when it has no actions. restore() puts it back."""
-        if item is None or not item.action_sequences:
+        when it has no actions. restore() puts it back.
+
+        keep_empty: an input in the profile that has no actions gives a
+        snapshot with no actions (restore() of it keeps the input), and None
+        means it isn't in the profile (restore() of None takes it out). The
+        pages' Undo steps ask for it: a key the Keyboard page lists only
+        because the profile has it must stay after Undo and Redo of its last
+        action's Delete (KBD-REDO-LAST-ACTION).
+        """
+        if item is None or not (item.action_sequences or keep_empty):
             return None
         tree = reachable(Profile.roots_of([item]))
         written = {}

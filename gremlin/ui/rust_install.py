@@ -6936,7 +6936,7 @@ class _LayoutProfileBackend:
         item = self._item(key)
         if profile is None or item is None:
             return None
-        copy = profile.library.snapshot(item)
+        copy = profile.library.snapshot(item, keep_empty=True)
         return None if copy is None else json.dumps(copy)
 
     def restore_input(self, key: _Key, side: str | None, check_only: bool) -> None:

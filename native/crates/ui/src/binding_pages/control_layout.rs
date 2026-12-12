@@ -772,7 +772,9 @@ pub trait ProfileAccess {
     fn scan(&self, real: Option<&InputKey>) -> InputScan;
     /// `len(real.action_sequences)`.
     fn sequence_count(&self, real: &InputKey) -> usize;
-    /// `profile.library.snapshot(item)`.
+    /// `profile.library.snapshot(item, keep_empty=True)`: `None` only for an input that is not in
+    /// the profile; an input with no actions has a snapshot of no actions, so a restore of it
+    /// (Redo of the Delete of its last action) keeps the input (KBD-REDO-LAST-ACTION).
     fn snapshot(&self, real: &InputKey) -> Option<Value>;
     /// `profile.library.restore(key, side, check_only=...)`; `ProfileError` is the kind a
     /// damaged copy raises.

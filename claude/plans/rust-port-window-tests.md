@@ -91,7 +91,7 @@ window and the tool windows, plus `state`, `run.*`, `profile.*`, `test.*`) rathe
 | j08 macro stop (3) | Stop in a macro releases its key | pane edit, `run.*`, `test.read_outputs` | W5, W2 |
 | j09 delete device and back (4) | Delete Device, autosave in the Library, restore | Home cards, `tools.deviceLibrary` | W2, W7 |
 | j10 Tempo stop (3) | Stop during a long press | pane edit, `test.step_clock` | W5, W2 |
-| j11 random list pages (5) | random model steps on four pages, fixed seeds | model slots: not reachable by window tools | retire or rewrite as page walks: question 2 in section 7 |
+| j11 random list pages (5) | random model steps on four pages, fixed seeds | model slots: not reachable by window tools | MOVED to Rust (user 2026-12-12, D-RUST-J-WINDOW-TOOLS item 3; J11): seeded random walks over the pages' row model in `native/crates/ui/src/binding_pages/random_walk.rs`; the Python journey keeps only Save/reopen, Discard/reopen and the title star (TMP-53) |
 | j12 OSC on loopback (3) | the listener stays on 127.0.0.1 | `state`, `log`; OSC is off in test mode | W7 (OSC module file) |
 | j13 multi-device (7) | four sticks, two vJoys, swap, driven-by | Home cards, Device Library | W7, W2, W5 |
 | j20 DME device folders (3) | pictures in the device's folder | `tools.deviceMappingEditor` | W2, W8, W6 |
