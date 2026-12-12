@@ -502,13 +502,301 @@ def carry_and_renamed():
     return out
 
 
+# ---- Configure Module's input list (DriverInputModel) -----------------------------------------
+
+import tempfile  # noqa: E402
+
+from gremlin.types import InputType  # noqa: E402
+
+KB = "6F1D2B61-D5A0-11CF-BFC7-444553540000"
+OSC = "A7C3E91B-4D2F-4E18-9B06-2F8C1D5A6E70"
+XBOX = "C8E4B6A1-3D92-4F17-9A50-7B2C4E8F1D60"
+STICK = "{AAAAAAAA-0000-0000-0000-000000000001}"
+
+
+class In:
+    """A stand-in for DriverInputModel: the real methods, recorded effects."""
+
+
+for _name, _obj in vars(mm.DriverInputModel).items():
+    if _name.startswith("__"):
+        continue
+    if hasattr(_obj, "fget") and _obj.fget is not None:
+        setattr(In, _name, property(_obj.fget))
+    elif callable(_obj) or isinstance(_obj, staticmethod):
+        setattr(In, _name, _obj)
+In.UNDO_STEPS = mm.DriverInputModel.UNDO_STEPS
+
+
+class FakeKey:
+    def __init__(self, name, scan, ext=False):
+        self.name, self.scan_code, self.is_extended = name, scan, ext
+
+
+KEYS = [FakeKey("a", 30), FakeKey("b", 48), FakeKey("enter", 28), FakeKey("kp_enter", 28, True), FakeKey("noname", 1), FakeKey("zoom", 2), FakeKey("dup_a", 30)]
+BY_CODE = {(k.scan_code, k.is_extended): k for k in KEYS if k.name not in ("noname", "zoom", "dup_a")}
+BY_CHAR = {"a": KEYS[0], "b": KEYS[1], "1": FakeKey("1", 2), "-": FakeKey("minus", 12)}
+
+
+def key_from_name(ch):
+    if ch in BY_CHAR:
+        return BY_CHAR[ch]
+    raise KeyError(ch)
+
+
+def key_from_code(scan, ext):
+    if (scan, ext) in BY_CODE:
+        return BY_CODE[(scan, ext)]
+    if scan == 99:
+        return FakeKey("ninety-nine", 99, ext)
+    raise KeyError(scan)
+
+
+def make_in(rec, doc, info, connected, osc_items=None):
+    m = In()
+    m._undo, m._redo = [], []
+    m._guid = ""
+    m._not_connected = ""
+    m._device_name = ""
+    m._rows = []
+    m._names_loaded = {}
+    m._read_from_device = False
+    m._lit_index = -1
+    m._last_saved_path = ""
+    signal = lambda name: types.SimpleNamespace(emit=lambda *a: rec.append([name, *[jsonable(x) for x in a]]))  # noqa: E731
+    m.changed = signal("Changed")
+    m.rowActivated = signal("RowActivated")
+    m.userEdited = signal("UserEdited")
+    m.undoChanged = signal("UndoChanged")
+    m.dataChanged = types.SimpleNamespace(
+        emit=lambda a, b, roles: rec.append(["DataChanged", a, b, [int(r) for r in roles]])
+    )
+    m.index = lambda row, col=0: row
+    m.beginResetModel = lambda: rec.append(["BeginReset"])
+    m.endResetModel = lambda: rec.append(["EndReset"])
+    m.beginInsertRows = lambda parent, a, b: rec.append(["BeginInsert", a])
+    m.endInsertRows = lambda: rec.append(["EndInsert"])
+    m._same_device = lambda event: True
+    mm._load_module_doc = lambda name, guid="": doc
+    mm._plog = lambda *a, **k: None
+    mm.trace = lambda *a, **k: None
+    if info is None:
+        def device_info(guid):
+            raise OSError("not plugged in")
+    else:
+        def device_info(guid):
+            return types.SimpleNamespace(
+                axis_count=len(info["axes"]),
+                axis_map=[types.SimpleNamespace(axis_index=a) for a in info["axes"]],
+                button_count=info["buttons"],
+                hat_count=info["hats"],
+            )
+    mm.hardware = types.SimpleNamespace(device_info=device_info)
+    mm._device_connected = lambda guid, name="": connected
+    mm.gremlin_keyboard = types.SimpleNamespace(
+        g_name_to_key={k.name: k for k in KEYS}, key_from_name=key_from_name, key_from_code=key_from_code
+    )
+    import gremlin.osc as osc_module
+
+    class OscDevice:
+        class rows:
+            @staticmethod
+            def rows():
+                return [
+                    types.SimpleNamespace(input_type=InputType.JoystickAxis if it["axis"] else InputType.JoystickButton, input_id=it["id"], uid=it["uid"], label=it["label"])
+                    for it in (osc_items or [])
+                ]
+
+    osc_module.OscDevice = OscDevice
+    return m
+
+
+def jstate(m):
+    return {
+        "rows": jsonable(m._rows),
+        "undo": len(m._undo),
+        "redo": len(m._redo),
+        "canUndo": m.canUndo,
+        "canRedo": m.canRedo,
+        "guid": m._guid,
+        "name": m._device_name,
+        "notConnected": m._not_connected,
+        "readFromDevice": m._read_from_device,
+        "namesLoaded": m._names_loaded,
+        "litIndex": m._lit_index,
+        "blocked": m.saveBlockedReason(),
+        "isOsc": m.isOsc,
+    }
+
+
+def event_of(spec, guid):
+    types_ = {"axis": InputType.JoystickAxis, "hat": InputType.JoystickHat, "button": InputType.JoystickButton, "other": InputType.Keyboard}
+    value = spec.get("value")
+    if isinstance(value, list):
+        value = tuple(value)
+    ev = types.SimpleNamespace(
+        event_type=types_[spec.get("type", "button")],
+        value=value,
+        is_pressed=spec.get("is_pressed"),
+        identifier=spec.get("identifier"),
+        synthetic=spec.get("synthetic", False),
+        device_guid=guid,
+    )
+    return ev
+
+
+def run_input(scn):
+    rec = []
+    m = make_in(rec, scn["doc"], scn.get("info"), scn.get("connected", True), scn.get("osc"))
+    out_steps = []
+    mm.signal = types.SimpleNamespace(configChanged=types.SimpleNamespace(emit=lambda: rec.append(["ConfigChanged"])))
+    for op in [["loadDevice", scn["guid"], scn["name"]]] + scn["ops"]:
+        rec.clear()
+        name, args = op[0], op[1:]
+        result = None
+        if name == "_on_joy":
+            m._on_joy(event_of(args[0], m._guid))
+        elif name == "_on_key":
+            spec = args[0]
+            mm._typing_in_a_text_box = lambda typing=spec.get("typing", False): typing
+            ident = spec.get("identifier")
+            m._on_key(types.SimpleNamespace(synthetic=spec.get("synthetic", False), is_pressed=spec.get("is_pressed"), identifier=tuple(ident) if isinstance(ident, list) else ident))
+        elif name == "_device_list_changed":
+            mm._device_connected = lambda guid, name="", c=args[0]: c
+            m._device_list_changed()
+        elif name == "set_connected":
+            mm._device_connected = lambda guid, name="", c=args[0]: c
+        else:
+            result = getattr(m, name)(*args)
+        out_steps.append({"op": op, "effects": list(rec), "state": jstate(m), "result": result})
+    saves = []
+    for save in scn.get("saves", []):
+        tmp = Path(tempfile.mkdtemp())
+        path = tmp / "module.json"
+        before = save["doc"]
+        path.write_text(json.dumps(before), encoding="utf-8")
+        corrupt = save.get("corrupt", False)
+        removed = []
+
+        def update_path(p, change, label, corrupt=corrupt):
+            doc = json.loads(p.read_text(encoding="utf-8"))
+            change(doc)
+            if corrupt:
+                doc["claim"]["buttons"] = doc["claim"]["buttons"][:-1]
+            p.write_text(json.dumps(doc), encoding="utf-8")
+            return True
+
+        mm.store = types.SimpleNamespace(
+            module_file_in=lambda d: d / "module.json",
+            ensure_device_dir=lambda name, guid, tmp=tmp: tmp,
+            edit_temp_dir=lambda name, guid, edit, tmp=tmp: tmp / "edit",
+            STATE_FILE="state.json",
+            update_path=update_path,
+            set_device_photo=lambda doc, photo, parent: doc.__setitem__("_photo", photo),
+            normal_ref=lambda r: "n:" + r,
+            DEVICE_IMAGE_KEY="deviceImage",
+            remove_unused_pictures=lambda n, g: removed.append([n, g]),
+        )
+        mm._device_connected = lambda guid, name="", c=save.get("connected", True): c
+        rec.clear()
+        ok = m.saveClaim(*save["args"])
+        written = json.loads(path.read_text(encoding="utf-8"))
+        saves.append({**save, "ok": ok, "file": written, "removed": removed, "effects": list(rec)})
+    # What `for hid in saved` walks: the set, in CPython's own order.
+    set_order = list({int(k) for k in (mm.read_claim(scn["doc"]).get("keys") or [])})
+    return {**scn, "steps": out_steps, "saves": saves, "set_order": set_order}
+
+
+def key_table_for_golden():
+    skip = {"noname", "eraseeof", "zoom"}
+    seen = set()
+    listed = []
+
+    def add(k):
+        hid = (k.scan_code & 0xFFFF) | (int(k.is_extended) << 16)
+        if hid in seen:
+            return
+        seen.add(hid)
+        listed.append([k.scan_code, k.is_extended, k.name])
+
+    for name, key in {k.name: k for k in KEYS}.items():
+        if name in skip:
+            continue
+        add(key)
+    for ch in list("abcdefghijklmnopqrstuvwxyz0123456789`-=[]\\;'\",./"):
+        try:
+            add(key_from_name(ch))
+        except Exception:
+            pass
+    return listed
+
+
+def input_cases():
+    listed = key_table_for_golden()
+    full_doc = {"claim": {"buttons": [1, 3, 5], "axes": [2], "hats": [1], "friendly": {"button:3": "Fire", "axis:2": "Throttle", "hat:1": "", "key:30": "A key"}}}
+    info = {"axes": [1, 2, 4], "buttons": 6, "hats": 2}
+    ops = [
+        ["setClaimed", 0, True], ["setClaimed", 0, True], ["setClaimed", 99, True], ["setClaimed", -1, True],
+        ["setFriendly", 1, "Rudder"], ["setFriendly", 1, "Rudder"], ["setFriendly", 3, ""],
+        ["markPressed", "button", 2], ["markPressed", "button", 2], ["markPressed", "axis", 4], ["markPressed", "hat", 9],
+        ["undo"], ["undo"], ["redo"], ["undo"], ["undo"], ["undo"], ["undo"], ["undo"], ["redo"], ["redo"],
+        ["_on_joy", {"type": "axis", "value": 0.2, "identifier": 1}],
+        ["_on_joy", {"type": "axis", "value": -0.9, "identifier": 1}],
+        ["_on_joy", {"type": "axis", "value": "0.8", "identifier": 2}],
+        ["_on_joy", {"type": "axis", "value": None, "identifier": 2}],
+        ["_on_joy", {"type": "hat", "value": [0, 0], "identifier": 1}],
+        ["_on_joy", {"type": "hat", "value": "center", "identifier": 1}],
+        ["_on_joy", {"type": "hat", "value": 0, "identifier": 1}],
+        ["_on_joy", {"type": "hat", "value": [1, 0], "identifier": 1}],
+        ["_on_joy", {"type": "button", "is_pressed": False, "identifier": 5}],
+        ["_on_joy", {"type": "button", "is_pressed": True, "identifier": 5}],
+        ["_on_joy", {"type": "button", "is_pressed": None, "identifier": 6}],
+        ["_on_joy", {"type": "button", "identifier": "x"}],
+        ["_on_joy", {"type": "other", "identifier": 3}],
+        ["_on_joy", {"type": "button", "synthetic": True, "identifier": 1}],
+        ["_device_list_changed", True], ["_device_list_changed", False], ["_device_list_changed", False], ["_device_list_changed", True],
+    ] + [["setFriendly", 0, f"n{i}"] for i in range(105)] + [["undo"]] * 3
+    saves_stick = [
+        {"doc": {}, "args": ["Stick", "source"], "connected": True},
+        {"doc": {"direction": "dest", "claim": {"friendly": {"button:9": "kept", "button:3": "old", "x": 5, "y": 0}}, "space": "pixel", "nodes": [1]}, "args": ["Stick", "dest", "pic.png", False], "connected": False},
+        {"doc": {"direction": "dest", "deviceImage": "old"}, "args": ["Stick", "dest", "", True], "connected": False},
+        {"doc": {"direction": "weird"}, "args": ["Stick", "", "", False], "connected": False},
+        {"doc": {}, "args": ["vJoy Device 1", "source", "p.png", False], "connected": True},
+        {"doc": {}, "args": ["", "source"], "connected": True},
+        {"doc": {}, "args": ["Stick", "source"], "connected": True, "corrupt": True},
+    ]
+    scenarios = [
+        {"name": "stick", "guid": STICK, "dev": "Stick", "doc": full_doc, "info": info, "ops": ops, "saves": saves_stick},
+        {"name": "stick unplugged", "guid": STICK, "dev": "Stick", "doc": full_doc, "info": None, "connected": False, "ops": [["setClaimed", 0, True], ["_device_list_changed", False], ["_device_list_changed", True], ["saveBlockedReason"]], "saves": [{"doc": {}, "args": ["Stick", "source"], "connected": False}]},
+        {"name": "stick no id", "guid": "", "dev": "Named", "doc": {}, "info": None, "connected": False, "ops": [["_device_list_changed", True]], "saves": [{"doc": {"claim": {"friendly": {"a": "b"}}}, "args": ["Named", "dest"], "connected": False}]},
+        {"name": "xbox", "guid": XBOX, "dev": "Xbox 360 Controller", "doc": {}, "info": None, "connected": True, "ops": [["_device_list_changed", False]], "saves": [{"doc": {}, "args": ["Xbox 360 Controller", "dest"], "connected": True}]},
+        {"name": "osc", "guid": OSC, "dev": "OSC", "doc": {"claim": {"buttons": [2], "friendly": {"osc:u2": "Two", "button:2": "ignored"}}}, "info": None,
+         "osc": [{"axis": False, "id": 1, "uid": "u1", "label": "/one"}, {"axis": False, "id": 2, "uid": "u2", "label": "/two"}, {"axis": True, "id": 1, "uid": "u3", "label": "/three"}],
+         "ops": [["setClaimed", 0, True], ["setFriendly", 2, "Third"], ["markPressed", "axis", 1]], "saves": [{"doc": {}, "args": ["OSC", "source"], "connected": True}]},
+        {"name": "osc nothing claimed", "guid": OSC, "dev": "OSC", "doc": {}, "info": None, "osc": [{"axis": False, "id": 1, "uid": "u1", "label": "/one"}, {"axis": True, "id": 1, "uid": "u3", "label": "/three"}], "ops": [["setClaimed", 1, False]], "saves": []},
+        {"name": "keyboard saved", "guid": KB, "dev": "Keyboard", "doc": {"claim": {"keys": [30, 28, 65564, 99, 7], "friendly": {"key:30": "Eh"}}}, "info": None,
+         "ops": [["markPressed", "key", 30], ["_on_key", {"identifier": [30, False]}], ["_on_key", {"identifier": [99, True]}], ["_on_key", {"identifier": [55, False]}],
+                 ["_on_key", {"identifier": [30, False], "synthetic": True}], ["_on_key", {"identifier": [30, False], "is_pressed": False}], ["_on_key", {"identifier": [30, False], "typing": True}],
+                 ["_on_key", {"identifier": None}], ["undo"], ["undo"], ["redo"]],
+         "saves": [{"doc": {}, "args": ["Keyboard", "source"], "connected": True}]},
+        {"name": "keyboard none chosen", "guid": KB, "dev": "Keyboard", "doc": {"claim": {"keysChosen": True}}, "info": None, "ops": [["setClaimed", 0, True], ["setClaimed", 0, False]], "saves": [{"doc": {}, "args": ["Keyboard", "source"], "connected": True}]},
+        {"name": "keyboard never saved", "guid": KB, "dev": "Keyboard", "doc": {}, "info": None, "ops": [], "saves": []},
+    ]
+    out = []
+    for scn in scenarios:
+        scn = {**scn, "name_": scn["name"], "name": scn["dev"]}
+        out.append(run_input(scn))
+    return {"listed": listed, "by_code": [[s, e, k.name] for (s, e), k in BY_CODE.items()] + [[99, False, "ninety-nine"], [99, True, "ninety-nine"]], "scenarios": out}
+
+
 def main():
     golden = {"pure": pure_cases()}
     golden.update(carry_and_renamed())
+    golden["input"] = input_cases()
     rng = random.Random(22)
     scenarios = HAND + [random_scenario(rng, n) for n in range(60)]
     golden["home"] = [run_scenario(s) for s in scenarios]
-    OUT.write_text(json.dumps(golden, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    OUT.write_text(json.dumps(golden, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
     print("wrote", OUT, len(golden["home"]), "scenarios")
 
 

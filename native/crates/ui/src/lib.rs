@@ -36,6 +36,7 @@
 
 pub mod calibration; // H5: Calibration window rules
 pub mod drivers_window; // H8: Drivers window rules
+pub mod driver_input_window; // H22: Configure Module input list rules
 pub mod hidhide_window; // H9: HidHide window rules
 pub mod history_window; // H12: History window list rules
 pub mod module_window; // H22: Home status cards (ModuleListModel) rules
