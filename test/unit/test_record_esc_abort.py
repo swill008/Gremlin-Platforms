@@ -157,34 +157,42 @@ def _event(kind: InputType, identifier: Any, guid: uuid.UUID) -> Any:  # noqa: A
 
 
 def test_joystick_condition_keeps_input_on_esc() -> None:
+    import rust_condition  # pyright: ignore[reportMissingImports]  (test/)
+
     from action_plugins.condition import condition as cond_mod
-    from action_plugins.condition.model import JoystickConditionModel
+    from action_plugins.condition.model import condition_model
 
     cond = cond_mod.JoystickCondition()
-    editor = JoystickConditionModel(cond)
+    editor = condition_model(cond)
     _KEEP.append(editor)
     guid = uuid.uuid4()
-    editor.updateFromUserInput([_event(InputType.JoystickButton, 4, guid)])
+    editor.updateFromUserInput(
+        rust_condition.plain([_event(InputType.JoystickButton, 4, guid)])
+    )
     states, comparator = list(cond._states), cond._comparator
     assert comparator is not None
-    _esc_held(editor.updateFromUserInput)
+    _esc_held(lambda inputs: editor.updateFromUserInput(rust_condition.plain(inputs)))
     assert cond._states == states
     assert cond._comparator is comparator
 
 
 def test_keyboard_condition_keeps_keys_on_esc() -> None:
+    import rust_condition  # pyright: ignore[reportMissingImports]  (test/)
+
     import dill
     from action_plugins.condition import condition as cond_mod
-    from action_plugins.condition.model import KeyboardConditionModel
+    from action_plugins.condition.model import condition_model
 
     cond = cond_mod.KeyboardCondition()
-    editor = KeyboardConditionModel(cond)
+    editor = condition_model(cond)
     _KEEP.append(editor)
     key = keyboard.key_from_name("a")
     code = (key.scan_code, key.is_extended)
-    editor.updateFromUserInput([_event(InputType.Keyboard, code, dill.UUID_Keyboard)])
+    editor.updateFromUserInput(
+        rust_condition.plain([_event(InputType.Keyboard, code, dill.UUID_Keyboard)])
+    )
     states, comparator = list(cond._states), cond._comparator
     assert comparator is not None
-    _esc_held(editor.updateFromUserInput)
+    _esc_held(lambda inputs: editor.updateFromUserInput(rust_condition.plain(inputs)))
     assert cond._states == states
     assert cond._comparator is comparator

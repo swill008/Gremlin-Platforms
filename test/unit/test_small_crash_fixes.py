@@ -88,9 +88,14 @@ def test_macro_is_pressed_false_for_axis_step() -> None:
 
 
 def test_condition_model_has_no_add_action() -> None:
-    from action_plugins.condition.model import ConditionModel
+    import rust_condition  # pyright: ignore[reportMissingImports]  (test/)
 
-    assert not hasattr(ConditionModel, "addAction")
+    model = rust_condition.make()
+    meta = model.qobject.metaObject()
+    names = {
+        bytes(meta.method(i).name().data()).decode() for i in range(meta.methodCount())
+    }
+    assert "addAction" not in names
 
 
 # AUD-BMH-06: the Auto Mapping Tool with no profile open returns a message.

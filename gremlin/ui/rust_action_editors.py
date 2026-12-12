@@ -20,6 +20,7 @@ import enum
 import functools
 import itertools
 import math
+import uuid
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, cast
 
@@ -87,6 +88,40 @@ def address_of(obj: object) -> int:
 def behavior_of(rec: _Record) -> str:
     """The editor's action behavior (the editor's own or its parent's)."""
     return _behavior(rec)
+
+
+def records() -> dict[int, _Record]:
+    """The editors' records by handle (the live ones)."""
+    return _records
+
+
+def uuid_of(text: str) -> uuid.UUID:
+    return uuid.UUID(text)
+
+
+def invoke_address(address: int, name: str, *args: object) -> object:
+    """Calls a Rust editor object's slot by the object's address."""
+    return rust_ui.load().editor_invoke(address, name, list(args))
+
+
+def input_identifier_make(
+    guid: uuid.UUID, kind: InputType, number: int, parent_address: int
+) -> int:
+    """A new InputIdentifier (a QObject) of the control, owned by the QObject at
+    `parent_address`; its address. The one place an editor makes one."""
+    from gremlin.ui.device import InputIdentifier
+
+    parent = cast(
+        QtCore.QObject, shiboken6.wrapInstance(parent_address, QtCore.QObject)
+    )
+    return _address(InputIdentifier(guid, kind, number, parent=parent))
+
+
+def input_identifier_fields(address: int) -> tuple[InputType, int]:
+    """The input type and number of the InputIdentifier at `address`. The one
+    place an editor reads one."""
+    found = shiboken6.wrapInstance(address, QtCore.QObject)
+    return found.input_type, found.input_id  # type: ignore[attr-defined]
 
 
 def editor_of(qobject: QtCore.QObject | None) -> RustEditor | None:
@@ -529,7 +564,11 @@ def invoke(obj: QtCore.QObject, method: str, *args: object) -> object:
     """Calls a Rust model's slot or invokable at once on this thread (by its
     parameter types, as QML does) and gives its value."""
     address = int(shiboken6.getCppPointer(obj)[0])
-    return rust_ui.load().editor_invoke(address, method, list(args))
+    found = rust_ui.load().editor_invoke(address, method, list(args))
+    if method == "getActions":
+        # The child editors, as the Python model gave them (QObjects).
+        return [rust_ui.wrap(int(a)) for a in cast("list[int]", found or [])]
+    return found
 
 
 class RustModel:
@@ -562,7 +601,93 @@ class RustModel:
         qobject = rust_ui.wrap(address, parent)
         rec.qobject = qobject
         # The record goes with the model (Qt frees it with its parent).
-        qobject.destroyed.connect(lambda *_a, h=handle: _records.pop(h, None))
+        qobject.destroyed.connect(lambda *_a, h=handle: _released(h))
         view = RustEditor(handle, qobject)
         rec.view = view
         return view
+
+
+def solo_condition_editor(
+    tag: str, cond: object, parent: QtCore.QObject | None = None
+) -> ObjectView:
+    """The Rust editor of one condition that is in no Condition action's list
+    (its own record), as Python code reads it: properties, signals, slots."""
+    from types import SimpleNamespace
+
+    from action_plugins import condition as cond_mod
+
+    install()
+    handle = next(_handles)
+    data = cond_mod.create(InputType.JoystickButton)
+    index = cast("SequenceIndex", SimpleNamespace(index=0))
+    rec = _Record(
+        handle,
+        tag,
+        data,
+        cast("InputItemBindingModel", SimpleNamespace()),
+        index,
+        index,
+    )
+    _records[handle] = rec
+    _TAG_CALLS[tag]["cond_register"](rec, cond)
+    parent_address = 0 if parent is None else int(shiboken6.getCppPointer(parent)[0])
+    address = rust_ui.load().new_condition_editor(
+        handle, id(cond), _TAG_CALLS[tag]["cond_kind"](rec, cond), parent_address
+    )
+    if not address:
+        del _records[handle]
+        raise RuntimeError("no Rust condition editor")
+    qobject = rust_ui.wrap(address, parent)
+    rec.qobject = qobject
+    qobject.destroyed.connect(lambda *_a, h=handle: _released(h))
+    return ObjectView(qobject)
+
+
+def solo_comparator_editor(
+    tag: str,
+    comparator: object,
+    kind: str,
+    parent: QtCore.QObject | None = None,
+) -> ObjectView:
+    """The Rust editor of one comparator that is in no condition."""
+    from types import SimpleNamespace
+
+    from action_plugins import condition as cond_mod
+
+    install()
+    handle = next(_handles)
+    data = cond_mod.create(InputType.JoystickButton)
+    index = cast("SequenceIndex", SimpleNamespace(index=0))
+    rec = _Record(
+        handle,
+        tag,
+        data,
+        cast("InputItemBindingModel", SimpleNamespace()),
+        index,
+        index,
+    )
+    _records[handle] = rec
+    cast("dict[int, object]", rec.extra.setdefault("cmps", {}))[id(comparator)] = (
+        comparator
+    )
+    parent_address = 0 if parent is None else int(shiboken6.getCppPointer(parent)[0])
+    address = rust_ui.load().new_comparator_editor(
+        handle, id(comparator), kind, parent_address
+    )
+    if not address:
+        del _records[handle]
+        raise RuntimeError("no Rust comparator editor")
+    qobject = rust_ui.wrap(address, parent)
+    rec.qobject = qobject
+    qobject.destroyed.connect(lambda *_a, h=handle: _released(h))
+    return ObjectView(qobject)
+
+
+def _released(handle: int) -> None:
+    """An editor's model is gone: its record goes, and what it connected to the
+    program's signals (a condition editor's device-name follower) is let go."""
+    rec = _records.pop(handle, None)
+    if rec is None:
+        return
+    for watcher in list(cast("dict[int, Any]", rec.extra.get("watchers", {})).values()):
+        watcher.dispose()

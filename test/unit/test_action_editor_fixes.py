@@ -213,8 +213,9 @@ def test_editors_say_their_units_and_count_from_one() -> None:
 
 
 def test_a_logical_device_condition_on_an_empty_device_asks_for_a_control() -> None:
+    import rust_condition  # pyright: ignore[reportMissingImports]  (test/)
+
     from action_plugins.condition import condition as ca
-    from action_plugins.condition.model import ConditionModel
     from gremlin.logical_device import LogicalDevice
     from gremlin.signal import signal
     from gremlin.types import ConditionType
@@ -225,13 +226,13 @@ def test_a_logical_device_condition_on_an_empty_device_asks_for_a_control() -> N
     def note(title: str, text: str) -> None:
         shown.append(text)
 
-    data = SimpleNamespace(conditions=[], behavior_type=InputType.JoystickButton)
-    fake = SimpleNamespace(
-        _data=data, conditionsChanged=SimpleNamespace(emit=lambda: None)
-    )
+    import action_plugins.condition as cond_mod
+
+    data = cond_mod.create(InputType.JoystickButton)
+    model = rust_condition.make(data, InputType.JoystickButton)
     signal.showNotification.connect(note)
     try:
-        ConditionModel.addCondition(fake, ConditionType.LogicalDevice.value)
+        model.addCondition(ConditionType.LogicalDevice.value)
     finally:
         signal.showNotification.disconnect(note)
     assert data.conditions == []  # nothing added, no error
