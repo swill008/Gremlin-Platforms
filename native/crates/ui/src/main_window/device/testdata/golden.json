@@ -1,0 +1,8403 @@
+{
+ "device": [
+  {
+   "steps": [
+    {
+     "calls": [],
+     "cells": {},
+     "events": [],
+     "guid": "Unknown",
+     "identifiers": {
+      "-1": {
+       "error": "AttributeError",
+       "message": "'NoneType' object has no attribute 'device_guid'"
+      },
+      "0": {
+       "error": "AttributeError",
+       "message": "'NoneType' object has no attribute 'device_guid'"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 0
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": ""
+      }
+     },
+     "rows": 0,
+     "step": "construct"
+    },
+    {
+     "calls": [
+      "device_info:"
+     ],
+     "cells": {},
+     "events": [
+      "begin",
+      "end",
+      "deviceChanged"
+     ],
+     "guid": "Unknown",
+     "identifiers": {
+      "-1": {
+       "error": "AttributeError",
+       "message": "'NoneType' object has no attribute 'device_guid'"
+      },
+      "0": {
+       "error": "AttributeError",
+       "message": "'NoneType' object has no attribute 'device_guid'"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 0
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": ""
+      }
+     },
+     "rows": 0,
+     "step": "guid '' (no device)"
+    },
+    {
+     "calls": [
+      "device_info:44444444-2222-3333-4444-555555555555"
+     ],
+     "cells": {},
+     "events": [
+      "begin",
+      "end",
+      "deviceChanged"
+     ],
+     "guid": "Unknown",
+     "identifiers": {
+      "-1": {
+       "error": "AttributeError",
+       "message": "'NoneType' object has no attribute 'device_guid'"
+      },
+      "0": {
+       "error": "AttributeError",
+       "message": "'NoneType' object has no attribute 'device_guid'"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 0
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": ""
+      }
+     },
+     "rows": 0,
+     "step": "unknown guid"
+    },
+    {
+     "calls": [
+      "device_info:44444444-2222-3333-4444-555555555555"
+     ],
+     "cells": {},
+     "events": [
+      "begin",
+      "end",
+      "deviceChanged"
+     ],
+     "guid": "Unknown",
+     "identifiers": {
+      "-1": {
+       "error": "AttributeError",
+       "message": "'NoneType' object has no attribute 'device_guid'"
+      },
+      "0": {
+       "error": "AttributeError",
+       "message": "'NoneType' object has no attribute 'device_guid'"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 0
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": ""
+      }
+     },
+     "rows": 0,
+     "step": "device list changed (wanted PAD, still gone)"
+    },
+    {
+     "calls": [
+      "device_info:11111111-2222-3333-4444-555555555555",
+      "get_mapping",
+      "input_label:axis:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:1:Default",
+      "input_label:axis:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:2:Default",
+      "input_label:axis:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:4:Default",
+      "input_label:button:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:1:Default",
+      "input_label:button:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:2:Default",
+      "input_label:button:3:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:3:Default",
+      "input_label:button:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:4:Default",
+      "input_label:button:5:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:5:Default",
+      "input_label:hat:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:1:Default",
+      "input_label:hat:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:2:Default"
+     ],
+     "cells": {
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "axis 1 on MAP"
+      },
+      "0:258": {
+       "value": "Unknown"
+      },
+      "0:261": {
+       "value": ""
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "axis 2 on MAP"
+      },
+      "1:258": {
+       "value": "Unknown"
+      },
+      "1:261": {
+       "value": "Pitch"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "axis 4 on MAP"
+      },
+      "2:258": {
+       "value": "Unknown"
+      },
+      "2:261": {
+       "value": ""
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "value": "button 1 on MAP"
+      },
+      "3:258": {
+       "value": "Unknown"
+      },
+      "3:261": {
+       "value": ""
+      },
+      "4:0": {
+       "value": "Unknown"
+      },
+      "4:257": {
+       "value": "button 2 on MAP"
+      },
+      "4:258": {
+       "value": "Unknown"
+      },
+      "4:261": {
+       "value": ""
+      },
+      "5:0": {
+       "value": "Unknown"
+      },
+      "5:257": {
+       "value": "button 3 on MAP"
+      },
+      "5:258": {
+       "value": "Unknown"
+      },
+      "5:261": {
+       "value": ""
+      },
+      "6:0": {
+       "value": "Unknown"
+      },
+      "6:257": {
+       "value": "button 4 on MAP"
+      },
+      "6:258": {
+       "value": "Unknown"
+      },
+      "6:261": {
+       "value": ""
+      },
+      "7:0": {
+       "value": "Unknown"
+      },
+      "7:257": {
+       "value": "button 5 on MAP"
+      },
+      "7:258": {
+       "value": "Unknown"
+      },
+      "7:261": {
+       "value": ""
+      },
+      "8:0": {
+       "value": "Unknown"
+      },
+      "8:257": {
+       "value": "hat 1 on MAP"
+      },
+      "8:258": {
+       "value": "Unknown"
+      },
+      "8:261": {
+       "value": ""
+      },
+      "9:0": {
+       "value": "Unknown"
+      },
+      "9:257": {
+       "value": "hat 2 on MAP"
+      },
+      "9:258": {
+       "value": "Unknown"
+      },
+      "9:261": {
+       "value": ""
+      }
+     },
+     "events": [
+      "begin",
+      "end",
+      "deviceChanged"
+     ],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "created": true,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "0": {
+       "created": true,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "axis"
+      },
+      "1": {
+       "created": true,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "axis"
+      },
+      "10": {
+       "created": true,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "hat"
+      },
+      "2": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "3": {
+       "created": true,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "button"
+      },
+      "4": {
+       "created": true,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "button"
+      },
+      "5": {
+       "created": true,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "button"
+      },
+      "6": {
+       "created": true,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "button"
+      },
+      "7": {
+       "created": true,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 5,
+       "type": "button"
+      },
+      "8": {
+       "created": true,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "hat"
+      },
+      "9": {
+       "created": true,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "hat"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 1
+      },
+      "hw:1": {
+       "value": 2
+      },
+      "hw:10": {
+       "value": 3
+      },
+      "hw:2": {
+       "value": 4
+      },
+      "hw:3": {
+       "value": 1
+      },
+      "hw:4": {
+       "value": 2
+      },
+      "hw:5": {
+       "value": 3
+      },
+      "hw:6": {
+       "value": 4
+      },
+      "hw:7": {
+       "value": 5
+      },
+      "hw:8": {
+       "value": 1
+      },
+      "hw:9": {
+       "value": 2
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": "axis"
+      },
+      "kind:1": {
+       "value": "axis"
+      },
+      "kind:10": {
+       "value": "hat"
+      },
+      "kind:2": {
+       "value": "axis"
+      },
+      "kind:3": {
+       "value": "button"
+      },
+      "kind:4": {
+       "value": "button"
+      },
+      "kind:5": {
+       "value": "button"
+      },
+      "kind:6": {
+       "value": "button"
+      },
+      "kind:7": {
+       "value": "button"
+      },
+      "kind:8": {
+       "value": "hat"
+      },
+      "kind:9": {
+       "value": "hat"
+      }
+     },
+     "rows": 10,
+     "step": "stick"
+    },
+    {
+     "calls": [
+      "input_label:axis:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:1:Default",
+      "input_label:axis:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:2:Default",
+      "input_label:axis:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:4:Default",
+      "input_label:button:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:1:Default",
+      "input_label:button:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:2:Default",
+      "input_label:button:3:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:3:Default",
+      "input_label:button:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:4:Default",
+      "input_label:button:5:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:5:Default",
+      "input_label:hat:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:1:Default",
+      "input_label:hat:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:2:Default"
+     ],
+     "cells": {
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "axis 1 on MAP"
+      },
+      "0:258": {
+       "value": "Unknown"
+      },
+      "0:261": {
+       "value": ""
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "axis 2 on MAP"
+      },
+      "1:258": {
+       "value": "Unknown"
+      },
+      "1:261": {
+       "value": "Pitch"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "axis 4 on MAP"
+      },
+      "2:258": {
+       "value": "Unknown"
+      },
+      "2:261": {
+       "value": ""
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "value": "button 1 on MAP"
+      },
+      "3:258": {
+       "value": "Unknown"
+      },
+      "3:261": {
+       "value": ""
+      },
+      "4:0": {
+       "value": "Unknown"
+      },
+      "4:257": {
+       "value": "button 2 on MAP"
+      },
+      "4:258": {
+       "value": "Unknown"
+      },
+      "4:261": {
+       "value": ""
+      },
+      "5:0": {
+       "value": "Unknown"
+      },
+      "5:257": {
+       "value": "button 3 on MAP"
+      },
+      "5:258": {
+       "value": "Unknown"
+      },
+      "5:261": {
+       "value": ""
+      },
+      "6:0": {
+       "value": "Unknown"
+      },
+      "6:257": {
+       "value": "button 4 on MAP"
+      },
+      "6:258": {
+       "value": "Unknown"
+      },
+      "6:261": {
+       "value": ""
+      },
+      "7:0": {
+       "value": "Unknown"
+      },
+      "7:257": {
+       "value": "button 5 on MAP"
+      },
+      "7:258": {
+       "value": "Unknown"
+      },
+      "7:261": {
+       "value": ""
+      },
+      "8:0": {
+       "value": "Unknown"
+      },
+      "8:257": {
+       "value": "hat 1 on MAP"
+      },
+      "8:258": {
+       "value": "Unknown"
+      },
+      "8:261": {
+       "value": ""
+      },
+      "9:0": {
+       "value": "Unknown"
+      },
+      "9:257": {
+       "value": "hat 2 on MAP"
+      },
+      "9:258": {
+       "value": "Unknown"
+      },
+      "9:261": {
+       "value": ""
+      }
+     },
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "0": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "axis"
+      },
+      "1": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "axis"
+      },
+      "10": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "hat"
+      },
+      "2": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "3": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "button"
+      },
+      "4": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "button"
+      },
+      "5": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "button"
+      },
+      "6": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "button"
+      },
+      "7": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 5,
+       "type": "button"
+      },
+      "8": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "hat"
+      },
+      "9": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "hat"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 1
+      },
+      "hw:1": {
+       "value": 2
+      },
+      "hw:10": {
+       "value": 3
+      },
+      "hw:2": {
+       "value": 4
+      },
+      "hw:3": {
+       "value": 1
+      },
+      "hw:4": {
+       "value": 2
+      },
+      "hw:5": {
+       "value": 3
+      },
+      "hw:6": {
+       "value": 4
+      },
+      "hw:7": {
+       "value": 5
+      },
+      "hw:8": {
+       "value": 1
+      },
+      "hw:9": {
+       "value": 2
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": "axis"
+      },
+      "kind:1": {
+       "value": "axis"
+      },
+      "kind:10": {
+       "value": "hat"
+      },
+      "kind:2": {
+       "value": "axis"
+      },
+      "kind:3": {
+       "value": "button"
+      },
+      "kind:4": {
+       "value": "button"
+      },
+      "kind:5": {
+       "value": "button"
+      },
+      "kind:6": {
+       "value": "button"
+      },
+      "kind:7": {
+       "value": "button"
+      },
+      "kind:8": {
+       "value": "hat"
+      },
+      "kind:9": {
+       "value": "hat"
+      }
+     },
+     "rows": 10,
+     "step": "stick again"
+    },
+    {
+     "calls": [
+      "input_label:axis:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:1:Default",
+      "input_label:axis:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:2:Default",
+      "input_label:axis:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:4:Default",
+      "input_label:button:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:1:Default",
+      "input_label:button:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:2:Default",
+      "input_label:button:3:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:3:Default",
+      "input_label:button:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:4:Default",
+      "input_label:button:5:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:5:Default",
+      "input_label:hat:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:1:Default",
+      "input_label:hat:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:2:Default"
+     ],
+     "cells": {
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "axis 1 on MAP"
+      },
+      "0:258": {
+       "value": "Unknown"
+      },
+      "0:261": {
+       "value": ""
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "axis 2 on MAP"
+      },
+      "1:258": {
+       "value": "Unknown"
+      },
+      "1:261": {
+       "value": "Pitch"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "axis 4 on MAP"
+      },
+      "2:258": {
+       "value": "Unknown"
+      },
+      "2:261": {
+       "value": ""
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "value": "button 1 on MAP"
+      },
+      "3:258": {
+       "value": "Unknown"
+      },
+      "3:261": {
+       "value": ""
+      },
+      "4:0": {
+       "value": "Unknown"
+      },
+      "4:257": {
+       "value": "button 2 on MAP"
+      },
+      "4:258": {
+       "value": "Unknown"
+      },
+      "4:261": {
+       "value": ""
+      },
+      "5:0": {
+       "value": "Unknown"
+      },
+      "5:257": {
+       "value": "button 3 on MAP"
+      },
+      "5:258": {
+       "value": "Unknown"
+      },
+      "5:261": {
+       "value": ""
+      },
+      "6:0": {
+       "value": "Unknown"
+      },
+      "6:257": {
+       "value": "button 4 on MAP"
+      },
+      "6:258": {
+       "value": "Unknown"
+      },
+      "6:261": {
+       "value": ""
+      },
+      "7:0": {
+       "value": "Unknown"
+      },
+      "7:257": {
+       "value": "button 5 on MAP"
+      },
+      "7:258": {
+       "value": "Unknown"
+      },
+      "7:261": {
+       "value": ""
+      },
+      "8:0": {
+       "value": "Unknown"
+      },
+      "8:257": {
+       "value": "hat 1 on MAP"
+      },
+      "8:258": {
+       "value": "Unknown"
+      },
+      "8:261": {
+       "value": ""
+      },
+      "9:0": {
+       "value": "Unknown"
+      },
+      "9:257": {
+       "value": "hat 2 on MAP"
+      },
+      "9:258": {
+       "value": "Unknown"
+      },
+      "9:261": {
+       "value": ""
+      }
+     },
+     "events": [
+      [
+       "data",
+       3,
+       3,
+       []
+      ]
+     ],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "0": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "axis"
+      },
+      "1": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "axis"
+      },
+      "10": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "hat"
+      },
+      "2": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "3": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "button"
+      },
+      "4": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "button"
+      },
+      "5": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "button"
+      },
+      "6": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "button"
+      },
+      "7": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 5,
+       "type": "button"
+      },
+      "8": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "hat"
+      },
+      "9": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "hat"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 1
+      },
+      "hw:1": {
+       "value": 2
+      },
+      "hw:10": {
+       "value": 3
+      },
+      "hw:2": {
+       "value": 4
+      },
+      "hw:3": {
+       "value": 1
+      },
+      "hw:4": {
+       "value": 2
+      },
+      "hw:5": {
+       "value": 3
+      },
+      "hw:6": {
+       "value": 4
+      },
+      "hw:7": {
+       "value": 5
+      },
+      "hw:8": {
+       "value": 1
+      },
+      "hw:9": {
+       "value": 2
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": "axis"
+      },
+      "kind:1": {
+       "value": "axis"
+      },
+      "kind:10": {
+       "value": "hat"
+      },
+      "kind:2": {
+       "value": "axis"
+      },
+      "kind:3": {
+       "value": "button"
+      },
+      "kind:4": {
+       "value": "button"
+      },
+      "kind:5": {
+       "value": "button"
+      },
+      "kind:6": {
+       "value": "button"
+      },
+      "kind:7": {
+       "value": "button"
+      },
+      "kind:8": {
+       "value": "hat"
+      },
+      "kind:9": {
+       "value": "hat"
+      }
+     },
+     "rows": 10,
+     "step": "refresh 3"
+    },
+    {
+     "calls": [
+      "input_label:axis:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:1:Alt",
+      "input_label:axis:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:2:Alt",
+      "input_label:axis:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:4:Alt",
+      "input_label:button:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:1:Alt",
+      "input_label:button:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:2:Alt",
+      "input_label:button:3:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:3:Alt",
+      "input_label:button:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:4:Alt",
+      "input_label:button:5:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:5:Alt",
+      "input_label:hat:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:1:Alt",
+      "input_label:hat:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:2:Alt"
+     ],
+     "cells": {
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "axis 1 on MAP"
+      },
+      "0:258": {
+       "value": "Unknown"
+      },
+      "0:261": {
+       "value": ""
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "axis 2 on MAP"
+      },
+      "1:258": {
+       "value": "Unknown"
+      },
+      "1:261": {
+       "value": ""
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "axis 4 on MAP"
+      },
+      "2:258": {
+       "value": "Unknown"
+      },
+      "2:261": {
+       "value": ""
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "value": "button 1 on MAP"
+      },
+      "3:258": {
+       "value": "Unknown"
+      },
+      "3:261": {
+       "value": ""
+      },
+      "4:0": {
+       "value": "Unknown"
+      },
+      "4:257": {
+       "value": "button 2 on MAP"
+      },
+      "4:258": {
+       "value": "Unknown"
+      },
+      "4:261": {
+       "value": "Fire"
+      },
+      "5:0": {
+       "value": "Unknown"
+      },
+      "5:257": {
+       "value": "button 3 on MAP"
+      },
+      "5:258": {
+       "value": "Unknown"
+      },
+      "5:261": {
+       "value": ""
+      },
+      "6:0": {
+       "value": "Unknown"
+      },
+      "6:257": {
+       "value": "button 4 on MAP"
+      },
+      "6:258": {
+       "value": "Unknown"
+      },
+      "6:261": {
+       "value": ""
+      },
+      "7:0": {
+       "value": "Unknown"
+      },
+      "7:257": {
+       "value": "button 5 on MAP"
+      },
+      "7:258": {
+       "value": "Unknown"
+      },
+      "7:261": {
+       "value": ""
+      },
+      "8:0": {
+       "value": "Unknown"
+      },
+      "8:257": {
+       "value": "hat 1 on MAP"
+      },
+      "8:258": {
+       "value": "Unknown"
+      },
+      "8:261": {
+       "value": ""
+      },
+      "9:0": {
+       "value": "Unknown"
+      },
+      "9:257": {
+       "value": "hat 2 on MAP"
+      },
+      "9:258": {
+       "value": "Unknown"
+      },
+      "9:261": {
+       "value": ""
+      }
+     },
+     "events": [
+      [
+       "data",
+       0,
+       9,
+       []
+      ]
+     ],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "0": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "axis"
+      },
+      "1": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "axis"
+      },
+      "10": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "hat"
+      },
+      "2": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "3": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "button"
+      },
+      "4": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "button"
+      },
+      "5": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "button"
+      },
+      "6": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "button"
+      },
+      "7": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 5,
+       "type": "button"
+      },
+      "8": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "hat"
+      },
+      "9": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "hat"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 1
+      },
+      "hw:1": {
+       "value": 2
+      },
+      "hw:10": {
+       "value": 3
+      },
+      "hw:2": {
+       "value": 4
+      },
+      "hw:3": {
+       "value": 1
+      },
+      "hw:4": {
+       "value": 2
+      },
+      "hw:5": {
+       "value": 3
+      },
+      "hw:6": {
+       "value": 4
+      },
+      "hw:7": {
+       "value": 5
+      },
+      "hw:8": {
+       "value": 1
+      },
+      "hw:9": {
+       "value": 2
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": "axis"
+      },
+      "kind:1": {
+       "value": "axis"
+      },
+      "kind:10": {
+       "value": "hat"
+      },
+      "kind:2": {
+       "value": "axis"
+      },
+      "kind:3": {
+       "value": "button"
+      },
+      "kind:4": {
+       "value": "button"
+      },
+      "kind:5": {
+       "value": "button"
+      },
+      "kind:6": {
+       "value": "button"
+      },
+      "kind:7": {
+       "value": "button"
+      },
+      "kind:8": {
+       "value": "hat"
+      },
+      "kind:9": {
+       "value": "hat"
+      }
+     },
+     "rows": 10,
+     "step": "mode Alt"
+    },
+    {
+     "calls": [
+      "input_label:axis:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:1:Alt",
+      "input_label:axis:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:2:Alt",
+      "input_label:axis:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:4:Alt",
+      "input_label:button:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:1:Alt",
+      "input_label:button:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:2:Alt",
+      "input_label:button:3:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:3:Alt",
+      "input_label:button:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:4:Alt",
+      "input_label:button:5:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:5:Alt",
+      "input_label:hat:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:1:Alt",
+      "input_label:hat:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:2:Alt"
+     ],
+     "cells": {
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "axis 1 on MAP"
+      },
+      "0:258": {
+       "value": "Unknown"
+      },
+      "0:261": {
+       "value": ""
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "axis 2 on MAP"
+      },
+      "1:258": {
+       "value": "Unknown"
+      },
+      "1:261": {
+       "value": ""
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "axis 4 on MAP"
+      },
+      "2:258": {
+       "value": "Unknown"
+      },
+      "2:261": {
+       "value": ""
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "value": "button 1 on MAP"
+      },
+      "3:258": {
+       "value": "Unknown"
+      },
+      "3:261": {
+       "value": ""
+      },
+      "4:0": {
+       "value": "Unknown"
+      },
+      "4:257": {
+       "value": "button 2 on MAP"
+      },
+      "4:258": {
+       "value": "Unknown"
+      },
+      "4:261": {
+       "value": "Fire"
+      },
+      "5:0": {
+       "value": "Unknown"
+      },
+      "5:257": {
+       "value": "button 3 on MAP"
+      },
+      "5:258": {
+       "value": "Unknown"
+      },
+      "5:261": {
+       "value": ""
+      },
+      "6:0": {
+       "value": "Unknown"
+      },
+      "6:257": {
+       "value": "button 4 on MAP"
+      },
+      "6:258": {
+       "value": "Unknown"
+      },
+      "6:261": {
+       "value": ""
+      },
+      "7:0": {
+       "value": "Unknown"
+      },
+      "7:257": {
+       "value": "button 5 on MAP"
+      },
+      "7:258": {
+       "value": "Unknown"
+      },
+      "7:261": {
+       "value": ""
+      },
+      "8:0": {
+       "value": "Unknown"
+      },
+      "8:257": {
+       "value": "hat 1 on MAP"
+      },
+      "8:258": {
+       "value": "Unknown"
+      },
+      "8:261": {
+       "value": ""
+      },
+      "9:0": {
+       "value": "Unknown"
+      },
+      "9:257": {
+       "value": "hat 2 on MAP"
+      },
+      "9:258": {
+       "value": "Unknown"
+      },
+      "9:261": {
+       "value": ""
+      }
+     },
+     "events": [
+      "begin",
+      "end",
+      "deviceChanged"
+     ],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "0": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "axis"
+      },
+      "1": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "axis"
+      },
+      "10": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "hat"
+      },
+      "2": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "3": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "button"
+      },
+      "4": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "button"
+      },
+      "5": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "button"
+      },
+      "6": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "button"
+      },
+      "7": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 5,
+       "type": "button"
+      },
+      "8": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "hat"
+      },
+      "9": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "hat"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 1
+      },
+      "hw:1": {
+       "value": 2
+      },
+      "hw:10": {
+       "value": 3
+      },
+      "hw:2": {
+       "value": 4
+      },
+      "hw:3": {
+       "value": 1
+      },
+      "hw:4": {
+       "value": 2
+      },
+      "hw:5": {
+       "value": 3
+      },
+      "hw:6": {
+       "value": 4
+      },
+      "hw:7": {
+       "value": 5
+      },
+      "hw:8": {
+       "value": 1
+      },
+      "hw:9": {
+       "value": 2
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": "axis"
+      },
+      "kind:1": {
+       "value": "axis"
+      },
+      "kind:10": {
+       "value": "hat"
+      },
+      "kind:2": {
+       "value": "axis"
+      },
+      "kind:3": {
+       "value": "button"
+      },
+      "kind:4": {
+       "value": "button"
+      },
+      "kind:5": {
+       "value": "button"
+      },
+      "kind:6": {
+       "value": "button"
+      },
+      "kind:7": {
+       "value": "button"
+      },
+      "kind:8": {
+       "value": "hat"
+      },
+      "kind:9": {
+       "value": "hat"
+      }
+     },
+     "rows": 10,
+     "step": "profile changed"
+    },
+    {
+     "calls": [
+      "input_label:axis:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:1:Alt",
+      "input_label:axis:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:2:Alt",
+      "input_label:axis:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:4:Alt",
+      "input_label:button:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:1:Alt",
+      "input_label:button:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:2:Alt",
+      "input_label:button:3:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:3:Alt",
+      "input_label:button:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:4:Alt",
+      "input_label:button:5:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:5:Alt",
+      "input_label:hat:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:1:Alt",
+      "input_label:hat:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:2:Alt"
+     ],
+     "cells": {
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "axis 1 on MAP"
+      },
+      "0:258": {
+       "value": "Unknown"
+      },
+      "0:261": {
+       "value": ""
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "axis 2 on MAP"
+      },
+      "1:258": {
+       "value": "Unknown"
+      },
+      "1:261": {
+       "value": ""
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "axis 4 on MAP"
+      },
+      "2:258": {
+       "value": "Unknown"
+      },
+      "2:261": {
+       "value": ""
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "value": "button 1 on MAP"
+      },
+      "3:258": {
+       "value": "Unknown"
+      },
+      "3:261": {
+       "value": ""
+      },
+      "4:0": {
+       "value": "Unknown"
+      },
+      "4:257": {
+       "value": "button 2 on MAP"
+      },
+      "4:258": {
+       "value": "Unknown"
+      },
+      "4:261": {
+       "value": "Fire"
+      },
+      "5:0": {
+       "value": "Unknown"
+      },
+      "5:257": {
+       "value": "button 3 on MAP"
+      },
+      "5:258": {
+       "value": "Unknown"
+      },
+      "5:261": {
+       "value": ""
+      },
+      "6:0": {
+       "value": "Unknown"
+      },
+      "6:257": {
+       "value": "button 4 on MAP"
+      },
+      "6:258": {
+       "value": "Unknown"
+      },
+      "6:261": {
+       "value": ""
+      },
+      "7:0": {
+       "value": "Unknown"
+      },
+      "7:257": {
+       "value": "button 5 on MAP"
+      },
+      "7:258": {
+       "value": "Unknown"
+      },
+      "7:261": {
+       "value": ""
+      },
+      "8:0": {
+       "value": "Unknown"
+      },
+      "8:257": {
+       "value": "hat 1 on MAP"
+      },
+      "8:258": {
+       "value": "Unknown"
+      },
+      "8:261": {
+       "value": ""
+      },
+      "9:0": {
+       "value": "Unknown"
+      },
+      "9:257": {
+       "value": "hat 2 on MAP"
+      },
+      "9:258": {
+       "value": "Unknown"
+      },
+      "9:261": {
+       "value": ""
+      }
+     },
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "0": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "axis"
+      },
+      "1": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "axis"
+      },
+      "10": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "hat"
+      },
+      "2": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "3": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "button"
+      },
+      "4": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "button"
+      },
+      "5": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "button"
+      },
+      "6": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "button"
+      },
+      "7": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 5,
+       "type": "button"
+      },
+      "8": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "hat"
+      },
+      "9": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "hat"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 1
+      },
+      "hw:1": {
+       "value": 2
+      },
+      "hw:10": {
+       "value": 3
+      },
+      "hw:2": {
+       "value": 4
+      },
+      "hw:3": {
+       "value": 1
+      },
+      "hw:4": {
+       "value": 2
+      },
+      "hw:5": {
+       "value": 3
+      },
+      "hw:6": {
+       "value": 4
+      },
+      "hw:7": {
+       "value": 5
+      },
+      "hw:8": {
+       "value": 1
+      },
+      "hw:9": {
+       "value": 2
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": "axis"
+      },
+      "kind:1": {
+       "value": "axis"
+      },
+      "kind:10": {
+       "value": "hat"
+      },
+      "kind:2": {
+       "value": "axis"
+      },
+      "kind:3": {
+       "value": "button"
+      },
+      "kind:4": {
+       "value": "button"
+      },
+      "kind:5": {
+       "value": "button"
+      },
+      "kind:6": {
+       "value": "button"
+      },
+      "kind:7": {
+       "value": "button"
+      },
+      "kind:8": {
+       "value": "hat"
+      },
+      "kind:9": {
+       "value": "hat"
+      }
+     },
+     "rows": 10,
+     "step": "device list changed (has device)"
+    },
+    {
+     "calls": [
+      "device_info:22222222-2222-3333-4444-555555555555",
+      "get_mapping"
+     ],
+     "cells": {},
+     "events": [
+      "begin",
+      "end",
+      "deviceChanged"
+     ],
+     "guid": "22222222-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "created": true,
+       "guid": "22222222-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "hat"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 1
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": "hat"
+      }
+     },
+     "rows": 0,
+     "step": "empty device"
+    },
+    {
+     "calls": [],
+     "cells": {},
+     "events": [
+      [
+       "data",
+       0,
+       -1,
+       []
+      ]
+     ],
+     "guid": "22222222-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "created": false,
+       "guid": "22222222-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "hat"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 1
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": "hat"
+      }
+     },
+     "rows": 0,
+     "step": "mode Default (0 rows)"
+    },
+    {
+     "calls": [
+      "device_info:11111111-2222-3333-4444-555555555555",
+      "get_mapping",
+      "input_label:axis:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:1:Default",
+      "input_label:axis:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:2:Default",
+      "input_label:axis:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:4:Default",
+      "input_label:button:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:1:Default",
+      "input_label:button:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:2:Default",
+      "input_label:button:3:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:3:Default",
+      "input_label:button:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:4:Default",
+      "input_label:button:5:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:5:Default",
+      "input_label:hat:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:1:Default",
+      "input_label:hat:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:2:Default"
+     ],
+     "cells": {
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "axis 1 on MAP"
+      },
+      "0:258": {
+       "value": "Unknown"
+      },
+      "0:261": {
+       "value": ""
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "axis 2 on MAP"
+      },
+      "1:258": {
+       "value": "Unknown"
+      },
+      "1:261": {
+       "value": "Pitch"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "axis 4 on MAP"
+      },
+      "2:258": {
+       "value": "Unknown"
+      },
+      "2:261": {
+       "value": ""
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "value": "button 1 on MAP"
+      },
+      "3:258": {
+       "value": "Unknown"
+      },
+      "3:261": {
+       "value": ""
+      },
+      "4:0": {
+       "value": "Unknown"
+      },
+      "4:257": {
+       "value": "button 2 on MAP"
+      },
+      "4:258": {
+       "value": "Unknown"
+      },
+      "4:261": {
+       "value": ""
+      },
+      "5:0": {
+       "value": "Unknown"
+      },
+      "5:257": {
+       "value": "button 3 on MAP"
+      },
+      "5:258": {
+       "value": "Unknown"
+      },
+      "5:261": {
+       "value": ""
+      },
+      "6:0": {
+       "value": "Unknown"
+      },
+      "6:257": {
+       "value": "button 4 on MAP"
+      },
+      "6:258": {
+       "value": "Unknown"
+      },
+      "6:261": {
+       "value": ""
+      },
+      "7:0": {
+       "value": "Unknown"
+      },
+      "7:257": {
+       "value": "button 5 on MAP"
+      },
+      "7:258": {
+       "value": "Unknown"
+      },
+      "7:261": {
+       "value": ""
+      },
+      "8:0": {
+       "value": "Unknown"
+      },
+      "8:257": {
+       "value": "hat 1 on MAP"
+      },
+      "8:258": {
+       "value": "Unknown"
+      },
+      "8:261": {
+       "value": ""
+      },
+      "9:0": {
+       "value": "Unknown"
+      },
+      "9:257": {
+       "value": "hat 2 on MAP"
+      },
+      "9:258": {
+       "value": "Unknown"
+      },
+      "9:261": {
+       "value": ""
+      }
+     },
+     "events": [
+      "begin",
+      "end",
+      "deviceChanged"
+     ],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "0": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "axis"
+      },
+      "1": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "axis"
+      },
+      "10": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "hat"
+      },
+      "2": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "3": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "button"
+      },
+      "4": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "button"
+      },
+      "5": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "button"
+      },
+      "6": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "button"
+      },
+      "7": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 5,
+       "type": "button"
+      },
+      "8": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "hat"
+      },
+      "9": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "hat"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 1
+      },
+      "hw:1": {
+       "value": 2
+      },
+      "hw:10": {
+       "value": 3
+      },
+      "hw:2": {
+       "value": 4
+      },
+      "hw:3": {
+       "value": 1
+      },
+      "hw:4": {
+       "value": 2
+      },
+      "hw:5": {
+       "value": 3
+      },
+      "hw:6": {
+       "value": 4
+      },
+      "hw:7": {
+       "value": 5
+      },
+      "hw:8": {
+       "value": 1
+      },
+      "hw:9": {
+       "value": 2
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": "axis"
+      },
+      "kind:1": {
+       "value": "axis"
+      },
+      "kind:10": {
+       "value": "hat"
+      },
+      "kind:2": {
+       "value": "axis"
+      },
+      "kind:3": {
+       "value": "button"
+      },
+      "kind:4": {
+       "value": "button"
+      },
+      "kind:5": {
+       "value": "button"
+      },
+      "kind:6": {
+       "value": "button"
+      },
+      "kind:7": {
+       "value": "button"
+      },
+      "kind:8": {
+       "value": "hat"
+      },
+      "kind:9": {
+       "value": "hat"
+      }
+     },
+     "rows": 10,
+     "step": "stick again 2"
+    },
+    {
+     "calls": [
+      "input_label:axis:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:1:Default",
+      "input_label:axis:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:2:Default",
+      "input_label:axis:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:axis:4:Default",
+      "input_label:button:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:1:Default",
+      "input_label:button:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:2:Default",
+      "input_label:button:3:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:3:Default",
+      "input_label:button:4:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:4:Default",
+      "input_label:button:5:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:button:5:Default",
+      "input_label:hat:1:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:1:Default",
+      "input_label:hat:2:None:MAP",
+      "item:11111111-2222-3333-4444-555555555555:hat:2:Default"
+     ],
+     "cells": {
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "axis 1 on MAP"
+      },
+      "0:258": {
+       "value": "Unknown"
+      },
+      "0:261": {
+       "value": ""
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "axis 2 on MAP"
+      },
+      "1:258": {
+       "value": "Unknown"
+      },
+      "1:261": {
+       "value": "Pitch"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "axis 4 on MAP"
+      },
+      "2:258": {
+       "value": "Unknown"
+      },
+      "2:261": {
+       "value": ""
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "value": "button 1 on MAP"
+      },
+      "3:258": {
+       "value": "Unknown"
+      },
+      "3:261": {
+       "value": ""
+      },
+      "4:0": {
+       "value": "Unknown"
+      },
+      "4:257": {
+       "value": "button 2 on MAP"
+      },
+      "4:258": {
+       "value": "Unknown"
+      },
+      "4:261": {
+       "value": ""
+      },
+      "5:0": {
+       "value": "Unknown"
+      },
+      "5:257": {
+       "value": "button 3 on MAP"
+      },
+      "5:258": {
+       "value": "Unknown"
+      },
+      "5:261": {
+       "value": ""
+      },
+      "6:0": {
+       "value": "Unknown"
+      },
+      "6:257": {
+       "value": "button 4 on MAP"
+      },
+      "6:258": {
+       "value": "Unknown"
+      },
+      "6:261": {
+       "value": ""
+      },
+      "7:0": {
+       "value": "Unknown"
+      },
+      "7:257": {
+       "value": "button 5 on MAP"
+      },
+      "7:258": {
+       "value": "Unknown"
+      },
+      "7:261": {
+       "value": ""
+      },
+      "8:0": {
+       "value": "Unknown"
+      },
+      "8:257": {
+       "value": "hat 1 on MAP"
+      },
+      "8:258": {
+       "value": "Unknown"
+      },
+      "8:261": {
+       "value": ""
+      },
+      "9:0": {
+       "value": "Unknown"
+      },
+      "9:257": {
+       "value": "hat 2 on MAP"
+      },
+      "9:258": {
+       "value": "Unknown"
+      },
+      "9:261": {
+       "value": ""
+      }
+     },
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "0": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "axis"
+      },
+      "1": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "axis"
+      },
+      "10": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "hat"
+      },
+      "2": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "axis"
+      },
+      "3": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "button"
+      },
+      "4": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "button"
+      },
+      "5": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 3,
+       "type": "button"
+      },
+      "6": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 4,
+       "type": "button"
+      },
+      "7": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 5,
+       "type": "button"
+      },
+      "8": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "hat"
+      },
+      "9": {
+       "created": false,
+       "guid": "11111111-2222-3333-4444-555555555555",
+       "id": 2,
+       "type": "hat"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 1
+      },
+      "hw:1": {
+       "value": 2
+      },
+      "hw:10": {
+       "value": 3
+      },
+      "hw:2": {
+       "value": 4
+      },
+      "hw:3": {
+       "value": 1
+      },
+      "hw:4": {
+       "value": 2
+      },
+      "hw:5": {
+       "value": 3
+      },
+      "hw:6": {
+       "value": 4
+      },
+      "hw:7": {
+       "value": 5
+      },
+      "hw:8": {
+       "value": 1
+      },
+      "hw:9": {
+       "value": 2
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": "axis"
+      },
+      "kind:1": {
+       "value": "axis"
+      },
+      "kind:10": {
+       "value": "hat"
+      },
+      "kind:2": {
+       "value": "axis"
+      },
+      "kind:3": {
+       "value": "button"
+      },
+      "kind:4": {
+       "value": "button"
+      },
+      "kind:5": {
+       "value": "button"
+      },
+      "kind:6": {
+       "value": "button"
+      },
+      "kind:7": {
+       "value": "button"
+      },
+      "kind:8": {
+       "value": "hat"
+      },
+      "kind:9": {
+       "value": "hat"
+      }
+     },
+     "rows": 10,
+     "step": "identifiers again (cache)"
+    },
+    {
+     "calls": [
+      "device_info:44444444-2222-3333-4444-555555555555"
+     ],
+     "cells": {},
+     "events": [
+      "begin",
+      "end",
+      "deviceChanged"
+     ],
+     "guid": "Unknown",
+     "identifiers": {
+      "-1": {
+       "error": "AttributeError",
+       "message": "'NoneType' object has no attribute 'device_guid'"
+      },
+      "0": {
+       "error": "AttributeError",
+       "message": "'NoneType' object has no attribute 'device_guid'"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 0
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": ""
+      }
+     },
+     "rows": 0,
+     "step": "unknown guid 2"
+    },
+    {
+     "calls": [
+      "device_info:44444444-2222-3333-4444-555555555555",
+      "get_mapping",
+      "input_label:axis:7:None:MAP",
+      "item:44444444-2222-3333-4444-555555555555:axis:7:Default",
+      "input_label:button:1:None:MAP",
+      "item:44444444-2222-3333-4444-555555555555:button:1:Default"
+     ],
+     "cells": {
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "axis 7 on MAP"
+      },
+      "0:258": {
+       "value": "Unknown"
+      },
+      "0:261": {
+       "value": ""
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "button 1 on MAP"
+      },
+      "1:258": {
+       "value": "Unknown"
+      },
+      "1:261": {
+       "value": ""
+      }
+     },
+     "events": [
+      "begin",
+      "end",
+      "deviceChanged"
+     ],
+     "guid": "44444444-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "created": true,
+       "guid": "44444444-2222-3333-4444-555555555555",
+       "id": 7,
+       "type": "axis"
+      },
+      "0": {
+       "created": false,
+       "guid": "44444444-2222-3333-4444-555555555555",
+       "id": 7,
+       "type": "axis"
+      },
+      "1": {
+       "created": true,
+       "guid": "44444444-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "button"
+      },
+      "2": {
+       "created": true,
+       "guid": "44444444-2222-3333-4444-555555555555",
+       "id": 1,
+       "type": "hat"
+      }
+     },
+     "kinds": {
+      "hw:-1": {
+       "value": 0
+      },
+      "hw:-2": {
+       "value": 0
+      },
+      "hw:0": {
+       "value": 7
+      },
+      "hw:1": {
+       "value": 1
+      },
+      "hw:2": {
+       "value": 1
+      },
+      "kind:-1": {
+       "value": ""
+      },
+      "kind:-2": {
+       "value": ""
+      },
+      "kind:0": {
+       "value": "axis"
+      },
+      "kind:1": {
+       "value": "button"
+      },
+      "kind:2": {
+       "value": "hat"
+      }
+     },
+     "rows": 2,
+     "step": "list changed brings it back"
+    }
+   ]
+  }
+ ],
+ "equality": [
+  {
+   "items": [
+    [
+     null,
+     null,
+     null
+    ],
+    [
+     "11111111-2222-3333-4444-555555555555",
+     "axis",
+     1
+    ],
+    [
+     "11111111-2222-3333-4444-555555555555",
+     "axis",
+     2
+    ],
+    [
+     "11111111-2222-3333-4444-555555555555",
+     "button",
+     1
+    ],
+    [
+     "22222222-2222-3333-4444-555555555555",
+     "axis",
+     1
+    ],
+    [
+     "11111111-2222-3333-4444-555555555555",
+     "key",
+     [
+      30,
+      false
+     ]
+    ],
+    [
+     "11111111-2222-3333-4444-555555555555",
+     "key",
+     [
+      30,
+      true
+     ]
+    ]
+   ],
+   "pairs": [
+    {
+     "a": 0,
+     "b": 0,
+     "equal": true,
+     "unequal": false
+    },
+    {
+     "a": 0,
+     "b": 1,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 0,
+     "b": 2,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 0,
+     "b": 3,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 0,
+     "b": 4,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 0,
+     "b": 5,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 0,
+     "b": 6,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 1,
+     "b": 0,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 1,
+     "b": 1,
+     "equal": true,
+     "unequal": false
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 1,
+     "b": 3,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 1,
+     "b": 4,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 1,
+     "b": 5,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 1,
+     "b": 6,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 2,
+     "b": 0,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 2,
+     "b": 1,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 2,
+     "b": 2,
+     "equal": true,
+     "unequal": false
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 2,
+     "b": 4,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 2,
+     "b": 5,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 2,
+     "b": 6,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 3,
+     "b": 0,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 3,
+     "b": 1,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 3,
+     "b": 2,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 3,
+     "b": 3,
+     "equal": true,
+     "unequal": false
+    },
+    {
+     "a": 3,
+     "b": 4,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 3,
+     "b": 5,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 3,
+     "b": 6,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 4,
+     "b": 0,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 4,
+     "b": 1,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 4,
+     "b": 2,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 4,
+     "b": 3,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 4,
+     "b": 4,
+     "equal": true,
+     "unequal": false
+    },
+    {
+     "a": 4,
+     "b": 5,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 4,
+     "b": 6,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 5,
+     "b": 0,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 5,
+     "b": 1,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 5,
+     "b": 2,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 5,
+     "b": 3,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 5,
+     "b": 4,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 5,
+     "b": 5,
+     "equal": true,
+     "unequal": false
+    },
+    {
+     "a": 5,
+     "b": 6,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 6,
+     "b": 0,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 6,
+     "b": 1,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 6,
+     "b": 2,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 6,
+     "b": 3,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 6,
+     "b": 4,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 6,
+     "b": 5,
+     "equal": false,
+     "unequal": true
+    },
+    {
+     "a": 6,
+     "b": 6,
+     "equal": true,
+     "unequal": false
+    }
+   ]
+  }
+ ],
+ "identifiers": [
+  {
+   "changed_on_names": 1,
+   "guid": null,
+   "id": null,
+   "label": "No input",
+   "label_calls": [],
+   "linear": {
+    "error": "GremlinError",
+    "message": "'Cannot compute linear index of invalid input'"
+   },
+   "linear_calls": [],
+   "type": null,
+   "valid": false
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "id": null,
+   "label": "No input",
+   "label_calls": [],
+   "linear": {
+    "error": "GremlinError",
+    "message": "'Cannot compute linear index of invalid input'"
+   },
+   "linear_calls": [],
+   "type": null,
+   "valid": false
+  },
+  {
+   "changed_on_names": 1,
+   "guid": null,
+   "id": 1,
+   "label": "No input",
+   "label_calls": [],
+   "linear": {
+    "error": "GremlinError",
+    "message": "'Cannot compute linear index of invalid input'"
+   },
+   "linear_calls": [],
+   "type": "axis",
+   "valid": false
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "id": null,
+   "label": "No input",
+   "label_calls": [],
+   "linear": {
+    "error": "GremlinError",
+    "message": "'Cannot compute linear index of invalid input'"
+   },
+   "linear_calls": [],
+   "type": "axis",
+   "valid": false
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "id": 1,
+   "label": "Stick 11111111 - axis 1 on 11111111",
+   "label_calls": [
+    "shown_name:11111111-2222-3333-4444-555555555555",
+    "input_label:axis:1:11111111-2222-3333-4444-555555555555:None"
+   ],
+   "linear": 0,
+   "linear_calls": [
+    "device_info:11111111-2222-3333-4444-555555555555"
+   ],
+   "type": "axis",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "id": 4,
+   "label": "Stick 11111111 - axis 4 on 11111111",
+   "label_calls": [
+    "shown_name:11111111-2222-3333-4444-555555555555",
+    "input_label:axis:4:11111111-2222-3333-4444-555555555555:None"
+   ],
+   "linear": 2,
+   "linear_calls": [
+    "device_info:11111111-2222-3333-4444-555555555555"
+   ],
+   "type": "axis",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "id": 3,
+   "label": "Stick 11111111 - axis 3 on 11111111",
+   "label_calls": [
+    "shown_name:11111111-2222-3333-4444-555555555555",
+    "input_label:axis:3:11111111-2222-3333-4444-555555555555:None"
+   ],
+   "linear": {
+    "error": "GremlinError",
+    "message": "'Invalid axis id for device'"
+   },
+   "linear_calls": [
+    "device_info:11111111-2222-3333-4444-555555555555"
+   ],
+   "type": "axis",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "id": 1,
+   "label": "Stick 11111111 - button 1 on 11111111",
+   "label_calls": [
+    "shown_name:11111111-2222-3333-4444-555555555555",
+    "input_label:button:1:11111111-2222-3333-4444-555555555555:None"
+   ],
+   "linear": 3,
+   "linear_calls": [
+    "device_info:11111111-2222-3333-4444-555555555555"
+   ],
+   "type": "button",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "id": 5,
+   "label": "Stick 11111111 - button 5 on 11111111",
+   "label_calls": [
+    "shown_name:11111111-2222-3333-4444-555555555555",
+    "input_label:button:5:11111111-2222-3333-4444-555555555555:None"
+   ],
+   "linear": 7,
+   "linear_calls": [
+    "device_info:11111111-2222-3333-4444-555555555555"
+   ],
+   "type": "button",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "id": 2,
+   "label": "Stick 11111111 - hat 2 on 11111111",
+   "label_calls": [
+    "shown_name:11111111-2222-3333-4444-555555555555",
+    "input_label:hat:2:11111111-2222-3333-4444-555555555555:None"
+   ],
+   "linear": 9,
+   "linear_calls": [
+    "device_info:11111111-2222-3333-4444-555555555555"
+   ],
+   "type": "hat",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "id": 4,
+   "label": "Stick 11111111 - key 4 on 11111111",
+   "label_calls": [
+    "shown_name:11111111-2222-3333-4444-555555555555",
+    "input_label:key:4:11111111-2222-3333-4444-555555555555:None"
+   ],
+   "linear": {
+    "error": "GremlinError",
+    "message": "'Invalid input type for device'"
+   },
+   "linear_calls": [
+    "device_info:11111111-2222-3333-4444-555555555555"
+   ],
+   "type": "key",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "id": 1,
+   "label": "Stick 11111111 - mouse 1 on 11111111",
+   "label_calls": [
+    "shown_name:11111111-2222-3333-4444-555555555555",
+    "input_label:mouse:1:11111111-2222-3333-4444-555555555555:None"
+   ],
+   "linear": {
+    "error": "GremlinError",
+    "message": "'Invalid input type for device'"
+   },
+   "linear_calls": [
+    "device_info:11111111-2222-3333-4444-555555555555"
+   ],
+   "type": "mouse",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "id": 1,
+   "label": "Stick 11111111 - virtual-button 1 on 11111111",
+   "label_calls": [
+    "shown_name:11111111-2222-3333-4444-555555555555",
+    "input_label:virtual-button:1:11111111-2222-3333-4444-555555555555:None"
+   ],
+   "linear": {
+    "error": "GremlinError",
+    "message": "'Invalid input type for device'"
+   },
+   "linear_calls": [
+    "device_info:11111111-2222-3333-4444-555555555555"
+   ],
+   "type": "virtual-button",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "id": 77,
+   "label": {
+    "error": "RuntimeError",
+    "message": "boom"
+   },
+   "label_calls": [
+    "shown_name:11111111-2222-3333-4444-555555555555",
+    "input_label:button:77:11111111-2222-3333-4444-555555555555:None"
+   ],
+   "linear": 79,
+   "linear_calls": [
+    "device_info:11111111-2222-3333-4444-555555555555"
+   ],
+   "type": "button",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "33333333-2222-3333-4444-555555555555",
+   "id": 1,
+   "label": {
+    "error": "ValueError",
+    "message": "no name"
+   },
+   "label_calls": [
+    "shown_name:33333333-2222-3333-4444-555555555555"
+   ],
+   "linear": {
+    "error": "ValueError",
+    "message": "device not found"
+   },
+   "linear_calls": [
+    "device_info:33333333-2222-3333-4444-555555555555"
+   ],
+   "type": "button",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "22222222-2222-3333-4444-555555555555",
+   "id": 1,
+   "label": "Stick 22222222 - axis 1 on 22222222",
+   "label_calls": [
+    "shown_name:22222222-2222-3333-4444-555555555555",
+    "input_label:axis:1:22222222-2222-3333-4444-555555555555:None"
+   ],
+   "linear": {
+    "error": "GremlinError",
+    "message": "'Invalid axis id for device'"
+   },
+   "linear_calls": [
+    "device_info:22222222-2222-3333-4444-555555555555"
+   ],
+   "type": "axis",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "44444444-2222-3333-4444-555555555555",
+   "id": 1,
+   "label": "Stick 44444444 - button 1 on 44444444",
+   "label_calls": [
+    "shown_name:44444444-2222-3333-4444-555555555555",
+    "input_label:button:1:44444444-2222-3333-4444-555555555555:None"
+   ],
+   "linear": {
+    "error": "ValueError",
+    "message": "device not found"
+   },
+   "linear_calls": [
+    "device_info:44444444-2222-3333-4444-555555555555"
+   ],
+   "type": "button",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "id": 3,
+   "label": "OSC - button 3",
+   "label_calls": [
+    "osc_label:button:3"
+   ],
+   "linear": 2,
+   "linear_calls": [],
+   "type": "button",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "id": 0,
+   "label": "OSC - axis 0",
+   "label_calls": [
+    "osc_label:axis:0"
+   ],
+   "linear": 0,
+   "linear_calls": [],
+   "type": "axis",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "id": 1,
+   "label": "OSC - hat 1",
+   "label_calls": [
+    "osc_label:hat:1"
+   ],
+   "linear": 0,
+   "linear_calls": [],
+   "type": "hat",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "id": [
+    30,
+    false
+   ],
+   "label": {
+    "error": "TypeError",
+    "message": "int() argument must be a string, a bytes-like object or a real number, not 'tuple'"
+   },
+   "label_calls": [],
+   "linear": {
+    "error": "TypeError",
+    "message": "int() argument must be a string, a bytes-like object or a real number, not 'tuple'"
+   },
+   "linear_calls": [],
+   "type": "button",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "id": 2,
+   "label": "Logical Device - button 2 on f0af472f",
+   "label_calls": [
+    "input_label:button:2:f0af472f-8e17-493b-a1eb-7333ee8543f2:None"
+   ],
+   "linear": {
+    "error": "ValueError",
+    "message": "device not found"
+   },
+   "linear_calls": [
+    "device_info:f0af472f-8e17-493b-a1eb-7333ee8543f2"
+   ],
+   "type": "button",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "id": 1,
+   "label": "Logical Device - axis 1 on f0af472f",
+   "label_calls": [
+    "input_label:axis:1:f0af472f-8e17-493b-a1eb-7333ee8543f2:None"
+   ],
+   "linear": {
+    "error": "ValueError",
+    "message": "device not found"
+   },
+   "linear_calls": [
+    "device_info:f0af472f-8e17-493b-a1eb-7333ee8543f2"
+   ],
+   "type": "axis",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "id": [
+    30,
+    false
+   ],
+   "label": "Keyboard - key (30, False) on 6f1d2b61",
+   "label_calls": [
+    "input_label:key:(30, False):6f1d2b61-d5a0-11cf-bfc7-444553540000:None"
+   ],
+   "linear": {
+    "error": "ValueError",
+    "message": "device not found"
+   },
+   "linear_calls": [
+    "device_info:6f1d2b61-d5a0-11cf-bfc7-444553540000"
+   ],
+   "type": "key",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "id": [
+    30,
+    true
+   ],
+   "label": "Keyboard - key (30, True) on 6f1d2b61",
+   "label_calls": [
+    "input_label:key:(30, True):6f1d2b61-d5a0-11cf-bfc7-444553540000:None"
+   ],
+   "linear": {
+    "error": "ValueError",
+    "message": "device not found"
+   },
+   "linear_calls": [
+    "device_info:6f1d2b61-d5a0-11cf-bfc7-444553540000"
+   ],
+   "type": "key",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "id": [
+    30,
+    false
+   ],
+   "label": "Stick 11111111 - button (30, False) on 11111111",
+   "label_calls": [
+    "shown_name:11111111-2222-3333-4444-555555555555",
+    "input_label:button:(30, False):11111111-2222-3333-4444-555555555555:None"
+   ],
+   "linear": {
+    "error": "TypeError",
+    "message": "unsupported operand type(s) for -: 'tuple' and 'int'"
+   },
+   "linear_calls": [
+    "device_info:11111111-2222-3333-4444-555555555555"
+   ],
+   "type": "button",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "id": [
+    30,
+    false
+   ],
+   "label": "Stick 11111111 - axis (30, False) on 11111111",
+   "label_calls": [
+    "shown_name:11111111-2222-3333-4444-555555555555",
+    "input_label:axis:(30, False):11111111-2222-3333-4444-555555555555:None"
+   ],
+   "linear": {
+    "error": "GremlinError",
+    "message": "'Invalid axis id for device'"
+   },
+   "linear_calls": [
+    "device_info:11111111-2222-3333-4444-555555555555"
+   ],
+   "type": "axis",
+   "valid": true
+  },
+  {
+   "changed_on_names": 1,
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "id": [
+    30,
+    false
+   ],
+   "label": "Stick 11111111 - hat (30, False) on 11111111",
+   "label_calls": [
+    "shown_name:11111111-2222-3333-4444-555555555555",
+    "input_label:hat:(30, False):11111111-2222-3333-4444-555555555555:None"
+   ],
+   "linear": {
+    "error": "TypeError",
+    "message": "unsupported operand type(s) for -: 'tuple' and 'int'"
+   },
+   "linear_calls": [
+    "device_info:11111111-2222-3333-4444-555555555555"
+   ],
+   "type": "hat",
+   "valid": true
+  }
+ ],
+ "list": [
+  {
+   "lists": {
+    "information": [
+     [
+      {
+       "axes": 7,
+       "buttons": 60,
+       "guid": "00000000-0000-0000-0000-000000ab0006",
+       "hats": 0,
+       "joy": 6,
+       "pid": 45520,
+       "vid": 1103,
+       "vjoy": 5
+      },
+      ""
+     ],
+     [
+      {
+       "axes": 8,
+       "buttons": 70,
+       "guid": "00000000-0000-0000-0000-000000ab0007",
+       "hats": 1,
+       "joy": 7,
+       "pid": 45553,
+       "vid": 13124,
+       "vjoy": 6
+      },
+      "left out: vJoy off"
+     ],
+     [
+      {
+       "axes": 9,
+       "buttons": 80,
+       "guid": "00000000-0000-0000-0000-000000ab0008",
+       "hats": 2,
+       "joy": 8,
+       "pid": 45586,
+       "vid": 1103,
+       "vjoy": 7
+      },
+      "Xbox pad"
+     ]
+    ],
+    "input": [
+     {
+      "axes": 1,
+      "buttons": 0,
+      "guid": "00000000-0000-0000-0000-000000ab0000",
+      "hats": 0,
+      "joy": 0,
+      "pid": 45322,
+      "vid": 1103,
+      "vjoy": -1
+     },
+     {
+      "axes": 2,
+      "buttons": 10,
+      "guid": "00000000-0000-0000-0000-000000ab0001",
+      "hats": 1,
+      "joy": 1,
+      "pid": 45355,
+      "vid": 13124,
+      "vjoy": -1
+     }
+    ],
+    "joystick": [
+     {
+      "axes": 1,
+      "buttons": 0,
+      "guid": "00000000-0000-0000-0000-000000ab0000",
+      "hats": 0,
+      "joy": 0,
+      "pid": 45322,
+      "vid": 1103,
+      "vjoy": -1
+     },
+     {
+      "axes": 2,
+      "buttons": 10,
+      "guid": "00000000-0000-0000-0000-000000ab0001",
+      "hats": 1,
+      "joy": 1,
+      "pid": 45355,
+      "vid": 13124,
+      "vjoy": -1
+     },
+     {
+      "axes": 3,
+      "buttons": 20,
+      "guid": "00000000-0000-0000-0000-000000ab0002",
+      "hats": 2,
+      "joy": 2,
+      "pid": 45388,
+      "vid": 1103,
+      "vjoy": 1
+     },
+     {
+      "axes": 6,
+      "buttons": 50,
+      "guid": "00000000-0000-0000-0000-000000ab0005",
+      "hats": 2,
+      "joy": 5,
+      "pid": 45487,
+      "vid": 13124,
+      "vjoy": 4
+     }
+    ],
+    "physical": [
+     {
+      "axes": 3,
+      "buttons": 20,
+      "guid": "00000000-0000-0000-0000-000000ab0002",
+      "hats": 2,
+      "joy": 2,
+      "pid": 45388,
+      "vid": 1103,
+      "vjoy": 1
+     },
+     {
+      "axes": 4,
+      "buttons": 30,
+      "guid": "00000000-0000-0000-0000-000000ab0003",
+      "hats": 0,
+      "joy": 3,
+      "pid": 45421,
+      "vid": 13124,
+      "vjoy": 2
+     },
+     {
+      "axes": 5,
+      "buttons": 40,
+      "guid": "00000000-0000-0000-0000-000000ab0004",
+      "hats": 1,
+      "joy": 4,
+      "pid": 45454,
+      "vid": 1103,
+      "vjoy": 3
+     }
+    ],
+    "vjoy": [
+     {
+      "axes": 6,
+      "buttons": 50,
+      "guid": "00000000-0000-0000-0000-000000ab0005",
+      "hats": 2,
+      "joy": 5,
+      "pid": 45487,
+      "vid": 13124,
+      "vjoy": 4
+     }
+    ]
+   },
+   "steps": [
+    {
+     "calls": [
+      "list:input",
+      "list:joystick",
+      "shown_name:00000000-0000-0000-0000-000000ab0005",
+      "shown_name:00000000-0000-0000-0000-000000ab0000",
+      "shown_name:00000000-0000-0000-0000-000000ab0001",
+      "shown_name:00000000-0000-0000-0000-000000ab0002",
+      "shown_name:00000000-0000-0000-0000-000000ab0005"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 6
+      },
+      "-1:259": {
+       "value": 50
+      },
+      "-1:260": {
+       "value": 2
+      },
+      "-1:261": {
+       "value": "B1AF"
+      },
+      "-1:262": {
+       "value": "3344"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0005"
+      },
+      "-1:264": {
+       "value": 5
+      },
+      "-1:265": {
+       "value": 4
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": 0
+      },
+      "0:260": {
+       "value": 0
+      },
+      "0:261": {
+       "value": "B10A"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0000"
+      },
+      "0:264": {
+       "value": 0
+      },
+      "0:265": {
+       "value": -1
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": 10
+      },
+      "1:260": {
+       "value": 1
+      },
+      "1:261": {
+       "value": "B12B"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0001"
+      },
+      "1:264": {
+       "value": 1
+      },
+      "1:265": {
+       "value": -1
+      },
+      "1:266": {
+       "value": ""
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 3
+      },
+      "2:259": {
+       "value": 20
+      },
+      "2:260": {
+       "value": 2
+      },
+      "2:261": {
+       "value": "B14C"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0002"
+      },
+      "2:264": {
+       "value": 2
+      },
+      "2:265": {
+       "value": 1
+      },
+      "2:266": {
+       "value": ""
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "value": "Stick 00000000"
+      },
+      "3:258": {
+       "value": 6
+      },
+      "3:259": {
+       "value": 50
+      },
+      "3:260": {
+       "value": 2
+      },
+      "3:261": {
+       "value": "B1AF"
+      },
+      "3:262": {
+       "value": "3344"
+      },
+      "3:263": {
+       "value": "00000000-0000-0000-0000-000000ab0005"
+      },
+      "3:264": {
+       "value": 5
+      },
+      "3:265": {
+       "value": 4
+      },
+      "3:266": {
+       "value": ""
+      },
+      "3:267": {
+       "value": "Unknown"
+      },
+      "4:0": {
+       "value": "Unknown"
+      },
+      "4:256": {
+       "value": "Unknown"
+      },
+      "4:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "all",
+     "events": [],
+     "roles": {
+      "257": "name",
+      "258": "axes",
+      "259": "buttons",
+      "260": "hats",
+      "261": "pid",
+      "262": "vid",
+      "263": "guid",
+      "264": "joy_id",
+      "265": "vjoy_id",
+      "266": "note"
+     },
+     "rows": 4,
+     "selected": -1,
+     "step": "construct"
+    },
+    {
+     "calls": [
+      "shown_name:00000000-0000-0000-0000-000000ab0005",
+      "shown_name:00000000-0000-0000-0000-000000ab0000",
+      "shown_name:00000000-0000-0000-0000-000000ab0001",
+      "shown_name:00000000-0000-0000-0000-000000ab0002",
+      "shown_name:00000000-0000-0000-0000-000000ab0005"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 6
+      },
+      "-1:259": {
+       "value": 50
+      },
+      "-1:260": {
+       "value": 2
+      },
+      "-1:261": {
+       "value": "B1AF"
+      },
+      "-1:262": {
+       "value": "3344"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0005"
+      },
+      "-1:264": {
+       "value": 5
+      },
+      "-1:265": {
+       "value": 4
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": 0
+      },
+      "0:260": {
+       "value": 0
+      },
+      "0:261": {
+       "value": "B10A"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0000"
+      },
+      "0:264": {
+       "value": 0
+      },
+      "0:265": {
+       "value": -1
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": 10
+      },
+      "1:260": {
+       "value": 1
+      },
+      "1:261": {
+       "value": "B12B"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0001"
+      },
+      "1:264": {
+       "value": 1
+      },
+      "1:265": {
+       "value": -1
+      },
+      "1:266": {
+       "value": ""
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 3
+      },
+      "2:259": {
+       "value": 20
+      },
+      "2:260": {
+       "value": 2
+      },
+      "2:261": {
+       "value": "B14C"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0002"
+      },
+      "2:264": {
+       "value": 2
+      },
+      "2:265": {
+       "value": 1
+      },
+      "2:266": {
+       "value": ""
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "value": "Stick 00000000"
+      },
+      "3:258": {
+       "value": 6
+      },
+      "3:259": {
+       "value": 50
+      },
+      "3:260": {
+       "value": 2
+      },
+      "3:261": {
+       "value": "B1AF"
+      },
+      "3:262": {
+       "value": "3344"
+      },
+      "3:263": {
+       "value": "00000000-0000-0000-0000-000000ab0005"
+      },
+      "3:264": {
+       "value": 5
+      },
+      "3:265": {
+       "value": 4
+      },
+      "3:266": {
+       "value": ""
+      },
+      "3:267": {
+       "value": "Unknown"
+      },
+      "4:0": {
+       "value": "Unknown"
+      },
+      "4:256": {
+       "value": "Unknown"
+      },
+      "4:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "all",
+     "events": [],
+     "rows": 4,
+     "selected": -1,
+     "step": "same type"
+    },
+    {
+     "calls": [
+      "list:physical",
+      "shown_name:00000000-0000-0000-0000-000000ab0004",
+      "shown_name:00000000-0000-0000-0000-000000ab0002",
+      "shown_name:00000000-0000-0000-0000-000000ab0003",
+      "shown_name:00000000-0000-0000-0000-000000ab0004"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 5
+      },
+      "-1:259": {
+       "value": 40
+      },
+      "-1:260": {
+       "value": 1
+      },
+      "-1:261": {
+       "value": "B18E"
+      },
+      "-1:262": {
+       "value": "044F"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "-1:264": {
+       "value": 4
+      },
+      "-1:265": {
+       "value": 3
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 3
+      },
+      "0:259": {
+       "value": 20
+      },
+      "0:260": {
+       "value": 2
+      },
+      "0:261": {
+       "value": "B14C"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0002"
+      },
+      "0:264": {
+       "value": 2
+      },
+      "0:265": {
+       "value": 1
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 4
+      },
+      "1:259": {
+       "value": 30
+      },
+      "1:260": {
+       "value": 0
+      },
+      "1:261": {
+       "value": "B16D"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0003"
+      },
+      "1:264": {
+       "value": 3
+      },
+      "1:265": {
+       "value": 2
+      },
+      "1:266": {
+       "value": ""
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 5
+      },
+      "2:259": {
+       "value": 40
+      },
+      "2:260": {
+       "value": 1
+      },
+      "2:261": {
+       "value": "B18E"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "2:264": {
+       "value": 4
+      },
+      "2:265": {
+       "value": 3
+      },
+      "2:266": {
+       "value": ""
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "physical",
+     "events": [
+      "begin",
+      "end",
+      "deviceTypeChanged"
+     ],
+     "rows": 3,
+     "selected": -1,
+     "step": "physical"
+    },
+    {
+     "calls": [
+      "shown_name:00000000-0000-0000-0000-000000ab0004",
+      "shown_name:00000000-0000-0000-0000-000000ab0002",
+      "shown_name:00000000-0000-0000-0000-000000ab0003",
+      "shown_name:00000000-0000-0000-0000-000000ab0004"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 5
+      },
+      "-1:259": {
+       "value": 40
+      },
+      "-1:260": {
+       "value": 1
+      },
+      "-1:261": {
+       "value": "B18E"
+      },
+      "-1:262": {
+       "value": "044F"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "-1:264": {
+       "value": 4
+      },
+      "-1:265": {
+       "value": 3
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 3
+      },
+      "0:259": {
+       "value": 20
+      },
+      "0:260": {
+       "value": 2
+      },
+      "0:261": {
+       "value": "B14C"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0002"
+      },
+      "0:264": {
+       "value": 2
+      },
+      "0:265": {
+       "value": 1
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 4
+      },
+      "1:259": {
+       "value": 30
+      },
+      "1:260": {
+       "value": 0
+      },
+      "1:261": {
+       "value": "B16D"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0003"
+      },
+      "1:264": {
+       "value": 3
+      },
+      "1:265": {
+       "value": 2
+      },
+      "1:266": {
+       "value": ""
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 5
+      },
+      "2:259": {
+       "value": 40
+      },
+      "2:260": {
+       "value": 1
+      },
+      "2:261": {
+       "value": "B18E"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "2:264": {
+       "value": 4
+      },
+      "2:265": {
+       "value": 3
+      },
+      "2:266": {
+       "value": ""
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "physical",
+     "events": [],
+     "rows": 3,
+     "selected": 1,
+     "step": "select 1"
+    },
+    {
+     "calls": [
+      "shown_name:00000000-0000-0000-0000-000000ab0004",
+      "shown_name:00000000-0000-0000-0000-000000ab0002",
+      "shown_name:00000000-0000-0000-0000-000000ab0003",
+      "shown_name:00000000-0000-0000-0000-000000ab0004"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 5
+      },
+      "-1:259": {
+       "value": 40
+      },
+      "-1:260": {
+       "value": 1
+      },
+      "-1:261": {
+       "value": "B18E"
+      },
+      "-1:262": {
+       "value": "044F"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "-1:264": {
+       "value": 4
+      },
+      "-1:265": {
+       "value": 3
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 3
+      },
+      "0:259": {
+       "value": 20
+      },
+      "0:260": {
+       "value": 2
+      },
+      "0:261": {
+       "value": "B14C"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0002"
+      },
+      "0:264": {
+       "value": 2
+      },
+      "0:265": {
+       "value": 1
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 4
+      },
+      "1:259": {
+       "value": 30
+      },
+      "1:260": {
+       "value": 0
+      },
+      "1:261": {
+       "value": "B16D"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0003"
+      },
+      "1:264": {
+       "value": 3
+      },
+      "1:265": {
+       "value": 2
+      },
+      "1:266": {
+       "value": ""
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 5
+      },
+      "2:259": {
+       "value": 40
+      },
+      "2:260": {
+       "value": 1
+      },
+      "2:261": {
+       "value": "B18E"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "2:264": {
+       "value": 4
+      },
+      "2:265": {
+       "value": 3
+      },
+      "2:266": {
+       "value": ""
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "physical",
+     "events": [],
+     "rows": 3,
+     "selected": 1,
+     "step": "select 1 again"
+    },
+    {
+     "calls": [
+      "shown_name:00000000-0000-0000-0000-000000ab0004",
+      "shown_name:00000000-0000-0000-0000-000000ab0002",
+      "shown_name:00000000-0000-0000-0000-000000ab0003",
+      "shown_name:00000000-0000-0000-0000-000000ab0004"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 5
+      },
+      "-1:259": {
+       "value": 40
+      },
+      "-1:260": {
+       "value": 1
+      },
+      "-1:261": {
+       "value": "B18E"
+      },
+      "-1:262": {
+       "value": "044F"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "-1:264": {
+       "value": 4
+      },
+      "-1:265": {
+       "value": 3
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 3
+      },
+      "0:259": {
+       "value": 20
+      },
+      "0:260": {
+       "value": 2
+      },
+      "0:261": {
+       "value": "B14C"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0002"
+      },
+      "0:264": {
+       "value": 2
+      },
+      "0:265": {
+       "value": 1
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 4
+      },
+      "1:259": {
+       "value": 30
+      },
+      "1:260": {
+       "value": 0
+      },
+      "1:261": {
+       "value": "B16D"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0003"
+      },
+      "1:264": {
+       "value": 3
+      },
+      "1:265": {
+       "value": 2
+      },
+      "1:266": {
+       "value": ""
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 5
+      },
+      "2:259": {
+       "value": 40
+      },
+      "2:260": {
+       "value": 1
+      },
+      "2:261": {
+       "value": "B18E"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "2:264": {
+       "value": 4
+      },
+      "2:265": {
+       "value": 3
+      },
+      "2:266": {
+       "value": ""
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "physical",
+     "events": [],
+     "rows": 3,
+     "selected": 1,
+     "step": "select 9"
+    },
+    {
+     "calls": [
+      "shown_name:00000000-0000-0000-0000-000000ab0004",
+      "shown_name:00000000-0000-0000-0000-000000ab0002",
+      "shown_name:00000000-0000-0000-0000-000000ab0003",
+      "shown_name:00000000-0000-0000-0000-000000ab0004"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 5
+      },
+      "-1:259": {
+       "value": 40
+      },
+      "-1:260": {
+       "value": 1
+      },
+      "-1:261": {
+       "value": "B18E"
+      },
+      "-1:262": {
+       "value": "044F"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "-1:264": {
+       "value": 4
+      },
+      "-1:265": {
+       "value": 3
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 3
+      },
+      "0:259": {
+       "value": 20
+      },
+      "0:260": {
+       "value": 2
+      },
+      "0:261": {
+       "value": "B14C"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0002"
+      },
+      "0:264": {
+       "value": 2
+      },
+      "0:265": {
+       "value": 1
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 4
+      },
+      "1:259": {
+       "value": 30
+      },
+      "1:260": {
+       "value": 0
+      },
+      "1:261": {
+       "value": "B16D"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0003"
+      },
+      "1:264": {
+       "value": 3
+      },
+      "1:265": {
+       "value": 2
+      },
+      "1:266": {
+       "value": ""
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 5
+      },
+      "2:259": {
+       "value": 40
+      },
+      "2:260": {
+       "value": 1
+      },
+      "2:261": {
+       "value": "B18E"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "2:264": {
+       "value": 4
+      },
+      "2:265": {
+       "value": 3
+      },
+      "2:266": {
+       "value": ""
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "physical",
+     "events": [],
+     "rows": 3,
+     "selected": 1,
+     "step": "select -1"
+    },
+    {
+     "calls": [
+      "shown_name:00000000-0000-0000-0000-000000ab0004",
+      "shown_name:00000000-0000-0000-0000-000000ab0002",
+      "shown_name:00000000-0000-0000-0000-000000ab0003",
+      "shown_name:00000000-0000-0000-0000-000000ab0004"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 5
+      },
+      "-1:259": {
+       "value": 40
+      },
+      "-1:260": {
+       "value": 1
+      },
+      "-1:261": {
+       "value": "B18E"
+      },
+      "-1:262": {
+       "value": "044F"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "-1:264": {
+       "value": 4
+      },
+      "-1:265": {
+       "value": 3
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 3
+      },
+      "0:259": {
+       "value": 20
+      },
+      "0:260": {
+       "value": 2
+      },
+      "0:261": {
+       "value": "B14C"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0002"
+      },
+      "0:264": {
+       "value": 2
+      },
+      "0:265": {
+       "value": 1
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 4
+      },
+      "1:259": {
+       "value": 30
+      },
+      "1:260": {
+       "value": 0
+      },
+      "1:261": {
+       "value": "B16D"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0003"
+      },
+      "1:264": {
+       "value": 3
+      },
+      "1:265": {
+       "value": 2
+      },
+      "1:266": {
+       "value": ""
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 5
+      },
+      "2:259": {
+       "value": 40
+      },
+      "2:260": {
+       "value": 1
+      },
+      "2:261": {
+       "value": "B18E"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "2:264": {
+       "value": 4
+      },
+      "2:265": {
+       "value": 3
+      },
+      "2:266": {
+       "value": ""
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "physical",
+     "events": [],
+     "rows": 3,
+     "selected": 0,
+     "step": "select 0"
+    },
+    {
+     "calls": [
+      "shown_name:00000000-0000-0000-0000-000000ab0004",
+      "shown_name:00000000-0000-0000-0000-000000ab0002",
+      "shown_name:00000000-0000-0000-0000-000000ab0003",
+      "shown_name:00000000-0000-0000-0000-000000ab0004"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 5
+      },
+      "-1:259": {
+       "value": 40
+      },
+      "-1:260": {
+       "value": 1
+      },
+      "-1:261": {
+       "value": "B18E"
+      },
+      "-1:262": {
+       "value": "044F"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "-1:264": {
+       "value": 4
+      },
+      "-1:265": {
+       "value": 3
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 3
+      },
+      "0:259": {
+       "value": 20
+      },
+      "0:260": {
+       "value": 2
+      },
+      "0:261": {
+       "value": "B14C"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0002"
+      },
+      "0:264": {
+       "value": 2
+      },
+      "0:265": {
+       "value": 1
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 4
+      },
+      "1:259": {
+       "value": 30
+      },
+      "1:260": {
+       "value": 0
+      },
+      "1:261": {
+       "value": "B16D"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0003"
+      },
+      "1:264": {
+       "value": 3
+      },
+      "1:265": {
+       "value": 2
+      },
+      "1:266": {
+       "value": ""
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 5
+      },
+      "2:259": {
+       "value": 40
+      },
+      "2:260": {
+       "value": 1
+      },
+      "2:261": {
+       "value": "B18E"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "2:264": {
+       "value": 4
+      },
+      "2:265": {
+       "value": 3
+      },
+      "2:266": {
+       "value": ""
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "physical",
+     "events": [
+      [
+       "data",
+       0,
+       2,
+       [
+        257
+       ]
+      ]
+     ],
+     "rows": 3,
+     "selected": 0,
+     "step": "names changed"
+    },
+    {
+     "calls": [
+      "list:physical",
+      "shown_name:00000000-0000-0000-0000-000000ab0004",
+      "shown_name:00000000-0000-0000-0000-000000ab0002",
+      "shown_name:00000000-0000-0000-0000-000000ab0003",
+      "shown_name:00000000-0000-0000-0000-000000ab0004"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 5
+      },
+      "-1:259": {
+       "value": 40
+      },
+      "-1:260": {
+       "value": 1
+      },
+      "-1:261": {
+       "value": "B18E"
+      },
+      "-1:262": {
+       "value": "044F"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "-1:264": {
+       "value": 4
+      },
+      "-1:265": {
+       "value": 3
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 3
+      },
+      "0:259": {
+       "value": 20
+      },
+      "0:260": {
+       "value": 2
+      },
+      "0:261": {
+       "value": "B14C"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0002"
+      },
+      "0:264": {
+       "value": 2
+      },
+      "0:265": {
+       "value": 1
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 4
+      },
+      "1:259": {
+       "value": 30
+      },
+      "1:260": {
+       "value": 0
+      },
+      "1:261": {
+       "value": "B16D"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0003"
+      },
+      "1:264": {
+       "value": 3
+      },
+      "1:265": {
+       "value": 2
+      },
+      "1:266": {
+       "value": ""
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 5
+      },
+      "2:259": {
+       "value": 40
+      },
+      "2:260": {
+       "value": 1
+      },
+      "2:261": {
+       "value": "B18E"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0004"
+      },
+      "2:264": {
+       "value": 4
+      },
+      "2:265": {
+       "value": 3
+      },
+      "2:266": {
+       "value": ""
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "physical",
+     "events": [
+      "begin",
+      "end"
+     ],
+     "rows": 3,
+     "selected": 0,
+     "step": "update"
+    },
+    {
+     "calls": [
+      "list:vjoy",
+      "shown_name:00000000-0000-0000-0000-000000ab0005",
+      "shown_name:00000000-0000-0000-0000-000000ab0005"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 6
+      },
+      "-1:259": {
+       "value": 50
+      },
+      "-1:260": {
+       "value": 2
+      },
+      "-1:261": {
+       "value": "B1AF"
+      },
+      "-1:262": {
+       "value": "3344"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0005"
+      },
+      "-1:264": {
+       "value": 5
+      },
+      "-1:265": {
+       "value": 4
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 6
+      },
+      "0:259": {
+       "value": 50
+      },
+      "0:260": {
+       "value": 2
+      },
+      "0:261": {
+       "value": "B1AF"
+      },
+      "0:262": {
+       "value": "3344"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0005"
+      },
+      "0:264": {
+       "value": 5
+      },
+      "0:265": {
+       "value": 4
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "virtual",
+     "events": [
+      "begin",
+      "end",
+      "deviceTypeChanged"
+     ],
+     "rows": 1,
+     "selected": 0,
+     "step": "virtual"
+    },
+    {
+     "calls": [
+      "list:input",
+      "shown_name:00000000-0000-0000-0000-000000ab0001",
+      "shown_name:00000000-0000-0000-0000-000000ab0000",
+      "shown_name:00000000-0000-0000-0000-000000ab0001"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": 10
+      },
+      "-1:260": {
+       "value": 1
+      },
+      "-1:261": {
+       "value": "B12B"
+      },
+      "-1:262": {
+       "value": "3344"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0001"
+      },
+      "-1:264": {
+       "value": 1
+      },
+      "-1:265": {
+       "value": -1
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": 0
+      },
+      "0:260": {
+       "value": 0
+      },
+      "0:261": {
+       "value": "B10A"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0000"
+      },
+      "0:264": {
+       "value": 0
+      },
+      "0:265": {
+       "value": -1
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": 10
+      },
+      "1:260": {
+       "value": 1
+      },
+      "1:261": {
+       "value": "B12B"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0001"
+      },
+      "1:264": {
+       "value": 1
+      },
+      "1:265": {
+       "value": -1
+      },
+      "1:266": {
+       "value": ""
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "input",
+     "events": [
+      "begin",
+      "end",
+      "deviceTypeChanged"
+     ],
+     "rows": 2,
+     "selected": 0,
+     "step": "input"
+    },
+    {
+     "calls": [
+      "list:information",
+      "shown_name:00000000-0000-0000-0000-000000ab0008",
+      "shown_name:00000000-0000-0000-0000-000000ab0006",
+      "shown_name:00000000-0000-0000-0000-000000ab0007",
+      "shown_name:00000000-0000-0000-0000-000000ab0008"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 9
+      },
+      "-1:259": {
+       "value": 80
+      },
+      "-1:260": {
+       "value": 2
+      },
+      "-1:261": {
+       "value": "B212"
+      },
+      "-1:262": {
+       "value": "044F"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0008"
+      },
+      "-1:264": {
+       "value": 8
+      },
+      "-1:265": {
+       "value": 7
+      },
+      "-1:266": {
+       "value": "Xbox pad"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 7
+      },
+      "0:259": {
+       "value": 60
+      },
+      "0:260": {
+       "value": 0
+      },
+      "0:261": {
+       "value": "B1D0"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0006"
+      },
+      "0:264": {
+       "value": 6
+      },
+      "0:265": {
+       "value": 5
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 8
+      },
+      "1:259": {
+       "value": 70
+      },
+      "1:260": {
+       "value": 1
+      },
+      "1:261": {
+       "value": "B1F1"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0007"
+      },
+      "1:264": {
+       "value": 7
+      },
+      "1:265": {
+       "value": 6
+      },
+      "1:266": {
+       "value": "left out: vJoy off"
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 9
+      },
+      "2:259": {
+       "value": 80
+      },
+      "2:260": {
+       "value": 2
+      },
+      "2:261": {
+       "value": "B212"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0008"
+      },
+      "2:264": {
+       "value": 8
+      },
+      "2:265": {
+       "value": 7
+      },
+      "2:266": {
+       "value": "Xbox pad"
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "information",
+     "events": [
+      "begin",
+      "end",
+      "deviceTypeChanged"
+     ],
+     "rows": 3,
+     "selected": 0,
+     "step": "information"
+    },
+    {
+     "calls": [
+      "shown_name:00000000-0000-0000-0000-000000ab0008",
+      "shown_name:00000000-0000-0000-0000-000000ab0006",
+      "shown_name:00000000-0000-0000-0000-000000ab0007",
+      "shown_name:00000000-0000-0000-0000-000000ab0008"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 9
+      },
+      "-1:259": {
+       "value": 80
+      },
+      "-1:260": {
+       "value": 2
+      },
+      "-1:261": {
+       "value": "B212"
+      },
+      "-1:262": {
+       "value": "044F"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0008"
+      },
+      "-1:264": {
+       "value": 8
+      },
+      "-1:265": {
+       "value": 7
+      },
+      "-1:266": {
+       "value": "Xbox pad"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 7
+      },
+      "0:259": {
+       "value": 60
+      },
+      "0:260": {
+       "value": 0
+      },
+      "0:261": {
+       "value": "B1D0"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0006"
+      },
+      "0:264": {
+       "value": 6
+      },
+      "0:265": {
+       "value": 5
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 8
+      },
+      "1:259": {
+       "value": 70
+      },
+      "1:260": {
+       "value": 1
+      },
+      "1:261": {
+       "value": "B1F1"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0007"
+      },
+      "1:264": {
+       "value": 7
+      },
+      "1:265": {
+       "value": 6
+      },
+      "1:266": {
+       "value": "left out: vJoy off"
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 9
+      },
+      "2:259": {
+       "value": 80
+      },
+      "2:260": {
+       "value": 2
+      },
+      "2:261": {
+       "value": "B212"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0008"
+      },
+      "2:264": {
+       "value": 8
+      },
+      "2:265": {
+       "value": 7
+      },
+      "2:266": {
+       "value": "Xbox pad"
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "information",
+     "events": [
+      [
+       "data",
+       0,
+       2,
+       [
+        257
+       ]
+      ]
+     ],
+     "rows": 3,
+     "selected": 0,
+     "step": "names changed (info)"
+    },
+    {
+     "calls": [
+      "list:information",
+      "shown_name:00000000-0000-0000-0000-000000ab0008",
+      "shown_name:00000000-0000-0000-0000-000000ab0006",
+      "shown_name:00000000-0000-0000-0000-000000ab0007",
+      "shown_name:00000000-0000-0000-0000-000000ab0008"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 9
+      },
+      "-1:259": {
+       "value": 80
+      },
+      "-1:260": {
+       "value": 2
+      },
+      "-1:261": {
+       "value": "B212"
+      },
+      "-1:262": {
+       "value": "044F"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0008"
+      },
+      "-1:264": {
+       "value": 8
+      },
+      "-1:265": {
+       "value": 7
+      },
+      "-1:266": {
+       "value": "Xbox pad"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 7
+      },
+      "0:259": {
+       "value": 60
+      },
+      "0:260": {
+       "value": 0
+      },
+      "0:261": {
+       "value": "B1D0"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0006"
+      },
+      "0:264": {
+       "value": 6
+      },
+      "0:265": {
+       "value": 5
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 8
+      },
+      "1:259": {
+       "value": 70
+      },
+      "1:260": {
+       "value": 1
+      },
+      "1:261": {
+       "value": "B1F1"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0007"
+      },
+      "1:264": {
+       "value": 7
+      },
+      "1:265": {
+       "value": 6
+      },
+      "1:266": {
+       "value": "left out: vJoy off"
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 9
+      },
+      "2:259": {
+       "value": 80
+      },
+      "2:260": {
+       "value": 2
+      },
+      "2:261": {
+       "value": "B212"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0008"
+      },
+      "2:264": {
+       "value": 8
+      },
+      "2:265": {
+       "value": 7
+      },
+      "2:266": {
+       "value": "Xbox pad"
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "information",
+     "events": [
+      "begin",
+      "end"
+     ],
+     "rows": 3,
+     "selected": 0,
+     "step": "update (info)"
+    },
+    {
+     "calls": [
+      "shown_name:00000000-0000-0000-0000-000000ab0008",
+      "shown_name:00000000-0000-0000-0000-000000ab0006",
+      "shown_name:00000000-0000-0000-0000-000000ab0007",
+      "shown_name:00000000-0000-0000-0000-000000ab0008"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 9
+      },
+      "-1:259": {
+       "value": 80
+      },
+      "-1:260": {
+       "value": 2
+      },
+      "-1:261": {
+       "value": "B212"
+      },
+      "-1:262": {
+       "value": "044F"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0008"
+      },
+      "-1:264": {
+       "value": 8
+      },
+      "-1:265": {
+       "value": 7
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 7
+      },
+      "0:259": {
+       "value": 60
+      },
+      "0:260": {
+       "value": 0
+      },
+      "0:261": {
+       "value": "B1D0"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0006"
+      },
+      "0:264": {
+       "value": 6
+      },
+      "0:265": {
+       "value": 5
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 8
+      },
+      "1:259": {
+       "value": 70
+      },
+      "1:260": {
+       "value": 1
+      },
+      "1:261": {
+       "value": "B1F1"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0007"
+      },
+      "1:264": {
+       "value": 7
+      },
+      "1:265": {
+       "value": 6
+      },
+      "1:266": {
+       "value": ""
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 9
+      },
+      "2:259": {
+       "value": 80
+      },
+      "2:260": {
+       "value": 2
+      },
+      "2:261": {
+       "value": "B212"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0008"
+      },
+      "2:264": {
+       "value": 8
+      },
+      "2:265": {
+       "value": 7
+      },
+      "2:266": {
+       "value": ""
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "bogus",
+     "events": [
+      "begin",
+      "end",
+      "deviceTypeChanged"
+     ],
+     "rows": 3,
+     "selected": 0,
+     "step": "bogus type"
+    },
+    {
+     "calls": [
+      "shown_name:00000000-0000-0000-0000-000000ab0008",
+      "shown_name:00000000-0000-0000-0000-000000ab0006",
+      "shown_name:00000000-0000-0000-0000-000000ab0007",
+      "shown_name:00000000-0000-0000-0000-000000ab0008"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 9
+      },
+      "-1:259": {
+       "value": 80
+      },
+      "-1:260": {
+       "value": 2
+      },
+      "-1:261": {
+       "value": "B212"
+      },
+      "-1:262": {
+       "value": "044F"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0008"
+      },
+      "-1:264": {
+       "value": 8
+      },
+      "-1:265": {
+       "value": 7
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 7
+      },
+      "0:259": {
+       "value": 60
+      },
+      "0:260": {
+       "value": 0
+      },
+      "0:261": {
+       "value": "B1D0"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0006"
+      },
+      "0:264": {
+       "value": 6
+      },
+      "0:265": {
+       "value": 5
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 8
+      },
+      "1:259": {
+       "value": 70
+      },
+      "1:260": {
+       "value": 1
+      },
+      "1:261": {
+       "value": "B1F1"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0007"
+      },
+      "1:264": {
+       "value": 7
+      },
+      "1:265": {
+       "value": 6
+      },
+      "1:266": {
+       "value": ""
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 9
+      },
+      "2:259": {
+       "value": 80
+      },
+      "2:260": {
+       "value": 2
+      },
+      "2:261": {
+       "value": "B212"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0008"
+      },
+      "2:264": {
+       "value": 8
+      },
+      "2:265": {
+       "value": 7
+      },
+      "2:266": {
+       "value": ""
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "bogus",
+     "events": [
+      "begin",
+      "end"
+     ],
+     "rows": 3,
+     "selected": 0,
+     "step": "update (bogus)"
+    },
+    {
+     "calls": [
+      "list:joystick",
+      "shown_name:00000000-0000-0000-0000-000000ab0005",
+      "shown_name:00000000-0000-0000-0000-000000ab0000",
+      "shown_name:00000000-0000-0000-0000-000000ab0001",
+      "shown_name:00000000-0000-0000-0000-000000ab0002",
+      "shown_name:00000000-0000-0000-0000-000000ab0005"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 6
+      },
+      "-1:259": {
+       "value": 50
+      },
+      "-1:260": {
+       "value": 2
+      },
+      "-1:261": {
+       "value": "B1AF"
+      },
+      "-1:262": {
+       "value": "3344"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0005"
+      },
+      "-1:264": {
+       "value": 5
+      },
+      "-1:265": {
+       "value": 4
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": 0
+      },
+      "0:260": {
+       "value": 0
+      },
+      "0:261": {
+       "value": "B10A"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0000"
+      },
+      "0:264": {
+       "value": 0
+      },
+      "0:265": {
+       "value": -1
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": 10
+      },
+      "1:260": {
+       "value": 1
+      },
+      "1:261": {
+       "value": "B12B"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0001"
+      },
+      "1:264": {
+       "value": 1
+      },
+      "1:265": {
+       "value": -1
+      },
+      "1:266": {
+       "value": ""
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 3
+      },
+      "2:259": {
+       "value": 20
+      },
+      "2:260": {
+       "value": 2
+      },
+      "2:261": {
+       "value": "B14C"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0002"
+      },
+      "2:264": {
+       "value": 2
+      },
+      "2:265": {
+       "value": 1
+      },
+      "2:266": {
+       "value": ""
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "value": "Stick 00000000"
+      },
+      "3:258": {
+       "value": 6
+      },
+      "3:259": {
+       "value": 50
+      },
+      "3:260": {
+       "value": 2
+      },
+      "3:261": {
+       "value": "B1AF"
+      },
+      "3:262": {
+       "value": "3344"
+      },
+      "3:263": {
+       "value": "00000000-0000-0000-0000-000000ab0005"
+      },
+      "3:264": {
+       "value": 5
+      },
+      "3:265": {
+       "value": 4
+      },
+      "3:266": {
+       "value": ""
+      },
+      "3:267": {
+       "value": "Unknown"
+      },
+      "4:0": {
+       "value": "Unknown"
+      },
+      "4:256": {
+       "value": "Unknown"
+      },
+      "4:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "all",
+     "events": [
+      "begin",
+      "end",
+      "deviceTypeChanged"
+     ],
+     "rows": 4,
+     "selected": 0,
+     "step": "back to all"
+    },
+    {
+     "calls": [],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "all",
+     "events": [],
+     "rows": 0,
+     "selected": 0,
+     "step": "empty list, names changed"
+    },
+    {
+     "calls": [],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "all",
+     "events": [],
+     "rows": 0,
+     "selected": 0,
+     "step": "empty list, signal deviceNamesChanged"
+    },
+    {
+     "calls": [
+      "list:joystick",
+      "shown_name:00000000-0000-0000-0000-000000ab0005",
+      "shown_name:00000000-0000-0000-0000-000000ab0000",
+      "shown_name:00000000-0000-0000-0000-000000ab0001",
+      "shown_name:00000000-0000-0000-0000-000000ab0002",
+      "shown_name:00000000-0000-0000-0000-000000ab0005"
+     ],
+     "cells": {
+      "-1:0": {
+       "value": "Unknown"
+      },
+      "-1:256": {
+       "value": "Unknown"
+      },
+      "-1:257": {
+       "value": "Stick 00000000"
+      },
+      "-1:258": {
+       "value": 6
+      },
+      "-1:259": {
+       "value": 50
+      },
+      "-1:260": {
+       "value": 2
+      },
+      "-1:261": {
+       "value": "B1AF"
+      },
+      "-1:262": {
+       "value": "3344"
+      },
+      "-1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0005"
+      },
+      "-1:264": {
+       "value": 5
+      },
+      "-1:265": {
+       "value": 4
+      },
+      "-1:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-1:267": {
+       "value": "Unknown"
+      },
+      "0:0": {
+       "value": "Unknown"
+      },
+      "0:256": {
+       "value": "Unknown"
+      },
+      "0:257": {
+       "value": "Stick 00000000"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": 0
+      },
+      "0:260": {
+       "value": 0
+      },
+      "0:261": {
+       "value": "B10A"
+      },
+      "0:262": {
+       "value": "044F"
+      },
+      "0:263": {
+       "value": "00000000-0000-0000-0000-000000ab0000"
+      },
+      "0:264": {
+       "value": 0
+      },
+      "0:265": {
+       "value": -1
+      },
+      "0:266": {
+       "value": ""
+      },
+      "0:267": {
+       "value": "Unknown"
+      },
+      "1:0": {
+       "value": "Unknown"
+      },
+      "1:256": {
+       "value": "Unknown"
+      },
+      "1:257": {
+       "value": "Stick 00000000"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": 10
+      },
+      "1:260": {
+       "value": 1
+      },
+      "1:261": {
+       "value": "B12B"
+      },
+      "1:262": {
+       "value": "3344"
+      },
+      "1:263": {
+       "value": "00000000-0000-0000-0000-000000ab0001"
+      },
+      "1:264": {
+       "value": 1
+      },
+      "1:265": {
+       "value": -1
+      },
+      "1:266": {
+       "value": ""
+      },
+      "1:267": {
+       "value": "Unknown"
+      },
+      "2:0": {
+       "value": "Unknown"
+      },
+      "2:256": {
+       "value": "Unknown"
+      },
+      "2:257": {
+       "value": "Stick 00000000"
+      },
+      "2:258": {
+       "value": 3
+      },
+      "2:259": {
+       "value": 20
+      },
+      "2:260": {
+       "value": 2
+      },
+      "2:261": {
+       "value": "B14C"
+      },
+      "2:262": {
+       "value": "044F"
+      },
+      "2:263": {
+       "value": "00000000-0000-0000-0000-000000ab0002"
+      },
+      "2:264": {
+       "value": 2
+      },
+      "2:265": {
+       "value": 1
+      },
+      "2:266": {
+       "value": ""
+      },
+      "2:267": {
+       "value": "Unknown"
+      },
+      "3:0": {
+       "value": "Unknown"
+      },
+      "3:256": {
+       "value": "Unknown"
+      },
+      "3:257": {
+       "value": "Stick 00000000"
+      },
+      "3:258": {
+       "value": 6
+      },
+      "3:259": {
+       "value": 50
+      },
+      "3:260": {
+       "value": 2
+      },
+      "3:261": {
+       "value": "B1AF"
+      },
+      "3:262": {
+       "value": "3344"
+      },
+      "3:263": {
+       "value": "00000000-0000-0000-0000-000000ab0005"
+      },
+      "3:264": {
+       "value": 5
+      },
+      "3:265": {
+       "value": 4
+      },
+      "3:266": {
+       "value": ""
+      },
+      "3:267": {
+       "value": "Unknown"
+      },
+      "4:0": {
+       "value": "Unknown"
+      },
+      "4:256": {
+       "value": "Unknown"
+      },
+      "4:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:260": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:261": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:262": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:263": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:264": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:265": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:266": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:267": {
+       "value": "Unknown"
+      }
+     },
+     "device_type": "all",
+     "events": [
+      "begin",
+      "end"
+     ],
+     "rows": 4,
+     "selected": 0,
+     "step": "profileChanged signal"
+    }
+   ]
+  }
+ ]
+}
