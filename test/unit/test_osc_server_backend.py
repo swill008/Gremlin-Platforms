@@ -138,9 +138,12 @@ def test_a_number_past_64_bits_is_a_refused_port(osc_file: Path) -> None:
     assert "1 to 65535" in model.property("message")
 
 
-def test_two_server_models_hear_a_notice_in_creation_order(osc_file: Path) -> None:
-    """The writer's own handler is nested among the others', as Python ran them: the first
-    model writing says A, B, A; the second writing says A, B, B; a write by neither A, B."""
+def test_two_server_models_hear_a_notice_in_creation_order(
+    osc_file: Path,
+) -> None:
+    """The writer's own handler is nested among the others', as Python ran them: the
+    first model writing says A, B, A; the second writing says A, B, B; a write by
+    neither says A, B."""
     _app()
     first = rust_osc.OscServerModel()
     second = rust_osc.OscServerModel()
