@@ -12,14 +12,12 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use gremlin_core::config::{Config, PropertyType, Value};
 use gremlin_core::sync::lock;
 use gremlin_core::updater::TransferEnd;
 use gremlin_os_win::http::SystemProxySource;
 use gremlin_os_win::startup_entry::{Opener, ShellOpener};
 use gremlin_ui::backends::update::{InstallerLauncher, OpenUrl, RustUpdateBackend, UpdateFacts};
 use gremlin_ui::update::{Cancelled, Progress, UpdateBackend};
-use serde_json::Map;
 
 use super::ToolEnv;
 
@@ -152,48 +150,9 @@ pub(crate) fn no_feed() -> Feed {
     Arc::new(|_: &str| Err("test mode: no network".to_owned()))
 }
 
-/// The four settings the window reads, as `joystick_gremlin.py` registers them (registering
-/// again changes nothing).
-fn register_settings(config: &Config) -> gremlin_core::Result<()> {
-    let text = |name: &str, description: &str| {
-        config.register(
-            "global",
-            "internal",
-            name,
-            PropertyType::String,
-            Value::Text(String::new()),
-            description,
-            Map::new(),
-            false,
-        )
-    };
-    config.register(
-        "global",
-        "general",
-        "check-for-updates",
-        PropertyType::Bool,
-        Value::Bool(true),
-        "Check online for a new version when the program starts.",
-        Map::new(),
-        true,
-    )?;
-    text(
-        "skipped-update-version",
-        "Release the user chose to skip in the Update dialog.",
-    )?;
-    text(
-        "last-run-version",
-        "Version that ran last, to say so once after an update.",
-    )?;
-    text(
-        "update-feed-url",
-        "Release feed used instead of GitHub (testing only).",
-    )
-}
-
 /// The Update window's backend; `Err` is a settings file that refuses the settings.
 pub(crate) fn build(env: &ToolEnv) -> gremlin_core::Result<Arc<dyn UpdateBackend>> {
-    register_settings(&env.config)?;
+    // Its four settings are registered at start with every other one (settings_registry).
     let real = RustUpdateBackend::new(
         Arc::clone(&env.config),
         Arc::clone(&env.folders),

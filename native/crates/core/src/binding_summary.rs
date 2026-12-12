@@ -206,6 +206,22 @@ pub fn sequence_is_simple(profile: &Profile, item: &Input, index: i64) -> bool {
     }
 }
 
+/// The Device Bindings page's `sequence_leaves`: `collect_leaves(sequences[index].root_action)`
+/// of one binding; `[]` when it has no root action, `None` where Python raised `IndexError`
+/// (no binding at `index`).
+pub fn binding_leaves(
+    facts: &dyn UsageFacts,
+    profile: &Profile,
+    item: &Input,
+    index: usize,
+) -> Option<Vec<Leaf>> {
+    let binding = item.bindings.get(index)?;
+    Some(
+        find_action(profile, &binding.root_action)
+            .map_or_else(Vec::new, |root| collect_leaves(facts, profile, root)),
+    )
+}
+
 /// `item_leaves(item)`: every action of every binding of an input.
 pub fn item_leaves(facts: &dyn UsageFacts, profile: &Profile, item: &Input) -> Vec<Leaf> {
     roots(profile, item)

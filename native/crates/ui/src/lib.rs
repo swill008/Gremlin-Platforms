@@ -72,6 +72,7 @@ pub mod osc_companion_window; // H15: Companion setup check rules
 pub mod osc_feedback_window; // H15: OSC Module Setup Feedback section rules
 pub mod osc_monitor_window; // H15: OSC Monitor, card line and Add window text rules
 pub mod osc_server_window; // H15: OSC Module Setup server section rules
+pub mod profile_qml; // QML-PROFILE: the Gremlin.Profile models' rules (ui/profile.py)
 pub mod py_log; // Rust log records into Python's logging
 pub mod py_value; // H15: Python ints and floats held in JSON values
 pub mod qt_guard;
@@ -113,6 +114,10 @@ pub mod axis_calibration_model;
 
 #[cfg(feature = "qt_base")]
 pub mod module_calibration_model;
+
+// QML-PROFILE: the Gremlin.Profile types (no Python adapter; the port is the program's).
+#[cfg(feature = "qt_base")]
+pub mod profile_qml_model;
 
 // H6 (Reset Devices window); J2-W4A: no Python adapter of its own.
 #[cfg(feature = "qt_base")]
@@ -171,8 +176,8 @@ pub mod screen_saver_model; // H13; J2-W5: no Python adapter inside
 #[cfg(feature = "pyext")]
 pub mod space_key_model; // H23 (Space key filter)
 
-// H14 (Device Library window)
-#[cfg(feature = "pyext")]
+// H14 (Device Library window); LIB-VIEW: no Python adapter inside, `backends::device_library`
+#[cfg(feature = "qt_base")]
 pub mod device_library_model;
 // H18 (Auto Mapping Tool lists)
 #[cfg(feature = "qt_base")]

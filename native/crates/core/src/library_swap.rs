@@ -866,8 +866,15 @@ impl Swapper<'_> {
         // changed.
         let listed = |c: &Controls| -> Value {
             let mut m = Map::new();
+            // `_controls` builds `{"button", "axis", "hat"}` in that order, and the list's
+            // text keeps it.
             let mut kinds: Vec<&String> = c.keys().collect();
-            kinds.sort();
+            kinds.sort_by_key(|k| match k.as_str() {
+                "button" => (0, String::new()),
+                "axis" => (1, String::new()),
+                "hat" => (2, String::new()),
+                other => (3, other.to_owned()),
+            });
             for k in kinds {
                 let mut v: Vec<i64> = c[k].iter().copied().collect();
                 v.sort_unstable();

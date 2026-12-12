@@ -29,6 +29,7 @@ mod library_host; // J1-D2: the Device Library's owner
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
+mod library_owners; // LIB-VIEW: the Device Library window's owners
 mod library_store; // J1-D2 follow-up: the Library's module-store ports
 #[cfg(feature = "qt")]
 mod logs; // J3: the program's three logs (system, user, event)
@@ -217,6 +218,11 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
         folder.join("configuration.json"),
         Arc::new(SystemClock) as Arc<dyn Clock>,
     ));
+    // SET-REG: register all settings (the folder is both the data and the profile folder here)
+    let here = folder.display().to_string();
+    if let Err(error) = gremlin_core::settings_registry::register_with(&config, &here, &here) {
+        ::log::error!(target: "system", "Settings could not be registered: {error}");
+    }
     // TEMP (TMP-38): removed at J3 (the switch: main builds the full AppContext and calls build)
     let runtime = runtime::Runtime::build_test_mode(
         runtime::TestInputs {

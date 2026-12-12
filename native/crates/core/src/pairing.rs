@@ -210,7 +210,7 @@ pub fn guid_text(value: &str) -> Option<String> {
 }
 
 /// What `mapped_rows` needs of Python's `int(item.input_id)`: an `int` or a number string.
-fn identifier_of(value: &Json) -> Option<i64> {
+pub(crate) fn identifier_of(value: &Json) -> Option<i64> {
     int_of(value)
         .ok()
         .flatten()

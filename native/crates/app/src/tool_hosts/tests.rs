@@ -316,6 +316,8 @@ fn placement_registers_its_twelve_settings_and_keeps_a_saved_value() {
 fn test_mode_update_uses_the_feed_and_starts_nothing() {
     let dir = Folder::new("update");
     let env = env_in(&dir.0, true, Vec::new());
+    // The program registers every setting at start (SET-REG), the Update window's four too.
+    gremlin_core::settings_registry::register_all(&env.config, &env.folders).expect("registered");
     let update = update_tool::build(&env).expect("built");
     assert!(update.offline());
     assert_eq!(update.running_version(), "1.2.3");

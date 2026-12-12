@@ -18,13 +18,17 @@
 //! store's folder rules (`store.module_file`, `id_key`, `dir_of_id`), which no Rust owner
 //! has yet.
 
+use std::collections::BTreeMap;
+use std::path::Path;
 use std::sync::{Arc, Weak};
 
 use gremlin_core::clock::Clock;
 use gremlin_core::device_zip::GmapEnv;
 use gremlin_core::history::History;
-use gremlin_core::library::{HistoryPort, HistoryRef, Library, LibraryEnv, LibraryFs, Steps};
-use gremlin_core::library_build::LibraryBuild;
+use gremlin_core::library::{
+    HistoryPort, HistoryRef, LibResult, Library, LibraryEnv, LibraryFs, Steps,
+};
+use gremlin_core::library_build::{ExportPort, Exported, LibraryBuild};
 use gremlin_core::library_copy::{Copier, OpResult, PackPort, StickPort};
 use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory, Profiles};
 use gremlin_core::library_swap::{Stick, SwapStore, Swapper};
@@ -101,14 +105,6 @@ impl HistoryPort for HistorySteps {
 }
 
 /// The module-store side of Copy, Restore and Swap, for one operation.
-// TEMP (TMP-56): removed at J3 (the switch: the module-store ports are built with the store's folder rules)
-#[cfg_attr(
-    test,
-    allow(
-        dead_code,
-        reason = "the store ports' module-store implementations come with the store's folder rules (RUST-LIBRARY-PROFILE-OPS)"
-    )
-)]
 pub struct StoreWorld<'a> {
     pub packs: &'a dyn PackPort,
     pub sticks: &'a dyn StickPort,
@@ -161,6 +157,13 @@ impl LibraryHost {
         }
     }
 
+    /// Tests: the Library with its own clock zone and keys.
+    #[cfg(test)]
+    pub fn with_library(mut self, f: impl FnOnce(Library) -> Library) -> Self {
+        self.library = f(self.library);
+        self
+    }
+
     /// The Library's list, setups and packs.
     pub fn library(&self) -> &Library {
         &self.library
@@ -181,14 +184,6 @@ impl LibraryHost {
         &self.profile
     }
 
-    // TEMP (TMP-56): removed at J3 (the switch: the module-store ports are built with the store's folder rules)
-    #[cfg_attr(
-        test,
-        allow(
-            dead_code,
-            reason = "the store ports' module-store implementations come with the store's folder rules (RUST-LIBRARY-PROFILE-OPS)"
-        )
-    )]
     fn build<'a>(&'a self, world: &'a StoreWorld<'a>) -> LibraryBuild<'a> {
         LibraryBuild {
             lib: &self.library,
@@ -197,14 +192,6 @@ impl LibraryHost {
         }
     }
 
-    // TEMP (TMP-56): removed at J3 (the switch: the module-store ports are built with the store's folder rules)
-    #[cfg_attr(
-        test,
-        allow(
-            dead_code,
-            reason = "the store ports' module-store implementations come with the store's folder rules (RUST-LIBRARY-PROFILE-OPS)"
-        )
-    )]
     /// Copy to Another Stick (S22-S25): `library_copy.copy`.
     #[allow(clippy::too_many_arguments)]
     pub fn copy(
@@ -228,14 +215,6 @@ impl LibraryHost {
         .copy(setup_key, target_name, target_guid, parts, profiles, modes)
     }
 
-    // TEMP (TMP-56): removed at J3 (the switch: the module-store ports are built with the store's folder rules)
-    #[cfg_attr(
-        test,
-        allow(
-            dead_code,
-            reason = "the store ports' module-store implementations come with the store's folder rules (RUST-LIBRARY-PROFILE-OPS)"
-        )
-    )]
     /// Restore to This Stick (S48): `library_copy.restore_to_stick`.
     pub fn restore_to_stick(&self, world: &StoreWorld<'_>, setup_key: &str) -> OpResult {
         let build = self.build(world);
@@ -249,14 +228,6 @@ impl LibraryHost {
         .restore_to_stick(setup_key)
     }
 
-    // TEMP (TMP-56): removed at J3 (the switch: the module-store ports are built with the store's folder rules)
-    #[cfg_attr(
-        test,
-        allow(
-            dead_code,
-            reason = "the store ports' module-store implementations come with the store's folder rules (RUST-LIBRARY-PROFILE-OPS)"
-        )
-    )]
     /// Swap with Another Stick (S26-S28): `library_swap.swap`.
     pub fn swap(
         &self,
@@ -274,6 +245,144 @@ impl LibraryHost {
             store: world.swap,
         }
         .swap(first, second, parts, profiles)
+    }
+
+    fn copier<'a>(&'a self, world: &'a StoreWorld<'a>, build: &'a LibraryBuild<'a>) -> Copier<'a> {
+        Copier {
+            lib: &self.library,
+            profiles: &self.profiles,
+            packs: world.packs,
+            build,
+            sticks: world.sticks,
+        }
+    }
+
+    fn swapper<'a>(
+        &'a self,
+        world: &'a StoreWorld<'a>,
+        build: &'a LibraryBuild<'a>,
+    ) -> Swapper<'a> {
+        Swapper {
+            lib: &self.library,
+            profiles: &self.profiles,
+            build,
+            store: world.swap,
+        }
+    }
+
+    /// What Copy would do (S23): `library_copy.plan_copy`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn plan_copy(
+        &self,
+        world: &StoreWorld<'_>,
+        setup_key: &str,
+        target_name: &str,
+        target_guid: &str,
+        parts: &[String],
+        profiles: &[String],
+        modes: &[String],
+    ) -> OpResult {
+        let build = self.build(world);
+        self.copier(world, &build).plan_copy(
+            setup_key,
+            target_name,
+            target_guid,
+            parts,
+            profiles,
+            modes,
+        )
+    }
+
+    /// `library_copy.plan_output` (S30-S31).
+    pub fn plan_output(
+        &self,
+        world: &StoreWorld<'_>,
+        name: &str,
+        guid: &str,
+        moves: &BTreeMap<i64, i64>,
+        other: bool,
+        profiles: &[String],
+    ) -> OpResult {
+        let build = self.build(world);
+        self.copier(world, &build)
+            .plan_output(name, guid, moves, other, profiles)
+    }
+
+    /// `library_copy.change_output` (S30-S32).
+    pub fn change_output(
+        &self,
+        world: &StoreWorld<'_>,
+        name: &str,
+        guid: &str,
+        moves: &BTreeMap<i64, i64>,
+        other: bool,
+        profiles: &[String],
+    ) -> OpResult {
+        let build = self.build(world);
+        self.copier(world, &build)
+            .change_output(name, guid, moves, other, profiles)
+    }
+
+    /// `library_copy.undo_change` (`last`: the change as `last_change` gave it) and
+    /// `undo_last` (None).
+    pub fn undo_change(
+        &self,
+        world: &StoreWorld<'_>,
+        last: Option<&Map<String, Value>>,
+    ) -> OpResult {
+        let build = self.build(world);
+        self.copier(world, &build).undo_change(last)
+    }
+
+    /// `library_swap.plan_swap` (S27).
+    pub fn plan_swap(
+        &self,
+        world: &StoreWorld<'_>,
+        first: &Stick,
+        second: &Stick,
+        profiles: &[String],
+        parts: &[String],
+    ) -> OpResult {
+        let build = self.build(world);
+        self.swapper(world, &build)
+            .plan_swap(first, second, parts, profiles)
+    }
+
+    /// `device_library.save_setup` (S12): a saved setup of the device, one per profile in
+    /// `profiles` (none: the module file only).
+    pub fn save_setup(
+        &self,
+        world: &StoreWorld<'_>,
+        name: &str,
+        guid: &str,
+        profiles: &[String],
+    ) -> LibResult {
+        self.build(world)
+            .save_setup(name, guid, profiles, true, "", None)
+    }
+
+    /// `device_library.export_setup` (S14).
+    pub fn export_setup(
+        &self,
+        world: &StoreWorld<'_>,
+        key: &str,
+        dest: &Path,
+        port: &dyn ExportPort,
+    ) -> Exported {
+        self.build(world).export_setup(key, dest, port)
+    }
+
+    /// `device_library.export_current` (S44), the open profile's bindings in it.
+    pub fn export_current(
+        &self,
+        world: &StoreWorld<'_>,
+        key: &str,
+        dest: &Path,
+        port: &dyn ExportPort,
+    ) -> Exported {
+        let build = self.build(world);
+        self.profile
+            .with_open(|open| build.export_current(key, dest, Some(&*open), port))
     }
 }
 

@@ -42,6 +42,8 @@ const QT_FILES: &[&str] = &[
     "src/hidhide_model.rs",
     "src/update_model.rs",
     "src/whats_new_model.rs",
+    // LIB-VIEW (Device Library window: a Rust backend, no Python adapter)
+    "src/device_library_model.rs",
     // J2-W5 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode, Screen Saver Mode)
     "src/debug_mode_model.rs",
     "src/diagnostics_model.rs",
@@ -50,6 +52,8 @@ const QT_FILES: &[&str] = &[
     "src/screen_saver_model.rs",
     // J2-W8 (History window: Rust backend)
     "src/history_model.rs",
+    // QML-PROFILE (the Gremlin.Profile types of gremlin/ui/profile.py)
+    "src/profile_qml_model.rs",
 ];
 
 /// C++ files of those models.
@@ -71,6 +75,10 @@ const QT_CPP: &[&str] = &[
     // J2-W5
     "src/live_log.cpp",
     "src/screen_saver_live.cpp",
+    // QML-PROFILE
+    "src/profile_qml.cpp",
+    // LIB-VIEW
+    "src/device_library_model.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).
@@ -92,8 +100,6 @@ const PYEXT_FILES: &[&str] = &[
     "src/osc_layout_model.rs",
     "src/keyboard_layout_model.rs",
     "src/logical_layout_model.rs",
-    // H14 (Device Library window)
-    "src/device_library_model.rs",
     // H23B (Export / Import Device)
     "src/device_pack_model.rs",
     // H15 (OSC Monitor, card line, Add window text)
@@ -134,8 +140,6 @@ const PYEXT_CPP: &[&str] = &[
     "src/binding_pages.cpp",
     "src/keyboard_layout_model.cpp",
     "src/logical_layout_model.cpp",
-    // H14
-    "src/device_library_model.cpp",
     // H19
     // H17
     "src/input_viewer.cpp",

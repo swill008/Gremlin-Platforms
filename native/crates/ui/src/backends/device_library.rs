@@ -1,0 +1,641 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! LIB-VIEW: the Device Library window's Rust backend (10 S1-S53), the
+//! [`Backend`] the `DeviceLibraryModel` calls by method name over the J1 owners. It replaces
+//! `rust_install._DeviceLibraryBackend` (which called `gremlin.device_library`,
+//! `library_copy`, `library_swap`, `library_profiles`, `library_undo`, `history` and
+//! `device_forget`).
+//!
+//! What it does itself: the dispatch by name, the arguments read as the model sends them
+//! (JSON), and each answer as the JSON dict Python built (`_result(ok, error, **extra)`,
+//! `_view`, `_setup_out`: [`gremlin_core::library_json`]). What it takes from the program is
+//! [`LibraryOwners`], one method for each owner call the model makes, over the core owners
+//! ([`gremlin_core::library::Library`], `library_build`, `library_copy`, `library_swap`,
+//! `library_profiles`, History); the app implements it over its real owners
+//! (`app::library_owners`).
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::Arc;
+
+use gremlin_core::library::{DeviceRow, LibResult};
+use gremlin_core::library_build::Exported;
+use gremlin_core::library_copy::OpResult;
+use gremlin_core::library_json::{device_json, profile_json, removal_json, setup_json};
+use gremlin_core::library_profiles::ProfileRow;
+use serde_json::{json, Map, Value};
+
+use crate::device_library_ops::{Backend, Failure};
+
+/// The folder of the Library and what `settings()` carries beyond the list's own settings.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Settings {
+    pub keep: i64,
+    pub default_parts: Vec<String>,
+    /// `str(folder())`.
+    pub folder: String,
+}
+
+/// What `set_settings` is given (`keep`, `default_parts`, `folder`: each only when set).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SettingsChange {
+    pub keep: Option<i64>,
+    pub default_parts: Option<Vec<String>>,
+    /// A new folder: the Library is moved into it (Move…, S36).
+    pub folder: Option<String>,
+}
+
+/// The owners the Device Library window reads and changes through. Every method is the
+/// owner call Python's `_DeviceLibraryBackend` made, named alike.
+pub trait LibraryOwners: Send + Sync {
+    /// `getattr(api, name, None) is not None` for `history`, `forget`, `vjoy_ids`,
+    /// `undo_change` (`copy.undo_change`) and the rest the backend names.
+    fn has(&self, name: &str) -> bool;
+
+    // History (`library_undo`, `history`)
+    /// `library_undo.started()`: the program clock's seconds.
+    fn started(&self) -> f64;
+    /// `library_undo.recorded_since(since)`: History's entries from then, newest first.
+    fn recorded_since(&self, since: f64) -> Vec<Map<String, Value>>;
+    /// `library_undo.put_back(ids, which, title)`: the notes, or why it failed.
+    fn put_back(&self, ids: &[String], which: &str, title: &str) -> Result<Vec<String>, String>;
+    /// `history.begin_group(title)`'s token ("" when one is open).
+    fn begin_group(&self, title: &str) -> String;
+    fn end_group(&self, token: &str);
+
+    // The Library (`gremlin.device_library`)
+    fn devices(&self) -> Vec<DeviceRow>;
+    fn settings(&self) -> Settings;
+    /// `set_settings`: what could not be done, as Python raised it (`kind`, `message`).
+    fn set_settings(&self, change: &SettingsChange) -> Result<(), (String, String)>;
+    fn note_seen(&self, guids: &[String]);
+    /// `inputs(key)`: `{"buttons", "axes", "hats", "from"}` or `{}`.
+    fn inputs(&self, key: &str) -> Value;
+    /// `photo(setup_key)`: a file to show, or "".
+    fn photo(&self, key: &str) -> String;
+    /// `device_photo(folder)`: a file URL, or "".
+    fn device_photo(&self, folder: &str) -> String;
+    fn search(&self, text: &str) -> Vec<String>;
+    fn size_bytes(&self) -> u64;
+    fn removal_plan(&self, key: &str) -> LibResult;
+    fn last_change(&self) -> Option<Map<String, Value>>;
+    fn rename(&self, key: &str, name: &str) -> LibResult;
+    fn describe(&self, key: &str, text: &str) -> LibResult;
+    fn keep(&self, key: &str) -> LibResult;
+    fn save_setup(&self, name: &str, guid: &str, paths: &[String]) -> LibResult;
+    fn export_setup(&self, key: &str, dest: &Path) -> Exported;
+    fn import_pack(&self, path: &Path) -> LibResult;
+    fn delete(&self, key: &str) -> LibResult;
+    fn remove_device(&self, key: &str) -> LibResult;
+    fn delete_saved_setups(&self, key: &str) -> LibResult;
+    fn delete_many(&self, keys: &[String]) -> LibResult;
+    fn export_current(&self, key: &str, dest: &Path) -> Exported;
+    fn tidy_preview(&self, months: u32) -> Vec<(String, String, u64)>;
+    fn tidy(&self, keys: &[String]) -> LibResult;
+
+    // Copy, Swap and Change vJoy Output (`library_copy`, `library_swap`)
+    fn plan_copy(
+        &self,
+        source: &str,
+        name: &str,
+        guid: &str,
+        parts: &[String],
+        paths: &[String],
+        modes: &[String],
+    ) -> OpResult;
+    fn copy(
+        &self,
+        source: &str,
+        name: &str,
+        guid: &str,
+        parts: &[String],
+        paths: &[String],
+        modes: &[String],
+    ) -> OpResult;
+    fn plan_output(
+        &self,
+        name: &str,
+        guid: &str,
+        moves: &BTreeMap<i64, i64>,
+        other: bool,
+        paths: &[String],
+    ) -> OpResult;
+    fn change_output(
+        &self,
+        name: &str,
+        guid: &str,
+        moves: &BTreeMap<i64, i64>,
+        other: bool,
+        paths: &[String],
+    ) -> OpResult;
+    fn restore_to_stick(&self, key: &str) -> OpResult;
+    fn undo_change(&self, change: Option<&Map<String, Value>>) -> OpResult;
+    fn undo_last(&self) -> OpResult;
+    fn plan_swap(
+        &self,
+        first: &(String, String),
+        second: &(String, String),
+        parts: &[String],
+        paths: &[String],
+    ) -> OpResult;
+    fn swap(
+        &self,
+        first: &(String, String),
+        second: &(String, String),
+        parts: &[String],
+        paths: &[String],
+    ) -> OpResult;
+
+    // Profiles (`library_profiles`)
+    fn open_profile_row(&self, guids: &[String], always_open: bool) -> Option<ProfileRow>;
+    fn saved_profiles_using(&self, guids: &[String], open_path: &str) -> Vec<ProfileRow>;
+    /// `library_profiles.responsive()` entered: steps run on the main thread keep the
+    /// event loop going.
+    fn responsive_enter(&self);
+    fn responsive_exit(&self);
+
+    // The rest
+    /// `device_forget.forget_device(name, guid)`.
+    fn forget(&self, name: &str, guid: &str);
+    /// `output.vjoy_ids()`.
+    fn vjoy_ids(&self) -> Vec<i64>;
+    /// `window_placement.split_ratio(name, default)`.
+    fn split_ratio(&self, name: &str, default: f64) -> f64;
+    /// `window_placement.save_split(name, value)`.
+    fn save_split(&self, name: &str, value: f64);
+}
+
+/// The Device Library window's backend over [`LibraryOwners`].
+pub struct RustLibraryBackend {
+    owners: Arc<dyn LibraryOwners>,
+}
+
+fn bad_args(method: &str) -> Failure {
+    Failure::raised("TypeError", format!("{method}() got the wrong arguments"))
+}
+
+fn text(args: &[Value], at: usize) -> String {
+    match args.get(at) {
+        Some(Value::String(s)) => s.clone(),
+        Some(Value::Null) | None => String::new(),
+        Some(other) => other.to_string(),
+    }
+}
+
+fn texts(args: &[Value], at: usize) -> Vec<String> {
+    match args.get(at) {
+        Some(Value::Array(list)) => list
+            .iter()
+            .map(|v| match v {
+                Value::String(s) => s.clone(),
+                other => other.to_string(),
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn flag(args: &[Value], at: usize) -> bool {
+    match args.get(at) {
+        Some(Value::Bool(b)) => *b,
+        Some(Value::Number(n)) => n.as_f64().is_some_and(|f| f != 0.0),
+        Some(Value::String(s)) => !s.is_empty(),
+        Some(Value::Array(a)) => !a.is_empty(),
+        Some(Value::Object(o)) => !o.is_empty(),
+        _ => false,
+    }
+}
+
+fn number(args: &[Value], at: usize) -> f64 {
+    args.get(at).and_then(Value::as_f64).unwrap_or(0.0)
+}
+
+/// `(name, guid)` of a stick the model sends as a two-item array.
+fn stick(args: &[Value], at: usize) -> (String, String) {
+    let list = texts(args, at);
+    (
+        list.first().cloned().unwrap_or_default(),
+        list.get(1).cloned().unwrap_or_default(),
+    )
+}
+
+/// `_moves(pairs)`: `{int(a): int(b)}`.
+fn moves(args: &[Value], at: usize) -> BTreeMap<i64, i64> {
+    let int = |v: Option<&Value>| match v {
+        Some(Value::Number(n)) => n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)),
+        Some(Value::String(s)) => s.trim().parse().ok(),
+        _ => None,
+    };
+    let mut out = BTreeMap::new();
+    if let Some(Value::Array(pairs)) = args.get(at) {
+        for pair in pairs {
+            if let (Some(a), Some(b)) = (int(pair.get(0)), int(pair.get(1))) {
+                out.insert(a, b);
+            }
+        }
+    }
+    out
+}
+
+fn object(map: Map<String, Value>) -> Value {
+    Value::Object(map)
+}
+
+fn list_of(items: &[String]) -> Value {
+    Value::Array(items.iter().map(|s| json!(s)).collect())
+}
+
+impl RustLibraryBackend {
+    pub fn new(owners: Arc<dyn LibraryOwners>) -> Arc<Self> {
+        Arc::new(Self { owners })
+    }
+
+    /// `device_pack.save_pack`'s answer added to `_result(ok, error)`.
+    fn exported(out: &Exported) -> Value {
+        let mut map = gremlin_core::library_json::result_map(out.ok, &out.error, &[], &[]);
+        if out.ok {
+            map.insert("path".into(), json!(out.path));
+            map.insert("folderUrl".into(), json!(out.folder_url));
+            map.insert("device".into(), json!(out.device));
+            map.insert("sizeText".into(), json!(out.size_text));
+        }
+        object(map)
+    }
+
+    /// A Copy, Restore, Undo or Change vJoy Output answer: `autosaves`, `changed` and
+    /// `failed` when it got as far as keeping them.
+    fn done(out: &OpResult) -> Value {
+        let mut map = out.json();
+        let reached = out.ok
+            || !out.autosaves.is_empty()
+            || !out.changed.is_empty()
+            || !out.failed.is_empty();
+        if reached {
+            map.insert("autosaves".into(), list_of(&out.autosaves));
+            map.insert("changed".into(), list_of(&out.changed));
+            map.insert("failed".into(), list_of(&out.failed));
+        }
+        object(map)
+    }
+
+    fn plan_of_copy(out: &OpResult) -> Value {
+        let mut map = out.json();
+        if out.ok {
+            map.insert("target".into(), json!(out.target));
+            map.insert("source".into(), json!(out.source));
+            map.insert("items".into(), list_of(&out.items));
+            map.insert(
+                "modes".into(),
+                Value::Array(
+                    out.modes
+                        .iter()
+                        .map(|m| json!({"name": m.name, "count": m.count}))
+                        .collect(),
+                ),
+            );
+            map.insert("profiles".into(), list_of(&out.profiles));
+            if let Some(holds) = &out.holds {
+                map.insert("holds".into(), list_of(holds));
+                map.insert(
+                    "sourceModes".into(),
+                    list_of(out.source_modes.as_deref().unwrap_or_default()),
+                );
+            }
+        }
+        object(map)
+    }
+
+    fn plan_of_output(out: &OpResult) -> Value {
+        let mut map = out.json();
+        if out.ok {
+            map.insert(
+                "rows".into(),
+                Value::Array(
+                    out.rows
+                        .iter()
+                        .map(|r| {
+                            json!({
+                                "vjoy": r.vjoy,
+                                "inputs": r.inputs,
+                                "to": r.to,
+                                "changes": r.changes,
+                                "text": r.text,
+                            })
+                        })
+                        .collect(),
+                ),
+            );
+            map.insert(
+                "others".into(),
+                Value::Array(
+                    out.others
+                        .iter()
+                        .map(|r| {
+                            json!({
+                                "guid": r.guid,
+                                "name": r.name,
+                                "vjoy": r.vjoy,
+                                "to": r.to,
+                                "inputs": r.inputs,
+                            })
+                        })
+                        .collect(),
+                ),
+            );
+            let moved: Map<String, Value> = out
+                .moves
+                .iter()
+                .map(|(from, to)| (from.to_string(), json!(to)))
+                .collect();
+            map.insert("moves".into(), Value::Object(moved));
+        }
+        object(map)
+    }
+
+    fn swapped(out: &OpResult) -> Value {
+        let mut map = out.json();
+        if out.ok {
+            map.insert("autosaves".into(), list_of(&out.autosaves));
+            map.insert("label".into(), json!(out.label));
+        } else if !out.autosaves.is_empty() {
+            map.insert("autosaves".into(), list_of(&out.autosaves));
+        }
+        object(map)
+    }
+
+    fn lib(out: &LibResult) -> Value {
+        object(out.json())
+    }
+
+    fn call_inner(&self, method: &str, args: &[Value]) -> Result<Value, Failure> {
+        let o = &self.owners;
+        Ok(match method {
+            "has" => json!(o.has(&text(args, 0))),
+            "started" => json!(o.started()),
+            "recorded_since" => Value::Array(
+                o.recorded_since(number(args, 0))
+                    .into_iter()
+                    .map(Value::Object)
+                    .collect(),
+            ),
+            "put_back" => {
+                let ids = texts(args, 0);
+                match o.put_back(&ids, &text(args, 1), &text(args, 2)) {
+                    Ok(notes) => json!({"ok": true, "notes": notes}),
+                    Err(error) => json!({"ok": false, "error": error}),
+                }
+            }
+            "begin_group" => json!(o.begin_group(&text(args, 0))),
+            "end_group" => {
+                o.end_group(&text(args, 0));
+                Value::Null
+            }
+            "devices" => Value::Array(o.devices().iter().map(device_json).collect()),
+            "settings" => {
+                let s = o.settings();
+                json!({"keep": s.keep, "default_parts": s.default_parts, "folder": s.folder})
+            }
+            "note_seen" => {
+                o.note_seen(&texts(args, 0));
+                Value::Null
+            }
+            "inputs" => o.inputs(&text(args, 0)),
+            "photo" => json!(o.photo(&text(args, 0))),
+            "device_photo" => json!(o.device_photo(&text(args, 0))),
+            "search" => list_of(&o.search(&text(args, 0))),
+            "size_bytes" => json!(o.size_bytes()),
+            "removal_plan" => {
+                let out = o.removal_plan(&text(args, 0));
+                let mut map = out.json();
+                if out.ok {
+                    if let Some(plan) = &out.removal {
+                        for (key, value) in removal_json(plan) {
+                            map.insert(key.into(), value);
+                        }
+                    }
+                }
+                object(map)
+            }
+            "last_change" => o.last_change().map_or(Value::Null, Value::Object),
+            "rename" => Self::lib(&o.rename(&text(args, 0), &text(args, 1))),
+            "describe" => Self::lib(&o.describe(&text(args, 0), &text(args, 1))),
+            "keep" => Self::lib(&o.keep(&text(args, 0))),
+            "save_setup" => {
+                let out = o.save_setup(&text(args, 0), &text(args, 1), &texts(args, 2));
+                let mut map = out.json();
+                if out.ok {
+                    map.insert(
+                        "setups".into(),
+                        Value::Array(out.setups.iter().map(setup_json).collect()),
+                    );
+                    map.insert(
+                        "setup".into(),
+                        out.setups.first().map_or(Value::Null, setup_json),
+                    );
+                    map.insert("keys".into(), list_of(&out.keys));
+                    map.insert("device".into(), json!(out.device));
+                    map.insert("paths".into(), list_of(&out.paths));
+                }
+                object(map)
+            }
+            "export_setup" => {
+                Self::exported(&o.export_setup(&text(args, 0), Path::new(&text(args, 1))))
+            }
+            "export_current" => {
+                Self::exported(&o.export_current(&text(args, 0), Path::new(&text(args, 1))))
+            }
+            "import_pack" => {
+                let out = o.import_pack(Path::new(&text(args, 0)));
+                let mut map = out.json();
+                if out.ok {
+                    map.insert(
+                        "setup".into(),
+                        out.setups.first().map_or(Value::Null, setup_json),
+                    );
+                    map.insert("device".into(), json!(out.device));
+                }
+                object(map)
+            }
+            "delete" => Self::lib(&o.delete(&text(args, 0))),
+            "remove_device" => {
+                let out = o.remove_device(&text(args, 0));
+                let mut map = out.json();
+                if !out.ok && out.module_file {
+                    map.insert("module_file".into(), json!(true));
+                }
+                object(map)
+            }
+            "delete_saved_setups" => Self::lib(&o.delete_saved_setups(&text(args, 0))),
+            "delete_many" => {
+                let out = o.delete_many(&texts(args, 0));
+                let mut map = out.json();
+                map.insert("removed".into(), list_of(&out.removed));
+                map.insert(
+                    "refused".into(),
+                    Value::Array(
+                        out.refused
+                            .iter()
+                            .map(|(key, error)| json!({"key": key, "error": error}))
+                            .collect(),
+                    ),
+                );
+                object(map)
+            }
+            "tidy_preview" => {
+                let months = args.first().and_then(Value::as_i64).unwrap_or(0).max(0);
+                Value::Array(
+                    o.tidy_preview(u32::try_from(months).unwrap_or(u32::MAX))
+                        .into_iter()
+                        .map(|(key, label, bytes)| json!({"key": key, "label": label, "bytes": bytes}))
+                        .collect(),
+                )
+            }
+            "tidy" => {
+                // `removed` is the count, which `Library::tidy` carries as its one note.
+                let out = o.tidy(&texts(args, 0));
+                let mut map = out.json();
+                let count: i64 = out.notes.first().and_then(|n| n.parse().ok()).unwrap_or(0);
+                map.insert("notes".into(), json!([]));
+                map.insert("removed".into(), json!(count));
+                object(map)
+            }
+            "set_settings" => {
+                let values = match args.first() {
+                    Some(Value::Object(m)) => m.clone(),
+                    _ => Map::new(),
+                };
+                let change = SettingsChange {
+                    keep: values.get("keep").and_then(|v| match v {
+                        Value::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)),
+                        Value::String(s) => s.trim().parse().ok(),
+                        _ => None,
+                    }),
+                    default_parts: values
+                        .get("default_parts")
+                        .map(|_| texts(&[values["default_parts"].clone()], 0)),
+                    folder: values
+                        .get("folder")
+                        .and_then(Value::as_str)
+                        .map(|s| s.trim().to_owned())
+                        .filter(|s| !s.is_empty()),
+                };
+                o.set_settings(&change)
+                    .map_err(|(kind, message)| Failure::raised(kind, message))?;
+                Value::Null
+            }
+            "plan_copy" => Self::plan_of_copy(&o.plan_copy(
+                &text(args, 0),
+                &text(args, 1),
+                &text(args, 2),
+                &texts(args, 3),
+                &texts(args, 4),
+                &texts(args, 5),
+            )),
+            "copy" => Self::done(&o.copy(
+                &text(args, 0),
+                &text(args, 1),
+                &text(args, 2),
+                &texts(args, 3),
+                &texts(args, 4),
+                &texts(args, 5),
+            )),
+            "plan_output" => Self::plan_of_output(&o.plan_output(
+                &text(args, 0),
+                &text(args, 1),
+                &moves(args, 2),
+                flag(args, 3),
+                &texts(args, 4),
+            )),
+            "change_output" => Self::done(&o.change_output(
+                &text(args, 0),
+                &text(args, 1),
+                &moves(args, 2),
+                flag(args, 3),
+                &texts(args, 4),
+            )),
+            "restore_to_stick" => Self::done(&o.restore_to_stick(&text(args, 0))),
+            "undo_change" => {
+                let change = match args.first() {
+                    Some(Value::Object(m)) => Some(m),
+                    _ => None,
+                };
+                Self::done(&o.undo_change(change))
+            }
+            "undo_last" => Self::done(&o.undo_last()),
+            "plan_swap" => {
+                let out = o.plan_swap(
+                    &stick(args, 0),
+                    &stick(args, 1),
+                    &texts(args, 2),
+                    &texts(args, 3),
+                );
+                object(out.json())
+            }
+            "swap" => Self::swapped(&o.swap(
+                &stick(args, 0),
+                &stick(args, 1),
+                &texts(args, 2),
+                &texts(args, 3),
+            )),
+            "open_profile_row" => o
+                .open_profile_row(&texts(args, 0), flag(args, 1))
+                .map_or(Value::Null, |r| profile_json(&r)),
+            "saved_profiles_using" => Value::Array(
+                o.saved_profiles_using(&texts(args, 0), &text(args, 1))
+                    .iter()
+                    .map(profile_json)
+                    .collect(),
+            ),
+            "responsive_enter" => {
+                o.responsive_enter();
+                Value::Null
+            }
+            "responsive_exit" => {
+                o.responsive_exit();
+                Value::Null
+            }
+            // The Rust program lists a thread when `threads::start` starts it (the model
+            // starts them that way), so there is nothing to list here: no token.
+            "track" => Value::Null,
+            "untrack" => Value::Null,
+            "forget" => {
+                o.forget(&text(args, 0), &text(args, 1));
+                Value::Null
+            }
+            "vjoy_ids" => json!(o.vjoy_ids()),
+            "split_ratio" => json!(o.split_ratio(&text(args, 0), number(args, 1))),
+            "save_split" => {
+                o.save_split(&text(args, 0), number(args, 1));
+                Value::Null
+            }
+            _ => {
+                return Err(Failure::raised(
+                    "AttributeError",
+                    format!("'_DeviceLibraryBackend' object has no attribute '{method}'"),
+                ))
+            }
+        })
+    }
+}
+
+impl Backend for RustLibraryBackend {
+    fn call(&self, method: &str, args: Vec<Value>) -> Result<Value, Failure> {
+        let _ = bad_args;
+        self.call_inner(method, &args)
+    }
+}
+
+/// A new `DeviceLibraryModel` over `owners` as a `QObject*` address, for
+/// `new_device_library_model` (each window makes its own model, as Python's
+/// `rust_install.new_device_library_model` did).
+#[cfg(feature = "qt_base")]
+pub fn new_model(owners: Arc<dyn LibraryOwners>) -> usize {
+    crate::device_library_model::new_address(RustLibraryBackend::new(owners))
+}
+
+/// Installs what the Library models need from History: its Clear empties every model's Undo
+/// steps (`history.add_cleared_listener(_history_cleared)`); the app calls it once at start-up.
+#[cfg(feature = "qt_base")]
+pub fn install(history: &gremlin_core::history::History) {
+    history.add_cleared_listener(crate::device_library_model::history_cleared);
+}

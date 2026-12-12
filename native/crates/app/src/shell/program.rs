@@ -551,6 +551,22 @@ impl Program for AppProgram {
         ));
         let folders = DataFolders::new(self.user_profile.clone(), Some(Arc::clone(&config)));
         folders.freeze_start_folders();
+        // `register_config_options` (every setting the program reads, SET-REG), then
+        // `ensure_data_folders` and `purge_unused` (settings no part registers go).
+        if let Err(error) = gremlin_core::settings_registry::register_all(&config, &folders) {
+            return Some(StartupError::new(
+                "The settings could not be registered.",
+                error.to_string(),
+            ));
+        }
+        folders.ensure_data_folders();
+        // Python let an error here end the start (it raised inside the app's construction).
+        if let Err(error) = config.purge_unused(&self.version) {
+            return Some(StartupError::new(
+                "The settings could not be tidied.",
+                error.to_string(),
+            ));
+        }
         // `configure_loggers`, then the saved level (`apply_log_level`).
         let logs_dir = folders.logs_dir();
         if let Err(error) = crate::logs::open(&logs_dir, &config) {

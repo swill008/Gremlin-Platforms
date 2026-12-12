@@ -16,11 +16,13 @@
 // J2-W1A: Search, Health, Xbox Setup, Auto Mapping Tool lists.
 pub mod auto_mapping;
 pub mod binding_edits; // the edits Search and Health share
+pub mod device_library; // LIB-VIEW
 pub mod device_pack; // J2-W8
 pub mod health;
 pub mod history; // J2-W8
 pub mod rows; // the rows Search and Health share
 pub mod search;
+pub mod viewer; // LIB-VIEW
 pub mod xbox_setup;
 
 // J2-W1B: Options rows, Options window, Scripts.
@@ -47,11 +49,18 @@ pub mod whats_new;
 pub(crate) mod osc_support; // J2-W2A: fakes for the OSC backends' tests
 
 // J2-W3A (OSC Server section, Companion check, Feedback, OSC page): one block of its own.
+#[cfg(test)]
+pub(crate) mod held_test_files; // PG-K: module files in memory, for the layout pages' tests
 pub mod osc_companion; // J2-W3A
 pub mod osc_feedback; // J2-W3A
 pub mod osc_server; // J2-W3A
 #[cfg(test)]
 pub(crate) mod osc_test_files; // J2-W3A: OSC's file in memory, for the tests
+
+// PG-H: the Device Bindings page.
+pub mod hardware_layout;
+// PG-K: the Keyboard page.
+pub mod keyboard_layout;
 
 // J2-W5 (Live Log, Trace, Save Diagnostics, red debug mode, Screen Saver Mode): one block of its own.
 pub mod debug_mode; // J2-W5

@@ -262,7 +262,7 @@ impl LibraryStore {
     }
 
     /// `store.read_path(path)`: `{}` when missing or damaged.
-    fn read(&self, path: &Path) -> Doc {
+    pub(crate) fn read(&self, path: &Path) -> Doc {
         self.host.read_path(path)
     }
 
@@ -554,7 +554,7 @@ impl LibraryStore {
 
     /// `store.connected_input_ids(guid)`: the buttons, axes and hats the connected device
     /// reports (None: not connected).
-    fn input_ids(&self, guid: &str) -> Option<Controls> {
+    pub(crate) fn input_ids(&self, guid: &str) -> Option<Controls> {
         if guid.trim().is_empty() {
             return None;
         }
