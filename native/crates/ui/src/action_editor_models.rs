@@ -2190,6 +2190,149 @@ pub mod qobject {
         #[cxx_name = "removeSequence"]
         fn remove_sequence(self: Pin<&mut ChainModel>, a0: i32);
         // END EDITOR ChainModel
+        // BEGIN EDITOR MapToXboxModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(i32, xbox_device_id, cxx_name = "xboxDeviceId", READ = xbox_device_id_get, WRITE = xbox_device_id_set, NOTIFY = xbox_device_id_changed)]
+        #[qproperty(QString, xbox_target, cxx_name = "xboxTarget", READ = xbox_target_get, WRITE = xbox_target_set, NOTIFY = xbox_target_changed)]
+        #[qproperty(QString, xbox_target_kind, cxx_name = "xboxTargetKind", READ = xbox_target_kind_get, NOTIFY = xbox_target_changed)]
+        #[qproperty(bool, button_inverted, cxx_name = "buttonInverted", READ = button_inverted_get, WRITE = button_inverted_set, NOTIFY = button_inverted_changed)]
+        #[qproperty(QString, trigger_range, cxx_name = "triggerRange", READ = trigger_range_get, WRITE = trigger_range_set, NOTIFY = trigger_range_changed)]
+        #[qproperty(QVariant, target_choices, cxx_name = "targetChoices", READ = target_choices_get, NOTIFY = target_choices_changed)]
+        #[qproperty(QVariant, pad_choices, cxx_name = "padChoices", READ = pad_choices_get, NOTIFY = cant_send_text_changed)]
+        #[qproperty(QString, cant_send_text, cxx_name = "cantSendText", READ = cant_send_text_get, NOTIFY = cant_send_text_changed)]
+        #[qproperty(QString, pad_label, cxx_name = "padLabel", READ = pad_label_get, NOTIFY = cant_send_text_changed)]
+        // BEGIN BASE MapToXboxModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type MapToXboxModel = super::MapToXboxModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut MapToXboxModel>);
+
+        fn input_type_get(self: &MapToXboxModel) -> i32;
+
+        fn name_get(self: &MapToXboxModel) -> QString;
+
+        fn qml_path_get(self: &MapToXboxModel) -> QString;
+
+        fn icon_get(self: &MapToXboxModel) -> QString;
+
+        fn user_feedback_get(self: &MapToXboxModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &MapToXboxModel) -> QString;
+
+        fn is_valid_get(self: &MapToXboxModel) -> bool;
+
+        fn id_get(self: &MapToXboxModel) -> QString;
+
+        fn sequence_index_get(self: &MapToXboxModel) -> i32;
+
+        fn root_action_id_get(self: &MapToXboxModel) -> QString;
+
+        fn last_in_container_get(self: &MapToXboxModel) -> bool;
+
+        fn can_change_activation_get(self: &MapToXboxModel) -> bool;
+
+        fn action_behavior_get(self: &MapToXboxModel) -> QString;
+
+        fn compatible_actions_get(self: &MapToXboxModel) -> QStringList;
+
+        fn action_label_get(self: &MapToXboxModel) -> QString;
+        fn action_label_set(self: Pin<&mut MapToXboxModel>, value: &QString);
+
+        fn activate_on_press_get(self: &MapToXboxModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut MapToXboxModel>, value: bool);
+
+        fn activate_on_release_get(self: &MapToXboxModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut MapToXboxModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &MapToXboxModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(self: Pin<&mut MapToXboxModel>, action_name: &QString, selector: &QString);
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut MapToXboxModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut MapToXboxModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut MapToXboxModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut MapToXboxModel>, handle: u64, address: usize);
+        // END BASE MapToXboxModel
+
+        #[qsignal]
+        #[cxx_name = "xboxDeviceIdChanged"]
+        fn xbox_device_id_changed(self: Pin<&mut MapToXboxModel>);
+
+        #[qsignal]
+        #[cxx_name = "xboxTargetChanged"]
+        fn xbox_target_changed(self: Pin<&mut MapToXboxModel>);
+
+        #[qsignal]
+        #[cxx_name = "buttonInvertedChanged"]
+        fn button_inverted_changed(self: Pin<&mut MapToXboxModel>);
+
+        #[qsignal]
+        #[cxx_name = "triggerRangeChanged"]
+        fn trigger_range_changed(self: Pin<&mut MapToXboxModel>);
+
+        #[qsignal]
+        #[cxx_name = "targetChoicesChanged"]
+        fn target_choices_changed(self: Pin<&mut MapToXboxModel>);
+
+        #[qsignal]
+        #[cxx_name = "cantSendTextChanged"]
+        fn cant_send_text_changed(self: Pin<&mut MapToXboxModel>);
+
+        fn xbox_device_id_get(self: &MapToXboxModel) -> i32;
+        fn xbox_device_id_set(self: Pin<&mut MapToXboxModel>, value: i32);
+
+        fn xbox_target_get(self: &MapToXboxModel) -> QString;
+        fn xbox_target_set(self: Pin<&mut MapToXboxModel>, value: &QString);
+
+        fn xbox_target_kind_get(self: &MapToXboxModel) -> QString;
+
+        fn button_inverted_get(self: &MapToXboxModel) -> bool;
+        fn button_inverted_set(self: Pin<&mut MapToXboxModel>, value: bool);
+
+        fn trigger_range_get(self: &MapToXboxModel) -> QString;
+        fn trigger_range_set(self: Pin<&mut MapToXboxModel>, value: &QString);
+
+        fn target_choices_get(self: &MapToXboxModel) -> QVariant;
+
+        fn pad_choices_get(self: &MapToXboxModel) -> QVariant;
+
+        fn cant_send_text_get(self: &MapToXboxModel) -> QString;
+
+        fn pad_label_get(self: &MapToXboxModel) -> QString;
+        // END EDITOR MapToXboxModel
         // EDITORS END (gen_bridge.py)
     }
 }
@@ -2758,6 +2901,46 @@ fn py_setter(handle: Handle, address: usize, name: &str, value: Value, signal: &
         };
         host::finish(handle, name, outcome, &mut QtSink { address });
     }
+}
+
+/// A value the editor's Python data side gives (`register_tag` function `name`) as QML
+/// reads it (lists and maps included).
+// Used by the generated editors (gen_bridge.py OVERRIDES).
+#[allow(dead_code)]
+fn py_variant(handle: Handle, name: &str) -> QVariant {
+    variant_of(&host::call(handle, name, name, Vec::new()))
+}
+
+/// A setter the editor's Python data side runs (`register_tag` function `name`, given the
+/// value) that answers None for no change, else `{"item": row or None}`: then each of
+/// `signals` with the program's notice before it, as Python's setter emitted them, then
+/// `inputItemChanged(row)` when there is a row.
+// Used by the generated editors (gen_bridge.py OVERRIDES).
+#[allow(dead_code)]
+fn py_setter_then(
+    handle: Handle,
+    address: usize,
+    name: &str,
+    value: Value,
+    signals: &[&'static str],
+) {
+    let answer = host::call(handle, name, name, vec![value]);
+    if answer.is_null() {
+        return;
+    }
+    let mut effects = Vec::new();
+    for signal in signals {
+        effects.push(Effect::ActionsChanged);
+        effects.push(Effect::Signal(signal));
+    }
+    if let Some(row) = answer.get("item").and_then(Value::as_i64) {
+        effects.push(Effect::ItemChanged(row));
+    }
+    let outcome: Outcome = Outcome {
+        effects,
+        result: Ok(()),
+    };
+    host::finish(handle, name, outcome, &mut QtSink { address });
 }
 
 /// QML's value for a slot argument or a setter, as the table's rules take it.
@@ -4145,4 +4328,89 @@ impl qobject::ChainModel {
     }
 }
 // END IMPL ChainModel
+// BEGIN IMPL MapToXboxModel (gen_bridge.py)
+/// Rust state behind `MapToXboxModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct MapToXboxModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for MapToXboxModelRust {}
+
+action_base!(MapToXboxModel);
+
+impl qobject::MapToXboxModel {
+    fn xbox_device_id_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "map_to_xbox", "xboxDeviceId"))
+    }
+    fn xbox_device_id_set(self: Pin<&mut Self>, value: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(
+            h,
+            a,
+            "map_to_xbox",
+            "xboxDeviceId",
+            Val::I(i64::from(value)),
+        );
+    }
+    fn xbox_target_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(py_val(h, "xboxTarget", vec![]))
+    }
+    fn xbox_target_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
+        py_setter_then(
+            h,
+            a,
+            "setXboxTarget",
+            json!(value.to_string()),
+            &["xboxTargetChanged", "targetChoicesChanged"],
+        );
+    }
+    fn xbox_target_kind_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(py_val(h, "xboxTargetKind", vec![]))
+    }
+    fn button_inverted_get(&self) -> bool {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_bool(simple_get(h, "map_to_xbox", "buttonInverted"))
+    }
+    fn button_inverted_set(self: Pin<&mut Self>, value: bool) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_xbox", "buttonInverted", Val::B(value));
+    }
+    fn trigger_range_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "map_to_xbox", "triggerRange"))
+    }
+    fn trigger_range_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(
+            h,
+            a,
+            "map_to_xbox",
+            "triggerRange",
+            Val::S(value.to_string()),
+        );
+    }
+    fn target_choices_get(&self) -> QVariant {
+        let (h, _a) = (self.handle(), self.rust().address);
+        py_variant(h, "targetChoices")
+    }
+    fn pad_choices_get(&self) -> QVariant {
+        let (h, _a) = (self.handle(), self.rust().address);
+        py_variant(h, "padChoices")
+    }
+    fn cant_send_text_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(py_val(h, "cantSendText", vec![]))
+    }
+    fn pad_label_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(py_val(h, "padLabel", vec![]))
+    }
+}
+// END IMPL MapToXboxModel
 // IMPLS END (gen_bridge.py)

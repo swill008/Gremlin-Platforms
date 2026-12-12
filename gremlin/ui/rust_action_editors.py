@@ -630,4 +630,8 @@ class RustModel:
         qobject.destroyed.connect(lambda *_a, h=handle: _records.pop(h, None))
         view = RustEditor(handle, qobject)
         rec.view = view
+        # The editor's own start (Map to Xbox follows the program's notices).
+        created = _TAG_CALLS.get(self.tag, {}).get("created")
+        if created is not None:
+            created(rec)
         return view

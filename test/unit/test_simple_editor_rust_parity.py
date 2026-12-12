@@ -18,6 +18,7 @@ from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
+import shiboken6
 from PySide6 import QtCore
 
 from gremlin import edits, shared_state
@@ -118,6 +119,23 @@ CASES: dict[str, tuple[InputType, list[tuple[str, list[Any]]]]] = {
             ("call:actionsDroppedBy", [(4,), (8,)]),
         ],
     ),
+    "map_to_xbox": (
+        InputType.JoystickButton,
+        [
+            ("xboxDeviceId", [2, 2, 1]),
+            ("xboxTarget", ["b", "b", "left_trigger", "a"]),
+            # The program's can't-send notice (not an edit).
+            ("emit:cantSendChanged", [()]),
+            ("emit:xboxPadsChanged", [()]),
+            ("buttonInverted", [True, True, False]),
+            ("triggerRange", ["upper", "upper", "something"]),
+            ("read:xboxTargetKind", [()]),
+            ("read:targetChoices", [()]),
+            ("read:padChoices", [()]),
+            ("read:cantSendText", [()]),
+            ("read:padLabel", [()]),
+        ],
+    ),
     "chain": (
         InputType.JoystickButton,
         [
@@ -197,10 +215,12 @@ def test_the_rust_editor_reads_and_writes_as_the_python_model(
 ) -> None:
     it, steps = CASES[folder]
     package = importlib.import_module(f"action_plugins.{folder}")
-    owner = QtCore.QObject()
     index = SequenceIndex(None, None, 0)
     runs = []
     for make in (_frozen(folder).model, action_models.model_for(package.create(it))):
+        # Each run its own owner, freed after it: a model connected to the
+        # program's notices hears nothing of the other run.
+        owner = QtCore.QObject()
         data = package.create(it)
         binding = _Binding(it)
         model = make(data, binding, index, index, owner)
@@ -227,6 +247,10 @@ def test_the_rust_editor_reads_and_writes_as_the_python_model(
                         got = f"raised {type(e).__name__}"
                     values.append((prop, got, dict(vars(data))))
                     continue
+                if prop.startswith("emit:"):
+                    getattr(signal, prop[5:]).emit()
+                    values.append((prop, None, dict(vars(data))))
+                    continue
                 if prop.startswith("read:"):
                     values.append((prop, getattr(model, prop[5:]), dict(vars(data))))
                     continue
@@ -241,6 +265,7 @@ def test_the_rust_editor_reads_and_writes_as_the_python_model(
         signal.inputItemChanged.disconnect(item)
         runs.append((values, seen, edits.edit_count() - start))
         model.dispose()
+        shiboken6.delete(owner)
     py, rs = runs
     # Where Python raised, the Rust slot logged the same and gave its default.
     raised = [i for i, v in enumerate(py[0]) if str(v[1]).startswith("raised ")]

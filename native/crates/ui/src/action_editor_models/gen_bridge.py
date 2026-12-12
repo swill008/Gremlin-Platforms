@@ -142,6 +142,7 @@ EDITORS: list[tuple[str, str, str]] = [
     ("ChangeModeModel", "change_mode", "simple"),
     ("HatButtonsModel", "hat_buttons", "simple"),
     ("ChainModel", "chain", "simple"),
+    ("MapToXboxModel", "map_to_xbox", "simple"),
 ]
 
 # (model, property or slot) -> Rust expression for a member the editor table does not
@@ -156,6 +157,21 @@ OVERRIDES: dict[tuple[str, str], str] = {
     ("HatButtonsModel", "set:buttonCount"): (
         'py_setter(h, a, "setButtonCount", json!(value), "changed")'
     ),
+    # Map to Xbox: the target and what the output module knows are Python's.
+    ("MapToXboxModel", "xboxTarget"): 'val_qstring(py_val(h, "xboxTarget", vec![]))',
+    ("MapToXboxModel", "set:xboxTarget"): (
+        'py_setter_then(h, a, "setXboxTarget", json!(value.to_string()),'
+        ' &["xboxTargetChanged", "targetChoicesChanged"])'
+    ),
+    ("MapToXboxModel", "xboxTargetKind"): (
+        'val_qstring(py_val(h, "xboxTargetKind", vec![]))'
+    ),
+    ("MapToXboxModel", "targetChoices"): 'py_variant(h, "targetChoices")',
+    ("MapToXboxModel", "padChoices"): 'py_variant(h, "padChoices")',
+    ("MapToXboxModel", "cantSendText"): (
+        'val_qstring(py_val(h, "cantSendText", vec![]))'
+    ),
+    ("MapToXboxModel", "padLabel"): 'val_qstring(py_val(h, "padLabel", vec![]))',
 }
 
 # Qt type names (as PySide's metaobject gives them) -> (Rust type, by reference).

@@ -29,7 +29,7 @@ from action_plugins.map_to_xbox import (
     _trigger_value,
     targets_for,
 )
-from action_plugins.map_to_xbox.model import MapToXboxModel
+from action_plugins.map_to_xbox import model as xbox_model
 from gremlin.types import HatDirection, InputType
 from vigem.xbox import XboxTarget
 
@@ -96,7 +96,8 @@ def test_targets_offered_for_each_input() -> None:
 def test_a_saved_target_outside_the_list_stays_listed() -> None:
     action = MapToXboxData(InputType.JoystickButton)
     action.xbox_target = XboxTarget.LEFT_STICK_X  # saved before the list
-    choices = MapToXboxModel._get_target_choices(SimpleNamespace(_data=action))
+    # The editor's data side lists them (the model itself is Rust).
+    choices = xbox_model._target_choices(SimpleNamespace(data=action))  # noqa: SLF001
     values = [c["value"] for c in choices]
     assert XboxTarget.LEFT_STICK_X.value in values
     assert XboxTarget.A.value in values
