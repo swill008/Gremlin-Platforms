@@ -199,6 +199,8 @@ def install_world() -> None:
     c.ed._TAG_CALLS["map-to-logical-device"]["controlPicker"] = lambda rec: (
         9000 + rec.index.index
     )
+    # Response Curve: the live feed of the input module is the world's.
+    c.ed._TAG_CALLS["response-curve"]["rc_connect_feed"] = lambda rec: None
     ref = importlib.import_module("action_plugins.reference.model")
     ref.rust_action_editors.address_of = lambda obj: obj.addr  # type: ignore[assignment]
     ref.LabelValueSelectionModel = FakeList  # type: ignore[assignment,misc]
@@ -604,6 +606,125 @@ def reference_steps(steps: list[dict[str, Any]], models: list[tuple[str, Any]]) 
     run(steps, key, model, sidx, [("ref_state",), ("ref_pick", some)])
 
 
+# ---- Response Curve -------------------------------------------------------
+
+
+def curve_steps(steps: list[dict[str, Any]], models: list[tuple[str, Any]]) -> None:
+    key, model = models[4]
+    sidx = nodes(models, "response-curve")[0][2]
+    dead = [-0.9, -0.1, 0.1, 0.9]
+
+    def write(curve: dict[str, Any], deadzone: list[float], replace: bool) -> Any:  # noqa: ANN401
+        return ("rc_write", {"curve": curve, "deadzone": deadzone}, replace)
+
+    run(steps, key, model, sidx, [("rc_connect_feed",), ("rc_state",), ("rc_state",)])
+    first = steps[-2]["answer"]
+    curve = {k: v for k, v in first["curve"].items() if k != "lookup"}
+    run(
+        steps,
+        key,
+        model,
+        sidx,
+        [
+            write(curve, dead, False),
+            ("rc_state",),
+            # Points given out of order: the fit sorts them.
+            write(
+                {
+                    "kind": "Cubic Spline",
+                    "symmetric": True,
+                    "points": [
+                        [0.5, 0.3],
+                        [-1.0, -1.0],
+                        [1.0, 1.0],
+                        [-0.5, -0.3],
+                        [0, 0],
+                    ],
+                },
+                dead,
+                False,
+            ),
+            ("rc_state",),
+            write(
+                {
+                    "kind": "Piecewise Linear",
+                    "symmetric": False,
+                    "points": [[0.9, 0.5], [-1.0, -1.0], [0.0, 0.1], [1.0, 1.0]],
+                },
+                dead,
+                True,
+            ),
+            ("rc_state",),
+            ("rc_state",),
+            write(
+                {
+                    "kind": "Cubic Bezier Spline",
+                    "symmetric": False,
+                    "knots": [
+                        [[-1.0, -1.0], None, [-0.7, -0.8]],
+                        [[0.0, 0.0], [-0.3, -0.2], [0.3, 0.2]],
+                        [[1.0, 1.0], [0.7, 0.8], None],
+                    ],
+                    "fits": True,
+                },
+                [-1.0, 0.0, 0.0, 1.0],
+                True,
+            ),
+            ("rc_state",),
+            write(
+                {
+                    "kind": "Cubic Bezier Spline",
+                    "symmetric": False,
+                    "knots": [
+                        [[1.0, 1.0], [0.7, 0.9], None],
+                        [[-1.0, -1.0], None, [-0.7, -0.8]],
+                        [[0.0, 0.05], [-0.3, -0.2], [0.3, 0.2]],
+                    ],
+                    "fits": True,
+                },
+                [-1.0, 0.0, 0.0, 1.0],
+                False,
+            ),
+            ("rc_state",),
+            ("rc_state",),
+            write({"kind": "Bogus", "symmetric": False, "points": []}, dead, True),
+            ("rc_state",),
+            ("dispose",),
+        ],
+    )
+    # A new editor of the same action (the tree made again): the data as it was written.
+    c.call(steps, f"{key}#0", rec_of(model, 0), "binding.sync_data", "")
+    after(steps[-1], model, rec_of(model, sidx).data)
+    run(steps, key, model, sidx, [("rc_state",), ("rc_state",), ("rc_connect_feed",)])
+    # A curve written with an int zero point (a symmetric mirror makes them).
+    run(
+        steps,
+        key,
+        model,
+        sidx,
+        [
+            write(
+                {
+                    "kind": "Piecewise Linear",
+                    "symmetric": True,
+                    "points": [
+                        [-1.0, -1.0],
+                        [-0.4, -0.2],
+                        [0, 0],
+                        [0.4, 0.2],
+                        [1.0, 1.0],
+                    ],
+                },
+                dead,
+                True,
+            ),
+            ("rc_state",),
+        ],
+    )
+    # (The file holds that int 0 as text: a new editor reads it back as the float 0.0,
+    # where Python's data kept the int until the profile was loaded again.)
+
+
 # ---- the files ------------------------------------------------------------
 
 
@@ -658,6 +779,16 @@ def build_a() -> dict[str, Any]:
     return finish(world, steps)
 
 
+def build_curve() -> dict[str, Any]:
+    world, models = start("actions_all.xml")
+    steps: list[dict[str, Any]] = []
+    # The first library_create: the id source the Rust replay continues from.
+    key0, model0 = models[0]
+    c.call(steps, f"{key0}#0", rec_of(model0, 0), "library_create", "Description")
+    curve_steps(steps, models)
+    return finish(world, steps)
+
+
 def build_reference() -> dict[str, Any]:
     world, models = start("actions_all.xml")
     steps: list[dict[str, Any]] = []
@@ -667,7 +798,11 @@ def build_reference() -> dict[str, Any]:
 
 def main() -> None:
     install_world()
-    files = {"rest_a.json": build_a(), "rest_reference.json": build_reference()}
+    files = {
+        "rest_a.json": build_a(),
+        "rest_reference.json": build_reference(),
+        "rest_curve.json": build_curve(),
+    }
     *first, last = files.items()
     for name, result in first:
         dump(OUT / name, result)

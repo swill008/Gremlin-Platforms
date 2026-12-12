@@ -202,6 +202,11 @@ impl Curve {
         }
     }
 
+    /// A Bezier curve's lookup as the last fit built it (None: none, or another curve type).
+    pub fn lookup(&self) -> Option<&[Vec<(f64, f64)>]> {
+        self.fitted.as_ref().map(CubicBezierSpline::lookup)
+    }
+
     /// Whether `fit()` builds the lookup from the points now (the point curves always do).
     pub fn fits(&self) -> bool {
         if self.kind != Kind::CubicBezierSpline {

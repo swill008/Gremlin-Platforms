@@ -347,3 +347,33 @@ fn reference_calls_answer_as_python() {
     });
     assert!(calls > 30, "only {calls} calls compared");
 }
+
+/// The live feed's calls the fake counts.
+#[derive(Default)]
+struct FakeFeed(Mutex<Vec<String>>);
+
+impl response_curve::CurveWorld for FakeFeed {
+    fn connect_feed(&self, record: &Record) {
+        self.0
+            .lock()
+            .unwrap()
+            .push(format!("connect {}", record.node));
+    }
+    fn disconnect_feed(&self, _handle: Handle) {
+        self.0.lock().unwrap().push("disconnect".to_owned());
+    }
+}
+
+#[test]
+fn response_curve_calls_answer_as_python() {
+    let golden = include_str!("testdata/rest_curve.json");
+    let feed = Arc::new(FakeFeed::default());
+    let calls = replay(golden, |backend| {
+        response_curve::register(backend, feed.clone());
+    });
+    assert!(calls > 20, "only {calls} calls compared");
+    // The input feed connects once for each editor, as Python's `rec.extra["feed"]` did, and
+    // the editor's `dispose` ends it.
+    let seen = feed.0.lock().unwrap().clone();
+    assert_eq!(seen, ["connect 2", "disconnect", "connect 2"]);
+}

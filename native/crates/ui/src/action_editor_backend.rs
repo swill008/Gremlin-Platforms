@@ -51,6 +51,7 @@ pub mod map_to_logical_device;
 pub mod map_to_xbox;
 pub mod merge_axis;
 pub mod reference;
+pub mod response_curve;
 pub mod rest_world;
 pub mod send_osc;
 
