@@ -1412,6 +1412,7 @@ def install_history(backend: object | None = None) -> None:
 # ---- H23: the Device Mapping Editor's models ----------------------------------------
 
 _device_map_hooked = False
+_clipboard_hooked = False
 
 
 def _target_tuple(target: object) -> tuple[str, int, int, int, str]:
@@ -2209,3 +2210,107 @@ class _HardwareBackend:
         import json
 
         return json.dumps(getattr(slots, name)(*json.loads(args)))
+
+    # --- slice a4: the pictures Qt makes (the eyedropper, export, print, paste) ---
+    # The Rust slot hands a picture over as its raw pixels (gremlin_ui_image_raw: width,
+    # height, bytes per line and format, then the bits), made again here unchanged.
+
+    @staticmethod
+    def _image(raw: bytes) -> object:
+        import struct
+
+        from PySide6 import QtGui
+
+        if len(raw) < 16:
+            return QtGui.QImage()
+        width, height, per_line, fmt = struct.unpack("<4i", raw[:16])
+        if width <= 0 or height <= 0:
+            return QtGui.QImage()
+        bits = bytes(raw[16:])
+        image = QtGui.QImage(bits, width, height, per_line, QtGui.QImage.Format(fmt))
+        return image.copy()
+
+    @staticmethod
+    def color_at(address: int, x: float, y: float) -> str:
+        import shiboken6
+
+        from gremlin.ui import hardware_profile
+
+        if not address:
+            return ""
+        window = typing.cast(
+            QtCore.QObject, shiboken6.wrapInstance(address, QtCore.QObject)
+        )
+        return hardware_profile.color_at(window, x, y)
+
+    @staticmethod
+    def start_area_export(
+        raw: bytes,
+        width: int,
+        height: int,
+        url: str,
+        fmt: str,
+        setup_json: str,
+        done: object,
+    ) -> bool:
+        from gremlin.ui import hardware_profile
+
+        image = _HardwareBackend._image(raw)
+        return hardware_profile.start_area_export(
+            image,  # type: ignore[arg-type]
+            width,
+            height,
+            url,
+            fmt,
+            setup_json,
+            done,  # type: ignore[arg-type]
+        )
+
+    @staticmethod
+    def print_area(raw: bytes, width: int, height: int, title: str, setup: str) -> bool:
+        from gremlin.ui import hardware_profile
+
+        image = _HardwareBackend._image(raw)
+        return hardware_profile.print_area(image, width, height, title, setup)  # type: ignore[arg-type]
+
+    @staticmethod
+    def hook_clipboard() -> None:
+        """The clipboard's dataChanged reaches every Rust HardwareProfile (once)."""
+        global _clipboard_hooked
+        from gremlin.ui import hardware_profile
+
+        clipboard = hardware_profile._clipboard()
+        if clipboard is None or _clipboard_hooked:
+            return
+        clipboard.dataChanged.connect(rust_ui.load().hardware_clipboard_changed)
+        _clipboard_hooked = True
+
+    @staticmethod
+    def clipboard_has_image() -> bool:
+        from gremlin.ui import hardware_profile
+
+        return bool(hardware_profile.clipboard_has_image())
+
+    @staticmethod
+    def clipboard_pictures() -> tuple[bool, list[str], bytes | None]:
+        """(data there, picture files, the picture as savePastedImage's PNG)."""
+        from gremlin.ui import hardware_profile
+
+        there, files, image = hardware_profile.clipboard_pictures()
+        if files or not there:
+            return there, [str(f) for f in files], None
+        return there, [], hardware_profile.png_bytes(image)
+
+    @staticmethod
+    def png_of(raw: bytes) -> bytes | None:
+        from gremlin.ui import hardware_profile
+
+        return hardware_profile.png_bytes(_HardwareBackend._image(raw))  # type: ignore[arg-type]
+
+    @staticmethod
+    def adjusted_photo_url(url: str, look: str) -> str:
+        import json
+
+        from gremlin.ui import hardware_profile
+
+        return hardware_profile.adjusted_photo_url(url, json.loads(look))

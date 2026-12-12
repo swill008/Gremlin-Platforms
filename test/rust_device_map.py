@@ -15,7 +15,7 @@ from typing import Any
 
 import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 import shiboken6
-from PySide6 import QtCore, QtQml
+from PySide6 import QtCore, QtGui, QtQml
 
 ROLES = ("identifier", "label", "vjoyId", "vjoyInput", "vjoyLabel", "vjoyGuid")
 TYPES = {
@@ -206,7 +206,17 @@ class Options:
 
 # ---- HardwareProfile (H23 slice a: made by Python until the QML switch) ------------
 
-PROFILE_PROPERTIES = frozenset({"path", "text", "recentColours", "packExporting"})
+PROFILE_PROPERTIES = frozenset(
+    {
+        "path",
+        "text",
+        "recentColours",
+        "packExporting",
+        "exporting",
+        "clipboardSerial",
+        "clipboardHasImage",
+    }
+)
 PROFILE_SIGNALS = frozenset(
     {
         "documentChanged",
@@ -215,6 +225,9 @@ PROFILE_SIGNALS = frozenset(
         "profileLabelsChanged",
         "packExportingChanged",
         "packExported",
+        "exportingChanged",
+        "areaSaved",
+        "clipboardChanged",
     }
 )
 
@@ -262,8 +275,15 @@ class HardwareProfile:
         def call(*args: object) -> object:
             import json
 
-            text = ", ".join(json.dumps(a) for a in args)
-            return self.run(f"m.{name}({text})")
+            parts = []
+            for i, a in enumerate(args):
+                if isinstance(a, (QtCore.QObject, QtGui.QImage)):
+                    # A picture or a window: handed over as a context value.
+                    self._context.setContextProperty(f"a{i}", a)
+                    parts.append(f"a{i}")
+                else:
+                    parts.append(json.dumps(a))
+            return self.run(f"m.{name}({', '.join(parts)})")
 
         return call
 

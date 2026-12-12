@@ -1706,6 +1706,12 @@ fn new_hardware_profile() -> usize {
     crate::hardware_profile_model::new_address()
 }
 
+/// The clipboard changed: every HardwareProfile counts it and sends clipboardChanged.
+#[pyfunction]
+fn hardware_clipboard_changed() {
+    crate::hardware_profile_model::clipboard_changed();
+}
+
 /// Python's `signal.bindingsChanged`: every HardwareProfile restarts its labels timer.
 #[pyfunction]
 fn hardware_bindings_changed() {
@@ -1813,6 +1819,99 @@ impl crate::hardware_profile_model::HardwareHost for PyHardwareHost {
     }
     fn import_template(&self, url: &str) -> String {
         self.text("import_template", (url,))
+    }
+    fn hook_clipboard(&self) {
+        self.call("hook_clipboard", (), (), |_| Ok(()));
+    }
+    fn color_at(&self, address: u64, x: f64, y: f64) -> String {
+        self.text("color_at", (address, x, y))
+    }
+    fn start_area_export(
+        &self,
+        raw: &[u8],
+        width: i32,
+        height: i32,
+        url: &str,
+        fmt: &str,
+        setup_json: &str,
+        done: Box<dyn Fn(bool, String) + Send + Sync>,
+    ) -> bool {
+        use pyo3::types::{PyBytes, PyCFunction};
+        with_gil(|py| -> PyResult<bool> {
+            let done = PyCFunction::new_closure(py, None, None, move |args, _| -> PyResult<()> {
+                done(
+                    args.get_item(0)?.extract::<bool>()?,
+                    args.get_item(1)?.extract::<String>()?,
+                );
+                Ok(())
+            })?;
+            self.backend
+                .bind(py)
+                .call_method1(
+                    "start_area_export",
+                    (
+                        PyBytes::new(py, raw),
+                        width,
+                        height,
+                        url,
+                        fmt,
+                        setup_json,
+                        done,
+                    ),
+                )?
+                .extract()
+        })
+        .unwrap_or_else(|e| {
+            log::warn!("Device Mapping Editor: start_area_export failed: {e}");
+            false
+        })
+    }
+    fn print_area(&self, raw: &[u8], width: i32, height: i32, title: &str, setup: &str) -> bool {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(
+                    "print_area",
+                    (
+                        pyo3::types::PyBytes::new(py, raw),
+                        width,
+                        height,
+                        title,
+                        setup,
+                    ),
+                )
+                .and_then(|v| v.extract())
+                .unwrap_or_else(|e| {
+                    log::warn!("Device Mapping Editor: print_area failed: {e}");
+                    false
+                })
+        })
+    }
+    fn clipboard_has_image(&self) -> bool {
+        self.call("clipboard_has_image", (), false, |v| v.extract())
+    }
+    fn clipboard_pictures(&self) -> (bool, Vec<std::path::PathBuf>, Option<Vec<u8>>) {
+        let (there, files, png): (bool, Vec<String>, Option<Vec<u8>>) =
+            self.call("clipboard_pictures", (), (false, Vec::new(), None), |v| {
+                v.extract()
+            });
+        (there, files.into_iter().map(Into::into).collect(), png)
+    }
+    fn png_of(&self, raw: &[u8]) -> Option<Vec<u8>> {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1("png_of", (pyo3::types::PyBytes::new(py, raw),))
+                .and_then(|v| v.extract::<Option<Vec<u8>>>())
+                .unwrap_or_else(|e| {
+                    log::warn!("Device Mapping Editor: png_of failed: {e}");
+                    None
+                })
+        })
+    }
+    fn adjusted_photo_url(&self, url: &str, look: &serde_json::Value) -> String {
+        let look = gremlin_core::pyjson::dumps(look, &gremlin_core::pyjson::Style::DEFAULT);
+        self.text("adjusted_photo_url", (url, look))
     }
     fn new_pack_slots(
         &self,
@@ -2298,5 +2397,6 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_hardware_backend, m)?)?;
     m.add_function(wrap_pyfunction!(new_hardware_profile, m)?)?;
     m.add_function(wrap_pyfunction!(hardware_bindings_changed, m)?)?;
+    m.add_function(wrap_pyfunction!(hardware_clipboard_changed, m)?)?;
     Ok(())
 }

@@ -10,6 +10,8 @@
 #include <QtCore/QPointer>
 #include <QtCore/QThread>
 #include <QtQml/QJSValue>
+#include <QtGui/QImage>
+#include <cstring>
 
 #include <algorithm>
 #include <mutex>
@@ -201,4 +203,52 @@ bool gremlin_ui_hp_emit_text(uint64_t id, const QString& name, const QString& te
     }
     return QMetaObject::invokeMethod(object, name.toUtf8().constData(), Qt::DirectConnection,
                                      Q_ARG(QString, text));
+}
+
+QByteArray gremlin_ui_image_raw(const QImage& image)
+{
+    if (image.isNull()) {
+        return QByteArray();
+    }
+    const qint32 head[4] = {static_cast<qint32>(image.width()),
+                            static_cast<qint32>(image.height()),
+                            static_cast<qint32>(image.bytesPerLine()),
+                            static_cast<qint32>(image.format())};
+    QByteArray out(reinterpret_cast<const char*>(head), sizeof(head));
+    out.append(reinterpret_cast<const char*>(image.constBits()),
+               static_cast<qsizetype>(image.sizeInBytes()));
+    return out;
+}
+
+uint64_t gremlin_ui_object_address(const QVariant& value)
+{
+    QObject* object = value.value<QObject*>();
+    return reinterpret_cast<uint64_t>(object);
+}
+
+bool gremlin_ui_hp_deliver(const QString& method)
+{
+    if (!on_qt_thread()) {
+        return false;
+    }
+    const QByteArray name = method.toUtf8();
+    for (const auto& entry : snapshot(hp_live())) {
+        // A handler for an earlier model may have deleted this one: the QPointer says so.
+        QObject* object = entry.object.data();
+        if (object != nullptr) {
+            QMetaObject::invokeMethod(object, name.constData(), Qt::DirectConnection);
+        }
+    }
+    return true;
+}
+
+bool gremlin_ui_hp_emit_bool_text(uint64_t id, const QString& name, bool flag,
+                                  const QString& text)
+{
+    QObject* object = hp_object(id);
+    if (object == nullptr) {
+        return false;
+    }
+    return QMetaObject::invokeMethod(object, name.toUtf8().constData(), Qt::DirectConnection,
+                                     Q_ARG(bool, flag), Q_ARG(QString, text));
 }

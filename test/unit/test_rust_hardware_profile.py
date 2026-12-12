@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 from collections.abc import Callable
 
 import pytest
@@ -68,6 +69,8 @@ def _files(root: pathlib.Path) -> dict[str, str]:
     for p in sorted(root.rglob("*")):
         if p.is_file():
             rel = str(p.relative_to(root)).replace("\\", "/")
+            # A look's cache name hashes the picture's own path (it differs per run).
+            rel = re.sub(r"photo-[0-9a-f]{16}", "photo-<key>", rel)
             if p.suffix == ".json":
                 text = p.read_bytes().decode("utf-8", "replace")
                 # Times differ between the two runs.
@@ -552,3 +555,126 @@ def test_the_refused_save_dialog_calling_back_in_works_as_in_python(
 
     got = _same(monkeypatch, tmp_path, steps)
     assert got[0][0] == "shown" and ("saved", False) in [tuple(x) for x in got]
+
+
+def test_pasted_pictures_clipboard_and_look_match_python(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    """savePastedImage, pasteClipboardPictures over a fake clipboard (picture
+    data, then copied files), clipboardHasImage and adjustedPhotoUrl give what
+    the Python object gave."""
+    from PySide6 import QtCore
+
+    class Clip(QtCore.QObject):
+        dataChanged = QtCore.Signal()  # noqa: N815
+
+        def __init__(self) -> None:
+            super().__init__()
+            self.data: QtCore.QMimeData | None = None
+            self.picture = QtGui.QImage()
+
+        def mimeData(self) -> QtCore.QMimeData | None:  # noqa: N802
+            return self.data
+
+        def image(self) -> QtGui.QImage:
+            return self.picture
+
+    clip = Clip()
+    monkeypatch.setattr(hardware_profile, "_clipboard", lambda: clip)
+
+    def steps(hp, modules, pics):  # noqa: ANN001, ANN202
+        image = QtGui.QImage(6, 4, QtGui.QImage.Format.Format_ARGB32)
+        image.fill(QtGui.QColor("#80336699"))
+        out = [hp.load(DEVICE)]
+        out += [
+            hp.savePastedImage(image, DEVICE),
+            hp.savePastedImage(image, DEVICE),
+            hp.savePastedImage(QtGui.QImage(), DEVICE),
+        ]
+        clip.data = None
+        out += [hp.clipboardHasImage, hp.pasteClipboardPictures(DEVICE)]
+        clip.data = QtCore.QMimeData()
+        clip.data.setImageData(image)
+        clip.picture = image
+        out += [hp.clipboardHasImage, hp.pasteClipboardPictures(DEVICE)]
+        files = QtCore.QMimeData()
+        files.setUrls([QtCore.QUrl.fromLocalFile(str(_png(pics / "c.png")))])
+        clip.data = files
+        out += [hp.clipboardHasImage, hp.pasteClipboardPictures(DEVICE)]
+        photo = _png(pics / "look.png", "#808080")
+        url = photo.as_uri()
+        import hashlib
+
+        look = hp.adjustedPhotoUrl(url, {"bright": 0.25, "contrast": -0.5, "grey": 1})
+        # The cache name hashes the picture's own path, which differs between the runs.
+        stamp = str(photo.stat().st_mtime_ns)
+        key = hashlib.sha1(f"{photo}|{stamp}|0.250|-0.500|1.000".encode()).hexdigest()[
+            :16
+        ]
+        out.append(look.endswith(f"photo-{key}.png"))
+        out.append(re.sub(r"photo-[0-9a-f]{16}", "photo-<key>", look))
+        out += [
+            hp.adjustedPhotoUrl(url, {}),
+            hp.adjustedPhotoUrl((pics / "none.png").as_uri(), {"bright": 0.5}),
+        ]
+        hp.cancelEdit(DEVICE)
+        return out
+
+    _same(monkeypatch, tmp_path, steps)
+
+
+def test_the_area_export_and_print_match_python(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path, qtbot: object
+) -> None:
+    """saveAreaAsync writes the same file in the background and announces
+    areaSaved; one at a time; a failed write names the file; Print hands the
+    printing the same picture (no printer is touched here: print_area is a
+    recorder)."""
+    printed: list = []
+
+    def print_area(image, width, height, title, setup):  # noqa: ANN001, ANN202
+        printed.append(
+            (
+                image.width(),
+                image.height(),
+                image.format(),
+                image.pixelColor(3, 2).name(QtGui.QColor.NameFormat.HexArgb),
+                bytes(image.constBits()) == bytes(image_bits),
+                width,
+                height,
+                title,
+                setup,
+            )
+        )
+        return True
+
+    monkeypatch.setattr(hardware_profile, "print_area", print_area)
+    image = QtGui.QImage(40, 30, QtGui.QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(QtGui.QColor("#cc2244"))
+    image_bits = bytes(image.constBits())
+    results = {}
+    for name, make in (
+        ("py", hardware_profile.HardwareProfile),
+        ("rs", rdm.HardwareProfile),
+    ):
+        hp = make()
+        seen: list = []
+        hp.exportingChanged.connect(lambda hp=hp, seen=seen: seen.append(hp.exporting))
+        out = tmp_path / name / "area.png"
+        out.parent.mkdir()
+        with qtbot.waitSignal(hp.areaSaved, timeout=10000) as blocker:  # type: ignore[attr-defined]
+            assert hp.saveAreaAsync(image, 80, 60, out.as_uri(), "png", "{}") is True
+            assert hp.saveAreaAsync(image, 80, 60, out.as_uri(), "png", "{}") is False
+        bad = tmp_path / name / "missing" / "x.png"
+        with qtbot.waitSignal(hp.areaSaved, timeout=10000) as failed:  # type: ignore[attr-defined]
+            assert hp.saveAreaAsync(image, 80, 60, bad.as_uri(), "png", "{}") is True
+        results[name] = (
+            blocker.args,
+            out.read_bytes(),
+            [failed.args[0], failed.args[1].replace(str(tmp_path / name), "<D>")],
+            hp.exportError().replace(str(tmp_path / name), "<D>"),
+            seen,
+            hp.printImage(image, 80, 60, "Map", "{}"),
+            printed.pop(),
+        )
+    assert results["rs"] == results["py"]

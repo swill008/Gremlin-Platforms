@@ -782,6 +782,178 @@ def _osc_names(guid: str) -> dict[str, str]:
         return {}
 
 
+def color_at(window: QtCore.QObject, x: float, y: float) -> str:
+    """The colour on screen at a point of a window (the eyedropper): colorAt."""
+    import shiboken6
+
+    try:
+        quick = window
+        if not isinstance(quick, QtQuick.QQuickWindow):
+            # A wrapper made before QtQuick loaded: view it as one.
+            quick = shiboken6.wrapInstance(
+                shiboken6.getCppPointer(window)[0], QtQuick.QQuickWindow
+            )
+        # The red debug frame is not part of what the user picks from.
+        from gremlin.ui.debug_mode import hidden_frames
+
+        with hidden_frames(quick):
+            image = quick.grabWindow()
+    except Exception:
+        return ""
+    if image.isNull():
+        return ""
+    ratio = image.devicePixelRatio() or 1.0
+    px = int(x * ratio)
+    py = int(y * ratio)
+    if not (0 <= px < image.width() and 0 <= py < image.height()):
+        return ""
+    return image.pixelColor(px, py).name().upper()
+
+
+def start_area_export(
+    image: QtGui.QImage,
+    width: int,
+    height: int,
+    url: str,
+    fmt: str,
+    setup_json: str,
+    done: Callable[[bool, str], None],
+) -> bool:
+    """saveAreaAsync's worker start: a copy of the picture written in the
+    background, done(ok, error) from the worker. False when it can't start."""
+    from gremlin import threads
+
+    # A copy: the window may draw on its picture again meanwhile.
+    page = QtGui.QImage(image).copy()
+    try:
+        threads.start(
+            "Device Map export",
+            _export_in_background,
+            page,
+            int(width),
+            int(height),
+            to_local_path(url),
+            str(fmt),
+            _setup(setup_json),
+            done,
+        )
+    except Exception:
+        logging.getLogger("system").exception("Could not start the export")
+        return False
+    return True
+
+
+def print_area(
+    image: QtGui.QImage, width: int, height: int, title: str, setup_json: str
+) -> bool:
+    """printImage: the printer dialog, then the area on the paper."""
+    from PySide6 import QtPrintSupport
+
+    from gremlin.ui.util import page_layout
+
+    page = exact_page(image, width, height)
+    if page is None:
+        return False
+    printer = QtPrintSupport.QPrinter(
+        QtPrintSupport.QPrinter.PrinterMode.HighResolution
+    )
+    printer.setDocName(title or "Device Map")
+    layout = page_layout(_setup(setup_json))
+    if layout is not None:
+        printer.setPageLayout(layout)
+    else:
+        printer.setPageOrientation(
+            QtGui.QPageLayout.Orientation.Landscape
+            if page.width() > page.height()
+            else QtGui.QPageLayout.Orientation.Portrait
+        )
+    dialog = QtPrintSupport.QPrintDialog(printer)
+    dialog.setWindowTitle("Print Device Map")
+    if dialog.exec() != QtPrintSupport.QPrintDialog.DialogCode.Accepted:
+        return False
+    return print_image(printer, page)
+
+
+def clipboard_has_image() -> bool:
+    """The clipboard holds a picture the Device Mapping Editor can paste: picture
+    data, or picture files copied in Explorer (clipboardHasImage)."""
+    clipboard = _clipboard()
+    data = clipboard.mimeData() if clipboard is not None else None
+    if data is None:
+        return False
+    return data.hasImage() or bool(_image_files(data.urls()))
+
+
+def clipboard_pictures() -> tuple[bool, list[Path], QtGui.QImage]:
+    """pasteClipboardPictures' reading: (data there, picture files, picture)."""
+    clipboard = _clipboard()
+    data = clipboard.mimeData() if clipboard is not None else None
+    if data is None:
+        return False, [], QtGui.QImage()
+    files = _image_files(data.urls())
+    if files:
+        return True, files, QtGui.QImage()
+    image = clipboard.image() if clipboard is not None else QtGui.QImage()
+    return True, [], image
+
+
+def png_bytes(image: QtGui.QImage | None) -> bytes | None:
+    """savePastedImage's PNG of a picture; None for none or a failed save."""
+    if image is None or image.isNull():
+        return None
+    data = QtCore.QByteArray()
+    buffer = QtCore.QBuffer(data)
+    buffer.open(QtCore.QIODevice.OpenModeFlag.WriteOnly)
+    saved = image.save(buffer, "PNG")
+    buffer.close()
+    if not saved:
+        return None
+    return bytes(data.data())
+
+
+def adjusted_photo_url(url: str, look: object) -> str:
+    """adjustedPhotoUrl: a copy of a picture with its look applied, kept in a
+    cache beside the module files; "" when nothing is changed or it can't be
+    read."""
+    bright, contrast, grey = _look_values(look)
+    if not (bright or contrast or grey):
+        return ""
+    text = str(url or "")
+    source = text[len("qrc"):] if text.startswith("qrc:") else to_local_path(text)
+    image = QtGui.QImage(str(source))
+    if image.isNull():
+        return ""
+    stamp = ""
+    try:
+        stamp = str(Path(source).stat().st_mtime_ns)
+    except OSError:
+        pass
+    key = hashlib.sha1(
+        f"{source}|{stamp}|{bright:.3f}|{contrast:.3f}|{grey:.3f}".encode()
+    ).hexdigest()[:16]
+    folder = store.folder() / "cache" / "look"
+    target = folder / f"photo-{key}.png"
+    # A copy cut short (a crash while it was written) is made again.
+    if not target.is_file() or QtGui.QImage(str(target)).isNull():
+        data = QtCore.QByteArray()
+        buffer = QtCore.QBuffer(data)
+        buffer.open(QtCore.QIODevice.OpenModeFlag.WriteOnly)
+        if not adjust_photo(image, bright, contrast, grey).save(buffer, "PNG"):
+            return ""
+        try:
+            module_file.write_bytes(target, bytes(data.data()))
+        except OSError:
+            return ""
+        # Only the latest few are kept.
+        old = sorted(folder.glob("photo-*.png"), key=lambda f: f.stat().st_mtime)
+        for stale in old[:-_LOOK_CACHE]:
+            try:
+                stale.unlink()
+            except OSError:
+                pass
+    return QtCore.QUrl.fromLocalFile(str(target)).toString()
+
+
 def _resolver_for(device_name: str, guid: str) -> Callable[[str], Path | None]:
     """A stored picture's file in another device's folder (Device Pack): the
     device's own pictures, or one of the program's (HardwareProfile's
@@ -1241,30 +1413,7 @@ class HardwareProfile(QtCore.QObject):
     @QtCore.Slot(QtCore.QObject, float, float, result=str)
     def colorAt(self, window: QtCore.QObject, x: float, y: float) -> str:
         """The colour on screen at a point of a window (the eyedropper)."""
-        import shiboken6
-
-        try:
-            quick = window
-            if not isinstance(quick, QtQuick.QQuickWindow):
-                # A wrapper made before QtQuick loaded: view it as one.
-                quick = shiboken6.wrapInstance(
-                    shiboken6.getCppPointer(window)[0], QtQuick.QQuickWindow
-                )
-            # The red debug frame is not part of what the user picks from.
-            from gremlin.ui.debug_mode import hidden_frames
-
-            with hidden_frames(quick):
-                image = quick.grabWindow()
-        except Exception:
-            return ""
-        if image.isNull():
-            return ""
-        ratio = image.devicePixelRatio() or 1.0
-        px = int(x * ratio)
-        py = int(y * ratio)
-        if not (0 <= px < image.width() and 0 <= py < image.height()):
-            return ""
-        return image.pixelColor(px, py).name().upper()
+        return color_at(window, x, y)
 
     @QtCore.Slot(QtGui.QImage, int, int, str, str, str, result=bool)
     def saveAreaAsync(
@@ -1283,26 +1432,11 @@ class HardwareProfile(QtCore.QObject):
         Returns False, starting nothing, while an export is running."""
         if self._exporting:
             return False
-        from gremlin import threads
-
         self._exporting = True
         self._export_error = ""
-        # A copy: the window may draw on its picture again meanwhile.
-        page = QtGui.QImage(image).copy()
-        try:
-            threads.start(
-                "Device Map export",
-                _export_in_background,
-                page,
-                int(width),
-                int(height),
-                to_local_path(url),
-                str(fmt),
-                _setup(setup_json),
-                self._exportDone.emit,
-            )
-        except Exception:
-            logging.getLogger("system").exception("Could not start the export")
+        if not start_area_export(
+            image, width, height, url, fmt, setup_json, self._exportDone.emit
+        ):
             self._exporting = False
             return False
         self.exportingChanged.emit()
@@ -1342,31 +1476,7 @@ class HardwareProfile(QtCore.QObject):
         orientation and margins from Print & Export), then the area filling
         the space inside the margins. With no paper chosen it goes on the
         printer's own paper, turned to landscape when wider than tall."""
-        from PySide6 import QtPrintSupport
-
-        from gremlin.ui.util import page_layout
-
-        page = exact_page(image, width, height)
-        if page is None:
-            return False
-        printer = QtPrintSupport.QPrinter(
-            QtPrintSupport.QPrinter.PrinterMode.HighResolution
-        )
-        printer.setDocName(title or "Device Map")
-        layout = page_layout(_setup(setup_json))
-        if layout is not None:
-            printer.setPageLayout(layout)
-        else:
-            printer.setPageOrientation(
-                QtGui.QPageLayout.Orientation.Landscape
-                if page.width() > page.height()
-                else QtGui.QPageLayout.Orientation.Portrait
-            )
-        dialog = QtPrintSupport.QPrintDialog(printer)
-        dialog.setWindowTitle("Print Device Map")
-        if dialog.exec() != QtPrintSupport.QPrintDialog.DialogCode.Accepted:
-            return False
-        return print_image(printer, page)
+        return print_area(image, width, height, title, setup_json)
 
     @QtCore.Slot()
     def _clipboard_changed(self) -> None:
@@ -1381,24 +1491,17 @@ class HardwareProfile(QtCore.QObject):
     def clipboardHasImage(self) -> bool:
         """The clipboard holds a picture the Device Mapping Editor can paste: picture
         data, or picture files copied in Explorer."""
-        clipboard = _clipboard()
-        data = clipboard.mimeData() if clipboard is not None else None
-        if data is None:
-            return False
-        return data.hasImage() or bool(_image_files(data.urls()))
+        return clipboard_has_image()
 
     @QtCore.Slot(str, result=list)
     def pasteClipboardPictures(self, device_name: str) -> list[str]:
         """The clipboard's pictures as layer pictures for the device: copied
         files first (each one), else the picture data. Stored paths."""
-        clipboard = _clipboard()
-        data = clipboard.mimeData() if clipboard is not None else None
-        if data is None:
+        there, files, image = clipboard_pictures()
+        if not there:
             return []
-        files = _image_files(data.urls())
         if files:
             return self.importPictureFiles([f.as_uri() for f in files], device_name)
-        image = clipboard.image() if clipboard is not None else QtGui.QImage()
         rel = self.savePastedImage(image, device_name)
         return [rel] if rel else []
 
@@ -1433,16 +1536,10 @@ class HardwareProfile(QtCore.QObject):
         """Keeps a pasted picture in the edit's temporary folder as
         pasted.png, pasted_1.png... (07 S62, S107): the device's folder gets
         it on Save. Its reference, or "" if none."""
-        if image is None or image.isNull():
+        data = png_bytes(image)
+        if data is None:
             return ""
-        data = QtCore.QByteArray()
-        buffer = QtCore.QBuffer(data)
-        buffer.open(QtCore.QIODevice.OpenModeFlag.WriteOnly)
-        saved = image.save(buffer, "PNG")
-        buffer.close()
-        if not saved:
-            return ""
-        return self._stage(device_name, bytes(data.data()), "pasted.png")
+        return self._stage(device_name, data, "pasted.png")
 
     # --- the device this object works on, and its edit (07 S107) -------------
 
@@ -1689,43 +1786,7 @@ class HardwareProfile(QtCore.QObject):
         "look": bright and contrast -1..1, grey 0..1), kept in a cache
         beside the module files; "" when nothing is changed or the picture
         cannot be read."""
-        bright, contrast, grey = _look_values(look)
-        if not (bright or contrast or grey):
-            return ""
-        text = str(url or "")
-        source = text[len("qrc"):] if text.startswith("qrc:") else to_local_path(text)
-        image = QtGui.QImage(str(source))
-        if image.isNull():
-            return ""
-        stamp = ""
-        try:
-            stamp = str(Path(source).stat().st_mtime_ns)
-        except OSError:
-            pass
-        key = hashlib.sha1(
-            f"{source}|{stamp}|{bright:.3f}|{contrast:.3f}|{grey:.3f}".encode()
-        ).hexdigest()[:16]
-        folder = store.folder() / "cache" / "look"
-        target = folder / f"photo-{key}.png"
-        # A copy cut short (a crash while it was written) is made again.
-        if not target.is_file() or QtGui.QImage(str(target)).isNull():
-            data = QtCore.QByteArray()
-            buffer = QtCore.QBuffer(data)
-            buffer.open(QtCore.QIODevice.OpenModeFlag.WriteOnly)
-            if not adjust_photo(image, bright, contrast, grey).save(buffer, "PNG"):
-                return ""
-            try:
-                module_file.write_bytes(target, bytes(data.data()))
-            except OSError:
-                return ""
-            # Only the latest few are kept.
-            old = sorted(folder.glob("photo-*.png"), key=lambda f: f.stat().st_mtime)
-            for stale in old[:-_LOOK_CACHE]:
-                try:
-                    stale.unlink()
-                except OSError:
-                    pass
-        return QtCore.QUrl.fromLocalFile(str(target)).toString()
+        return adjusted_photo_url(url, look)
 
     # --- layouts of other devices (Edit > Copy Device Map from Device) ---
 

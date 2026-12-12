@@ -5,6 +5,7 @@
 
 #include <cstdint>
 
+#include <QtCore/QByteArray>
 #include <QtCore/QString>
 #include <QtCore/QVariant>
 
@@ -48,6 +49,20 @@ bool gremlin_ui_hp_emit_text(uint64_t id, const QString& name, const QString& te
 
 // A new HardwareProfile for Python (gremlin_ui.new_hardware_profile), owned by the caller.
 HardwareProfile* gremlin_ui_new_hardware_profile();
+
+class QImage;
+
+// A picture's raw pixels: width, height, bytes per line and format (four little-endian
+// 32-bit numbers), then the bits; empty for a null picture.
+QByteArray gremlin_ui_image_raw(const QImage& image);
+// The address of the QObject a QVariant holds (0 when none).
+uint64_t gremlin_ui_object_address(const QVariant& value);
+// Calls `method` on every listed HardwareProfile now, in the order they were made; false
+// when this is not the models' thread.
+bool gremlin_ui_hp_deliver(const QString& method);
+// Sends model `id`'s signal `name(bool, QString)` now.
+bool gremlin_ui_hp_emit_bool_text(uint64_t id, const QString& name, bool flag,
+                                  const QString& text);
 
 // A JavaScript value QML handed a QVariant slot (an array, an object) as the plain QVariant
 // PySide6 made of it (QJSValue::toVariant); any other value as it is.

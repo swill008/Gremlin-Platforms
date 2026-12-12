@@ -30,7 +30,25 @@ pub mod qobject {
         type QList_QVariant = cxx_qt_lib::QList<cxx_qt_lib::QVariant>;
         include!("cxx-qt-lib/qmap.h");
         type QMap_QString_QVariant = cxx_qt_lib::QMap<cxx_qt_lib::QMapPair_QString_QVariant>;
+        include!("cxx-qt-lib/qimage.h");
+        type QImage = cxx_qt_lib::QImage;
+        include!("cxx-qt-lib/qbytearray.h");
+        type QByteArray = cxx_qt_lib::QByteArray;
         include!("gremlin_ui_device_map.h");
+
+        /// A picture's raw pixels: width, height, bytes per line, format (four little-endian
+        /// i32), then the bits; empty for a null picture.
+        #[cxx_name = "gremlin_ui_image_raw"]
+        fn image_raw(image: &QImage) -> QByteArray;
+        /// The address of the QObject a QVariant holds (0 when none).
+        #[cxx_name = "gremlin_ui_object_address"]
+        fn object_address(value: &QVariant) -> u64;
+        /// Calls `method` on every listed HardwareProfile, now, in the order they were made.
+        #[cxx_name = "gremlin_ui_hp_deliver"]
+        fn hp_deliver(method: &QString) -> bool;
+        /// Sends model `id`'s signal `name(bool, QString)` now.
+        #[cxx_name = "gremlin_ui_hp_emit_bool_text"]
+        fn hp_emit_bool_text(id: u64, name: &QString, flag: bool, text: &QString) -> bool;
 
         /// A new model for Python (`gremlin_ui.new_hardware_profile`), owned by the caller.
         #[cxx_name = "gremlin_ui_new_hardware_profile"]
@@ -57,6 +75,9 @@ pub mod qobject {
         #[qproperty(QString, text, READ = get_text, NOTIFY = document_changed)]
         #[qproperty(QList_QVariant, recent_colours, READ = get_recent_colours, NOTIFY = recent_colours_changed)]
         #[qproperty(bool, pack_exporting, READ = get_pack_exporting, NOTIFY = pack_exporting_changed)]
+        #[qproperty(bool, exporting, READ = get_exporting, NOTIFY = exporting_changed)]
+        #[qproperty(i32, clipboard_serial, READ = get_clipboard_serial, NOTIFY = clipboard_changed)]
+        #[qproperty(bool, clipboard_has_image, READ = get_clipboard_has_image, NOTIFY = clipboard_changed)]
         type HardwareProfile = super::HardwareProfileRust;
 
         #[qsignal]
@@ -64,6 +85,60 @@ pub mod qobject {
         #[qsignal]
         fn pack_exported(self: Pin<&mut HardwareProfile>, result: QString);
         fn get_pack_exporting(self: &HardwareProfile) -> bool;
+        #[qsignal]
+        fn exporting_changed(self: Pin<&mut HardwareProfile>);
+        #[qsignal]
+        fn area_saved(self: Pin<&mut HardwareProfile>, ok: bool, error: QString);
+        #[qsignal]
+        fn clipboard_changed(self: Pin<&mut HardwareProfile>);
+        fn get_exporting(self: &HardwareProfile) -> bool;
+        fn get_clipboard_serial(self: &HardwareProfile) -> i32;
+        fn get_clipboard_has_image(self: &HardwareProfile) -> bool;
+        #[qinvokable]
+        fn color_at(self: &HardwareProfile, window: &QVariant, x: f64, y: f64) -> QString;
+        #[qinvokable]
+        fn save_area_async(
+            self: &HardwareProfile,
+            image: &QImage,
+            width: i32,
+            height: i32,
+            url: &QString,
+            fmt: &QString,
+            setup_json: &QString,
+        ) -> bool;
+        /// `_export_done`: the export worker's result, on the main thread (queued).
+        #[qinvokable]
+        #[cxx_name = "_export_done"]
+        fn export_done(self: &HardwareProfile, ok: bool, error: &QString);
+        #[qinvokable]
+        fn export_error(self: &HardwareProfile) -> QString;
+        #[qinvokable]
+        fn print_image(
+            self: &HardwareProfile,
+            image: &QImage,
+            width: i32,
+            height: i32,
+            title: &QString,
+            setup_json: &QString,
+        ) -> bool;
+        /// `_clipboard_changed`: the clipboard changed.
+        #[qinvokable]
+        #[cxx_name = "_clipboard_changed"]
+        fn clipboard_tick(self: &HardwareProfile);
+        #[qinvokable]
+        fn paste_clipboard_pictures(
+            self: &HardwareProfile,
+            device_name: &QString,
+        ) -> QList_QVariant;
+        /// `savePastedImage(image, device_name)` (a public method of the Python object).
+        #[qinvokable]
+        fn save_pasted_image(
+            self: &HardwareProfile,
+            image: &QImage,
+            device_name: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn adjusted_photo_url(self: &HardwareProfile, url: &QString, look: &QVariant) -> QString;
         /// `_pack_done`: the pack worker's result, on the main thread (queued).
         #[qinvokable]
         #[cxx_name = "_pack_done"]
@@ -303,7 +378,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use cxx_qt::Threading;
-use cxx_qt_lib::{QList, QString, QVariant};
+use cxx_qt_lib::{QImage, QList, QString, QVariant};
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::py_repr::str_repr;
 use serde_json::Value;
@@ -353,6 +428,31 @@ pub trait HardwareHost: Send + Sync {
     fn import_template(&self, url: &str) -> String;
     /// The Device Pack slots for one model (`hardware_profile.PackSlots`, Python until
     /// H23B): its id now, the export worker's result, and packExportingChanged at once.
+    /// The clipboard's dataChanged reaches every model (`hardware_clipboard_changed`, once).
+    fn hook_clipboard(&self);
+    /// colorAt over the window at this address.
+    fn color_at(&self, address: u64, x: f64, y: f64) -> String;
+    /// saveAreaAsync's worker start; `done(ok, error)` from the worker. False: not started.
+    #[allow(clippy::too_many_arguments)]
+    fn start_area_export(
+        &self,
+        raw: &[u8],
+        width: i32,
+        height: i32,
+        url: &str,
+        fmt: &str,
+        setup_json: &str,
+        done: Box<dyn Fn(bool, String) + Send + Sync>,
+    ) -> bool;
+    /// printImage: the printer dialog, then the area on the paper.
+    fn print_area(&self, raw: &[u8], width: i32, height: i32, title: &str, setup: &str) -> bool;
+    fn clipboard_has_image(&self) -> bool;
+    /// (data there, picture files, the picture as savePastedImage's PNG).
+    fn clipboard_pictures(&self) -> (bool, Vec<PathBuf>, Option<Vec<u8>>);
+    /// savePastedImage's PNG of a picture's raw pixels.
+    fn png_of(&self, raw: &[u8]) -> Option<Vec<u8>>;
+    /// adjustedPhotoUrl.
+    fn adjusted_photo_url(&self, url: &str, look: &Value) -> String;
     fn new_pack_slots(
         &self,
         device_guid: Box<dyn Fn() -> String + Send + Sync>,
@@ -406,6 +506,10 @@ struct State {
     text: String,
     /// Which start of the labels timer a tick belongs to (`QTimer.start` restarts).
     labels_gen: u64,
+    /// `_exporting`, `_export_error`, `_clipboard_serial`.
+    exporting: bool,
+    export_error: String,
+    clipboard_serial: i32,
 }
 
 /// Rust state behind `HardwareProfile`. Slots take `&self` and borrow the state only for
@@ -432,6 +536,9 @@ impl Default for HardwareProfileRust {
                 path: String::new(),
                 text: "{}".to_owned(),
                 labels_gen: 0,
+                exporting: false,
+                export_error: String::new(),
+                clipboard_serial: 0,
             }),
             id: NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
             pack: RefCell::new(None),
@@ -453,6 +560,7 @@ impl cxx_qt::Initialize for qobject::HardwareProfile {
         // First: the generation is new before any card asks for its rows.
         if let Some(h) = host() {
             h.hook_profile_generation();
+            h.hook_clipboard();
             let mirror = self.pack_mirror.clone();
             let id = self.id;
             let handle = self.qt_thread();
@@ -482,6 +590,12 @@ impl cxx_qt::Initialize for qobject::HardwareProfile {
 /// A new model for Python (not a QML type until slice c).
 pub fn new_address() -> usize {
     qobject::new_hardware_profile() as usize
+}
+
+/// The clipboard changed: every live model runs `_clipboard_changed`, at once, in the order
+/// they were made (Python's per-object connections).
+pub fn clipboard_changed() {
+    qobject::hp_deliver(&QString::from("_clipboard_changed"));
 }
 
 /// Python's `signal.bindingsChanged`: every live model restarts its labels timer (queued,
@@ -1140,4 +1254,164 @@ fn strings(values: &[&QString]) -> Vec<Value> {
         .iter()
         .map(|v| Value::String(v.to_string()))
         .collect()
+}
+
+impl qobject::HardwareProfile {
+    fn get_exporting(&self) -> bool {
+        self.st.borrow().exporting
+    }
+
+    fn get_clipboard_serial(&self) -> i32 {
+        self.st.borrow().clipboard_serial
+    }
+
+    fn get_clipboard_has_image(&self) -> bool {
+        host().is_some_and(|h| h.clipboard_has_image())
+    }
+
+    fn color_at(&self, window: &QVariant, x: f64, y: f64) -> QString {
+        let address = qobject::object_address(window);
+        host().map_or_else(QString::default, |h| qs(&h.color_at(address, x, y)))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn save_area_async(
+        &self,
+        image: &QImage,
+        width: i32,
+        height: i32,
+        url: &QString,
+        fmt: &QString,
+        setup_json: &QString,
+    ) -> bool {
+        let Some(h) = host() else {
+            return false;
+        };
+        {
+            let mut s = self.st.borrow_mut();
+            if s.exporting {
+                return false;
+            }
+            s.exporting = true;
+            s.export_error = String::new();
+        }
+        let raw = qobject::image_raw(image);
+        let handle = self.qt_thread();
+        let started = h.start_area_export(
+            raw.as_slice(),
+            width,
+            height,
+            &url.to_string(),
+            &fmt.to_string(),
+            &setup_json.to_string(),
+            // The worker's result, queued to the main thread as Python's _exportDone was.
+            Box::new(move |ok, error| {
+                let _ = handle.queue(move |m| m.export_done(ok, &QString::from(error.as_str())));
+            }),
+        );
+        if !started {
+            self.st.borrow_mut().exporting = false;
+            return false;
+        }
+        emit(self.id, "exportingChanged");
+        true
+    }
+
+    fn export_done(&self, ok: bool, error: &QString) {
+        let error = if ok { String::new() } else { error.to_string() };
+        {
+            let mut s = self.st.borrow_mut();
+            s.export_error = error.clone();
+            s.exporting = false;
+        }
+        emit(self.id, "exportingChanged");
+        qobject::hp_emit_bool_text(self.id, &qs("areaSaved"), ok, &qs(&error));
+    }
+
+    fn export_error(&self) -> QString {
+        qs(&self.st.borrow().export_error)
+    }
+
+    fn print_image(
+        &self,
+        image: &QImage,
+        width: i32,
+        height: i32,
+        title: &QString,
+        setup_json: &QString,
+    ) -> bool {
+        let raw = qobject::image_raw(image);
+        host().is_some_and(|h| {
+            h.print_area(
+                raw.as_slice(),
+                width,
+                height,
+                &title.to_string(),
+                &setup_json.to_string(),
+            )
+        })
+    }
+
+    fn clipboard_tick(&self) {
+        self.st.borrow_mut().clipboard_serial += 1;
+        emit(self.id, "clipboardChanged");
+    }
+
+    fn paste_clipboard_pictures(&self, device_name: &QString) -> QList<QVariant> {
+        let Some(h) = host() else {
+            return QList::default();
+        };
+        let (there, files, png) = h.clipboard_pictures();
+        if !there {
+            return QList::default();
+        }
+        if !files.is_empty() {
+            let mut urls = QList::<QVariant>::default();
+            for f in &files {
+                urls.append(QVariant::from(&qs(&edit::as_uri(f))));
+            }
+            return self.import_picture_files(&urls, device_name);
+        }
+        let rel = self.stage_png(png, device_name);
+        if rel.is_empty() {
+            QList::default()
+        } else {
+            variant_list(&[Value::String(rel)])
+        }
+    }
+
+    fn save_pasted_image(&self, image: &QImage, device_name: &QString) -> QString {
+        let Some(h) = host() else {
+            return QString::default();
+        };
+        let raw = qobject::image_raw(image);
+        let png = if raw.as_slice().is_empty() {
+            None
+        } else {
+            h.png_of(raw.as_slice())
+        };
+        qs(&self.stage_png(png, device_name))
+    }
+
+    /// savePastedImage's staging: pasted.png, pasted_1.png... in the edit ("" for none).
+    fn stage_png(&self, png: Option<Vec<u8>>, device_name: &QString) -> String {
+        let Some(png) = png else {
+            return String::new();
+        };
+        let name = device_name.to_string();
+        self.rules(String::new(), |r, _| {
+            r.stage(
+                &name,
+                crate::device_map::hardware::StageSrc::Bytes(&png),
+                "pasted.png",
+            )
+        })
+    }
+
+    fn adjusted_photo_url(&self, url: &QString, look: &QVariant) -> QString {
+        let look = qjson::json_of(&qobject::plain_variant(look));
+        host().map_or_else(QString::default, |h| {
+            qs(&h.adjusted_photo_url(&url.to_string(), &look))
+        })
+    }
 }
