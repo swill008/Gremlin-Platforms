@@ -2222,10 +2222,7 @@ def test_round5_undo_restores_the_editors_kept_curve_types(
 def _shape_of(window: Any) -> bytes:  # noqa: ANN401 - any Curve type
     from xml.etree import ElementTree
 
-    node = window._advanced["normal"]._to_xml()
-    # The data's own id is not part of its shape (a restore makes a new copy).
-    node.attrib.pop("id", None)
-    return ElementTree.tostring(node)
+    return ElementTree.tostring(window._advanced["normal"]._to_xml())
 
 
 def test_round5_each_curve_keeps_its_own_sides(page: Page, shape: None) -> None:

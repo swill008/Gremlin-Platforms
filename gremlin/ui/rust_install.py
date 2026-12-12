@@ -9864,6 +9864,8 @@ class _SensitivityRecord:
         self.axis_id = 0
         self.feed_on = False
         self.buttons: dict[str, _SensButton] = {}
+        # The data id of each Advanced curve the rules number (see c_editor_new).
+        self.ids: dict[object, Any] = {}
         # Advanced curves: the window's private Response Curve data (in no
         # profile until Save) and its editor.
         self.data: dict[str, Any] = {curve: None for curve in _SENS_CURVES}
@@ -10299,6 +10301,9 @@ class _SensitivityBackend:
         if rec.editors[slot] is not None:
             self.c_editor_drop(rec, slot)
         data = _sens_data(adv)
+        # A copy of the same curve (an Undo step brings it back) keeps the
+        # data's id, as Python's `_clone` did; a new curve has a new one.
+        data._id = rec.ids.setdefault(adv.get("id"), data._id)
         rec.data[slot] = data
         # The Rust editor's view: its signals and slots by name.
         editor: Any = ResponseCurveModel.detached(data, rec.model)

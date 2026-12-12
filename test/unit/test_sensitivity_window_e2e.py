@@ -1872,7 +1872,7 @@ class _RustModel:
     def __getattr__(self, name):
         raw = self.__dict__["raw"]
         if name == "_undo":
-            return _Depth(raw, "undoDepth")
+            return _Depth(raw, "_undoDepth")
         if name == "_editors":
             return self._record().editors
         if name == "_also":
@@ -1887,7 +1887,7 @@ class _RustModel:
     def __setattr__(self, name, value):
         raw = self.__dict__["raw"]
         if name == "_also":
-            rust_action_editors.invoke(raw, "setAlsoRowsForTest", json.dumps(value))
+            rust_action_editors.invoke(raw, "_setAlsoRowsForTest", json.dumps(value))
         elif name == "_live_pending":
             rust_action_editors.invoke(raw, "heardAxis", float(value))
         else:

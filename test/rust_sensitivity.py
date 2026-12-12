@@ -146,11 +146,11 @@ class SensitivityWindowModel(QtCore.QObject):
 
     @property
     def _undo(self) -> _Depth:
-        return _Depth(lambda: self._run("m.undoDepth()"))
+        return _Depth(lambda: self._run("m._undoDepth()"))
 
     @property
     def _redo(self) -> _Depth:
-        return _Depth(lambda: self._run("m.redoDepth()"))
+        return _Depth(lambda: self._run("m._redoDepth()"))
 
     @property
     def _advanced(self) -> dict[str, Any]:
@@ -183,7 +183,7 @@ class SensitivityWindowModel(QtCore.QObject):
         self._run("m.pollPrecision()")
 
     def _clear_history(self) -> None:
-        self._run("m.clearHistory()")
+        self._run("m._clearHistory()")
 
     def _on_pane_changed(self) -> None:
         self._run("m.onPaneChanged()")

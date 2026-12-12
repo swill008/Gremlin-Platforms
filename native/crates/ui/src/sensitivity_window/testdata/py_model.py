@@ -910,9 +910,8 @@ class SensitivityWindowModel(QtCore.QObject):
     def _kept_of(self, curve: str) -> dict | None:
         """The curve's editor's kept curve per Curve type (copies), None
         without an editor."""
-        # FROZEN COPY: the kept curves are not part of what golden.json records, and
-        # the Rust editor's keptCurves() cannot read every curve the generator builds.
-        return None
+        editor = self._editors.get(curve)
+        return editor.keptCurves() if editor is not None else None
 
     def _feed_editors(self) -> None:
         """Each Advanced editor shows the other curve faint when Precision

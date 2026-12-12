@@ -241,13 +241,17 @@ pub mod qobject {
             esc: bool,
         );
         #[qinvokable]
+        #[cxx_name = "_undoDepth"]
         fn undo_depth(self: &SensitivityWindowModel) -> i32;
         #[qinvokable]
+        #[cxx_name = "_redoDepth"]
         fn redo_depth(self: &SensitivityWindowModel) -> i32;
         #[qinvokable]
+        #[cxx_name = "_clearHistory"]
         fn clear_history(self: Pin<&mut SensitivityWindowModel>);
         /// Tests: the "Also use for" rows given as JSON (`[{"key", "name", "ticked"}]`).
         #[qinvokable]
+        #[cxx_name = "_setAlsoRowsForTest"]
         fn set_also_rows_for_test(self: Pin<&mut SensitivityWindowModel>, rows: &QString);
     }
 
@@ -382,6 +386,7 @@ fn as_num(value: &Value) -> Option<f64> {
 
 fn adv_json(adv: &Advanced) -> Value {
     json!({
+        "id": adv.id,
         "deadzone": adv.deadzone.iter().map(|v| num(*v)).collect::<Vec<_>>(),
         "kind": adv.curve_kind,
         "points": adv.points.iter().map(|(x, y)| json!([num(*x), num(*y)])).collect::<Vec<_>>(),
@@ -528,6 +533,9 @@ impl cxx_qt::Initialize for qobject::SensitivityWindowModel {
             editors_rs::rc_kept_curves(wanted)
                 .map(|items| Value::Array(items.into_iter().map(|(n, c)| json!([n, c])).collect()))
         }));
+        // The rules call this while the state is borrowed. That is accepted: the backend call
+        // only reads the input state (`inputs.button_pressed` and the like) and cannot reach
+        // this model, so nothing can re-enter it while the borrow is held.
         state.rules.set_button_test(Box::new(move |ident, works| {
             be_bool(
                 handle,
