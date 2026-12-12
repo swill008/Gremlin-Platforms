@@ -452,9 +452,18 @@ def _plain(event: Any) -> dict:  # noqa: ANN401
 
 
 def _deliver(handle: int, entry: tuple, slot: str, *args: object) -> None:
-    """A queued event to the editor, if it is still there."""
+    """A queued event to the editor. An editor deleted while recording still
+    has its listeners (as Python's had): its rules decide, and where Python's
+    call appended a step it raised on the deleted list; so does this."""
     rec = editors._records.get(handle)  # noqa: SLF001 - the editors' own records
-    if rec is None or rec.qobject is None or not shiboken6.isValid(rec.qobject):
+    if rec is None:
+        return
+    if rec.qobject is None or not shiboken6.isValid(rec.qobject):
+        if rec.extra.get("orphan"):
+            kind = "event" if slot == "recordEvent" else "osc"
+            rust_ui.load().macro_orphan_record(
+                handle, kind, args[0] if kind == "event" else list(args)
+            )
         return
     token = next(_tokens)
     events = cast(dict, rec.extra.setdefault("events", {}))
@@ -525,6 +534,7 @@ editors.register_tag(
         "macro_world": _world,
         "macro_clock": _clock,
         "macro_ident": _macro_ident,
+        "macro_orphaned": lambda rec: rec.extra.__setitem__("orphan", True),
         "ident_fields": _ident_fields,
         "config.set": _config_set,
         "showNotification": _notify,
@@ -570,7 +580,16 @@ class _MacroRustModel(editors.RustModel):
         rec = editors._records[view.handle]  # noqa: SLF001 - the editors' own records
         rec.extra["config"] = {"events": events, "timings": timings, "holder": holder}
         rec.extra["recorder"] = _Recorder(view.handle)
+        # After the record's own removal (connected first): an editor deleted
+        # while recording keeps its record for the events still queued to it.
+        view.qobject.destroyed.connect(lambda *_a, r=rec: _keep_orphan(r))
         return view
+
+
+def _keep_orphan(rec: Any) -> None:  # noqa: ANN401
+    if rec.extra.get("orphan"):
+        rec.qobject = None
+        editors._records[rec.handle] = rec  # noqa: SLF001 - the editors' own records
 
 
 model = _MacroRustModel(TAG, "MacroModel")

@@ -24,6 +24,7 @@
 //! Its clocks are read through the backend only where Python read them.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::pin::Pin;
 
 use cxx_qt::CxxQtType;
@@ -423,6 +424,100 @@ pub struct MacroModelRust {
 }
 
 impl Behavior for MacroModelRust {}
+
+thread_local! {
+    /// The recorders of editors deleted while recording, by handle: their listeners are
+    /// still connected (as Python's were), so each queued event still runs the rules.
+    static ORPHANS: RefCell<HashMap<Handle, MacroEditor>> = RefCell::new(HashMap::new());
+}
+
+impl Drop for MacroModelRust {
+    fn drop(&mut self) {
+        let Some(editor) = self.editor.get_mut().take() else {
+            return;
+        };
+        if !editor.is_recording() {
+            return;
+        }
+        // Found by the Rust port (05 section 10): Python's model, deleted while recording,
+        // kept the input highlighting held for ever. The hold goes with the editor.
+        host::call(
+            self.handle,
+            "Macro",
+            "highlight.release",
+            vec![json!(editor.holder())],
+        );
+        host::call(self.handle, "Macro", "macro_orphaned", Vec::new());
+        // The thread's map may be gone already at exit.
+        let _ = ORPHANS.try_with(|map| map.borrow_mut().insert(self.handle, editor));
+    }
+}
+
+/// What Python's queued call raised when it reached the deleted step list.
+const LIST_DELETED: &str = "libshiboken: Internal C++ object (ActionListModel) already deleted.";
+
+/// A queued event for an editor deleted while recording (`kind` "event": the event as
+/// `recordEvent` takes it; "osc": `[uid, kind, value]`). The rules decide as before; where
+/// Python appended a step, its call raised on the deleted list instead (nothing appended,
+/// a pause not timed): that error's text. None: nothing was to be recorded.
+pub fn macro_orphan_record(handle: Handle, kind: &str, args: &Value) -> Option<String> {
+    let mut editor = ORPHANS.with(|map| map.borrow_mut().remove(&handle))?;
+    let data = macro_data(&host::call(handle, "recordEvent", "macro_read", Vec::new()));
+    let steps = data.as_ref().map_or(0, |d| d.steps);
+    if let Some(d) = &data {
+        editor.adopt(vec![Step::pause(0.0); d.steps], d.repeat, d.flags);
+    }
+    let last = editor.last_event_ns();
+    let world = PyWorld::new(handle, "record");
+    let mut clocks = PyClocks { handle };
+    let outcome = match kind {
+        "osc" => {
+            let uid = args
+                .get(0)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let osc_kind = args
+                .get(1)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let value = args.get(2).and_then(Value::as_f64).unwrap_or(0.0);
+            if osc_kind == "axis" {
+                let v = host::call(handle, "recordOsc", "macro_config", Vec::new());
+                editor.set_record_config(record_config(&v));
+            }
+            Some(editor.record_osc_with(&uid, &osc_kind, value, &mut clocks))
+        }
+        _ => event_of(args).map(|event| {
+            if matches!(event.kind, EventKind::Axis { .. }) {
+                let v = host::call(handle, "recordEvent", "macro_config", Vec::new());
+                editor.set_record_config(record_config(&v));
+            }
+            editor.record_event_with(&event, &mut clocks, &world)
+        }),
+    };
+    let mut raised = None;
+    if let Some(outcome) = outcome.map(|o| world.drop_logged(o)) {
+        let appended = editor.steps().len() > steps;
+        if appended {
+            // Python's first append raised: a pause first means the step's time was never
+            // kept either.
+            if editor
+                .steps()
+                .get(steps)
+                .is_some_and(|s| s.kind == Kind::Pause)
+            {
+                editor.set_last_event_ns(last);
+            }
+            raised = Some(LIST_DELETED.to_owned());
+        } else if let Err(e) = &outcome.result {
+            host::log_raise("recordEvent", e);
+        }
+    }
+    let _ = ORPHANS.try_with(|map| map.borrow_mut().insert(handle, editor));
+    raised
+}
 
 /// The Macro model's effects: its own signals, the step list's changes and the program's
 /// notices (`config.set`, `highlight.*`, `listener.*`, `mouse_hook.*`, `osc.*`,

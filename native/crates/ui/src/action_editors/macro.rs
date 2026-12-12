@@ -885,6 +885,21 @@ impl MacroEditor {
         self.record_timings
     }
 
+    /// The recorder's input-highlighting holder name (`record-N`).
+    pub fn holder(&self) -> &str {
+        &self.rec.holder
+    }
+
+    /// The time of the last recorded step (`_last_event_time`), 0 for none yet.
+    pub fn last_event_ns(&self) -> i64 {
+        self.rec.last_event_ns
+    }
+
+    /// Puts back the time of the last recorded step (a step Python never appended).
+    pub fn set_last_event_ns(&mut self, ns: i64) {
+        self.rec.last_event_ns = ns;
+    }
+
     /// The macro's `repeat_data`: count and delay as stored (`repeatCount` shows 1 and
     /// `repeatDelay` 0.0 where the mode doesn't use them).
     pub fn repeat_data(&self) -> (Repeat, i64, f64) {

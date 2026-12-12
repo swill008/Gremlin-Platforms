@@ -189,6 +189,17 @@ fn rc_widget_size(handle: u64) -> i64 {
     crate::action_editor_models::rc_widget_size(handle)
 }
 
+/// Macro: an event queued for an editor that was deleted while it recorded (`kind`
+/// "event" or "osc", `args` as `recordEvent` / `recordOsc` take them). Raises what Python's
+/// queued call raised on the deleted step list.
+#[pyfunction]
+fn macro_orphan_record(handle: u64, kind: &str, args: Bound<'_, PyAny>) -> PyResult<()> {
+    match crate::action_editor_models::macro_orphan_record(handle, kind, &json_of_py(&args)) {
+        Some(text) => Err(pyo3::exceptions::PyRuntimeError::new_err(text)),
+        None => Ok(()),
+    }
+}
+
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_action_editor_backend, m)?)?;
     m.add_function(wrap_pyfunction!(new_action_editor, m)?)?;
@@ -197,5 +208,6 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(rc_widget_size, m)?)?;
     m.add_function(wrap_pyfunction!(rc_kept_curves, m)?)?;
     m.add_function(wrap_pyfunction!(rc_restore_kept, m)?)?;
+    m.add_function(wrap_pyfunction!(macro_orphan_record, m)?)?;
     Ok(())
 }

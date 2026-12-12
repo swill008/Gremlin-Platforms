@@ -184,6 +184,7 @@ class Side:
         make = rust_model.model if rust else FROZEN.model
         self.model = make(self.data, self.binding, index, index, self.parent)
         self.wired: set[int] = set()
+        self.deleted = False
         self._connect()
 
     # the objects QML reads
@@ -235,9 +236,12 @@ class Side:
     def close(self) -> None:
         program_signal.actionsChanged.disconnect(self._program)
         program_signal.showNotification.disconnect(self._notice)
-        self.model.dispose()
+        if not self.deleted:
+            self.model.dispose()
 
     def wire(self) -> None:
+        if self.deleted:
+            return
         for step in self.steps():
             if id(step) in self.wired:
                 continue
@@ -325,7 +329,7 @@ class Side:
             "effects": effects,
             "errors": self.errors,
             "edits": edits.edit_count() - start,
-            "state": self.state(),
+            "state": None if self.deleted else self.state(),
             "data": [
                 self.data.repeat_mode.name,
                 self.data.repeat_data.count,
@@ -358,6 +362,10 @@ class Side:
                 rae.invoke(step, op[2], plain)
             else:
                 getattr(step, op[2])(events)
+        elif kind == "delete":
+            # The editor goes with its Qt parent (the binding's page closed).
+            self.deleted = True
+            shiboken6.delete(self.parent)
         elif kind == "tick":
             self.w.ns += int(op[1])
         elif kind == "queue":
@@ -559,18 +567,115 @@ def test_an_event_during_a_step_edit_is_recorded_after_it() -> None:
             side.close()
 
 
-def test_the_editor_deleted_while_recording_drops_queued_events() -> None:
-    """Rust only: Python's model kept its C++ object. A queued event for an
-    editor that is gone does nothing (no step, no crash)."""
-    side = Side(True, 0, INITIAL)
-    side.do(("call", "startRecording"))
-    side._perform(("queue", ["button", G1, 1, True, False]))
-    count = len(side.data.actions)
-    program_signal.actionsChanged.disconnect(side._program)
-    program_signal.showNotification.disconnect(side._notice)
-    shiboken6.delete(side.parent)
-    side.w.pending, todo = [], side.w.pending
-    for fn in todo:
-        fn()
-    assert len(side.data.actions) == count
-    assert side.model.handle not in rae._records
+# Deleted while recording: the listeners stay connected (as Python's did); each
+# queued event the rules would record raises Python's RuntimeError from the
+# deleted step list (a pause first: its time is not kept either). Unlike
+# Python, the input-highlighting hold is released with the editor (found by
+# the port, 05 section 10).
+DELETED: list[tuple] = [
+    ("call", "startRecording"),
+    ("queue", ["button", G1, 1, True, False]),
+    ("tick", 1_000),
+    ("flush",),
+    ("queue", ["button", G1, 1, False, False]),
+    ("queue", ["axis", G1, 1, 0.5, False]),
+    ("queue", ["button", str(GEN.dill.UUID_LogicalDevice), 1, True, False]),
+    ("delete",),
+    ("tick", 5_000),
+    ("flush",),
+    ("tick", 7_000),
+    ("queue", ["axis", G1, 1, 0.51, False]),
+    ("queue", ["key", list(GEN.CODES[0]), True, False]),
+    ("queue_osc", "osc-2", "button", True),
+    ("flush",),
+]
+
+
+@pytest.mark.parametrize("variant", [0, 1])
+def test_a_queued_event_for_a_deleted_editor_raises_as_python_did(variant: int) -> None:
+    py, rs = _runs(DELETED, variant)
+    for p, r in zip(py, rs, strict=True):
+        if p["op"] == ("delete",):
+            # The one difference: the hold goes with the editor.
+            assert [e for e in r["effects"] if "highlight.release" not in e] == p[
+                "effects"
+            ]
+            assert any(e.startswith("backend:highlight.release:") for e in r["effects"])
+            assert not any("highlight.release" in e for e in p["effects"])
+            r = {**r, "effects": p["effects"]}
+        assert r == p, p["op"]
+    deleted = (
+        "RuntimeError: libshiboken: Internal C++ object (ActionListModel)"
+        " already deleted."
+    )
+    assert deleted in py[-1]["errors"] and deleted in py[-6]["errors"]
+
+
+def test_the_raise_reaches_sys_excepthook(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Through the real zero-delay timer, as the program's own hook logs it."""
+    seen: list[str] = []
+    for rust in (False, True):
+        side = Side(rust, 1, INITIAL)
+        try:
+            side.do(("call", "startRecording"))
+            side._perform(("queue", ["button", G1, 1, True, False]))
+            side._perform(("delete",))
+            hooked: list[str] = []
+            monkeypatch.setattr(
+                sys, "excepthook", lambda t, v, tb: hooked.append(f"{t.__name__}: {v}")
+            )
+            for fn in side.w.pending:
+                QtCore.QTimer.singleShot(0, fn)
+            side.w.pending = []
+            deadline = QtCore.QDeadlineTimer(2000)
+            while not hooked and not deadline.hasExpired():
+                QtCore.QCoreApplication.processEvents()
+            seen.append(hooked[0] if hooked else "")
+        finally:
+            side.close()
+    assert seen[0] == seen[1] != ""
+
+
+def test_the_highlight_hold_goes_with_an_editor_deleted_while_recording() -> None:
+    """Found by the Rust port (05 section 10): Python's model kept it held."""
+    side = Side(True, 1, INITIAL)
+    try:
+        side.do(("call", "startRecording"))
+        assert "backend:highlight.hold:record-1" in side.rec
+        side.rec.clear()
+        side._perform(("delete",))
+        assert side.rec == ["backend:highlight.release:record-1"]
+    finally:
+        side.close()
+
+
+@pytest.mark.filterwarnings("ignore:libpyside. Failed to disconnect:RuntimeWarning")
+def test_input_highlighting_comes_back_after_the_editor_is_deleted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The real holds: recording pauses highlighting; deleting the editor while it
+    records lets it come back (no listener is really connected here)."""
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
+    from gremlin import shared_state
+
+    listener = GEN.SimpleNamespace(
+        keyboard_event=_NoSignal(), mouse_event=_NoSignal(), joystick_event=_NoSignal()
+    )
+    monkeypatch.setattr(
+        ui_util, "event_handler", GEN.SimpleNamespace(EventListener=lambda: listener)
+    )
+    shared_state.set_suspend_input_highlighting(False)
+    recorder = rust_macro.Recorder()
+    recorder.start([InputType.JoystickButton], False)
+    assert shared_state.suspend_input_highlighting()
+    shiboken6.delete(recorder.view.qobject)
+    assert not shared_state.suspend_input_highlighting()
+
+
+class _NoSignal:
+    def connect(self, callback: object) -> None:
+        pass
+
+    def disconnect(self, callback: object) -> None:
+        pass

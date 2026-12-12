@@ -2070,6 +2070,6 @@ impl qobject::AxisDeltaModel {
 // ---- Macro ---------------------------------------------------------------------------------
 
 mod macro_editor;
-pub use macro_editor::{MacroModelRust, MacroStepListRust, MacroStepRust};
+pub use macro_editor::{macro_orphan_record, MacroModelRust, MacroStepListRust, MacroStepRust};
 
 action_base!(MacroModel);
