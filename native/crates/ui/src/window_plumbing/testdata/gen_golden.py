@@ -217,8 +217,35 @@ def trace_rules() -> dict:
     return out
 
 
+def window_rules() -> dict:
+    sys.modules["gremlin.ui.window_titles"] = _frozen("frozen_window_titles")
+    cw = _frozen("frozen_control_windows")
+    labels = ["", "&File", "Save && Exit", "a&&&b", "  two\n lines\t", "\x1ctab",
+              "&&&&", "Ünï & co", "x\u3000y"]
+    plain = [[t, cw._plain(t)] for t in labels] + [[None, cw._plain(None)]]
+
+    class _Field:
+        def __init__(self, text: str, spin: bool) -> None:
+            self.t, self.spin = text, spin
+
+        def property(self, _name: str) -> str:
+            return self.t
+
+        def parentItem(self):  # noqa: ANN202, N802
+            return type("P", (), {"inherits": lambda s, n: self.spin})()
+
+    kept = []
+    pairs = (("17", "17"), ("1,000", "1000"), ("1.50", "1.5"), ("abc", "abc"),
+             ("42", "250"), ("1e3", "1000"), (" 5 ", "5.0"), ("inf", "inf"),
+             ("nan", "nan"), ("1_0", "10"), ("", ""), ("0x10", "16"))
+    for shown, typed in pairs:
+        for spin in (False, True):
+            kept.append([shown, typed, spin, cw._kept(_Field(shown, spin), typed)])
+    return {"plain": plain, "kept": kept}
+
+
 def main() -> None:
-    golden = {"titles": titles(), "trace": trace_rules()}
+    golden = {"titles": titles(), "trace": trace_rules(), "windows": window_rules()}
     text = json.dumps(golden, indent=1, ensure_ascii=False) + "\n"
     OUT.write_text(text, encoding="utf-8")
 

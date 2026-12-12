@@ -1433,7 +1433,7 @@ def main() -> int:
         # window's calls join, then the pipe opens while the switch is on.
         from gremlin import control_api
         from gremlin.ui import backend as ui_backend
-        from gremlin.ui import control_windows
+        from gremlin.ui import rust_install as ui_rust
 
         def menu_calls(api: object) -> None:
             backend = ui_backend.Backend.instance
@@ -1443,7 +1443,7 @@ def main() -> int:
 
         control_api.attach_ui(
             menu_calls,
-            lambda api: control_windows.register_api_calls(
+            lambda api: ui_rust.register_window_api_calls(
                 api, backend=ui_backend.Backend.instance
             ),
             lambda: ui_backend.Backend.instance,

@@ -212,3 +212,24 @@ fn trace_unreadable_state_block_matches_python() {
         );
     }
 }
+
+#[test]
+fn window_text_rules_match_python() {
+    let g = golden();
+    let w = &g["windows"];
+    for row in w["plain"].as_array().unwrap() {
+        assert_eq!(
+            windows::plain(row[0].as_str()),
+            s(&row[1]),
+            "plain {:?}",
+            row[0]
+        );
+    }
+    for row in w["kept"].as_array().unwrap() {
+        assert_eq!(
+            windows::kept(row[0].as_str(), s(&row[1]), row[2].as_bool().unwrap()),
+            row[3].as_bool().unwrap(),
+            "kept {row:?}"
+        );
+    }
+}

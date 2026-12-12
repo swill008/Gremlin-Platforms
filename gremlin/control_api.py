@@ -724,7 +724,7 @@ def attach_ui(
 ) -> None:
     """Once the window exists, the shell hands in the UI's side: the menu
     command bridge's registrar (Backend.register_api_calls), the windows'
-    registrar (gremlin.ui.control_windows.register_api_calls) and the
+    registrar (rust_install.register_window_api_calls) and the
     getter of the program's Backend (None until it exists). Either
     registrar failing is logged; the rest still works."""
     global _backend_getter

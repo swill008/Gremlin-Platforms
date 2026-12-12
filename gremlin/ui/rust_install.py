@@ -9884,3 +9884,306 @@ def window_trace_save_state() -> None:
     """Debug > Save Window State (S178): the state to system.log at Warning
     and, while the Window row is on, a WINDOW line. Changes nothing."""
     _window_trace_ready().window_trace_save_state()
+
+
+# The control API's window calls (claude/plans/control-api-contract.md; 13
+# S18, S25-S29). Windows are named by their shown title, any case:
+# "Options", "device library", or the whole title bar text. Every call runs
+# on the main thread (control_api runs them there); a press only checks the
+# button and queues the click, so a button that opens a dialog never holds
+# the API's reply. Each open, close, press and type writes a system log line
+# "... by API" at Warning level (13 S18). Errors are one sentence with names
+# in 'quotes' and a code (13 S25, S27); close, type and open say whether
+# they worked (13 S29). The windows, items, clicks, typing and pictures are
+# C++; the naming, reading and picking rules and the error texts are Rust
+# (window_plumbing/windows.rs); this is the registration and the calls'
+# order.
+
+
+def _window_error() -> type:
+    from gremlin.control_api import CallError
+
+    global WindowError
+    if WindowError is None:
+
+        class _WindowError(CallError):
+            """A window call that can't be done; its text is the API's error
+            (an expected error: one plain line, no traceback) and code one of
+            control_api.CODES."""
+
+        _WindowError.__name__ = _WindowError.__qualname__ = "WindowError"
+        WindowError = _WindowError
+    return WindowError
+
+
+WindowError: type | None = None
+
+
+def _raise(text: str, code: str | None = None) -> typing.NoReturn:
+    error = _window_error()
+    raise error(text) if code is None else error(text, code)
+
+
+def _api_log(text: str) -> None:
+    logging.getLogger("system").warning(f"{text} by API")
+
+
+def _wq(name: object) -> str:
+    """A name as messages quote it (13 S27)."""
+    return f"'{name}'"
+
+
+def _w_arg(args: dict | None, key: str, call: str) -> str:
+    """A required argument (control_api checks the declared ones first;
+    this covers a direct call)."""
+    value = (args or {}).get(key)
+    if value is None or str(value).strip() == "":
+        _raise(f"{call} needs {key}.", "bad_args")
+    return str(value)
+
+
+def _find_window(name: str) -> int:
+    found, text, code = rust_ui.load().cw_find(name, program_title())
+    if found < 0:
+        _raise(text, code)
+    return int(found)
+
+
+def _w_title(window: int) -> str:
+    return rust_ui.load().cw_window_info(window)[0]
+
+
+def _w_pick(window: int, name: str, kinds: tuple[str, ...], what: str) -> int:
+    found, text, code = rust_ui.load().cw_pick(
+        window, name, list(kinds), what, _w_title(window)
+    )
+    if found < 0:
+        _raise(text, code)
+    return int(found)
+
+
+def _w_backend(given: object) -> Any:  # noqa: ANN401
+    """The program's Backend: given, else the QML engines' "backend"."""
+    if given is not None:
+        return given
+    from PySide6 import QtGui, QtQuick
+
+    for window in QtGui.QGuiApplication.topLevelWindows():
+        if not isinstance(window, QtQuick.QQuickWindow) or not window.title().strip():
+            continue
+        engine = QtQml.qmlEngine(window)
+        if engine is None:
+            continue
+        value = engine.rootContext().contextProperty("backend")
+        if value is not None:
+            return value
+    return None
+
+
+def window_call_list(_args: dict | None = None) -> list[dict[str, Any]]:
+    return [
+        {"title": title, "visible": bool(visible)}
+        for _id, title, visible in rust_ui.load().cw_windows()
+    ]
+
+
+def window_call_open(args: dict | None, backend: object = None) -> dict[str, Any]:
+    """Runs a main window command that opens a window (13 S29): its row in
+    Backend.command_list says so with "window": true."""
+    command = _w_arg(args, "id", "window.open")
+    be = _w_backend(backend)
+    listing = getattr(be, "command_list", None)
+    run = getattr(be, "run_command_id", None)
+    rows = listing() if listing is not None else []
+    if run is None or not rows:
+        _raise("The menu commands aren't ready yet.", "not_ready")
+    row = next((r for r in rows if r.get("id") == command), None)
+    if row is None:
+        _raise(f"No command called {_wq(command)}.", "not_found")
+    if not row.get("window"):
+        _raise(
+            f"{_wq(command)} opens no window; run it with command.run"
+            " (gremlin-ctl run-command).",
+            "refused",
+        )
+    if not run(command):
+        _raise(f"{_wq(command)} can't be used now.", "not_ready")
+    _api_log(f"Ran menu command {_wq(command)}")
+    return {"ran": True}
+
+
+def window_call_close(args: dict | None) -> dict[str, Any]:
+    """Answers once the window has closed; one that stays open (it asks
+    about unsaved changes) is refused (13 S13, S29)."""
+    module = rust_ui.load()
+    window = _find_window(_w_arg(args, "window", "window.close"))
+    title, _shown, is_main = module.cw_window_info(window)
+    if is_main:
+        _raise("The API doesn't close the main window.", "refused")
+    if module.cw_close(window):
+        _raise(
+            f"{_wq(title)} stayed open; it may be asking about unsaved changes"
+            " in the program.",
+            "refused",
+        )
+    _api_log(f"Closed window {_wq(title)}")
+    return {"closed": title}
+
+
+def window_call_read(args: dict | None) -> dict[str, Any]:
+    module = rust_ui.load()
+    window = _find_window(_w_arg(args, "window", "window.read"))
+    rows: list[dict[str, Any]] = []
+    for kind, name, text, enabled, checked, placeholder in module.cw_read(window):
+        row: dict[str, Any] = {
+            "kind": kind, "name": name, "text": text, "enabled": enabled
+        }
+        if kind == "check":
+            row["checked"] = bool(checked)
+        if kind == "field":
+            row["placeholder"] = placeholder
+        rows.append(row)
+    return {"title": _w_title(window), "items": rows}
+
+
+def window_call_screenshot(args: dict | None) -> dict[str, Any]:
+    module = rust_ui.load()
+    window = _find_window(_w_arg(args, "window", "window.screenshot"))
+    path = _w_arg(args, "path", "window.screenshot")
+    if not Path(path).is_absolute():
+        _raise("Give the full path.", "bad_args")
+    if not path.lower().endswith(".png"):
+        _raise("The picture path must end in .png.", "bad_args")
+    exists, folder = module.cw_folder(path)
+    if not exists:
+        _raise(f"No folder {_wq(folder)}.", "not_found")
+    title, shown, _main = module.cw_window_info(window)
+    if not shown:
+        _raise(f"{_wq(title)} isn't shown.", "not_ready")
+    grabbed = module.cw_grab(window, path)
+    if grabbed == "null":
+        _raise(f"Couldn't take a picture of {_wq(title)}.")
+    if grabbed == "nosave":
+        _raise(f"Couldn't write {_wq(path)}.")
+    width, height = (int(n) for n in grabbed.split("x"))
+    return {"path": path, "width": width, "height": height}
+
+
+def _w_click(held: int) -> None:
+    """A click as the user's on the pressed item; one gone before the click
+    is the warning Python's wrapper raised."""
+    if not rust_ui.load().cw_click(held):
+        logging.getLogger("system").warning(
+            "API press: libshiboken: Internal C++ object "
+            "(PySide6.QtQuick.QQuickItem) already deleted."
+        )
+
+
+def window_call_press(args: dict | None) -> dict[str, Any]:
+    from gremlin import threads
+
+    module = rust_ui.load()
+    window = _find_window(_w_arg(args, "window", "window.press"))
+    item = _w_pick(
+        window, _w_arg(args, "button", "window.press"), ("button", "check"), "button"
+    )
+    inside, object_name, _name, _placeholder, enabled, _spin = module.cw_item(item)
+    text = inside or object_name
+    title = _w_title(window)
+    if not enabled:
+        _raise(f"{_wq(text)} is turned off in {_wq(title)}.", "refused")
+    # Queued: a button that opens a dialog or runs long doesn't hold the reply.
+    threads.main_call(_w_click, module.cw_hold(item))
+    _api_log(f"Pressed {_wq(text)} in {_wq(title)}")
+    return {"pressed": text}
+
+
+def window_call_type(args: dict | None) -> dict[str, Any]:
+    """Types text (required; "" clears the field) and checks the field
+    kept it (13 S29)."""
+    module = rust_ui.load()
+    window = _find_window(_w_arg(args, "window", "window.type"))
+    field = _w_pick(window, _w_arg(args, "field", "window.type"), ("field",), "field")
+    if (args or {}).get("text") is None:
+        _raise("window.type needs text.", "bad_args")
+    text = str((args or {})["text"])
+    _inside, _object_name, own, placeholder, enabled, in_spin = module.cw_item(field)
+    name = own or placeholder
+    title = _w_title(window)
+    if not enabled:
+        _raise(f"{_wq(name)} is turned off in {_wq(title)}.", "refused")
+    if not module.cw_type(field, text, in_spin):
+        _raise(f"{_wq(name)} in {_wq(title)} doesn't take {_wq(text)}.", "refused")
+    _api_log(f"Typed into {_wq(name)} in {_wq(title)}")
+    return {"text": module.cw_field_text(field)}
+
+
+def _w_guard(fn: Any) -> Any:  # noqa: ANN401
+    """Checks the call runs on the main thread (WindowError is already
+    control_api's CallError)."""
+    from gremlin import threads
+
+    def run(args: dict | None) -> Any:  # noqa: ANN401
+        threads.assert_main(f"control_windows.{fn.__name__}")
+        return fn(args)
+
+    run.__name__ = fn.__name__
+    return run
+
+
+def register_window_api_calls(control_api: object, backend: object = None) -> None:
+    """Registers the window calls with gremlin/control_api.py (attach_ui).
+    backend: the program's Backend (found through the QML engine when not
+    given)."""
+    from gremlin.control_api import Arg
+
+    _window_error()
+    register = getattr(control_api, "register")
+    window = Arg("str", required=True, help="the window's shown title, any case")
+    calls = (
+        ("window.list", _named(window_call_list, "call_list"), 10.0,
+         "Every window: title and whether it is shown.", {}),
+        ("window.open", _named(lambda args: window_call_open(args, backend),
+                               "<lambda>"), 10.0,
+         "Opens a window by its menu command id {id} (commands lists them).",
+         {"id": Arg("str", required=True, help="a menu command id from commands")}),
+        ("window.close", _named(window_call_close, "call_close"), 10.0,
+         "Closes a window {window} (not the main window).", {"window": window}),
+        ("window.read", _named(window_call_read, "call_read"), 10.0,
+         "A window's shown text, buttons, checks and fields {window}.",
+         {"window": window}),
+        ("window.screenshot", _named(window_call_screenshot, "call_screenshot"), 30.0,
+         "A PNG of one window {window, path}.",
+         {"window": window,
+          "path": Arg("str", required=True, help="the full path of a .png file")}),
+        ("window.press", _named(window_call_press, "call_press"), 10.0,
+         "Presses a button {window, button} (text or objectName).",
+         {"window": window,
+          "button": Arg("str", required=True, help="its text or objectName")}),
+        ("window.type", _named(window_call_type, "call_type"), 10.0,
+         "Types into a field {window, field, text}.",
+         {"window": window,
+          "field": Arg("str", required=True, help="its objectName or placeholder text"),
+          "text": Arg("str", required=True, allow_empty=True,
+                      help='the text; "" clears the field')}),
+    )  # fmt: skip
+    for name, fn, timeout_s, summary, args in calls:
+        register(
+            name,
+            _w_guard(fn),
+            main_thread=True,
+            timeout_s=timeout_s,
+            summary=summary,
+            args=args,
+        )
+
+
+def _named(fn: Callable[..., Any], name: str) -> Callable[..., Any]:
+    """`fn` under the name Python's call function had (the main-thread
+    check's message names it)."""
+
+    def run(args: dict | None) -> Any:  # noqa: ANN401
+        return fn(args)
+
+    run.__name__ = name
+    return run

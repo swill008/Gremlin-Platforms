@@ -78,6 +78,35 @@ pub mod ffi {
         fn wt_timer_start(which: i32, ms: i32);
         #[cxx_name = "gremlin_ui_wt_timer_active"]
         fn wt_timer_active(which: i32) -> bool;
+        /// The control API's window calls (13 S18, S25-S29): see the header.
+        #[cxx_name = "gremlin_ui_cw_windows"]
+        fn cw_windows_qt() -> QString;
+        #[cxx_name = "gremlin_ui_cw_is_main"]
+        fn cw_is_main_qt(id: i32) -> bool;
+        #[cxx_name = "gremlin_ui_cw_title"]
+        fn cw_title_qt(id: i32) -> QString;
+        #[cxx_name = "gremlin_ui_cw_visible"]
+        fn cw_visible_qt(id: i32) -> bool;
+        #[cxx_name = "gremlin_ui_cw_close"]
+        fn cw_close_qt(id: i32) -> bool;
+        #[cxx_name = "gremlin_ui_cw_items"]
+        fn cw_items_qt(window: i32) -> QString;
+        #[cxx_name = "gremlin_ui_cw_hold"]
+        fn cw_hold_qt(id: i32) -> i32;
+        #[cxx_name = "gremlin_ui_cw_click"]
+        fn cw_click_qt(held: i32) -> bool;
+        #[cxx_name = "gremlin_ui_cw_field_text"]
+        fn cw_field_text_qt(id: i32) -> QString;
+        #[cxx_name = "gremlin_ui_cw_type_keys"]
+        fn cw_type_keys_qt(id: i32, text: &QString);
+        #[cxx_name = "gremlin_ui_cw_set_text"]
+        fn cw_set_text_qt(id: i32, text: &QString);
+        #[cxx_name = "gremlin_ui_cw_finish"]
+        fn cw_finish_qt(id: i32, in_spin_box: bool);
+        #[cxx_name = "gremlin_ui_cw_folder"]
+        fn cw_folder_qt(path: &QString) -> QString;
+        #[cxx_name = "gremlin_ui_cw_grab"]
+        fn cw_grab_qt(window: i32, path: &QString) -> QString;
         /// Installs the application-wide text box filter (01 S134); its address.
         #[cxx_name = "gremlin_ui_leave_text_install"]
         fn leave_text_install(app: u64) -> u64;
@@ -814,6 +843,229 @@ fn window_trace_reset() {
     st.gate = ActiveGate::default();
 }
 
+// ---- The control API's window calls (13 S18, S25-S29) --------------------------------------
+
+use crate::window_plumbing::windows::{self as cw, Item, Kind};
+
+/// The last item tree read (its ids are the C++ side's until the next read).
+static CW_TREE: Mutex<Option<Item>> = Mutex::new(None);
+
+fn item_of(v: &serde_json::Value) -> Item {
+    let text = |k: &str| v[k].as_str().map(str::to_owned);
+    Item {
+        id: v["id"].as_u64().unwrap_or(0) as usize,
+        classes: v["classes"].as_u64().unwrap_or(0) as u32,
+        object_name: v["objectName"].as_str().unwrap_or("").to_owned(),
+        text: text("text"),
+        read_only: v["readOnly"].as_bool().unwrap_or(false),
+        checkable: v["checkable"].as_bool().unwrap_or(false),
+        checked: v["checked"].as_bool().unwrap_or(false),
+        enabled: v["enabled"].as_bool().unwrap_or(false),
+        placeholder: text("placeholder"),
+        children: v["children"]
+            .as_array()
+            .map(|c| c.iter().map(item_of).collect())
+            .unwrap_or_default(),
+    }
+}
+
+/// Reads window `id`'s shown item tree (and keeps it for the item calls).
+fn read_tree(window: i32) -> Option<Item> {
+    let text = String::from(&ffi::cw_items_qt(window));
+    let v: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let tree = v.is_object().then(|| item_of(&v));
+    *CW_TREE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = tree.clone();
+    tree
+}
+
+fn kind_of(name: &str) -> Option<Kind> {
+    Some(match name {
+        "button" => Kind::Button,
+        "check" => Kind::Check,
+        "field" => Kind::Field,
+        "text" => Kind::Text,
+        _ => return None,
+    })
+}
+
+type CallResult = (i64, String, String);
+
+fn result(r: Result<usize, cw::CallError>) -> CallResult {
+    match r {
+        Ok(id) => (id as i64, String::new(), String::new()),
+        Err(e) => (-1, e.text, e.code.to_owned()),
+    }
+}
+
+/// The titled QML windows: (id, title, shown).
+#[pyfunction]
+fn cw_windows() -> Vec<(i64, String, bool)> {
+    let text = String::from(&ffi::cw_windows_qt());
+    let all: Vec<cw::Win> = serde_json::from_str::<serde_json::Value>(&text)
+        .ok()
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default()
+        .iter()
+        .map(|w| cw::Win {
+            id: w["id"].as_u64().unwrap_or(0) as usize,
+            title: w["title"].as_str().unwrap_or("").to_owned(),
+            visible: w["visible"].as_bool().unwrap_or(false),
+        })
+        .collect();
+    cw::titled(all)
+        .into_iter()
+        .map(|w| (w.id as i64, w.title, w.visible))
+        .collect()
+}
+
+/// `find_window(name)`: (window id, "", "") or (-1, error text, code).
+#[pyfunction]
+fn cw_find(name: &str, program: &str) -> CallResult {
+    let windows: Vec<cw::Win> = cw_windows()
+        .into_iter()
+        .map(|(id, title, visible)| cw::Win {
+            id: id as usize,
+            title,
+            visible,
+        })
+        .collect();
+    result(cw::find_window(&windows, name, program))
+}
+
+/// A window's title, whether it is shown, whether it is the main window.
+#[pyfunction]
+fn cw_window_info(id: i32) -> (String, bool, bool) {
+    (
+        String::from(&ffi::cw_title_qt(id)),
+        ffi::cw_visible_qt(id),
+        ffi::cw_is_main_qt(id),
+    )
+}
+
+/// window.close: whether the window is still shown after close().
+#[pyfunction]
+fn cw_close(id: i32) -> bool {
+    ffi::cw_close_qt(id)
+}
+
+type RowTuple = (String, String, String, bool, Option<bool>, Option<String>);
+
+/// `read_items(window)`: (kind, name, text, enabled, checked, placeholder) rows.
+#[pyfunction]
+fn cw_read(window: i32) -> Vec<RowTuple> {
+    let Some(tree) = read_tree(window) else {
+        return Vec::new();
+    };
+    cw::read_items(&tree)
+        .into_iter()
+        .map(|r| {
+            (
+                r.kind.as_str().to_owned(),
+                r.name,
+                r.text,
+                r.enabled,
+                r.checked,
+                r.placeholder,
+            )
+        })
+        .collect()
+}
+
+/// `_pick`: (item id, "", "") or (-1, error text, code).
+#[pyfunction]
+fn cw_pick(window: i32, name: &str, kinds: Vec<String>, what: &str, title: &str) -> CallResult {
+    let kinds: Vec<Kind> = kinds.iter().filter_map(|k| kind_of(k)).collect();
+    let Some(tree) = read_tree(window) else {
+        return result(cw::pick(&Item::default(), name, &kinds, what, title));
+    };
+    result(cw::pick(&tree, name, &kinds, what, title))
+}
+
+/// About a picked item: (text inside it, objectName, _name, plain placeholder, enabled, in a
+/// spin box).
+#[pyfunction]
+fn cw_item(id: i64) -> (String, String, String, String, bool, bool) {
+    let guard = CW_TREE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let Some(tree) = guard.as_ref() else {
+        return Default::default();
+    };
+    for (it, up) in cw::walk(tree) {
+        if it.id as i64 == id {
+            let in_spin = up
+                .last()
+                .is_some_and(|p| p.classes & cw::class::SPIN_BOX != 0);
+            return (
+                cw::text_inside(it),
+                it.object_name.clone(),
+                cw::name(it, &up),
+                cw::plain(it.placeholder.as_deref()),
+                it.enabled,
+                in_spin,
+            );
+        }
+    }
+    Default::default()
+}
+
+/// Holds a picked item for a queued click; its handle.
+#[pyfunction]
+fn cw_hold(id: i32) -> i32 {
+    ffi::cw_hold_qt(id)
+}
+
+/// A click as the user's on a held item; false when the item is gone.
+#[pyfunction]
+fn cw_click(held: i32) -> bool {
+    ffi::cw_click_qt(held)
+}
+
+fn field_text(id: i32) -> Option<String> {
+    let text = String::from(&ffi::cw_field_text_qt(id));
+    serde_json::from_str::<serde_json::Value>(&text)
+        .ok()?
+        .get(0)?
+        .as_str()
+        .map(str::to_owned)
+}
+
+/// The field's text as shown (`_plain`).
+#[pyfunction]
+fn cw_field_text(id: i32) -> String {
+    cw::plain(field_text(id).as_deref())
+}
+
+/// `_type_into`: types `text` as keys, puts the old text back when the field turned it away
+/// (false), else finishes the edit; whether the field kept it.
+#[pyfunction]
+fn cw_type(id: i32, text: &str, in_spin_box: bool) -> bool {
+    let old = field_text(id);
+    ffi::cw_type_keys_qt(id, &QString::from(text));
+    if !cw::kept(field_text(id).as_deref(), text, in_spin_box) {
+        ffi::cw_set_text_qt(id, &QString::from(old.as_deref().unwrap_or("")));
+        return false;
+    }
+    ffi::cw_finish_qt(id, in_spin_box);
+    cw::kept(field_text(id).as_deref(), text, in_spin_box)
+}
+
+/// `QFileInfo(path).absoluteDir()`: (exists, absolutePath).
+#[pyfunction]
+fn cw_folder(path: &str) -> (bool, String) {
+    let text = String::from(&ffi::cw_folder_qt(&QString::from(path)));
+    let (flag, rest) = text.split_at(1);
+    (flag == "1", rest.to_owned())
+}
+
+/// grabWindow() and save: "null", "nosave" or "<width>x<height>".
+#[pyfunction]
+fn cw_grab(window: i32, path: &str) -> String {
+    String::from(&ffi::cw_grab_qt(window, &QString::from(path)))
+}
+
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(window_title, m)?)?;
     m.add_function(wrap_pyfunction!(program_title, m)?)?;
@@ -825,6 +1077,23 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(memory_release_of, m)?)?;
     m.add_function(wrap_pyfunction!(memory_release_expose, m)?)?;
     m.add_function(wrap_pyfunction!(install_leave_text, m)?)?;
+    for f in [
+        wrap_pyfunction!(cw_windows, m)?,
+        wrap_pyfunction!(cw_find, m)?,
+        wrap_pyfunction!(cw_window_info, m)?,
+        wrap_pyfunction!(cw_close, m)?,
+        wrap_pyfunction!(cw_read, m)?,
+        wrap_pyfunction!(cw_pick, m)?,
+        wrap_pyfunction!(cw_item, m)?,
+        wrap_pyfunction!(cw_hold, m)?,
+        wrap_pyfunction!(cw_click, m)?,
+        wrap_pyfunction!(cw_field_text, m)?,
+        wrap_pyfunction!(cw_type, m)?,
+        wrap_pyfunction!(cw_folder, m)?,
+        wrap_pyfunction!(cw_grab, m)?,
+    ] {
+        m.add_function(f)?;
+    }
     m.add_function(wrap_pyfunction!(set_window_trace_backend, m)?)?;
     m.add_function(wrap_pyfunction!(window_trace_bridge, m)?)?;
     m.add_function(wrap_pyfunction!(window_trace_attach, m)?)?;

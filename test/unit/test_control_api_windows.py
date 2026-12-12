@@ -141,14 +141,39 @@ class _Registry:
             return {"error": str(e), "code": e.code}
 
 
-def _child(picture: str) -> dict:  # noqa: PLR0915
+def _implementation(impl: str) -> Any:  # noqa: ANN401
+    """The window calls under test: the port ("port", rust_install) or the
+    frozen copy of the Python module it replaced ("python")."""
+    from types import SimpleNamespace
+
+    if impl == "port":
+        from gremlin.ui import rust_install
+
+        register = rust_install.register_window_api_calls
+        return SimpleNamespace(register_api_calls=register)
+    import importlib.util
+
+    data = _ROOT / "native/crates/ui/src/window_plumbing/testdata"
+
+    def frozen(name: str, as_name: str) -> Any:  # noqa: ANN401
+        spec = importlib.util.spec_from_file_location(as_name, data / f"{name}.py")
+        module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+        sys.modules[as_name] = module
+        spec.loader.exec_module(module)  # type: ignore[union-attr]
+        return module
+
+    frozen("frozen_window_titles", "gremlin.ui.window_titles")
+    return frozen("frozen_control_windows", "frozen_control_windows")
+
+
+def _child(picture: str, impl: str) -> dict:  # noqa: PLR0915
     import logging
 
     sys.path.insert(0, str(_ROOT))
     from PySide6 import QtCore, QtGui, QtQml, QtQuick
 
     app = QtGui.QGuiApplication(sys.argv[:1])
-    from gremlin.ui import control_windows
+    control_windows = _implementation(impl)
 
     logged: list[str] = []
     levels: dict[str, str] = {}
@@ -272,7 +297,7 @@ def _child(picture: str) -> dict:  # noqa: PLR0915
 
 def main() -> None:
     try:
-        out = _child(sys.argv[1])
+        out = _child(sys.argv[1], sys.argv[2])
     except BaseException as e:  # noqa: BLE001
         import traceback
 
@@ -285,14 +310,13 @@ def main() -> None:
 # | The pytest side
 
 
-@pytest.fixture(scope="module")
-def run(tmp_path_factory: pytest.TempPathFactory) -> dict:
+def _run_child(tmp_path_factory: pytest.TempPathFactory, impl: str) -> dict:
     import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 
-    home = tmp_path_factory.mktemp("control-windows")
+    home = tmp_path_factory.mktemp(f"control-windows-{impl}")
     env = dict(os.environ, USERPROFILE=str(home), QT_QPA_PLATFORM="offscreen")
     done = proc_tree.run(
-        [sys.executable, __file__, str(home / "panel.png")],
+        [sys.executable, __file__, str(home / "panel.png"), impl],
         cwd=_ROOT,
         env=env,
         text=True,
@@ -307,6 +331,27 @@ def run(tmp_path_factory: pytest.TempPathFactory) -> dict:
     assert "load-error" not in out, out["load-error"]
     out["_home"] = str(home)
     return out
+
+
+@pytest.fixture(scope="module")
+def run(tmp_path_factory: pytest.TempPathFactory) -> dict:
+    return _run_child(tmp_path_factory, "port")
+
+
+def test_every_reply_and_log_line_is_the_python_modules(
+    run: dict, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    # Byte for byte: the frozen copy of gremlin/ui/control_windows.py does
+    # the same calls on the same windows; every reply, error, code, log line
+    # and level must be the same (only the home folder differs).
+    python = _run_child(tmp_path_factory, "python")
+
+    def same_home(out: dict) -> str:
+        home = out["_home"]
+        text = json.dumps({k: v for k, v in out.items() if k != "_home"})
+        return text.replace(json.dumps(home)[1:-1], "<home>")
+
+    assert json.loads(same_home(run)) == json.loads(same_home(python))
 
 
 def test_the_window_is_off_screen(run: dict) -> None:
