@@ -236,6 +236,20 @@ impl ProfileModel {
         self.drafts.iter_mut().find(|d| d.id == id)
     }
 
+    /// Python `bindings_fingerprint(draft.item.action_sequences)`: what the draft holds now.
+    pub fn draft_fingerprint(&self, id: DraftId) -> Option<String> {
+        let draft = self.draft(id)?;
+        Some(self.bindings_fingerprint(&draft.item.bindings))
+    }
+
+    /// The pane's input follows a renamed mode (Python `_on_mode_renamed` set the shadow's
+    /// `mode`).
+    pub fn draft_set_mode(&mut self, id: DraftId, mode: &str) {
+        if let Some(draft) = self.draft_mut(id) {
+            mode.clone_into(&mut draft.item.mode);
+        }
+    }
+
     /// The open drafts (panes), oldest first.
     pub fn drafts(&self) -> &[Draft] {
         &self.drafts

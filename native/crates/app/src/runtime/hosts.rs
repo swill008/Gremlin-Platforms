@@ -53,12 +53,39 @@ pub(crate) trait SpeechLifecycle: RunLifecycle {
 }
 
 /// The services one program uses.
+/// The installed speech voices, for the Options window's voice list (`TTSManager.
+/// available_voices` after `prepare_engine`).
+pub(crate) trait VoiceList: Send + Sync {
+    /// Makes the engine if there is none and lists the voices' names. Main thread.
+    fn names(&self) -> Vec<String>;
+}
+
+impl VoiceList for SpeechHost {
+    fn names(&self) -> Vec<String> {
+        self.prepare_engine();
+        self.available_voices()
+    }
+}
+
+/// Test mode's voices: two made-up names, so nothing asks Windows' speech engine (D-13).
+pub(crate) const FAKE_VOICES: [&str; 2] = ["Test Voice 1", "Test Voice 2"];
+
+struct FakeVoices;
+
+impl VoiceList for FakeVoices {
+    fn names(&self) -> Vec<String> {
+        FAKE_VOICES.iter().map(|v| (*v).to_owned()).collect()
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct Hosts {
     pub sound: Make<dyn SoundPlayer>,
     pub sound_run: Arc<dyn RunLifecycle>,
     pub speech: Make<dyn SpeechService>,
     pub speech_run: Arc<dyn SpeechLifecycle>,
+    /// The speech engine's voices (Options > Text to Speech).
+    pub voices: Arc<dyn VoiceList>,
     pub launcher: Make<dyn CommandLauncher>,
     pub osc: Make<dyn OscSender>,
     /// OSC output's Run calls (`osc_output`: sends while a profile runs, sockets closed at
@@ -94,6 +121,7 @@ impl Hosts {
             sound_run: Arc::new(NoLifecycle),
             speech: Arc::new(move || Box::new(s.clone()) as Box<dyn SpeechService>),
             speech_run: Arc::new(speech),
+            voices: Arc::new(FakeVoices),
             launcher: Arc::new(move || Box::new(r2.clone()) as Box<dyn CommandLauncher>),
             osc: Arc::new(move || Box::new(r3.clone()) as Box<dyn OscSender>),
             osc_run: Arc::new(NoLifecycle),
@@ -221,6 +249,7 @@ impl Hosts {
             sound: Arc::new(move || Box::new(s.clone()) as Box<dyn SoundPlayer>),
             sound_run: Arc::new(sound),
             speech: Arc::new(move || Box::new(v.clone()) as Box<dyn SpeechService>),
+            voices: Arc::new(speech.clone()),
             speech_run: Arc::new(speech),
             launcher: Arc::new(|| Box::new(Launcher::new()) as Box<dyn CommandLauncher>),
             osc: Arc::new(move || Box::new(o.clone()) as Box<dyn OscSender>),

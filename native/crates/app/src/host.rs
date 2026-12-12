@@ -60,6 +60,15 @@ impl Host {
         self.hosts.speech_run.close();
     }
 
+    /// The speech engine's voices (Options > Text to Speech); main thread.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Options window (feature qt)")
+    )]
+    pub(crate) fn voice_names(&self) -> Vec<String> {
+        self.hosts.voices.names()
+    }
+
     fn running(&self) -> bool {
         self.run_on.load(Ordering::SeqCst)
     }

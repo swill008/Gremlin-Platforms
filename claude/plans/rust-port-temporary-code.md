@@ -125,12 +125,13 @@ generators working).
 | TMP-62 | The `#![cfg_attr(not(test), allow(dead_code))]` at the top of `pack_owners.rs`: `AppPackOwners` (Export / Import Device's owners over the store, the profile owner and the disk) is built and tested but nothing builds it until `AppContext` exists | `native/crates/app/src/pack_owners.rs` | J3 (the switch) | open | J2-W8. Only the attribute goes; the code stays. |
 | TMP-97 | WIRE-3's own open profile: `stopgap_profile`, `StopgapEnv` and `NoSaveRecord` make a `ProfileHost` for the Xbox page and Xbox Setup (WIRE-2 makes another for Search and Health, TMP-83) until the program has one `ProfileHost` shared by every screen; `install(XboxInputs)` already takes it, so only the stopgap goes | `native/crates/app/src/xbox_wiring/install.rs` | J3 (the program's one ProfileHost) | removed | WIRE-3. Renumbered from WIRE-3's TMP-90 and removed at the fu21-j3 merge (2026-12-12): WIRE-3 gets the program's one ProfileHost (made with Search's). |
 | TMP-98 | `NoGroups`: a `HistoryOwner` whose groups do nothing, for Xbox Setup's History step until the program has its one `History::shared` with its app host (the module store in test mode keeps nothing either) | `native/crates/app/src/xbox_wiring/install.rs` | J3 (History's app host) | open | WIRE-3. Renumbered from WIRE-3's TMP-91 at the fu21-j3 merge (no History host in the program yet). |
+| TMP-63 | The `#[cfg_attr(not(test), allow(dead_code))]` on `mod layout_world` in `main.rs`: the layout pages' world (`AppLayoutWorld`, `LayoutWorld` over `ProfileHost`) is built and tested but nothing builds it until `AppContext` exists | `native/crates/app/src/main.rs` | J3 (the switch) | open | PG-P (fu21-pgP). Only the attribute goes; the code stays. Number to be renumbered by the lead at merge. |
 ## Summary
 
 | Removed at | Open | Removed | Kept |
 |---|---|---|---|
 | J2 screen backends (TMP-25, 26, 39) | 3 | 0 | 0 |
-| J3 (the switch and its assembly, each item at its own trigger) (TMP-1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29, 30, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 80, 81, 82, 90, 91, 92, 93, 94, 95, 96, 97, 98) | 66 | 3 | 0 |
+| J3 (the switch and its assembly, each item at its own trigger) (TMP-1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29, 30, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 80, 81, 82, 90, 91, 92, 93, 94, 95, 96, 97, 98) | 67 | 3 | 0 |
 | stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
 
 Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final

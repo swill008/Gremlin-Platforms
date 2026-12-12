@@ -785,6 +785,15 @@ impl Engine {
         self.monitor.device_name(uid)
     }
 
+    /// The sound, speech, OSC and command services (clones share everything).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Options window (feature qt)")
+    )]
+    pub(crate) fn host(&self) -> Host {
+        self.host.clone()
+    }
+
     /// The Input Monitor capture.
     #[cfg_attr(
         not(feature = "qt"),

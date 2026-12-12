@@ -311,6 +311,17 @@ impl OscDevice {
         (inner.serial, inner.label.clone())
     }
 
+    /// `_emit_modified()`: says `oscDeviceModified` with no edit note (the OSC page's own
+    /// edits are page Undo steps already).
+    pub fn emit_modified(&self) {
+        self.say(Topic::OscDeviceModified);
+    }
+
+    /// `has_actions(row)`: the open profile has actions on this OSC input in any mode.
+    pub fn has_actions(&self, input_type: InputType, input_id: i64) -> bool {
+        self.ports.has_actions(input_type, input_id)
+    }
+
     /// The model's `_changed(select_uid, label)` without the screen's own reset: names the
     /// edit, then says `oscDeviceModified`. The caller selects `select_uid` when it has one.
     pub fn announce(&self, label: &str) {

@@ -23,11 +23,18 @@ mod host;
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod library_host; // J1-D2: the Device Library's owner
+                  // TEMP (TMP-63): removed at J3 (the switch): the attribute below
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "built by the runtime at the switch (J3)")
+)]
+mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
 mod library_store; // J1-D2 follow-up: the Library's module-store ports
 #[cfg(feature = "qt")]
 mod logs; // J3: the program's three logs (system, user, event)
 mod module_sources;
 mod monitor_tap; // J3: the Input Monitor's tap in the input path
+mod options_host; // J3 WIRE-5: what the Options window asks of the program
 mod osc_feedback;
 mod osc_files_env; // J3: what OSC's file owner asks of the program
 mod osc_host;

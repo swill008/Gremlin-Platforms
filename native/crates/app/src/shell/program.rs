@@ -373,6 +373,17 @@ impl AppProgram {
         if let (Some(sink), Some(engine)) = (auto_mapping, runtime.engine()) {
             engine.follow_device_changes(Arc::new(move || sink.changed()));
         }
+        // WIRE-5: Options window + Scripts (the Scripts page waits for an owner of a script's
+        // variables, page 14).
+        if let Some(engine) = runtime.engine() {
+            gremlin_ui::options_window::set_backend(crate::options_host::backend(
+                Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
+                Arc::clone(notices),
+                engine.host(),
+                &self.exe,
+                self.test_mode(),
+            ));
+        }
         let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
             return;
         };
@@ -457,7 +468,6 @@ impl backends::option::LogLevelApplier for LogLevels {
 /// The screens whose backend the program does not install yet (TODO, TMP-80).
 // TEMP (TMP-80): removed at J3 (the list empties as each screen is installed)
 const NOT_INSTALLED: &[&str] = &[
-    "Options window",
     "Scripts",
     "Calibration",
     "OSC Server",
