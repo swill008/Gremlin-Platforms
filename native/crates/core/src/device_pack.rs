@@ -736,7 +736,7 @@ fn doc_direction(doc: &Doc, exported_name: &str) -> &'static str {
 }
 
 /// `store.safe_picture_name`.
-fn safe_picture_name(name: &str, fallback: &str) -> String {
+pub fn safe_picture_name(name: &str, fallback: &str) -> String {
     let raw = path_name(&name.replace('\\', "/"));
     if raw.is_empty() {
         return fallback.to_owned();
