@@ -202,25 +202,6 @@ def main() -> None:
     out["details-wrap"] = bool(area is not None and area.property("lineCount") > 2)
     run(win, "_errorDialog.close(); 1")
 
-    # UI8: Device Pack opens without a layout loop (Qt prints that warning
-    # on stderr; the test reads it there).
-    # A long name wraps beside the picture; resizing the window used to
-    # set off the loop (the picture's width followed the row's height).
-    before = set(windows())
-    print("DEVICE-PACK-OPEN", file=sys.stderr, flush=True)
-    run(win, 'Helpers.createComponent("DialogDevicePack.qml"); 1')
-    QtTest.QTest.qWait(800)
-    pack = next((w for w in windows() if w not in before), None)
-    if pack is not None:
-        pack.setProperty("exportName", "Virpil Constellation Alpha Prime Right " * 3)
-        pack.setProperty("exportPhoto", QtCore.QUrl.fromLocalFile(
-            str(ROOT / "gfx" / "icon.png")).toString())
-        for width, height in ((900, 600), (1300, 700), (1000, 900)):
-            pack.setWidth(width)
-            pack.setHeight(height)
-            QtTest.QTest.qWait(300)
-    print("DEVICE-PACK-DONE", file=sys.stderr, flush=True)
-
     print("RESULT " + json.dumps(out), flush=True)
     smoke_exit(0)
 

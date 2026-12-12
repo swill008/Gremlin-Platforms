@@ -11,7 +11,7 @@ off-screen (usability_smoke.py, its own process and user folder).
 - Escape didn't close About, Options, Help, Manage Modes or Check for
   Updates (UI6).
 - The Home cards couldn't be reached with the keyboard (UI7).
-- Device Pack's picture width followed its own row's height (UI8).
+- (UI8, Device Pack layout loop: moved to test/parity_ui/test_device_pack_window.py)
 - Error details didn't wrap and couldn't be copied (UI9).
 """
 
@@ -67,10 +67,6 @@ def test_home_cards_by_keyboard(run: tuple[dict, str]) -> None:
     assert run[0]["enter-opens"] is True
 
 
-def test_device_pack_has_no_layout_loop(run: tuple[dict, str]) -> None:
-    stderr = run[1]
-    pack = stderr[stderr.index("DEVICE-PACK-OPEN"):stderr.index("DEVICE-PACK-DONE")]
-    assert "recursive rearrange" not in pack.lower()
 
 
 def test_error_details_wrap_and_copy(run: tuple[dict, str]) -> None:
