@@ -80,5 +80,6 @@ def _put_back(value: object) -> bool:
 register_apply_now((LOG_SECTION, LOG_GROUP, LOG_NAME), _put_back)
 
 
+# TEMP (TMP-6): removed at J3 (the switch); hybrid install calls
 rust_install.install_option_models()  # the Rust models of the Options rows
 _notifier().changed.connect(rust_install.options_changed)

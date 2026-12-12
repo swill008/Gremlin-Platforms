@@ -223,7 +223,8 @@ pub fn to_local_path(path_or_url: &str) -> String {
     };
     let path = percent_decoded(path.split(['?', '#']).next().unwrap_or(""));
     let drive = path.as_bytes();
-    let path = if drive.len() >= 3
+    let path = if host.is_empty()
+        && drive.len() >= 3
         && drive[0] == b'/'
         && drive[1].is_ascii_alphabetic()
         && drive[2] == b':'

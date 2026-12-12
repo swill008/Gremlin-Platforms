@@ -385,6 +385,7 @@ def _macro_init(rec: Any) -> dict:  # noqa: ANN401
 
 
 def _macro_ident(rec: Any, step: int, input_type: str, input_id: int | None) -> int:  # noqa: ANN401
+    # TEMP (TMP-6): removed at J3 (the switch); Python editor model over Rust
     parent = rust_ui.wrap(step, None)
     return _identifier_of(parent, InputType.to_enum(input_type), input_id)
 

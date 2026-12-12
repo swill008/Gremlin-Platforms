@@ -1,0 +1,5084 @@
+{
+ "options": [
+  [
+   "display",
+   "hidhide",
+   "games",
+   "String",
+   "[]",
+   "Hardware Hide game whitelist (name + exe path).",
+   {},
+   false
+  ],
+  [
+   "display",
+   "hidhide",
+   "photos",
+   "String",
+   "{}",
+   "Hardware Hide device photos keyed by instance id.",
+   {},
+   false
+  ],
+  [
+   "display",
+   "hidhide",
+   "module-links",
+   "String",
+   "{}",
+   "Hardware Hide device to input or output module.",
+   {},
+   false
+  ],
+  [
+   "display",
+   "hidhide",
+   "list-mode",
+   "String",
+   "",
+   "Hardware Hide program list mode: allow or block.",
+   {},
+   false
+  ],
+  [
+   "display",
+   "hidhide",
+   "hidden-devices",
+   "String",
+   "",
+   "Hardware Hide device instance ids that stay hidden.",
+   {},
+   false
+  ],
+  [
+   "display",
+   "hidhide",
+   "cloak",
+   "String",
+   "",
+   "Hardware Hide enforcement: on or off.",
+   {},
+   false
+  ],
+  [
+   "display",
+   "hidhide",
+   "managed",
+   "String",
+   "",
+   "Set after the user saves HidHide Enabled. Empty means leave the driver alone.",
+   {},
+   false
+  ],
+  [
+   "global",
+   "general",
+   "hidhide-on-start",
+   "Bool",
+   false,
+   "Turn HidHide on when the program starts.",
+   {},
+   true
+  ],
+  [
+   "display",
+   "hidhide",
+   "gaming-only",
+   "String",
+   "",
+   "Limit the HidHide device list to game controllers.",
+   {},
+   false
+  ],
+  [
+   "display",
+   "hidhide",
+   "window-width",
+   "Int",
+   720,
+   "Hardware Hide window width.",
+   {
+    "min": 480,
+    "max": 8000
+   },
+   false
+  ],
+  [
+   "display",
+   "hidhide",
+   "window-height",
+   "Int",
+   640,
+   "Hardware Hide window height.",
+   {
+    "min": 360,
+    "max": 8000
+   },
+   false
+  ],
+  [
+   "display",
+   "hidhide",
+   "split-ratio",
+   "Int",
+   600,
+   "Hardware Hide device list share of the splitter, in thousandths.",
+   {
+    "min": 150,
+    "max": 850
+   },
+   false
+  ]
+ ],
+ "options_fail_log": [
+  [
+   "ERROR",
+   "HidHide settings not registered"
+  ]
+ ],
+ "defaults": {
+  "display|hidhide|cloak": "",
+  "display|hidhide|games": "[]",
+  "display|hidhide|gaming-only": "",
+  "display|hidhide|hidden-devices": "",
+  "display|hidhide|list-mode": "",
+  "display|hidhide|managed": "",
+  "display|hidhide|module-links": "{}",
+  "display|hidhide|photos": "{}",
+  "display|hidhide|split-ratio": 600,
+  "display|hidhide|window-height": 640,
+  "display|hidhide|window-width": 720,
+  "global|general|hidhide-on-start": false
+ },
+ "load_games": [
+  {
+   "raw": "[]",
+   "result": []
+  },
+  {
+   "raw": "",
+   "result": []
+  },
+  {
+   "raw": "not json",
+   "result": []
+  },
+  {
+   "raw": "{}",
+   "result": []
+  },
+  {
+   "raw": "[1, 2]",
+   "result": []
+  },
+  {
+   "raw": "[{\"path\": \"C:\\\\g\\\\Zeta.exe\"}, {\"name\": \"alpha\", \"path\": \"D:\\\\a.b.exe\"}, {\"name\": \"Beta\", \"path\": \"\"}, {\"name\": \"x\"}, \"str\", {\"path\": \"  E:\\\\sp.exe  \"}]",
+   "result": [
+    {
+     "name": "alpha",
+     "path": "D:\\a.b.exe"
+    },
+    {
+     "name": "sp",
+     "path": "E:\\sp.exe"
+    },
+    {
+     "name": "Zeta",
+     "path": "C:\\g\\Zeta.exe"
+    }
+   ]
+  },
+  {
+   "raw": "[{\"name\": \"\\u00c4pfel\", \"path\": \"C:\\\\x\\\\\\u00e4.exe\"}, {\"name\": \"apple\", \"path\": \"C:\\\\y.exe\"}]",
+   "result": [
+    {
+     "name": "apple",
+     "path": "C:\\y.exe"
+    },
+    {
+     "name": "Äpfel",
+     "path": "C:\\x\\ä.exe"
+    }
+   ]
+  },
+  {
+   "raw": "[{\"name\": \"Dup\", \"path\": \"C:\\\\d.exe\"}, {\"name\": \"dup\", \"path\": \"C:\\\\e.exe\"}]",
+   "result": [
+    {
+     "name": "Dup",
+     "path": "C:\\d.exe"
+    },
+    {
+     "name": "dup",
+     "path": "C:\\e.exe"
+    }
+   ]
+  },
+  {
+   "raw": "[{\"path\": \"C:\\\\nodot\"}, {\"path\": \"C:\\\\dir\\\\.hidden\"}, {\"path\": \"C:\\\\trail.\"}]",
+   "result": [
+    {
+     "name": ".hidden",
+     "path": "C:\\dir\\.hidden"
+    },
+    {
+     "name": "nodot",
+     "path": "C:\\nodot"
+    },
+    {
+     "name": "trail.",
+     "path": "C:\\trail."
+    }
+   ]
+  },
+  {
+   "raw": "NaN",
+   "result": []
+  },
+  {
+   "raw": "[NaN]",
+   "result": []
+  },
+  {
+   "raw": "[{\"name\": 5, \"path\": 6}]",
+   "result": [
+    {
+     "name": "5",
+     "path": "6"
+    }
+   ]
+  }
+ ],
+ "save_games": [
+  {
+   "rows": [],
+   "stored": "[]",
+   "log": [
+    [
+     "DEBUG",
+     "saved games count=0"
+    ]
+   ]
+  },
+  {
+   "rows": [
+    {
+     "name": "A",
+     "path": "C:\\a.exe"
+    }
+   ],
+   "stored": "[{\"name\": \"A\", \"path\": \"C:\\\\a.exe\"}]",
+   "log": [
+    [
+     "DEBUG",
+     "saved games count=1"
+    ]
+   ]
+  },
+  {
+   "rows": [
+    {
+     "name": "Äpfel €",
+     "path": "C:\\x\\ä.exe"
+    },
+    {
+     "name": "q\"uote",
+     "path": "C:\\back\\slash.exe"
+    }
+   ],
+   "stored": "[{\"name\": \"\\u00c4pfel \\u20ac\", \"path\": \"C:\\\\x\\\\\\u00e4.exe\"}, {\"name\": \"q\\\"uote\", \"path\": \"C:\\\\back\\\\slash.exe\"}]",
+   "log": [
+    [
+     "DEBUG",
+     "saved games count=2"
+    ]
+   ]
+  }
+ ],
+ "save_fail": {
+  "error": "Could not save the HidHide settings: disk full",
+  "log": [
+   [
+    "WARNING",
+    "Could not save the HidHide settings: disk full"
+   ]
+  ],
+  "cleared": ""
+ },
+ "load_dicts": [
+  {
+   "raw": "{}",
+   "photos": {},
+   "links": {}
+  },
+  {
+   "raw": "",
+   "photos": {},
+   "links": {}
+  },
+  {
+   "raw": "bad",
+   "photos": {},
+   "links": {}
+  },
+  {
+   "raw": "[]",
+   "photos": {},
+   "links": {}
+  },
+  {
+   "raw": "{\"A\": \"x\", \"b\": \"\", \"\": \"y\", \"c\": 5}",
+   "photos": {
+    "A": "x",
+    "c": "5"
+   },
+   "links": {
+    "A": "x",
+    "c": "5"
+   }
+  },
+  {
+   "raw": "\"str\"",
+   "photos": {},
+   "links": {}
+  },
+  {
+   "raw": "{\"HID\\\\X\": \"p1\", \"hid\\\\y\": \"p2\"}",
+   "photos": {
+    "HID\\X": "p1",
+    "hid\\y": "p2"
+   },
+   "links": {
+    "HID\\X": "p1",
+    "hid\\y": "p2"
+   }
+  }
+ ],
+ "save_dicts": [
+  {
+   "rows": {},
+   "photos": "{}",
+   "links": "{}"
+  },
+  {
+   "rows": {
+    "A": "x",
+    "ä": "€"
+   },
+   "photos": "{\"A\": \"x\", \"\\u00e4\": \"\\u20ac\"}",
+   "links": "{\"A\": \"x\", \"\\u00e4\": \"\\u20ac\"}"
+  }
+ ],
+ "forget_devices": [
+  {
+   "gone": [
+    "Gone"
+   ],
+   "photos": {
+    "HID\\A": "p",
+    "HID\\B": "q"
+   },
+   "links": {
+    "hid\\a": "Gone",
+    "HID\\B": "Kept"
+   },
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{\"HID\\\\B\": \"Kept\"}",
+    "display|hidhide|photos": "{\"HID\\\\B\": \"q\"}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": [
+    [
+     "DEBUG",
+     "forgot photo and link of ['HID\\\\A']"
+    ]
+   ]
+  },
+  {
+   "gone": [],
+   "photos": {
+    "HID\\A": "p"
+   },
+   "links": {
+    "HID\\A": "Kept"
+   },
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{\"HID\\\\A\": \"Kept\"}",
+    "display|hidhide|photos": "{\"HID\\\\A\": \"p\"}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": []
+  },
+  {
+   "gone": [
+    "Gone"
+   ],
+   "photos": {},
+   "links": {
+    "HID\\A": "Gone"
+   },
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": [
+    [
+     "DEBUG",
+     "forgot photo and link of ['HID\\\\A']"
+    ]
+   ]
+  },
+  {
+   "gone": [
+    "Gone",
+    "Gone2"
+   ],
+   "photos": {
+    "X": "p",
+    "Y": "q"
+   },
+   "links": {
+    "x": "Gone",
+    "Y": "Gone2",
+    "Z": "Kept"
+   },
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{\"Z\": \"Kept\"}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": [
+    [
+     "DEBUG",
+     "forgot photo and link of ['X', 'Y']"
+    ]
+   ]
+  }
+ ],
+ "forget_unlisted": [
+  {
+   "rows": [
+    {
+     "instanceIds": [
+      "HID\\A",
+      "hid\\b"
+     ]
+    },
+    {
+     "instanceId": "HID\\C"
+    },
+    {
+     "instanceIds": []
+    },
+    {
+     "instanceId": ""
+    }
+   ],
+   "photos": {
+    "HID\\A": "p",
+    "HID\\Z": "q",
+    "hid\\c": "r"
+   },
+   "links": {
+    "HID\\Z": "Linked"
+   },
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{\"HID\\\\Z\": \"Linked\"}",
+    "display|hidhide|photos": "{\"HID\\\\A\": \"p\", \"HID\\\\Z\": \"q\", \"hid\\\\c\": \"r\"}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": []
+  },
+  {
+   "rows": [
+    {
+     "instanceIds": [
+      "HID\\A",
+      "hid\\b"
+     ]
+    },
+    {
+     "instanceId": "HID\\C"
+    },
+    {
+     "instanceIds": []
+    },
+    {
+     "instanceId": ""
+    }
+   ],
+   "photos": {
+    "HID\\Z": "q"
+   },
+   "links": {},
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": [
+    [
+     "DEBUG",
+     "forgot photo of ['HID\\\\Z']"
+    ]
+   ]
+  },
+  {
+   "rows": [
+    {
+     "instanceIds": [
+      "HID\\A",
+      "hid\\b"
+     ]
+    },
+    {
+     "instanceId": "HID\\C"
+    },
+    {
+     "instanceIds": []
+    },
+    {
+     "instanceId": ""
+    }
+   ],
+   "photos": {},
+   "links": {
+    "HID\\Z": "x"
+   },
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{\"HID\\\\Z\": \"x\"}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": []
+  },
+  {
+   "rows": [
+    {
+     "instanceIds": [
+      "HID\\A",
+      "hid\\b"
+     ]
+    },
+    {
+     "instanceId": "HID\\C"
+    },
+    {
+     "instanceIds": []
+    },
+    {
+     "instanceId": ""
+    }
+   ],
+   "photos": {
+    "hid\\b": "p"
+   },
+   "links": {},
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{\"hid\\\\b\": \"p\"}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": []
+  }
+ ],
+ "simple_readers": [
+  [
+   "saved_block_list",
+   "",
+   null
+  ],
+  [
+   "saved_block_list",
+   "block",
+   true
+  ],
+  [
+   "saved_block_list",
+   "allow",
+   false
+  ],
+  [
+   "saved_block_list",
+   " BLOCK ",
+   true
+  ],
+  [
+   "saved_block_list",
+   "x",
+   null
+  ],
+  [
+   "saved_cloak",
+   "",
+   null
+  ],
+  [
+   "saved_cloak",
+   "on",
+   true
+  ],
+  [
+   "saved_cloak",
+   "off",
+   false
+  ],
+  [
+   "saved_cloak",
+   " On ",
+   true
+  ],
+  [
+   "saved_cloak",
+   "yes",
+   null
+  ],
+  [
+   "saved_gaming_only",
+   "",
+   false
+  ],
+  [
+   "saved_gaming_only",
+   "on",
+   true
+  ],
+  [
+   "saved_gaming_only",
+   "off",
+   false
+  ],
+  [
+   "saved_gaming_only",
+   " ON ",
+   true
+  ],
+  [
+   "saved_gaming_only",
+   "x",
+   false
+  ],
+  [
+   "hidhide_managed",
+   "",
+   false
+  ],
+  [
+   "hidhide_managed",
+   "yes",
+   true
+  ],
+  [
+   "hidhide_managed",
+   " YES ",
+   true
+  ],
+  [
+   "hidhide_managed",
+   "no",
+   false
+  ],
+  [
+   "hidhide_managed",
+   "on",
+   false
+  ],
+  [
+   "start_enabled",
+   false,
+   false
+  ],
+  [
+   "start_enabled",
+   true,
+   true
+  ],
+  [
+   "saved_hidden",
+   "",
+   null
+  ],
+  [
+   "saved_hidden",
+   "  ",
+   null
+  ],
+  [
+   "saved_hidden",
+   "bad",
+   null
+  ],
+  [
+   "saved_hidden",
+   "[]",
+   []
+  ],
+  [
+   "saved_hidden",
+   "{}",
+   null
+  ],
+  [
+   "saved_hidden",
+   "[\"A\", \"\", \" \", \"B\"]",
+   [
+    "A",
+    "B"
+   ]
+  ],
+  [
+   "saved_hidden",
+   "[1, \"x\"]",
+   [
+    "1",
+    "x"
+   ]
+  ],
+  [
+   "saved_hidden",
+   "\"s\"",
+   null
+  ],
+  [
+   "saved_hidden",
+   "null",
+   null
+  ]
+ ],
+ "writers": [
+  {
+   "call": "save_list_mode",
+   "arg": true,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": []
+  },
+  {
+   "call": "save_list_mode",
+   "arg": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": []
+  },
+  {
+   "call": "save_cloak",
+   "arg": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": []
+  },
+  {
+   "call": "save_cloak",
+   "arg": false,
+   "config": {
+    "display|hidhide|cloak": "off",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": []
+  },
+  {
+   "call": "save_start",
+   "arg": true,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "log": []
+  },
+  {
+   "call": "save_start",
+   "arg": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": []
+  },
+  {
+   "call": "save_gaming_only",
+   "arg": true,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "on",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": []
+  },
+  {
+   "call": "save_gaming_only",
+   "arg": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "off",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": []
+  },
+  {
+   "call": "mark_managed",
+   "arg": null,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": []
+  },
+  {
+   "call": "clear_managed",
+   "arg": null,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": []
+  },
+  {
+   "call": "save_hidden",
+   "arg": [
+    "HID\\A",
+    "hid\\a",
+    " ",
+    "",
+    "HID\\B ",
+    "x"
+   ],
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[\"HID\\\\A\", \"HID\\\\B\", \"x\"]",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": []
+  },
+  {
+   "call": "save_hidden",
+   "arg": [],
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "log": []
+  }
+ ],
+ "apply_saved_list": [
+  {
+   "spec": {},
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ]
+   ],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "apply skipped, Gremlin control is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "present": false
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ]
+   ],
+   "link_calls": [],
+   "log": [
+    [
+     "WARNING",
+     "apply skipped, driver not present"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": ""
+    }
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ]
+   ],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "apply skipped, Gremlin control is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes"
+    }
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "off",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     []
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "WARNING",
+     "gremlin path not converted C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=0 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=False"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    }
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "off",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\a.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\b.exe"
+    ],
+    [
+     "full_image_name",
+     "c:\\g\\A.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\g\\a.exe",
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "WARNING",
+     "game path not converted C:\\g\\b.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=2 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=False"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+     "display|hidhide|list-mode": "block"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "inverse": false
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "off",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "set_inverse",
+     true
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\a.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\b.exe"
+    ],
+    [
+     "full_image_name",
+     "c:\\g\\A.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\g\\a.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=True"
+    ],
+    [
+     "WARNING",
+     "game path not converted C:\\g\\b.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=1 inverse=True"
+    ],
+    [
+     "INFO",
+     "cloak=False"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+     "display|hidhide|list-mode": "allow"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "inverse": true
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "off",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "set_inverse",
+     false
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\a.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\b.exe"
+    ],
+    [
+     "full_image_name",
+     "c:\\g\\A.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\g\\a.exe",
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "WARNING",
+     "game path not converted C:\\g\\b.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=2 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=False"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+     "display|hidhide|list-mode": "block"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "inverse": true
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "off",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\a.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\b.exe"
+    ],
+    [
+     "full_image_name",
+     "c:\\g\\A.exe"
+    ],
+    [
+     "set_whitelist",
+     []
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=True"
+    ],
+    [
+     "WARNING",
+     "game path not converted C:\\g\\b.exe"
+    ],
+    [
+     "WARNING",
+     "game path not converted c:\\g\\A.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=0 inverse=True"
+    ],
+    [
+     "INFO",
+     "cloak=False"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes"
+    },
+    "images": {},
+    "inverse": false
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "off",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     []
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "WARNING",
+     "gremlin path not converted C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=0 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=False"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+     "display|hidhide|list-mode": "block"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "set_inverse_fails": true
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "off",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "set_inverse",
+     true
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\a.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\b.exe"
+    ],
+    [
+     "full_image_name",
+     "c:\\g\\A.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\g\\a.exe",
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "WARNING",
+     "game path not converted C:\\g\\b.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=2 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=False"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|hidden-devices": "[\"HID\\\\A\", \"HID\\\\B\"]",
+     "display|hidhide|cloak": "on"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    }
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[\"HID\\\\A\", \"HID\\\\B\"]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     [
+      "HID\\A",
+      "HID\\B"
+     ]
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     true
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "INFO",
+     "whitelist count=1 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|cloak": "off"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "active": true
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "off",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     false
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "INFO",
+     "whitelist count=1 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=False"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|cloak": "on"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "active": true
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "INFO",
+     "whitelist count=1 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "link": null
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "off",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "INFO",
+     "whitelist count=1 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=False"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "link_fails": true
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "off",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "INFO",
+     "whitelist count=1 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=False"
+    ],
+    [
+     "ERROR",
+     "HidHide change not noted"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "gremlin_exe": ""
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "off",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     ""
+    ],
+    [
+     "set_whitelist",
+     []
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "WARNING",
+     "gremlin path not converted "
+    ],
+    [
+     "INFO",
+     "whitelist count=0 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=False"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|list-mode": "block"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "gremlin_exe": ""
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "off",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "set_inverse",
+     true
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     ""
+    ],
+    [
+     "set_whitelist",
+     []
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=True"
+    ],
+    [
+     "INFO",
+     "whitelist count=0 inverse=True"
+    ],
+    [
+     "INFO",
+     "cloak=False"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+     "display|hidhide|list-mode": "block"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "fail_set": true
+   },
+   "start": null,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "set_inverse",
+     true
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\a.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\b.exe"
+    ],
+    [
+     "full_image_name",
+     "c:\\g\\A.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\g\\a.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=True"
+    ],
+    [
+     "WARNING",
+     "game path not converted C:\\g\\b.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=1 inverse=True"
+    ],
+    [
+     "WARNING",
+     "Could not save the HidHide settings: disk full"
+    ],
+    [
+     "WARNING",
+     "Could not save the HidHide settings: disk full"
+    ],
+    [
+     "INFO",
+     "cloak=False"
+    ]
+   ],
+   "error": "Could not save the HidHide settings: disk full"
+  }
+ ],
+ "apply_on_start": [
+  {
+   "spec": {},
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {},
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     []
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     true
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "WARNING",
+     "gremlin path not converted C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=0 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "present": false
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "present": false
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ]
+   ],
+   "link_calls": [],
+   "log": [
+    [
+     "WARNING",
+     "start skipped, driver not present"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": ""
+    }
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": ""
+    }
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     []
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     true
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "WARNING",
+     "gremlin path not converted C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=0 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes"
+    }
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes"
+    }
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     []
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     true
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "WARNING",
+     "gremlin path not converted C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=0 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    }
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    }
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\a.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\b.exe"
+    ],
+    [
+     "full_image_name",
+     "c:\\g\\A.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\g\\a.exe",
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     true
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "WARNING",
+     "game path not converted C:\\g\\b.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=2 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+     "display|hidhide|list-mode": "block"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "inverse": false
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+     "display|hidhide|list-mode": "block"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "inverse": false
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "set_inverse",
+     true
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\a.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\b.exe"
+    ],
+    [
+     "full_image_name",
+     "c:\\g\\A.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\g\\a.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     true
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=True"
+    ],
+    [
+     "WARNING",
+     "game path not converted C:\\g\\b.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=1 inverse=True"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+     "display|hidhide|list-mode": "allow"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "inverse": true
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+     "display|hidhide|list-mode": "allow"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "inverse": true
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "set_inverse",
+     false
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\a.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\b.exe"
+    ],
+    [
+     "full_image_name",
+     "c:\\g\\A.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\g\\a.exe",
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     true
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "WARNING",
+     "game path not converted C:\\g\\b.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=2 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+     "display|hidhide|list-mode": "block"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "inverse": true
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+     "display|hidhide|list-mode": "block"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "inverse": true
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\a.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\b.exe"
+    ],
+    [
+     "full_image_name",
+     "c:\\g\\A.exe"
+    ],
+    [
+     "set_whitelist",
+     []
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     true
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=True"
+    ],
+    [
+     "WARNING",
+     "game path not converted C:\\g\\b.exe"
+    ],
+    [
+     "WARNING",
+     "game path not converted c:\\g\\A.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=0 inverse=True"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes"
+    },
+    "images": {},
+    "inverse": false
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes"
+    },
+    "images": {},
+    "inverse": false
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     []
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     true
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "WARNING",
+     "gremlin path not converted C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=0 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+     "display|hidhide|list-mode": "block"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "set_inverse_fails": true
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+     "display|hidhide|list-mode": "block"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "set_inverse_fails": true
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "set_inverse",
+     true
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\a.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\b.exe"
+    ],
+    [
+     "full_image_name",
+     "c:\\g\\A.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\g\\a.exe",
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     true
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "WARNING",
+     "game path not converted C:\\g\\b.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=2 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|hidden-devices": "[\"HID\\\\A\", \"HID\\\\B\"]",
+     "display|hidhide|cloak": "on"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    }
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[\"HID\\\\A\", \"HID\\\\B\"]",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|hidden-devices": "[\"HID\\\\A\", \"HID\\\\B\"]",
+     "display|hidhide|cloak": "on"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    }
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[\"HID\\\\A\", \"HID\\\\B\"]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     [
+      "HID\\A",
+      "HID\\B"
+     ]
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     true
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "INFO",
+     "whitelist count=1 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|cloak": "off"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "active": true
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "off",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|cloak": "off"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "active": true
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "INFO",
+     "whitelist count=1 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|cloak": "on"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "active": true
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|cloak": "on"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "active": true
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "INFO",
+     "whitelist count=1 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "link": null
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "link": null
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     true
+    ]
+   ],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "INFO",
+     "whitelist count=1 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "link_fails": true
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "link_fails": true
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     true
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "INFO",
+     "whitelist count=1 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ],
+    [
+     "ERROR",
+     "HidHide change not noted"
+    ],
+    [
+     "ERROR",
+     "Input Tester expected list not updated"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "gremlin_exe": ""
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "gremlin_exe": ""
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "allow",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     ""
+    ],
+    [
+     "set_whitelist",
+     []
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     true
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=False"
+    ],
+    [
+     "WARNING",
+     "gremlin path not converted "
+    ],
+    [
+     "INFO",
+     "whitelist count=0 inverse=False"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|list-mode": "block"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "gremlin_exe": ""
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|list-mode": "block"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "gremlin_exe": ""
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "on",
+    "display|hidhide|games": "[]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "[]",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "set_inverse",
+     true
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     ""
+    ],
+    [
+     "set_whitelist",
+     []
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ],
+    [
+     "set_active",
+     true
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=True"
+    ],
+    [
+     "INFO",
+     "whitelist count=0 inverse=True"
+    ],
+    [
+     "INFO",
+     "cloak=True"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+     "display|hidhide|list-mode": "block"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "fail_set": true
+   },
+   "start": false,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": false
+   },
+   "driver_calls": [],
+   "link_calls": [],
+   "log": [
+    [
+     "INFO",
+     "start skipped, Automatically Start is off"
+    ]
+   ],
+   "error": ""
+  },
+  {
+   "spec": {
+    "config": {
+     "display|hidhide|managed": "yes",
+     "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+     "display|hidhide|list-mode": "block"
+    },
+    "images": {
+     "C:\\g\\a.exe": "\\Device\\HarddiskVolume3\\g\\a.exe",
+     "C:\\g\\b.exe": "",
+     "c:\\g\\A.exe": "\\Device\\HarddiskVolume3\\g\\A.EXE",
+     "C:\\gremlin\\Gremlin.exe": "\\Device\\HarddiskVolume3\\gremlin\\Gremlin.exe"
+    },
+    "fail_set": true
+   },
+   "start": true,
+   "config": {
+    "display|hidhide|cloak": "",
+    "display|hidhide|games": "[{\"name\": \"A\", \"path\": \"C:\\\\g\\\\a.exe\"}, {\"name\": \"B\", \"path\": \"C:\\\\g\\\\b.exe\"}, {\"name\": \"Dup\", \"path\": \"c:\\\\g\\\\A.exe\"}]",
+    "display|hidhide|gaming-only": "",
+    "display|hidhide|hidden-devices": "",
+    "display|hidhide|list-mode": "block",
+    "display|hidhide|managed": "yes",
+    "display|hidhide|module-links": "{}",
+    "display|hidhide|photos": "{}",
+    "display|hidhide|split-ratio": 600,
+    "display|hidhide|window-height": 640,
+    "display|hidhide|window-width": 720,
+    "global|general|hidhide-on-start": true
+   },
+   "driver_calls": [
+    [
+     "driver_present"
+    ],
+    [
+     "driver_present"
+    ],
+    [
+     "get_inverse"
+    ],
+    [
+     "set_inverse",
+     true
+    ],
+    [
+     "gremlin_exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\gremlin\\Gremlin.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\a.exe"
+    ],
+    [
+     "full_image_name",
+     "C:\\g\\b.exe"
+    ],
+    [
+     "full_image_name",
+     "c:\\g\\A.exe"
+    ],
+    [
+     "set_whitelist",
+     [
+      "\\Device\\HarddiskVolume3\\g\\a.exe"
+     ]
+    ],
+    [
+     "set_blacklist",
+     []
+    ],
+    [
+     "get_active"
+    ]
+   ],
+   "link_calls": [
+    [
+     "record_hidhide_change",
+     "settings"
+    ],
+    [
+     "hidhide_changed",
+     "settings"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Automatically Start"
+    ],
+    [
+     "WARNING",
+     "Could not save the HidHide settings: disk full"
+    ],
+    [
+     "WARNING",
+     "Could not save the HidHide settings: disk full"
+    ],
+    [
+     "INFO",
+     "apply saved list"
+    ],
+    [
+     "INFO",
+     "list mode block=True"
+    ],
+    [
+     "WARNING",
+     "game path not converted C:\\g\\b.exe"
+    ],
+    [
+     "INFO",
+     "whitelist count=1 inverse=True"
+    ],
+    [
+     "WARNING",
+     "Could not save the HidHide settings: disk full"
+    ],
+    [
+     "WARNING",
+     "Could not save the HidHide settings: disk full"
+    ],
+    [
+     "INFO",
+     "cloak=False"
+    ]
+   ],
+   "error": "Could not save the HidHide settings: disk full"
+  }
+ ],
+ "to_local_file": [
+  [
+   "file:///C:/Users/x/a.png",
+   "C:/Users/x/a.png"
+  ],
+  [
+   "file:///C:/Users/x/a%20b%23c.png",
+   "C:/Users/x/a b#c.png"
+  ],
+  [
+   "file://server/share/a.png",
+   "//server/share/a.png"
+  ],
+  [
+   "file:///C:/Users/x/%C3%A4.png",
+   "C:/Users/x/ä.png"
+  ],
+  [
+   "file:C:/a.png",
+   "C:/a.png"
+  ],
+  [
+   "file:///C:/a.png?x=1#frag",
+   "C:/a.png"
+  ],
+  [
+   "FILE:///C:/a.png",
+   "C:/a.png"
+  ],
+  [
+   "http://x/a.png",
+   ""
+  ],
+  [
+   "C:\\a.png",
+   ""
+  ],
+  [
+   "file:///",
+   "/"
+  ],
+  [
+   "file:",
+   ""
+  ],
+  [
+   "file:///C:/a b.png",
+   "C:/a b.png"
+  ],
+  [
+   "file:///c%3A/a.png",
+   "c:/a.png"
+  ],
+  [
+   "file://localhost/C:/a.png",
+   "//localhost/C:/a.png"
+  ]
+ ],
+ "as_uri": [
+  [
+   "C:\\Users\\x\\a.png",
+   "file:///C:/Users/x/a.png"
+  ],
+  [
+   "C:\\Users\\x y\\a b.png",
+   "file:///C:/Users/x%20y/a%20b.png"
+  ],
+  [
+   "D:\\ä\\€#%?&=+.png",
+   "file:///D:/%C3%A4/%E2%82%AC%23%25%3F%26%3D%2B.png"
+  ],
+  [
+   "\\\\server\\share\\dir\\a.png",
+   "file://server/share/dir/a.png"
+  ],
+  [
+   "C:\\a\\b'c(d).png",
+   "file:///C:/a/b%27c%28d%29.png"
+  ],
+  [
+   "C:\\~x\\a;b,c.png",
+   "file:///C:/~x/a%3Bb%2Cc.png"
+  ],
+  [
+   "C:\\",
+   "file:///C:/"
+  ]
+ ]
+}

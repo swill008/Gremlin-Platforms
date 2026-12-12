@@ -112,9 +112,9 @@ _KEEP: list[Any] = []
 
 
 def _listen() -> Any:  # noqa: ANN401
-    from gremlin.ui.util import InputListenerModel
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
 
-    model = InputListenerModel()
+    model = rust_listener.RustListener()
     _KEEP.append(model)
     model.setProperty("eventTypes", [InputType.to_string(InputType.JoystickButton)])
     model.setProperty("enabled", True)

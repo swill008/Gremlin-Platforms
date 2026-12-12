@@ -1,0 +1,255 @@
+{
+ "constants": {
+  "run_key": "Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+  "value_name": "Gremlin-Platforms",
+  "approved_key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run",
+  "note_off": "Turned off in Windows' Startup Apps",
+  "settings_uri": "ms-settings:startupapps"
+ },
+ "command": [
+  [
+   "C:\\Program Files\\Gremlin-Platforms\\Gremlin-Platforms.exe",
+   "\"C:\\Program Files\\Gremlin-Platforms\\Gremlin-Platforms.exe\" --start-minimized"
+  ],
+  [
+   "D:\\a b\\x.exe",
+   "\"D:\\a b\\x.exe\" --start-minimized"
+  ]
+ ],
+ "state": [
+  {
+   "entry": null,
+   "approved": "none",
+   "state": "off",
+   "enabled": false
+  },
+  {
+   "entry": null,
+   "approved": "empty",
+   "state": "off",
+   "enabled": false
+  },
+  {
+   "entry": null,
+   "approved": "even",
+   "state": "off",
+   "enabled": false
+  },
+  {
+   "entry": null,
+   "approved": "odd",
+   "state": "off",
+   "enabled": false
+  },
+  {
+   "entry": null,
+   "approved": "one",
+   "state": "off",
+   "enabled": false
+  },
+  {
+   "entry": null,
+   "approved": "zero",
+   "state": "off",
+   "enabled": false
+  },
+  {
+   "entry": null,
+   "approved": "high_odd",
+   "state": "off",
+   "enabled": false
+  },
+  {
+   "entry": null,
+   "approved": "raises",
+   "state": "off",
+   "enabled": false
+  },
+  {
+   "entry": null,
+   "approved": "str",
+   "state": "off",
+   "enabled": false
+  },
+  {
+   "entry": "\"C:\\x.exe\" --start-minimized",
+   "approved": "none",
+   "state": "on",
+   "enabled": true
+  },
+  {
+   "entry": "\"C:\\x.exe\" --start-minimized",
+   "approved": "empty",
+   "state": "on",
+   "enabled": true
+  },
+  {
+   "entry": "\"C:\\x.exe\" --start-minimized",
+   "approved": "even",
+   "state": "on",
+   "enabled": true
+  },
+  {
+   "entry": "\"C:\\x.exe\" --start-minimized",
+   "approved": "odd",
+   "state": "off_in_windows",
+   "enabled": false
+  },
+  {
+   "entry": "\"C:\\x.exe\" --start-minimized",
+   "approved": "one",
+   "state": "off_in_windows",
+   "enabled": false
+  },
+  {
+   "entry": "\"C:\\x.exe\" --start-minimized",
+   "approved": "zero",
+   "state": "on",
+   "enabled": true
+  },
+  {
+   "entry": "\"C:\\x.exe\" --start-minimized",
+   "approved": "high_odd",
+   "state": "off_in_windows",
+   "enabled": false
+  },
+  {
+   "entry": "\"C:\\x.exe\" --start-minimized",
+   "approved": "raises",
+   "state": "on",
+   "enabled": true
+  },
+  {
+   "entry": "\"C:\\x.exe\" --start-minimized",
+   "approved": "str",
+   "state": "on",
+   "enabled": true
+  },
+  {
+   "entry": "",
+   "approved": "none",
+   "state": "on",
+   "enabled": true
+  },
+  {
+   "entry": "",
+   "approved": "empty",
+   "state": "on",
+   "enabled": true
+  },
+  {
+   "entry": "",
+   "approved": "even",
+   "state": "on",
+   "enabled": true
+  },
+  {
+   "entry": "",
+   "approved": "odd",
+   "state": "off_in_windows",
+   "enabled": false
+  },
+  {
+   "entry": "",
+   "approved": "one",
+   "state": "off_in_windows",
+   "enabled": false
+  },
+  {
+   "entry": "",
+   "approved": "zero",
+   "state": "on",
+   "enabled": true
+  },
+  {
+   "entry": "",
+   "approved": "high_odd",
+   "state": "off_in_windows",
+   "enabled": false
+  },
+  {
+   "entry": "",
+   "approved": "raises",
+   "state": "on",
+   "enabled": true
+  },
+  {
+   "entry": "",
+   "approved": "str",
+   "state": "on",
+   "enabled": true
+  }
+ ],
+ "set_enabled": [
+  {
+   "on": true,
+   "fail": false,
+   "result": true,
+   "calls": [
+    [
+     "set",
+     "Gremlin-Platforms",
+     "<command>"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Start with Windows: on"
+    ]
+   ]
+  },
+  {
+   "on": true,
+   "fail": true,
+   "result": false,
+   "calls": [
+    [
+     "set",
+     "Gremlin-Platforms",
+     "<command>"
+    ]
+   ],
+   "log": [
+    [
+     "WARNING",
+     "Start with Windows: the entry could not be added to the Windows sign-in list: [WinError 5] Access is denied"
+    ]
+   ]
+  },
+  {
+   "on": false,
+   "fail": false,
+   "result": true,
+   "calls": [
+    [
+     "delete",
+     "Gremlin-Platforms"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Start with Windows: off"
+    ]
+   ]
+  },
+  {
+   "on": false,
+   "fail": true,
+   "result": false,
+   "calls": [
+    [
+     "delete",
+     "Gremlin-Platforms"
+    ]
+   ],
+   "log": [
+    [
+     "WARNING",
+     "Start with Windows: the entry could not be removed from the Windows sign-in list: [WinError 5] Access is denied"
+    ]
+   ]
+  }
+ ]
+}

@@ -103,4 +103,5 @@ def _put_back(value: object) -> bool:
 register_apply_now((SCALE_SECTION, SCALE_GROUP, SCALE_NAME), _put_back)
 
 
+# TEMP (TMP-6): removed at J3 (the switch); hybrid install call
 rust_install.install_option_models()  # the Rust models of the Options rows

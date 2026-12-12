@@ -20,6 +20,7 @@ use serde_json::{Map, Value as Json};
 use crate::config::{Config, PropertyType, Value};
 use crate::error::Result;
 use crate::history::{Entry, History};
+use crate::osc_files::OscResult;
 
 /// An open JSON document (a module file, a memento, OSC server settings), in file order.
 pub type Doc = Map<String, Json>;
@@ -45,6 +46,16 @@ pub trait ConfigOwner: FileOwner {
     fn exists(&self, section: &str, group: &str, name: &str) -> bool;
     /// `Configuration().data_type(section, group, name)`.
     fn data_type(&self, section: &str, group: &str, name: &str) -> Result<PropertyType>;
+    /// `Configuration().sections()`: sorted names of the sections with exposed settings.
+    fn sections(&self) -> Vec<String>;
+    /// `Configuration().groups(section)`: sorted names of the groups with exposed settings.
+    fn groups(&self, section: &str) -> Vec<String>;
+    /// `Configuration().entries(section, group)`: sorted names of the exposed settings.
+    fn entries(&self, section: &str, group: &str) -> Vec<String>;
+    /// `Configuration().description(section, group, name)`.
+    fn description(&self, section: &str, group: &str, name: &str) -> Result<String>;
+    /// `Configuration().properties(section, group, name)`.
+    fn properties(&self, section: &str, group: &str, name: &str) -> Result<Doc>;
 }
 
 impl FileOwner for Config {
@@ -76,6 +87,26 @@ impl ConfigOwner for Config {
 
     fn data_type(&self, section: &str, group: &str, name: &str) -> Result<PropertyType> {
         Config::data_type(self, section, group, name)
+    }
+
+    fn sections(&self) -> Vec<String> {
+        Config::sections(self, true)
+    }
+
+    fn groups(&self, section: &str) -> Vec<String> {
+        Config::groups(self, section, true)
+    }
+
+    fn entries(&self, section: &str, group: &str) -> Vec<String> {
+        Config::entries(self, section, group, true)
+    }
+
+    fn description(&self, section: &str, group: &str, name: &str) -> Result<String> {
+        Config::description(self, section, group, name)
+    }
+
+    fn properties(&self, section: &str, group: &str, name: &str) -> Result<Doc> {
+        Config::properties(self, section, group, name)
     }
 }
 
@@ -195,23 +226,24 @@ pub trait LogicalStoreOwner: FileOwner {
 /// matching notice (`OscServerSettingsChanged`, `OscFeedbackChanged`, `OscDeviceModified`).
 pub trait OscFilesOwner: FileOwner {
     /// `read_server()`: defaults filled in.
-    fn read_server(&self) -> Doc;
+    fn read_server(&self) -> OscResult<Doc>;
     /// `read_targets()`.
-    fn read_targets(&self) -> Vec<Doc>;
+    fn read_targets(&self) -> OscResult<Vec<Doc>>;
     /// `read_feedback()`.
-    fn read_feedback(&self) -> Vec<Doc>;
+    fn read_feedback(&self) -> OscResult<Vec<Doc>>;
     /// `read_inputs()`.
-    fn read_inputs(&self) -> Vec<Doc>;
-    /// `write_server(settings, who)`.
-    fn write_server(&self, settings: &Doc, who: &str) -> bool;
+    fn read_inputs(&self) -> OscResult<Vec<Doc>>;
+    /// `write_server(settings, who)`. Every method here is Err when a hook or the write
+    /// failed, where Python raised (J1-E, user 2026-12-12).
+    fn write_server(&self, settings: &Doc, who: &str) -> OscResult<bool>;
     /// `write_targets(targets, who)`.
-    fn write_targets(&self, targets: &[Doc], who: &str) -> bool;
+    fn write_targets(&self, targets: &[Doc], who: &str) -> OscResult<bool>;
     /// `write_feedback(rows, who)`.
-    fn write_feedback(&self, rows: &[Doc], who: &str) -> bool;
+    fn write_feedback(&self, rows: &[Doc], who: &str) -> OscResult<bool>;
     /// `save_if_dirty(who)`: the address list.
-    fn save_if_dirty(&self, who: &str) -> bool;
+    fn save_if_dirty(&self, who: &str) -> OscResult<bool>;
     /// `new_id()`.
-    fn new_id(&self) -> String;
+    fn new_id(&self) -> OscResult<String>;
 }
 
 #[cfg(test)]

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-20): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! The OSC page's Python side (09 S122, S141, S145-S164): [`PyOscBackend`] answers the page's
 //! [`OscBackend`] over one Python object (`gremlin.ui.rust_install._OscLayoutBackend`, one per

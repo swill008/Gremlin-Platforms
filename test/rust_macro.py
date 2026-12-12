@@ -74,9 +74,9 @@ def step_model(action: Any) -> ObjectView:  # noqa: ANN401
 
 def plain(events: list[Any]) -> list[dict]:
     """Recorded events as the InputListener hands them to the step models."""
-    from gremlin.ui.util import InputListenerModel
+    from gremlin.ui import rust_install
 
-    return InputListenerModel.plain(None, events)  # type: ignore[arg-type]
+    return rust_install.plain_events(events)
 
 
 def recorder(view: RustEditor) -> Any:  # noqa: ANN401

@@ -82,6 +82,38 @@ impl ConfigOwner for FakeConfig {
         lock(&self.data).contains_key(&key(s, g, n))
     }
 
+    fn sections(&self) -> Vec<String> {
+        let mut names: Vec<String> = lock(&self.data).keys().map(|k| k.0.clone()).collect();
+        names.dedup();
+        names
+    }
+
+    fn groups(&self, s: &str) -> Vec<String> {
+        let mut names: Vec<String> = lock(&self.data)
+            .keys()
+            .filter(|k| k.0 == s)
+            .map(|k| k.1.clone())
+            .collect();
+        names.dedup();
+        names
+    }
+
+    fn entries(&self, s: &str, g: &str) -> Vec<String> {
+        lock(&self.data)
+            .keys()
+            .filter(|k| k.0 == s && k.1 == g)
+            .map(|k| k.2.clone())
+            .collect()
+    }
+
+    fn description(&self, _s: &str, _g: &str, _n: &str) -> Result<String> {
+        Ok(String::new())
+    }
+
+    fn properties(&self, _s: &str, _g: &str, _n: &str) -> Result<gremlin_core::owners::Doc> {
+        Ok(gremlin_core::owners::Doc::new())
+    }
+
     fn data_type(&self, s: &str, g: &str, n: &str) -> Result<PropertyType> {
         lock(&self.data)
             .get(&key(s, g, n))

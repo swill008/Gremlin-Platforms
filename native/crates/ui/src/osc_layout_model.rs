@@ -193,6 +193,7 @@ impl cxx_qt::Initialize for qobject::OscLayoutModel {
         };
         let queue = EventQueue::new();
         let notices: OscNotices = Rc::new(RefCell::new(Vec::new()));
+        // TEMP (TMP-26): removed at J2 OSC layout screen; Python layout profile adapter
         let host = crate::python::with_gil(|py| {
             Arc::new(PyLayoutProfile::new(
                 backend.clone_ref(py),

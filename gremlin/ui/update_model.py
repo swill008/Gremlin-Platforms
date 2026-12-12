@@ -218,5 +218,6 @@ def start_pending_install() -> bool:
     """Start the verified installer; called by main() after Gremlin shut down.
     The installer waits for nothing: Gremlin is already gone, and setup closes
     any copy still holding its files."""
+    # TEMP (TMP-6): removed at J3 (the switch); Python call into the Rust update model
     module = rust_ui.loaded()
     return module is not None and bool(module.update_start_pending_install())

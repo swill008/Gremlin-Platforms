@@ -8,8 +8,7 @@
 //! - The sections, groups, titles and shown words are `gremlin/settings_layout.py`, ported in
 //!   [`layout`]; its golden is `test/golden_files/options_backend.json`, made from Python's
 //!   own answers (`make_options_backend.py`).
-//! - The settings: [`SettingsView`] (the readers of `Configuration` that [`ConfigOwner`]
-//!   lacks; implemented here for `core::config::Config`).
+//! - The settings: [`ConfigOwner`] (`core::config::Config` in the program).
 //! - The rows that are not stored settings (`MetaConfigOption`): [`RowOption`], given by
 //!   J1-F's option registry.
 //! - Ports to owners that are not Rust yet: [`StartupEntry`] (Start with Windows, J1-G's
@@ -24,11 +23,11 @@ pub mod layout;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use gremlin_core::config::{Config, HatDirection, PropertyType, Value as Setting};
+use gremlin_core::config::{HatDirection, PropertyType, Value as Setting};
 use gremlin_core::error::{GremlinError, Result as OwnerResult};
 use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
 use gremlin_core::owners::ConfigOwner;
-use serde_json::{Map, Value as Json};
+use serde_json::Value as Json;
 
 use crate::facade::python_exception;
 use crate::options_window::{
@@ -39,39 +38,6 @@ const ACTION_KEY: (&str, &str, &str) = ("action", "general", "action-priorities"
 const AUTO_LOADING_KEY: (&str, &str, &str) = ("profile", "automation", "entries-auto-loading");
 const VOICE_KEY: (&str, &str, &str) = ("action", "text-to-speech", "voice");
 const START_WITH_WINDOWS: (&str, &str, &str) = ("global", "general", "start-with-windows");
-
-/// What `Configuration` also answers: the names it holds, a setting's description and
-/// properties. Exposed settings only, as its defaults.
-pub trait SettingsView: ConfigOwner {
-    /// `Configuration().sections()`.
-    fn sections(&self) -> Vec<String>;
-    /// `Configuration().groups(section)`.
-    fn groups(&self, section: &str) -> Vec<String>;
-    /// `Configuration().entries(section, group)`.
-    fn entries(&self, section: &str, group: &str) -> Vec<String>;
-    /// `Configuration().description(...)`.
-    fn description(&self, section: &str, group: &str, name: &str) -> OwnerResult<String>;
-    /// `Configuration().properties(...)`.
-    fn properties(&self, section: &str, group: &str, name: &str) -> OwnerResult<Map<String, Json>>;
-}
-
-impl SettingsView for Config {
-    fn sections(&self) -> Vec<String> {
-        Config::sections(self, true)
-    }
-    fn groups(&self, section: &str) -> Vec<String> {
-        Config::groups(self, section, true)
-    }
-    fn entries(&self, section: &str, group: &str) -> Vec<String> {
-        Config::entries(self, section, group, true)
-    }
-    fn description(&self, section: &str, group: &str, name: &str) -> OwnerResult<String> {
-        Config::description(self, section, group, name)
-    }
-    fn properties(&self, section: &str, group: &str, name: &str) -> OwnerResult<Map<String, Json>> {
-        Config::properties(self, section, group, name)
-    }
-}
 
 /// A row of the Options window that is not a stored setting (`MetaConfigOption.register`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -112,7 +78,7 @@ pub trait ProcessList: Send + Sync {
 
 /// The Options window's backend over the owners.
 pub struct RustOptionsWindowBackend {
-    config: Arc<dyn SettingsView>,
+    config: Arc<dyn ConfigOwner>,
     rows: Vec<RowOption>,
     notices: Arc<dyn NoticeHub>,
     startup: Arc<dyn StartupEntry>,
@@ -213,7 +179,7 @@ fn tuple(key: (&str, &str, &str)) -> Key {
 impl RustOptionsWindowBackend {
     /// `rows` are the registered `MetaConfigOption` rows.
     pub fn new(
-        config: Arc<dyn SettingsView>,
+        config: Arc<dyn ConfigOwner>,
         rows: Vec<RowOption>,
         notices: Arc<dyn NoticeHub>,
         startup: Arc<dyn StartupEntry>,

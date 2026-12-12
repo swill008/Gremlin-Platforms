@@ -533,6 +533,7 @@ class Backend(QtCore.QObject):
         self.windowTitleChanged.emit()
         signal.profileChanged.emit()
         # The Scripts page's Rust models show the new profile's scripts.
+        # TEMP (TMP-6): removed at J3 (the switch); hybrid Scripts notice
         rust_install.scripts_changed()
 
     def _device_change(self) -> None:

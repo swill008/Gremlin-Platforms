@@ -21,8 +21,7 @@ const TO_LOCAL_PATH: &[(&str, &str)] = &[
         "file://server/share/dir/s.py",
         "\\\\server\\share\\dir\\s.py",
     ),
-    // Not listed: file://localhost/C:/a.py is "\\localhost\C:\a.py" in Python, which keeps
-    // the "C:" as the UNC share; core::config::normalise_path does not (gap J2W1B-UNC-COLON).
+    ("file://localhost/C:/a.py", r"\\localhost\C:\a.py"),
     ("file:///", "\\"),
     ("file:", "."),
     ("  C:/Scripts/a.py  ", "C:\\Scripts\\a.py"),

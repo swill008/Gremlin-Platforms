@@ -40,6 +40,7 @@ from gremlin.logical_device import LogicalDevice
 from gremlin.signal import signal as program_signal
 from gremlin.types import InputType
 from gremlin.ui import rust_action_editors as rae
+from gremlin.ui import rust_install
 from gremlin.ui.action_model import SequenceIndex
 from gremlin.ui.rust_action_editors import ObjectView
 
@@ -358,7 +359,7 @@ class Side:
             step = self.steps()[op[1]]
             events = [GEN.make_event(e) for e in op[3]]
             if self.rust:
-                plain = ui_util.InputListenerModel.plain(None, events)  # type: ignore[arg-type]
+                plain = rust_install.plain_events(events)
                 rae.invoke(step, op[2], plain)
             else:
                 getattr(step, op[2])(events)

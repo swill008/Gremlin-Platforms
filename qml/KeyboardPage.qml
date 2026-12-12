@@ -14,7 +14,6 @@ import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
-import Gremlin.Util
 import "helpers.js" as Helpers
 import "confirm.js" as Confirm
 import "control_menu.js" as ControlMenu
@@ -73,7 +72,7 @@ Item {
     }
 
     function _keyAdded(inputs) {
-        var key = _layout.addKey(_listener.keyCodes(inputs), mode)
+        var key = _layout.addKey(inputs.map(function(i) { return i.identifier }), mode)
         if (!key.length)
             return
         _tree.select(key, false)
@@ -490,8 +489,11 @@ Item {
     }
 
     // Add Key: waits for one key press (hold Esc to stop).
-    readonly property InputListenerModel _listener: ModelFactory.create(
-        "InputListenerModel", _root, { eventTypes: ["key"], multipleInputs: false, enabled: false })
+    readonly property InputListenerModel _listener: InputListenerModel {
+        objectName: "keyboardAddKeyListener"
+        eventTypes: ["key"]
+        multipleInputs: false
+    }
     Connections {
         target: _listener
         function onListeningTerminated(inputs) {

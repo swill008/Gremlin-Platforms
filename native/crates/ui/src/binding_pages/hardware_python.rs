@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-17): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! The Device Bindings page's Python side (05 S142): [`PyHardwareBackend`] answers the page's
 //! [`HardwareBackend`] over one Python object (`gremlin.ui.rust_install._HardwareBackend`,

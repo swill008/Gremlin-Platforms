@@ -21,6 +21,7 @@ disallowed_methods = "warn"
 gremlin_core = { path = "../core" }
 libloading.workspace = true
 log.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 
 [target.'cfg(windows)'.dependencies]

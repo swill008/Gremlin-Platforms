@@ -57,6 +57,7 @@ pub mod facade; // J0: the hybrid facades' error mapping (D-RUST-J-HANDOVER)
 pub mod health_window; // H11: Health window rules
 pub mod hidhide_window; // H9: HidHide window rules
 pub mod history_window; // H12: History window list rules
+pub mod input_listener; // screen 25: the input listener's rules
 pub mod input_viewer_window; // H17: vJoy Viewer rules
 pub mod live_log_window; // H16: Live Log Reader rules (Config, Debug, Input Monitor tabs)
 #[cfg(feature = "qt_base")]
@@ -132,6 +133,9 @@ mod health_python;
 // H26: window plumbing (Python entry points, C++ bridge)
 #[cfg(feature = "pyext")]
 mod window_plumbing_python;
+// H26: the system tray (Python entry points, C++ bridge)
+#[cfg(feature = "pyext")]
+mod system_tray_python;
 // H10 (Search window)
 #[cfg(feature = "pyext")]
 pub mod search_model;
@@ -140,6 +144,9 @@ mod search_python;
 // H12 (History window)
 #[cfg(feature = "pyext")]
 pub mod history_model;
+// Screen 25 (the input listener)
+#[cfg(feature = "pyext")]
+pub mod input_listener_model;
 // H23 (Device Mapping Editor)
 #[cfg(feature = "pyext")]
 pub mod device_map_options_model;
