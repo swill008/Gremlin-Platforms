@@ -10,7 +10,9 @@
 
 use std::collections::BTreeMap;
 
-use gremlin_actions::math::{clamp_curvature, clamp_output_range};
+use gremlin_actions::math::{
+    clamp_curvature, clamp_output_range, sensitivity, GentleEnd, SensitivityShape,
+};
 use gremlin_core::profile_xml::py_float;
 
 use super::{py_repr_str, Effect, Outcome, SlotError};
@@ -662,6 +664,35 @@ impl SimpleEditor {
             };
             e.apply(prop, value)
         })
+    }
+
+    /// Axis Sensitivity's `graphValues`: the output at x = -1..1 in 101 steps.
+    pub fn graph_values(&self) -> Vec<f64> {
+        const SAMPLES: i32 = 101;
+        let curvature = f(&self.current("curvature"));
+        let range = f(&self.current("output_range"));
+        let shape = if s(&self.current("shape")) == "one-end" {
+            SensitivityShape::OneEnd
+        } else {
+            SensitivityShape::Center
+        };
+        let end = if s(&self.current("gentle_end")) == "end" {
+            GentleEnd::End
+        } else {
+            GentleEnd::Start
+        };
+        let last = f64::from(SAMPLES - 1);
+        (0..SAMPLES)
+            .map(|i| {
+                sensitivity(
+                    -1.0 + 2.0 * f64::from(i) / last,
+                    curvature,
+                    range,
+                    shape,
+                    end,
+                )
+            })
+            .collect()
     }
 
     fn set_field(&mut self, field: &str, value: Val) {

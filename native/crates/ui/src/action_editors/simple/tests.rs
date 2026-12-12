@@ -4,7 +4,9 @@
 //! object and a fake binding (`testdata/gen_simple.py`), step by step.
 
 use super::*;
+use gremlin_core::profile_xml::py_float;
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 
 const GOLDEN: &str = include_str!("../testdata/simple_golden.json");
 
@@ -74,6 +76,12 @@ fn compare_state(e: &SimpleEditor, spec: &ModelSpec, want: &Value, ctx: &str) {
                 (_, "chainCount") => {
                     let n = e.get("chainCount").map_or("?".to_owned(), |v| v.text());
                     Some(Value::from(n))
+                }
+                (_, "graphValues") => {
+                    let text: Vec<String> = e.graph_values().iter().map(|v| py_float(*v)).collect();
+                    let digest = Sha256::digest(text.join(";").as_bytes());
+                    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+                    Some(Value::from(format!("'{hex}'")))
                 }
                 (_, "buttonCount") => e.data().get("button_count").map(|v| Value::from(v.text())),
                 (g, _) => g.cloned(),

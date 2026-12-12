@@ -17,6 +17,7 @@ value, every property's repr and every data field's repr.
 from __future__ import annotations
 
 import enum
+import hashlib
 import importlib
 import json
 import logging
@@ -372,7 +373,12 @@ def run_scenario(name: str, spec: dict, seed: int, variant: int) -> dict:
     def state() -> dict:
         props = {}
         for qml, _kind in spec["props"] + spec.get("readonly", []):
-            props[qml] = repr(view(getattr(model, qml)))
+            shown = view(getattr(model, qml))
+            if _kind == "g":
+                shown = hashlib.sha256(
+                    ";".join(repr(v) for v in shown).encode()
+                ).hexdigest()
+            props[qml] = repr(shown)
         fields = {f: repr(view(getattr(data, f), k)) for f, k in spec["fields"]}
         return {"props": props, "fields": fields}
 
