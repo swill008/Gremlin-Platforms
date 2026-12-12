@@ -807,8 +807,7 @@ fn stamp_text(clock: &dyn Clock) -> String {
 fn run_qt_log(tag: &str, chunks: &[Vec<u8>], cap: usize) -> (String, String) {
     let folder = temp_folder(tag);
     let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
-    let mut log =
-        qt_log::QtLog::open(&folder, cap, qt_log::MAX_BYTES, Arc::clone(&clock)).without_console();
+    let mut log = qt_log::QtLog::open(&folder, cap, qt_log::MAX_BYTES, Arc::clone(&clock));
     for chunk in chunks {
         log.write_chunk(chunk);
     }

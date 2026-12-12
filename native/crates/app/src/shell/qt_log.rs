@@ -12,21 +12,22 @@
 //! * each start writes [`MARKER`] through Qt's own message path, so a qt.log with no marker
 //!   after a start means the capture is broken.
 //!
-//! The capture itself is Qt's message handler (`ui_shim`), which hands each formatted
-//! message to [`write`]; no Python code runs inside Qt's call and none is needed. Python had
-//! to take the C library's error stream into a pipe because a Python handler deadlocked while
-//! QML compiled on Qt's loader thread; the handler here is plain Rust. Anything else a
-//! native library writes to the error stream is not captured (a difference from Python,
-//! which took the whole stream; recorded on page 01 gap J1-A-1).
+//! The capture is Python's: the error stream (file 2 of the C library) goes into a pipe and a
+//! thread copies each read to the console and to qt.log (`os_win::stderr_pipe`), so what a
+//! native library writes with `stderr` is kept too. Qt's messages reach the stream through
+//! Qt's message handler (`ui_shim`), which writes them there as Qt does itself.
 
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use gremlin_core::clock::Clock;
 use gremlin_core::log::format_line;
 use gremlin_core::sync::lock;
+use gremlin_core::threads::{self, StopFn, ThreadHandle};
+use gremlin_os_win::stderr_pipe::{self, Stopper};
 
 /// The file's name in the logs folder.
 pub(crate) const NAME: &str = "qt.log";
@@ -57,8 +58,6 @@ pub(crate) struct QtLog {
     written: usize,
     partial: Vec<u8>,
     full: bool,
-    /// Also copied to the console (stderr), which a program without one ignores.
-    console: bool,
 }
 
 impl QtLog {
@@ -79,14 +78,7 @@ impl QtLog {
             written: 0,
             partial: Vec::new(),
             full: false,
-            console: true,
         }
-    }
-
-    /// No console copy (tests).
-    pub(crate) fn without_console(mut self) -> QtLog {
-        self.console = false;
-        self
     }
 
     /// `YYYY-MM-DD HH:MM:SS ` for now: the stamp of every line (Python `time.strftime`).
@@ -97,12 +89,10 @@ impl QtLog {
         stamp
     }
 
-    /// One read of the stream (Python `_copy`'s loop body): to the console, and to the file
-    /// each complete line with the time, until the session cap.
+    /// One read of the stream (Python `_copy`'s loop body, without the console copy the
+    /// reader makes): each complete line goes to the file with the time, until the session
+    /// cap.
     pub(crate) fn write_chunk(&mut self, chunk: &[u8]) {
-        if self.console {
-            let _ = std::io::stderr().write_all(chunk);
-        }
         if self.out.is_none() || self.full {
             return;
         }
@@ -147,37 +137,76 @@ impl QtLog {
         text.push(b'\n');
         let _ = file.write_all(&text);
     }
-
-    /// One Qt message, as the message handler formats it: the line and its newline.
-    pub(crate) fn write_message(&mut self, message: &str) {
-        let mut chunk = message.as_bytes().to_vec();
-        chunk.push(b'\n');
-        self.write_chunk(&chunk);
-    }
 }
 
-/// The program's one qt.log, written by [`write`].
-static ACTIVE: Mutex<Option<QtLog>> = Mutex::new(None);
+/// The capture while it runs: what gives the stream back, and the reading thread.
+struct Active {
+    stopper: Arc<Mutex<Stopper>>,
+    reader: ThreadHandle,
+}
 
-/// Starts writing `folder/qt.log` (the caller then installs Qt's message handler with
-/// [`write`] and writes [`MARKER`] through Qt). A second call keeps the first.
-pub(crate) fn install(folder: &Path, clock: Arc<dyn Clock>) {
+static ACTIVE: Mutex<Option<Active>> = Mutex::new(None);
+
+/// How long [`uninstall`] waits for the reading thread.
+const STOP_WAIT: Duration = Duration::from_secs(2);
+
+/// Python `install`: the error stream goes into a pipe; a thread copies each read to the
+/// console the stream had and to `folder/qt.log` with the time. Qt's message handler writes
+/// its messages to the error stream (the caller installs it after this); so do native
+/// libraries that write with the C library's `stderr`. Err when the stream can't be moved
+/// (nothing changes then). A second call keeps the first.
+pub(crate) fn install(folder: &Path, clock: Arc<dyn Clock>) -> Result<(), String> {
     let mut active = lock(&ACTIVE);
-    if active.is_none() {
-        *active = Some(QtLog::open(folder, CAP_BYTES, MAX_BYTES, clock));
+    if active.is_some() {
+        return Ok(());
     }
-}
-
-/// Stops writing; the unfinished line is written and the file closed.
-pub(crate) fn uninstall() {
-    if let Some(mut log) = lock(&ACTIVE).take() {
+    let mut log = QtLog::open(folder, CAP_BYTES, MAX_BYTES, clock);
+    let (mut reader, stopper) = stderr_pipe::start().map_err(|e| e.to_string())?;
+    let stopper = Arc::new(Mutex::new(stopper));
+    let stop_with = Arc::clone(&stopper);
+    let stop: StopFn = Box::new(move || lock(&stop_with).stop());
+    let copy = move || {
+        let mut buffer = vec![0u8; stderr_pipe::READ_SIZE];
+        loop {
+            let got = reader.read(&mut buffer);
+            if got == 0 {
+                break;
+            }
+            reader.write_console(&buffer[..got]);
+            log.write_chunk(&buffer[..got]);
+        }
         log.finish();
+    };
+    match threads::start("Qt log", copy, Some(stop)) {
+        Ok(handle) => {
+            *active = Some(Active {
+                stopper,
+                reader: handle,
+            });
+            Ok(())
+        }
+        Err(error) => {
+            lock(&stopper).stop();
+            Err(error.to_string())
+        }
     }
 }
 
-/// What Qt's message handler calls with each formatted message (no newline).
-pub(crate) fn write(message: &str) {
-    if let Some(log) = lock(&ACTIVE).as_mut() {
-        log.write_message(message);
+/// Python `_stop`: the error stream goes back, the pipe closes and the thread ends (its
+/// last line written).
+pub(crate) fn uninstall() {
+    if let Some(active) = lock(&ACTIVE).take() {
+        lock(&active.stopper).stop();
+        active.reader.wait(STOP_WAIT);
     }
+}
+
+/// What Qt's message handler does with each formatted message: writes it, and a newline, to
+/// the error stream, as Qt does itself (Python set `QT_FORCE_STDERR_LOGGING`). One write, so
+/// lines from several threads don't mix.
+pub(crate) fn write_to_error_stream(message: &str) {
+    let mut line = String::with_capacity(message.len() + 1);
+    line.push_str(message);
+    line.push(char::from(10));
+    let _ = std::io::stderr().write_all(line.as_bytes());
 }

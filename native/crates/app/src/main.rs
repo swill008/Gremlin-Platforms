@@ -16,6 +16,7 @@ mod outputs;
 mod runtime; // J0 skeleton: J1 group C
 mod scripts;
 mod server;
+// TEMP (TMP-37): removed at J3 (main wires the shell)
 #[allow(
     dead_code,
     reason = "called by the switch (J3); main's normal mode is off until then"

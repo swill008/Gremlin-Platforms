@@ -1308,7 +1308,10 @@
   "pid_line_is_this_process": true,
   "info_pid_is_this_process": true,
   "app_name_line": "python",
-  "host_line_not_empty": true,
+  "host_line_is_computername": true,
+  "id_line_is_machine_guid": true,
+  "boot_line_is_empty": true,
+  "ends_with_one_newline_after_boot": true,
   "leftover": {
    "dead pid": true,
    "live pid, same name, fresh": false,
@@ -1318,6 +1321,10 @@
    "dead pid, other host": false,
    "live pid, other host, fresh": false,
    "live pid, other host, old": true,
+   "live pid, same name, own machine id": false,
+   "live pid, same name, other machine id, fresh": false,
+   "dead pid, other machine id, fresh": false,
+   "live pid, same name, a boot id": true,
    "not a lock file, fresh": false,
    "not a lock file, old": true
   },

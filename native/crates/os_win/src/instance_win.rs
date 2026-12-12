@@ -39,7 +39,6 @@ use windows::Win32::Storage::FileSystem::{
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
-use windows::Win32::System::SystemInformation::{ComputerNameDnsHostname, GetComputerNameExW};
 use windows::Win32::System::Threading::{
     GetCurrentProcess, GetExitCodeProcess, OpenProcess, QueryFullProcessImageNameW,
     TerminateProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_INFORMATION,
@@ -76,9 +75,13 @@ pub struct LockInfo {
     pub pid: u32,
     pub app_name: String,
     pub host_name: String,
+    /// The machine's id (Qt writes `MachineGuid`; empty when the writer had none).
+    pub host_id: String,
+    /// The boot id (Qt writes none on Windows).
+    pub boot_id: String,
 }
 
-/// Reads a lock file: the process id and the two names. None when the file is missing or
+/// Reads a lock file: the process id and the names. None when the file is missing or
 /// does not start with a process id (Qt: a file being written, or not a lock file).
 pub fn read_lock_info(path: &Path) -> Option<LockInfo> {
     let bytes = std::fs::read(path).ok()?;
@@ -88,12 +91,17 @@ pub fn read_lock_info(path: &Path) -> Option<LockInfo> {
     if pid <= 0 {
         return None;
     }
-    let app_name = lines.next().unwrap_or("").trim_end_matches('\r').to_owned();
-    let host_name = lines.next().unwrap_or("").trim_end_matches('\r').to_owned();
+    let mut next = || lines.next().unwrap_or("").trim_end_matches('\r').to_owned();
+    let app_name = next();
+    let host_name = next();
+    let host_id = next();
+    let boot_id = next();
     Some(LockInfo {
         pid: u32::try_from(pid).ok()?,
         app_name,
         host_name,
+        host_id,
+        boot_id,
     })
 }
 
@@ -104,38 +112,32 @@ pub fn lock_owner_pid(path: &Path) -> Option<u32> {
         .filter(|p| *p != 0)
 }
 
-/// This PC's host name as Qt writes it into a lock file (`QSysInfo::machineHostName`).
+/// This PC's name as Qt writes it into a lock file: the `COMPUTERNAME` variable (Qt's
+/// `machineName()` on Windows, which avoids name resolution).
 fn host_name() -> String {
-    let mut size = 0u32;
-    // SAFETY: a first call with no buffer only reports the size needed.
-    let _ = unsafe { GetComputerNameExW(ComputerNameDnsHostname, None, &mut size) };
-    if size == 0 {
-        return String::new();
-    }
-    let mut buffer = vec![0u16; size as usize + 1];
-    let mut len = buffer.len() as u32;
-    // SAFETY: `buffer` holds `len` units and outlives the call.
-    let read = unsafe {
-        GetComputerNameExW(
-            ComputerNameDnsHostname,
-            Some(PWSTR(buffer.as_mut_ptr())),
-            &mut len,
-        )
-    };
-    if read.is_err() {
-        return String::new();
-    }
-    String::from_utf16_lossy(&buffer[..len as usize])
+    std::env::var("COMPUTERNAME").unwrap_or_default()
 }
 
-/// The application name Qt writes before an application object exists: the executable's file
-/// name up to its first dot.
-fn own_app_name() -> String {
-    std::env::current_exe()
-        .ok()
-        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
-        .map(|n| n.split('.').next().unwrap_or("").to_owned())
+/// `QSysInfo::machineUniqueId()` on Windows: `MachineGuid` under
+/// `HKLM\SOFTWARE\Microsoft\Cryptography`; empty when it can't be read.
+fn machine_guid() -> String {
+    crate::registry::value(r"SOFTWARE\Microsoft\Cryptography", "MachineGuid").unwrap_or_default()
+}
+
+/// Qt's `processNameByPid`: the program's file name without its last extension; empty when
+/// it can't be read.
+fn process_name(pid: u32) -> String {
+    process_image_path(pid)
+        .map(|path| {
+            let name = path.rsplit('\\').next().unwrap_or("");
+            name.rfind('.').map_or(name, |i| &name[..i]).to_owned()
+        })
         .unwrap_or_default()
+}
+
+/// The program name Qt writes into the lock: this process's own `processNameByPid`.
+fn own_app_name() -> String {
+    process_name(std::process::id())
 }
 
 fn wide(path: &Path) -> Vec<u16> {
@@ -147,7 +149,7 @@ fn wide(path: &Path) -> Vec<u16> {
 /// an id that a different program now holds is not the lock's owner).
 fn lock_owner_running(pid: u32, app_name: &str) -> bool {
     // SAFETY: plain query call; the handle is closed below.
-    let Ok(handle) = (unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }) else {
+    let Ok(handle) = (unsafe { OpenProcess(PROCESS_QUERY_INFORMATION, false, pid) }) else {
         return false;
     };
     let mut code = 0u32;
@@ -155,16 +157,11 @@ fn lock_owner_running(pid: u32, app_name: &str) -> bool {
     let queried = unsafe { GetExitCodeProcess(handle, &mut code) };
     // SAFETY: `handle` came from OpenProcess and is closed once.
     let _ = unsafe { CloseHandle(handle) };
+    // Qt: a failed query counts as exit code 0, so as not running.
     if queried.is_err() || code != 259 {
         return false;
     }
-    let name = process_image_path(pid)
-        .and_then(|p| {
-            Path::new(&p)
-                .file_stem()
-                .map(|s| s.to_string_lossy().into_owned())
-        })
-        .unwrap_or_default();
+    let name = process_name(pid);
     name.is_empty() || name == app_name
 }
 
@@ -249,11 +246,14 @@ impl InstanceLock {
                 });
             }
         };
+        // Qt's content: pid, program name, machine name, machine id, boot id (none on
+        // Windows), each ending its line.
         let content = format!(
-            "{}\n{}\n{}\n\n",
+            "{}\n{}\n{}\n{}\n\n",
             std::process::id(),
             own_app_name(),
-            host_name()
+            host_name(),
+            machine_guid()
         );
         let mut written = 0u32;
         // SAFETY: `handle` is open for writing; the slice outlives the call.
@@ -300,7 +300,17 @@ impl Drop for InstanceLock {
 /// than [`STALE_LOCK`].
 fn is_apparently_stale(path: &Path, clock: &dyn Clock) -> bool {
     if let Some(info) = read_lock_info(path) {
-        if info.host_name == host_name() && !lock_owner_running(info.pid, &info.app_name) {
+        let mut same_host = info.host_name.is_empty() || info.host_name == host_name();
+        if !info.host_id.is_empty() {
+            // The machine id overrides the name, when this PC has one.
+            let ours = machine_guid();
+            if !ours.is_empty() {
+                same_host = ours == info.host_id;
+            }
+        }
+        // A boot id that is not ours means the PC was restarted since (ours is none).
+        if same_host && (!info.boot_id.is_empty() || !lock_owner_running(info.pid, &info.app_name))
+        {
             return true;
         }
     }

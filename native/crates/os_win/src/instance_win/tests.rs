@@ -74,7 +74,17 @@ fn the_lock_file_has_qts_content_and_is_exclusive() {
     let lines: Vec<&str> = text.split('\n').collect();
     assert_eq!(lines[0], std::process::id().to_string());
     assert_eq!(lines[1], own_app_name());
-    assert!(!lines[2].is_empty(), "the host name");
+    // pid, program, machine name, machine id, an empty boot id, then the end (Qt's content).
+    assert_eq!(lines[2], std::env::var("COMPUTERNAME").unwrap());
+    assert_eq!(lines[3], machine_guid());
+    assert!(!lines[3].is_empty());
+    assert_eq!((lines[4], lines.len()), ("", 6));
+    assert!(g["lock"]["host_line_is_computername"].as_bool().unwrap());
+    assert!(g["lock"]["id_line_is_machine_guid"].as_bool().unwrap());
+    assert!(g["lock"]["boot_line_is_empty"].as_bool().unwrap());
+    assert!(g["lock"]["ends_with_one_newline_after_boot"]
+        .as_bool()
+        .unwrap());
     let info = read_lock_info(&path).unwrap();
     assert_eq!(info.pid, std::process::id());
     assert_eq!(lock_owner_pid(&path), Some(std::process::id()));
@@ -113,6 +123,7 @@ fn a_left_over_lock_file_is_taken_or_respected_as_qt_does() {
     let own_pid = std::process::id();
     let name = own_app_name();
     let host = host_name();
+    let guid = machine_guid();
     // (golden name, content, age in seconds)
     let cases: Vec<(&str, String, u64)> = vec![
         ("dead pid", format!("999999\n{name}\n{host}\n\n"), 0),
@@ -150,6 +161,26 @@ fn a_left_over_lock_file_is_taken_or_respected_as_qt_does() {
             "live pid, other host, old",
             format!("{own_pid}\nother\nanother-pc\n\n"),
             60,
+        ),
+        (
+            "live pid, same name, own machine id",
+            format!("{own_pid}\n{name}\n{host}\n{guid}\n\n"),
+            0,
+        ),
+        (
+            "live pid, same name, other machine id, fresh",
+            format!("{own_pid}\n{name}\n{host}\nnot-this-machine\n\n"),
+            0,
+        ),
+        (
+            "dead pid, other machine id, fresh",
+            format!("999999\n{name}\n{host}\nnot-this-machine\n\n"),
+            0,
+        ),
+        (
+            "live pid, same name, a boot id",
+            format!("{own_pid}\n{name}\n{host}\n{guid}\nsome-boot\n"),
+            0,
         ),
         ("not a lock file, fresh", "junk".to_owned(), 0),
         ("not a lock file, old", "junk".to_owned(), 60),
@@ -202,7 +233,9 @@ fn lock_info_reads_the_first_lines_and_refuses_what_is_not_a_lock() {
         Some(LockInfo {
             pid: 123,
             app_name: "Name".to_owned(),
-            host_name: "host".to_owned()
+            host_name: "host".to_owned(),
+            host_id: String::new(),
+            boot_id: String::new(),
         })
     );
     for bad in ["", "junk", "0\nx\ny\n", "-4\nx\n", "12x\n"] {

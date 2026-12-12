@@ -101,16 +101,18 @@ impl QtRelease for QtApplication {
     }
 }
 
-/// Starts `folder/qt.log`: Qt's messages go there from now on, and the marker line goes
-/// through Qt's own message path, so a log with no marker after a start means the capture is
-/// broken (01 S101).
-pub(crate) fn install_qt_log(folder: &Path, clock: Arc<dyn Clock>) {
-    qt_log::install(folder, clock);
-    app_ffi::install_message_handler(Box::new(qt_log::write));
+/// Starts `folder/qt.log`: the error stream goes into the capture, Qt's messages are written
+/// to it, and the marker line goes through Qt's own message path, so a log with no marker
+/// after a start means the capture is broken (01 S101). Err when the stream can't be moved;
+/// nothing changes then and Qt keeps writing where it did.
+pub(crate) fn install_qt_log(folder: &Path, clock: Arc<dyn Clock>) -> Result<(), String> {
+    qt_log::install(folder, clock)?;
+    app_ffi::install_message_handler(Box::new(qt_log::write_to_error_stream));
     app_shim::qt_info(qt_log::MARKER);
+    Ok(())
 }
 
-/// Stops the capture: the handler goes and the file closes.
+/// Stops the capture: the handler goes, the error stream is given back and the file closes.
 pub(crate) fn uninstall_qt_log() {
     app_ffi::remove_message_handler();
     qt_log::uninstall();

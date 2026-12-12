@@ -8,6 +8,37 @@ use gremlin_core::clock::{Clock, SystemClock};
 
 use super::*;
 
+// Counts the allocations of the thread that switched counting on, to show the filter's code
+// makes none. The counters need no allocation themselves (const thread-locals).
+thread_local! {
+    static COUNTING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static ALLOCATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+struct Counting;
+
+// SAFETY: forwards every call to the system allocator unchanged.
+unsafe impl std::alloc::GlobalAlloc for Counting {
+    unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
+        if COUNTING.try_with(std::cell::Cell::get).unwrap_or(false) {
+            let _ = ALLOCATIONS.try_with(|n| n.set(n.get() + 1));
+        }
+        // SAFETY: the caller's layout, passed on.
+        unsafe { std::alloc::System.alloc(layout) }
+    }
+
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
+        // SAFETY: the caller's pointer and layout, passed on.
+        unsafe { std::alloc::System.dealloc(ptr, layout) }
+    }
+}
+
+#[global_allocator]
+static COUNTING_ALLOCATOR: Counting = Counting;
+
+/// Set in the child that writes a crash by hand and counts the allocations of the code.
+const ALLOC_ENV: &str = "GREMLIN_CRASH_DUMP_ALLOC_CHILD";
+
 /// Set in the child process a test starts: the logs folder to crash into.
 const CHILD_ENV: &str = "GREMLIN_CRASH_DUMP_CHILD";
 
@@ -34,11 +65,12 @@ fn the_names_and_the_line_follow_the_log_format() {
     assert_eq!(dump_file_name(&stamp(), 1), "crash-20261202-090507.dmp");
     assert_eq!(dump_file_name(&stamp(), 3), "crash-20261202-090507-3.dmp");
     assert_eq!(
-        crash_line(&stamp(), 0xC000_0005, 0x7ff6_1234, 42, Ok("crash-20261202-090507.dmp")),
-        "2026-12-02 09:05:07 Crash in native code: exception 0xC0000005 at 0x7ff61234 on thread 42; \
-         minidump crash-20261202-090507.dmp"
+        crash_line(&stamp(), 0xC000_0005, 0x7ff6_1234, 42, "crash-20261202-090507.dmp"),
+        "2026-12-02 09:05:07 Crash in native code: exception 0xC0000005 at 0x7ff61234 on thread 42; minidump crash-20261202-090507.dmp"
     );
-    assert!(crash_line(&stamp(), 1, 2, 3, Err("disk full")).ends_with("no minidump (disk full)"));
+    let mut line = String::new();
+    write_crash_line(&mut line, &stamp(), 1, 2, 3, DumpResult::Failed(0x70)).unwrap();
+    assert!(line.ends_with("no minidump (error 0x00000070)"), "{line}");
 }
 
 /// The child: installs the filter and crashes. Does nothing unless a test started it.
@@ -54,14 +86,13 @@ fn crash_child() {
 
 /// Starts this test program as the child, waits for it (bounded) and returns its exit code.
 fn run_child(folder: &Path) -> Option<i32> {
+    run_test_child("crash_dump::tests::crash_child", CHILD_ENV, folder)
+}
+
+fn run_test_child(test: &str, variable: &str, folder: &Path) -> Option<i32> {
     let mut child = Command::new(std::env::current_exe().unwrap())
-        .args([
-            "crash_dump::tests::crash_child",
-            "--exact",
-            "--nocapture",
-            "--test-threads=1",
-        ])
-        .env(CHILD_ENV, folder)
+        .args([test, "--exact", "--nocapture", "--test-threads=1"])
+        .env(variable, folder)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
@@ -118,5 +149,46 @@ fn a_crash_leaves_a_minidump_and_one_line_each_time() {
         })
         .count();
     assert_eq!(dumps, 2);
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// The child: writes a crash by hand (no exception) and counts what the code allocates.
+#[test]
+fn alloc_child() {
+    let Some(folder) = std::env::var_os(ALLOC_ENV) else {
+        return;
+    };
+    let folder = PathBuf::from(folder);
+    install(&folder).unwrap();
+    let state = STATE.get().unwrap();
+    COUNTING.with(|c| c.set(true));
+    write_crash(state, std::ptr::null());
+    write_crash(state, std::ptr::null());
+    COUNTING.with(|c| c.set(false));
+    std::fs::write(
+        folder.join("allocations.txt"),
+        ALLOCATIONS.with(std::cell::Cell::get).to_string(),
+    )
+    .unwrap();
+}
+
+#[test]
+fn the_filters_own_code_allocates_nothing() {
+    let folder = temp_folder("alloc");
+    assert_eq!(
+        run_test_child("crash_dump::tests::alloc_child", ALLOC_ENV, &folder),
+        Some(0)
+    );
+    let count = std::fs::read_to_string(folder.join("allocations.txt")).unwrap();
+    assert_eq!(count, "0", "the filter allocated");
+    // And it wrote what it should: two dumps (the second name had a number or a later
+    // second) and two lines.
+    let log = std::fs::read_to_string(folder.join(CRASH_LOG)).unwrap();
+    assert_eq!(log.lines().count(), 2, "{log}");
+    for line in log.lines() {
+        let dump = line.rsplit("minidump ").next().unwrap();
+        let bytes = std::fs::read(folder.join(dump)).unwrap();
+        assert_eq!(&bytes[..4], b"MDMP", "{line}");
+    }
     let _ = std::fs::remove_dir_all(&folder);
 }

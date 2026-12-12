@@ -38,7 +38,7 @@ fn qt_log_gets_the_marker_through_qt_and_the_application_goes_at_the_end() {
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).unwrap();
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
-    install_qt_log(&folder, Arc::clone(&clock));
+    install_qt_log(&folder, Arc::clone(&clock)).unwrap();
     app_ffi_message("a QML warning");
     uninstall_qt_log();
     let text = std::fs::read_to_string(folder.join(NAME)).unwrap();

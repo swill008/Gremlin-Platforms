@@ -829,6 +829,12 @@ def new_lock():
     return lock
 
 
+import winreg  # noqa: E402
+
+with winreg.OpenKey(
+    winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography"
+) as _key:
+    machine_guid = winreg.QueryValueEx(_key, "MachineGuid")[0]
 first = new_lock()
 got = first.tryLock(100)
 content = pathlib.Path(path).read_bytes().decode("utf-8")
@@ -848,12 +854,17 @@ lock_out = {
     "pid_line_is_this_process": int(parts[0]) == os.getpid(),
     "info_pid_is_this_process": info[0] == os.getpid(),
     "app_name_line": parts[1],
-    "host_line_not_empty": parts[2] != "",
+    "host_line_is_computername": parts[2] == os.environ["COMPUTERNAME"],
+    "id_line_is_machine_guid": parts[3] == machine_guid,
+    "boot_line_is_empty": parts[4] == "",
+    "ends_with_one_newline_after_boot": content.endswith(chr(10)) and len(parts) == 6,
 }
 
 
-def leftover(pid, app, host, age_s=0):
-    pathlib.Path(path).write_bytes(f"{pid}\n{app}\n{host}\n\n".encode("utf-8"))
+def leftover(pid, app, host, age_s=0, hostid="", bootid=""):
+    pathlib.Path(path).write_bytes(
+        f"{pid}\n{app}\n{host}\n{hostid}\n{bootid}\n".encode("utf-8")
+    )
     if age_s:
         old = time.time() - age_s
         os.utime(path, (old, old))
@@ -880,6 +891,18 @@ lock_out["leftover"] = {
     "dead pid, other host": leftover(999999, own_name, "another-pc"),
     "live pid, other host, fresh": leftover(os.getpid(), "other", "another-pc"),
     "live pid, other host, old": leftover(os.getpid(), "other", "another-pc", age_s=60),
+    "live pid, same name, own machine id": leftover(
+        os.getpid(), own_name, host, hostid=machine_guid
+    ),
+    "live pid, same name, other machine id, fresh": leftover(
+        os.getpid(), own_name, host, hostid="not-this-machine"
+    ),
+    "dead pid, other machine id, fresh": leftover(
+        999999, own_name, host, hostid="not-this-machine"
+    ),
+    "live pid, same name, a boot id": leftover(
+        os.getpid(), own_name, host, hostid=machine_guid, bootid="some-boot"
+    ),
 }
 pathlib.Path(path).write_bytes(b"junk")
 junk = new_lock()
