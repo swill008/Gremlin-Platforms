@@ -118,9 +118,9 @@ def _event(kind: Any, identifier: Any) -> Any:  # noqa: ANN401
 
 def _plain(events: list[Any]) -> list[dict]:
     """The recorded events as the listener hands QML (the Rust editors' form)."""
-    from gremlin.ui.util import InputListenerModel
+    from gremlin.ui import rust_install
 
-    return InputListenerModel.plain(None, events)  # type: ignore[arg-type]
+    return rust_install.plain_events(events)
 
 
 def _set_keys(case: Case, scans: list[int]) -> str:

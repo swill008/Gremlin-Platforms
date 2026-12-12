@@ -966,8 +966,17 @@ def layout_notice(name: str, a: str, b: str) -> None:
     live binding-page model, in creation order, now on the Qt thread, queued from any
     other."""
 def logical_invoke(address: int, name: str, args: list[str]) -> bool:
-    """Calls the slot `name` (0 to 2 string arguments) of the Logical page model
-    at `address`."""
+    """Calls the slot `name` (0 to 2 string arguments) of the Qt object at `address`
+    (the Logical page model; the input listener's `heard`), directly."""
+
+def set_input_listener_backend(factory: Callable[[int], object]) -> None:
+    """The input listener's Python side (screen 25): `factory(address)` makes the
+    relay (`rust_install._ListenerRelay`, a child of the model) of the new
+    `InputListenerModel` at `address`. Replaces an earlier one."""
+
+def new_input_listener_model() -> int:
+    """A new parentless `InputListenerModel`; its `QObject*` address (the caller owns
+    it). Install the backend first."""
 
 def set_logical_layout_backend(factory: Callable[[int], object]) -> None:
     """The Logical Device page model's Python side (H24 part b): `factory(address)`

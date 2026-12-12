@@ -6,7 +6,6 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import Gremlin.Backend
-import Gremlin.Util
 import Gremlin.Style
 import Gremlin.UI
 

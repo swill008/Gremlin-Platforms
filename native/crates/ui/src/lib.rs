@@ -49,6 +49,7 @@ pub mod drivers_window; // H8: Drivers window rules
 pub mod health_window; // H11: Health window rules
 pub mod hidhide_window; // H9: HidHide window rules
 pub mod history_window; // H12: History window list rules
+pub mod input_listener; // screen 25: the input listener's rules
 pub mod input_viewer_window; // H17: vJoy Viewer rules
 pub mod live_log_window; // H16: Live Log Reader rules (Config, Debug, Input Monitor tabs)
 pub mod module_window; // H22: Home status cards (ModuleListModel) rules
@@ -123,6 +124,9 @@ mod search_python;
 // H12 (History window)
 #[cfg(feature = "qt")]
 pub mod history_model;
+// Screen 25 (the input listener)
+#[cfg(feature = "qt")]
+pub mod input_listener_model;
 // H23 (Device Mapping Editor)
 #[cfg(feature = "qt")]
 pub mod device_map_options_model;

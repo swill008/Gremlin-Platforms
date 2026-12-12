@@ -691,6 +691,7 @@ def _keyboard(out: pathlib.Path) -> None:
 
     rust_ui.load()
     rust_install.install_keyboard()  # the Rust KeyboardLayoutModel's Python side
+    rust_install.install_input_listener()  # and the Add Key listener's
     plugin_manager.PluginManager()
     action_models.register_all()  # the action editors' QML types (the pane)
     shared_state.current_profile = Profile()
@@ -724,21 +725,25 @@ Window {
     _wait(400)
 
 
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.types import Event, InputType
-    from gremlin.ui.util import InputListenerModel
 
-    add_key = win.findChildren(InputListenerModel)[0]
+    add_key = rust_listener.find_in(win)[0]
 
-    def press(code: int) -> list:
-        return [Event(InputType.Keyboard, (code, False), dill.UUID_Keyboard, "Default")]
+    def press(code: int) -> Event:
+        return Event(
+            InputType.Keyboard, (code, False), dill.UUID_Keyboard, "Default",
+            is_pressed=True,
+        )
 
     # The selected row's name, then the pane's.
     shown = "page.layoutModel.selectionLabel + ' ' + page.paneTitle"
     # Add Key, as its listener hands over a pressed S, then A.
-    add_key.listeningTerminated.emit(press(31))  # S
+    add_key._kb_event_cb(press(31))  # S
     _wait_for(lambda: _js(win, shown) == "S S", "S picked")
     _Out.result("picked", _js(win, shown))
-    add_key.listeningTerminated.emit(press(30))  # A
+    add_key._kb_event_cb(press(30))  # A
     _wait_for(lambda: _js(win, shown) == "A A", "A added")
     _Out.result("added", _js(win, shown))
     # Two keys added from elsewhere.

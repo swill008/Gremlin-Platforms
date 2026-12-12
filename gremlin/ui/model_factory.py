@@ -69,7 +69,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "FolderMemory",
         "HistoryModel",
         "HidHideModel",
-        "InputListenerModel",
         "LogicalDeviceSelectorModel",
         "OscBulkCapture",
         "OscDeviceManagementModel",

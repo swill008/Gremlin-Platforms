@@ -90,6 +90,9 @@ def _run(out: pathlib.Path) -> None:
     plugin_manager.PluginManager()
     from gremlin.ui import action_models
     action_models.register_all()  # the action editors' QML types
+    from gremlin.ui import rust_install
+
+    rust_install.install_input_listener()  # the Add Key listener's Python side
     profile = Profile()
     shared_state.current_profile = profile
     backend_cls, _ = s._fakes()
@@ -139,11 +142,13 @@ Window {
     js = lambda code: s._js(win, code)  # noqa: E731
 
     key = (30, False)
-    events = [Event(InputType.Keyboard, key, dill.UUID_Keyboard, "Default")]
-    from gremlin.ui.util import InputListenerModel
+    event = Event(
+        InputType.Keyboard, key, dill.UUID_Keyboard, "Default", is_pressed=True
+    )
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
 
-    add_key = win.findChildren(InputListenerModel)[0]
-    add_key.listeningTerminated.emit(events)  # Add Key: A
+    add_key = rust_listener.find_in(win)[0]
+    add_key._kb_event_cb(event)  # Add Key: A
     s._wait(400)
 
     def written() -> int:

@@ -223,6 +223,21 @@ fn new_whats_new_model(current: &str, last_run: &str, notes_dir: &str) -> usize 
     crate::whats_new_model::new_address(current, last_run, notes_dir)
 }
 
+/// Installs the factory of the input listener's Python side (screen 25): `factory(address:
+/// int) -> relay` per new `InputListenerModel`, the relay a child of the model
+/// (`rust_install._ListenerRelay`). Replaces an earlier one.
+#[pyfunction]
+fn set_input_listener_backend(factory: Py<PyAny>) {
+    crate::input_listener_model::set_factory(factory);
+}
+
+/// A new parentless `InputListenerModel` (screen 25); returns its `QObject*` address (the
+/// caller owns it). Install the backend first.
+#[pyfunction]
+fn new_input_listener_model() -> usize {
+    crate::input_listener_model::new_address()
+}
+
 /// Installs the output module's side of Xbox Setup (06): `pad_count() -> int`,
 /// `set_pad_count(n)`, `bindings_on_pads(pads: list[int]) -> list[str]`. Replaces an earlier
 /// one.
@@ -5539,6 +5554,8 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(init_qml, m)?)?;
     m.add_function(wrap_pyfunction!(qml_uri, m)?)?;
     m.add_function(wrap_pyfunction!(new_whats_new_model, m)?)?;
+    m.add_function(wrap_pyfunction!(set_input_listener_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(new_input_listener_model, m)?)?;
     m.add_function(wrap_pyfunction!(set_xbox_backend, m)?)?;
     m.add_function(wrap_pyfunction!(xbox_pads_changed, m)?)?;
     m.add_function(wrap_pyfunction!(set_option_backend, m)?)?;
