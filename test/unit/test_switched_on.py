@@ -468,7 +468,9 @@ for name, comp, can in [
     ('switched', PressedComparator(True, 'switched'), True),
     ('axis', RangeComparator(), True),
 ]:
-    model = comparator_model(comp).qobject
+    view = comparator_model(comp)
+    keep.append(view)  # the editor goes when its view does
+    model = view.qobject
     keep.append(model)
     component = QtQml.QQmlComponent(engine, url)
     obj = component.createWithInitialProperties(

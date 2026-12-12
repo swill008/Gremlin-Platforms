@@ -553,26 +553,31 @@ fn run_cmp<T>(
 fn comparator_variant(handle: Handle, key: i64) -> QVariant {
     let v = host::call(handle, "comparator", "cond_one", vec![json!(key)]);
     let Some(cond) = v.get("cond") else {
-        return QVariant::default();
+        return no_object();
     };
     let Some(kind) = cond
         .get("comparator")
         .and_then(|c| c.get("type"))
         .and_then(Value::as_str)
     else {
-        return QVariant::default();
+        return no_object();
     };
     let ckey = cond
         .get("comparator_key")
         .and_then(Value::as_i64)
         .unwrap_or(0);
     let Some(shared) = shared_of(handle) else {
-        return QVariant::default();
+        return no_object();
     };
     let Some(parent) = editor_address(&shared, key) else {
-        return QVariant::default();
+        return no_object();
     };
     qobject::editor_object_variant(ensure_cmp(handle, &shared, ckey, kind, parent))
+}
+
+/// A property that is `None` in Python: QML reads null.
+fn no_object() -> QVariant {
+    qobject::editor_object_variant(0)
 }
 
 fn names_list(names: Vec<String>) -> QList<QVariant> {
@@ -744,17 +749,17 @@ impl qobject::LogicalDeviceConditionModel {
     fn logical_input_identifier_get(&self) -> QVariant {
         let (h, k) = self.at();
         let Some(ed) = one_editor(h, k) else {
-            return QVariant::default();
+            return no_object();
         };
         let (_guid, it, id) = match ed.logical_input(0, &PyEnv(h)) {
             Ok(found) => found,
             Err(e) => {
                 host::log_raise("logicalInputIdentifier", &e);
-                return QVariant::default();
+                return no_object();
             }
         };
         let Some(address) = shared_of(h).and_then(|s| editor_address(&s, k)) else {
-            return QVariant::default();
+            return no_object();
         };
         let made = host::call(
             h,
@@ -764,7 +769,7 @@ impl qobject::LogicalDeviceConditionModel {
         );
         match made.as_u64().and_then(|n| usize::try_from(n).ok()) {
             Some(address) => qobject::editor_object_variant(address),
-            None => QVariant::default(),
+            None => no_object(),
         }
     }
 
@@ -885,7 +890,7 @@ impl qobject::DirectionComparatorModel {
             .and_then(|s| s.cmps.borrow().get(&self.rust().key).map(|e| e.hat))
             .unwrap_or(0);
         if hat == 0 {
-            QVariant::default()
+            no_object()
         } else {
             qobject::editor_object_variant(hat)
         }
@@ -1105,10 +1110,9 @@ impl qobject::ConditionModel {
             );
             if let Some(key) = gone.as_i64() {
                 // Its editor no longer follows device names.
+                // (The editor itself lives on, as the Python one did: it still reads its
+                // condition and its comparator.)
                 host::call(h, "removeCondition", "cond_dispose", vec![json!(key)]);
-                if let Some(shared) = shared_of(h) {
-                    shared.entries.borrow_mut().retain(|e| e.key != key);
-                }
             }
         }
         host::finish(h, "removeCondition", outcome, &mut self.list_sink());

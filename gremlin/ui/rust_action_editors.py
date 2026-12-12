@@ -607,6 +607,21 @@ class RustModel:
         return view
 
 
+class _SoloView(ObjectView):
+    """An editor made for Python code to hold (no Qt parent): when it is let go the
+    editor goes with it, as a Python model did, and what it connected is released."""
+
+    def __init__(self, qobject: QtCore.QObject, parent: QtCore.QObject | None) -> None:
+        super().__init__(qobject)
+        self.__dict__["_owned"] = parent is None
+
+    def __del__(self) -> None:
+        qobject = self.__dict__.get("qobject")
+        if self.__dict__.get("_owned") and qobject is not None:
+            if shiboken6.isValid(qobject):
+                shiboken6.delete(qobject)
+
+
 def solo_condition_editor(
     tag: str, cond: object, parent: QtCore.QObject | None = None
 ) -> ObjectView:
@@ -640,7 +655,7 @@ def solo_condition_editor(
     qobject = rust_ui.wrap(address, parent)
     rec.qobject = qobject
     qobject.destroyed.connect(lambda *_a, h=handle: _released(h))
-    return ObjectView(qobject)
+    return _SoloView(qobject, parent)
 
 
 def solo_comparator_editor(
@@ -680,7 +695,7 @@ def solo_comparator_editor(
     qobject = rust_ui.wrap(address, parent)
     rec.qobject = qobject
     qobject.destroyed.connect(lambda *_a, h=handle: _released(h))
-    return ObjectView(qobject)
+    return _SoloView(qobject, parent)
 
 
 def _released(handle: int) -> None:

@@ -101,7 +101,7 @@ impl qobject::ReferenceModel {
         let (h, a) = self.at();
         let state = host::call(h, "actions", "ref_state", Vec::new());
         let Some(state) = state.as_object() else {
-            return QVariant::default();
+            return no_object();
         };
         let library = acts_of(state.get("acts"));
         let inputs: Vec<Input> = state
@@ -134,7 +134,7 @@ impl qobject::ReferenceModel {
         *self.rust().editor.borrow_mut() = editor;
         let mut sink = QtSink { address: a };
         let Some(listing) = host::finish(h, "actions", outcome, &mut sink) else {
-            return QVariant::default();
+            return no_object();
         };
         let labels: Vec<Value> = listing.entries.iter().map(|e| json!(e.label)).collect();
         let values: Vec<Value> = listing.entries.iter().map(|e| json!(e.value)).collect();
@@ -153,7 +153,7 @@ impl qobject::ReferenceModel {
         );
         match address.as_u64().and_then(|n| usize::try_from(n).ok()) {
             Some(address) => qobject::editor_object_variant(address),
-            None => QVariant::default(),
+            None => no_object(),
         }
     }
 

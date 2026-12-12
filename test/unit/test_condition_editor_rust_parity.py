@@ -438,3 +438,44 @@ def test_the_rust_condition_editor_does_what_the_python_model_did(
             short = lambda r: (r["op"], r["effects"], r["edits"], r["ret"])  # noqa: E731
             assert short(got) == short(want), f"step {n}"
         assert got == want, f"step {n}"
+
+
+def test_a_removed_editor_still_reads_its_condition_and_comparator(
+    qapp: object,
+) -> None:
+    """The disposed Python editor kept reading (it only stopped following device
+    names); so does the Rust one."""
+    import action_plugins.condition as cond_mod
+
+    gen = _gen()
+    seen = []
+    for rust in (False, True):
+        with _Restore(gen):
+            data = cond_mod.create(InputType.JoystickAxis)
+            data.conditions = [ca.CurrentInputCondition(), ca.CurrentInputCondition()]
+            for c in data.conditions:
+                c.set_input_type(InputType.JoystickAxis)
+            make = rust_model.model if rust else gen.cm.model
+            index = SequenceIndex(None, None, 0)
+            owner = QtCore.QObject()
+            model = make(data, gen.Binding(), index, index, owner)
+            editors = list(model.conditions)
+            model.removeCondition(0)
+            gone = editors[0]
+            comparator = gone.comparator
+            seen.append(
+                (
+                    gone.conditionType,
+                    gone.isValid,
+                    list(gone.states),
+                    None if comparator is None else comparator.typeName,
+                    None if comparator is None else comparator.lowerLimit,
+                    len(model.conditions),
+                )
+            )
+            if rust:
+                comparator.lowerLimit = -0.5
+                assert comparator.lowerLimit == -0.5
+            model.dispose()
+    assert seen[0] == seen[1]
+    assert seen[0][3] == "range"
