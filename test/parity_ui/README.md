@@ -49,3 +49,12 @@ until the tool exists.
 
 The window tools (`window.key`, `window.click`, `window.read` details) are
 used through `window_tools.py`, which keeps each in the transcript.
+
+| `test_help_list.py` (10) | `test/unit/test_help_list.py` | the list width property and the book's topic total (QML properties) |
+| `test_one_help_window.py` (6) | `test/unit/test_one_help_window.py` (2 left, TMP-51) | shortcut hints in menus (W6), a link inside topic text (W2) |
+| `test_trace_tab.py` (10) | `test/unit/test_trace_tab.py` | the trace module's `ticked()` state (read from the window instead) |
+| `test_live_log_view.py` (3) | `test/unit/test_live_log_view.py` | the view's scroll position (a drawn-pixels check stands in) |
+| `test_diagnostics.py` (5) | `test/unit/test_diagnostics_ui.py` (2 left, TMP-51) | the Save dialog's start folder (W8), two documents' text |
+
+Helpers beyond `Ui`: `wtools.py` (`key`, `click`, `drag`, `resize`, `set_value`, `read` with S42 details,
+`wait`) and `help_view.py` (the Help window as chapters, folds and topics).

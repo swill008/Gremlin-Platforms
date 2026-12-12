@@ -102,12 +102,14 @@ generators working).
 | TMP-49 | Python facades over History's owner, and `deferred_write.hold` (the History writer's activity lines wait for the log's write as `trace()` off the main thread did) | `gremlin/history.py`, `gremlin/history_modules.py`, `gremlin/history_profile.py`, `gremlin/deferred_write.py` | J3 (the switch) | open | J1-F2; goes with the Python sources. `deferred_write.py` carries the marker at `hold` only. |
 | TMP-50 | Python test of the option models' internals that the window tests cannot reach (UI scale range and clamping, the hub signal, a second model following, the loggers' level, History's Restore reaching the models, the models' class names) | `test/unit/test_option_models.py`, `test/unit/option_models_smoke.py` | J3 (the switch) | open | Family H (FAM-H). Goes when the UI scale slider is listed by `window.read` (it has no objectName) and the rest are Rust model tests. The moved cases are in `test/parity_ui/test_options_window.py`. |
 
+| TMP-51 | Old PySide6 window tests kept for two cases the control API's window tools can't make yet: the shortcut hints beside the Help menu items and a link click in a topic's rich text, the Save dialog's start folder and the guide and glossary text | `test/unit/test_one_help_window.py`, `test/unit/one_help_window_smoke.py`, `test/unit/test_diagnostics_ui.py`, `test/unit/handson_D11_diagnostics_smoke.py` | J3 (the switch) | open | FAM-2, family L. Each file shrinks to those cases; goes when the tools exist or the cases are dropped with the Python UI. |
+
 ## Summary
 
 | Removed at | Open | Removed | Kept |
 |---|---|---|---|
 | J2 screen backends (TMP-25, 26, 39) | 3 | 0 | 0 |
-| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 50) | 45 | 0 | 0 |
+| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 51) | 46 | 0 | 0 |
 | stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
 
 Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final

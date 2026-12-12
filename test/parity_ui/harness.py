@@ -32,6 +32,8 @@ from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 # work and its History writer thread), polled in short steps.
 WAIT_S = 10.0
 POLL_S = 0.1
+# How long close_all waits for the windows to be gone.
+CLOSE_WAIT_S = 5.0
 
 Item = dict[str, Any]
 
@@ -75,6 +77,11 @@ class Ui:
                 self.program.call("window.close", window=title)
             except Exception:  # noqa: BLE001, S110 - a window that asks first stays; the next test copes
                 pass
+        # Closing is queued in the program: wait (bounded) until they are gone,
+        # so the next test doesn't find two windows of one title.
+        deadline = time.monotonic() + CLOSE_WAIT_S
+        while len(self.titles()) > 1 and time.monotonic() < deadline:
+            time.sleep(POLL_S)
 
     # reading
 

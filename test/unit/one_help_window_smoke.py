@@ -1,10 +1,12 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Starts the program off-screen (stand-in hardware) and opens Help from the
-main window, the Device Library and the Device Mapping Editor (01 S128, 10 S42),
-printing as JSON what the one Help window showed. test_one_help_window.py
-runs it in its own process with a fresh user folder.
+"""Starts the program off-screen (stand-in hardware), reads the Help menu of the
+main window, the Device Library and the Device Mapping Editor with the shortcut
+hints beside their items, and activates a link inside a topic's text (01 S128,
+10 S42), printing it as JSON. test_one_help_window.py runs it in its own
+process with a fresh user folder. The rest of the one-Help-window checks run
+through the control API in test/parity_ui/test_one_help_window.py.
 """
 
 from __future__ import annotations
@@ -31,7 +33,7 @@ import gremlin.ui.update_model as um  # noqa: E402
 
 um.startup = lambda *a, **k: None
 
-from PySide6 import QtCore, QtGui, QtQml, QtQuick, QtTest  # noqa: E402
+from PySide6 import QtCore, QtGui, QtQml, QtTest  # noqa: E402
 
 import joystick_gremlin  # noqa: E402
 from gremlin import clock  # noqa: E402
@@ -89,66 +91,6 @@ def help_items(win: QtCore.QObject, bar: str) -> list | None:
     ))
 
 
-_STATE = (
-    "(function(){var c={};for(var i=0;i<_topics.length;++i)"
-    "c[_topics[i].chapterId]=1;var heads=[];"
-    "for(var j=0;j<_rows.length;++j)if(_rows[j].kind==='chapter')"
-    "heads.push(_rows[j].text);"
-    "return {chapter:chapter,title:title,count:_topics.length,"
-    "chapters:Object.keys(c),heads:heads,full:_book.length,"
-    "current:_currentId,currentChapter:_current?_current.chapterId:''}})()"
-)
-
-
-def state() -> dict:
-    found = help_windows()
-    out: dict = {"windows": len(found)}
-    if found:
-        out.update(ev(found[0], _STATE) or {})
-    return out
-
-
-def find_item(item: QtQuick.QQuickItem, name: str) -> QtQuick.QQuickItem | None:
-    """The first visible item by objectName, through the visual tree
-    (Repeater rows are not QObject children)."""
-    if item.objectName() == name and item.isVisible():
-        return item
-    for child in item.childItems():
-        found = find_item(child, name)
-        if found is not None:
-            return found
-    return None
-
-
-def scroll_into_view(item: QtQuick.QQuickItem) -> None:
-    """Scrolls the nearest Flickable so item shows (a long topic puts its
-    Related topics below the fold), as a reader would before clicking."""
-    view = item.parentItem()
-    while view is not None and view.property("contentY") is None:
-        view = view.parentItem()
-    if view is None:
-        return
-    top = item.mapToItem(view, QtCore.QPointF(0, 0)).y()
-    if 0 <= top and top + item.height() <= view.height():
-        return
-    view.setProperty("contentY", view.property("contentY") + top - view.height() / 3)
-    wait_until(lambda: False, 200)
-
-
-def click_object(window: QtQuick.QQuickWindow, name: str) -> bool:
-    item = find_item(window.contentItem(), name)
-    if item is None or not item.isVisible():
-        return False
-    scroll_into_view(item)
-    centre = item.mapToScene(QtCore.QPointF(item.width() / 2, item.height() / 2))
-    QtTest.QTest.mouseClick(
-        window, QtCore.Qt.MouseButton.LeftButton,
-        QtCore.Qt.KeyboardModifier.NoModifier, centre.toPoint(),
-    )
-    wait_until(lambda: False, 300)
-    return True
-
-
 def press_f1(window: QtGui.QWindow) -> None:
     window.requestActivate()
     wait_until(lambda: window.isActive(), 3000)
@@ -168,73 +110,28 @@ try:
     out["main_items"] = help_items(win, "menuBar")
     # Main window F1: the whole book.
     press_f1(win)
-    out["main_f1"] = state()
     help_win = help_windows()[0]
 
     # A link in a topic's text opens that topic.
-    first = ev(help_win, "_topics[0].id")
     target = ev(help_win, "_topics[_topics.length - 1].id")
     body = help_win.findChild(QtCore.QObject, "topicBody")
     body.linkActivated.emit("topic:" + str(target))
     wait_until(lambda: False, 200)
     out["link_opened"] = ev(help_win, "_currentId") == target
+    help_win.close()
+    wait_until(lambda: not help_windows(), 3000)
 
-    # A Related topics link (a real click) opens that topic.
-    rel = ev(help_win, (
-        "(function(){for(var i=0;i<_book.length;++i){var r=_book[i].related;"
-        "if(r&&r.length&&Book.find(r[0]))return [_book[i].id,Book.find(r[0]).id]}"
-        "return null})()"
-    ))
-    out["related_clicked"] = False
-    out["related_opened"] = False
-    if rel:
-        ev(help_win, f"showTopic({json.dumps(rel[0])})")
-        wait_until(lambda: False, 300)
-        out["related_clicked"] = click_object(help_win, "relatedLink")
-        out["related_opened"] = ev(help_win, "_currentId") == rel[1]
-    ev(help_win, f"showTopic({json.dumps(first)})")
-
-    # Device Library F1: its chapter only, in the same window.
+    # The Help menus of the Device Library and the Device Mapping Editor.
     ev(win, "Commands.trigger('tools.deviceLibrary')")
     wait_until(lambda: bool(visible(lambda t: t == "Device Library")), 8000)
     lib = visible(lambda t: t == "Device Library")[0]
     out["library_items"] = help_items(lib, "_menuBar")
-    press_f1(lib)
-    out["library_f1"] = state()
-    help_win = help_windows()[0]
-    # S128: View Full Help starts the scope row, under the search box and
-    # before Search all of Help.
-    def _box(name: str) -> list | None:
-        it = find_item(help_win.contentItem(), name)
-        if it is None:
-            return None
-        p = it.mapToScene(QtCore.QPointF(0, 0))
-        return [p.x(), p.y(), it.width(), it.height()]
-    out["place"] = {
-        "full": _box("viewFullHelp"),
-        "field": _box("searchField"),
-        "all": _box("helpSearchAll"),
-    }
-    out["full_clicked"] = click_object(help_win, "viewFullHelp")
-    out["library_full"] = state()
-    out["back_clicked"] = click_object(help_win, "viewChapterOnly")
-    out["library_back"] = state()
-
-    # The Device Mapping Editor: its chapter only.
     ev(win, "Commands.trigger('tools.deviceMappingEditor')")
     wait_until(
         lambda: bool(visible(lambda t: t.startswith("Device Mapping Editor"))), 8000
     )
     bm = visible(lambda t: t.startswith("Device Mapping Editor"))[0]
     out["editor_items"] = help_items(bm, "_menuBar")
-    help_win.close()
-    wait_until(lambda: not help_windows(), 3000)
-    press_f1(bm)
-    out["editor_f1"] = state()
-
-    # Main F1 again: the whole book, in the same window.
-    press_f1(win)
-    out["main_again"] = state()
 except Exception as exc:  # noqa: BLE001
     out["errors"].append(repr(exc))
 
