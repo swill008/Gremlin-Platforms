@@ -243,6 +243,9 @@ class AbstractConditionModel(QtCore.QObject):
     def condition(self) -> ca.AbstractCondition:
         return self._condition
 
+    def dispose(self) -> None:
+        """The condition left the list: its editor stops following anything."""
+
     def _on_changed(self, what: str) -> None:
         if not shiboken6.isValid(self):
             return  # its editor is gone
@@ -371,6 +374,10 @@ class JoystickConditionModel(AbstractConditionModel):
 
     def _follow_names(self) -> None:
         self.statesChanged.emit(self.states)
+
+    def dispose(self) -> None:
+        if shiboken6.isValid(self):
+            signal.deviceNamesChanged.disconnect(self._follow_names)
 
     def _joystick(self) -> ca.JoystickCondition:
         return cast(ca.JoystickCondition, self._condition)
@@ -542,7 +549,14 @@ class ConditionModel(ActionModel):
         if index >= len(self._data.conditions):
             raise error.GremlinError("Attempting to remove a non-existent condition.")
 
-        del self._data.conditions[index]
+        conditions = self._data.conditions
+        removed = conditions[index] if -len(conditions) <= index else None
+        del conditions[index]
+        # Its editor no longer follows device names (a removed Joystick
+        # condition kept logging for an unplugged stick).
+        gone = self._condition_models.pop(id(removed), None)
+        if gone is not None:
+            gone.dispose()
         note_edit()
         self.conditionsChanged.emit()
 
