@@ -129,8 +129,8 @@ enum Norm {
 }
 
 fn norm_text(text: &str) -> Norm {
-    match text.trim().parse::<f64>() {
-        Ok(n) if n.is_finite() => Norm::Num(n),
+    match gremlin_core::pyfloat::python_float(text) {
+        Some(n) if n.is_finite() => Norm::Num(n),
         _ => Norm::Text(text.to_owned()),
     }
 }
@@ -1477,7 +1477,8 @@ pub fn refresh_osc_items(profile: &mut Profile, rows: &OscRows) -> usize {
         let found = match &input.osc_uid {
             Some(uid) => rows.by_uid(uid),
             None => {
-                let number = input.input_id.trim().parse::<u32>().ok();
+                let number = gremlin_core::pyfloat::python_int(&input.input_id)
+                    .and_then(|n| u32::try_from(n).ok());
                 match (InputType::from_name(&input.input_type).ok(), number) {
                     (Some(kind), Some(number)) => rows.by_number(kind, number),
                     _ => None,
@@ -1728,3 +1729,14 @@ impl gremlin_core::output::OscRuntime for AppOscHost {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod py_text_tests {
+    use super::*;
+
+    #[test]
+    fn norm_text_reads_python_float() {
+        assert_eq!(norm_text("1_0"), Norm::Num(10.0));
+        assert_eq!(norm_text("\u{ff11}"), Norm::Num(1.0));
+    }
+}

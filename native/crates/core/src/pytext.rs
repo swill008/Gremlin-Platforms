@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Python's text rules, exactly: the one owner of `str.casefold`, `str.lower`,
-//! `str.isalnum` and `str.isprintable` (what `repr` escapes). Rust's own
+//! `str.upper`, `str.isalnum` and `str.isprintable` (what `repr` escapes). Rust's own
 //! `to_lowercase`, `is_alphanumeric` and friends follow a newer Unicode and differ in
 //! places (`ß` stays `ß` when lowered, `ﬁ` folds to `fi`, `İ` lowers to two characters,
 //! combining marks count as alphanumeric, ...), so every place that mirrors a Python text
@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 const LOWER: &str = include_str!("pytext/python_lower.txt");
+const UPPER: &str = include_str!("pytext/python_upper.txt");
 const CASEFOLD: &str = include_str!("pytext/python_casefold.txt");
 const ALNUM: &str = include_str!("pytext/python_alnum.txt");
 const UNPRINTABLE: &str = include_str!("pytext/python_unprintable.txt");
@@ -94,6 +95,21 @@ pub fn lower(text: &str) -> String {
     out
 }
 
+/// Python `str.upper`: full upper-casing from Python's own table (`ß` to `SS`, `ŉ` to `ʼN`).
+/// No neighbour rules (Python's `upper` has none).
+pub fn upper(text: &str) -> String {
+    static TABLE: OnceLock<HashMap<char, String>> = OnceLock::new();
+    let table = TABLE.get_or_init(|| map_table(UPPER));
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match table.get(&c) {
+            Some(up) => out.push_str(up),
+            None => out.push(c),
+        }
+    }
+    out
+}
+
 /// Python `str.isalnum` for one character: letters, decimal digits and every other kind
 /// of number, not the combining marks Rust's `is_alphanumeric` also takes.
 pub fn is_alnum(c: char) -> bool {
@@ -156,6 +172,16 @@ pub fn strip(text: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn upper_matches_python() {
+        // Expected texts printed by `str.upper` of Python 3.13.
+        assert_eq!(
+            upper("Stra\u{df}e \u{149}x \u{1c6}"),
+            "STRASSE \u{2bc}NX \u{1c4}"
+        );
+        assert_eq!(upper("\u{ab70}abc"), "\u{13a0}ABC");
+    }
 
     #[test]
     fn casefold_matches_python() {

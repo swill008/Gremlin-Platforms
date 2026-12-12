@@ -20,10 +20,12 @@ import pytest
 
 import gremlin
 from gremlin import shared_state
+from gremlin.modules import hardware
+from gremlin.search_index import SearchRow
 from gremlin.ui import search_model
-from gremlin.ui.search_model import SearchModel
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from rust_search import SearchModel  # noqa: E402  (test/)
 from test_search_model import ROWS, _Index, _row  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -133,7 +135,7 @@ def model(
     monkeypatch.setattr(search_model, "_settings_load", dict)
     # The device list: only the HID Remapper is unplugged.
     monkeypatch.setattr(
-        search_model, "_plugged", lambda row: row.device_name != UNPLUGGED.device_name
+        hardware, "plugged_in", lambda _guid, name: name != UNPLUGGED.device_name
     )
     monkeypatch.setattr(search_model, "_settings_save", lambda _s: None)
     made = SearchModel(index=_Index([*ROWS, OPEN_VJOY, OPEN_KEY, UNPLUGGED]))
@@ -143,9 +145,19 @@ def model(
     made.deleteLater()
 
 
-def _at(model: SearchModel, found: object) -> int:
-    for i, item in enumerate(model._rows):
-        if item.get("_row") is found:
+def _at(model: SearchModel, found: SearchRow) -> int:
+    """The shown row of a search row (its place, device, control and action)."""
+    for i in range(model.rowCount()):
+        item = model.get(i)
+        if (
+            item.get("rowKind") == "result"
+            and item["source"] == found.source
+            and item["sourcePath"] == found.source_path
+            and item["deviceName"] == found.device_name
+            and item["inputLabel"] == found.input_label
+            and item["actionTag"] == found.action_tag
+            and item["mode"] == found.mode
+        ):
             return i
     raise AssertionError("row not shown")
 
@@ -182,7 +194,7 @@ def test_remove_asks_the_spec_question_then_removes(
 def test_an_edit_indexes_the_open_profile_again(
     model: SearchModel, profile: _Profile
 ) -> None:
-    index = model.search_index()
+    index = model.backend.index()  # type: ignore[attr-defined]
     before = len(index.rebuilt)
     model.removeBinding(_at(model, OPEN_VJOY))
     assert index.rebuilt[before:] == [profile]

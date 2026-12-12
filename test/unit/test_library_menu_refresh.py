@@ -8,9 +8,9 @@ menu's own refresh: the still-open menu must follow them (Redo comes on, the
 next Undo), and close when what it was for is gone.
 
 Runs the real Device Library window off-screen in its own process (this file
-as a script, over library_undo_ui_smoke.py's stand-in Library) with an Undo
-that finishes later, as the real one does; the header button gets a real
-click.
+as a script, over library_undo_ui_smoke.py's stand-in Library and steps made
+to order on the program's Rust model) with an Undo whose file work takes a
+while, as the real one's does; the header button gets a real click.
 
     python test/unit/test_library_menu_refresh.py <out_dir>
 """
@@ -37,7 +37,7 @@ _CLICK_UNDO = (
     " var r = f(k[i]); if (r) return r } return null }"
     " var b = f(_rowMenu.contentItem);"
     " var p = b.mapToItem(null, b.width / 2, b.height / 2);"
-    " deviceLibrary.clickAt(p.x, p.y); return true })()"
+    " seams.clickAt(p.x, p.y); return true })()"
 )
 _MENU = (
     "JSON.stringify({opened: _rowMenu.opened, title: _rowMenu.model.title,"
@@ -59,30 +59,18 @@ def _smoke() -> None:
     import shiboken6
     from PySide6 import QtCore, QtGui, QtQuick, QtTest
 
-    base = undo_ui.UndoStandIn
+    class LaterSeams(undo_ui.StepSeams):
+        """Undo finishes later, as the Library's background work does (the
+        event loop keeps going meanwhile); it can also take a saved setup away
+        (that undo removed it)."""
 
-    class LaterUndo(base):
-        """Undo finishes later, as the Library's background work does; it
-        can also take a saved setup away (that undo removed it)."""
-
-        def __init__(self, *args: object, **kwargs: object) -> None:
-            super().__init__(*args, **kwargs)
-            self._gone = ""
+        def __init__(self, *args: object) -> None:
+            super().__init__(*args)
+            self._backend.slow_ms = 300
 
         @QtCore.Slot(str)
         def goneOnUndo(self, key: str) -> None:
-            self._gone = key
-
-        @QtCore.Slot()
-        def undo(self) -> None:
-            undo_ui._CALLS.append("undo")
-
-            def finish() -> None:
-                if self._gone:
-                    self.deleteItem(self._gone)
-                self.setSteps(_NEXT, _REDO)
-
-            QtCore.QTimer.singleShot(300, finish)
+            self._backend.gone = key
 
         @QtCore.Slot(float, float)
         def clickAt(self, x: float, y: float) -> None:
@@ -99,14 +87,13 @@ def _smoke() -> None:
                     )
                     return
 
-    import gremlin.ui.device_library_model as dlm
-
-    dlm.DeviceLibraryModel = LaterUndo
+    menus.SEAMS = LaterSeams
     idle = "!deviceLibrary.busy"
     menus.STEPS = [
         (
             "open",
-            f"deviceLibrary.setSteps('{_FIRST}', ''); _list.forceActiveFocus();"
+            "seams.stepsList(['Copy to Another Stick', 'Rename Left throttle'], []);"
+            " _list.forceActiveFocus();"
             " _bridge.click('libraryRow_dev-00000001', 'right', '')",
             "_rowMenu.opened",
             _MENU,
@@ -120,8 +107,8 @@ def _smoke() -> None:
         ("after-undo", "true", "", _MENU),
         (
             "open-setup",
-            "_rowMenu.close(); deviceLibrary.setSteps('Undo Save', '');"
-            " deviceLibrary.setAllOpen(true); deviceLibrary.goneOnUndo('set-00000001')",
+            "_rowMenu.close(); seams.stepsList(['Copy to Another Stick', 'Save'], []);"
+            " deviceLibrary.setAllOpen(true); seams.goneOnUndo('set-00000001')",
             "_bridge.item('libraryRow_set-00000001') !== null",
             "",
         ),

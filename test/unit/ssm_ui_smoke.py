@@ -38,6 +38,10 @@ import gremlin.ui.device_names  # noqa: E402, F401  (Gremlin.Device)
 import gremlin.ui.screen_saver_mode_model as ssm_model  # noqa: E402
 import gremlin.ui.window_placement  # noqa: E402, F401  (Gremlin.UI)
 from gremlin.config import Configuration  # noqa: E402
+from gremlin.ui import rust_install  # noqa: E402
+
+# The window's Rust model (Gremlin.Backend) over the real Python backend.
+rust_install.install_screen_saver()
 
 app = QtGui.QGuiApplication([sys.argv[0]])
 

@@ -692,7 +692,7 @@ pub fn needs(action_xml: &[String]) -> Result<(BTreeSet<i64>, bool), String> {
                 for prop in node.elements().filter(|p| p.tag == "property") {
                     if find_text(prop, "name").as_deref() == Some("vjoy-device-id") {
                         let text = find_text(prop, "value").unwrap_or_default();
-                        if let Ok(n) = text.trim().parse::<i64>() {
+                        if let Some(n) = crate::pyfloat::python_int(&text) {
                             vjoys.insert(n);
                         }
                     }

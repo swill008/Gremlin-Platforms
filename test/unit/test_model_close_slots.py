@@ -17,17 +17,20 @@ from __future__ import annotations
 import importlib
 import pathlib
 import re
+import sys
 from collections.abc import Iterator
 
 import pytest
-from PySide6 import QtCore
+from PySide6 import QtCore, QtTest
 
 from gremlin import health, search_index
-from gremlin.ui import health_model
-from gremlin.ui.health_model import HealthModel
-from gremlin.ui.search_model import SearchModel
+from gremlin.ui import rust_install
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from rust_health import HealthModel  # noqa: E402  (test/)
+from rust_search import SearchModel  # noqa: E402  (test/)
+from test_search_model import ROWS, _Index, _row  # noqa: E402
 
 
 def _qml_call(obj: QtCore.QObject, name: str) -> bool:
@@ -46,39 +49,44 @@ def test_closing_health_removes_its_listener(
     index: search_index.SearchIndex,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(health_model, "_watching", True)
+    monkeypatch.setattr(rust_install, "_health_watching", True)
     health.attach(index)
     try:
         model = HealthModel(index=index)
-        listener = model._health_changed_any_thread
+        listener = model.backend._changed  # type: ignore[attr-defined]
         assert listener in health._listeners
-        assert _qml_call(model, "close")
+        assert _qml_call(model.m, "close")
         assert listener not in health._listeners
         model.deleteLater()
     finally:
         health._reset_for_tests()
 
 
-def test_closing_search_unhooks_the_index(
-    qapp: object, index: search_index.SearchIndex
-) -> None:
-    model = SearchModel(index=index)
-    assert index._on_change == model._index_changed_any_thread
-    assert _qml_call(model, "close")
-    assert index._on_change is None
-    model.deleteLater()
-
-
-def test_an_older_search_window_closing_keeps_the_newer_ones_hook(
-    qapp: object, index: search_index.SearchIndex
-) -> None:
+def test_closing_search_stops_following_the_index(qapp: object) -> None:
+    """close() reached the way QML reaches it: the closed window no longer
+    searches when the index changes; one still open does."""
+    index = _Index(ROWS)
+    live = SearchModel(index=index)
     old = SearchModel(index=index)
-    new = SearchModel(index=index)
-    old.close()
-    assert index._on_change == new._index_changed_any_thread
-    new.close()
-    old.deleteLater()
-    new.deleteLater()
+    try:
+        live.searchFor("button")
+        old.searchFor("button")
+        before = old.resultCount
+        assert _qml_call(old.m, "close")
+        index._rows = (*index._rows, _row(input_id=99, input_label="Button 99"))
+        index.on_change()  # pyright: ignore[reportOptionalCall]
+        QtTest.QTest.qWait(150)
+        assert live.resultCount == before + 1
+        assert old.resultCount == before
+    finally:
+        live.close()
+        live.deleteLater()
+        old.deleteLater()
+
+
+def test_the_health_window_closes_its_model() -> None:
+    text = (_ROOT / "qml" / "DialogHealth.qml").read_text("utf-8")
+    assert re.search(r"(?m)^\s*onClosing:\s*_model\.close\(\)", text)
 
 
 def test_the_search_window_closes_its_model() -> None:
@@ -117,8 +125,7 @@ def _strip_comments(text: str) -> str:
 def _meta_names(cls: type) -> set[str]:
     meta = cls.staticMetaObject  # type: ignore[attr-defined]
     names = {
-        bytes(meta.method(i).name().data()).decode()
-        for i in range(meta.methodCount())
+        bytes(meta.method(i).name().data()).decode() for i in range(meta.methodCount())
     }
     names |= {meta.property(i).name() for i in range(meta.propertyCount())}
     return names

@@ -414,7 +414,7 @@ fn py_float(v: &Value) -> Option<f64> {
     match v {
         Value::Number(n) => n.as_f64(),
         Value::Bool(b) => Some(f64::from(u8::from(*b))),
-        Value::String(s) => s.trim().parse::<f64>().ok(),
+        Value::String(s) => crate::pyfloat::python_float(s),
         _ => None,
     }
 }
@@ -427,7 +427,7 @@ fn py_int_or_zero(v: Option<&Value>) -> i64 {
             .or_else(|| n.as_f64().map(|f| f as i64))
             .unwrap_or(0),
         Some(Value::Bool(b)) => i64::from(*b),
-        Some(Value::String(s)) => s.trim().parse::<i64>().unwrap_or(0),
+        Some(Value::String(s)) => crate::pyfloat::python_int(s).unwrap_or(0),
         _ => 0,
     }
 }
@@ -3464,5 +3464,18 @@ mod tests {
         std::fs::write(&path, line("y", 6.0, "")).unwrap();
         assert_eq!(ids(&h), ["y"]);
         let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+#[cfg(test)]
+mod py_text_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn stored_text_numbers_are_read_as_python() {
+        assert_eq!(py_float(&json!("1_0.5")), Some(10.5));
+        assert_eq!(py_int_or_zero(Some(&json!("1_0"))), 10);
+        assert_eq!(py_int_or_zero(Some(&json!("\u{ff17}"))), 7);
     }
 }

@@ -177,7 +177,10 @@ def focus_box(win: QtQuick.QQuickWindow, box: QtQuick.QQuickItem) -> bool:
 
 def device_library(app, root) -> None:  # noqa: ANN001
     calls: list = []
-    api_lib = app.device_library.api.library
+    # The Rust model calls the Library's owner by module attribute
+    # (rust_install._DeviceLibraryBackend over the program's api).
+    from gremlin import device_library as api_lib
+
     real = api_lib.describe
 
     def describe(key: str, text: str):  # noqa: ANN202

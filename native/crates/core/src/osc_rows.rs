@@ -141,8 +141,8 @@ fn one_of(value: &Value, allowed: &[&str]) -> Option<String> {
 }
 
 fn norm(text: &str) -> Norm {
-    match text.trim().parse::<f64>() {
-        Ok(n) if n.is_finite() => Norm::Num(n),
+    match crate::pyfloat::python_float(text) {
+        Some(n) if n.is_finite() => Norm::Num(n),
         _ => Norm::Text(text.to_owned()),
     }
 }
@@ -359,3 +359,14 @@ fn create(entry: &Value, rows: &[(OscInput, MatchKey)]) -> Option<(OscInput, Mat
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod py_text_tests {
+    use super::*;
+
+    #[test]
+    fn norm_reads_python_float_text() {
+        assert_eq!(norm("1_0"), Norm::Num(10.0));
+        assert_eq!(norm("\u{ff11}"), Norm::Num(1.0));
+    }
+}

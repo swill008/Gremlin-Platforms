@@ -7,6 +7,8 @@ python test/golden_files/make_pytext_tables.py <output folder>
 - python_lower.txt: `<code point> <lower-cased code points>` (hex) for every
   character str.lower changes on its own (the final-sigma rule needs a
   neighbour and is not in it).
+- python_upper.txt: `<code point> <upper-cased code points>` (hex) for every
+  character str.upper changes (full mapping, so some give several: ß to SS).
 - python_casefold.txt: `<code point> <folded code points>` (hex) for every
   character str.casefold changes (full folding, so some give several).
 - python_unprintable.txt: `<first> <last>` (hex) ranges of the characters
@@ -33,7 +35,7 @@ def ranges_of(cps: object) -> str:
     return "\n".join(f"{a:x} {b:x}" for a, b in ranges) + "\n"
 
 
-lower, fold, alnum, unprintable, zeros = [], [], [], [], []
+lower, upper, fold, alnum, unprintable, zeros = [], [], [], [], [], []
 for cp in range(0x110000):
     if 0xD800 <= cp <= 0xDFFF:
         continue
@@ -41,6 +43,9 @@ for cp in range(0x110000):
     low = ch.lower()
     if low != ch and cp != 0x3A3:
         lower.append(f"{cp:x} " + " ".join(f"{ord(c):x}" for c in low))
+    up = ch.upper()
+    if up != ch:
+        upper.append(f"{cp:x} " + " ".join(f"{ord(c):x}" for c in up))
     folded = ch.casefold()
     if folded != ch:
         fold.append(f"{cp:x} " + " ".join(f"{ord(c):x}" for c in folded))
@@ -55,8 +60,9 @@ for cp in range(0x110000):
             zeros.append(f"{cp:x}")
 
 (out / "python_lower.txt").write_text("\n".join(lower) + "\n")
+(out / "python_upper.txt").write_text("\n".join(upper) + "\n")
 (out / "python_casefold.txt").write_text("\n".join(fold) + "\n")
 (out / "python_alnum.txt").write_text(ranges_of(alnum))
 (out / "python_unprintable.txt").write_text(ranges_of(unprintable))
 (out / "python_decimal.txt").write_text("\n".join(zeros) + "\n")
-print(len(lower), len(fold), len(alnum), len(unprintable), len(zeros))
+print(len(lower), len(upper), len(fold), len(alnum), len(unprintable), len(zeros))

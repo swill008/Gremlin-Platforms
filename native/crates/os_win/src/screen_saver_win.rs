@@ -664,7 +664,7 @@ fn read_value(key: HKEY, name: &str) -> Option<RegData> {
 fn timeout_seconds(value: Option<RegData>) -> i64 {
     match value {
         Some(RegData::Number(n)) => i64::from(n),
-        Some(RegData::Text(t)) => t.trim().parse::<i64>().unwrap_or(0).max(0),
+        Some(RegData::Text(t)) => gremlin_core::pyfloat::python_int(&t).unwrap_or(0).max(0),
         None => 0,
     }
 }
@@ -2744,5 +2744,19 @@ mod tests {
         }
         assert_eq!(seams.quits.load(Ordering::SeqCst), 1);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod py_text_tests {
+    use super::*;
+
+    #[test]
+    fn timeout_text_is_read_as_python_int() {
+        assert_eq!(
+            timeout_seconds(Some(RegData::Text("\u{ff14}\u{ff12}".into()))),
+            42
+        );
+        assert_eq!(timeout_seconds(Some(RegData::Text(" 6_0 ".into()))), 60);
     }
 }

@@ -34,7 +34,7 @@ _SHOWN = "\n".join(
         "qml/DialogLibraryOutput.qml",
         "qml/DialogLibrarySettings.qml",
         "qml/DialogLibraryTidy.qml",
-        "gremlin/ui/device_library_model.py",
+        "native/crates/ui/src/device_library_window.rs",
         "qml/StatusCard.qml",
         "qml/StatusPage.qml",
     )

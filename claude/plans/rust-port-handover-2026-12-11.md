@@ -43,6 +43,21 @@ Written by the lead before a context compaction. Read this first when resuming.
 | APP-OSC | wt\apposc (fu13-apposc) | OSC host in the app, action_state clear/read, macro delay from settings |
 | GAP-EDIT (follow-up) | wt\gapedit (fu10-gapedit) | rollback exactness, orphaned children (profile_xml filter), Library.create + draft_set_behavior, builders skip unfinished actions |
 
+## No CI until the end of the port (user, 2026-12-11 21:40)
+
+"dont do ci until the very end of the port. thats a waste of time". Commit batches locally, do NOT push (a push starts CI), don't watch CI. At the very end: push once, run CI, fix, report. Batch 3's run 48924650329 was cancelled.
+
+Also (user, 2026-12-11 21:45): "each build does not need a build and install. do that at the end as well." Per batch: quick tests + local commit only. At the very end: build, silent install, live test, then push + CI.
+
+## End of port list (CI-related)
+
+- Batch 3 CI (before cancel): Rust `test_mode::tests::an_unfinished_action_is_left_out_of_the_run` failed on CI only: the fixture `test/behaviour/profiles/key_loopback.xml` gets CRLF in CI's checkout and the test searched across a line break. Fixed locally (the test normalises line endings; passes with a CRLF copy of the fixture); goes in the batch 4 local commit.
+
+## Update 21:22
+
+- Batch 3 COMMITTED and pushed: 620d08ac. CI run 48924650329 started 21:21 (batch 2 CI took 37 min). Live test passed on the installed build before the commit.
+- MERGE-B4 (Opus, main tree) is merging wt/h14, wt/h13, wt/h10 into the main tree as batch 4 (uncommitted); see the Batch 4 section.
+
 ## Update 19:05 (after compaction)
 
 - DONE and in the main tree: SWAP-SCRIPTS (Python `swap_devices.device_references` + Rust `health::script_rows`,
@@ -78,6 +93,15 @@ APP-WIRE (2026-12-11): the test-mode app uses none of these (it builds the wirin
 - wt/h10 (fu18-h10): also Health window done (h11 part a/b) + Search refusal log fix. Follow-ups: Search and Health golden generators import deleted Python models (freeze copies in testdata, as h13); map: 01 drop gremlin/ui/health_model.py, add health_*.rs; 14 files. Search window done (4c90986f, 13ece25f); SKIP 9587e46f (snapshot wiring.rs fix, main is right). Follow-ups: edit-refusal log line must match Python's (warning + traceback as Python logs it); map lines (01 sections 2/3, 14 new files); record 01 section 10 Python gap: `queryError` is never set (Python's parse records bad regex in Query.error) - a Python gap, after the port (D-RUST-PY-GAPS-AFTER-PORT).
 - wt/h13 (fu17-h13): SSM rules a/a2/a3 + model b (03471632) done. Follow-ups: listener/config/device-change delivery one event-loop pass later (match Python: at once); last-away read per status not per row read; failed saves/thread starts logged without Python's traceback (match); program-row conversion failure text and Wake PC log order (match); the golden generator gen_golden.py imports the removed Python class (keep a copy of the old class in testdata so it regenerates); build_ui.py ignores CARGO_TARGET_DIR (copy step fails); map lines (12 sections 2/4/10, 14). Merge: core pyfloat.rs + pytime.rs; wiring.rs to use pyfloat.
 - wt/h14 (fu16-h14): Device Library rules + model + 2-3b done. Merge: page 10 section 2 must drop gremlin/ui/device_library_model.py (deleted) and add device_library_ops.rs, rust_install relay, threads.track, test_device_library_rust_parity.py; page 14 GIL helper + clock seam. Wanted: core `clock::program()` / `set_program()` so the model uses the program clock (one-line switch). GIL-FIX is porting the with_gil helper to main for batch 3. Merge: pytext upper table vs main's decimal table; library.rs short_id.
+
+## Batch 5 (screens 15-24 in worktrees from 620d08ac)
+
+- wt/h16 (fu19-h16): Live Log/Trace/Diagnostics rules done; part b (H16-MODEL) running. At merge, switch to shared owners: str.isdigit -> core pytext digit table, py_int -> core pyfloat::python_int, UnicodeDecodeError text -> core pyjson::utf8_error_text.
+- wt/h18 (fu19-h18): Auto Mapping Tool done (9055eece). Map: page 08 drop auto_mapping_tool_modules.py, add the Rust files; 03 line 42, 02 device-change list.
+- wt/h20 (fu19-h20): Scripts page done (b08d1459). Note for page 04: QML role `type` renamed `variableType` (cxx-qt 0.10 can't name a property `type`; internal, no visible change); InputListener `plainEvents` used by the two script recorders. Map: new files, drop gremlin/ui/script.py.
+- wt/h15 (fu19-h15): OSC Monitor, Home OSC card, Listening text done (3f4457a9, 4a4b1431); continuing with OscServer/ModuleSetupLink/Feedback/BulkCapture/CompanionCheck/DeviceManagement; OscLayoutModel waits for control_layout (H24-LAYOUTS). Map items in its report.
+- wt/h21: Sensitivity rules done; part b waits for H24-ACTIONS ResponseCurveModel; a2 follow-up running.
+- wt/h15 OSC page, wt/h19 Xbox page, wt/h22 Modules, wt/h24 action editors, wt/h24b layouts: running.
 
 ## Batch 3 checkpoint, still to do
 

@@ -23,6 +23,7 @@ from __future__ import annotations
 import importlib.util
 import pathlib
 import threading
+import time
 import types
 import uuid
 from collections.abc import Callable, Iterator
@@ -30,13 +31,14 @@ from collections.abc import Callable, Iterator
 import pytest
 from PySide6 import QtCore
 from pytestqt.qtbot import QtBot
+from rust_device_library import (
+    DeviceLibraryModel,  # pyright: ignore[reportMissingImports]  (test/)
+)
 
 from gremlin import history, library_profiles, shared_state, threads, util
 from gremlin.modules import module_file
 from gremlin.profile import DeviceInfo, Profile
 from gremlin.types import InputType
-from gremlin.ui import device_library_model
-from gremlin.ui.device_library_model import DeviceLibraryModel
 
 _HERE = pathlib.Path(__file__).parent
 _spec = importlib.util.spec_from_file_location(
@@ -334,11 +336,13 @@ def test_item7_a_plan_asked_for_during_a_change_runs_after_it(qtbot: QtBot) -> N
     results: list[dict] = []
     m.result.connect(results.append)
     m.planCopy("set-00000001", "dev-00000002", ["setup"], [], [])
+    asked = time.monotonic()
     assert m.copy("set-00000001", "dev-00000002", ["setup"], [], [])
     look = QtCore.QTimer()
     look.setInterval(20)
+    # The copy holds on until the plan's settle timer (150 ms) has fired.
     look.timeout.connect(
-        lambda: order and not m._plan_timers["planCopy"].isActive() and gate.set()
+        lambda: order and time.monotonic() - asked > 0.4 and gate.set()
     )
     look.start()
     try:
@@ -396,7 +400,7 @@ def test_s30_also_move_names_every_other_stick_with_its_own_vjoys(
         )
         == "Also move Right stick from vJoy 2 to vJoy 1 (swap them)"
     )
-    assert device_library_model.also_move_text(
+    assert m.alsoMoveText(
         [
             {"name": "Right stick", "vjoy": 2, "to": 1},
             {"name": "Rudder pedals", "vjoy": 3, "to": 1},

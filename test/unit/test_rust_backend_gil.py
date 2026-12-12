@@ -13,7 +13,6 @@ child process so a crash fails the test instead of ending the run."""
 from __future__ import annotations
 
 import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -98,14 +97,16 @@ def test_a_backend_call_that_reaches_another_rust_model_keeps_the_gil(
         "USERPROFILE": str(home),
         "PYTHONUNBUFFERED": "1",
     }
-    done = subprocess.run(
+    import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
+
+    done = proc_tree.run(
         [sys.executable, str(script), _REPO.as_posix(), tmp_path.as_posix()],
         cwd=_REPO,
         env=env,
-        capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=60,
-        check=False,
     )
     output = done.stdout + done.stderr
     assert done.returncode == 0, f"child exited {done.returncode:#x}\n{output}"

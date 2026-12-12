@@ -30,6 +30,7 @@ use crate::error::{GremlinError, Result};
 use crate::fingerprint::windows_lower;
 use crate::history::History;
 use crate::profile_xml::{parse_py_float, py_bool, py_float};
+use crate::pyfloat::python_int as parse_py_int;
 use crate::pyjson::{self, json_float};
 use crate::sync::lock;
 use crate::threads::TimerHandle;
@@ -1173,20 +1174,6 @@ fn truthy(v: &Json) -> bool {
     }
 }
 
-/// Python `int(text)` for text: sign, digits, surrounding blanks, `_` between digits.
-fn parse_py_int(text: &str) -> Option<i64> {
-    let t = text.trim();
-    let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
-    if digits.is_empty()
-        || digits.starts_with('_')
-        || digits.ends_with('_')
-        || digits.contains("__")
-    {
-        return None;
-    }
-    t.replace('_', "").parse().ok()
-}
-
 /// One saved setting as held in memory (Python `_parse_entry`); an error means the setting
 /// can't be read and falls back to its default.
 fn parse_entry(entry: &Json) -> std::result::Result<Entry, String> {
@@ -2098,6 +2085,15 @@ mod tests {
         assert_eq!(parse_py_int("+7"), Some(7));
         assert_eq!(parse_py_int("4__2"), None);
         assert_eq!(parse_py_int("1.5"), None);
+        // Full-width digits and non-breaking spaces: Python int() reads them.
+        assert_eq!(
+            parse_value(PropertyType::Int, &json!("\u{ff14}\u{ff12}")),
+            Ok(Value::Int(42))
+        );
+        assert_eq!(
+            parse_value(PropertyType::Int, &json!("\u{a0}7\u{a0}")),
+            Ok(Value::Int(7))
+        );
         assert_eq!(
             parse_value(PropertyType::Int, &json!(4.9)),
             Ok(Value::Int(4))

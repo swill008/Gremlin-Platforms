@@ -342,7 +342,7 @@ fn normalize_input(input: &mut Input) {
     if let Ok(kind) = InputType::from_name(&input.input_type) {
         input.input_type = kind.name().to_owned();
     }
-    if let Ok(number) = input.input_id.trim().parse::<i64>() {
+    if let Some(number) = crate::pyfloat::python_int(&input.input_id) {
         input.input_id = number.to_string();
     }
     for binding in &mut input.bindings {

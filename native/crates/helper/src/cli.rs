@@ -72,9 +72,9 @@ pub fn parse_args(args: &[String]) -> Result<Mode, String> {
     let [pipe, journal, key, parent, jobs, results] = values;
     let parent = parent
         .map(|p| {
-            p.trim()
-                .parse::<u32>()
-                .map_err(|_| format!("argument --parent: invalid int value: {p:?}"))
+            gremlin_core::pyfloat::python_int(&p)
+                .and_then(|n| u32::try_from(n).ok())
+                .ok_or_else(|| format!("argument --parent: invalid int value: {p:?}"))
         })
         .transpose()?;
     let pipe_given = pipe.is_some() || journal.is_some() || key.is_some();
@@ -288,5 +288,22 @@ impl RealParts {
     )]
     fn usage_error(&self, error: &str) {
         eprintln!("gremlin_device_helper: error: {error}");
+    }
+}
+
+#[cfg(test)]
+mod py_text_tests {
+    use super::*;
+
+    #[test]
+    fn parent_is_read_as_python_int() {
+        let args: Vec<String> = ["--pipe=p", "--journal=j", "--key=k", "--parent=\u{ff17}"]
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect();
+        assert!(matches!(
+            parse_args(&args),
+            Ok(Mode::Pipe { parent: 7, .. })
+        ));
     }
 }

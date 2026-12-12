@@ -35,7 +35,10 @@
 //! - Whether to split into one crate per URI is decided when PySide6 leaves (stage I/J).
 
 pub mod calibration; // H5: Calibration window rules
+pub mod device_library_ops; // H14: Device Library changes, plans and Undo steps
+pub mod device_library_window; // H14: Device Library window rules
 pub mod drivers_window; // H8: Drivers window rules
+pub mod health_window; // H11: Health window rules
 pub mod hidhide_window; // H9: HidHide window rules
 pub mod history_window; // H12: History window list rules
 pub mod notes;
@@ -44,6 +47,9 @@ pub mod options_window; // H7: Options window list-model rules
 pub mod py_log; // Rust log records into Python's logging
 pub mod qt_guard;
 pub mod reset_devices; // H6: Reset Devices window rules
+pub mod screen_saver_state; // H13: Screen Saver Mode window state
+pub mod screen_saver_window; // H13: Screen Saver Mode window rules
+pub mod search_window; // H10: Search window rules
 pub mod update;
 pub mod whats_new;
 pub mod xbox_setup;
@@ -82,9 +88,25 @@ pub mod drivers_model;
 // H9 (HidHide window)
 #[cfg(feature = "qt")]
 pub mod hidhide_model;
+// H11 (Health window)
+#[cfg(feature = "qt")]
+pub mod health_model;
+#[cfg(feature = "qt")]
+mod health_python;
+// H10 (Search window)
+#[cfg(feature = "qt")]
+pub mod search_model;
+#[cfg(feature = "qt")]
+mod search_python;
 // H12 (History window)
 #[cfg(feature = "qt")]
 pub mod history_model;
+#[cfg(feature = "qt")]
+pub mod screen_saver_model; // H13
+
+// H14 (Device Library window)
+#[cfg(feature = "qt")]
+pub mod device_library_model;
 
 #[cfg(feature = "qt")]
 mod python;
