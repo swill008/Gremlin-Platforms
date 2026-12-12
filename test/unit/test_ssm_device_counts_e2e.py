@@ -16,6 +16,7 @@ from collections.abc import Callable, Iterable, Iterator
 from types import SimpleNamespace
 
 import pytest
+import rust_screen_saver  # pyright: ignore[reportMissingImports]  (test/)
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
@@ -118,7 +119,6 @@ def rig(
     from gremlin import hid_report_scan
     from gremlin import screen_saver_mode as ssm
     from gremlin.config import Configuration
-    from gremlin.signal import signal
     from gremlin.ui import screen_saver_mode_model as m
 
     windows = _dis.FakeWindows()
@@ -161,7 +161,7 @@ def rig(
         for name in (m.DEVICES, m.WAKE_PC):
             cfg.set(m.SECTION, m.GROUP, name, [])
         m.save_devices(m.merge_devices([], [(n, i, 9.0) for i, n in NAMES.items()]))
-        window = m.ScreenSaverModeModel()
+        window = rust_screen_saver.ScreenSaverModeModel()
         env[0].set_device_hooks(m._before_power_off, m._after_input)  # noqa: SLF001
         env[0].apply(_core._off_only())  # noqa: SLF001
         yield Rig(env, disabler, windows, journal, watches, window)
@@ -169,10 +169,8 @@ def rig(
         disabler.stop_helper()
         if window is not None:
             window.setOpen(False)
-            try:
-                signal.configChanged.disconnect(window._on_config)  # noqa: SLF001
-            except (RuntimeError, TypeError):
-                pass
+            # The Rust model goes with its QML root (it leaves configChanged).
+            window.delete()
         for n, v in before.items():
             cfg.set(m.SECTION, m.GROUP, n, v)
 

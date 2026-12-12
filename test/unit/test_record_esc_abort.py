@@ -76,25 +76,40 @@ def test_map_to_keyboard_keeps_keys_on_esc() -> None:
     assert data.keys == keys
 
 
+def _esc_held_plain(model: Any, slot: str) -> None:  # noqa: ANN401
+    """As ScriptConfiguration.qml: the listener's events as plain maps (what
+    InputListener.qml's plainEvents hands the callback) to a Rust model's slot."""
+    import rust_scripts  # pyright: ignore[reportMissingImports]  (test/)
+
+    from gremlin.ui.util import InputListenerModel
+
+    listener = InputListenerModel()
+    _KEEP.append(listener)
+    listener.listeningTerminated.connect(
+        lambda inputs: rust_scripts.call(model, slot, listener.plain(inputs))
+    )
+    listener._abort_listening()
+
+
 def test_script_keyboard_keeps_key_on_esc() -> None:
-    from gremlin.ui.script import KeyboardVariableModel
+    import rust_scripts  # pyright: ignore[reportMissingImports]  (test/)
 
     key = keyboard.key_from_name("a")
     variable = SimpleNamespace(value=key)
-    model = KeyboardVariableModel(cast(Any, variable))
-    _KEEP.append(model)
-    _esc_held(model.updateKeyboard)
+    model, owner = rust_scripts.variable_model(variable, kind=3)
+    _KEEP.extend([model, owner])
+    _esc_held_plain(model, "updateKeyboard")
     assert variable.value == key
 
 
 def test_script_joystick_keeps_input_on_esc() -> None:
-    from gremlin.ui.script import PhysicalInputVariableModel
+    import rust_scripts  # pyright: ignore[reportMissingImports]  (test/)
 
     chosen = (uuid.uuid4(), InputType.JoystickButton, 3)
     variable = SimpleNamespace(value=chosen)
-    model = PhysicalInputVariableModel(cast(Any, variable))
-    _KEEP.append(model)
-    _esc_held(model.updateJoystick)
+    model, owner = rust_scripts.variable_model(variable, kind=9)
+    _KEEP.extend([model, owner])
+    _esc_held_plain(model, "updateJoystick")
     assert variable.value == chosen
 
 

@@ -82,6 +82,35 @@ def start(
     return thread
 
 
+class Tracked:
+    """Work on a thread Python did not start (a Rust program thread): listed
+    by running() and waited for by shutdown() like start()'s threads, until
+    done()."""
+
+    def __init__(self, name: str) -> None:
+        self.name = PREFIX + name
+        self._done = threading.Event()
+
+    def is_alive(self) -> bool:
+        return not self._done.is_set()
+
+    def join(self, timeout: float | None = None) -> None:
+        self._done.wait(timeout)
+
+    def done(self) -> None:
+        self._done.set()
+        _forget(self)
+
+
+def track(name: str) -> Tracked:
+    """Lists work called name that runs on a thread started elsewhere (it
+    ends by itself); call done() on what this returns when it ends."""
+    work = Tracked(name)
+    with _LOCK:
+        _live[work] = None
+    return work
+
+
 class _Timer(threading.Timer):
     """A threading.Timer that leaves the list when it is done or cancelled."""
 

@@ -324,6 +324,155 @@ def set_history_backend(backend: HistoryBackend) -> None:
     """Installs the Python side of the History window (08 S12); replaces an
     earlier one. A call that raises is logged and reads as nothing."""
 
+# ---- H20: Options > Scripts -------------------------------------------------------
+
+class ScriptsBackend:
+    """The object set_scripts_backend takes: the scripts of the open profile and
+    their variables, a variable known by an integer handle (see
+    gremlin.ui.rust_install._ScriptsBackend for every method)."""
+
+def set_scripts_backend(backend: ScriptsBackend) -> None:
+    """Installs the Python side of the Scripts page (04 S84-S89); replaces an
+    earlier one. A call that raises is logged and reads as nothing."""
+
+def scripts_changed() -> None:
+    """The open profile (or its scripts) changed: every ScriptListModel shows
+    the scripts again."""
+
+def scripts_started() -> None:
+    """A script finished starting (any thread): every ScriptListModel shows its
+    rows again."""
+
 def history_written() -> None:
     """The History writer wrote an entry (any thread): every live HistoryModel
     reads again once 300 ms pass without another write."""
+
+# ---- H14: Tools > Device Library ---------------------------------------------------
+
+class DeviceLibraryBackend:
+    """The object new_device_library_model takes
+    (gremlin.ui.rust_install._DeviceLibraryBackend): one Python call per owner
+    method the Rust model calls (native/crates/ui device_library_ops.rs Backend),
+    with JSON-like arguments and values; a raise is logged by the Rust side."""
+
+def new_device_library_model(backend: DeviceLibraryBackend) -> int:
+    """A new parentless DeviceLibraryModel (`deviceLibrary` in QML) over backend;
+    its QObject* address (wrap it with shiboken6.wrapInstance)."""
+
+def device_library_history_cleared() -> None:
+    """History's Clear: every Device Library model's Undo steps empty (Python
+    then sends each model's stepsChanged)."""
+
+def device_library_use_virtual_clock(on: bool) -> None:
+    """Test hook: the Device Library models' timers wait on a virtual clock from
+    now on (on), or on real time again."""
+
+def device_library_step_clock(ms: int) -> bool:
+    """Test hook: moves the virtual clock on by ms; False when none is in use."""
+
+# ---- H10: the Search window ---------------------------------------------------------
+
+class SearchBackend:
+    """The object set_search_backend takes (gremlin.ui.rust_install._SearchBackend)."""
+
+    def rows_json(self, known: int) -> tuple[int, str | None]:
+        """(snapshot number, the rows as JSON with a `_handle` each); no JSON
+        when the number is `known`."""
+    def status_json(self) -> str | None: ...
+    def input_label(self, input_type: int, input_id: str) -> str: ...
+    def device_label(self, guid: str) -> str: ...
+    def load_state(self) -> str: ...
+    def save_state(self, state: str) -> None: ...
+    def set_clipboard(self, text: str) -> None: ...
+    def plugged(self, guid: str, name: str) -> bool: ...
+    def device_name(self, guid: str) -> str | None: ...
+    def parent_modes(self, mode: str) -> list[str]: ...
+    def describe(self, handle: int) -> str: ...
+    def remove_binding(self, handle: int) -> str | None:
+        """None when done, else why not ("" for no reason of its own)."""
+    def change_vjoy_target(
+        self, handle: int, vjoy_id: int, kind: str, control: int
+    ) -> str | None: ...
+    def can_undo(self) -> bool: ...
+    def undo(self) -> tuple[str, str]:
+        """(done | nothing | ended | refused, why)."""
+    def rebuild_open(self) -> None: ...
+    def follow(self) -> None: ...
+    def listen_start(self) -> bool: ...
+    def listen_stop(self, unhook_osc: bool) -> None: ...
+
+def set_search_backend(backend: SearchBackend) -> None:
+    """Installs the Python side of the Search window (01 S157-S170, S195);
+    replaces an earlier one. A call that raises is logged and reads as nothing."""
+
+def search_index_changed() -> None:
+    """The search index changed (any thread): every live SearchModel searches
+    again."""
+
+def search_notice() -> None:
+    """A profile, binding, action or mode notice: the open profile is indexed
+    again once 300 ms pass without another."""
+
+def search_listened(inputs: list[tuple[bool, str, str]]) -> None:
+    """Listen's input listener ended: (is a key, the input's text, the
+    device's label) of what was heard; empty when cancelled."""
+
+def search_osc(address: str) -> None:
+    """An OSC message came in while Listen waited."""
+
+# ---- H11: the Health window ---------------------------------------------------------
+
+class HealthBackend:
+    """The object set_health_backend takes (gremlin.ui.rust_install._HealthBackend)."""
+
+    def rows_json(self, known: int) -> tuple[int, str | None]:
+        """(snapshot number, the rows as JSON with a `_handle` each); no JSON
+        when the number is `known`."""
+    def findings_json(self, handles: list[int]) -> str:
+        """A list of {check, why, fix} per row."""
+    def counts_json(self, handles: list[int]) -> str | None: ...
+    def set_clipboard(self, text: str) -> None: ...
+    def device_name(self, guid: str) -> str | None: ...
+    def describe(self, handle: int) -> str: ...
+    def remove_binding(self, handle: int) -> str | None:
+        """None when done, else why not ("" for no reason of its own)."""
+    def change_vjoy_target(
+        self, handle: int, vjoy_id: int, kind: str, control: int
+    ) -> str | None: ...
+    def finish_edits(self) -> None:
+        """What was done becomes one Undo entry."""
+    def can_undo(self) -> bool: ...
+    def undo(self) -> tuple[str, str]:
+        """(done | nothing | ended | refused, why)."""
+    def rebuild_open(self) -> None: ...
+    def follow(self) -> None: ...
+    def unfollow(self) -> None: ...
+
+def set_health_backend(backend: HealthBackend) -> None:
+    """Installs the Python side of the Health window (01 S197); replaces an
+    earlier one. A call that raises is logged and reads as nothing."""
+
+def health_changed() -> None:
+    """Health's results changed (any thread): every open HealthModel shows
+    them again."""
+
+def health_notice() -> None:
+    """A profile, binding, action or mode notice: the open profile is indexed
+    again once 300 ms pass without another."""
+# ---- H18: Tools > Mapping > Auto Mapping Tool ------------------------------------
+
+class AutoMappingToolBackend:
+    """The object set_auto_mapping_tool_backend takes
+    (gremlin.ui.rust_install._AutoMappingToolBackend). Each list is rows of
+    (name, slug, guid or None, vJoy id or None)."""
+
+    def input_modules(self) -> list[tuple[str, str, str | None, int | None]]: ...
+    def output_modules(self) -> list[tuple[str, str, str | None, int | None]]: ...
+
+def set_auto_mapping_tool_backend(backend: AutoMappingToolBackend) -> None:
+    """Installs the Python side of the Auto Mapping Tool's two lists (08 S90);
+    replaces an earlier one. A list that raises is logged and keeps its rows."""
+
+def auto_mapping_tool_changed() -> None:
+    """One of Python's notices (profileChanged, configChanged, moduleFilesChanged,
+    the device change): every live list reads again."""

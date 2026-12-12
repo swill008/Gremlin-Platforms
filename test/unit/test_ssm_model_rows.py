@@ -14,6 +14,7 @@ import time
 from types import SimpleNamespace
 
 import pytest
+import rust_screen_saver  # pyright: ignore[reportMissingImports]  (test/)
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
@@ -61,19 +62,16 @@ def fakes(qapp: object, monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201
     made: list = []
 
     def model():  # noqa: ANN202
-        obj = m.ScreenSaverModeModel()
+        obj = rust_screen_saver.ScreenSaverModeModel()
         made.append(obj)
         return obj
 
     yield manager, model, m
-    from gremlin.signal import signal
 
     for obj in made:
         obj.setOpen(False)
-        try:
-            signal.configChanged.disconnect(obj._on_config)
-        except (RuntimeError, TypeError):
-            pass
+        # The Rust model goes with its QML root (it leaves configChanged).
+        obj.delete()
     for n, v in before.items():
         cfg.set(m.SECTION, m.GROUP, n, v)
 

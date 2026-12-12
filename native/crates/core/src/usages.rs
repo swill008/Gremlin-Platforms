@@ -378,7 +378,7 @@ fn inheriting<'a>(
 pub fn input_id_of(item: &Input) -> IdKey {
     match (
         item.input_type.as_str(),
-        item.input_id.trim().parse::<i64>(),
+        crate::pyfloat::python_int(&item.input_id).ok_or(()),
     ) {
         ("key", Ok(id)) => IdKey::Key(id & 0xFF, id >> 8 == 1),
         _ => IdKey::from_text(&item.input_id),

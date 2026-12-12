@@ -129,15 +129,16 @@ def _xbox_page() -> QtCore.QAbstractItemModel:
 
 
 def _auto_mapping_tool_inputs() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.auto_mapping_tool_modules import AutoMappingToolInputModel
+    # The Rust list (H18), made the way the window makes it.
+    import rust_auto_mapping  # pyright: ignore[reportMissingImports]  (test/)
 
-    return AutoMappingToolInputModel()
+    return rust_auto_mapping.lists([], [])[0].item
 
 
 def _auto_mapping_tool_outputs() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.auto_mapping_tool_modules import AutoMappingToolOutputModel
+    import rust_auto_mapping  # pyright: ignore[reportMissingImports]  (test/)
 
-    return AutoMappingToolOutputModel()
+    return rust_auto_mapping.lists([], [])[1].item
 
 
 @pytest.mark.parametrize(

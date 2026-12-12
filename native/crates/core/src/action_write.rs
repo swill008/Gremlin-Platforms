@@ -11,6 +11,9 @@
 //! `gremlin/base_classes.py` (`AbstractActionData.from_xml` / `to_xml`).
 
 use crate::profile_xml::{py_bool, py_float, Element, Node};
+/// Python `float(text)` (shared owner: [`crate::pyfloat::python_float`]).
+pub use crate::pyfloat::python_float as parse_py_float;
+pub use crate::pyfloat::PyInt;
 
 /// The first `<property>` whose `<name>` is `name` (`./property/name[.='name']/..`).
 pub fn first_property<'a>(action: &'a Element, name: &str) -> Option<&'a Element> {
@@ -134,118 +137,6 @@ pub fn read_string_or(action: &Element, name: &str, default: &str) -> Option<Str
     }
 }
 
-/// A Python `int`: sign and decimal digits, no leading zeros (any size).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PyInt {
-    negative: bool,
-    digits: String,
-}
-
-impl PyInt {
-    pub fn from_i64(value: i64) -> Self {
-        Self {
-            negative: value < 0,
-            digits: value.unsigned_abs().to_string(),
-        }
-    }
-
-    /// Python `int(text)`: whitespace around, `+`/`-`, decimal digits of any script with
-    /// single `_` between digits.
-    pub fn parse(text: &str) -> Option<Self> {
-        let ascii = ascii_number_text(text)?;
-        let t = crate::pytext::strip(&ascii);
-        let (negative, body) = match t.strip_prefix('-') {
-            Some(rest) => (true, rest),
-            None => (false, t.strip_prefix('+').unwrap_or(t)),
-        };
-        if body.is_empty()
-            || body.starts_with('_')
-            || body.ends_with('_')
-            || body.contains("__")
-            || !body.chars().all(|c| c.is_ascii_digit() || c == '_')
-        {
-            return None;
-        }
-        let digits: String = body.chars().filter(|c| *c != '_').collect();
-        let trimmed = digits.trim_start_matches('0');
-        let digits = if trimmed.is_empty() { "0" } else { trimmed };
-        Some(Self {
-            negative: negative && digits != "0",
-            digits: digits.to_owned(),
-        })
-    }
-
-    /// `str(int)`.
-    pub fn text(&self) -> String {
-        if self.negative {
-            format!("-{}", self.digits)
-        } else {
-            self.digits.clone()
-        }
-    }
-
-    pub fn as_i64(&self) -> Option<i64> {
-        self.text().parse().ok()
-    }
-
-    /// `float(int)` (None: Python raises OverflowError).
-    pub fn as_f64(&self) -> Option<f64> {
-        let v: f64 = self.text().parse().ok()?;
-        v.is_finite().then_some(v)
-    }
-
-    /// `max(low, min(high, self))` kept exact for any size.
-    pub fn clamp(&self, low: i64, high: i64) -> i64 {
-        match self.as_i64() {
-            Some(v) => v.clamp(low, high),
-            None if self.negative => low,
-            None => high,
-        }
-    }
-}
-
-/// What CPython does to the text before `int()` and `float()` read it
-/// (`_PyUnicode_TransformDecimalAndSpaceToASCII`): white space becomes a space, a decimal
-/// digit of any script its ASCII digit; any other non-ASCII character fails the read.
-fn ascii_number_text(text: &str) -> Option<String> {
-    text.chars()
-        .map(|c| {
-            if c.is_ascii() {
-                Some(c)
-            } else if crate::pytext::is_space(c) {
-                Some(' ')
-            } else {
-                crate::pytext::decimal_digit(c).and_then(|d| char::from_digit(d, 10))
-            }
-        })
-        .collect()
-}
-
-/// Python `float(text)`: whitespace around, `_` between digits, `inf`, `infinity`, `nan`.
-pub fn parse_py_float(text: &str) -> Option<f64> {
-    let ascii = ascii_number_text(text)?;
-    let t = crate::pytext::strip(&ascii);
-    if t.is_empty() {
-        return None;
-    }
-    let chars: Vec<char> = t.chars().collect();
-    for (i, c) in chars.iter().enumerate() {
-        if *c == '_' {
-            let before = i.checked_sub(1).map(|j| chars[j]);
-            let after = chars.get(i + 1).copied();
-            if !(before.is_some_and(|b| b.is_ascii_digit())
-                && after.is_some_and(|a| a.is_ascii_digit()))
-            {
-                return None;
-            }
-        }
-    }
-    let cleaned: String = t.chars().filter(|c| *c != '_').collect();
-    // Rust reads the same forms Python does (`1e5`, `.5`, `5.`, `+1`, `inf`, `infinity`,
-    // `nan`, any case); it also reads nothing Python refuses.
-    cleaned.parse::<f64>().ok()
-}
-
 /// `str(uuid.UUID(text))`: lower case with hyphens; None when `uuid.UUID` raises.
 pub fn py_uuid(text: &str) -> Option<String> {
     let mut hex = text.replace("urn:", "").replace("uuid:", "");
@@ -341,30 +232,6 @@ pub fn push_all(node: &mut Element, children: impl IntoIterator<Item = Element>)
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn python_int_reads_other_scripts_digits_and_python_white_space() {
-        assert_eq!(
-            PyInt::parse("\u{1c} +٣٤ \u{1f}").map(|v| v.text()),
-            Some("34".into())
-        );
-        assert_eq!(PyInt::parse("１_０").map(|v| v.text()), Some("10".into()));
-        assert_eq!(
-            PyInt::parse("\u{3000}-0\u{a0}").map(|v| v.text()),
-            Some("0".into())
-        );
-        assert!(PyInt::parse("1__0").is_none());
-        assert!(PyInt::parse("0x10").is_none());
-        assert!(PyInt::parse("½").is_none());
-    }
-
-    #[test]
-    fn python_float_reads_other_scripts_digits_and_python_white_space() {
-        assert_eq!(parse_py_float("\u{1e}٣.٥\u{1d}"), Some(3.5));
-        assert_eq!(parse_py_float(" Infinity\u{85}"), Some(f64::INFINITY));
-        assert!(parse_py_float("1_.5").is_none());
-        assert!(parse_py_float("\u{1c}").is_none());
-    }
 
     #[test]
     fn an_empty_bool_value_is_false() {

@@ -5,12 +5,22 @@
 """Feeds the Rust UI module's models (Rust port stage H): the What's New
 model, the Xbox Setup backend, the Options rows' backend, the Calibration
 window's backend, the Reset Devices window's backend, the Drivers window's
-backend, the HidHide window's backend, the History window's backend and the
-Update model.
+backend, the HidHide window's backend, the History window's backend, the
+Screen Saver Mode window's backend, the Search window's backend, the Health
+window's backend, the Auto Mapping Tool's lists, the Scripts page's backend,
+the Update model and the Device Library model with its backend.
 UI code: it reads the option modules.
 The loader itself is gremlin/rust_ui.py (core)."""
 
 from __future__ import annotations
+
+import contextlib
+import logging
+import types
+import weakref
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any, cast
 
 from PySide6 import QtCore
 
@@ -1405,3 +1415,1790 @@ def install_history(backend: object | None = None) -> None:
     if not _history_connected:
         history.add_written_listener(module.history_written)
         _history_connected = True
+
+
+# ---- H14: Tools > Device Library (10) ---------------------------------------
+
+
+def _real_library_api() -> types.SimpleNamespace:
+    """The owners the Device Library model calls (imported when first used)."""
+    from gremlin import device_library as library
+    from gremlin import history, library_copy, library_profiles, library_swap
+    from gremlin.modules import output
+
+    def forget(name: str, guid: str) -> None:
+        try:
+            from gremlin import device_forget
+        except ImportError:
+            logging.getLogger("system").warning("Device Library: nothing forgets")
+            return
+        device_forget.forget_device(name, guid)
+
+    return types.SimpleNamespace(
+        library=library,
+        history=history,
+        forget=forget,
+        profiles=library_profiles,
+        copy=library_copy,
+        swap=library_swap,
+        vjoy_ids=output.vjoy_ids,
+    )
+
+
+def _path(text: str) -> Path:
+    """A path the Rust model worked out (to_local_path's text) as the owners
+    take it; "" is the open profile that was never saved (Path(""))."""
+    return Path(text)
+
+
+class _DeviceLibraryBackend:
+    """The Device Library window's owners for the Rust DeviceLibraryModel
+    (native/crates/ui device_library_model.rs, device_library_ops.rs): one
+    Python call per method, named as the Rust side calls it. `api` is the
+    owners' namespace (library, history, forget, profiles, copy, swap,
+    vjoy_ids); tests give a fake one. A method that raises is logged by the
+    Rust side with the old model's message."""
+
+    def __init__(self, api: types.SimpleNamespace | None = None) -> None:
+        self._api = api
+        # library_profiles.responsive() scopes the Rust side is inside.
+        self._responsive: list[contextlib.AbstractContextManager] = []
+        # The Rust program threads running the model's background work.
+        self._tracked: dict[int, object] = {}
+        self._next = 0
+
+    @property
+    def api(self) -> types.SimpleNamespace:
+        if self._api is None:
+            self._api = _real_library_api()
+        return self._api
+
+    def has(self, name: str) -> bool:
+        if name == "undo_change":
+            return getattr(self.api.copy, "undo_change", None) is not None
+        return getattr(self.api, name, None) is not None
+
+    # Undo steps (library_undo)
+
+    @staticmethod
+    def started() -> float:
+        from gremlin import library_undo
+
+        return library_undo.started()
+
+    @staticmethod
+    def recorded_since(since: float) -> list[dict]:
+        from gremlin import library_undo
+
+        return library_undo.recorded_since(since)
+
+    @staticmethod
+    def put_back(ids: list[str], which: str, title: str) -> dict:
+        from gremlin import library_undo
+
+        return library_undo.put_back(ids, which, title)
+
+    # The Library (gremlin.device_library)
+
+    def devices(self) -> list:
+        return list(self.api.library.devices())
+
+    def settings(self) -> dict:
+        return dict(self.api.library.settings())
+
+    def note_seen(self, changed: list[str]) -> None:
+        note = getattr(self.api.library, "note_seen", None)
+        if note is not None:
+            note(changed)
+
+    def inputs(self, key: str) -> object:
+        read = getattr(self.api.library, "inputs", None)
+        return read(key) if read is not None else None
+
+    def photo(self, key: str) -> object:
+        read = getattr(self.api.library, "photo", None)
+        return read(key) if read is not None else None
+
+    def device_photo(self, folder: str) -> object:
+        read = getattr(self.api.library, "device_photo", None)
+        return read(folder) if read is not None else None
+
+    def search(self, text: str) -> list:
+        return list(self.api.library.search(text))
+
+    def size_bytes(self) -> int:
+        return int(self.api.library.size_bytes())
+
+    def removal_plan(self, key: str) -> object:
+        return self.api.library.removal_plan(key)
+
+    def last_change(self) -> object:
+        return self.api.library.last_change()
+
+    def rename(self, key: str, name: str) -> object:
+        return self.api.library.rename(key, name)
+
+    def describe(self, key: str, text: str) -> object:
+        return self.api.library.describe(key, text)
+
+    def keep(self, key: str) -> object:
+        return self.api.library.keep(key)
+
+    def save_setup(self, name: str, guid: str, paths: list[str]) -> object:
+        return self.api.library.save_setup(name, guid, [_path(p) for p in paths])
+
+    def export_setup(self, key: str, dest: str) -> object:
+        return self.api.library.export_setup(key, _path(dest))
+
+    def import_pack(self, path: str) -> object:
+        return self.api.library.import_pack(_path(path))
+
+    def delete(self, key: str) -> object:
+        return self.api.library.delete(key)
+
+    def remove_device(self, key: str) -> object:
+        return self.api.library.remove_device(key)
+
+    def delete_saved_setups(self, key: str) -> object:
+        return self.api.library.delete_saved_setups(key)
+
+    def delete_many(self, keys: list[str]) -> object:
+        return self.api.library.delete_many(keys)
+
+    def export_current(self, key: str, dest: str) -> object:
+        return self.api.library.export_current(key, _path(dest))
+
+    def tidy_preview(self, months: int) -> list:
+        return list(self.api.library.tidy_preview(int(months)))
+
+    def tidy(self, keys: list[str]) -> object:
+        return self.api.library.tidy(keys)
+
+    def set_settings(self, clean: dict) -> None:
+        self.api.library.set_settings(clean)
+
+    # Copy, Swap and Change vJoy Output (library_copy, library_swap)
+
+    def plan_copy(
+        self, source: str, name: str, guid: str, parts: list, paths: list, modes: list
+    ) -> object:
+        return self.api.copy.plan_copy(
+            source, name, guid, parts, [_path(p) for p in paths], modes
+        )
+
+    def copy(
+        self, source: str, name: str, guid: str, parts: list, paths: list, modes: list
+    ) -> object:
+        return self.api.copy.copy(
+            source, name, guid, parts, [_path(p) for p in paths], modes
+        )
+
+    @staticmethod
+    def _moves(pairs: list) -> dict[int, int]:
+        return {int(a): int(b) for a, b in pairs}
+
+    def plan_output(
+        self, name: str, guid: str, moves: list, other: bool, paths: list
+    ) -> object:
+        return self.api.copy.plan_output(
+            name, guid, self._moves(moves), other, [_path(p) for p in paths]
+        )
+
+    def change_output(
+        self, name: str, guid: str, moves: list, other: bool, paths: list
+    ) -> object:
+        return self.api.copy.change_output(
+            name, guid, self._moves(moves), other, [_path(p) for p in paths]
+        )
+
+    def restore_to_stick(self, key: str) -> object:
+        return self.api.copy.restore_to_stick(key)
+
+    def undo_change(self, change: object) -> object:
+        return self.api.copy.undo_change(change)
+
+    def undo_last(self) -> object:
+        return self.api.copy.undo_last()
+
+    def plan_swap(self, first: list, second: list, parts: list, paths: list) -> object:
+        return self.api.swap.plan_swap(
+            tuple(first), tuple(second), parts, [_path(p) for p in paths]
+        )
+
+    def swap(self, first: list, second: list, parts: list, paths: list) -> object:
+        return self.api.swap.swap(
+            tuple(first), tuple(second), parts, [_path(p) for p in paths]
+        )
+
+    # Profiles (library_profiles)
+
+    def open_profile_row(self, guids: list[str], always_open: bool) -> object:
+        return self.api.profiles.open_profile_row(guids, always_open)
+
+    def saved_profiles_using(self, guids: list[str], open_path: str) -> list:
+        return list(self.api.profiles.saved_profiles_using(guids, open_path))
+
+    def responsive_enter(self) -> None:
+        make = getattr(self.api.profiles, "responsive", None)
+        scope = make() if make is not None else contextlib.nullcontext()
+        scope.__enter__()
+        self._responsive.append(scope)
+
+    def responsive_exit(self) -> None:
+        if self._responsive:
+            self._responsive.pop().__exit__(None, None, None)
+
+    # The model's background work in gremlin.threads (running(), shutdown())
+
+    def track(self, name: str) -> int:
+        from gremlin import threads
+
+        self._next += 1
+        self._tracked[self._next] = threads.track(name)
+        return self._next
+
+    def untrack(self, token: int) -> None:
+        work = self._tracked.pop(int(token), None)
+        if work is not None:
+            work.done()  # type: ignore[attr-defined]
+
+    # History, forgetting a device, the vJoy devices, the divider
+
+    def begin_group(self, title: str) -> str:
+        return self.api.history.begin_group(title)
+
+    def end_group(self, token: str) -> None:
+        self.api.history.end_group(token)
+
+    def forget(self, name: str, guid: str) -> None:
+        self.api.forget(name, guid)
+
+    def vjoy_ids(self) -> list:
+        return list(self.api.vjoy_ids())
+
+    @staticmethod
+    def split_ratio(name: str, default: float) -> float:
+        from gremlin.ui import window_placement
+
+        return float(window_placement.split_ratio(name, default))
+
+    @staticmethod
+    def save_split(name: str, value: float) -> None:
+        from gremlin.ui import window_placement
+
+        window_placement.save_split(name, value)
+
+
+class _LibraryRelay(QtCore.QObject):
+    """Calls one Rust DeviceLibraryModel at once, as the Python model's own
+    connections did: a device's name changed or a device came or went
+    (refresh), History's Clear (stepsChanged). A child of the model: it goes
+    with it, and its connections with it."""
+
+    def __init__(self, model: QtCore.QObject) -> None:
+        super().__init__(model)
+        self._model = model
+
+    @QtCore.Slot()
+    def refresh(self) -> None:
+        QtCore.QMetaObject.invokeMethod(
+            self._model, "refresh", QtCore.Qt.ConnectionType.DirectConnection
+        )
+
+    def steps_cleared(self) -> None:
+        QtCore.QMetaObject.invokeMethod(
+            self._model, "stepsChanged", QtCore.Qt.ConnectionType.DirectConnection
+        )
+
+
+_library_relays: weakref.WeakSet[_LibraryRelay] = weakref.WeakSet()
+_library_connected = False
+
+
+def _library_history_cleared() -> None:
+    """History's Clear: every model's Undo steps empty, and each says so
+    (08 S12b). A deleted model is skipped."""
+    import shiboken6
+
+    rust_ui.load().device_library_history_cleared()
+    for relay in list(_library_relays):
+        if shiboken6.isValid(relay):
+            relay.steps_cleared()
+
+
+def install_device_library() -> None:
+    """Connects History's Clear to the Rust DeviceLibraryModels (once)."""
+    global _library_connected
+    if not _library_connected:
+        from gremlin import history
+
+        history.add_cleared_listener(_library_history_cleared)
+        _library_connected = True
+
+
+def new_device_library_model(
+    parent: QtCore.QObject | None = None,
+    api: types.SimpleNamespace | None = None,
+    watch_devices: bool = True,
+    backend: _DeviceLibraryBackend | None = None,
+) -> QtCore.QObject:
+    """The Device Library window's model, `deviceLibrary` in QML (10), over
+    the owners in `api` (the program's own when None; `backend`: a test's
+    own _DeviceLibraryBackend over them). It reads the Library again at once
+    when a device's shown name changes and, with watch_devices, when a device
+    comes or goes."""
+    from gremlin.signal import signal
+
+    install_device_library()
+    module = rust_ui.load()
+    model = rust_ui.wrap(
+        module.new_device_library_model(backend or _DeviceLibraryBackend(api)),
+        parent,
+    )
+    relay = _LibraryRelay(model)
+    _library_relays.add(relay)
+    signal.deviceNamesChanged.connect(relay.refresh)
+    if watch_devices:
+        try:
+            from gremlin import event_handler
+
+            event_handler.EventListener().device_change_event.connect(relay.refresh)
+        except Exception:
+            logging.getLogger("system").exception(
+                "Device Library: device changes not followed"
+            )
+    return model
+
+
+# ---- Screen Saver Mode window (H13, 12) ----------------------------------------------
+
+_screen_saver_connected = False
+
+
+def _ssm() -> types.ModuleType:
+    from gremlin.ui import screen_saver_mode_model
+
+    return screen_saver_mode_model
+
+
+class _ScreenSaverBackend:
+    """What the Rust ScreenSaverModeModel (Tools > Screen Saver Mode) needs
+    from Python. The window's state and rules are Rust's (native/crates/ui
+    screen_saver_state.rs, screen_saver_window.rs). While the app is hybrid the
+    settings store, the core manager (gremlin.screen_saver_mode), the device
+    disabler and its helper, hid_report_scan and power_requests are Python's;
+    each method is one call to gremlin.ui.screen_saver_mode_model (by module
+    attribute, so a test's patch there applies) with the Python model's own
+    try/except and log lines. Settings cross as JSON text. scan_devices,
+    input_devices, list_requests and set_ignored run on program threads."""
+
+    @staticmethod
+    def setup() -> None:
+        m = _ssm()
+        m._ensure_options()
+        m.register_snapshot()
+
+    @staticmethod
+    def value(name: str) -> str:
+        import json
+
+        return json.dumps(_ssm()._value(name), default=str)
+
+    @staticmethod
+    def set(name: str, text: str) -> str:
+        """_set(name, value); "" when it worked, else "Type: message" of what
+        it raised (the Python slot raised and PySide printed it; the Rust slot
+        logs "<slot> raised: <that>")."""
+        import json
+
+        try:
+            _ssm()._set(name, json.loads(text))
+        except Exception as exc:
+            return f"{type(exc).__name__}: {exc}"
+        return ""
+
+    @staticmethod
+    def save_wake(text: str) -> bool:
+        import json
+
+        m = _ssm()
+        try:
+            m._set(m.WAKE_PC, json.loads(text))
+        except Exception:
+            m._log.exception("Screen Saver Mode: the Wake PC list could not be saved")
+            return False
+        return True
+
+    @staticmethod
+    def changed() -> None:
+        m = _ssm()
+        m._settings_changed()
+        m.snapshot_changed()
+
+    @staticmethod
+    def snapshot_changed() -> None:
+        _ssm().snapshot_changed()
+
+    @staticmethod
+    def set_ignored_names(which: str, names: list[str]) -> None:
+        m = _ssm()
+        m._ignored[which] = list(names)
+        m.snapshot_changed()
+
+    @staticmethod
+    def trace(text: str) -> None:
+        _ssm()._trace(text)
+
+    @staticmethod
+    def log(level: str, text: str) -> None:
+        getattr(_ssm()._log, level, _ssm()._log.warning)(text)
+
+    @staticmethod
+    def log_exception(text: str, error: str) -> None:
+        """_log.exception(text) for a failure that happened in Rust (a thread
+        that couldn't start); the traceback names the failure like
+        threads.start's did (RuntimeError)."""
+        try:
+            raise RuntimeError(error.partition(": ")[2] or error)
+        except RuntimeError:
+            _ssm()._log.exception(text)
+
+    @staticmethod
+    def status() -> str:
+        import json
+
+        m = _ssm()
+        try:
+            st = m._core().manager().status()
+        except Exception:
+            m._log.exception("Screen Saver Mode: status could not be read")
+            return "null"
+        if st is None:
+            return "null"
+        out: dict[str, object] = {}
+        for name in _STATUS_FIELDS:
+            value = getattr(st, name, None)
+            if name == "last_away":
+                if isinstance(value, dict):
+                    out[name] = value
+            elif isinstance(value, (bool, int, float, str)):
+                out[name] = value
+        return json.dumps(out, default=str)
+
+    @staticmethod
+    def test_remaining() -> int:
+        m = _ssm()
+        try:
+            read = getattr(m._core().manager(), "test_remaining", None)
+            return max(0, int(read())) if read is not None else 0
+        except Exception:
+            return 0
+
+    @staticmethod
+    def pending_device_names() -> list[str]:
+        return [str(n) for n in _ssm()._pending_device_names()]
+
+    @staticmethod
+    def helper_message() -> str:
+        return str(_ssm().helper_message())
+
+    @staticmethod
+    def trace_lines() -> list[str] | None:
+        try:
+            from gremlin import trace
+
+            return [str(line) for line in trace.recent_lines()]
+        except Exception:
+            return None
+
+    @staticmethod
+    def second_of_day(t: float) -> int:
+        return int(_ssm()._second_of_day(t))
+
+    @staticmethod
+    def now_local() -> tuple[int, int, int, int, int, int]:
+        from datetime import datetime
+
+        n = datetime.now()
+        return (n.year, n.month, n.day, n.hour, n.minute, n.second)
+
+    @staticmethod
+    def monotonic() -> float:
+        from gremlin import clock
+
+        return float(clock.monotonic())
+
+    @staticmethod
+    def start_test() -> None:
+        m = _ssm()
+        try:
+            m._core().manager().start_test(5.0)
+        except Exception:
+            m._log.exception("Screen Saver Mode: Test now could not start")
+
+    @staticmethod
+    def cancel_test() -> None:
+        m = _ssm()
+        try:
+            m._core().manager().cancel_test()
+        except Exception:
+            m._log.exception("Screen Saver Mode: the test could not be cancelled")
+
+    @staticmethod
+    def retry_devices() -> None:
+        m = _ssm()
+        try:
+            m._disabler().enable_pending()
+        except Exception:
+            m._log.exception("Screen Saver Mode: enabling the devices again failed")
+
+    @staticmethod
+    def try_again() -> None:
+        _ssm().try_again()
+
+    @staticmethod
+    def ensure_helper() -> None:
+        _ssm().ensure_helper()
+
+    @staticmethod
+    def save_devices(text: str) -> bool:
+        import json
+
+        m = _ssm()
+        try:
+            m.save_devices(json.loads(text))
+        except Exception:
+            m._log.exception("Screen Saver Mode: the Devices list could not be saved")
+            return False
+        return True
+
+    @staticmethod
+    def wake_manager() -> bool:
+        """_core().manager() as wakeTabOpen looks it up first; a failure is
+        logged (before the tab's trace line)."""
+        m = _ssm()
+        try:
+            m._core().manager()
+        except Exception:
+            m._log.exception("Screen Saver Mode: no manager for Wake PC")
+            return False
+        return True
+
+    @staticmethod
+    def wake_tab(is_open: bool) -> None:
+        m = _ssm()
+        try:
+            manager = m._core().manager()
+        except Exception:
+            return
+        if manager is None:
+            return
+        module = rust_ui.load()
+        if is_open:
+            try:
+                manager.set_press_listener(
+                    lambda pid, kind: module.screen_saver_press(
+                        str(pid or ""), str(kind or "")
+                    )
+                )
+                manager.set_activity_listener(
+                    lambda pid: module.screen_saver_activity(str(pid or ""))
+                )
+                if not manager.start_detection():
+                    m._log.warning(
+                        "Screen Saver Mode: key and button presses can't "
+                        "be detected for Wake PC"
+                    )
+            except Exception:
+                m._log.exception("Screen Saver Mode: Wake PC detection failed")
+        else:
+            try:
+                manager.set_press_listener(None)
+                manager.set_activity_listener(None)
+                manager.stop_detection()
+            except Exception:
+                m._log.exception("Screen Saver Mode: Wake PC detection stop failed")
+
+    @staticmethod
+    def scan_devices(
+        stop: Callable[[], bool],
+    ) -> tuple[str, str, list[tuple[str, str, float]]]:
+        m = _ssm()
+        try:
+            from gremlin import hid_report_scan
+
+            found = hid_report_scan.scan(m.SCAN_SECONDS, stop)
+            # Stopped early: nothing was checked, the list stays.
+            if stop():
+                return ("stopped", "", [])
+            return (
+                "found",
+                "",
+                [
+                    (str(d.name), str(d.instance_id), float(d.reports_per_s))
+                    for d in found
+                ],
+            )
+        except Exception as exc:
+            m._log.exception("Screen Saver Mode: Refresh Devices failed")
+            return ("message", f"The devices couldn't be checked: {exc}", [])
+
+    @staticmethod
+    def input_devices() -> list[tuple[str, str, list[str]]] | None:
+        m = _ssm()
+        try:
+            return [
+                (
+                    str(getattr(d, "physical_id", "") or ""),
+                    str(getattr(d, "name", "") or ""),
+                    [str(k) for k in (getattr(d, "kinds", ()) or ())],
+                )
+                for d in m._core().WindowsApi().input_devices()
+            ]
+        except Exception:
+            m._log.exception("Screen Saver Mode: keyboards and mice not read")
+            return None
+
+    @staticmethod
+    def list_requests(
+        which: str,
+    ) -> tuple[str, str, list[tuple[str, str, list[str], bool, str, str, bool]]]:
+        m = _ssm()
+        words = m._LISTS[which]
+        try:
+            from gremlin import power_requests
+
+            result = power_requests.list_requests()
+            if not getattr(result, "ok", False):
+                # Refused: the window says so and nothing else happens (S13).
+                return ("refused", str(getattr(result, "error", "") or ""), [])
+            halves = power_requests.split(list(result.programs))
+            kept = list(halves[words["half"]])
+        except Exception as exc:
+            m._log.exception(f"Screen Saver Mode: {words['button']} failed")
+            return ("message", f"The {words['what']} couldn't be listed: {exc}", [])
+        # Python built the rows later, in the result slot on the Qt thread; a
+        # failure there raised out of that slot, not "couldn't be listed".
+        try:
+            return (
+                "rows",
+                "",
+                [
+                    (
+                        str(getattr(p, "name", "")),
+                        str(getattr(p, "path", "") or ""),
+                        [str(k) for k in (getattr(p, "kinds", None) or [])],
+                        bool(getattr(p, "ignored", False)),
+                        str(getattr(p, "kind", "") or ""),
+                        str(getattr(p, "detail", "") or ""),
+                        bool(getattr(p, "also_awake", False)),
+                    )
+                    for p in kept
+                ],
+            )
+        except Exception as exc:
+            return ("raised", f"{type(exc).__name__}: {exc}", [])
+
+    @staticmethod
+    def set_ignored(name: str, ignored: bool, kind: str) -> tuple[bool, str]:
+        m = _ssm()
+        try:
+            from gremlin import power_requests
+
+            ok, error = power_requests.set_ignored(name, bool(ignored), kind=kind)
+        except Exception as exc:
+            m._log.exception("Screen Saver Mode: Ignore failed")
+            ok, error = False, str(exc)
+        return bool(ok), str(error or "")
+
+
+# The core Status's fields the window reads (gremlin.screen_saver_mode.Status).
+_STATUS_FIELDS = (
+    "enabled listening idle_s windows_idle_s saver_wait_s saver_windows_wait_s "
+    "saver_from_windows saver_fired saver_remaining_s saver_problem off_wait_s "
+    "off_windows_wait_s off_from_windows off_fired off_remaining_s off_problem "
+    "keeping_off wakes wake_count waiting_for_devices last_away hold hold_program "
+    "hold_device problem last_reset_by last_reset_kind last_reset_age_s "
+    "program_input_per_min"
+).split()
+
+
+def install_screen_saver(backend: object | None = None) -> None:
+    """Connects the Rust ScreenSaverModeModel (Tools > Screen Saver Mode) to
+    the settings, the core manager and the device helper, to configChanged
+    (History's Restore, the tray) and to the event handler's device-change
+    signal (Wake PC). The app does it at start-up, before any QML loads;
+    `backend` is for tests (a fake with the same methods); installing again
+    replaces the backend."""
+    from gremlin import event_handler
+    from gremlin.signal import signal
+
+    module = rust_ui.load()
+    module.set_screen_saver_backend(
+        backend if backend is not None else _ScreenSaverBackend()
+    )
+    global _screen_saver_connected
+    if not _screen_saver_connected:
+        signal.configChanged.connect(module.screen_saver_config_changed)
+        event_handler.EventListener().device_change_event.connect(
+            module.screen_saver_devices_changed
+        )
+        _screen_saver_connected = True
+
+
+# ---- Search window (H10, 01 S157-S170, S195) -------------------------------------
+
+_search_connected = False
+# The row handle's low bits are the row's place in its snapshot.
+_HANDLE_BITS = 24
+
+
+class _SearchBackend:
+    """What the Rust SearchModel needs from Python. The window's rules (typed
+    text and toggles, Look in, filters and counts, grouping and sort, folds,
+    the detail pane, hints, Recent, suggestions, Listen's state, the fixing
+    calls' answers) are Rust's (native/crates/ui search_window.rs, matching
+    gremlin_core's search_query). Here stays what needs the program: the
+    index (still Python's until the app is Rust), the remembered state, the
+    clipboard, device facts, the open profile's modes, the binding edits with
+    their Undo records (gremlin.binding_edit) and Listen's listeners.
+    A search row crosses as JSON with a handle (`_handle`: snapshot number and
+    place); an edit finds the program's own row again by it."""
+
+    def __init__(self, index: object | None = None) -> None:
+        self._index = index
+        self._number = 0
+        self._rows: tuple = ()
+        # Edits made from Search and their Undo records, for the profile they
+        # are on.
+        self._undo: list = []
+        self._undo_profile: object = None
+        self._listener: QtCore.QObject | None = None
+        self._owner = QtCore.QObject()
+
+    def index(self) -> object:
+        """The search index (the program's one, unless given)."""
+        if self._index is None:
+            from gremlin import search_index
+
+            self._index = search_index.default_index()
+        return self._index
+
+    # Rows and status.
+
+    def rows_json(self, known: int) -> tuple[int, str | None]:
+        """(snapshot number, rows as JSON); no JSON when the number is
+        `known`. The number moves when the index hands out other rows."""
+        import json
+        import logging
+
+        from gremlin.ui import search_model
+
+        try:
+            rows = tuple(self.index().rows())  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001 - no index yet
+            logging.getLogger("system").debug("Search: no rows", exc_info=True)
+            rows = ()
+        if rows is not self._rows or self._number == 0:
+            self._number += 1
+            self._rows = rows
+        if self._number == known:
+            return self._number, None
+        out = []
+        for i, row in enumerate(rows):
+            data = {
+                field: search_model._qml(
+                    getattr(row, field, search_model._FIELD_DEFAULTS.get(field))
+                )
+                for field, _ in search_model.ROW_FIELDS
+            }
+            data["_handle"] = (self._number << _HANDLE_BITS) | i
+            out.append(data)
+        return self._number, json.dumps(out)
+
+    def _row(self, handle: int) -> object:
+        number, place = handle >> _HANDLE_BITS, handle & ((1 << _HANDLE_BITS) - 1)
+        if number != self._number or not 0 <= place < len(self._rows):
+            raise LookupError("the row is gone")
+        return self._rows[place]
+
+    def status_json(self) -> str | None:
+        import json
+
+        try:
+            return json.dumps(dict(self.index().status()))  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001 - no index yet
+            return None
+
+    def input_label(self, input_type: int, input_id: str) -> str:
+        import json
+
+        from gremlin import search_query
+
+        return search_query._input_label(input_type, json.loads(input_id))
+
+    def device_label(self, guid: str) -> str:
+        from gremlin import search_query
+
+        return search_query._device_name(guid)
+
+    # Remembered state, clipboard and device facts.
+
+    def load_state(self) -> str:
+        import json
+
+        from gremlin.ui import search_model
+
+        return json.dumps(search_model._settings_load())
+
+    def save_state(self, state: str) -> None:
+        import json
+
+        from gremlin.ui import search_model
+
+        search_model._settings_save(json.loads(state))
+
+    def set_clipboard(self, text: str) -> None:
+        from gremlin.ui import search_model
+
+        search_model._set_clipboard(text)
+
+    def plugged(self, guid: str, name: str) -> bool:
+        """Whether the row's device is there now (a device fact for Open, not
+        a health check)."""
+        from gremlin.modules import hardware
+
+        try:
+            return bool(hardware.plugged_in(str(guid), str(name)))
+        except Exception:  # noqa: BLE001 - no device list: not plugged in
+            return False
+
+    def device_name(self, guid: str) -> str | None:
+        from gremlin import binding_edit
+
+        try:
+            return binding_edit.device_name(str(guid)) or None
+        except Exception:  # noqa: BLE001 - the stored name stays
+            return None
+
+    def parent_modes(self, mode: str) -> list[str]:
+        """The modes `mode` inherits from, nearest first (the hidden root has
+        no parent and is not a mode)."""
+        from gremlin import shared_state
+
+        modes = getattr(shared_state.current_profile, "modes", None)
+        if modes is None:
+            return []
+        try:
+            node = modes.find_mode(mode).parent
+        except Exception:  # noqa: BLE001 - no such mode
+            return []
+        found = []
+        while node is not None and node.parent is not None:
+            found.append(str(node.value))
+            node = node.parent
+        return found
+
+    # Fixing a binding (01 S195): the edits are gremlin.binding_edit's.
+
+    def describe(self, handle: int) -> str:
+        from gremlin import binding_edit
+
+        return binding_edit.describe(self._row(handle))
+
+    @staticmethod
+    def _log_refused(err: Exception) -> None:
+        """The log line of a refused edit or undo (as SearchModel._refused
+        wrote it): a warning "Search: <why>" with the traceback."""
+        import logging
+
+        from gremlin import binding_edit
+
+        if isinstance(err, binding_edit.EditError) and str(err):
+            text = str(err)
+        else:
+            text = "The binding could not be changed. The log has the details."
+        logging.getLogger("system").warning("Search: %s", text, exc_info=err)
+
+    def _edited(self, edit: object) -> str | None:
+        """Does an edit and keeps its Undo record; None when it worked, else
+        why not ("" for no reason of its own)."""
+
+        from gremlin import binding_edit, shared_state
+
+        try:
+            record = edit()  # type: ignore[operator]
+        except Exception as err:  # noqa: BLE001 - the binding is gone or changed
+            self._log_refused(err)
+            if isinstance(err, binding_edit.EditError) and str(err):
+                return str(err)
+            return ""
+        if self._undo_profile is not shared_state.current_profile:
+            self._undo = []
+        self._undo_profile = shared_state.current_profile
+        self._undo.append(record)
+        return None
+
+    def remove_binding(self, handle: int) -> str | None:
+        from gremlin import binding_edit
+
+        return self._edited(lambda: binding_edit.remove_binding(self._row(handle)))
+
+    def change_vjoy_target(
+        self, handle: int, vjoy_id: int, kind: str, control: int
+    ) -> str | None:
+        from gremlin import binding_edit
+
+        return self._edited(
+            lambda: binding_edit.change_vjoy_target(
+                self._row(handle), int(vjoy_id), str(kind), int(control)
+            )
+        )
+
+    def _undo_live(self) -> bool:
+        """Search's edits can be undone until the profile is saved or closed."""
+        from gremlin import shared_state
+
+        profile = shared_state.current_profile
+        if not self._undo or profile is None or profile is not self._undo_profile:
+            return False
+        try:
+            return bool(profile.has_unsaved_changes())
+        except Exception:  # noqa: BLE001 - no change tracking
+            return True
+
+    def can_undo(self) -> bool:
+        return self._undo_live()
+
+    def undo(self) -> tuple[str, str]:
+        """(done | nothing | ended | refused, why)."""
+
+        from gremlin import binding_edit
+
+        if not self._undo_live():
+            if self._undo:
+                self._undo = []
+                return "ended", ""
+            return "nothing", ""
+        record = self._undo.pop()
+        try:
+            binding_edit.undo(record)
+        except Exception as err:  # noqa: BLE001 - the profile moved on
+            # Refused (the profile is running): it can be undone later.
+            if not getattr(record, "done", False):
+                self._undo.append(record)
+            self._log_refused(err)
+            if isinstance(err, binding_edit.EditError) and str(err):
+                return "refused", str(err)
+            return "refused", ""
+        return "done", ""
+
+    # The index.
+
+    def rebuild_open(self) -> None:
+        import logging
+
+        from gremlin import shared_state
+
+        try:
+            self.index().rebuild_open(shared_state.current_profile)  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001 - the old rows stay
+            logging.getLogger("system").exception(
+                "Search: the open profile could not be indexed again"
+            )
+
+    def follow(self) -> None:
+        """A window opens: the index may be older than it (the toolbar's
+        Health count builds it at start-up), so the open profile and the
+        Device Library's setups are read again."""
+        import logging
+
+        try:
+            index = self.index()
+            self.rebuild_open()
+            refresh = getattr(index, "refresh_sources", None)
+            if refresh is not None:
+                refresh()
+        except Exception:  # noqa: BLE001 - no index: Search shows nothing
+            logging.getLogger("system").exception("Search: the index could not start")
+
+    # Listen.
+
+    def listen_start(self) -> bool:
+        """Enables the input listener (a stick control, a key); true when OSC
+        is listening too (its messages are forwarded)."""
+        from gremlin import osc
+        from gremlin.ui.util import InputListenerModel
+
+        if self._listener is None:
+            listener = InputListenerModel(self._owner)
+            listener.setProperty("eventTypes", ["axis", "button", "hat", "key"])
+            listener.setProperty("multipleInputs", False)
+            listener.listeningTerminated.connect(self._on_listened)
+            self._listener = listener
+        self._listener.enabled = True  # type: ignore[attr-defined]
+        try:
+            runtime = osc.OscRuntime()
+            on = runtime.listenInfo().get("state") == "listening"
+        except Exception:  # noqa: BLE001 - no OSC runtime
+            runtime, on = None, False
+        if on and runtime is not None:
+            runtime.incoming.connect(self._on_osc)
+            return True
+        return False
+
+    def listen_stop(self, unhook_osc: bool) -> None:
+        if self._listener is not None:
+            self._listener.enabled = False  # type: ignore[attr-defined]
+        if unhook_osc:
+            from gremlin import osc
+
+            try:
+                osc.OscRuntime().incoming.disconnect(self._on_osc)
+            except (RuntimeError, TypeError):
+                pass
+
+    def _on_listened(self, inputs: list) -> None:
+        """What a Listen event reads as: (is a key, the input's text, the
+        device's label)."""
+        from gremlin import common, pairing
+        from gremlin.types import InputType
+
+        heard = []
+        for event in inputs[:1]:
+            kind = getattr(event, "event_type", None)
+            ident = getattr(event, "identifier", None)
+            try:
+                label = common.input_to_ui_string(kind, ident)  # type: ignore[arg-type]
+            except Exception:  # noqa: BLE001 - an input with no ui string
+                label = str(ident)
+            is_key = kind == InputType.Keyboard
+            device = (
+                ""
+                if is_key
+                else pairing.device_label(str(getattr(event, "device_guid", "") or ""))
+            )
+            heard.append((is_key, label, device))
+        rust_ui.load().search_listened(heard)
+
+    def _on_osc(self, address: str, _args: object = None, _peer: object = None) -> None:
+        rust_ui.load().search_osc(str(address))
+
+
+def install_search(
+    backend: object | None = None, index: object | None = None
+) -> object:
+    """Connects the Rust SearchModel (the Search window) to the search index
+    and to the program's notices (profile, bindings, actions and modes
+    changed). The app does it at start-up, before any QML loads; `backend`
+    is for tests (a fake with the same methods) and `index` a stand-in index;
+    installing again replaces the backend. Returns the backend."""
+    from gremlin.signal import signal
+
+    module = rust_ui.load()
+    made = backend if backend is not None else _SearchBackend(index)
+    module.set_search_backend(made)
+    global _search_connected
+    if not _search_connected:
+        for notice in (
+            signal.profileChanged,
+            signal.bindingsChanged,
+            signal.actionsChanged,
+            signal.modesChanged,
+        ):
+            notice.connect(lambda *_: module.search_notice())
+        _search_connected = True
+    if isinstance(made, _SearchBackend):
+        listener = module.search_index_changed
+        try:
+            made.index().add_listener(listener)  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001 - no index yet
+            import logging
+
+            logging.getLogger("system").debug(
+                "Search: no index to follow", exc_info=True
+            )
+    return made
+
+
+# ---- Health window (H11, 01 S197) ------------------------------------------------
+
+_health_connected = False
+# Health follows plugging in and out once, from the first window (main thread).
+_health_watching = False
+
+
+def _health_log_refused(err: Exception) -> None:
+    """The log line of a refused edit or undo (as HealthModel._refused wrote
+    it): a warning "Health: <why>" with the traceback."""
+    import logging
+
+    from gremlin import binding_edit
+
+    if isinstance(err, binding_edit.EditError) and str(err):
+        text = str(err)
+    else:
+        text = "The binding could not be changed. The log has the details."
+    logging.getLogger("system").warning("Health: %s", text, exc_info=err)
+
+
+def _health_reason(err: Exception) -> str:
+    """Why an edit or undo was refused ("" for no reason of its own)."""
+    from gremlin import binding_edit
+
+    if isinstance(err, binding_edit.EditError) and str(err):
+        return str(err)
+    return ""
+
+
+class _HealthBackend:
+    """What the Rust HealthModel needs from Python. The window's rules (Look
+    in, the checks and counts, grouping and folds, the picked lines, the Why
+    panel, Copy as text, the fixing calls' answers) are Rust's (native/crates/ui
+    health_window.rs). Here stays what needs the program: the index (still
+    Python's until the app is Rust), gremlin.health's findings and counts, the
+    clipboard, device facts, the binding edits with their Undo records
+    (gremlin.binding_edit; a change to several lines is one Undo) and the
+    program's notices. A search row crosses as JSON with a handle (`_handle`:
+    snapshot number and place); an edit finds the program's own row again by
+    it."""
+
+    def __init__(
+        self, index: object | None = None, health: object | None = None
+    ) -> None:
+        self._index = index
+        self._health = health
+        self._number = 0
+        self._rows: tuple = ()
+        # One list of binding_edit records per change, for the profile they
+        # are on; `_pending` is the change being made.
+        self._undo: list[list] = []
+        self._undo_profile: object = None
+        self._pending: list = []
+        self._followers = 0
+
+    def index(self) -> object:
+        """The search index (the program's one, unless given)."""
+        if self._index is None:
+            from gremlin import search_index
+
+            self._index = search_index.default_index()
+        return self._index
+
+    def health(self) -> object:
+        """gremlin.health (the program's one, unless given)."""
+        if self._health is None:
+            from gremlin import health
+
+            self._health = health
+        return self._health
+
+    # Rows, findings and counts.
+
+    def rows_json(self, known: int) -> tuple[int, str | None]:
+        """(snapshot number, rows as JSON); no JSON when the number is
+        `known`. The number moves when the index hands out other rows."""
+        import json
+        import logging
+
+        from gremlin.ui import search_model
+
+        try:
+            rows = tuple(self.index().rows())  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001 - no index yet
+            logging.getLogger("system").debug("Health: no rows", exc_info=True)
+            rows = ()
+        if rows is not self._rows or self._number == 0:
+            self._number += 1
+            self._rows = rows
+        if self._number == known:
+            return self._number, None
+        out = []
+        for i, row in enumerate(rows):
+            data = {
+                field: search_model._qml(
+                    getattr(row, field, search_model._FIELD_DEFAULTS.get(field))
+                )
+                for field, _ in search_model.ROW_FIELDS
+            }
+            data["_handle"] = (self._number << _HANDLE_BITS) | i
+            out.append(data)
+        return self._number, json.dumps(out)
+
+    def _row(self, handle: int) -> object:
+        number, place = handle >> _HANDLE_BITS, handle & ((1 << _HANDLE_BITS) - 1)
+        if number != self._number or not 0 <= place < len(self._rows):
+            raise LookupError("the row is gone")
+        return self._rows[place]
+
+    def findings_json(self, handles: list[int]) -> str:
+        """Each row's findings as [{check, why, fix}]; none for a row health
+        can't read."""
+        import json
+        import logging
+
+        health = self.health()
+        out: list[list[dict[str, str]]] = []
+        for handle in handles:
+            try:
+                found = tuple(health.findings(self._row(handle)))  # type: ignore[attr-defined]
+                out.append(
+                    [
+                        {"check": f.check, "why": str(f.why), "fix": str(f.fix)}
+                        for f in found
+                    ]
+                )
+            except Exception:  # noqa: BLE001 - a row health can't read
+                logging.getLogger("system").debug(
+                    "Health: no findings for a row", exc_info=True
+                )
+                out.append([])
+        return json.dumps(out)
+
+    def counts_json(self, handles: list[int]) -> str | None:
+        import json
+        import logging
+
+        try:
+            rows = [self._row(h) for h in handles]
+            return json.dumps(dict(self.health().counts(rows)))  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001
+            logging.getLogger("system").debug("Health: no counts", exc_info=True)
+            return None
+
+    # Clipboard and device facts.
+
+    def set_clipboard(self, text: str) -> None:
+        from gremlin.ui import search_model
+
+        search_model._set_clipboard(text)
+
+    def device_name(self, guid: str) -> str | None:
+        from gremlin import binding_edit
+
+        try:
+            return binding_edit.device_name(str(guid)) or None
+        except Exception:  # noqa: BLE001 - the stored name stays
+            return None
+
+    # Fixing bindings (01 S195 edits, S197 several at once, one Undo).
+
+    def describe(self, handle: int) -> str:
+        from gremlin import binding_edit
+
+        return binding_edit.describe(self._row(handle))
+
+    def _edit(self, edit: object) -> str | None:
+        """Does one edit and keeps its record for the change being made;
+        None when it worked, else why not ("" for no reason of its own)."""
+        try:
+            self._pending.append(edit())  # type: ignore[operator]
+        except Exception as err:  # noqa: BLE001 - the binding is gone or changed
+            _health_log_refused(err)
+            return _health_reason(err)
+        return None
+
+    def remove_binding(self, handle: int) -> str | None:
+        from gremlin import binding_edit
+
+        return self._edit(lambda: binding_edit.remove_binding(self._row(handle)))
+
+    def change_vjoy_target(
+        self, handle: int, vjoy_id: int, kind: str, control: int
+    ) -> str | None:
+        from gremlin import binding_edit
+
+        return self._edit(
+            lambda: binding_edit.change_vjoy_target(
+                self._row(handle), int(vjoy_id), str(kind), int(control)
+            )
+        )
+
+    def finish_edits(self) -> None:
+        """What was done becomes one Undo entry."""
+        from gremlin import shared_state
+
+        done, self._pending = self._pending, []
+        if not done:
+            return
+        if self._undo_profile is not shared_state.current_profile:
+            self._undo = []
+        self._undo_profile = shared_state.current_profile
+        self._undo.append(done)
+
+    def can_undo(self) -> bool:
+        """Undo lasts until the profile is saved or closed."""
+        from gremlin import shared_state
+
+        profile = shared_state.current_profile
+        if not self._undo or profile is None or profile is not self._undo_profile:
+            return False
+        try:
+            return bool(profile.has_unsaved_changes())
+        except Exception:  # noqa: BLE001 - no change tracking
+            return True
+
+    def undo(self) -> tuple[str, str]:
+        """Takes back the last change, all its lines:
+        (done | nothing | ended | refused, why)."""
+        from gremlin import binding_edit
+
+        if not self.can_undo():
+            if self._undo:
+                self._undo = []
+                return "ended", ""
+            return "nothing", ""
+        group = self._undo.pop()
+        while group:
+            record = group[-1]
+            try:
+                binding_edit.undo(record)
+            except Exception as err:  # noqa: BLE001 - refused (running): try later
+                if not getattr(record, "done", False):
+                    self._undo.append(group)
+                _health_log_refused(err)
+                return "refused", _health_reason(err)
+            group.pop()
+        return "done", ""
+
+    # The index and Health's results.
+
+    def rebuild_open(self) -> None:
+        import logging
+
+        from gremlin import shared_state
+
+        try:
+            self.index().rebuild_open(shared_state.current_profile)  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001 - the old rows stay
+            logging.getLogger("system").exception(
+                "Health: the open profile could not be indexed again"
+            )
+
+    def follow(self) -> None:
+        """A window opens: follows device changes (once), reads the index
+        again (the toolbar's Health count builds it at start-up) and follows
+        Health's results."""
+        import logging
+
+        log = logging.getLogger("system")
+        global _health_watching
+        if not _health_watching:
+            try:
+                self.health().watch_devices()  # type: ignore[attr-defined]
+                _health_watching = True
+            except Exception:  # noqa: BLE001 - no device events (tests, early start)
+                log.debug("Health: device changes not followed", exc_info=True)
+        try:
+            self.rebuild_open()
+            refresh = getattr(self.index(), "refresh_sources", None)
+            if refresh is not None:
+                refresh()
+        except Exception:  # noqa: BLE001 - the old rows stay
+            log.exception("Health: the index could not be read again")
+        try:
+            self.health().on_changed(self._changed)  # type: ignore[attr-defined]
+            self._followers += 1
+        except Exception:  # noqa: BLE001 - no health: the list stays as it is
+            log.exception("Health: could not follow the results")
+
+    def unfollow(self) -> None:
+        """A window closes: the last one stops following Health's results."""
+        self._followers = max(0, self._followers - 1)
+        if self._followers:
+            return
+        try:
+            self.health().remove_listener(self._changed)  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _changed(self) -> None:
+        """Health's results changed (any thread)."""
+        rust_ui.load().health_changed()
+
+
+def install_health(
+    backend: object | None = None,
+    index: object | None = None,
+    health: object | None = None,
+) -> object:
+    """Connects the Rust HealthModel (the Health window) to the search index,
+    gremlin.health and the program's notices (profile, bindings, actions and
+    modes changed). The app does it at start-up, before any QML loads;
+    `backend` is for tests (a fake with the same methods), `index` and
+    `health` stand-ins; installing again replaces the backend. Returns the
+    backend."""
+    from gremlin.signal import signal
+
+    module = rust_ui.load()
+    made = backend if backend is not None else _HealthBackend(index, health)
+    module.set_health_backend(made)
+    global _health_connected
+    if not _health_connected:
+        for notice in (
+            signal.profileChanged,
+            signal.bindingsChanged,
+            signal.actionsChanged,
+            signal.modesChanged,
+        ):
+            notice.connect(lambda *_: module.health_notice())
+        _health_connected = True
+    return made
+
+
+# ---- Auto Mapping Tool lists (H18, 08 S90) ---------------------------------------
+
+_auto_mapping_tool_connected = False
+
+
+class _AutoMappingToolBackend:
+    """What the Rust AutoMappingToolInputModel and AutoMappingToolOutputModel
+    need from Python: the two lists. Which modules are listed (the registry's
+    claimed input modules, one per device, and the vJoy output modules of the
+    output layer) stays with the module owner
+    (gremlin.modules.auto_mapping_tool, page 03); the Rust lists show what it
+    returns."""
+
+    @staticmethod
+    def _rows(
+        rows: list[dict],
+    ) -> list[tuple[str, str, str | None, int | None]]:
+        return [
+            (row["name"], row["slug"], row.get("guid"), row.get("vjoyId"))
+            for row in rows
+        ]
+
+    def input_modules(self) -> list[tuple[str, str, str | None, int | None]]:
+        from gremlin.modules.auto_mapping_tool import input_modules
+
+        return self._rows(input_modules())
+
+    def output_modules(self) -> list[tuple[str, str, str | None, int | None]]:
+        from gremlin.modules.auto_mapping_tool import output_modules
+
+        return self._rows(output_modules())
+
+
+def install_auto_mapping_tool(backend: object | None = None) -> None:
+    """Connects the Rust AutoMappingToolInputModel and
+    AutoMappingToolOutputModel (Tools > Mapping > Auto Mapping Tool) to the
+    module owner, and their re-reads to the notices the Python lists followed:
+    profileChanged, configChanged, moduleFilesChanged and the device change.
+    The app does it at start-up, before any QML loads; `backend` is for tests;
+    installing again replaces the backend."""
+    from gremlin import event_handler
+    from gremlin.signal import signal
+
+    module = rust_ui.load()
+    module.set_auto_mapping_tool_backend(
+        backend if backend is not None else _AutoMappingToolBackend()
+    )
+    global _auto_mapping_tool_connected
+    if not _auto_mapping_tool_connected:
+        signal.profileChanged.connect(module.auto_mapping_tool_changed)
+        signal.configChanged.connect(module.auto_mapping_tool_changed)
+        signal.moduleFilesChanged.connect(module.auto_mapping_tool_changed)
+        event_handler.EventListener().device_change_event.connect(
+            module.auto_mapping_tool_changed
+        )
+        _auto_mapping_tool_connected = True
+
+
+# ---- Scripts page (H20, 04 S84-S89, S96) ------------------------------------------
+
+_scripts_connected = False
+
+# The Rust Kind order (native/crates/ui scripts_window.rs): what each variable class is.
+_SCRIPT_KINDS: tuple[str, ...] = (
+    "BoolVariable",
+    "FloatVariable",
+    "IntegerVariable",
+    "KeyboardVariable",
+    "LogicalDeviceVariable",
+    "OscInputVariable",
+    "ModeVariable",
+    "SelectionVariable",
+    "StringVariable",
+    "PhysicalInputVariable",
+    "VirtualInputVariable",
+)
+
+
+class _ScriptsBackend:
+    """What the Rust ScriptListModel and the 11 variable models (Options >
+    Scripts) need from Python. Their rules (which signal follows which write,
+    written only when different, the Record label, the missing OSC input shown
+    last, the Esc-held events) are Rust's (native/crates/ui scripts_window.rs).
+    The scripts, their variables and the manager that adds, removes and renames
+    them stay here (profile.ScriptManager, user_script) until the script host
+    owns them. A variable is known to Rust by a handle (what `variable()`
+    gives back); the handles stay valid for the life of this backend. Calls
+    raise what Python raised; Rust logs it."""
+
+    def __init__(self, manager: Callable[[], object] | None = None) -> None:
+        self._manager_source = manager
+        self._vars: list[object] = []
+        self._ids: dict[int, int] = {}
+
+    # ---- the list ----
+
+    def _manager(self) -> Any:  # noqa: ANN401
+        if self._manager_source is not None:
+            return self._manager_source()
+        from gremlin import shared_state
+
+        return cast(Any, shared_state.current_profile).scripts
+
+    def _handle(self, var: object) -> int:
+        found = self._ids.get(id(var))
+        if found is None or self._vars[found] is not var:
+            self._vars.append(var)
+            found = len(self._vars) - 1
+            self._ids[id(var)] = found
+        return found
+
+    def _var(self, handle: int) -> Any:  # noqa: ANN401
+        return self._vars[handle]
+
+    def script_count(self) -> int:
+        return len(self._manager().scripts)
+
+    def script_text(self, row: int, field: str) -> str:
+        script = self._manager().scripts[row]
+        if field == "path":
+            return str(script.path)
+        if field == "name":
+            return str(script.name)
+        return str(script.shown_load_error)
+
+    def script_starting(self, row: int) -> bool:
+        return bool(self._manager().scripts[row].starting)
+
+    def script_variables(self, row: int) -> list[int]:
+        script = self._manager().scripts[row]
+        return [self._handle(v) for v in script.shown_variables.values()]
+
+    def kind(self, handle: int) -> int:
+        """The index of the model the variable's class has (`KeyError` for a
+        class without one)."""
+        from gremlin import user_script
+
+        cls = type(self._var(handle))
+        names = {getattr(user_script, n): i for i, n in enumerate(_SCRIPT_KINDS)}
+        return names[cls]
+
+    def add_script(self, qml_url: str) -> None:
+        from gremlin.ui.util import to_local_path
+
+        self._manager().add_script(to_local_path(qml_url))
+
+    def index_of(self, path: str, name: str) -> int:
+        from pathlib import Path
+
+        return int(self._manager().index_of(Path(path), name))
+
+    def remove_script(self, path: str, name: str) -> None:
+        from pathlib import Path
+
+        self._manager().remove_script(Path(path), name)
+
+    def rename_script(self, path: str, old_name: str, new_name: str) -> None:
+        from pathlib import Path
+
+        self._manager().rename_script(Path(path), old_name, new_name)
+
+    # ---- every variable ----
+
+    def info(self, handle: int) -> tuple[str, str, str, bool]:
+        v = self._var(handle)
+        return (v.description, v.name, v.xml_tag, bool(v.is_optional))
+
+    def is_valid(self, handle: int) -> bool:
+        return bool(self._var(handle).is_valid())
+
+    def value(self, handle: int) -> object:
+        return self._var(handle).value
+
+    def set_value(self, handle: int, value: object) -> None:
+        self._var(handle).value = value
+
+    def range(self, handle: int) -> tuple[float, float]:
+        v = self._var(handle)
+        return (float(v.min_value), float(v.max_value))
+
+    def options(self, handle: int) -> list[str]:
+        return list(self._var(handle).options)
+
+    def valid_types(self, handle: int) -> list[str]:
+        from gremlin.types import InputType
+
+        return [InputType.to_string(t) for t in self._var(handle).valid_types]
+
+    # ---- keyboard ----
+
+    def key_name(self, handle: int) -> str | None:
+        key = self._var(handle).value
+        return None if key is None else str(key.name)
+
+    def set_key(self, handle: int, identifier: list[int]) -> None:
+        from gremlin import keyboard
+
+        self._var(handle).value = keyboard.key_from_code(
+            identifier[0], bool(identifier[1])
+        )
+
+    # ---- logical device ----
+
+    @staticmethod
+    def _resolve_logical(uid: str | None, input_type: Any, input_id: int) -> Any:  # noqa: ANN401
+        """Shared Logical Device reference resolver (D-04-LD-FILE)."""
+        try:
+            from gremlin.logical_device import resolve_logical_reference
+        except ImportError:
+            from action_plugins.map_to_logical_device import resolve_logical_reference
+        return resolve_logical_reference(uid, input_type, input_id)
+
+    def ld_label(self, handle: int) -> str:
+        return str(self._var(handle).value.label)
+
+    def ld_shown(self, handle: int) -> tuple[str, int]:
+        """The control the variable shows: the one its stored uid names now,
+        else the saved type and number."""
+        from gremlin.types import InputType
+
+        v = self._var(handle)
+        input_type, input_id = v._identifier.type, v._identifier.id
+        uid = getattr(v, "uid", None)
+        if uid and input_id is not None:
+            ident, _ = self._resolve_logical(uid, input_type, input_id)
+            if ident is not None:
+                input_type, input_id = ident.type, ident.id
+        return (InputType.to_string(input_type), cast(int, input_id))
+
+    def ld_choose(self, handle: int, input_type: str, input_id: int) -> bool:
+        from gremlin.logical_device import LogicalDevice
+        from gremlin.types import InputType
+
+        v = self._var(handle)
+        chosen = InputType.to_enum(input_type)
+        if chosen not in v.valid_types:
+            return False
+        v.value = LogicalDevice.Input.Identifier(chosen, input_id)
+        # The variable points at the chosen control's permanent id (D-04-LD-FILE).
+        try:
+            v.uid = LogicalDevice().uid_of(chosen, input_id)
+        except AttributeError:
+            pass  # data class without a stored uid
+        return True
+
+    @staticmethod
+    def identifier_object(parent: int, input_type: str, input_id: int) -> int:
+        """A new InputIdentifier (Python's QObject, the Logical Device's
+        control) owned by the QObject at address `parent`; its address."""
+        import shiboken6
+
+        from gremlin.logical_device import LogicalDevice
+        from gremlin.types import InputType
+        from gremlin.ui.device import InputIdentifier
+
+        owner = cast(Any, shiboken6.wrapInstance(parent, QtCore.QObject))
+        made = InputIdentifier(
+            LogicalDevice.device_guid, InputType.to_enum(input_type), input_id, owner
+        )
+        return int(shiboken6.getCppPointer(made)[0])
+
+    @staticmethod
+    def identifier_fields(address: int) -> tuple[str, int]:
+        import shiboken6
+
+        from gremlin.types import InputType
+
+        found = shiboken6.wrapInstance(address, QtCore.QObject)
+        return (InputType.to_string(found.input_type), int(found.input_id))  # type: ignore[attr-defined]
+
+    # ---- OSC input ----
+
+    def osc_choices(self, handle: int) -> list[tuple[str, str]]:
+        return [(r.uid, r.label) for r in self._var(handle).choices()]
+
+    def osc_is_missing(self, handle: int) -> bool:
+        return bool(self._var(handle).is_missing())
+
+    def osc_uid(self, handle: int) -> str | None:
+        return self._var(handle).uid  # type: ignore[no-any-return]
+
+    def set_osc_uid(self, handle: int, uid: str) -> None:
+        self._var(handle).uid = uid
+
+    # ---- physical input ----
+
+    def physical_label(self, handle: int) -> str:
+        from gremlin.ui.device import InputIdentifier
+
+        return str(InputIdentifier(*self._var(handle).value).label)
+
+    def set_physical(
+        self, handle: int, device_guid: str, event_type: str, identifier: int
+    ) -> None:
+        import uuid
+
+        from gremlin.types import InputType
+
+        self._var(handle).value = (
+            uuid.UUID(device_guid),
+            InputType.to_enum(event_type),
+            identifier,
+        )
+
+    # ---- vJoy input ----
+
+    @staticmethod
+    def canonical_input_type(text: str) -> str:
+        from gremlin.types import InputType
+
+        return InputType.to_string(InputType.to_enum(text))
+
+    def virtual_type(self, handle: int) -> str:
+        from gremlin.types import InputType
+
+        return InputType.to_string(self._var(handle)._input_type)
+
+    def set_virtual_type(self, handle: int, input_type: str) -> None:
+        from gremlin.types import InputType
+
+        self._var(handle)._input_type = InputType.to_enum(input_type)
+
+    def virtual_input_id(self, handle: int) -> int:
+        return int(self._var(handle).input_id)
+
+    def set_virtual_input_id(self, handle: int, value: int) -> None:
+        self._var(handle)._input_id = value
+
+    def vjoy_id(self, handle: int) -> int:
+        return int(self._var(handle).vjoy_id)
+
+    def set_vjoy_id(self, handle: int, value: int) -> None:
+        self._var(handle)._vjoy_id = value
+
+
+def install_scripts(backend: object | None = None) -> None:
+    """Connects the Rust ScriptListModel and variable models (Options >
+    Scripts) to the profile's scripts and to the "a script finished starting"
+    notice. The app does it at start-up, before any QML loads; `backend` is
+    for tests (an object with the same methods, e.g. a _ScriptsBackend over
+    one manager); installing again replaces the backend."""
+    from gremlin import user_script
+
+    module = rust_ui.load()
+    module.set_scripts_backend(backend if backend is not None else _ScriptsBackend())
+    global _scripts_connected
+    if not _scripts_connected:
+        user_script.start_notifier.started.connect(module.scripts_started)
+        _scripts_connected = True
+
+
+def scripts_changed() -> None:
+    """The open profile (or its scripts) changed: every Rust ScriptListModel
+    shows the scripts again. Does nothing before the Rust module is loaded."""
+    if _scripts_connected:
+        rust_ui.load().scripts_changed()  # type: ignore[attr-defined]

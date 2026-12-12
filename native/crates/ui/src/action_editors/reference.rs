@@ -74,63 +74,6 @@ pub struct Listing {
     pub reused: bool,
 }
 
-/// One part of `natural_key`: text casefolded, or a number by value.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Part {
-    Text(String),
-    /// Digits without leading zeros: shorter is smaller, then by digits.
-    Num(usize, String),
-}
-
-/// `natural_key(text)`: numbers by value, capitals ignored (`str.casefold`), the text itself
-/// breaks ties. Digits are Python's `\d`: every script's decimal digits.
-fn natural_key(text: &str) -> (Vec<Part>, String) {
-    let mut parts = Vec::new();
-    let mut run = String::new();
-    let mut digits = false;
-    let flush = |run: &mut String, digits: bool, parts: &mut Vec<Part>| {
-        if digits {
-            let ascii: String = run
-                .chars()
-                .filter_map(|c| pytext::decimal_digit(c).and_then(|d| char::from_digit(d, 10)))
-                .collect();
-            let t = ascii.trim_start_matches('0');
-            let t = if t.is_empty() { "0" } else { t };
-            parts.push(Part::Num(t.len(), t.to_owned()));
-        } else {
-            parts.push(Part::Text(pytext::casefold(run)));
-        }
-        run.clear();
-    };
-    // Python's split puts a (possibly empty) text part first, then alternates.
-    if text
-        .chars()
-        .next()
-        .is_some_and(|c| pytext::decimal_digit(c).is_some())
-    {
-        parts.push(Part::Text(String::new()));
-    }
-    for c in text.chars() {
-        let is_digit = pytext::decimal_digit(c).is_some();
-        if !run.is_empty() && is_digit != digits {
-            flush(&mut run, digits, &mut parts);
-        }
-        digits = is_digit;
-        run.push(c);
-    }
-    if !run.is_empty() {
-        flush(&mut run, digits, &mut parts);
-    }
-    // Text must end the alternation like `re.split`: a trailing number is followed by "".
-    if matches!(parts.last(), Some(Part::Num(..))) {
-        parts.push(Part::Text(String::new()));
-    }
-    if parts.is_empty() {
-        parts.push(Part::Text(String::new()));
-    }
-    (parts, text.to_owned())
-}
-
 /// `uuid.UUID(text)` then `str()`: lower-case with hyphens. The 32 characters go through
 /// Python's `int(hex, 16)` (sign, `0x`, spaces, underscores), then must fit 128 bits.
 fn py_uuid(text: &str) -> Result<String, SlotError> {
@@ -342,10 +285,10 @@ fn placed(actions: &[Act], item: Option<&Input>, inputs: &[Input], library: &[Ac
     order.extend(inputs.iter().filter(|i| !i.is_item));
     order.sort_by_cached_key(|e| {
         (
-            natural_key(&e.mode),
-            natural_key(&e.device),
+            pytext::natural_key(&e.mode),
+            pytext::natural_key(&e.device),
             e.uid.clone(),
-            natural_key(&e.name),
+            pytext::natural_key(&e.name),
         )
     });
     let mut found: Vec<Entry> = Vec::new();

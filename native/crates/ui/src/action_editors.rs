@@ -202,46 +202,7 @@ impl Num {
     }
 }
 
-/// Python's `max(a, b)`: `b` only when `b > a`.
-pub fn py_max(a: f64, b: f64) -> f64 {
-    if b > a {
-        b
-    } else {
-        a
-    }
-}
+pub use gremlin_actions::math::{py_max, py_min};
 
-/// Python's `min(a, b)`: `b` only when `b < a`.
-pub fn py_min(a: f64, b: f64) -> f64 {
-    if b < a {
-        b
-    } else {
-        a
-    }
-}
-
-/// `repr(str)`.
-pub fn py_repr_str(text: &str) -> String {
-    let quote = if text.contains('\'') && !text.contains('"') {
-        '"'
-    } else {
-        '\''
-    };
-    let mut out = String::new();
-    out.push(quote);
-    for c in text.chars() {
-        match c {
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if c == quote => {
-                out.push('\\');
-                out.push(c);
-            }
-            c => out.push(c),
-        }
-    }
-    out.push(quote);
-    out
-}
+/// `repr(str)` (core `py_repr` owns it).
+pub use gremlin_core::py_repr::str_repr as py_repr_str;

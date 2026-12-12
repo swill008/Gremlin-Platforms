@@ -125,11 +125,13 @@ def _brief(row: dict) -> dict:
 
 
 def _model(window: Any) -> Any:  # noqa: ANN401
-    from gremlin.ui.search_model import SearchModel
+    from _harness import RustModel  # pyright: ignore[reportMissingImports]
+    from PySide6 import QtCore
 
-    found = window.findChild(SearchModel)
-    assert found is not None, "no SearchModel in the Search window"
-    return found
+    for obj in window.findChildren(QtCore.QObject):
+        if obj.metaObject().className() == "SearchModel":
+            return RustModel(obj)
+    raise AssertionError("no SearchModel in the Search window")
 
 
 def _results(model: Any) -> list[dict]:  # noqa: ANN401
@@ -162,10 +164,7 @@ def _search(j: Journey, model: Any, text: str, **toggles: bool) -> list[dict]:  
     for name in ("matchCase", "wholeWord", "regex"):
         model.setProperty(name, bool(toggles.get(name, False)))
     model.setProperty("text", text)
-    j.wait_until(
-        lambda: not model._debounce.isActive(), "the typed search to run", timeout=5.0
-    )
-    j.settle()
+    model.wait_searched(j)
     return _results(model)
 
 

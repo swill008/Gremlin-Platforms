@@ -1,0 +1,469 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The rules against the real Python `SensitivityWindowModel` (golden.json, written by
+//! `testdata/gen_golden.py` over a fake page): every property after every scripted call,
+//! the signals counted, the trace lines, and the Basic-to-Bezier curve maths bit for bit.
+
+use super::*;
+use serde_json::Value;
+use std::cell::Cell;
+use std::rc::Rc;
+
+fn golden() -> Value {
+    serde_json::from_str(include_str!("testdata/golden.json")).expect("golden.json")
+}
+
+/// A float written as Python repr text.
+fn num(v: &Value) -> f64 {
+    v.as_str()
+        .expect("float text")
+        .parse::<f64>()
+        .expect("float")
+}
+
+/// The property raised in Python: the same exception class and text.
+fn assert_error(got: PyError, want: &Value, at: &str) {
+    assert_eq!(
+        want["error"].as_str(),
+        Some(got.class()),
+        "{at}: Python's exception"
+    );
+    assert_eq!(
+        want["message"].as_str(),
+        Some(got.message()),
+        "{at}: its text"
+    );
+}
+
+/// A number in an op: a JSON number, or the text "nan".
+fn numv(v: &Value) -> f64 {
+    v.as_f64()
+        .unwrap_or_else(|| v.as_str().unwrap().parse().unwrap())
+}
+
+fn same_float(a: f64, b: f64) -> bool {
+    (a.is_nan() && b.is_nan()) || a.to_bits() == b.to_bits()
+}
+
+fn floats(v: &Value) -> Vec<f64> {
+    v.as_array().expect("list").iter().map(num).collect()
+}
+
+fn also_rows(v: &Value) -> Vec<AlsoRow> {
+    v.as_array()
+        .expect("rows")
+        .iter()
+        .map(|r| AlsoRow {
+            key: r["key"].as_str().unwrap().to_owned(),
+            name: r["name"].as_str().unwrap().to_owned(),
+            ticked: r["ticked"].as_bool().unwrap(),
+        })
+        .collect()
+}
+
+struct Harness {
+    rules: Rules,
+    pressed: Rc<Cell<bool>>,
+}
+
+impl Harness {
+    fn new() -> Harness {
+        let mut rules = Rules::new();
+        rules.set_item_present(true);
+        let pressed = Rc::new(Cell::new(false));
+        let seen = Rc::clone(&pressed);
+        rules.set_button_test(Box::new(move |_works| seen.get()));
+        Harness { rules, pressed }
+    }
+
+    fn advanced_with(
+        &self,
+        slot: &str,
+        points: Option<&Value>,
+        deadzone: Option<&Value>,
+    ) -> Advanced {
+        let current = self
+            .rules
+            .advanced(Slot::parse(slot).unwrap())
+            .expect("advanced curve")
+            .clone();
+        let flat: Vec<(f64, f64)> = match points {
+            Some(p) => p
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|pt| (numv(&pt[0]), numv(&pt[1])))
+                .collect(),
+            None => current.points.clone(),
+        };
+        let dz: [f64; 4] = match deadzone {
+            Some(d) => {
+                let v: Vec<f64> = d
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| x.as_f64().unwrap())
+                    .collect();
+                [v[0], v[1], v[2], v[3]]
+            }
+            None => current.deadzone,
+        };
+        Advanced::new(current.id, dz, &current.curve_kind, flat).expect("curve")
+    }
+
+    fn apply(&mut self, op: &Value) {
+        let name = op[0].as_str().unwrap();
+        let s = |i: usize| op[i].as_str().unwrap_or("");
+        match name {
+            "take_button" => {
+                let id = op[1].as_i64().unwrap();
+                let button = self
+                    .rules
+                    .make_button(&format!("button:{id}"), op[2].as_str().unwrap());
+                self.rules.take_button(button);
+            }
+            "pressed" => {
+                self.pressed.set(op[1].as_bool().unwrap());
+                self.rules.poll_precision();
+            }
+            "run" => {
+                self.rules.refresh(op[1].as_bool().unwrap(), None);
+            }
+            "live" => {
+                self.rules.set_live(op[1].as_f64().unwrap_or(f64::NAN));
+                self.rules.signals.live += 1;
+            }
+            "flush_live" => self.rules.flush_live(op[1].as_f64().unwrap()),
+            "also_rows" => self.rules.set_also_rows(
+                op[1]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|r| AlsoRow {
+                        key: r["key"].as_str().unwrap().to_owned(),
+                        name: r["name"].as_str().unwrap().to_owned(),
+                        ticked: r["ticked"].as_bool().unwrap(),
+                    })
+                    .collect(),
+            ),
+            "pane" => {
+                let on = op[1].as_bool().unwrap();
+                self.rules.set_pane_holds(on);
+                self.rules.set_pane_held(if on {
+                    vec!["parent:axis:1".into()]
+                } else {
+                    vec![]
+                });
+            }
+            "button_event" => {
+                let id = op[1].as_i64().unwrap();
+                let is_button = self
+                    .rules
+                    .button()
+                    .is_some_and(|b| b.ident == format!("button:{id}"));
+                self.rules.on_button(is_button, op[2].as_bool().unwrap());
+            }
+            "edit_curve" => {
+                let data = self.advanced_with(s(1), Some(&op[2]).filter(|v| !v.is_null()), None);
+                self.rules.curve_edited(s(1), data);
+            }
+            "edit_deadzone" => {
+                let data = self.advanced_with(s(1), None, Some(&op[2]));
+                self.rules.curve_edited(s(1), data);
+            }
+            "set_kind" => {
+                self.rules.set_kind(s(1), s(2));
+            }
+            "set_shape" => self.rules.set_shape(s(1)),
+            "set_gentle" => self.rules.set_gentle(s(1)),
+            "set_gentle_end" => self.rules.set_gentle_end(s(1)),
+            "set_normal_curvature" => self.rules.set_normal_curvature(op[1].as_i64().unwrap()),
+            "set_normal_output" => self.rules.set_normal_output(op[1].as_i64().unwrap()),
+            "set_precision_curvature" => {
+                self.rules.set_precision_curvature(op[1].as_i64().unwrap());
+            }
+            "set_precision_output" => self.rules.set_precision_output(op[1].as_i64().unwrap()),
+            "set_precision_on" => self.rules.set_precision_on(op[1].as_bool().unwrap()),
+            "set_works" => self.rules.set_works(s(1)),
+            "quick_pick" => self.rules.quick_pick(s(1), s(2)),
+            "set_also_axis" => self.rules.set_also_axis(s(1), op[2].as_bool().unwrap()),
+            "copy_curve" => self.rules.copy_curve(s(1), s(2)),
+            "reset_to_linear" => self.rules.reset_to_linear(s(1)),
+            "reset_basic_to_default" => self.rules.reset_basic_to_default(s(1)),
+            "commit_step" => self.rules.commit_step(),
+            "undo" => self.rules.undo(),
+            "redo" => self.rules.redo(),
+            "clear_history" => self.rules.clear_history(),
+            other => panic!("unknown op {other}"),
+        }
+    }
+}
+
+fn check_state(r: &Rules, want: &Value, at: &str) {
+    let text = |k: &str| want[k].as_str().unwrap().to_owned();
+    let boolean = |k: &str| want[k].as_bool().unwrap();
+    assert_eq!(r.shape(), text("shape"), "{at} shape");
+    assert_eq!(r.gentle(), text("gentle"), "{at} gentle");
+    assert_eq!(r.gentle_end(), text("gentleEnd"), "{at} gentleEnd");
+    assert_eq!(
+        r.normal_curvature(),
+        want["normalCurvature"].as_i64().unwrap(),
+        "{at}"
+    );
+    assert_eq!(
+        r.normal_output(),
+        want["normalOutput"].as_i64().unwrap(),
+        "{at}"
+    );
+    assert_eq!(
+        r.precision_curvature(),
+        want["precisionCurvature"].as_i64().unwrap(),
+        "{at}"
+    );
+    assert_eq!(
+        r.precision_output(),
+        want["precisionOutput"].as_i64().unwrap(),
+        "{at}"
+    );
+    assert_eq!(r.precision_on(), boolean("precisionOn"), "{at} precisionOn");
+    assert_eq!(r.works(), text("works"), "{at} works");
+    assert_eq!(r.button_text(), text("buttonText"), "{at} buttonText");
+    assert_eq!(r.dirty(), boolean("dirty"), "{at} dirty");
+    assert_eq!(r.precision_tip(), text("precisionTip"), "{at} precisionTip");
+    for (slot, key) in [
+        (Slot::Normal, "graphNormal"),
+        (Slot::Precision, "graphPrecision"),
+    ] {
+        match r.graph(slot) {
+            Err(e) => assert_error(e, &want[key], &format!("{at} {key}")),
+            Ok(got) => {
+                let want_graph = floats(&want[key]);
+                assert_eq!(got.len(), want_graph.len(), "{at} {key} length");
+                for (i, (g, w)) in got.iter().zip(&want_graph).enumerate() {
+                    assert!(same_float(*g, *w), "{at} {key}[{i}]: {g:?} != {w:?}");
+                }
+            }
+        }
+    }
+    let table = &want["stickTable"];
+    // The property builds Normal's row first, then Precision's: the first error wins.
+    let rows: Result<Vec<Vec<i64>>, PyError> =
+        Slot::ALL.iter().map(|s| r.stick_table_values(*s)).collect();
+    match rows {
+        Err(e) => assert_error(e, table, &format!("{at} stickTable")),
+        Ok(rows) => {
+            for ((row, slot), got) in table.as_array().unwrap().iter().zip(Slot::ALL).zip(rows) {
+                assert_eq!(
+                    row["curve"].as_str().unwrap(),
+                    slot.name(),
+                    "{at} table curve"
+                );
+                let name = if slot == Slot::Normal {
+                    NORMAL_LABEL
+                } else {
+                    PRECISION_LABEL
+                };
+                assert_eq!(row["name"].as_str().unwrap(), name, "{at} table name");
+                let values: Vec<i64> = row["values"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|v| v.as_i64().unwrap())
+                    .collect();
+                assert_eq!(got, values, "{at} table {}", slot.name());
+            }
+        }
+    }
+    assert_eq!(r.normal_pick(), text("normalPick"), "{at} normalPick");
+    assert_eq!(
+        r.precision_pick(),
+        text("precisionPick"),
+        "{at} precisionPick"
+    );
+    assert_eq!(r.kind(Slot::Normal).name(), text("normalKind"), "{at}");
+    assert_eq!(
+        r.kind(Slot::Precision).name(),
+        text("precisionKind"),
+        "{at}"
+    );
+    assert_eq!(r.can_undo(), boolean("canUndo"), "{at} canUndo");
+    assert_eq!(r.can_redo(), boolean("canRedo"), "{at} canRedo");
+    assert_eq!(r.can_save(), boolean("canSave"), "{at} canSave");
+    assert_eq!(r.save_problem(), text("saveProblem"), "{at} saveProblem");
+    assert_eq!(r.running(), boolean("running"), "{at} running");
+    assert!(
+        same_float(r.live_value(), num(&want["liveValue"])),
+        "{at} liveValue"
+    );
+    assert_eq!(
+        r.precision_live(),
+        text("precisionLive"),
+        "{at} precisionLive"
+    );
+    assert_eq!(r.previewing(), boolean("previewing"), "{at} previewing");
+    match r.output_now() {
+        Err(e) => assert_error(e, &want["outputNow"], &format!("{at} outputNow")),
+        Ok(got) => assert!(same_float(got, num(&want["outputNow"])), "{at} outputNow"),
+    }
+    match r.output_tip() {
+        Err(e) => assert_error(e, &want["outputTip"], &format!("{at} outputTip")),
+        Ok(got) => assert_eq!(got, text("outputTip"), "{at} outputTip"),
+    }
+    let rows = also_rows(&want["alsoAxes"]);
+    assert_eq!(r.also_axes(), rows.as_slice(), "{at} alsoAxes");
+    let signals = &want["signals"];
+    assert_eq!(
+        (r.signals.changed, r.signals.live, r.signals.history),
+        (
+            signals["changed"].as_u64().unwrap() as u32,
+            signals["live"].as_u64().unwrap() as u32,
+            signals["history"].as_u64().unwrap() as u32
+        ),
+        "{at} signals (changed, live, history)"
+    );
+    let trace: Vec<String> = want["trace"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t.as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(r.trace, trace, "{at} trace");
+}
+
+#[test]
+fn scenarios_match_the_python_model_step_by_step() {
+    let g = golden();
+    let mut steps_total = 0;
+    for scenario in g["scenarios"].as_array().unwrap() {
+        let mut h = Harness::new();
+        // Python's constructor has made one signal-free base snapshot; the counts the
+        // golden records start after construction.
+        let name = scenario["name"].as_str().unwrap();
+        for (i, step) in scenario["steps"].as_array().unwrap().iter().enumerate() {
+            h.apply(&step["op"]);
+            check_state(
+                &h.rules,
+                &step["state"],
+                &format!("{name} step {i} {}", step["op"]),
+            );
+            steps_total += 1;
+        }
+    }
+    assert!(steps_total > 150, "{steps_total} steps");
+}
+
+#[test]
+fn basic_to_bezier_and_bezier_through_match_python_bit_for_bit() {
+    let g = golden();
+    let cases = g["beziers"].as_array().unwrap();
+    assert!(cases.len() > 100);
+    for case in cases {
+        let shape = parse_shape(case["shape"].as_str().unwrap()).unwrap();
+        let end = parse_gentle_end(case["gentle_end"].as_str().unwrap()).unwrap();
+        let curvature = case["curvature"].as_i64().unwrap();
+        let output = case["output"].as_i64().unwrap();
+        let at = format!("{shape:?} {end:?} {curvature} {output}");
+        let (points, slopes) = basic_to_bezier(shape, end, curvature, output);
+        let want_points = case["points"].as_array().unwrap();
+        assert_eq!(points.len(), want_points.len(), "{at} point count");
+        for (p, w) in points.iter().zip(want_points) {
+            assert!(
+                same_float(p.0, num(&w[0])) && same_float(p.1, num(&w[1])),
+                "{at} {p:?} {w}"
+            );
+        }
+        let want_slopes = floats(&case["slopes"]);
+        for (s, w) in slopes.iter().zip(&want_slopes) {
+            assert!(same_float(*s, *w), "{at} slope {s:?} != {w:?}");
+        }
+        let flat = bezier_through(&points, &slopes).expect("flat");
+        let want_flat = case["flat"].as_array().unwrap();
+        assert_eq!(flat.len(), want_flat.len(), "{at} flat count");
+        for (p, w) in flat.iter().zip(want_flat) {
+            assert!(
+                same_float(p.0, num(&w[0])) && same_float(p.1, num(&w[1])),
+                "{at} flat {p:?} {w}"
+            );
+        }
+        let data = Advanced::new(1, DEFAULT_DEADZONE, "CubicBezierSpline", flat).expect("curve");
+        let want_values = floats(&case["values"]);
+        for (i, w) in want_values.iter().enumerate() {
+            let x = -1.0 + 2.0 * (i as f64) / 20.0;
+            assert!(
+                same_float(data.value(x), *w),
+                "{at} value at {x}: {:?} != {w:?}",
+                data.value(x)
+            );
+        }
+    }
+}
+
+#[test]
+fn bezier_through_refuses_what_python_raises_on() {
+    assert!(bezier_through(&[(0.0, 0.0)], &[1.0]).is_none());
+    assert!(bezier_through(&[(0.0, 0.0), (1.0, 1.0)], &[1.0]).is_none());
+}
+
+#[test]
+fn percent_rounds_half_away_from_zero() {
+    assert_eq!(percent(0.125), Ok(13));
+    assert_eq!(percent(-0.125), Ok(-13));
+    assert_eq!(percent(0.0), Ok(0));
+    assert_eq!(percent(-0.004), Ok(0));
+    assert_eq!(percent(1.0), Ok(100));
+    // int(nan) and int(inf) raise in Python.
+    assert_eq!(percent(f64::NAN), Err(PyError::Value));
+    assert_eq!(percent(f64::INFINITY), Err(PyError::Overflow));
+    assert_eq!(percent(f64::NEG_INFINITY), Err(PyError::Overflow));
+}
+
+#[test]
+fn pick_names_are_capitalised_like_python() {
+    assert_eq!(pick_name((0, 100)), "Linear");
+    assert_eq!(pick_name((80, 100)), "Very gentle");
+    assert_eq!(pick_name((0, 50)), "Half speed");
+    assert_eq!(pick_name((1, 100)), "");
+}
+
+#[test]
+fn the_undo_stack_keeps_fifty_steps() {
+    let mut h = Harness::new();
+    for i in 0..60 {
+        h.rules.set_normal_curvature(i % 99 + 1);
+        h.rules.commit_step();
+    }
+    let mut steps = 0;
+    while h.rules.can_undo() {
+        h.rules.undo();
+        steps += 1;
+    }
+    assert_eq!(steps, UNDO_LIMIT);
+}
+
+#[test]
+fn the_faint_other_curve_raises_where_python_does() {
+    let mut h = Harness::new();
+    h.rules.set_precision_on(true);
+    h.rules.set_kind("precision", "advanced");
+    let bad = Advanced::new(
+        h.rules.advanced(Slot::Precision).unwrap().id,
+        DEFAULT_DEADZONE,
+        "CubicBezierSpline",
+        vec![(0.0, -1.0), (0.0, -0.3), (0.0, 0.3), (0.0, 1.0)],
+    )
+    .unwrap();
+    h.rules.curve_edited("precision", bad);
+    // Normal's editor shows the Precision curve: its evaluation raises in the slot.
+    assert_eq!(
+        h.rules.extra_curve(Slot::Normal),
+        Err(PyError::ZeroDivision)
+    );
+    assert!(h.rules.extra_curve(Slot::Precision).unwrap().is_some());
+    // The actions crate's own evaluation still gives NaN (Run's path).
+    assert!(h
+        .rules
+        .advanced(Slot::Precision)
+        .unwrap()
+        .value(0.0)
+        .is_nan());
+}

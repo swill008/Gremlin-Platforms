@@ -83,11 +83,13 @@ class _Part:
 
 
 def _model(window: Any) -> Any:  # noqa: ANN401
-    from gremlin.ui.search_model import SearchModel
+    from _harness import RustModel  # pyright: ignore[reportMissingImports]
+    from PySide6 import QtCore
 
-    found = window.findChild(SearchModel)
-    assert found is not None, "no SearchModel in the Search window"
-    return found
+    for obj in window.findChildren(QtCore.QObject):
+        if obj.metaObject().className() == "SearchModel":
+            return RustModel(obj)
+    raise AssertionError("no SearchModel in the Search window")
 
 
 def _results(model: Any) -> list[dict]:  # noqa: ANN401
@@ -130,8 +132,7 @@ def _all_x52(j: Journey, model: Any) -> list[dict]:  # noqa: ANN401
     filter; an empty box shows nothing)."""
     model.clearFilters()
     model.setProperty("text", "Button 1")
-    j.wait_until(lambda: not model._debounce.isActive(), "the search", timeout=5.0)
-    j.settle()
+    model.wait_searched(j)
     return [
         r
         for r in _results(model)

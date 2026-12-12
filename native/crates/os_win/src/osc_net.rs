@@ -1080,11 +1080,7 @@ fn flag(value: Option<&Json>, default: bool) -> bool {
 
 /// `_port`: whole number text 1..=65535 (commas dropped); else the default.
 fn port(value: Option<&Json>, default: u16) -> u16 {
-    py_text(value)
-        .replace(',', "")
-        .trim()
-        .parse::<i64>()
-        .ok()
+    gremlin_core::pyfloat::python_int(&py_text(value).replace(',', ""))
         .and_then(|n| u16::try_from(n).ok())
         .filter(|n| *n >= 1)
         .unwrap_or(default)
@@ -1093,9 +1089,9 @@ fn port(value: Option<&Json>, default: u16) -> u16 {
 /// `_rate`: a whole number of at least 1 (a decimal is cut, commas dropped); else the default.
 fn rate(value: Option<&Json>, default: u32) -> u32 {
     let text = py_text(value).replace(',', "");
-    match text.trim().parse::<f64>() {
+    match gremlin_core::pyfloat::python_float(&text) {
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        Ok(n) if n.is_finite() && n.trunc() >= 1.0 => n.trunc().min(f64::from(u32::MAX)) as u32,
+        Some(n) if n.is_finite() && n.trunc() >= 1.0 => n.trunc().min(f64::from(u32::MAX)) as u32,
         _ => default,
     }
 }
@@ -1103,9 +1099,9 @@ fn rate(value: Option<&Json>, default: u32) -> u32 {
 /// `_delay`: milliseconds 0..=10000, a decimal is cut; else the default.
 fn delay(value: Option<&Json>, default: u32) -> u32 {
     let text = py_text(value).replace(',', "");
-    match text.trim().parse::<f64>() {
+    match gremlin_core::pyfloat::python_float(&text) {
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        Ok(n) if n.is_finite() => n.trunc().clamp(0.0, 10000.0) as u32,
+        Some(n) if n.is_finite() => n.trunc().clamp(0.0, 10000.0) as u32,
         _ => default,
     }
 }
@@ -1578,9 +1574,9 @@ fn convert(
         (OscValue::Text(text), Kind::Bool) => match text.trim().to_lowercase().as_str() {
             "true" | "yes" | "on" => return Ok(bool_value(true)),
             "false" | "no" | "off" | "" => return Ok(bool_value(false)),
-            other => other.parse::<f64>().ok(),
+            other => gremlin_core::pyfloat::python_float(other),
         },
-        (OscValue::Text(text), _) => text.trim().parse::<f64>().ok(),
+        (OscValue::Text(text), _) => gremlin_core::pyfloat::python_float(text),
     };
     // `int(round(nan))` raises ValueError, so NaN as an int is sent as text, like a word.
     let number = number.filter(|n| !(kind == Kind::Int && n.is_nan()));
@@ -2506,5 +2502,18 @@ mod tests {
             )),
             "{lines:?}"
         );
+    }
+}
+
+#[cfg(test)]
+mod py_text_tests {
+    use super::*;
+
+    #[test]
+    fn config_numbers_are_read_as_python() {
+        assert_eq!(port(Some(&Json::String("\u{ff18}\u{ff10}".into())), 9), 80);
+        assert_eq!(port(Some(&Json::String("8_0".into())), 9), 80);
+        assert_eq!(rate(Some(&Json::String("1_0.9".into())), 3), 10);
+        assert_eq!(delay(Some(&Json::String("\u{ff15}".into())), 3), 5);
     }
 }

@@ -47,10 +47,9 @@ from gremlin.signal import (
     signal,
 )
 from gremlin.types import Event
-from gremlin.ui import ui_scale_option
+from gremlin.ui import rust_install, ui_scale_option
 from gremlin.ui.device import InputIdentifier
 from gremlin.ui.hardware_profile import persist_log
-from gremlin.ui.script import ScriptListModel
 from gremlin.ui.util import (
     to_local_path,
     updated_recent_profiles,
@@ -533,6 +532,8 @@ class Backend(QtCore.QObject):
         self.ui_state.setCurrentMode(mm.reset())
         self.windowTitleChanged.emit()
         signal.profileChanged.emit()
+        # The Scripts page's Rust models show the new profile's scripts.
+        rust_install.scripts_changed()
 
     def _device_change(self) -> None:
         # D-12-SWITCH-OFF-NO-RELOAD: devices Screen Saver Mode switches off
@@ -1167,20 +1168,6 @@ class Backend(QtCore.QObject):
         (04 Q19). An edit no hook sees makes the "*" late, never a question
         skipped: those use profileContainsUnsavedChanges."""
         return self.profile.looks_unsaved() or _internal_unsaved()
-
-    @QtCore.Property(type=ScriptListModel, notify=profileChanged)
-    def scriptListModel(self) -> ScriptListModel:
-        """One model per profile's script list: every read used to make a
-        new one, so a script added through one never showed in another
-        (the Scripts window and a test each read it, 04 S96)."""
-        scripts = self.profile.scripts
-        cached = getattr(self, "_script_list_model", None)
-        if cached is None or cached[0] is not scripts:
-            if cached is not None:
-                cached[1].deleteLater()
-            cached = (scripts, ScriptListModel(scripts, self))
-            self._script_list_model = cached
-        return cached[1]
 
     @QtCore.Property(type=str, notify=propertyChanged)
     def currentMode(self) -> str:

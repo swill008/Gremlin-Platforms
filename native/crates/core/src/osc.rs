@@ -420,7 +420,7 @@ fn float_of(value: &Value) -> Option<f64> {
 }
 
 fn parse_float(text: &str) -> Option<f64> {
-    text.trim().parse::<f64>().ok()
+    crate::pyfloat::python_float(text)
 }
 
 /// Python's `bool(value)`.
@@ -890,5 +890,16 @@ mod tests {
             let got = args.first().and_then(number);
             assert_eq!(got, case["number_first"].as_f64(), "{shown}");
         }
+    }
+}
+
+#[cfg(test)]
+mod py_text_tests {
+    use super::*;
+
+    #[test]
+    fn float_text_is_read_as_python() {
+        assert_eq!(parse_float("1_0.5"), Some(10.5));
+        assert_eq!(parse_float("\u{ff11}\u{ff12}"), Some(12.0));
     }
 }

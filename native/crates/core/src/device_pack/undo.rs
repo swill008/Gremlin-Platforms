@@ -104,7 +104,7 @@ fn has_actions(profile: &ProfileModel, device: &str, kind: InputType, number: i6
     profile.inputs().any(|item| {
         item.device_id == device
             && InputType::from_name(&item.input_type).ok() == Some(kind)
-            && item.input_id.trim().parse::<i64>().ok() == Some(number)
+            && crate::pyfloat::python_int(&item.input_id) == Some(number)
             && !item.bindings.is_empty()
     })
 }

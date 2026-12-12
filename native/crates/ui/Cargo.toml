@@ -31,6 +31,7 @@ gremlin_ui_shim = { path = "../ui_shim", optional = true }
 # Core: the calibration curve maths (modules.rs) and the update decisions (updater.rs).
 gremlin_core = { path = "../core" }
 # H24: the action editors reuse the actions' curve maths and the CPython sort port.
+# H21: the Sensitivity window uses the Axis Sensitivity and Response Curve maths.
 gremlin_actions = { path = "../actions" }
 # H8: the Drivers window shares the driver job rules with Gremlin Device Helper.
 gremlin_helper = { path = "../helper" }
@@ -48,3 +49,5 @@ cxx-qt-build = { workspace = true, optional = true }
 
 [dev-dependencies]
 sha2.workspace = true
+# H10: the Search golden file holds float scores that must read back exactly.
+serde_json = { workspace = true, features = ["float_roundtrip"] }

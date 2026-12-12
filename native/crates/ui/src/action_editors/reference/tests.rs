@@ -186,14 +186,6 @@ fn matches_the_python_model_step_by_step() {
 }
 
 #[test]
-fn natural_order_puts_numbers_by_value() {
-    assert!(natural_key("Button 2") < natural_key("Button 10"));
-    assert!(natural_key("button 2") != natural_key("Button 2"));
-    assert!(natural_key("") < natural_key("a"));
-    assert!(natural_key("2x") < natural_key("a"));
-}
-
-#[test]
 fn uuid_text_goes_through_pythons_int_forms() {
     let five = |head: &str, n: usize| format!("{head}{}5", "0".repeat(n));
     let want = "00000000-0000-0000-0000-000000000005";

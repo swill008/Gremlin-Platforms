@@ -42,7 +42,7 @@
 use serde_json::{json, Value};
 
 use gremlin_core::profile_xml::py_float;
-use gremlin_core::pytext;
+use gremlin_core::{pyfloat, pytext};
 
 use super::{py_repr_str, Effect, Outcome, SlotError};
 
@@ -366,54 +366,15 @@ pub trait Env {
     fn osc_rows(&self) -> Vec<OscRow>;
 }
 
-/// Python's `int(text, base)` for a string (base 10 or 16): white space around it, a sign, a
-/// `0x` prefix for base 16, digits (any script's decimal digits, and `a`-`f` for base 16)
-/// with single underscores between them (after the prefix too). The error is Python's
-/// `ValueError` text. Results are limited to 128 bits.
+/// Python's `int(text, base)` for a string (base 10 or 16; core `pyfloat` reads it). The
+/// error is Python's `ValueError` text. Results are limited to 128 bits.
 pub fn py_int_base(text: &str, base: u32) -> Result<i128, String> {
-    let fail = || {
+    pyfloat::python_int_radix(text, base).ok_or_else(|| {
         format!(
             "invalid literal for int() with base {base}: {}",
             py_repr_str(text)
         )
-    };
-    let t = pytext::strip(text);
-    let (neg, t) = match t.chars().next() {
-        Some('-') => (true, &t[1..]),
-        Some('+') => (false, &t[1..]),
-        _ => (false, t),
-    };
-    let t = if base == 16 && (t.starts_with("0x") || t.starts_with("0X")) {
-        let rest = &t[2..];
-        // `0x_1` is fine; `0x` alone is not.
-        rest.strip_prefix('_').unwrap_or(rest)
-    } else {
-        t
-    };
-    if t.is_empty() || t.starts_with('_') || t.ends_with('_') {
-        return Err(fail());
-    }
-    let mut value: i128 = 0;
-    let mut prev_underscore = false;
-    for c in t.chars() {
-        if c == '_' {
-            if prev_underscore {
-                return Err(fail());
-            }
-            prev_underscore = true;
-            continue;
-        }
-        prev_underscore = false;
-        let digit = pytext::decimal_digit(c)
-            .or_else(|| c.to_digit(16).filter(|_| base == 16 && c.is_ascii()))
-            .filter(|d| *d < base)
-            .ok_or_else(fail)?;
-        value = value
-            .checked_mul(i128::from(base))
-            .and_then(|v| v.checked_add(i128::from(digit)))
-            .ok_or_else(fail)?;
-    }
-    Ok(if neg { -value } else { value })
+    })
 }
 
 /// `int(text)`.

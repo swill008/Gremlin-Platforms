@@ -19,7 +19,6 @@ import pytest
 from gremlin import device_library as library
 from gremlin import shared_state
 from gremlin.modules import store
-from gremlin.ui import device_library_model
 from test.unit._gmap_pack import write_gmap
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -113,16 +112,43 @@ def test_export_of_a_saved_setup_is_always_gmap(lib: Path) -> None:
 
 
 def test_the_model_refuses_a_zip_and_says_gmap(qtbot: object) -> None:
-    model = device_library_model.DeviceLibraryModel(api=None, watch_devices=False)
+    from rust_device_library import (  # pyright: ignore[reportMissingImports]
+        DeviceLibraryModel,
+    )
+
+    model = DeviceLibraryModel(api=None, watch_devices=False)
     results: list[dict] = []
     model.result.connect(results.append)
     assert model.importPack(Path("C:/x/pack.zip").as_uri()) == 0
     assert ".gmap" in results[-1]["error"] and "(.zip" not in results[-1]["error"]
 
 
-def test_the_model_export_gives_a_zip_name_gmap() -> None:
-    dest = device_library_model._export_dest(Path("C:/x/old.zip").as_uri())
-    assert dest.name == "old.zip.gmap"
+def test_the_model_export_gives_a_zip_name_gmap(qtbot: object) -> None:
+    import types
+
+    from rust_device_library import (  # pyright: ignore[reportMissingImports]
+        DeviceLibraryModel,
+    )
+
+    picked: list[Path] = []
+
+    def export_setup(key: str, dest: Path) -> dict:
+        picked.append(dest)
+        return {"ok": True}
+
+    owner = types.SimpleNamespace(
+        export_setup=export_setup,
+        devices=list,
+        settings=dict,
+        size_bytes=lambda: 0,
+        search=lambda text: [],
+    )
+    model = DeviceLibraryModel(
+        api=types.SimpleNamespace(library=owner, profiles=owner), watch_devices=False
+    )
+    with qtbot.waitSignal(model.result, timeout=5000):  # type: ignore[attr-defined]
+        assert model.exportSetup("set-1", Path("C:/x/old.zip").as_uri())
+    assert [p.name for p in picked] == ["old.zip.gmap"]
 
 
 def test_the_window_choosers_offer_only_gmap() -> None:

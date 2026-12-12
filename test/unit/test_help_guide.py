@@ -193,7 +193,9 @@ def _known_words() -> str:
     parts = []
     for folder, pattern in (("qml", "*.qml"), ("qml", "*.js"),
                             ("gremlin", "*.py"), ("action_plugins", "*.py"),
-                            ("action_plugins", "*.qml"), ("action_plugins", "*.js")):
+                            ("action_plugins", "*.qml"), ("action_plugins", "*.js"),
+                            # The Rust UI module's windows (Gremlin.Backend).
+                            ("native/crates/ui/src", "*.rs")):
         for path in (_ROOT / folder).rglob(pattern):
             if "help" in path.parts:
                 continue

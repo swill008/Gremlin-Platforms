@@ -4,8 +4,8 @@
 //! Spline and Cubic Bezier Spline), Axis Sensitivity, Dual Axis Deadzone, Merge Axis and Split Axis.
 //! Python's `min`/`max`/`clamp` NaN behaviour is kept, so results match the Python code.
 
-/// Python's `min(a, b)`: `b` only when `b < a`.
-fn py_min(a: f64, b: f64) -> f64 {
+/// Python's `min(a, b)`: `b` only when `b < a` (the one owner).
+pub fn py_min(a: f64, b: f64) -> f64 {
     if b < a {
         b
     } else {
@@ -13,8 +13,8 @@ fn py_min(a: f64, b: f64) -> f64 {
     }
 }
 
-/// Python's `max(a, b)`: `b` only when `b > a`.
-fn py_max(a: f64, b: f64) -> f64 {
+/// Python's `max(a, b)`: `b` only when `b > a` (the one owner).
+pub fn py_max(a: f64, b: f64) -> f64 {
     if b > a {
         b
     } else {

@@ -37,8 +37,10 @@ pub mod output;
 pub mod profile_model;
 pub mod profile_xml;
 pub mod py_repr;
+pub mod pyfloat; // Python float() rules (H13)
 pub mod pyjson;
 pub mod pytext;
+pub mod pytime; // Python datetime.fromisoformat (H13)
 pub mod recovery;
 pub mod references;
 pub mod run_scope;

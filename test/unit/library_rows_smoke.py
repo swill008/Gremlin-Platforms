@@ -12,9 +12,9 @@ test_library_rows.py runs it.
 
     python test/unit/library_rows_smoke.py <out_dir>
 
-LIB_ROWS_ROOT (optional) runs another copy of the window and model (a folder
-with qml/, theme/ and gremlin/ui/device_library_model.py), to show the test
-fails on the old code.
+LIB_ROWS_ROOT (optional) runs another copy of the window and its Python model
+(a folder with qml/, theme/ and gremlin/ui/device_library_model.py, from before
+the Rust model), to show the test fails on the old code.
 """
 
 from __future__ import annotations
@@ -34,7 +34,6 @@ _spec.loader.exec_module(menus)
 
 from PySide6 import QtCore, QtGui, QtTest  # noqa: E402
 
-import gremlin.ui.device_library_model as model_mod  # noqa: E402
 from gremlin.ui import window_placement  # noqa: E402
 
 _OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
@@ -48,9 +47,7 @@ if _OLD:
     assert _old_spec and _old_spec.loader
     _old = importlib.util.module_from_spec(_old_spec)
     _old_spec.loader.exec_module(_old)
-    _Base = _old.DeviceLibraryModel
-else:
-    _Base = model_mod.DeviceLibraryModel
+    menus.MODEL = _old.DeviceLibraryModel
 
 # A picture for the "left-throttle" module folder, with the owner's stamp.
 _PIC = _OUT / "photo.png"
@@ -65,9 +62,12 @@ class RowsLibrary(menus.MenuLibrary):
         return f"{_PIC}?t=123" if folder == "left-throttle" else ""
 
 
-class DragModel(_Base):
-    """The real model with two test seams: a real mouse drag in the window
-    and the divider share the program kept."""
+class DragSeams(QtCore.QObject):
+    """`seams` in QML: a real mouse drag in the window and the divider share
+    the program kept."""
+
+    def __init__(self, *_args: object) -> None:
+        super().__init__()
 
     @QtCore.Slot(float, float, float)
     def dragAt(self, x0: float, y: float, x1: float) -> None:
@@ -97,7 +97,7 @@ class DragModel(_Base):
 
 
 menus.MenuLibrary = RowsLibrary
-model_mod.DeviceLibraryModel = DragModel
+menus.SEAMS = DragSeams
 
 
 _FINDERS = (
@@ -149,10 +149,10 @@ menus.STEPS = [
     (
         "drag",
         "var p = _listPane.mapToItem(null, _listPane.width + 2, 200);"
-        " deviceLibrary.dragAt(p.x, p.y, p.x - 250)",
+        " seams.dragAt(p.x, p.y, p.x - 250)",
         "",
         "JSON.stringify({pane: _listPane.width, split: _split.width,"
-        " saved: deviceLibrary.savedSplit ? deviceLibrary.savedSplit() : -1})",
+        " saved: seams.savedSplit()})",
     ),
 ]
 menus.SHOTS = {"rows": "library_rows"}

@@ -5,7 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import Gremlin.Script
+import Gremlin.Backend
 
 import "helpers.js" as Helpers
 import "confirm.js" as Confirm
@@ -53,7 +53,8 @@ Item {
     implicitHeight: Math.max(_list.implicitHeight,
         _variablesShown ? _variables.implicitHeight : 0)
 
-    property ScriptListModel scriptListModel : backend ? backend.scriptListModel : null
+    // One model per page; it reads the open profile's scripts through Python.
+    readonly property ScriptListModel scriptListModel: ScriptListModel {}
 
     // Own copy of the icon names: Options is away from Main.qml's bsi.
     BootstrapIcons {

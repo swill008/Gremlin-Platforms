@@ -132,7 +132,8 @@ def _model_of(window: Any, name: str) -> Any:  # noqa: ANN401
 
     for obj in window.findChildren(QtCore.QObject):
         if name in obj.metaObject().className():
-            if hasattr(obj, "roleNames"):
+            # A Rust model (SearchModel, HealthModel) is a plain QObject to PySide6.
+            if hasattr(obj, "roleNames") or obj.metaObject().className() == name:
                 return obj
     raise AssertionError(f"no {name} model in the window")
 
@@ -230,7 +231,9 @@ def _not_found_rows(model: Any) -> list[dict]:  # noqa: ANN401
 def _part_window(j: Journey) -> tuple[Any, Any]:
     j.ev('Commands.trigger("tools.health"); true')
     window = j.window("Health")
-    model = _model_of(window, "Health")
+    from _harness import RustModel  # pyright: ignore[reportMissingImports]
+
+    model = RustModel(_model_of(window, "HealthModel"))
     j.wait_until(lambda: _not_found_rows(model), "the not-found row", timeout=20.0)
     j.settle()
     j.out["2:checks"] = _checks(model)
@@ -265,14 +268,15 @@ def _part_change(j: Journey, window: Any, model: Any) -> None:  # noqa: ANN401
 def _part_search(j: Journey) -> None:
     window = j.ev('_root.openSearch("Button")')
     assert window is not None, "openSearch gave no window"
-    model = _model_of(window, "SearchModel")
+    from _harness import RustModel  # pyright: ignore[reportMissingImports]
+
+    model = RustModel(_model_of(window, "SearchModel"))
     j.wait_until(
         lambda: model.search_index().status().get("state") == "ready",
         "the search index",
         timeout=30.0,
     )
-    j.wait_until(lambda: not model._debounce.isActive(), "the search", timeout=5.0)
-    j.settle()
+    model.wait_searched(j)
     names = [str(f.get("name") or "") for f in (model.property("filters") or [])]
     j.out["4:filters"] = names
     rows = _rows(model)
