@@ -568,6 +568,53 @@ impl ProfileModel {
         true
     }
 
+    /// A virtual button edit on a draft's binding (Python's `VirtualButtonModel` changed the
+    /// pane copy's `VirtualAxisButton` / `VirtualHatButton` in place): replaces its
+    /// `<virtual-button>`.
+    ///
+    /// # Errors
+    /// No such draft or binding.
+    pub fn draft_set_virtual_button(
+        &mut self,
+        draft: DraftId,
+        index: usize,
+        button: Element,
+    ) -> Result<()> {
+        let d = self
+            .draft_mut(draft)
+            .ok_or_else(|| profile_error("That action editor copy is closed."))?;
+        let binding = d
+            .item
+            .bindings
+            .get_mut(index)
+            .ok_or_else(|| profile_error(format!("The editor copy has no binding {index}")))?;
+        binding.virtual_button = Some(button);
+        self.note_edit();
+        Ok(())
+    }
+
+    /// A binding moved on a draft's input (Python `InputItemModel.dropAction` on the pane
+    /// copy: `sequences.insert(to, sequences.pop(from))`).
+    ///
+    /// # Errors
+    /// No such draft, or `from` / `to` outside its bindings.
+    pub fn draft_move_binding(&mut self, draft: DraftId, from: usize, to: usize) -> Result<()> {
+        let d = self
+            .draft_mut(draft)
+            .ok_or_else(|| profile_error("That action editor copy is closed."))?;
+        let count = d.item.bindings.len();
+        if from >= count || to >= count {
+            return Err(profile_error(format!(
+                "The editor copy has no binding {}",
+                from.max(to)
+            )));
+        }
+        let binding = d.item.bindings.remove(from);
+        d.item.bindings.insert(to, binding);
+        self.note_edit();
+        Ok(())
+    }
+
     /// Python `Library.adopt` / `Draft.adopt`: the action to put into the input being edited
     /// for a picked one: in a pane a live action (one an input uses) comes in as a copy until
     /// OK (decision A4); a new action, or one already in the draft, comes back as it is.

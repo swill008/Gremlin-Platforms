@@ -17,8 +17,10 @@ pub struct Settings {
     pub startup_mode: String,
     /// None: the Options default is used (`macro-delay-source` = options).
     pub macro_default_delay: Option<f64>,
-    /// vJoy devices used as inputs, in the order first listed (`vjoy_as_input`).
-    pub vjoy_as_input: Vec<i64>,
+    /// Python's `vjoy_as_input` dict: each vJoy device set as an input or not, in the order
+    /// first set (a device switched off keeps its place, so switched on again it is written
+    /// where it was). Only the `true` ones are saved.
+    pub vjoy_as_input: Vec<(i64, bool)>,
     /// Initial axis values by vJoy id then axis id, in first-listed order, each -1..1.
     pub vjoy_initial_values: Vec<(i64, Vec<(i64, f64)>)>,
 }
@@ -83,9 +85,7 @@ impl Settings {
             match entry.tag.as_str() {
                 "vjoy-input-id" => {
                     if let Some(vid) = entry.text().as_deref().and_then(int_text) {
-                        if !out.vjoy_as_input.contains(&vid) {
-                            out.vjoy_as_input.push(vid);
-                        }
+                        out.set_vjoy_as_input(vid, true);
                     }
                 }
                 "vjoy-initial-value" => {
@@ -117,6 +117,28 @@ impl Settings {
         match device.iter_mut().find(|(a, _)| *a == aid) {
             Some(slot) => slot.1 = value,
             None => device.push((aid, value)),
+        }
+    }
+
+    /// The vJoy devices used as inputs, in the order first set.
+    pub fn vjoy_inputs(&self) -> Vec<i64> {
+        self.vjoy_as_input
+            .iter()
+            .filter(|(_, on)| *on)
+            .map(|(vid, _)| *vid)
+            .collect()
+    }
+
+    /// `vjoy_as_input.get(vid, False)`.
+    pub fn is_vjoy_input(&self, vid: i64) -> bool {
+        self.vjoy_as_input.iter().any(|(v, on)| *v == vid && *on)
+    }
+
+    /// `vjoy_as_input[vid] = on`: a device already listed keeps its place.
+    pub fn set_vjoy_as_input(&mut self, vid: i64, on: bool) {
+        match self.vjoy_as_input.iter_mut().find(|(v, _)| *v == vid) {
+            Some(entry) => entry.1 = on,
+            None => self.vjoy_as_input.push((vid, on)),
         }
     }
 
@@ -156,7 +178,7 @@ impl Settings {
         if self.macro_default_delay.is_none() {
             push(&mut node, "macro-delay-source", "options");
         }
-        for vid in &self.vjoy_as_input {
+        for vid in self.vjoy_inputs() {
             push(&mut node, "vjoy-input-id", &vid.to_string());
         }
         for (vid, axes) in &self.vjoy_initial_values {

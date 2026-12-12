@@ -61,6 +61,8 @@ const QT_FILES: &[&str] = &[
     "src/screen_saver_model.rs",
     // J2-W8 (History window: Rust backend)
     "src/history_model.rs",
+    // QML-PROFILE (the Gremlin.Profile types of gremlin/ui/profile.py)
+    "src/profile_qml_model.rs",
 ];
 
 /// C++ files of those models.
@@ -93,6 +95,8 @@ const QT_CPP: &[&str] = &[
     // J2-W5
     "src/live_log.cpp",
     "src/screen_saver_live.cpp",
+    // QML-PROFILE
+    "src/profile_qml.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).
