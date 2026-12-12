@@ -42,7 +42,9 @@ def _app() -> Iterator[QtCore.QCoreApplication]:
 
 def _keyboard_page() -> Any:  # noqa: ANN401
     """The Keyboard page's model (KeyboardLayoutModel, 05 S128)."""
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel
+    from rust_keyboard_layout import (
+        RustKeyboardPage as KeyboardLayoutModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     model = KeyboardLayoutModel()
     _KEPT.append(model)
@@ -54,10 +56,8 @@ _KEPT: list[Any] = []
 
 def _done() -> None:
     from gremlin.modules import store
-    from gremlin.ui.keyboard_layout import keyboard_store
 
     store.discard_pending("")
-    keyboard_store().load()
 
 
 def test_add_key_goes_into_the_given_mode() -> None:

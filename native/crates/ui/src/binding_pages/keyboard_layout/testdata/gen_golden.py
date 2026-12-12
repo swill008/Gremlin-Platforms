@@ -2,7 +2,8 @@
 # ruff: noqa: ANN001, ANN002, ANN003, ANN201, ANN202, ANN204, E501
 """Writes golden.json for binding_pages::keyboard_layout (H24 part 2).
 
-Drives the real gremlin.ui.keyboard_layout.KeyboardLayoutModel and its KeyboardLayoutStore over
+Drives the frozen Python KeyboardLayoutModel (frozen_keyboard_layout.py here: the old
+gremlin/ui/keyboard_layout.py) and its KeyboardLayoutStore over
 fakes for the Keyboard module file's layout and names, the key table and the profile. Same
 method as control_layout's generator (it reuses its fakes).
 
@@ -19,11 +20,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 sys.path.insert(0, str(HERE.parents[7]))
+sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE.parents[2] / "control_layout" / "testdata"))
 
+import frozen_keyboard_layout as kl  # noqa: E402
 import gen_golden as base  # noqa: E402
 
-import gremlin.ui.keyboard_layout as kl  # noqa: E402
 import gremlin.ui.live_follow as lf  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 

@@ -370,8 +370,12 @@ class Case:
     # --- opening the surface and adding the action ------------------------
 
     def _open_page(self) -> None:
+        from rust_keyboard_layout import (
+            RustKeyboardPage as KeyboardLayoutModel,  # pyright: ignore[reportMissingImports]  (test/)
+        )
+
         from gremlin.ui import logical_layout
-        from gremlin.ui.keyboard_layout import KeyboardLayoutModel, key_row
+        from gremlin.ui.keyboard_layout import key_row
 
         if self.surface == Surface.PANE_DEVICE_MAPPING_EDITOR:
             from test.unit import hardware_page_helper

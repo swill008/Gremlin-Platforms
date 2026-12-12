@@ -454,3 +454,20 @@ def health_changed() -> None:
 def health_notice() -> None:
     """A profile, binding, action or mode notice: the open profile is indexed
     again once 300 ms pass without another."""
+
+# H24 part C (the Keyboard page)
+def set_keyboard_backend(backend: object) -> None:
+    """The Keyboard page's Python side (rust_install._KeyboardBackend); replaces an
+    earlier one. A KeyboardLayoutModel made by QML uses it."""
+
+def keyboard_key(ident: int | None, pressed: bool, synthetic: bool) -> None:
+    """A key of the Keyboard module's claim (its key id) went down or up: every live
+    KeyboardLayoutModel counts it now. None: not a key, nothing happens."""
+
+def keyboard_pending() -> None:
+    """The unsaved Keyboard layout was discarded or replaced: every live model reads it
+    again."""
+
+def keyboard_notice(name: str, a: str, b: str) -> None:
+    """One of the program's change notices (_on_profile, _on_mode_renamed(a, b),
+    _on_mode_deleted(a), _on_cant_send) for every live KeyboardLayoutModel."""

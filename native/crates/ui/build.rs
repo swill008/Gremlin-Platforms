@@ -27,6 +27,7 @@ fn main() {
             // H24 (binding pages)
             "src/binding_catalog.rs",
             "src/control_layout_model.rs",
+            "src/keyboard_layout_model.rs",
             // H14 (Device Library window)
             "src/device_library_model.rs",
             // H13 (Screen Saver Mode window)
@@ -42,6 +43,7 @@ fn main() {
         .cpp_file("src/options_window.cpp")
         // H24
         .cpp_file("src/binding_pages.cpp")
+        .cpp_file("src/keyboard_layout_model.cpp")
         // H14
         .cpp_file("src/device_library_model.cpp")
         // H13 (direct delivery of the program's events to the Screen Saver Mode models)

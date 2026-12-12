@@ -140,16 +140,17 @@ def _keyboard(s, out: pathlib.Path) -> None:  # noqa: ANN001
     app, engine, warnings = s._engine(out)  # noqa: F841
     import dill
     import gremlin.ui.device  # noqa: F401
-    import gremlin.ui.keyboard_layout  # noqa: F401
     import gremlin.ui.util  # noqa: F401
-    from gremlin import plugin_manager, shared_state
+    from gremlin import plugin_manager, rust_ui, shared_state
     from gremlin.profile import Profile
     from gremlin.signal import signal
-    from gremlin.types import Event, InputType
     from gremlin.ui.backend import UIState
 
     plugin_manager.PluginManager()
-    from gremlin.ui import action_models
+    from gremlin.ui import action_models, rust_install
+
+    rust_ui.load()
+    rust_install.install_keyboard()  # the Rust KeyboardLayoutModel's Python side
     action_models.register_all()  # the action editors' QML types
     shared_state.current_profile = Profile()
     backend_cls, _ = s._fakes()
@@ -173,14 +174,9 @@ Window {
     )
     win = engine.rootObjects()[0]
     s._wait(300)
-    from PySide6 import QtQml
 
-    context = QtQml.qmlContext(win)
-    model = QtQml.QQmlExpression(context, win, "_page.layoutModel").evaluate()[0]
-    key = model.addKey(
-        [Event(InputType.Keyboard, (30, False), dill.UUID_Keyboard, "Default")],
-        "Default",
-    )
+    # A Rust slot is called through QML, as the page calls it.
+    key = s._js(win, "_page.layoutModel.addKey([[30, false]], 'Default')")
     s._wait(200)
     ask = f"_page._askDelete(['{key}'], 'A'); 1"
 
@@ -198,12 +194,14 @@ Window {
     s._Out.result("asked", asked())
     _key(win, QtCore.Qt.Key.Key_Return)
     s._wait(200)
-    s._Out.result("enter", f"{_confirm(win) is not None} {model.parentCount}")
+    count = s._js(win, "_page.layoutModel.parentCount")
+    s._Out.result("enter", f"{_confirm(win) is not None} {count}")
     s._js(win, ask)
     s._wait(200)
     _click_red(win)
     s._wait(300)
-    s._Out.result("click", f"{_confirm(win) is not None} {model.parentCount}")
+    count = s._js(win, "_page.layoutModel.parentCount")
+    s._Out.result("click", f"{_confirm(win) is not None} {count}")
     s._report(warnings)
 
 

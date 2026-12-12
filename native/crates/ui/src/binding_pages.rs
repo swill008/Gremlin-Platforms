@@ -269,6 +269,9 @@ macro_rules! forward_profile {
 pub mod control_layout; // 05 S142: the shared row model of the control pages
 pub mod hardware_layout; // 05 S121-S131: the Device Bindings page
 pub mod keyboard_layout; // 05 S128: the Keyboard page
+#[cfg(feature = "qt")]
+pub(crate) mod keyboard_python; // 05 S128: the Keyboard page's Python backend
+pub mod keyboard_qt; // 05 S128, S131: the Keyboard page's Qt-side core (key events, pending layouts)
 pub mod live_follow; // 05 S131: live tint and follow
 pub mod logical_layout; // 05 S142, S131: the Logical Device page
 pub mod qt_base; // 05 S142: the pages' shared Qt side (queue, shown rows, Driver)

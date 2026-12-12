@@ -54,6 +54,14 @@ pub mod qobject {
         #[cxx_name = "gremlin_ui_layout_emit"]
         fn layout_emit(model: Pin<&mut ControlLayoutModel>, name: &QString) -> bool;
 
+        /// Emits the model's (or its subclass's) signal `name` with one text argument, directly.
+        #[cxx_name = "gremlin_ui_layout_emit_text"]
+        fn layout_emit_text(
+            model: Pin<&mut ControlLayoutModel>,
+            name: &QString,
+            text: &QString,
+        ) -> bool;
+
         /// The model's `QObject*` (the pane model's parent).
         #[cxx_name = "gremlin_ui_layout_pane"]
         fn layout_pane(address: usize) -> *mut QObject;
@@ -348,7 +356,15 @@ impl QtSink for ModelSink<'_> {
         }
     }
     fn page_signal(&mut self, name: &str) {
-        if !qobject::layout_emit(self.model.as_mut(), &QString::from(name)) {
+        let sent = match name.split_once(crate::binding_pages::qt_base::TEXT_SEPARATOR) {
+            Some((name, text)) => qobject::layout_emit_text(
+                self.model.as_mut(),
+                &QString::from(name),
+                &QString::from(text),
+            ),
+            None => qobject::layout_emit(self.model.as_mut(), &QString::from(name)),
+        };
+        if !sent {
             log::error!("ControlLayoutModel: no signal {name}");
         }
     }

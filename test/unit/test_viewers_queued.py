@@ -112,7 +112,9 @@ def test_event_slot_runs_on_the_main_thread(
 
 
 def test_keyboard_slot_runs_on_the_main_thread(queued: list[bool]) -> None:
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel
+    from rust_keyboard_layout import (  # pyright: ignore[reportMissingImports]
+        RustKeyboardPage as KeyboardLayoutModel,
+    )
 
     model = KeyboardLayoutModel()
     try:
@@ -120,7 +122,8 @@ def test_keyboard_slot_runs_on_the_main_thread(queued: list[bool]) -> None:
         assert queued
         assert all(queued)
     finally:
-        InputModuleRuntime().key_event.disconnect(model._on_key)  # noqa: SLF001
+        # Takes the key listener's connections back.
+        model.deleteLater()
 
 
 def test_a_burst_for_one_device_is_applied_once(

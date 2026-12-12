@@ -122,19 +122,23 @@ class _Random:
     # --- the page ------------------------------------------------------------
 
     def model(self) -> Any:  # noqa: ANN401
+        import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
+
         from gremlin.ui.hardware_layout import HardwareLayoutModel
-        from gremlin.ui.keyboard_layout import KeyboardLayoutModel
         from gremlin.ui.logical_layout import LogicalLayoutModel
         from gremlin.ui.osc_layout import OscLayoutModel
 
         cls = {
             "config": HardwareLayoutModel,
             "logical": LogicalLayoutModel,
-            "keyboard": KeyboardLayoutModel,
             "osc": OscLayoutModel,
-        }[self.page]
+        }.get(self.page)
         item = self.j.ev(PANE_FN[self.page])
-        return None if item is None else item.findChild(cls)
+        if item is None:
+            return None
+        if cls is None:  # the Keyboard page's model is Rust
+            return rust_keyboard_layout.find_in(item)
+        return item.findChild(cls)
 
     def open_page(self, page: str) -> None:
         j = self.j

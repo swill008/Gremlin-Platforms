@@ -19,5 +19,10 @@ ControlLayoutModel* gremlin_ui_new_control_layout_model();
 // it has none.
 bool gremlin_ui_layout_emit(ControlLayoutModel& model, const QString& name);
 
+// Emits the signal `name` of the model (or its subclass) with one text argument directly;
+// false when it has none.
+bool gremlin_ui_layout_emit_text(ControlLayoutModel& model, const QString& name,
+                                 const QString& text);
+
 // The QObject* at `address` (0: none).
 QObject* gremlin_ui_layout_pane(std::size_t address);

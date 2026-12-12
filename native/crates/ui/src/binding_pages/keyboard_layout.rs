@@ -10,7 +10,9 @@
 //! store), the key table and the profile come through [`KeyboardEnv`] and
 //! [`ProfileAccess`](super::control_layout::ProfileAccess).
 
+use std::cell::{Cell, RefCell};
 use std::cmp::Ordering;
+use std::rc::Rc;
 
 use gremlin_core::event::InputType;
 use gremlin_core::pytext;
@@ -633,23 +635,101 @@ pub trait KeyboardBackend: ProfileAccess + KeyboardEnv {
     fn follow_state(&self) -> FollowState;
 }
 
+/// What a key event needs from the program besides the page: the page's signals and the
+/// options `follows` reads. [`KeyboardBackend`] has both; the Qt model keeps its own handle
+/// so a key event never needs the engine (it may arrive while a step runs).
+pub trait KeyHooks {
+    fn keyboard_event(&self, event: &KeyboardEvent);
+    fn follow_state(&self) -> FollowState;
+}
+
+struct BackendHooks<'a, B: KeyboardBackend>(&'a B);
+
+impl<B: KeyboardBackend> KeyHooks for BackendHooks<'_, B> {
+    fn keyboard_event(&self, event: &KeyboardEvent) {
+        self.0.keyboard_event(event);
+    }
+    fn follow_state(&self) -> FollowState {
+        self.0.follow_state()
+    }
+}
+
+/// The live tint and the stamp, shared by the page and the Qt model (`LiveInputs`, `_stamp`):
+/// separate from the engine, so key events and the tint reads never wait for a step.
+#[derive(Default)]
+pub struct KeyLive {
+    live: RefCell<LiveInputs<i64>>,
+    stamp: Cell<i64>,
+}
+
+impl KeyLive {
+    pub fn new() -> Rc<Self> {
+        Rc::default()
+    }
+
+    pub fn stamp(&self) -> i64 {
+        self.stamp.get()
+    }
+    pub fn kind_at(&self, index: i64) -> String {
+        self.live.borrow().kind_at(index)
+    }
+    pub fn value_at(&self, index: i64) -> f64 {
+        self.live.borrow().value_at(index)
+    }
+    pub fn len(&self) -> usize {
+        self.live.borrow().len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+    fn index(&self, ident: i64) -> i64 {
+        self.live.borrow_mut().index(&ident, "button")
+    }
+
+    /// `_on_key`: `ident` is `key_id_of(event.identifier)`.
+    pub fn on_key(&self, hooks: &dyn KeyHooks, ident: Option<i64>, pressed: bool, synthetic: bool) {
+        let Some(ident) = ident else {
+            return;
+        };
+        let (known, was) = {
+            let live = self.live.borrow();
+            (live.known(&ident), live.value_of(&ident))
+        };
+        if !known {
+            return;
+        }
+        let value = if pressed { 1.0 } else { 0.0 };
+        self.live.borrow_mut().set(&ident, "button", value);
+        self.stamp.set(self.stamp.get() + 1);
+        hooks.keyboard_event(&KeyboardEvent::StampChanged);
+        if follows("button", value, was, synthetic, hooks.follow_state()) {
+            hooks.keyboard_event(&KeyboardEvent::FollowInput(parent_key(
+                InputType::Keyboard,
+                ident,
+            )));
+        }
+    }
+}
+
 /// The page: the key list, the live tint and the backend.
 pub struct KeyboardPage<B: KeyboardBackend> {
     pub b: B,
     pub store: KeyboardStore,
-    live: LiveInputs<i64>,
-    stamp: i64,
+    live: Rc<KeyLive>,
 }
 
 impl<B: KeyboardBackend> KeyboardPage<B> {
-    /// Makes the page and loads the key list (Python's module-level store loads when a pending
-    /// layout is dropped or replaced; the first load is the caller's).
+    /// Makes the page (the key list is empty until [`Self::load`]: the caller's first load).
     pub fn new(b: B) -> Self {
+        Self::with_live(b, KeyLive::new())
+    }
+
+    /// The page over a [`KeyLive`] the Qt model keeps too.
+    pub fn with_live(b: B, live: Rc<KeyLive>) -> Self {
         Self {
             b,
             store: KeyboardStore::new(),
-            live: LiveInputs::new(),
-            stamp: 0,
+            live,
         }
     }
 
@@ -659,7 +739,7 @@ impl<B: KeyboardBackend> KeyboardPage<B> {
     }
 
     pub fn stamp(&self) -> i64 {
-        self.stamp
+        self.live.stamp()
     }
     pub fn kind_at(&self, index: i64) -> String {
         self.live.kind_at(index)
@@ -679,24 +759,8 @@ impl<B: KeyboardBackend> KeyboardPage<B> {
 
     /// `_on_key`: `ident` is `key_id_of(event.identifier)`.
     pub fn on_key(&mut self, ident: Option<i64>, pressed: bool, synthetic: bool) {
-        let Some(ident) = ident else {
-            return;
-        };
-        if !self.live.known(&ident) {
-            return;
-        }
-        let was = self.live.value_of(&ident);
-        let value = if pressed { 1.0 } else { 0.0 };
-        self.live.set(&ident, "button", value);
-        self.stamp += 1;
-        self.b.keyboard_event(&KeyboardEvent::StampChanged);
-        if follows("button", value, was, synthetic, self.b.follow_state()) {
-            self.b
-                .keyboard_event(&KeyboardEvent::FollowInput(parent_key(
-                    InputType::Keyboard,
-                    ident,
-                )));
-        }
+        self.live
+            .on_key(&BackendHooks(&self.b), ident, pressed, synthetic);
     }
 
     /// `_key_items`: the key's inputs in every mode.
@@ -820,10 +884,7 @@ impl<B: KeyboardBackend> Page for KeyboardPage<B> {
         self.b.item_note(real.as_ref())
     }
     fn parent_fields(&mut self, item: &Item, _extra: &[Row], _mode: &str) -> Vec<(String, Value)> {
-        vec![(
-            "liveIndex".into(),
-            json!(self.live.index(&item.id, "button")),
-        )]
+        vec![("liveIndex".into(), json!(self.live.index(item.id)))]
     }
 
     /// Delete only where it does something (S75): this mode's actions, or a key with no
@@ -960,4 +1021,4 @@ impl<B: KeyboardBackend> super::control_layout::ControlLayout<KeyboardPage<B>> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

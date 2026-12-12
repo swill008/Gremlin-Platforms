@@ -28,6 +28,14 @@ bool gremlin_ui_layout_emit(ControlLayoutModel& model, const QString& name)
     return QMetaObject::invokeMethod(&model, method.constData(), Qt::DirectConnection);
 }
 
+bool gremlin_ui_layout_emit_text(ControlLayoutModel& model, const QString& name,
+                                 const QString& text)
+{
+    const QByteArray method = name.toUtf8();
+    return QMetaObject::invokeMethod(&model, method.constData(), Qt::DirectConnection,
+                                     Q_ARG(QString, text));
+}
+
 QObject* gremlin_ui_layout_pane(std::size_t address)
 {
     return reinterpret_cast<QObject*>(address);
