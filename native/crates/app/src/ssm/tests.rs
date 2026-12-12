@@ -479,6 +479,14 @@ fn events_arriving_while_settings_change_never_deadlock_and_settle() {
         )
         .expect("thread")
     };
+    // The feeder is running before the settings start to change (bounded wait).
+    for _ in 0..10_000 {
+        if fed.load(Ordering::SeqCst) > 0 {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(fed.load(Ordering::SeqCst) > 0, "the feeder started");
     for round in 0..300_i64 {
         r.ssm.mode().apply(&on(60 + round % 100, round % 3 != 0));
         r.ssm
