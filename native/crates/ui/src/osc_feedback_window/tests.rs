@@ -10,7 +10,8 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 fn golden() -> Value {
-    serde_json::from_str(include_str!("testdata/golden.json")).unwrap()
+    // Python's JSON: ints past 64 bits and `Infinity` are held the way the core holds them.
+    gremlin_core::pyjson::parse(include_str!("testdata/golden.json")).unwrap()
 }
 
 fn map_of(v: &Value) -> Map<String, Value> {
@@ -49,6 +50,14 @@ impl Replay {
 }
 
 impl FeedbackBackend for Replay {
+    fn take_notices(&self) -> Vec<Notice> {
+        self.next("take_notices", json!([]))
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|_| Notice::Reload)
+            .collect()
+    }
     fn read_server(&self) -> Map<String, Value> {
         map_of(&self.next("read_server", json!([])))
     }
@@ -123,22 +132,21 @@ fn numbers_are_read_like_python() {
             }
             other => panic!("number {text:?}: {other:?}"),
         }
-        match &case["whole"] {
-            Value::String(s) if s == "raises" => assert_eq!(whole(text), None, "{text:?}"),
-            Value::Null => assert_eq!(whole(text), None, "whole {text:?}"),
-            v => assert_eq!(whole(text), v.as_i64(), "whole {text:?}"),
-        }
+        let got = match whole(text) {
+            Ok(Some(n)) => n.value(),
+            Ok(None) => Value::Null,
+            Err(r) => json!({"raises": [r.kind, r.message]}),
+        };
+        assert_eq!(got, case["whole"], "whole {text:?}");
         if let (Some(n), Value::String(s)) = (n, &case["show"]) {
             assert_eq!(&show(n), s, "show {text:?}");
         }
-        if case["off_on"] != "skip" {
-            let got = off_on(text).unwrap_or(Value::Null);
-            assert!(
-                py_eq(&got, &case["off_on"]),
-                "off_on {text:?}: {got} vs {}",
-                case["off_on"]
-            );
-        }
+        let got = off_on(text).unwrap_or(Value::Null);
+        assert!(
+            py_eq(&got, &case["off_on"]),
+            "off_on {text:?}: {got} vs {}",
+            case["off_on"]
+        );
     }
 }
 
@@ -226,41 +234,38 @@ fn the_model_follows_the_python_model_step_by_step() {
         {
             let at = format!("{name} step {i}: {op}");
             be.set(&want["calls"]);
-            let (ret, events): (Value, Vec<Event>) = match op["op"].as_str().unwrap() {
-                "setting" => {
-                    let (ok, ev) =
-                        f.set_setting(&be, op["key"].as_str().unwrap(), &arg_of(&op["value"]));
-                    (json!(ok), ev)
-                }
+            let done: Result<(Value, Vec<Event>), Raise> = match op["op"].as_str().unwrap() {
+                "setting" => f
+                    .set_setting(&be, op["key"].as_str().unwrap(), &arg_of(&op["value"]))
+                    .map(|(ok, ev)| (json!(ok), ev)),
                 "add_row" => {
                     let (ok, ev) = f.add_row(&be);
-                    (json!(ok), ev)
+                    Ok((json!(ok), ev))
                 }
                 "remove_row" => {
                     let (ok, ev) = f.remove_row(&be, op["index"].as_i64().unwrap());
-                    (json!(ok), ev)
+                    Ok((json!(ok), ev))
                 }
-                "row" => {
-                    let (ok, ev) = f.set_row_value(
+                "row" => f
+                    .set_row_value(
                         &be,
                         op["index"].as_i64().unwrap(),
                         op["key"].as_str().unwrap(),
                         &arg_of(&op["value"]),
-                    );
-                    (json!(ok), ev)
-                }
-                "template" => {
-                    let (text, ev) = f.add_template_row(
-                        &be,
-                        op["kind"].as_str().unwrap(),
-                        &map_of(&op["params"]),
-                    );
-                    (json!(text), ev)
-                }
+                    )
+                    .map(|(ok, ev)| (json!(ok), ev)),
+                "template" => f
+                    .add_template_row(&be, op["kind"].as_str().unwrap(), &map_of(&op["params"]))
+                    .map(|(text, ev)| (json!(text), ev)),
                 // The test's own setup: the file got rows and the model reads them.
-                "set_rows" => (Value::Null, f.reload(&be)),
-                _ => (Value::Null, Vec::new()),
+                "set_rows" => Ok((Value::Null, f.reload(&be))),
+                _ => Ok((Value::Null, Vec::new())),
             };
+            let (ret, events, raised) = match done {
+                Ok((ret, events)) => (ret, events, Value::Null),
+                Err(r) => (Value::Null, Vec::new(), json!([r.kind, r.message])),
+            };
+            assert_eq!(raised, want["raises"], "what Python raised, {at}");
             assert_eq!(json!(names(&events)), want["events"], "events, {at}");
             assert_eq!(ret, want["ret"], "return, {at}");
             assert_eq!(be.left(), 0, "calls not made, {at}");

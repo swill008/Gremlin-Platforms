@@ -1876,19 +1876,37 @@ fn osc_server_found() {
     crate::osc_server_model::found_all();
 }
 
+/// JSON as Python wrote it: an int past 64 bits and `NaN` / `Infinity` are held as the core's
+/// wide values (`gremlin_core::pyjson`).
 fn json_map(text: &str) -> serde_json::Map<String, serde_json::Value> {
-    serde_json::from_str::<serde_json::Value>(text)
+    gremlin_core::pyjson::parse(text)
         .ok()
         .and_then(|v| v.as_object().cloned())
         .unwrap_or_default()
 }
 
 fn json_maps(text: &str) -> Vec<serde_json::Map<String, serde_json::Value>> {
-    serde_json::from_str::<Vec<serde_json::Value>>(text)
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|v| v.as_object().cloned())
-        .collect()
+    match gremlin_core::pyjson::parse(text) {
+        Ok(serde_json::Value::Array(items)) => items
+            .iter()
+            .filter_map(|v| v.as_object().cloned())
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// `json.dumps(value)`, held values written as Python writes them.
+fn json_text(value: &serde_json::Value) -> String {
+    gremlin_core::pyjson::dumps(value, &gremlin_core::pyjson::Style::DEFAULT)
+}
+
+fn json_maps_text(maps: &[serde_json::Map<String, serde_json::Value>]) -> String {
+    json_text(&serde_json::Value::Array(
+        maps.iter()
+            .cloned()
+            .map(serde_json::Value::Object)
+            .collect(),
+    ))
 }
 
 fn sender_result(text: &str) -> crate::osc_server_window::SenderResult {
@@ -1911,6 +1929,10 @@ fn sender_result(text: &str) -> crate::osc_server_window::SenderResult {
 }
 
 impl crate::osc_server_window::ServerBackend for PyOscBackend {
+    fn take_notices(&self) -> Vec<crate::osc_server_window::Notice> {
+        crate::osc_server_model::take_notices()
+    }
+
     fn read_server(&self) -> serde_json::Map<String, serde_json::Value> {
         let text: String = self.call(
             "OscServerModel.reload",
@@ -1932,7 +1954,7 @@ impl crate::osc_server_window::ServerBackend for PyOscBackend {
     }
 
     fn write_server(&self, settings: &serde_json::Map<String, serde_json::Value>) -> bool {
-        let text = serde_json::Value::Object(settings.clone()).to_string();
+        let text = json_text(&serde_json::Value::Object(settings.clone()));
         self.call(
             "OscServerModel.setValue",
             false,
@@ -1942,7 +1964,7 @@ impl crate::osc_server_window::ServerBackend for PyOscBackend {
     }
 
     fn write_targets(&self, targets: &[serde_json::Map<String, serde_json::Value>]) -> bool {
-        let text = serde_json::to_string(targets).unwrap_or_default();
+        let text = json_maps_text(targets);
         self.call(
             "OscServerModel.addTarget",
             false,
@@ -2114,6 +2136,10 @@ impl PyOscBackend {
 }
 
 impl crate::osc_feedback_window::FeedbackBackend for PyOscBackend {
+    fn take_notices(&self) -> Vec<crate::osc_feedback_window::Notice> {
+        crate::osc_feedback_model::take_notices()
+    }
+
     fn read_server(&self) -> serde_json::Map<String, serde_json::Value> {
         json_map(&self.text_call("OscFeedbackModel.reload", "{}", "read_server"))
     }
@@ -2127,7 +2153,7 @@ impl crate::osc_feedback_window::FeedbackBackend for PyOscBackend {
     }
 
     fn write_server(&self, settings: &serde_json::Map<String, serde_json::Value>) -> bool {
-        let text = serde_json::Value::Object(settings.clone()).to_string();
+        let text = json_text(&serde_json::Value::Object(settings.clone()));
         self.call(
             "OscFeedbackModel.setSetting",
             false,
@@ -2137,7 +2163,7 @@ impl crate::osc_feedback_window::FeedbackBackend for PyOscBackend {
     }
 
     fn write_feedback(&self, rows: &[serde_json::Map<String, serde_json::Value>]) -> bool {
-        let text = serde_json::to_string(rows).unwrap_or_default();
+        let text = json_maps_text(rows);
         self.call(
             "OscFeedbackModel._write",
             false,
@@ -2173,7 +2199,7 @@ impl crate::osc_feedback_window::FeedbackBackend for PyOscBackend {
         &self,
         targets: &[serde_json::Map<String, serde_json::Value>],
     ) -> Option<String> {
-        let text = serde_json::to_string(targets).unwrap_or_default();
+        let text = json_maps_text(targets);
         let id: String = self.call(
             "OscFeedbackModel.addTemplateRow",
             String::new(),

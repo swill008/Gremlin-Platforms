@@ -46,6 +46,7 @@ pub mod osc_feedback_window; // H15: OSC Module Setup Feedback section rules
 pub mod osc_monitor_window; // H15: OSC Monitor, card line and Add window text rules
 pub mod osc_server_window; // H15: OSC Module Setup server section rules
 pub mod py_log; // Rust log records into Python's logging
+pub mod py_value; // H15: Python ints and floats held in JSON values
 pub mod qt_guard;
 pub mod reset_devices; // H6: Reset Devices window rules
 pub mod update;

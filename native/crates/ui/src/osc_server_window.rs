@@ -11,8 +11,10 @@
 
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::pytext::{casefold, decimal_digit, is_space, strip};
+use gremlin_core::pytext::{casefold, is_space, strip};
 use serde_json::{json, Map, Value};
+
+use crate::py_value::{py_int, py_str, PyInt};
 
 /// Bitfocus Companion's OSC listener on this PC (name, host, port).
 pub const COMPANION_TARGET: (&str, &str, i64) = ("Companion", "127.0.0.1", 12321);
@@ -50,38 +52,8 @@ pub fn server_default(key: &str) -> Option<Value> {
     })
 }
 
-/// Python `int(text)` for a string: surrounding white space, a sign, decimal digits of any
-/// script with single underscores between them. `None` when Python raises `ValueError`
-/// (a number past 64 bits saturates).
-pub fn py_int(text: &str) -> Option<i64> {
-    let s = strip(text);
-    let (negative, digits) = match s.strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, s.strip_prefix('+').unwrap_or(s)),
-    };
-    if digits.is_empty() || digits.starts_with('_') || digits.ends_with('_') {
-        return None;
-    }
-    let mut value: i128 = 0;
-    let mut last_underscore = false;
-    for c in digits.chars() {
-        if c == '_' {
-            if last_underscore {
-                return None;
-            }
-            last_underscore = true;
-            continue;
-        }
-        last_underscore = false;
-        let d = decimal_digit(c)?;
-        value = (value * 10 + i128::from(d)).min(i128::from(i64::MAX) + 1);
-    }
-    let value = if negative { -value } else { value };
-    Some(value.clamp(i128::from(i64::MIN), i128::from(i64::MAX)) as i64)
-}
-
 /// `str(text).replace(",", "")` then `int`.
-fn number(text: &str) -> Option<i64> {
+fn number(text: &str) -> Option<PyInt> {
     py_int(&text.replace(',', ""))
 }
 
@@ -125,22 +97,22 @@ pub fn check_host(text: &str) -> String {
 }
 
 fn check_port(text: &str) -> Result<i64, &'static str> {
-    match number(text) {
+    match number(text).and_then(|n| n.small()) {
         Some(p) if (1..=65535).contains(&p) => Ok(p),
         _ => Err(PORT_WHY),
     }
 }
 
 fn check_delay(text: &str) -> Result<i64, &'static str> {
-    match number(text) {
+    match number(text).and_then(|n| n.small()) {
         Some(d) if (0..=10000).contains(&d) => Ok(d),
         _ => Err(DELAY_WHY),
     }
 }
 
-fn check_rate(text: &str) -> Result<i64, &'static str> {
+fn check_rate(text: &str) -> Result<PyInt, &'static str> {
     match number(text) {
-        Some(r) if r >= 1 => Ok(r),
+        Some(r) if r.at_least(1) => Ok(r),
         _ => Err(RATE_WHY),
     }
 }
@@ -193,8 +165,22 @@ pub struct SenderResult {
     pub error: bool,
 }
 
+/// A notice Python's signals sent while a call into Python was running (its nested handlers).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Notice {
+    /// `oscServerSettingsChanged` / `oscDeviceReloaded`: read OSC's file again.
+    Reload,
+    /// `oscDevicesFound`: read the found list again.
+    Found,
+}
+
 /// What the page needs from OSC's file, discovery and the PC (Python).
 pub trait ServerBackend: Send + Sync {
+    /// The notices that came in during the last call (Python ran its handlers inside the
+    /// call; the model runs them right after it, before anything else).
+    fn take_notices(&self) -> Vec<Notice> {
+        Vec::new()
+    }
     /// `osc_device_file.read_server()`.
     fn read_server(&self) -> Map<String, Value>;
     /// `osc_device_file.read_targets()`.
@@ -246,7 +232,9 @@ pub struct Server {
 
 fn same(a: Option<&Value>, b: &Value) -> bool {
     match (a, b) {
-        (Some(Value::Number(x)), Value::Number(y)) => x.as_i64() == y.as_i64(),
+        (Some(Value::Number(x)), Value::Number(y)) => {
+            x == y || (x.as_f64().is_some() && x.as_f64() == y.as_f64())
+        }
         (Some(x), y) => x == y,
         (None, _) => false,
     }
@@ -303,13 +291,7 @@ impl Server {
 
     /// `str(self._get(key))`.
     pub fn text(&self, key: &str) -> String {
-        match self.get(key) {
-            Value::String(s) => s,
-            Value::Bool(b) => if b { "True" } else { "False" }.into(),
-            Value::Null => "None".into(),
-            Value::Number(n) => n.to_string(),
-            other => other.to_string(),
-        }
+        py_str(&self.get(key))
     }
 
     /// `host`: `str(get("host") or "")`.
@@ -337,6 +319,16 @@ impl Server {
         self.server = be.read_server();
         self.targets = be.read_targets();
         vec![Event::Changed]
+    }
+
+    /// The handlers Python ran inside the call that just ended, in their order.
+    fn drain(&mut self, be: &dyn ServerBackend, out: &mut Vec<Event>) {
+        for notice in be.take_notices() {
+            match notice {
+                Notice::Reload => out.extend(self.reload(be)),
+                Notice::Found => out.extend(self.refresh_found(be)),
+            }
+        }
     }
 
     /// `_say`.
@@ -384,7 +376,7 @@ impl Server {
                 }
             },
             "feedback_rate" => match check_rate(text) {
-                Ok(v) => json!(v),
+                Ok(v) => v.value(),
                 Err(why) => {
                     self.say(why, true, &mut out);
                     return (false, out);
@@ -406,17 +398,21 @@ impl Server {
         }
         let mut settings = self.server.clone();
         settings.insert(key.to_owned(), value.clone());
-        if !be.write_server(&settings) {
+        let written = be.write_server(&settings);
+        self.drain(be, &mut out);
+        if !written {
             self.say(NOT_SAVED, true, &mut out);
             return (false, out);
         }
         out.extend(self.reload(be));
-        if be.apply_discovery(
+        let refresh = be.apply_discovery(
             key,
             &self.text("port"),
             self.flag("announce"),
             self.flag("find_devices"),
-        ) {
+        );
+        self.drain(be, &mut out);
+        if refresh {
             out.extend(self.refresh_found(be));
         }
         (same(self.server.get(key), &value), out)
@@ -426,6 +422,7 @@ impl Server {
     pub fn add_sender(&mut self, be: &dyn ServerBackend, text: &str) -> (bool, Vec<Event>) {
         let mut out = Vec::new();
         let r = be.add_sender(text);
+        self.drain(be, &mut out);
         if r.error {
             self.say(NOT_SAVED, true, &mut out);
             return (false, out);
@@ -443,6 +440,7 @@ impl Server {
     pub fn remove_sender(&mut self, be: &dyn ServerBackend, entry: &str) -> (bool, Vec<Event>) {
         let mut out = Vec::new();
         let r = be.remove_sender(entry);
+        self.drain(be, &mut out);
         if r.error {
             self.say(NOT_SAVED, true, &mut out);
             return (false, out);
@@ -457,7 +455,9 @@ impl Server {
         targets: &[Map<String, Value>],
         out: &mut Vec<Event>,
     ) -> bool {
-        if !be.write_targets(targets) {
+        let written = be.write_targets(targets);
+        self.drain(be, out);
+        if !written {
             self.say(NOT_SAVED, true, out);
             return false;
         }

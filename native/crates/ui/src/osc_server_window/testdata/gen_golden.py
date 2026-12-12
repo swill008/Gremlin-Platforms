@@ -50,7 +50,7 @@ HOSTS = [
     "a-\n.b", " lead", "trail ", "10.0.0.256", "0.0.0.0", "999", "1.2.3.a", "http://x", "a/b", "[::1]", "1e3",
 ]
 NUMBERS = [
-    "9000", " 9000 ", "9,000", "+9000", "-1", "0", "1", "65535", "65536", "1_000", "_1", "1_", "1__0", "0x10",
+    "9000", " 9000 ", "9,000", "+9000", "-1", "0", "1", "65535", "65536", "1_000", "_1", "1_", "1__0", "0x10", "99999999999999999999", "-99999999999999999999", "9223372036854775807", "9223372036854775808",
     "9000.0", "", "abc", "\u0669\u0660\u0660\u0660", "\u0661\u0662", "10000", "10001", "-0",
     "1 000", "\u00bd", "\u2460", "\t12\n",
 ]
@@ -82,10 +82,40 @@ class World:
         self.calls: list[dict] = []
         self.ids = 0
         self.nested = False
+        # Python's own signal handlers: what the file says after a write, inside the write.
+        self.emit_signals = False
+        self.found_signal = False
+        self.deferred: list[str] = []
+        self.model = None
+        self.apply_nrec = None
 
     def record(self, rec):
         if not self.nested:
             self.calls.append(rec)
+
+    def notices(self):
+        """The record of what Python's handlers did inside the call just made."""
+        rec = {"m": "take_notices", "a": [], "r": []}
+        self.record(rec)
+        return rec
+
+    def emitted(self, rec):
+        """The write went through: Python says the file changed and the model's own handler
+        runs inside the write (or, inside an allow-list edit, at its end)."""
+        if not self.emit_signals:
+            return
+        if self.nested:
+            self.deferred.append("reload")
+            return
+        rec["r"] = ["reload"]
+        self.model.reload()
+
+    def settle(self, rec):
+        """An allow-list edit ended: its inner write's handler runs."""
+        if self.deferred:
+            self.deferred.clear()
+            rec["r"] = ["reload"]
+            self.model.reload()
 
     # -- the file (module functions of osc_device_file) --------------------
 
@@ -102,21 +132,25 @@ class World:
     def write_server(self, settings, who=""):
         rec = {"m": "write_server", "a": [copy.deepcopy(settings)], "r": True}
         self.record(rec)
+        nrec = self.notices()
         if self.fail_write:
             rec["r"] = False
             raise OSError("disk full")
         merged = {k: copy.deepcopy(v) for k, v in odf.SERVER_DEFAULTS.items()}
         merged.update(copy.deepcopy(settings))
         self.server = merged
+        self.emitted(nrec)
         return True
 
     def write_targets(self, targets, who=""):
         rec = {"m": "write_targets", "a": [copy.deepcopy(targets)], "r": True}
         self.record(rec)
+        nrec = self.notices()
         if self.fail_write:
             rec["r"] = False
             raise OSError("disk full")
         self.targets = copy.deepcopy(targets)
+        self.emitted(nrec)
         return True
 
     def new_id(self):
@@ -130,29 +164,35 @@ class World:
     def add_sender(self, text):
         rec = {"m": "add_sender", "a": [text], "r": None}
         self.record(rec)
+        nrec = self.notices()
         self.nested = True
         try:
             ok, why = REAL_ADD(text)
         except OSError:
             self.nested = False
+            self.deferred.clear()
             rec["r"] = {"ok": False, "why": "", "error": True}
             raise
         self.nested = False
         rec["r"] = {"ok": ok, "why": why, "error": False}
+        self.settle(nrec)
         return ok, why
 
     def remove_sender(self, entry):
         rec = {"m": "remove_sender", "a": [entry], "r": None}
         self.record(rec)
+        nrec = self.notices()
         self.nested = True
         try:
             done = REAL_REMOVE(entry)
         except OSError:
             self.nested = False
+            self.deferred.clear()
             rec["r"] = {"ok": False, "why": "", "error": True}
             raise
         self.nested = False
         rec["r"] = {"ok": done, "why": "", "error": False}
+        self.settle(nrec)
         return done
 
     # -- discovery ---------------------------------------------------------
@@ -173,6 +213,10 @@ class World:
 
             def set_find(self, on):
                 world.discovery_calls.append(("find", on))
+                if world.found_signal and world.apply_nrec is not None:
+                    # Discovery says the list changed: the model's handler runs inside.
+                    world.apply_nrec["r"] = ["found"]
+                    world.model.refreshFound()
 
         return Discovery()
 
@@ -253,6 +297,35 @@ def run_scenarios() -> list[dict]:
             {"op": "fail_write", "on": True},
             {"op": "companion"},
         ],
+        "nested": [
+            {"op": "signals", "on": True},
+            {"op": "set", "key": "pad_args", "flag": True},
+            {"op": "set", "key": "port", "text": "9000"},
+            {"op": "add_target", "name": "Lights", "host": "10.0.0.2", "port": "9001"},
+            {"op": "edit_target", "id": "id1", "name": "Lights", "host": "10.0.0.3", "port": "9001"},
+            {"op": "remove_target", "id": "id1"},
+            {"op": "companion"},
+            {"op": "add_sender", "text": "192.168.1.5"},
+            {"op": "add_sender", "text": "192.168.1.5"},
+            {"op": "add_sender", "text": "nope"},
+            {"op": "remove_sender", "entry": "192.168.1.5"},
+            {"op": "fail_write", "on": True},
+            {"op": "set", "key": "pad_args", "flag": False},
+            {"op": "add_sender", "text": "10.0.0.9"},
+            {"op": "fail_write", "on": False},
+            {"op": "found_signal", "on": True},
+            {"op": "found", "list": [{"name": "TouchOSC", "host": "10.0.0.8", "port": 8000}]},
+            {"op": "set", "key": "find_devices", "flag": True},
+            {"op": "set", "key": "announce", "flag": True},
+        ],
+        "wide_rate_is_not_a_server_setting": [
+            {"op": "set", "key": "feedback_rate", "text": "99999999999999999999"},
+            {"op": "set", "key": "feedback_rate", "text": "-99999999999999999999"},
+            {"op": "set", "key": "feedback_rate", "text": "1_000_000_000_000_000_000_000"},
+            {"op": "set", "key": "feedback_rate", "text": "1e30"},
+            {"op": "set", "key": "port", "text": "99999999999999999999"},
+            {"op": "set", "key": "autorelease_delay_ms", "text": "99999999999999999999"},
+        ],
         "found_and_pc": [
             {"op": "refresh_found"},
             {"op": "found", "list": [{"name": "TouchOSC", "host": "10.0.0.8", "port": 8000}]},
@@ -293,6 +366,7 @@ def run_scenarios() -> list[dict]:
         OPT.remove_sender = world.remove_sender
         OPT.trace = type("T", (), {"osc": staticmethod(lambda *a, **k: None)})()
         model = OPT.OscServerModel()
+        world.model = model
         fill_found(world, model)
         real_apply = model._apply_discovery
 
@@ -300,6 +374,7 @@ def run_scenarios() -> list[dict]:
             before = len(world.discovery_calls)
             rec = {"m": "apply_discovery", "a": [key, str(model._get("port")), bool(model._get("announce")), bool(model._get("find_devices"))], "r": False}
             world.record(rec)
+            world.apply_nrec = world.notices()
             real_apply(key)
             rec["r"] = any(d[0] == "find" for d in world.discovery_calls[before:])
 
@@ -346,6 +421,10 @@ def run_scenarios() -> list[dict]:
                 ret = model.copyText(op["text"])
             elif kind == "fail_write":
                 world.fail_write = op["on"]
+            elif kind == "signals":
+                world.emit_signals = op["on"]
+            elif kind == "found_signal":
+                world.found_signal = op["on"]
             if kind == "copy":
                 world.calls.append({"m": "copy_text", "a": [op["text"]], "r": False})
             fill_found(world, model)
@@ -397,7 +476,7 @@ def state(m) -> dict:
 
 def main() -> None:
     golden = {"checks": check_cases(), "scenarios": run_scenarios()}
-    (HERE / "golden.json").write_text(json.dumps(golden, indent=1, allow_nan=False), encoding="utf-8")
+    (HERE / "golden.json").write_text(json.dumps(golden, indent=1, allow_nan=True), encoding="utf-8")
     print("golden.json:", len(golden["scenarios"]), "scenarios")
 
 

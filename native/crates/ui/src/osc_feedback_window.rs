@@ -16,6 +16,10 @@ use gremlin_core::py_repr::float_repr;
 use gremlin_core::pytext::strip;
 use serde_json::{json, Map, Value};
 
+use crate::py_value::{
+    float_of, float_value, int_of_float, int_of_non_finite, plain_number, py_str, PyInt, Raise,
+};
+
 pub const WHO: &str = "OSC Module Setup";
 pub const REPLY: &str = "reply";
 pub const NOT_SAVED: &str = "Not written. The OSC file could not be saved.";
@@ -122,13 +126,19 @@ pub fn number(text: &str) -> Option<f64> {
     py_float(&text.replace(',', ""))
 }
 
-/// `_whole(text)`: a whole number (infinities and `nan` read as not a number).
-pub fn whole(text: &str) -> Option<i64> {
-    let n = number(text)?;
-    if !n.is_finite() || n != n.trunc() || n.abs() >= 9.2e18 {
-        return None;
+/// `_whole(text)`: a whole number of any size; `None` when it isn't one. Python raises when the
+/// text is `inf` or `nan` (`int()` of an infinity or a `nan`): that is the `Err`.
+pub fn whole(text: &str) -> Result<Option<PyInt>, Raise> {
+    let Some(n) = number(text) else {
+        return Ok(None);
+    };
+    if !n.is_finite() {
+        return Err(int_of_non_finite(n));
     }
-    Some(n as i64)
+    if n != n.trunc() {
+        return Ok(None);
+    }
+    Ok(Some(int_of_float(n)))
 }
 
 /// `_show(number)`.
@@ -147,18 +157,22 @@ pub fn show(n: f64) -> String {
 
 /// A number as JSON the way Python writes `int(n) if n.is_integer() else n`.
 fn int_or_float(n: f64) -> Value {
-    if n.is_finite() && n == n.trunc() && n.abs() < 9.2e18 {
-        json!(n as i64)
+    if n.is_finite() && n == n.trunc() {
+        int_of_float(n).value()
     } else {
-        json!(n)
+        float_value(n)
     }
 }
 
 fn show_off_on(v: Option<&Value>) -> String {
     match v {
         None | Some(Value::Null) => String::new(),
+        // A held wide int or non-finite float: `_show(float(value))`.
+        Some(Value::String(t)) if t.starts_with('\u{0}') => {
+            show(plain_number(&Value::String(t.clone())).unwrap_or(0.0))
+        }
         Some(Value::Number(n)) => show(n.as_f64().unwrap_or(0.0)),
-        Some(Value::String(s)) => s.clone(),
+        Some(Value::String(t)) => t.clone(),
         Some(other) => other.to_string(),
     }
 }
@@ -170,7 +184,7 @@ pub fn off_on(text: &str) -> Option<Value> {
         return None;
     }
     match number(text) {
-        Some(n) if !text.starts_with('#') && n.is_finite() => Some(int_or_float(n)),
+        Some(n) if !text.starts_with('#') => Some(int_or_float(n)),
         _ => Some(json!(text)),
     }
 }
@@ -234,8 +248,8 @@ pub fn entry(row: &Map<String, Value>) -> Value {
         "action": or_empty(&source, "action"),
         "target": row.get("target").cloned().unwrap_or(Value::Null),
         "address": row.get("address").cloned().unwrap_or(Value::Null),
-        "min": show(row.get("min").and_then(Value::as_f64).unwrap_or(0.0)),
-        "max": show(row.get("max").and_then(Value::as_f64).unwrap_or(0.0)),
+        "min": show(row.get("min").and_then(float_of).unwrap_or(0.0)),
+        "max": show(row.get("max").and_then(float_of).unwrap_or(0.0)),
         "type": row.get("type").cloned().unwrap_or(Value::Null),
         "offValue": show_off_on(row.get("off_value")),
         "onValue": show_off_on(row.get("on_value")),
@@ -244,8 +258,21 @@ pub fn entry(row: &Map<String, Value>) -> Value {
     })
 }
 
+/// A notice Python's signals sent while a call into Python was running (its nested handlers).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Notice {
+    /// `oscFeedbackChanged` / `oscServerSettingsChanged` / `oscDeviceReloaded`: read OSC's
+    /// file again.
+    Reload,
+}
+
 /// What the page needs from OSC's file and Python's other owners.
 pub trait FeedbackBackend: Send + Sync {
+    /// The notices that came in during the last call (Python ran its handlers inside the
+    /// call; the model runs them right after it, before anything else).
+    fn take_notices(&self) -> Vec<Notice> {
+        Vec::new()
+    }
     fn read_server(&self) -> Map<String, Value>;
     fn read_feedback(&self) -> Vec<Map<String, Value>>;
     fn read_targets(&self) -> Vec<Map<String, Value>>;
@@ -292,30 +319,60 @@ pub fn check_address(be: &dyn FeedbackBackend, text: &str) -> String {
     be.check_pattern(address)
 }
 
+/// Why a template row or an edit stops: a text for the page, or what Python raises.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Fail {
+    Why(String),
+    Raise(Raise),
+}
+
+impl From<String> for Fail {
+    fn from(s: String) -> Fail {
+        Fail::Why(s)
+    }
+}
+
+impl From<&str> for Fail {
+    fn from(s: &str) -> Fail {
+        Fail::Why(s.to_owned())
+    }
+}
+
+impl From<Raise> for Fail {
+    fn from(r: Raise) -> Fail {
+        Fail::Raise(r)
+    }
+}
+
 /// The row a Companion template builds, or why it can't (text).
 pub fn template_row(
     be: &dyn FeedbackBackend,
     kind: &str,
     params: &Map<String, Value>,
     target_id: &str,
-) -> Result<Map<String, Value>, String> {
+) -> Result<Map<String, Value>, Fail> {
     let mut row = be.new_row();
     row.insert("target".into(), json!(target_id));
     row.insert("template".into(), json!(kind));
     let param_text = |k: &str, default: Option<&str>| -> String {
         match params.get(k) {
             Some(Value::String(s)) => s.clone(),
-            Some(Value::Null) | None => default.unwrap_or("").to_owned(),
-            Some(Value::Number(n)) => match n.as_i64() {
-                Some(i) => i.to_string(),
-                None => float_repr(n.as_f64().unwrap_or(0.0)),
-            },
-            Some(Value::Bool(b)) => if *b { "True" } else { "False" }.to_owned(),
-            Some(other) => other.to_string(),
+            None => default.unwrap_or("").to_owned(),
+            Some(other) => py_str(other),
+        }
+    };
+    // `str(params.get(key) or default)`: a falsy value is the default.
+    let truthy_text = |k: &str, default: &str| -> String {
+        match params.get(k) {
+            None | Some(Value::Null) => default.to_owned(),
+            Some(Value::String(s)) if s.is_empty() => default.to_owned(),
+            Some(Value::Bool(false)) => default.to_owned(),
+            Some(Value::Number(n)) if n.as_f64() == Some(0.0) => default.to_owned(),
+            Some(other) => py_str(other),
         }
     };
     if kind == "companion_variable" {
-        let name = strip(&param_text("name", None)).to_owned();
+        let name = strip(&truthy_text("name", "")).to_owned();
         if name.is_empty() || name.chars().any(|c| " /$():".contains(c)) {
             return Err("A variable name has no spaces, e.g. gremlin_mode.".into());
         }
@@ -326,14 +383,16 @@ pub fn template_row(
         row.insert("type".into(), json!("text"));
         return Ok(row);
     }
-    let page = whole(&param_text("page", Some("1")));
-    let key_row = whole(&param_text("row", Some("0")));
-    let column = whole(&param_text("column", Some("0")));
-    let Some(page) = page.filter(|p| *p >= 1) else {
+    let page = whole(&param_text("page", Some("1")))?;
+    let key_row = whole(&param_text("row", Some("0")))?;
+    let column = whole(&param_text("column", Some("0")))?;
+    let Some(page) = page.filter(|p| p.at_least(1)) else {
         return Err("Page is a whole number, 1 or more.".into());
     };
-    let (Some(key_row), Some(column)) = (key_row.filter(|r| *r >= 0), column.filter(|c| *c >= 0))
-    else {
+    let (Some(key_row), Some(column)) = (
+        key_row.filter(|r| r.at_least(0)),
+        column.filter(|c| c.at_least(0)),
+    ) else {
         return Err("Row and column are whole numbers, 0 or more.".into());
     };
     let where_ = format!("/location/{page}/{key_row}/{column}/style");
@@ -346,8 +405,7 @@ pub fn template_row(
         "companion_color" => {
             let mut colors = Vec::new();
             for (key, default) in [("off", COLOR_OFF), ("on", COLOR_ON)] {
-                let given = param_text(key, None);
-                let mut text = strip(if given.is_empty() { default } else { &given }).to_owned();
+                let mut text = strip(&truthy_text(key, default)).to_owned();
                 if !text.starts_with('#') {
                     text.insert(0, '#');
                 }
@@ -434,13 +492,7 @@ impl Feedback {
 
     /// `str(self._get(key))`.
     pub fn text(&self, key: &str) -> String {
-        match self.get(key) {
-            Value::String(s) => s,
-            Value::Bool(b) => if b { "True" } else { "False" }.into(),
-            Value::Null => "None".into(),
-            Value::Number(n) => n.to_string(),
-            other => other.to_string(),
-        }
+        py_str(&self.get(key))
     }
 
     /// `rows`: each row flattened for QML.
@@ -481,6 +533,13 @@ impl Feedback {
         vec![Event::Changed]
     }
 
+    /// The handlers Python ran inside the call that just ended, in their order.
+    fn drain(&mut self, be: &dyn FeedbackBackend, out: &mut Vec<Event>) {
+        for Notice::Reload in be.take_notices() {
+            out.extend(self.reload(be));
+        }
+    }
+
     fn say(&mut self, text: &str, out: &mut Vec<Event>) {
         if text != self.message {
             self.message = text.to_owned();
@@ -494,7 +553,7 @@ impl Feedback {
         be: &dyn FeedbackBackend,
         key: &str,
         value: &Arg,
-    ) -> (bool, Vec<Event>) {
+    ) -> Result<(bool, Vec<Event>), Raise> {
         let mut out = Vec::new();
         let new = if FLAGS.contains(&key) {
             json!(value.truthy)
@@ -502,35 +561,37 @@ impl Feedback {
             let why = check_address(be, &value.text);
             if !why.is_empty() {
                 self.say(&why, &mut out);
-                return (false, out);
+                return Ok((false, out));
             }
             json!(strip(&value.text))
         } else if key == "feedback_rate" {
-            match whole(&value.text).filter(|n| *n >= 1) {
-                Some(n) => json!(n),
+            match whole(&value.text)?.filter(|n| n.at_least(1)) {
+                Some(n) => n.value(),
                 None => {
                     self.say(
                         "Messages per second is a whole number, 1 or more.",
                         &mut out,
                     );
-                    return (false, out);
+                    return Ok((false, out));
                 }
             }
         } else {
-            return (false, out);
+            return Ok((false, out));
         };
         self.say("", &mut out);
         if self.server.get(key).is_some_and(|v| py_eq(v, &new)) {
-            return (true, out);
+            return Ok((true, out));
         }
         let mut settings = self.server.clone();
         settings.insert(key.to_owned(), new.clone());
-        if !be.write_server(&settings) {
+        let written = be.write_server(&settings);
+        self.drain(be, &mut out);
+        if !written {
             self.say(NOT_SAVED, &mut out);
-            return (false, out);
+            return Ok((false, out));
         }
         out.extend(self.reload(be));
-        (self.server.get(key).is_some_and(|v| py_eq(v, &new)), out)
+        Ok((self.server.get(key).is_some_and(|v| py_eq(v, &new)), out))
     }
 
     /// `_write(rows)`.
@@ -540,7 +601,9 @@ impl Feedback {
         rows: &[Map<String, Value>],
         out: &mut Vec<Event>,
     ) -> bool {
-        if !be.write_feedback(rows) {
+        let written = be.write_feedback(rows);
+        self.drain(be, out);
+        if !written {
             self.say(NOT_SAVED, out);
             return false;
         }
@@ -564,44 +627,50 @@ impl Feedback {
         be: &dyn FeedbackBackend,
         kind: &str,
         params: &Map<String, Value>,
-    ) -> (String, Vec<Event>) {
+    ) -> Result<(String, Vec<Event>), Raise> {
         if kind == "blank" {
             let (ok, out) = self.add_row(be);
-            return (
+            return Ok((
                 if ok {
                     String::new()
                 } else {
                     self.message.clone()
                 },
                 out,
-            );
+            ));
         }
         let mut out = Vec::new();
         if !TEMPLATES.contains(&kind) {
-            return ("Unknown template.".into(), out);
+            return Ok(("Unknown template.".into(), out));
         }
-        if let Err(why) = template_row(be, kind, params, REPLY) {
-            self.say(&why, &mut out);
-            return (why, out);
+        match template_row(be, kind, params, REPLY) {
+            Err(Fail::Why(why)) => {
+                self.say(&why, &mut out);
+                return Ok((why, out));
+            }
+            Err(Fail::Raise(raise)) => return Err(raise),
+            Ok(_) => {}
         }
-        let Some(target) = be.companion_target(&self.targets) else {
+        let target = be.companion_target(&self.targets);
+        self.drain(be, &mut out);
+        let Some(target) = target else {
             self.say(NOT_SAVED, &mut out);
-            return (self.message.clone(), out);
+            return Ok((self.message.clone(), out));
         };
         let Ok(row) = template_row(be, kind, params, &target) else {
-            return (String::new(), out);
+            return Ok((String::new(), out));
         };
         let mut rows = self.rows.clone();
         rows.push(row);
         if !self.write(be, &rows, &mut out) {
-            return (self.message.clone(), out);
+            return Ok((self.message.clone(), out));
         }
         let note = if kind == "companion_variable" {
             VARIABLE_NOTE
         } else {
             KEY_NOTE
         };
-        (note.to_owned(), out)
+        Ok((note.to_owned(), out))
     }
 
     /// `removeRow(index)`.
@@ -631,10 +700,10 @@ impl Feedback {
         index: i64,
         key: &str,
         value: &Arg,
-    ) -> (bool, Vec<Event>) {
+    ) -> Result<(bool, Vec<Event>), Raise> {
         let mut out = Vec::new();
         let Some(i) = usize::try_from(index).ok().filter(|i| *i < self.rows.len()) else {
-            return (false, out);
+            return Ok((false, out));
         };
         let mut row = self.rows[i].clone();
         let mut source = row
@@ -653,7 +722,7 @@ impl Feedback {
             }
             "kind" => {
                 if !SOURCE_KINDS.contains(&value.text.as_str()) {
-                    return (false, out);
+                    return Ok((false, out));
                 }
                 if value.text != source_kind {
                     source = Map::new();
@@ -666,24 +735,27 @@ impl Feedback {
                     }
                 }
             }
-            "device" => match whole(&value.text).filter(|n| (1..=16).contains(n)) {
+            "device" => match whole(&value.text)?
+                .and_then(|n| n.small())
+                .filter(|n| (1..=16).contains(n))
+            {
                 Some(n) => {
                     source.insert("device".into(), json!(n));
                 }
                 None => {
                     self.say("Pick a vJoy device.", &mut out);
-                    return (false, out);
+                    return Ok((false, out));
                 }
             },
             "input" => {
                 if source_kind == "vjoy_button" || source_kind == "vjoy_axis" {
-                    match whole(&value.text).filter(|n| *n >= 1) {
+                    match whole(&value.text)?.filter(|n| n.at_least(1)) {
                         Some(n) => {
-                            source.insert("input".into(), json!(n));
+                            source.insert("input".into(), n.value());
                         }
                         None => {
                             self.say("The number is a whole number, 1 or more.", &mut out);
-                            return (false, out);
+                            return Ok((false, out));
                         }
                     }
                 } else if value.truthy && !value.text.is_empty() {
@@ -723,17 +795,17 @@ impl Feedback {
                 let why = check_address(be, &value.text);
                 if !why.is_empty() {
                     self.say(&why, &mut out);
-                    return (false, out);
+                    return Ok((false, out));
                 }
                 row.insert("address".into(), json!(strip(&value.text)));
             }
             "min" | "max" => match number(&value.text) {
                 Some(n) => {
-                    row.insert(key.to_owned(), json!(n));
+                    row.insert(key.to_owned(), float_value(n));
                 }
                 None => {
                     self.say("Min and Max are numbers, e.g. 0 or 1.5.", &mut out);
-                    return (false, out);
+                    return Ok((false, out));
                 }
             },
             "off_value" | "on_value" => {
@@ -741,11 +813,11 @@ impl Feedback {
             }
             "type" => {
                 if !VALUE_TYPES.contains(&value.text.as_str()) {
-                    return (false, out);
+                    return Ok((false, out));
                 }
                 row.insert("type".into(), json!(value.text));
             }
-            _ => return (false, out),
+            _ => return Ok((false, out)),
         }
         row.insert("source".into(), Value::Object(source));
         if py_eq(
@@ -753,12 +825,12 @@ impl Feedback {
             &Value::Object(self.rows[i].clone()),
         ) {
             self.say("", &mut out);
-            return (true, out);
+            return Ok((true, out));
         }
         let mut rows = self.rows.clone();
         rows[i] = row;
         let ok = self.write(be, &rows, &mut out);
-        (ok, out)
+        Ok((ok, out))
     }
 }
 

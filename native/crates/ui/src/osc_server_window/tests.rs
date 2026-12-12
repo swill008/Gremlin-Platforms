@@ -9,7 +9,8 @@ use super::*;
 use std::collections::VecDeque;
 
 fn golden() -> Value {
-    serde_json::from_str(include_str!("testdata/golden.json")).unwrap()
+    // Python's JSON: ints past 64 bits and `Infinity` are held the way the core holds them.
+    gremlin_core::pyjson::parse(include_str!("testdata/golden.json")).unwrap()
 }
 
 fn map_of(v: &Value) -> Map<String, Value> {
@@ -51,6 +52,17 @@ impl Replay {
 }
 
 impl ServerBackend for Replay {
+    fn take_notices(&self) -> Vec<Notice> {
+        self.next("take_notices", json!([]))
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| match n.as_str().unwrap() {
+                "reload" => Notice::Reload,
+                _ => Notice::Found,
+            })
+            .collect()
+    }
     fn read_server(&self) -> Map<String, Value> {
         map_of(&self.next("read_server", json!([])))
     }
@@ -134,7 +146,11 @@ fn hosts_numbers_and_ports_are_checked_like_python() {
         };
         assert_eq!(shown(check_port(text)), case["port"], "port {text:?}");
         assert_eq!(shown(check_delay(text)), case["delay"], "delay {text:?}");
-        assert_eq!(shown(check_rate(text)), case["rate"], "rate {text:?}");
+        let rate = match check_rate(text) {
+            Ok(n) => n.value(),
+            Err(why) => json!(why),
+        };
+        assert_eq!(rate, case["rate"], "rate {text:?}");
     }
 }
 
@@ -261,17 +277,27 @@ fn the_model_follows_the_python_model_step_by_step() {
 
 #[test]
 fn py_int_reads_what_python_int_reads() {
+    use crate::py_value::PyInt::{Small, Wide};
     for (text, want) in [
-        ("12", Some(12)),
-        (" +12 ", Some(12)),
-        ("-3", Some(-3)),
-        ("1_0", Some(10)),
+        ("12", Some(Small(12))),
+        (" +12 ", Some(Small(12))),
+        ("-3", Some(Small(-3))),
+        ("1_0", Some(Small(10))),
         ("1__0", None),
         ("_1", None),
         ("1.0", None),
         ("", None),
-        ("\u{661}\u{662}", Some(12)),
-        ("99999999999999999999", Some(i64::MAX)),
+        ("\u{661}\u{662}", Some(Small(12))),
+        ("9223372036854775807", Some(Small(i64::MAX))),
+        (
+            "9223372036854775808",
+            Some(Wide("9223372036854775808".into())),
+        ),
+        (
+            "-99999999999999999999",
+            Some(Wide("-99999999999999999999".into())),
+        ),
+        ("0000000000000000000000012", Some(Small(12))),
     ] {
         assert_eq!(py_int(text), want, "{text:?}");
     }

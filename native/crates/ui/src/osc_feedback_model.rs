@@ -97,7 +97,9 @@ pub mod qobject {
     impl cxx_qt::Initialize for OscFeedbackModel {}
 }
 
+use std::cell::{Cell, RefCell};
 use std::pin::Pin;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use cxx_qt::{CxxQtType, Threading};
@@ -106,39 +108,76 @@ use gremlin_core::py_repr::float_repr;
 use serde_json::{json, Map, Value};
 
 use crate::osc_feedback_window::{self as win, Arg, Event, Feedback};
+use crate::py_value::{is_held, plain_number, Raise};
 
 type VariantMap = QMap<QMapPair_QString_QVariant>;
 
 /// Rust state behind `OscFeedbackModel`.
-#[derive(Default)]
 pub struct OscFeedbackModelRust {
     st: Feedback,
+    /// This model's number in [`LIVE`] and in [`BUSY`].
+    id: u64,
 }
 
-/// Handles to the models that exist (a handle fails once its model is deleted).
-static LIVE: Mutex<Vec<cxx_qt::CxxQtThread<qobject::OscFeedbackModel>>> = Mutex::new(Vec::new());
+impl Default for OscFeedbackModelRust {
+    fn default() -> Self {
+        Self {
+            st: Feedback::default(),
+            id: NEXT_ID.fetch_add(1, Ordering::Relaxed) + 1,
+        }
+    }
+}
 
-/// Python's feedback, server-settings and device-reload notices: every model reads OSC's file
-/// again at the end of the current step.
+static NEXT_ID: AtomicU64 = AtomicU64::new(0);
+
+type Live = Vec<(u64, cxx_qt::CxxQtThread<qobject::OscFeedbackModel>)>;
+
+/// Handles to the models that exist (a handle fails once its model is deleted).
+static LIVE: Mutex<Live> = Mutex::new(Vec::new());
+
+thread_local! {
+    /// The model in the middle of a call into Python on this thread (0: none): Python's
+    /// signal handlers run inside that call, so its own notices wait in [`PENDING`] for it
+    /// to run them right after the call, as Python ran them nested.
+    static BUSY: Cell<u64> = const { Cell::new(0) };
+    static PENDING: RefCell<Vec<win::Notice>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The notices that came in during the call that just ended (for the model that made it).
+pub fn take_notices() -> Vec<win::Notice> {
+    PENDING.with(|p| std::mem::take(&mut *p.borrow_mut()))
+}
+
+/// Python's feedback, server-settings and device-reload notices: the model in the middle of
+/// a call reads OSC's file again right after the call (Python ran its handler inside it);
+/// every other model at the end of the current step.
 pub fn reload_all() {
+    let busy = BUSY.with(Cell::get);
+    if busy != 0 {
+        PENDING.with(|p| p.borrow_mut().push(win::Notice::Reload));
+    }
     let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
-    live.retain(|handle| handle.queue(|model| model.reload()).is_ok());
+    live.retain(|(id, handle)| *id == busy || handle.queue(|model| model.reload()).is_ok());
 }
 
 /// Python's `logicalDeviceModified`: the Logical Device names come from memory, so the page is
 /// told its choices may have changed.
 pub fn logical_all() {
     let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
-    live.retain(|handle| handle.queue(|model| model.changed()).is_ok());
+    live.retain(|(_, handle)| handle.queue(|model| model.changed()).is_ok());
 }
 
 impl cxx_qt::Initialize for qobject::OscFeedbackModel {
     fn initialize(mut self: Pin<&mut Self>) {
+        let id = self.id;
         if let Some(be) = win::backend() {
-            self.as_mut().rust_mut().st = Feedback::new(be.as_ref());
+            BUSY.with(|b| b.set(id));
+            let st = Feedback::new(be.as_ref());
+            BUSY.with(|b| b.set(0));
+            self.as_mut().rust_mut().st = st;
         }
         let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
-        live.push(self.qt_thread());
+        live.push((id, self.qt_thread()));
     }
 }
 
@@ -198,6 +237,8 @@ fn variant_of(value: &Value) -> QVariant {
             },
             None => QVariant::from(&n.as_f64().unwrap_or(0.0)),
         },
+        // A held wide int or non-finite float: a number for QML.
+        Value::String(s) if is_held(s) => QVariant::from(&plain_number(value).unwrap_or(0.0)),
         Value::String(s) => QVariant::from(&QString::from(s.as_str())),
         Value::Array(items) => QVariant::from(&list_of(items)),
         Value::Object(map) => {
@@ -306,8 +347,33 @@ impl qobject::OscFeedbackModel {
         let Some(be) = win::backend() else {
             return T::default();
         };
+        let id = self.id;
+        let before = BUSY.with(|b| b.replace(id));
         let (out, events) = f(&mut self.as_mut().rust_mut().st, be.as_ref());
+        BUSY.with(|b| b.set(before));
         self.announce_events(events);
+        out
+    }
+
+    /// As [`with`](Self::with) for a slot that can raise where Python's did: the slot ends,
+    /// the state stays, and the raise is logged as `<slot> raised: <Type>: <message>`
+    /// (RUST-H8-SLOT-RAISE).
+    fn with_raise<T: Default>(
+        self: Pin<&mut Self>,
+        slot: &str,
+        f: impl FnOnce(&mut Feedback, &dyn win::FeedbackBackend) -> Result<(T, Vec<Event>), Raise>,
+    ) -> T {
+        let mut raised = None;
+        let out = self.with(|st, be| match f(st, be) {
+            Ok(done) => done,
+            Err(raise) => {
+                raised = Some(raise);
+                (T::default(), Vec::new())
+            }
+        });
+        if let Some(r) = raised {
+            log::error!("OscFeedbackModel.{slot} raised: {}: {}", r.kind, r.message);
+        }
         out
     }
 
@@ -317,7 +383,7 @@ impl qobject::OscFeedbackModel {
 
     fn set_setting(self: Pin<&mut Self>, key: &QString, value: &QVariant) -> bool {
         let (key, arg) = (key.to_string(), arg_of(value));
-        self.with(|st, be| st.set_setting(be, &key, &arg))
+        self.with_raise("setSetting", |st, be| st.set_setting(be, &key, &arg))
     }
 
     fn add_row(self: Pin<&mut Self>) -> bool {
@@ -334,7 +400,9 @@ impl qobject::OscFeedbackModel {
         for (key, value) in params.iter() {
             map.insert(key.to_string(), json_of(value));
         }
-        let text: String = self.with(|st, be| st.add_template_row(be, &kind, &map));
+        let text: String = self.with_raise("addTemplateRow", |st, be| {
+            st.add_template_row(be, &kind, &map)
+        });
         QString::from(text.as_str())
     }
 
@@ -344,6 +412,8 @@ impl qobject::OscFeedbackModel {
 
     fn set_row_value(self: Pin<&mut Self>, index: i32, key: &QString, value: &QVariant) -> bool {
         let (key, arg) = (key.to_string(), arg_of(value));
-        self.with(|st, be| st.set_row_value(be, i64::from(index), &key, &arg))
+        self.with_raise("setRowValue", |st, be| {
+            st.set_row_value(be, i64::from(index), &key, &arg)
+        })
     }
 }

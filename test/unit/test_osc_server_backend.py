@@ -14,6 +14,7 @@ import types
 from pathlib import Path
 
 import pytest
+import rust_osc  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import osc_device_file as odf
 from gremlin.ui import rust_install
@@ -100,3 +101,39 @@ def test_copy_needs_a_gui_application() -> None:
     if QtCore.QCoreApplication.instance() is None:
         QtCore.QCoreApplication([])
     assert rust_install._OscServerBackend.copy_text("x") in (True, False)
+
+
+def _app() -> None:
+    from PySide6 import QtCore
+
+    if QtCore.QCoreApplication.instance() is None:
+        QtCore.QCoreApplication([])
+
+
+def test_a_write_reloads_the_model_inside_the_write(osc_file: Path) -> None:
+    """Python's handler for the file's change notice ran inside the write: the model
+    says `changed` once for it and once for its own reload; another model hears it at
+    the end of the step."""
+    _app()
+    model = rust_osc.OscServerModel()
+    other = rust_osc.OscServerModel()
+    seen: list[str] = []
+    others: list[str] = []
+    model.changed.connect(lambda: seen.append("changed"))
+    other.changed.connect(lambda: others.append("changed"))
+    assert model.setValue("pad_args", True) is True
+    assert seen == ["changed", "changed"]
+    assert others == []
+    rust_osc.pump()
+    assert others == ["changed"]
+    assert model.property("padArgs") is True
+    seen.clear()
+    assert model.addTarget("Lights", "10.0.0.2", "9001") is True
+    assert seen == ["changed", "changed"]
+
+
+def test_a_number_past_64_bits_is_a_refused_port(osc_file: Path) -> None:
+    _app()
+    model = rust_osc.OscServerModel()
+    assert model.setValue("port", "99999999999999999999") is False
+    assert "1 to 65535" in model.property("message")

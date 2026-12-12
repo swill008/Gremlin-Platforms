@@ -119,7 +119,9 @@ pub mod qobject {
     impl cxx_qt::Initialize for OscServerModel {}
 }
 
+use std::cell::{Cell, RefCell};
 use std::pin::Pin;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use cxx_qt::{CxxQtType, Threading};
@@ -127,37 +129,86 @@ use cxx_qt_lib::{QList, QMap, QMapPair_QString_QVariant, QString, QVariant};
 use serde_json::Value;
 
 use crate::osc_server_window::{self as win, Event, Server};
+use crate::py_value::{is_held, plain_number};
 
 type VariantMap = QMap<QMapPair_QString_QVariant>;
 
 /// Rust state behind `OscServerModel`.
-#[derive(Default)]
 pub struct OscServerModelRust {
     st: Server,
+    /// This model's number in [`LIVE`] and in [`BUSY`].
+    id: u64,
 }
 
-/// Handles to the models that exist (a handle fails once its model is deleted).
-static LIVE: Mutex<Vec<cxx_qt::CxxQtThread<qobject::OscServerModel>>> = Mutex::new(Vec::new());
+impl Default for OscServerModelRust {
+    fn default() -> Self {
+        Self {
+            st: Server::default(),
+            id: NEXT_ID.fetch_add(1, Ordering::Relaxed) + 1,
+        }
+    }
+}
 
-/// Python's `oscServerSettingsChanged` / `oscDeviceReloaded`: every model reads the file again.
-pub fn reload_all() {
+static NEXT_ID: AtomicU64 = AtomicU64::new(0);
+
+type Live = Vec<(u64, cxx_qt::CxxQtThread<qobject::OscServerModel>)>;
+
+/// Handles to the models that exist (a handle fails once its model is deleted).
+static LIVE: Mutex<Live> = Mutex::new(Vec::new());
+
+thread_local! {
+    /// The model in the middle of a call into Python on this thread (0: none): Python's
+    /// signal handlers run inside that call, so its own notices wait in [`PENDING`] for it
+    /// to run them right after the call, as Python ran them nested.
+    static BUSY: Cell<u64> = const { Cell::new(0) };
+    static PENDING: RefCell<Vec<win::Notice>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The notices that came in during the call that just ended (for the model that made it).
+pub fn take_notices() -> Vec<win::Notice> {
+    PENDING.with(|p| std::mem::take(&mut *p.borrow_mut()))
+}
+
+/// A notice from Python: the model in the middle of a call takes it after the call; every
+/// other model at the end of the current step.
+fn notify(notice: win::Notice) {
+    let busy = BUSY.with(Cell::get);
+    if busy != 0 {
+        PENDING.with(|p| p.borrow_mut().push(notice));
+    }
     let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
-    live.retain(|handle| handle.queue(|model| model.reload()).is_ok());
+    live.retain(|(id, handle)| {
+        if *id == busy {
+            return true;
+        }
+        match notice {
+            win::Notice::Reload => handle.queue(|model| model.reload()).is_ok(),
+            win::Notice::Found => handle.queue(|model| model.refresh_found()).is_ok(),
+        }
+    });
+}
+
+/// Python's `oscServerSettingsChanged` / `oscDeviceReloaded`: every model reads OSC's file again.
+pub fn reload_all() {
+    notify(win::Notice::Reload);
 }
 
 /// Python's `oscDevicesFound`: every model reads the found list again.
 pub fn found_all() {
-    let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
-    live.retain(|handle| handle.queue(|model| model.refresh_found()).is_ok());
+    notify(win::Notice::Found);
 }
 
 impl cxx_qt::Initialize for qobject::OscServerModel {
     fn initialize(mut self: Pin<&mut Self>) {
+        let id = self.id;
         if let Some(be) = win::backend() {
-            self.as_mut().rust_mut().st = Server::new(be.as_ref());
+            BUSY.with(|b| b.set(id));
+            let st = Server::new(be.as_ref());
+            BUSY.with(|b| b.set(0));
+            self.as_mut().rust_mut().st = st;
         }
         let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
-        live.push(self.qt_thread());
+        live.push((id, self.qt_thread()));
     }
 }
 
@@ -206,6 +257,8 @@ fn variant_of(value: &Value) -> QVariant {
             },
             None => QVariant::from(&n.as_f64().unwrap_or(0.0)),
         },
+        // A held wide int or non-finite float: a number for QML.
+        Value::String(s) if is_held(s) => QVariant::from(&plain_number(value).unwrap_or(0.0)),
         Value::String(s) => QVariant::from(&QString::from(s.as_str())),
         Value::Array(items) => {
             let mut list = QList::<QVariant>::default();
@@ -331,7 +384,10 @@ impl qobject::OscServerModel {
         let Some(be) = win::backend() else {
             return T::default();
         };
+        let id = self.id;
+        let before = BUSY.with(|b| b.replace(id));
         let (out, events) = f(&mut self.as_mut().rust_mut().st, be.as_ref());
+        BUSY.with(|b| b.set(before));
         self.announce_events(events);
         out
     }

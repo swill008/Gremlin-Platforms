@@ -110,3 +110,49 @@ def test_the_rust_model_answers_like_the_python_model(osc_file: Path) -> None:
     assert len(python) == len(rust)
     for step, (p, r) in enumerate(zip(python, rust, strict=True)):
         assert p == r, f"step {step}: {p[0]}"
+
+
+def test_a_write_reloads_the_model_inside_the_write(osc_file: Path) -> None:
+    """Python's handler for the file's change notice ran inside the write: `changed`
+    comes twice for one edit, as it did from the Python model."""
+    from PySide6 import QtCore
+
+    if QtCore.QCoreApplication.instance() is None:
+        QtCore.QCoreApplication([])
+    for make in (lambda: fbm.OscFeedbackModel(), lambda: rust_osc.OscFeedbackModel()):
+        osc_file.unlink(missing_ok=True)
+        model = make()
+        seen: list[str] = []
+        model.changed.connect(lambda seen=seen: seen.append("changed"))
+        assert model.addRow() is True
+        assert seen == ["changed", "changed"], make
+        seen.clear()
+        assert model.setSetting("resend_run", False) is True
+        assert seen == ["changed", "changed"], make
+
+
+def test_inf_and_nan_raise_in_whole_number_fields_and_wide_numbers_stay(
+    osc_file: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    from PySide6 import QtCore
+
+    if QtCore.QCoreApplication.instance() is None:
+        QtCore.QCoreApplication([])
+    model = rust_osc.OscFeedbackModel()
+    before = _look(model)
+    with caplog.at_level("ERROR"):
+        assert model.setSetting("feedback_rate", "inf") is False
+        assert model.setSetting("feedback_rate", "nan") is False
+    texts = [r.getMessage() for r in caplog.records]
+    assert any(
+        "OscFeedbackModel.setSetting raised: OverflowError: cannot convert float "
+        "infinity to integer" in t
+        for t in texts
+    ), texts
+    assert any("ValueError: cannot convert float NaN to integer" in t for t in texts)
+    assert _look(model) == before
+    big = "99999999999999999999"
+    # Python reads the whole number through a float (`int(float(text))`): 10**20.
+    assert model.setSetting("feedback_rate", big) is True
+    assert odf.read_server()["feedback_rate"] == int(float(big))
+    assert model.property("feedbackRate") == str(int(float(big)))

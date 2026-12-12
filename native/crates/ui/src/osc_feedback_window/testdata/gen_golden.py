@@ -50,7 +50,7 @@ REAL_NEW_ROW = FB.new_row
 
 NUMBERS = [
     "1", " 2.5 ", "1,5", "1e3", "-0", "+7", "1_000", "_1", "1_", "1__0", "inf", "-Infinity", "nan", "", "abc",
-    "0x10", "1.", ".5", "e5", "1e", "\u0661\u0662", "1 2", "12345678901234567890", "1e22", "0.1", "100.0",
+    "0x10", "1.", ".5", "99999999999999999999", "-99999999999999999999", "1e30", "9223372036854775808", "e5", "1e", "\u0661\u0662", "1 2", "12345678901234567890", "1e22", "0.1", "100.0",
 ]
 
 
@@ -60,14 +60,14 @@ def number_cases() -> list[dict]:
         n = FB._number(text)
         try:
             w = FB._whole(text)
-        except (OverflowError, ValueError):
-            w = "raises"
+        except (OverflowError, ValueError) as exc:
+            w = {"raises": [type(exc).__name__, str(exc)]}
         out.append({
             "in": text,
             "number": None if n is None else ("nan" if n != n else repr(n)),
             "whole": w,
-            "show": None if n is None or n != n or n in (float("inf"), float("-inf")) else FB._show(n),
-            "off_on": FB._off_on(text) if n is None or (n == n and abs(n) != float("inf")) else "skip",
+            "show": None if n is None else FB._show(n),
+            "off_on": FB._off_on(text),
         })
     return out
 
@@ -83,6 +83,10 @@ class World:
         self.muted = False
         self.fail_write = False
         self.fail_ensure = False
+        # Python's own signal handlers: what the file says after a write, inside the write.
+        self.emit_signals = False
+        self.deferred: list[str] = []
+        self.model = None
         self.vjoy = [1, 2, 3]
         self.choices = {
             "logical": [{"value": "u1", "text": "Fire"}],
@@ -93,6 +97,23 @@ class World:
     def record(self, rec):
         if not self.nested and not self.muted:
             self.calls.append(rec)
+
+    def notices(self):
+        """The record of what Python's handlers did inside the call just made."""
+        rec = {"m": "take_notices", "a": [], "r": []}
+        self.record(rec)
+        return rec
+
+    def emitted(self, rec):
+        """The write went through: the model's own handler runs inside the write (or,
+        inside the Companion target's making, at its end)."""
+        if not self.emit_signals:
+            return
+        if self.nested:
+            self.deferred.append("reload")
+            return
+        rec["r"] = ["reload"]
+        self.model.reload()
 
     def new_id(self):
         self.ids += 1
@@ -119,21 +140,25 @@ class World:
     def write_server(self, settings, who=""):
         rec = {"m": "write_server", "a": [copy.deepcopy(settings)], "r": True}
         self.record(rec)
+        nrec = self.notices()
         if self.fail_write:
             rec["r"] = False
             raise OSError("disk full")
         merged = {k: copy.deepcopy(v) for k, v in odf.SERVER_DEFAULTS.items()}
         merged.update(copy.deepcopy(settings))
         self.server = merged
+        self.emitted(nrec)
         return True
 
     def write_feedback(self, rows, who=""):
         rec = {"m": "write_feedback", "a": [copy.deepcopy(rows)], "r": True}
         self.record(rec)
+        nrec = self.notices()
         if self.fail_write:
             rec["r"] = False
             raise OSError("disk full")
         self.rows = REAL_CLEAN(copy.deepcopy(rows))
+        self.emitted(nrec)
         return True
 
     def clean_feedback(self, raw):
@@ -144,6 +169,9 @@ class World:
             raise OSError("disk full")
         target = {"id": self.new_id(), "name": "Companion", "host": "127.0.0.1", "port": 12321}
         self.targets = self.targets + [target]
+        # Writing the targets says the file changed.
+        if self.emit_signals:
+            self.deferred.append("reload")
         return target
 
 
@@ -251,6 +279,51 @@ def run_scenarios() -> list[dict]:
             {"op": "fail_write", "on": True},
             {"op": "row", "index": 1, "key": "type", "value": "int"},
         ],
+        "raises_and_wide": [
+            {"op": "set_rows", "rows": [row_a, row_b, row_c]},
+            {"op": "setting", "key": "feedback_rate", "value": "inf"},
+            {"op": "setting", "key": "feedback_rate", "value": "-Infinity"},
+            {"op": "setting", "key": "feedback_rate", "value": "nan"},
+            {"op": "setting", "key": "feedback_rate", "value": "99999999999999999999"},
+            {"op": "setting", "key": "feedback_rate", "value": "1e30"},
+            {"op": "setting", "key": "feedback_rate", "value": "1e30"},
+            {"op": "setting", "key": "feedback_rate", "value": "-99999999999999999999"},
+            {"op": "row", "index": 0, "key": "device", "value": "inf"},
+            {"op": "row", "index": 0, "key": "device", "value": "99999999999999999999"},
+            {"op": "row", "index": 0, "key": "kind", "value": "vjoy_axis"},
+            {"op": "row", "index": 0, "key": "input", "value": "nan"},
+            {"op": "row", "index": 0, "key": "input", "value": "99999999999999999999"},
+            {"op": "row", "index": 0, "key": "min", "value": "inf"},
+            {"op": "row", "index": 0, "key": "max", "value": "-inf"},
+            {"op": "row", "index": 0, "key": "max", "value": "nan"},
+            {"op": "row", "index": 1, "key": "on_value", "value": "inf"},
+            {"op": "row", "index": 1, "key": "off_value", "value": "1e30"},
+            {"op": "row", "index": 1, "key": "on_value", "value": "nan"},
+            {"op": "template", "kind": "companion_text", "params": {"page": "inf", "row": "1", "column": "1"}},
+            {"op": "template", "kind": "companion_text", "params": {"page": "1", "row": "nan", "column": "inf"}},
+            {"op": "template", "kind": "companion_text", "params": {"page": "1", "row": "1", "column": "-inf"}},
+            {"op": "template", "kind": "companion_text", "params": {"page": "1e30", "row": "99999999999999999999", "column": "0"}},
+            {"op": "template", "kind": "companion_text", "params": {"page": None, "row": "1", "column": "1"}},
+            {"op": "template", "kind": "companion_variable", "params": {"name": None}},
+            {"op": "template", "kind": "companion_color", "params": {"page": "1", "off": 0, "on": None}},
+        ],
+        "nested": [
+            {"op": "signals", "on": True},
+            {"op": "set_rows", "rows": [row_a]},
+            {"op": "setting", "key": "resend_run", "value": False},
+            {"op": "setting", "key": "feedback_rate", "value": "30"},
+            {"op": "add_row"},
+            {"op": "remove_row", "index": 0},
+            {"op": "row", "index": 0, "key": "address", "value": "/x"},
+            {"op": "template", "kind": "companion_text", "params": {"page": "1", "row": "0", "column": "0"}},
+            {"op": "template", "kind": "companion_variable", "params": {"name": "m"}},
+            {"op": "fail_write", "on": True},
+            {"op": "add_row"},
+            {"op": "setting", "key": "resend_run", "value": True},
+            {"op": "fail_write", "on": False},
+            {"op": "fail_ensure", "on": True},
+            {"op": "template", "kind": "companion_color", "params": {}},
+        ],
         "templates": [
             {"op": "template", "kind": "blank", "params": {}},
             {"op": "template", "kind": "nope", "params": {}},
@@ -308,21 +381,28 @@ def run_scenarios() -> list[dict]:
 
         FB.new_row = new_row
         model = FB.OscFeedbackModel()
+        world.model = model
         real_companion = model._companion_target
 
         def companion(w=world, real=real_companion, model=model):
             targets = copy.deepcopy(model._targets)
             rec = {"m": "companion_target", "a": [targets], "r": None}
+            w.record(rec)
+            nrec = w.notices()
             w.nested = True
             try:
                 try:
                     rec["r"] = real()
                 except OSError:
                     rec["r"] = None
+                    w.deferred.clear()
                     raise
             finally:
                 w.nested = False
-                w.record(rec)
+            if w.deferred:
+                w.deferred.clear()
+                nrec["r"] = ["reload"]
+                model.reload()
             return rec["r"]
 
         model._companion_target = companion
@@ -335,7 +415,22 @@ def run_scenarios() -> list[dict]:
             world.calls.clear()
             events.clear()
             ret = None
-            kind = op["op"]
+            raised = None
+            try:
+                ret = apply_op(model, world, op, events)
+            except (OverflowError, ValueError) as exc:
+                raised = [type(exc).__name__, str(exc)]
+            results.append({"events": list(events), "calls": list(world.calls), "ret": ret, "raises": raised, "state": state(model, world)})
+        out.append({"name": name, "init_calls": init_calls, "ops": ops, "results": results,
+                    "choices": copy.deepcopy(world.choices), "vjoy": world.vjoy})
+    return out
+
+
+def apply_op(model, world, op, events):
+    ret = None
+    kind = op["op"]
+    if True:
+        if True:
             if kind == "setting":
                 ret = model.setSetting(op["key"], op["value"])
             elif kind == "add_row":
@@ -353,15 +448,14 @@ def run_scenarios() -> list[dict]:
                 world.fail_write = op["on"]
             elif kind == "fail_ensure":
                 world.fail_ensure = op["on"]
-            results.append({"events": list(events), "calls": list(world.calls), "ret": ret, "state": state(model, world)})
-        out.append({"name": name, "init_calls": init_calls, "ops": ops, "results": results,
-                    "choices": copy.deepcopy(world.choices), "vjoy": world.vjoy})
-    return out
+            elif kind == "signals":
+                world.emit_signals = op["on"]
+    return ret
 
 
 def main() -> None:
     golden = {"numbers": number_cases(), "scenarios": run_scenarios()}
-    (HERE / "golden.json").write_text(json.dumps(golden, indent=1, allow_nan=False), encoding="utf-8")
+    (HERE / "golden.json").write_text(json.dumps(golden, indent=1, allow_nan=True), encoding="utf-8")
     print("golden.json:", len(golden["scenarios"]), "scenarios")
 
 
