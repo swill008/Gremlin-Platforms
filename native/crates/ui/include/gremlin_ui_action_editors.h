@@ -19,6 +19,17 @@ void gremlin_ui_editor_emit_double(std::size_t address, const QString& name, dou
 // Response Curve's Deadzone and dot objects, children of `parent`; their addresses.
 std::size_t gremlin_ui_new_rc_deadzone(std::size_t parent, std::uint64_t handle);
 std::size_t gremlin_ui_new_rc_point(std::size_t parent, std::uint64_t handle, std::uint64_t id);
+// Condition's editors and sub-objects (`kind`: see action_editor_models.rs), children of
+// `parent`; their addresses. `key`: the condition's (or comparator's) number in its record.
+std::size_t gremlin_ui_new_cond_editor(std::int32_t kind, std::size_t parent,
+                                       std::uint64_t handle, std::int64_t key);
+std::size_t gremlin_ui_new_cmp_editor(std::int32_t kind, std::size_t parent,
+                                      std::uint64_t handle, std::int64_t key);
+std::size_t gremlin_ui_new_cond_hat(std::size_t parent, std::uint64_t handle, std::int64_t key);
+// The QObject a QVariant holds (0: none); a signal with one list argument.
+std::size_t gremlin_ui_editor_variant_object(const QVariant& value);
+void gremlin_ui_editor_emit_variant(std::size_t address, const QString& name,
+                                 const QVariant& value);
 // Calls the invokable `name` of the QObject at `address` after `ms` ms (QTimer single shot).
 void gremlin_ui_editor_later(std::size_t address, std::int32_t ms, const QString& name);
 // Calls the slot or invokable `name` of the QObject at `address` at once with `args`

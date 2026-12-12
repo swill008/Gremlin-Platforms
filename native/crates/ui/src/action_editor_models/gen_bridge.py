@@ -127,6 +127,7 @@ EDITORS: list[tuple[str, str, str]] = [
     ("ResponseCurveModel", "response_curve", "manual"),
     ("AxisDeltaModel", "axis_delta", "simple"),
     ("ReferenceModel", "reference", "custom"),
+    ("ConditionModel", "condition", "custom"),
 ]
 
 # (model, property) -> Rust expression for a property the editor table does not hold.
@@ -145,6 +146,7 @@ QT_TYPES = {
     "PyObject": ("QVariant", True),
     # A QObject a property hands QML: a QVariant holding the pointer.
     "LabelValueSelectionModel*": ("QVariant", True),
+    "AbstractConditionModel*": ("QVariant", True),
 }
 
 # Rust type -> (getter conversion of `simple_get`, setter Val from `value`).
