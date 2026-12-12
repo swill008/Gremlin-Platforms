@@ -164,8 +164,8 @@ pub mod hardware_store;
 pub mod mapped_model;
 #[cfg(feature = "pyext")]
 pub mod qjson;
-#[cfg(feature = "pyext")]
-pub mod screen_saver_model; // H13
+#[cfg(feature = "qt_base")]
+pub mod screen_saver_model; // H13; J2-W5: no Python adapter inside
 #[cfg(feature = "pyext")]
 pub mod space_key_model; // H23 (Space key filter)
 
@@ -183,13 +183,14 @@ pub mod action_editor_models; // H24 part b: the action editor models
 pub mod scripts_model; // J2-W1B: no Python adapter of its own
 
 // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
-#[cfg(feature = "pyext")]
+// J2-W5: no Python adapter inside these four models (their backends are traits).
+#[cfg(feature = "qt_base")]
 pub mod debug_mode_model;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod diagnostics_model;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod live_debug_model;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod trace_model;
 
 // H19 (Xbox page)

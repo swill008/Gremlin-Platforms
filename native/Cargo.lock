@@ -739,6 +739,7 @@ dependencies = [
 name = "gremlin_ui"
 version = "0.0.0"
 dependencies = [
+ "base64",
  "cxx",
  "cxx-qt",
  "cxx-qt-build",
@@ -754,6 +755,8 @@ dependencies = [
  "serde_json",
  "sha2",
  "thiserror 2.0.21",
+ "time",
+ "zip",
 ]
 
 [[package]]

@@ -27,6 +27,12 @@ const QT_FILES: &[&str] = &[
     "src/osc_server_model.rs",
     "src/osc_companion_model.rs",
     "src/osc_feedback_model.rs",
+    // J2-W5 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode, Screen Saver Mode)
+    "src/debug_mode_model.rs",
+    "src/diagnostics_model.rs",
+    "src/live_debug_model.rs",
+    "src/trace_model.rs",
+    "src/screen_saver_model.rs",
 ];
 
 /// C++ files of those models.
@@ -41,6 +47,9 @@ const QT_CPP: &[&str] = &[
     "src/osc_monitor_live.cpp",
     // J2-W3A
     "src/osc_live.cpp",
+    // J2-W5
+    "src/live_log.cpp",
+    "src/screen_saver_live.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).
@@ -75,19 +84,12 @@ const PYEXT_FILES: &[&str] = &[
     "src/logical_layout_model.rs",
     // H14 (Device Library window)
     "src/device_library_model.rs",
-    // H13 (Screen Saver Mode window)
-    "src/screen_saver_model.rs",
     // H10 (Search window)
     "src/search_model.rs",
     // H11 (Health window)
     "src/health_model.rs",
     // H18 (Auto Mapping Tool lists)
     "src/auto_mapping_tool_modules.rs",
-    // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
-    "src/debug_mode_model.rs",
-    "src/diagnostics_model.rs",
-    "src/live_debug_model.rs",
-    "src/trace_model.rs",
     // H19 (Xbox page)
     "src/xbox_device_model.rs",
     // H23B (Export / Import Device)
@@ -134,10 +136,6 @@ const PYEXT_CPP: &[&str] = &[
     "src/logical_layout_model.cpp",
     // H14
     "src/device_library_model.cpp",
-    // H13 (direct delivery of the program's events to the Screen Saver Mode models)
-    "src/screen_saver_live.cpp",
-    // H16
-    "src/live_log.cpp",
     // H19
     "src/xbox_live.cpp",
     // H17

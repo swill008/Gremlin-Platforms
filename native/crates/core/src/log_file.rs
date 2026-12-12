@@ -154,6 +154,23 @@ impl LogFile {
         Ok(())
     }
 
+    /// Empties the file while it stays open (the Live Log Reader's Clear: Python took the
+    /// handler's stream, flushed it, seeked to 0 and truncated it). Later lines start at the
+    /// beginning because the writer appends. False when the file is closed or can't be emptied
+    /// (Python skipped such a handler).
+    pub fn truncate(&self) -> bool {
+        let state = lock(&self.state);
+        if state.file.is_none() {
+            return false;
+        }
+        // The appending handle has no right to cut the file; a second handle does.
+        OpenOptions::new()
+            .write(true)
+            .truncate(true)
+            .open(&self.path)
+            .is_ok()
+    }
+
     /// Closes the file; a later `emit` opens it again for appending.
     pub fn close(&self) {
         lock(&self.state).file = None;
@@ -195,6 +212,31 @@ mod tests {
         assert_eq!(read(&path), "");
         log.emit("two\nthree").unwrap_or_default();
         assert_eq!(read(&path), eol("two\nthree\n"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn truncate_empties_an_open_file_and_later_lines_start_at_the_top() {
+        let dir = folder("truncate");
+        let path = dir.join("t.log");
+        let log = LogFile::open(&path, FileMode::Append).unwrap_or_else(|_| unreachable!());
+        log.emit("one").unwrap_or_default();
+        log.emit("two").unwrap_or_default();
+        assert!(log.truncate());
+        assert_eq!(read(&path), "");
+        log.emit("three").unwrap_or_default();
+        assert_eq!(
+            read(&path),
+            eol("three
+")
+        );
+        log.close();
+        assert!(!log.truncate());
+        assert_eq!(
+            read(&path),
+            eol("three
+")
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

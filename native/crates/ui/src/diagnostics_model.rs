@@ -60,7 +60,6 @@ pub mod qobject {
     impl cxx_qt::Initialize for Diagnostics {}
 }
 
-use std::any::Any;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
@@ -69,27 +68,7 @@ use cxx_qt_lib::QString;
 
 use crate::diagnostics_window::{self as rules, DiagnosticsEnv, Event};
 
-/// A collected zip plan (Python's `diagnostics.Plan`), kept until the worker writes it.
-pub type Plan = Box<dyn Any + Send>;
-
-/// What Save Diagnostics needs from Python (`gremlin.diagnostics`).
-pub trait DiagnosticsBackend: Send + Sync {
-    /// `str(to_local_path(url))`.
-    fn to_local_path(&self, url: &str) -> String;
-    /// `diagnostics.collect(include_profile)`; `None` when it raised (logged by Python as
-    /// "Diagnostics: collect failed" with the traceback).
-    fn collect(&self, include_profile: bool) -> Option<Plan>;
-    /// `diagnostics.failure_text(dest)`.
-    fn failure_text(&self, dest: &str) -> String;
-    /// `diagnostics.save(plan, dest)` (on the worker); `None` when it raised.
-    fn save(&self, plan: Plan, dest: &str) -> Option<(bool, String)>;
-    /// `diagnostics.desktop_folder()`.
-    fn desktop_folder(&self) -> String;
-    /// `str(diagnostics.desktop_folder() / diagnostics.default_name())`.
-    fn default_file(&self) -> String;
-    /// The worker could not start: logged as "Diagnostics: could not start".
-    fn log_start_failed(&self, error: &str);
-}
+pub use crate::diagnostics_window::{DiagnosticsBackend, Plan};
 
 static BACKEND: Mutex<Option<Arc<dyn DiagnosticsBackend>>> = Mutex::new(None);
 
@@ -100,6 +79,29 @@ pub fn set_backend(backend: Arc<dyn DiagnosticsBackend>) {
 
 fn backend() -> Option<Arc<dyn DiagnosticsBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+// TEMP (TMP-56): removed at J3 (the switch); the hook, `set_worker_starter` and its one caller.
+/// How the worker thread is started: the program's own thread list by default; the hybrid
+/// lists it in Python's `gremlin.threads` too (`python::start_tracked`, set when the Python
+/// backends are installed).
+pub type WorkerStarter = fn(&str, Box<dyn FnOnce() + Send>) -> Result<(), String>;
+
+static STARTER: Mutex<Option<WorkerStarter>> = Mutex::new(None);
+
+/// Replaces how the worker is started (the hybrid's Python-listed thread).
+pub fn set_worker_starter(starter: Option<WorkerStarter>) {
+    *STARTER.lock().unwrap_or_else(|e| e.into_inner()) = starter;
+}
+
+fn start_worker(name: &str, body: Box<dyn FnOnce() + Send>) -> Result<(), String> {
+    let starter = *STARTER.lock().unwrap_or_else(|e| e.into_inner());
+    match starter {
+        Some(start) => start(name, body),
+        None => gremlin_core::threads::start(name, body, None)
+            .map(|_| ())
+            .map_err(|e| e.to_string()),
+    }
 }
 
 /// The rules' environment for one model: the backend, the plan collected for it, and the way
@@ -134,14 +136,17 @@ impl DiagnosticsEnv for ModelEnv {
         let handle = self.handle.clone();
         let dest = dest.to_string();
         // Listed in Python's gremlin.threads as Python's threads.start listed it.
-        let started = crate::python::start_tracked("Save diagnostics", move || {
-            // Writes the zip; touches no window or profile.
-            let Some((ok, message)) = backend.save(plan, &dest) else {
-                return;
-            };
-            // The window closed while it ran: nobody to tell.
-            let _ = handle.queue(move |model| model.finish(ok, &message));
-        });
+        let started = start_worker(
+            "Save diagnostics",
+            Box::new(move || {
+                // Writes the zip; touches no window or profile.
+                let Some((ok, message)) = backend.save(plan, &dest) else {
+                    return;
+                };
+                // The window closed while it ran: nobody to tell.
+                let _ = handle.queue(move |model| model.finish(ok, &message));
+            }),
+        );
         match started {
             Ok(()) => true,
             Err(e) => {

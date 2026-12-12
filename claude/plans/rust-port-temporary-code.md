@@ -106,12 +106,14 @@ generators working).
 | TMP-53 | The `allow(dead_code)` on `AppModuleHistoryEnv` (struct, impl) and its two helpers `doc_direction` and `makes_device_photo`: the module History's view of the store is built and tested but nothing builds it until the real History owner is wired | `native/crates/app/src/store_env.rs` | J3 (the switch) | open | J1 module store finish (fu21-msfinish). Only the attributes go; the code stays. |
 | TMP-54 | Python test of the option models' internals that the window tests cannot reach (UI scale range and clamping, the hub signal, a second model following, the loggers' level, History's Restore reaching the models, the models' class names) | `test/unit/test_option_models.py`, `test/unit/option_models_smoke.py` | J3 (the switch) | open | Family H (FAM-H). Goes when the UI scale slider is listed by `window.read` (it has no objectName) and the rest are Rust model tests. The moved cases are in `test/parity_ui/test_options_window.py`. |
 | TMP-55 | Journey j11's Python walk, kept for what the Rust walks cannot reach: Save and reopen, Discard and reopen, the title's "*", Qt / QML warnings, through the real window | `test/journeys/test_j11_random_list_pages.py` | window-level tests (the control API's window tools, D-RUST-J-WINDOW-TESTS) cover Save/reopen, Discard/reopen and the title star | open | J11 (2026-12-12). The page models' own random steps moved to Rust (`binding_pages/random_walk.rs`, permanent). |
+| TMP-56 | The worker starter hook of Save Diagnostics (`diagnostics_model::set_worker_starter`, `WorkerStarter`, `start_worker`'s `Some` branch) and its one caller in `python.rs` (`set_live_log_backends`): the hybrid lists the worker in Python's `gremlin.threads` through `python::start_tracked`; the Rust program starts it on `gremlin_core::threads` | `native/crates/ui/src/diagnostics_model.rs`, `native/crates/ui/src/python.rs` | J3 (the switch) | open | Added by J2-W5 so the model can move to `qt_base`; at J3 the hook and its caller go and `start_worker` is the plain thread start. |
+
 ## Summary
 
 | Removed at | Open | Removed | Kept |
 |---|---|---|---|
 | J2 screen backends (TMP-25, 26, 39) | 3 | 0 | 0 |
-| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 55) | 50 | 0 | 0 |
+| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 56) | 51 | 0 | 0 |
 | stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
 
 Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final
