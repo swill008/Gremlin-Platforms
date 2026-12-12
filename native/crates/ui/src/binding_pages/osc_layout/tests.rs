@@ -15,6 +15,8 @@ use super::*;
 use crate::binding_pages::control_layout::ControlLayout;
 use crate::binding_pages::testkit::{assert_events, event_line, run_engine_op, FakePage, Log};
 
+mod walk;
+
 struct OFake {
     base: FakePage,
     log: Log,

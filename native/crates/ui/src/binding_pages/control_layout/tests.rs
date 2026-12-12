@@ -13,6 +13,8 @@ use serde_json::{json, Value};
 use super::*;
 use crate::binding_pages::testkit::*;
 
+mod walk;
+
 fn golden() -> Value {
     serde_json::from_str(include_str!("testdata/golden.json")).unwrap()
 }

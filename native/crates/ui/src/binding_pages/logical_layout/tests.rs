@@ -14,6 +14,7 @@ use crate::binding_pages::control_layout::{input_type_value, Event as CEvent, US
 use crate::binding_pages::testkit::*;
 
 mod race;
+mod walk;
 
 struct Fake {
     base: FakePage,

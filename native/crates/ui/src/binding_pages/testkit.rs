@@ -67,6 +67,10 @@ pub(crate) struct State {
     pub(crate) locked: bool,
     pub(crate) waits: bool,
     pub(crate) outdated: bool,
+    /// As the real library: an input with no actions has no snapshot, and restoring "none"
+    /// takes the input away, and the scan reads from the actions (the random walks set it; the
+    /// golden's fake keeps its fixed data).
+    pub(crate) strict_library: bool,
 }
 
 pub(crate) struct FakePage {
@@ -597,6 +601,10 @@ impl ProfileAccess for FakePage {
         let Some(at) = real.and_then(|k| self.input_pos(k)) else {
             return scan;
         };
+        if self.state.strict_library && self.inputs[at].seqs.is_empty() {
+            // The scan is read from the actions: none, nothing to report.
+            return scan;
+        }
         let s = &self.inputs[at].scan;
         if let Some(cant) = s.get("cant").and_then(Value::as_object) {
             for (k, v) in cant {
@@ -615,6 +623,7 @@ impl ProfileAccess for FakePage {
     }
     fn snapshot(&self, real: &InputKey) -> Option<Value> {
         self.input_pos(real)
+            .filter(|at| !(self.state.strict_library && self.inputs[*at].seqs.is_empty()))
             .map(|at| Self::snapshot_of(&self.inputs[at]))
     }
     fn restore_input(&mut self, key: &InputKey, side: &Option<Value>, check_only: bool) -> Res<()> {
@@ -660,6 +669,9 @@ impl ProfileAccess for FakePage {
             }
         };
         match side {
+            None if self.state.strict_library => {
+                self.inputs.remove(at);
+            }
             None => self.inputs[at].seqs.clear(),
             Some(v) => {
                 self.inputs[at].seqs = v["sequences"].as_array().cloned().unwrap_or_default();

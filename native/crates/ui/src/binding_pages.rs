@@ -284,4 +284,6 @@ pub mod osc_python; // 09 S122-S164: the OSC page's Python side
 pub mod qt_base; // 05 S142: the pages' shared Qt side (queue, shown rows, Driver)
 
 #[cfg(test)]
+pub(crate) mod random_walk; // journey j11 on Rust: seeded random walks over the pages' row model
+#[cfg(test)]
 pub(crate) mod testkit; // fakes the pages' golden tests share

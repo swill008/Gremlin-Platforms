@@ -4,6 +4,15 @@
 
 """Journey 11: random steps on the four list pages, fixed seeds.
 
+TEMP (TMP-53): removed at the window tests that cover Save and reopen, Discard and
+reopen and the title's "*" through the real window (the control API's window tools,
+D-RUST-J-WINDOW-TESTS). What the page models themselves do under random steps (no
+slot raises, the rows are consistent, Undo then Redo gives the same rows and the
+same store) moved to Rust on 2026-12-12 (D-RUST-J-WINDOW-TOOLS item 3):
+`native/crates/ui/src/binding_pages/random_walk.rs` and the five `tests/walk.rs`
+files (page 14 section 11). The steps here stay only to give the checks below
+something to save, discard and reopen.
+
 The Device Bindings (pJoy Pro), Logical Device, Keyboard and OSC pages are
 opened through their Home cards and driven with random steps through the
 page models' own slots: add an input or key, an action in the pane (OK or
@@ -14,9 +23,9 @@ fixed, so a failure replays the same way (SHAKE-JOURNEYS-08; the audit's
 throwaway fuzz_journey.py made into a regular test).
 
 After every step: no Python exception and no Qt / QML warning; the title's
-"*" is the exact unsaved state. Undo then Redo gives the same rows. After
-Save nothing is unsaved, and after reopening every page shows the same
-rows and groups. After Discard and reopen nothing is unsaved.
+"*" is the exact unsaved state. After Save nothing is unsaved, and after
+reopening every page shows the same rows and groups. After Discard and reopen
+nothing is unsaved.
 
 Spec: 05 S122, S127, S128, S129 (held layout, Undo, Save); 04 S5 (title
 "*").
@@ -58,7 +67,7 @@ NAMES = ["Fire", "Gear", "Flaps", "Trim", "Zoom", "", "Ünï", "A b"]
 GROUPS = ["G1", "G2", "Stick", "Panel"]
 CHOICES = [
     "switch_page", "add", "add", "action_ok", "action_discard", "rename",
-    "clear_name", "undo_redo", "undo", "redo", "add_group", "move_to_group",
+    "clear_name", "undo", "redo", "add_group", "move_to_group",
     "rename_group", "delete_group", "reorder", "sort", "switch_mode", "save",
     "save", "discard_reopen", "delete_input", "delete_action",
 ]  # fmt: skip
@@ -132,7 +141,6 @@ class _Random:
 
     def _find(self) -> Any:  # noqa: ANN401
         from _harness import find_model
-
 
         item = self.j.ev(PANE_FN[self.page])
         if item is None:
@@ -333,20 +341,6 @@ class _Random:
         elif kind == "redo":
             if m.property("canRedo"):
                 m.redo()
-        elif kind == "undo_redo":
-            if m.property("canUndo"):
-                before = self.rows()
-                label = m.property("undoTip")
-                m.undo()
-                j.settle()
-                m.redo()
-                j.settle()
-                after = self.rows()
-                if before != after:
-                    self.fail(
-                        "undo-redo-rows",
-                        {"undoTip": label, "diff": _row_diff(before, after)},
-                    )
         elif kind == "add_group":
             m.addGroup(op["name"])
         elif kind == "move_to_group":
@@ -522,10 +516,9 @@ def test_every_step_ran_on_every_page(run: dict) -> None:
     assert step(run, "steps") == len(SEEDS) * STEPS
     assert step(run, "pages") == sorted(PAGES)
     kinds = step(run, "kinds")
-    # The seeds reach Save + reopen, Discard + reopen and Undo + Redo.
+    # The seeds reach Save + reopen and Discard + reopen.
     assert kinds.get("save", 0) >= 3, kinds
     assert kinds.get("discard_reopen", 0) >= 1, kinds
-    assert kinds.get("undo_redo", 0) >= 3, kinds
 
 
 def test_no_exception_and_no_qt_warning(run: dict) -> None:
@@ -535,11 +528,6 @@ def test_no_exception_and_no_qt_warning(run: dict) -> None:
 
 def test_the_title_star_is_the_unsaved_state(run: dict) -> None:
     found = _of(run, "title-star", "unsaved-after-save", "unsaved-after-discard-reopen")
-    assert found == [], json.dumps(found, indent=1)[:4000]
-
-
-def test_undo_then_redo_gives_the_same_rows(run: dict) -> None:
-    found = _of(run, "undo-redo-rows")
     assert found == [], json.dumps(found, indent=1)[:4000]
 
 
