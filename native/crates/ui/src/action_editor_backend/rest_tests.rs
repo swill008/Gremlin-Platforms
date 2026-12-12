@@ -337,3 +337,13 @@ fn the_tag_calls_answer_as_python() {
     assert!(calls > 150, "only {calls} calls compared");
     let _ = json!(null);
 }
+
+#[test]
+fn reference_calls_answer_as_python() {
+    let golden = include_str!("testdata/rest_reference.json");
+    let lists = Arc::new(FakeLists::new());
+    let calls = replay(golden, |backend| {
+        reference::register(backend, lists.clone());
+    });
+    assert!(calls > 30, "only {calls} calls compared");
+}

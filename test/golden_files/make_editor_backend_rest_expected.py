@@ -37,7 +37,7 @@ import sys
 import types
 from typing import Any
 
-from gremlin import keyboard
+from gremlin import keyboard, references
 from gremlin.modules import output
 from gremlin.types import InputType
 from gremlin.ui import axis_pair_view, input_identifier
@@ -201,6 +201,15 @@ def install_world() -> None:
     )
     ref = importlib.import_module("action_plugins.reference.model")
     ref.rust_action_editors.address_of = lambda obj: obj.addr  # type: ignore[assignment]
+    ref.LabelValueSelectionModel = FakeList  # type: ignore[assignment,misc]
+    references.device_name = lambda guid: f"Device {str(guid)[:8]}"  # type: ignore[assignment]
+
+    def input_label(kind: Any, ident: Any, guid: Any = None) -> str:
+        # A key's number is the one the profile model keeps: extended << 8 | scan code.
+        number = ident[1] << 8 | ident[0] if isinstance(ident, tuple) else ident
+        return f"{InputType.to_string(kind)} {number}"
+
+    references.input_label = input_label  # type: ignore[assignment]
 
 
 def rec_of(model: Any, sidx: int) -> Any:  # noqa: ANN401
@@ -518,9 +527,90 @@ def axis_pair_steps(steps: list[dict[str, Any]], models: list[tuple[str, Any]]) 
             )
 
 
-def main() -> None:
-    install_world()
-    profile = c.load("actions_all.xml")
+def reset_fakes() -> None:
+    """The fakes' counters start again for each file (the Rust fakes' do)."""
+    global _pre, _runtime, _lists  # noqa: PLW0603
+    _pre = itertools.count(7000)
+    _runtime = itertools.count(7100)
+    _lists = itertools.count(3000)
+    REG.clear()
+
+
+# ---- Reference ------------------------------------------------------------
+
+
+def make_reference(steps: list[dict[str, Any]], key: str, model: Any) -> int:  # noqa: ANN401
+    """Appends a new Reference to the binding (library_create, insert, sync)."""
+    root = rec_of(model, 0)
+    made = c.call(steps, f"{key}#0", root, "library_create", "Reference")
+    c.call(steps, f"{key}#0", root, "data.insert_action", f"{made['id']},children")
+    c.call(steps, f"{key}#0", root, "binding.sync_data", "")
+    after(steps[-1], model, root.data)
+    return max(sorted(model._index_lookup))
+
+
+def reference_steps(steps: list[dict[str, Any]], models: list[tuple[str, Any]]) -> None:
+    key, model = models[7]
+    ids = [str(a) for a in list(c.profile.library._actions)]
+    some = [*ids[:4], ids[10], "00000000-0000-4000-8000-0000000000ff"]
+    sidx = make_reference(steps, key, model)
+    new_copy = [
+        ("ref_state",),
+        ("ref_pick", some),
+        ("ref_pick", []),
+        ("ref_listing", ["A", "B"], ids[:2], ["x", "y"], False, 0),
+        ("ref_state",),
+        ("ref_listing", ["A", "B"], ids[:2], ["x", "y"], True, 1),
+        ("ref_listing", ["A", "B"], ids[:2], ["x", "y"], False, 1),
+        ("ref_state",),
+        ("ref_listing", ["C"], ids[2:3], ["z"], True, 0),
+        ("ref_exists", ids[3]),
+        ("ref_exists", "bogus"),
+        ("ref_exists", "00000000-0000-4000-8000-0000000000ff"),
+        ("ref_prepare_duplicate", "bogus"),
+        ("ref_prepare_duplicate", "00000000-0000-4000-8000-0000000000ff"),
+        ("library.get_action", "00000000-0000-4000-8000-0000000000ff"),
+        ("library.adopt", ""),
+        ("library.get_action", "bogus"),
+        ("library.adopt", ""),
+        ("library.get_action", ids[3]),
+        ("library.adopt", ""),
+        ("binding.append_action", "x"),
+    ]
+    run(steps, key, model, sidx, new_copy)
+    c.call(
+        steps, f"{key}#{sidx}", rec_of(model, sidx), "binding.remove_action", str(sidx)
+    )
+    after(steps[-1], model)
+    # The duplicate flow, on another Reference.
+    sidx = make_reference(steps, key, model)
+    run(
+        steps,
+        key,
+        model,
+        sidx,
+        [
+            ("ref_prepare_duplicate", ids[3]),
+            ("library.duplicate", ids[3]),
+            ("binding.append_action", "x"),
+        ],
+    )
+    c.call(
+        steps, f"{key}#{sidx}", rec_of(model, sidx), "binding.remove_action", str(sidx)
+    )
+    after(steps[-1], model)
+    # A pick list over what the library holds now.
+    sidx = make_reference(steps, key, model)
+    run(steps, key, model, sidx, [("ref_state",), ("ref_pick", some)])
+
+
+# ---- the files ------------------------------------------------------------
+
+
+def start(name: str) -> tuple[dict[str, Any], list[tuple[str, Any]]]:
+    """A fresh profile, its binding models and the world's facts."""
+    reset_fakes()
+    profile = c.load(name)
     c.profile = profile  # type: ignore[attr-defined]
     c.take()
     world = c.world()
@@ -528,6 +618,24 @@ def main() -> None:
     world["osc_targets"] = TARGETS
     world["xbox_pads"] = XBOX_PADS
     models = [(str(b.root_action.id), c.binding_model(b)) for b in c.bindings(profile)]
+    return world, models
+
+
+def finish(world: dict[str, Any], steps: list[dict[str, Any]]) -> dict[str, Any]:
+    """The file's content: runs of steps on one binding, in the order they ran (the
+    fakes' counters run on)."""
+    bindings: list[dict[str, Any]] = []
+    for step in steps:
+        root = step["who"].split("#")[0]
+        if not bindings or bindings[-1]["root"] != root:
+            bindings.append({"root": root, "steps": []})
+        bindings[-1]["steps"].append(step)
+    print(f"{len(steps)} steps")
+    return {"world": world, "bindings": bindings}
+
+
+def build_a() -> dict[str, Any]:
+    world, models = start("actions_all.xml")
     steps: list[dict[str, Any]] = []
     # The first library_create: the id source the Rust replay continues from.
     key0, model0 = models[0]
@@ -547,16 +655,23 @@ def main() -> None:
         for addr, o in REG.items()
         if addr < 7100
     }
-    # Runs of steps on one binding, in the order they ran (the fakes' counters run on).
-    bindings: list[dict[str, Any]] = []
-    for step in steps:
-        root = step["who"].split("#")[0]
-        if not bindings or bindings[-1]["root"] != root:
-            bindings.append({"root": root, "steps": []})
-        bindings[-1]["steps"].append(step)
-    result: dict[str, Any] = {"world": world, "bindings": bindings}
-    print(f"{len(steps)} steps")
-    c.write(OUT / "rest_a.json", result)
+    return finish(world, steps)
+
+
+def build_reference() -> dict[str, Any]:
+    world, models = start("actions_all.xml")
+    steps: list[dict[str, Any]] = []
+    reference_steps(steps, models)
+    return finish(world, steps)
+
+
+def main() -> None:
+    install_world()
+    files = {"rest_a.json": build_a(), "rest_reference.json": build_reference()}
+    *first, last = files.items()
+    for name, result in first:
+        dump(OUT / name, result)
+    c.write(OUT / last[0], last[1])
 
 
 if __name__ == "__main__":
