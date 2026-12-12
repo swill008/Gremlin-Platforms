@@ -27,6 +27,11 @@ fn main() {
             builder = builder.cpp_file(file);
         }
 
+        // The control API's window tools (13 S38-S45).
+        builder = builder
+            .files(["src/window_tools_ffi.rs"])
+            .cpp_file("src/window_tools.cpp");
+
         builder.include_dir("include").build().export();
     }
 }

@@ -86,6 +86,32 @@ _CASES: dict[str, tuple[dict[str, Any], str, dict[str, Any]]] = {
         {"window": "Health"},
     ),
     "gremlin_window_read": ({"window": "Health"}, "window.read", {"window": "Health"}),
+    # The window tools (13 S39-S44).
+    "gremlin_window_key": (
+        {"window": "History", "keys": "Ctrl+F", "item": "searchBox"},
+        "window.key",
+        {"window": "History", "keys": "Ctrl+F", "item": "searchBox"},
+    ),
+    "gremlin_window_click": (
+        {"window": "History", "at": [10, 20], "button": "right", "count": 2},
+        "window.click",
+        {"window": "History", "at": [10, 20], "button": "right", "count": 2},
+    ),
+    "gremlin_window_drag": (
+        {"window": "Curve", "start": "handle", "end": [50, 60]},
+        "window.drag",
+        {"window": "Curve", "from": "handle", "to": [50, 60]},
+    ),
+    "gremlin_window_resize": (
+        {"window": "Options", "width": 800, "height": 600},
+        "window.resize",
+        {"window": "Options", "width": 800, "height": 600},
+    ),
+    "gremlin_window_set": (
+        {"window": "Options", "item": "modeBox", "value": "Flying"},
+        "window.set",
+        {"window": "Options", "item": "modeBox", "value": "Flying"},
+    ),
     "gremlin_window_screenshot": (
         {"window": "Health", "path": "C:/shots/h.png"},
         "window.screenshot",
@@ -194,6 +220,10 @@ _DESTRUCTIVE = {
     "gremlin_run_command",
     "gremlin_window_press",
     "gremlin_window_type",
+    "gremlin_window_key",
+    "gremlin_window_click",
+    "gremlin_window_drag",
+    "gremlin_window_set",
 }
 
 

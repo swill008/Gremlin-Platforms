@@ -333,6 +333,15 @@ def _run_child(tmp_path_factory: pytest.TempPathFactory, impl: str) -> dict:
     return out
 
 
+_WINDOW_TOOLS = (
+    "window.key",
+    "window.click",
+    "window.drag",
+    "window.resize",
+    "window.set",
+)
+
+
 @pytest.fixture(scope="module")
 def run(tmp_path_factory: pytest.TempPathFactory) -> dict:
     return _run_child(tmp_path_factory, "port")
@@ -344,6 +353,9 @@ def test_every_reply_and_log_line_is_the_python_modules(
     # Byte for byte: the frozen copy of gremlin/ui/control_windows.py does
     # the same calls on the same windows; every reply, error, code, log line
     # and level must be the same (only the home folder differs).
+    # The window tools added later (13 S38-S44, D-RUST-J-WINDOW-TOOLS) and
+    # window.read's `details` are new, not Python's: compared without them
+    # (test_control_api_window_tools.py tests them).
     python = _run_child(tmp_path_factory, "python")
 
     def same_home(out: dict) -> str:
@@ -351,7 +363,17 @@ def test_every_reply_and_log_line_is_the_python_modules(
         text = json.dumps({k: v for k, v in out.items() if k != "_home"})
         return text.replace(json.dumps(home)[1:-1], "<home>")
 
-    assert json.loads(same_home(run)) == json.loads(same_home(python))
+    port = json.loads(same_home(run))
+    for key in ("registered", "help-args"):
+        added = set(port[key]) - set(python[key])
+        assert added == set(_WINDOW_TOOLS), (key, added)
+        for name in added:
+            del port[key][name]
+        if key == "registered":
+            del port[key]["window.read"]["args"]["details"]
+        else:
+            del port[key]["window.read"]["details"]
+    assert port == json.loads(same_home(python))
 
 
 def test_the_window_is_off_screen(run: dict) -> None:

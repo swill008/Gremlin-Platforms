@@ -1053,6 +1053,25 @@ fn cw_type(id: i32, text: &str, in_spin_box: bool) -> bool {
     cw::kept(field_text(id).as_deref(), text, in_spin_box)
 }
 
+/// The window tools (13 S38-S45) and `window.read` with details: `window_tool_call(name, args JSON,
+/// program title)` -> (ok, answer JSON or error text, error code, log line or ""). The rules
+/// and the Qt work are shared with the Rust program (`window_plumbing::tools`).
+#[pyfunction]
+fn window_tool_call(name: &str, args: &str, program: &str) -> (bool, String, String, String) {
+    use crate::window_plumbing::tools;
+    let args: serde_json::Value =
+        serde_json::from_str(args).unwrap_or(serde_json::Value::Object(Default::default()));
+    match tools::call(&tools::qt::QtSeam, name, &args, program) {
+        Ok(done) => (
+            true,
+            done.result.to_string(),
+            String::new(),
+            done.log.unwrap_or_default(),
+        ),
+        Err(e) => (false, e.text, e.code.to_owned(), String::new()),
+    }
+}
+
 /// `QFileInfo(path).absoluteDir()`: (exists, absolutePath).
 #[pyfunction]
 fn cw_folder(path: &str) -> (bool, String) {
@@ -1092,6 +1111,7 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         wrap_pyfunction!(cw_type, m)?,
         wrap_pyfunction!(cw_folder, m)?,
         wrap_pyfunction!(cw_grab, m)?,
+        wrap_pyfunction!(window_tool_call, m)?,
     ] {
         m.add_function(f)?;
     }

@@ -400,10 +400,24 @@ def gremlin_window_close(window: _Window) -> str:
 
 
 @_tool(_READ)
-def gremlin_window_read(window: _Window) -> str:
+def gremlin_window_read(
+    window: _Window,
+    details: Annotated[
+        bool,
+        Field(
+            description="Also each row's place and size, colour, focus, selection, "
+            "tool tip, popup and value, rows for named items (list rows, cards), "
+            "the window's geometry and the focused item."
+        ),
+    ] = False,
+) -> str:
     """A window's visible text, buttons, fields and check boxes as a list
     (kind, name, text, enabled). Use it before gremlin_window_press or
-    gremlin_window_type to find the names. No such window is not_found."""
+    gremlin_window_type to find the names; with details, before
+    gremlin_window_click, gremlin_window_drag or gremlin_window_set. No such
+    window is not_found."""
+    if details:
+        return _call("window.read", window=window, details=True)
     return _call("window.read", window=window)
 
 
@@ -463,6 +477,115 @@ def gremlin_window_type(
     notes it was the API. No such window or field is not_found; text the
     field doesn't keep is refused."""
     return _call("window.type", window=window, field=field, text=text)
+
+
+_Where = Annotated[
+    str | list[float],
+    Field(
+        description="An item's objectName or shown text (from gremlin_window_read "
+        "with details), or a point [x, y] in the window's pixels."
+    ),
+]
+_Button = Annotated[
+    Literal["left", "right", "middle"] | None,
+    Field(description="The mouse button: left (default), right or middle."),
+]
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_window_key(
+    window: _Window,
+    keys: Annotated[
+        str,
+        Field(
+            description="Key names separated by spaces, each with modifiers joined "
+            'by "+": "Ctrl+F", "Esc", "Shift+Tab", "Enter", "F2", "a".'
+        ),
+    ],
+    item: Annotated[
+        str | None,
+        Field(description="An item that takes the keyboard focus first."),
+    ] = None,
+) -> str:
+    """Press keys in one of the program's windows, as the user's keyboard
+    would, but only inside the program (never the PC's keyboard): shortcuts
+    such as Ctrl+F work. Answers the keys sent and the item with the focus
+    after. An unknown key name is bad_args; no such window or item is
+    not_found; a turned-off item is refused."""
+    if item is None:
+        return _call("window.key", window=window, keys=keys)
+    return _call("window.key", window=window, keys=keys, item=item)
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_window_click(
+    window: _Window,
+    at: _Where,
+    button: _Button = None,
+    count: Annotated[
+        int | None,
+        Field(ge=1, le=2, description="1 (default) or 2 for a double click."),
+    ] = None,
+) -> str:
+    """Click an item (such as a list row with no button) or a point in a
+    window, as the user's mouse would, but only inside the program. A right
+    click opens the item's menu (read it with gremlin_window_read details).
+    A point outside the window is bad_args; no such item is not_found; a
+    turned-off item is refused."""
+    args: dict[str, object] = {"window": window, "at": at}
+    if button is not None:
+        args["button"] = button
+    if count is not None:
+        args["count"] = count
+    return _call("window.click", **args)
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_window_drag(
+    window: _Window,
+    start: _Where,
+    end: _Where,
+    button: _Button = None,
+) -> str:
+    """Drag from one item or point (start) to another (end) in a window:
+    press, ten even moves, release, as a curve handle, card or canvas is
+    dragged; only inside the program. A point outside the window is
+    bad_args; no such item is not_found."""
+    args: dict[str, object] = {"window": window, "from": start, "to": end}
+    if button is not None:
+        args["button"] = button
+    return _call("window.drag", **args)
+
+
+@_tool(_CHANGE_SAME)
+def gremlin_window_resize(
+    window: _Window,
+    width: Annotated[int, Field(ge=1, le=10000, description="Width in pixels.")],
+    height: Annotated[int, Field(ge=1, le=10000, description="Height in pixels.")],
+) -> str:
+    """Resize a window as dragging its edge would; its minimum and maximum
+    sizes still apply. Answers the size it took. No such window is
+    not_found."""
+    return _call("window.resize", window=window, width=width, height=height)
+
+
+@_tool(_DESTRUCTIVE)
+def gremlin_window_set(
+    window: _Window,
+    item: Annotated[str, Field(description="The control's objectName.")],
+    value: Annotated[
+        str | float,
+        Field(
+            description="A combo box's or tab bar's entry text or index, or a spin "
+            "box's or slider's number."
+        ),
+    ],
+) -> str:
+    """Set a combo box, spin box, slider or tab bar as the user picking it
+    would (the program saves or applies it as for the user). Answers the
+    value shown after. An entry that isn't there is not_found; any other
+    kind of item, or a turned-off one, is refused."""
+    return _call("window.set", window=window, item=item, value=value)
 
 
 if __name__ == "__main__":

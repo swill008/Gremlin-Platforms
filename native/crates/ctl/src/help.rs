@@ -22,7 +22,7 @@ positional arguments:
     trace            turn tracing on or off, or show it
     log              the last lines of the system or trace log
     windows          the program's windows
-    window           open, close, read, screenshot, press or type in a window
+    window           open, close, read, screenshot or act in a window
     call             make any call by name (args as a JSON object)
     help             this help: the commands and what they do
 
@@ -150,15 +150,18 @@ options:
 "#;
 
 pub const HELP_WINDOW: &str = r#"usage: gremlin-ctl window [-h]
-                          {open,close,read,screenshot,press,type} target
-                          [rest ...]
+                          {open,close,read,screenshot,press,type,key,click,drag,resize,set}
+                          target [rest ...]
 
-open, close, read, screenshot, press or type in a window
+open, close, read, screenshot or act in a window
 
 positional arguments:
-  {open,close,read,screenshot,press,type}
+  {open,close,read,screenshot,press,type,key,click,drag,resize,set}
   target                command id (open) or window title
-  rest                  screenshot: FILE.png; press: BUTTON; type: FIELD TEXT
+  rest                  screenshot: FILE.png; press: BUTTON; type: FIELD TEXT;
+                        read: [details]; key: KEYS [ITEM]; click: AT [BUTTON
+                        [COUNT]]; drag: FROM TO; resize: WIDTH HEIGHT; set:
+                        ITEM VALUE (AT, FROM, TO: an item or X,Y)
 
 options:
   -h, --help            show this help message and exit

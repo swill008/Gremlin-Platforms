@@ -1155,3 +1155,21 @@ def register_calls() -> None:
         _reset,
         summary="Test mode: forgets sent keys and mouse input; fake devices at rest.",
     )
+    register(
+        "test.clipboard",
+        _clipboard,
+        main_thread=True,
+        summary="Test mode: reads the program's clipboard, or sets it {text?}; "
+        "off-screen window system only.",
+        args={"text": Arg("str", allow_empty=True, help="The text to put on it.")},
+    )
+
+
+def _clipboard(args: dict) -> dict:
+    """test.clipboard (13 S45): the off-screen window system's own clipboard,
+    inside the program; refused on any other (the PC's clipboard is never
+    touched). The rule and the Qt step are shared with the Rust program
+    (window_plumbing/tools.rs, ui_shim/src/window_tools.cpp)."""
+    from gremlin.ui import rust_install
+
+    return rust_install.window_tool_call("test.clipboard", args)

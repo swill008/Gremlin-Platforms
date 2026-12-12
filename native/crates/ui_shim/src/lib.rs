@@ -18,3 +18,7 @@ pub use ffi::shim::{qt_build_version, qt_version, qtcore_path, set_context_prope
 // Stage J1 group H: the Device Mapping Editor's Qt picture work (gap H23-QT-PICTURES).
 #[cfg(feature = "qt")]
 pub mod pictures_ffi;
+
+// The control API's window tools (13 S38-S45, D-RUST-J-WINDOW-TOOLS).
+#[cfg(feature = "qt")]
+pub mod window_tools_ffi;

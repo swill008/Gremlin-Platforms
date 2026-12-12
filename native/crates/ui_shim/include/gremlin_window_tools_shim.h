@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The control API's window tools (13 S38-S44, D-RUST-J-WINDOW-TOOLS): the Qt half. Windows
+// and items cross as pointer-sized integers; each is checked against the live windows / the
+// items of the last `items_json` walk before use. Keys and mouse events go into the program's
+// own window through Qt's in-program window-system queue (qt_handleKeyEvent /
+// qt_handleMouseEvent, the path QTest uses), never through the OS. Main (Qt) thread only.
+// The rules (names, picking, key names, answers) are Rust: native/crates/ui/src/
+// window_plumbing/tools.rs.
+#pragma once
+#include <cstddef>
+#include <cstdint>
+
+#include "rust/cxx.h"
+
+namespace gremlin_window_tools {
+
+// The application's QQuickWindows as JSON [{"ptr", "title", "visible", "main"}] in top-level
+// order ("ptr" a decimal string).
+rust::String windows_json();
+// The window's shown item tree (content plus overlay) as JSON nodes {id (pre-order), ptr,
+// classes, objectName, text, readOnly, checkable, checked, enabled, placeholder, x, y, width,
+// height, focus, color, selected, tooltip, popup, value, children}; "null" when the window is
+// gone. Remembers the walked items for the calls below.
+rust::String items_json(std::size_t window);
+// {"x","y","width","height"} of the window, "null" when gone.
+rust::String window_geometry(std::size_t window);
+// The pre-order id (in the last walk) of the window's active focus item, -1 for none.
+std::int32_t focused_id(std::size_t window);
+// Makes the window the active one (when it is not) and lets the activation arrive.
+void activate(std::size_t window);
+// Gives item `id` of the last walk the keyboard focus; false when it is gone.
+bool focus_item(std::int32_t id);
+// One key press or release into the window (`modifiers` Qt::KeyboardModifiers bits).
+void key(std::size_t window, std::int32_t key, std::int32_t modifiers, rust::Str text,
+         bool press);
+// One mouse event in the window at (x, y) in its pixels: kind 0 press, 1 release, 2 move;
+// `button` 1 left, 2 right, 4 middle; `held` the buttons down after the event. `gap_ms`
+// moves the event clock on first (a fresh click: more than the double-click time).
+void mouse(std::size_t window, std::int32_t kind, double x, double y, std::int32_t button,
+           std::int32_t held, std::int32_t gap_ms);
+// Resizes the window (its minimum and maximum apply); "<width>x<height>" afterwards.
+rust::String resize(std::size_t window, std::int32_t width, std::int32_t height);
+// window.set on item `id` of the last walk: kind 1 combo box, 2 spin box, 3 slider, 4 tab bar.
+// `by_index` picks the combo box's / tab bar's entry `number`; else `text` names it (exact,
+// then any case) or `number` is the spin box's / slider's value. JSON {"value"} afterwards,
+// {"missing": true} when the entry isn't there, "null" when the item is gone.
+rust::String set_value(std::int32_t id, std::int32_t kind, rust::Str text, double number,
+                       bool by_index);
+// The platform name.
+rust::String platform_name();
+// test.clipboard: the clipboard's text into `out` / set to `text`. Both refuse (false, the
+// clipboard untouched) unless the platform is off-screen, whose clipboard lives in the
+// process (QT TEST PLATFORM rule: never the user's real clipboard).
+bool clipboard_text(rust::String& out);
+bool clipboard_set_text(rust::Str text);
+
+}  // namespace gremlin_window_tools
