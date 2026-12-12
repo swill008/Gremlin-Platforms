@@ -2,6 +2,9 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
+"""FROZEN copy of gremlin/ui/tools.py as it was when Tools moved to Rust
+(2026-12-12, H25). Kept so gen_golden.py can still ask the real Python class."""
+
 from __future__ import annotations
 
 from PySide6 import QtCore

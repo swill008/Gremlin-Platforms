@@ -68,6 +68,7 @@ pub mod screen_saver_window; // H13: Screen Saver Mode window rules
 pub mod scripts_window; // H20: Scripts window model rules
 pub mod search_window; // H10: Search window rules
 pub mod sensitivity_window; // H21: Sensitivity window rules
+pub mod tools_window; // H25: Tools (Auto Mapping Tool dialog) rules
 pub mod trace_window; // H16: Trace tab rules
 pub mod update;
 pub mod whats_new;
@@ -208,6 +209,12 @@ pub mod hardware_layout_model; // H24 part D: the Device Bindings page's QObject
 pub mod keyboard_layout_model; // H24 part C: the Keyboard page's QObject
 #[cfg(feature = "qt")]
 pub mod logical_layout_model; // H24 part b: the Logical Device page's QObject
+
+// H25 (Tools)
+#[cfg(feature = "qt")]
+pub mod tools_model;
+#[cfg(feature = "qt")]
+mod tools_python;
 
 #[cfg(feature = "qt")]
 mod python;

@@ -582,6 +582,29 @@ def set_auto_mapping_tool_backend(backend: AutoMappingToolBackend) -> None:
     """Installs the Python side of the Auto Mapping Tool's two lists (08 S90);
     replaces an earlier one. A list that raises is logged and keeps its rows."""
 
+class ToolsBackend:
+    """The object set_tools_backend takes (gremlin.ui.rust_install._ToolsBackend):
+    what the Auto Mapping Tool dialog's Tools object needs (H25)."""
+
+    def profile_open(self) -> bool: ...
+    def run_mapper(
+        self,
+        mode: str,
+        sources: list[str],
+        dests: list[str],
+        overwrite: bool,
+        repeat: bool,
+        claim_outputs: bool,
+        toolbar_mode: str,
+    ) -> str: ...
+    def emit_changed(self) -> None: ...
+    def remember_overwrite(self) -> bool: ...
+    def set_overwrite_used(self, overwrite: bool) -> None: ...
+    def overwrite_used(self) -> bool: ...
+
+def set_tools_backend(backend: ToolsBackend) -> None:
+    """Installs the Python side of Tools (createMappings, lastOverwriteUsedInputs)."""
+
 def auto_mapping_tool_changed() -> None:
     """One of Python's notices (profileChanged, configChanged, moduleFilesChanged,
     the device change): every live list reads again."""

@@ -46,6 +46,7 @@ EXPECTED = {
     "install_osc_card", "install_osc_info", "install_osc_server",
     "install_osc_companion", "install_osc_feedback", "install_viewer",
     "install_keyboard",
+    "install_tools",
 }
 
 # The app's one explicit install: it passes device_events=True (follows the

@@ -5598,6 +5598,8 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H18 (Auto Mapping Tool lists)
     m.add_function(wrap_pyfunction!(set_auto_mapping_tool_backend, m)?)?;
     m.add_function(wrap_pyfunction!(auto_mapping_tool_changed, m)?)?;
+    // H25 (Tools)
+    crate::tools_python::register(m)?;
     // H20 (Scripts models)
     m.add_function(wrap_pyfunction!(set_scripts_backend, m)?)?;
     m.add_function(wrap_pyfunction!(scripts_changed, m)?)?;

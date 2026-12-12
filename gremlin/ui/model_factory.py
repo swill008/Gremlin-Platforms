@@ -61,7 +61,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "InputTesterLink",
         "ModeHierarchyModel",
         "ModeListModel",
-        "Tools",
         # Stage 2 (section 4)
         "DeviceAxisSeries",
         "DeviceListModel",

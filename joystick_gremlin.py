@@ -153,7 +153,6 @@ if _startup_failure is None:
         import gremlin.ui.option
         import gremlin.ui.osc_option  # noqa: F401
         import gremlin.ui.log_option  # noqa: F401
-        import gremlin.ui.tools
         import gremlin.ui.ui_scale_option
         import gremlin.ui.windows_scale_option
         import gremlin.ui.update_model  # noqa: E402
