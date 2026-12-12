@@ -125,7 +125,9 @@ def _keyboard_pane(j: Journey) -> object:
     j.key(_F, False)
     j.wait_until(lambda: layout.paneModel is not None, "the pane on F")
     editor = layout.paneModel
-    root = editor.data(editor.index(0, 0), 0x0100 + 1).rootAction
+    from gremlin.ui.rust_action_editors import editor_of
+
+    root = editor_of(editor.data(editor.index(0, 0), 0x0100 + 1).rootAction)
     root.appendAction("Map to vJoy", "children")
     j.wait_until(
         lambda: j.ev("actionPane.hasUnsaved()", page), "the pane's unsaved edit"

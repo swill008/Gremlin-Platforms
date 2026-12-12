@@ -22,6 +22,7 @@ from gremlin.modules import output
 from gremlin.profile import Profile
 from gremlin.types import InputType
 from gremlin.ui.profile import InputItemBindingModel
+from gremlin.ui.rust_action_editors import editor_of
 
 _GUID = uuid.UUID("{21111111-2222-3333-4444-555555555555}")
 B = InputType.JoystickButton
@@ -202,7 +203,7 @@ def _add_map_to_vjoy(profile: Profile, button: int, mode: str = "Default"):  # n
     owner = _Item()
     _KEEP.append(owner)  # the Qt parent outlives the test's checks
     model = InputItemBindingModel(binding, owner)
-    model.rootAction.appendAction("Map to vJoy", "children")
+    editor_of(model.rootAction).appendAction("Map to vJoy", "children")
     return binding.root_action.get_actions()[0][-1]
 
 

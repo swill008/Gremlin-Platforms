@@ -458,18 +458,37 @@ def test_a_new_macro_step_on_an_empty_logical_device_creates_nothing(
 
 
 def test_a_removed_chain_sequence_is_released_from_the_library() -> None:
+    from PySide6 import QtCore
+
+    from action_plugins.chain import ChainData
     from action_plugins.chain.model import ChainModel
+    from action_plugins.description import DescriptionData
+    from gremlin.ui.action_model import SequenceIndex
 
     released: list[list] = []
-    first, second = [object()], [object(), object()]
-    model = SimpleNamespace(
-        _data=SimpleNamespace(chain_sequences=[first, second]),
-        library=SimpleNamespace(release=released.append),
-        changed=SimpleNamespace(emit=lambda: None),
-        _binding_model=SimpleNamespace(sync_data=lambda: None),
-    )
-    ChainModel.removeSequence(model, 1)  # pyright: ignore[reportArgumentType]
-    assert model._data.chain_sequences == [first]
+    first = [DescriptionData()]
+    second = [DescriptionData(), DescriptionData()]
+    data = ChainData()
+    data.chain_sequences = [first, second]
+
+    class Binding(QtCore.QObject):
+        behaviorChanged = QtCore.Signal()  # noqa: N815 - Qt's name
+        behavior_type = InputType.JoystickButton
+        root_action = None
+        input_item_binding = SimpleNamespace(
+            input_item=None,
+            library=SimpleNamespace(release=lambda roots: released.append(list(roots))),
+        )
+
+        def sync_data(self) -> None:
+            pass
+
+    owner = QtCore.QObject()
+    index = SequenceIndex(None, None, 0)
+    model = ChainModel(data, Binding(), index, index, owner)
+    model.removeSequence(1)
+    assert data.chain_sequences == [first]
+    assert data.chain_sequences[0] is first
     # Its actions leave the library unless an input still uses them (it
     # used to drop the list and keep them).
     assert released == [second]

@@ -2215,3 +2215,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | HELPER-OWNERS: tried freeing kept owners; warnings stayed; reverted, no commit (worktree) | agent fix (Haiku) | 10 min | 6 min | 04:07-04:13 |
 | 2026-12-12 | ACT-LD follow-up: actionLabel None check vs Python; harness fix (worktree) | agent fix | 10 min | 3 min | 04:12-04:15 |
 | 2026-12-12 | MERGE-23: Device Mapping Editor merged into main; install_defaults 27; map 07/09/14 | agent merge | 35 min | 16 min | 04:01-04:17 |
+| 2026-12-12 | ACT-C follow-up: real QML load test, removed editor reads as Python, solo editor follower released, golden_profile ok (worktree) | agent fix | 20 min | 22 min | 03:55-04:17 |
+| 2026-12-12 | PREMERGE-A: action editors group A merged onto 5g (worktree) | agent merge | 45 min | 18 min | 04:04-04:22 |
+| 2026-12-12 | OSC-LAYOUT: merged 5g, null-model cause (test helper delete) fixed, OscFeedbackModel Python class deleted (worktree) | agent page model | 45 min | 27 min | 04:01-04:28 |
+| 2026-12-12 | MERGE-ACTA: action editors group A merged into main; map 05/14 | agent merge | 25 min | 14 min | 04:22-04:36 |

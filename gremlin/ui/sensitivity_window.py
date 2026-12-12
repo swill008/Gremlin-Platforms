@@ -43,6 +43,7 @@ from gremlin.binding_summary import editing_locked
 from gremlin.sensitivity_shape import recognise
 from gremlin.types import Event, InputType
 from gremlin.ui.control_layout import parent_key, parse_parent
+from gremlin.ui.rust_action_editors import qml_object
 
 QML_IMPORT_NAME = "Gremlin.Device"
 QML_IMPORT_MAJOR_VERSION = 1
@@ -884,19 +885,21 @@ class SensitivityWindowModel(QtCore.QObject):
 
     @QtCore.Property(QtCore.QObject, constant=True)
     def placeholderEditor(self) -> QtCore.QObject:  # noqa: N802
-        return self._placeholder
+        return qml_object(self._placeholder)
 
     @QtCore.Property(QtCore.QObject, notify=changed)
     def normalCurveEditor(self) -> QtCore.QObject | None:  # noqa: N802
         """The Advanced editor while Advanced is selected; a Basic curve's
         kept editor stays alive but is not shown."""
-        return self._editors["normal"] if self._kind["normal"] == "advanced" else None
+        if self._kind["normal"] != "advanced" or self._editors["normal"] is None:
+            return None
+        return qml_object(self._editors["normal"])
 
     @QtCore.Property(QtCore.QObject, notify=changed)
     def precisionCurveEditor(self) -> QtCore.QObject | None:  # noqa: N802
-        if self._kind["precision"] != "advanced":
+        if self._kind["precision"] != "advanced" or self._editors["precision"] is None:
             return None
-        return self._editors["precision"]
+        return qml_object(self._editors["precision"])
 
     @QtCore.Slot(str, str, result=bool)
     def setKind(self, curve: str, kind: str) -> bool:  # noqa: N802
@@ -938,7 +941,8 @@ class SensitivityWindowModel(QtCore.QObject):
 
         self._drop_editor(curve)
         self._advanced[curve] = data
-        editor = ResponseCurveModel.detached(data, self)
+        # The Rust editor's view: its signals and slots by name.
+        editor: Any = ResponseCurveModel.detached(data, self)
         self._editors[curve] = editor
         self._seen[curve] = self._fingerprint(data)
         editor.edited.connect(lambda: self._on_curve_edited(curve))

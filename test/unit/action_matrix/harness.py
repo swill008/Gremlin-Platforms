@@ -416,7 +416,9 @@ class Case:
         return owner.data(owner.index(0, 0), 0x0100 + 1)
 
     def root_model(self) -> Any:  # noqa: ANN401
-        return self.binding_model().rootAction
+        from gremlin.ui.rust_action_editors import editor_of
+
+        return editor_of(self.binding_model().rootAction)
 
     def _add(self) -> Any:  # noqa: ANN401
         if self.surface != Surface.CONFIG_PAGE:

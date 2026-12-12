@@ -7,7 +7,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import Gremlin.ActionPlugins
+import Gremlin.Backend
 import Gremlin.Style
 import "../../qml"
 

@@ -24,6 +24,7 @@ from PySide6 import QtQml
 from gremlin import error
 from gremlin.plugin_manager import PluginManager
 from gremlin.ui.action_model import ActionModel
+from gremlin.ui.rust_action_editors import RustModel
 from gremlin.ui.unknown_action_model import UnknownActionModel
 from gremlin.unknown_action import UnknownActionData
 
@@ -33,10 +34,14 @@ if TYPE_CHECKING:
 # The QML module every action editor and its helper elements live in.
 QML_MODULE = "Gremlin.ActionPlugins"
 
-_models: dict[str, type[ActionModel]] = {}
+# An editor: a Python ActionModel class, or a Rust model (its QML type is in
+# the Rust module, Gremlin.Backend).
+Editor = type[ActionModel] | RustModel
+
+_models: dict[str, Editor] = {}
 
 
-def model_for(action: AbstractActionData) -> type[ActionModel]:
+def model_for(action: AbstractActionData) -> Editor:
     """The editor model class of an action. Looked up by its class's tag: an
     unknown action keeps the file's type as its own tag."""
     if not _models:
@@ -52,13 +57,15 @@ def register_all(actions: Iterable[type[AbstractActionData]] | None = None) -> N
     """Finds the editor of every loaded action (or of those given) and
     registers it with QML. Nothing is kept unless all of them register."""
     loaded = PluginManager().repository.values() if actions is None else actions
-    found: dict[str, type[ActionModel]] = {}
+    found: dict[str, Editor] = {}
     for action in loaded:
         model = _find_model(action)
         if action.tag in _models and _models[action.tag] is model:
             continue
         found[action.tag] = _check(action, model, found)
     for model in found.values():
+        if isinstance(model, RustModel):
+            continue
         # The stubs say bytes; PySide6 6.11 accepts only str here.
         type_id = QtQml.qmlRegisterType(  # pyright: ignore[reportCallIssue]
             model, QML_MODULE, 1, 0, model.__name__  # pyright: ignore[reportArgumentType]
@@ -94,16 +101,21 @@ def _find_model(action: type[AbstractActionData]) -> object:
 def _check(
     action: type[AbstractActionData],
     model: object,
-    found: dict[str, type[ActionModel]],
-) -> type[ActionModel]:
+    found: dict[str, Editor],
+) -> Editor:
     """Refuses an editor that isn't one, or whose QML type another uses."""
     name = getattr(action, "name", action)
-    if not isinstance(model, type) or not issubclass(model, ActionModel):
+    editor: Editor
+    if isinstance(model, RustModel):
+        editor = model
+    elif isinstance(model, type) and issubclass(model, ActionModel):
+        editor = model
+    else:
         raise error.GremlinError(f"Action '{name}': its editor model is not a class")
     for tag, other in (*_models.items(), *found.items()):
-        if tag != action.tag and other.__name__ == model.__name__:
+        if tag != action.tag and other.__name__ == editor.__name__:
             raise error.GremlinError(
-                f"Action '{name}': QML type '{model.__name__}' is already used"
+                f"Action '{name}': QML type '{editor.__name__}' is already used"
                 f" by '{tag}'"
             )
-    return model
+    return editor

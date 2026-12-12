@@ -61,14 +61,14 @@ def _save_response_curve(rig: Rig, axis: int) -> None:
 def action_editor(axis: int) -> Any:  # noqa: ANN401
     """The Response Curve's editor model as the Device Bindings page makes
     it (attached: its binding is the profile's)."""
-    from action_plugins.response_curve.model import ResponseCurveModel
     from gremlin.ui.profile import InputItemBindingModel
+    from gremlin.ui.rust_action_editors import RustEditor
 
     item = _item(axis)
     binding = item.action_sequences[0]
     model = InputItemBindingModel(binding)
     editors = [
-        m for m in model._action_models.values() if isinstance(m, ResponseCurveModel)
+        m for m in model._action_models.values() if isinstance(m, RustEditor)
     ]
     assert len(editors) == 1, "one Response Curve on the axis"
     editor: Any = editors[0]

@@ -202,3 +202,5 @@ H24-LAYOUT-MODEL found the engine can't run under Qt as written (ControlLayout h
 - 04:05 group A done on fu19-h24 (1d4edebc). Action-editor combine order: fu20-actBD (+LEAK-EDITORS fix) + fu19-h24 + fu20-actC + fu20-actmouse + fu20-actld -> then onto main.
 - 04:08 LEAK-EDITORS: no leak (Python grows the same). Follow-up for the action-editor combine: test/rust_axis_pair.py and test/rust_macro.py should delete kept owners at test end so TEST-SIGNAL-RECEIVERS-GREW stays quiet.
 - 04:14 TEST-SIGNAL-RECEIVERS-GREW on Merge Axis/Dual Axis Deadzone/Macro helper tests: test-only, Python grows the same (LEAK-EDITORS). A simple owner-delete fixture didn't clear them (HELPER-OWNERS). Parked: revisit in the end-of-port test pass.
+- 04:19 batch 5h committed locally (Device Mapping Editor). Next main merges: fu20-actmain (group A on 5g, PREMERGE-A) -> then action-editor combine (actBD+mouse+ld, actC) -> osclayout -> H25.
+- 04:29 OSC layout done on fu20-osclayout (32e06eec, on 5g). Merge into main after MERGE-ACTA.

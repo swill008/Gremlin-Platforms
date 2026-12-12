@@ -16,8 +16,8 @@ import "action_kinds.js" as ActionKinds
 Item {
     id: _root
 
-    property ActionModel action
-    property ActionModel parentAction
+    property QtObject action
+    property QtObject parentAction
     property string containerName
     property int itemSpacing : Style.dp(10)
     property bool compactMode: false
