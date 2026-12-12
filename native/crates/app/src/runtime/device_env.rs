@@ -79,10 +79,6 @@ impl AppDeviceEnv {
     }
 
     /// Sets the other owners' steps (each owner sets its own when it is built).
-    #[allow(
-        dead_code,
-        reason = "groups D, E and G set theirs when their owners land"
-    )]
     pub(crate) fn set_hooks(&self, change: impl FnOnce(&mut OwnerHooks)) {
         change(&mut lock(&self.hooks));
     }
@@ -224,5 +220,37 @@ impl DeviceEnv for AppDeviceEnv {
 
     fn log(&self, level: Level, text: &str) {
         ::log::log!(target: "system", level, "{text}");
+    }
+}
+
+/// The HidHide setup's log (`hidhide_driver._hh_log`: `HidHide <text>` in the system log).
+/// Forgetting devices tells the Input Tester nothing, so it has no link here.
+pub(crate) struct HidHideLog;
+
+impl gremlin_drivers::hidhide_setup::SetupEnv for HidHideLog {
+    fn hh_log(&self, text: &str, level: gremlin_drivers::hidhide_setup::Level) {
+        use gremlin_drivers::hidhide_setup::Level as L;
+        let level = match level {
+            L::Debug => Level::Debug,
+            L::Info => Level::Info,
+            L::Warning => Level::Warn,
+        };
+        ::log::log!(target: "system", level, "HidHide {text}");
+    }
+
+    fn log_exception(&self, text: &str) {
+        ::log::error!(target: "system", "{text}");
+    }
+
+    fn tester_link(&self) -> bool {
+        false
+    }
+
+    fn tester_hidhide_changed(&self, _what: &str) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn tester_record_change(&self, _what: &str) -> Result<(), String> {
+        Ok(())
     }
 }

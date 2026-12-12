@@ -17,13 +17,6 @@
 //!   one still run. The shell then stops the threads, flushes and releases Qt (S14-S24).
 //!
 //! No lock of the runtime is held while a part runs.
-#![cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "main builds through it once the context's owners exist (groups E and F);                   until then the tests build it"
-    )
-)]
 
 pub(crate) mod device_env;
 pub(crate) mod devices;
@@ -38,7 +31,11 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use gremlin_core::clock::Clock;
+use gremlin_core::config::Config;
 use gremlin_core::error::GremlinError;
+use gremlin_core::notices::NoticeHub;
+use gremlin_core::owners::ConfigOwner;
 use gremlin_core::sync::lock;
 use gremlin_core::Result;
 
@@ -46,6 +43,7 @@ use crate::context::{AppContext, Mode};
 use crate::server::ControlSwitch;
 use crate::test_mode::Engine;
 use devices::{DeviceList, HotPlug};
+use main_jobs::MainJobs;
 
 /// `_QUIT_STOP_LIMIT_S`: the longest quitting waits for the Run's Stop (01 S95).
 pub(crate) const QUIT_STOP_LIMIT: Duration = Duration::from_secs(5);
@@ -182,12 +180,22 @@ impl Parts {
     }
 }
 
+/// What test mode's build is given while `main` has no `AppContext`.
+// TEMP (TMP-38): removed at J3 (the switch: main builds the full AppContext and calls build)
+pub(crate) struct TestInputs {
+    pub clock: Arc<dyn Clock>,
+    pub config: Arc<Config>,
+    pub notices: Arc<dyn NoticeHub>,
+    pub main: Arc<MainJobs>,
+}
+
 /// What the build is given besides the context.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Options {
     /// Off-screen: no keyboard or mouse hooks (start-up steps 16, 24). Test mode has none
     /// either way; normal mode's hooks read it.
-    #[allow(dead_code, reason = "normal mode's hooks read it (stage J3)")]
+    // TEMP (TMP-37): removed at J3 (the switch: normal mode's hooks read it)
+    #[allow(dead_code, reason = "normal mode's hooks read it at J3 (TMP-37)")]
     pub no_hooks: bool,
     /// The user folder (`%USERPROFILE%/Gremlin Platforms`): the control API's endpoint file,
     /// the modules folder and the scripts below it.
@@ -223,6 +231,11 @@ pub(crate) struct Runtime {
     /// The device list (`device_initialization`).
     devices: Option<Arc<DeviceList>>,
     /// `str(e)[1:-1]` of a failed start-up scan, for `MainFailure.qml`'s `errorString`.
+    // TEMP (TMP-37): removed at J3 (the shell's MainFailure.qml reads it)
+    #[cfg_attr(
+        not(test),
+        allow(dead_code, reason = "the shell reads it at J3 (TMP-37)")
+    )]
     device_error: Option<String>,
     /// Test mode's engine (fakes, the test clock, the control calls).
     engine: Option<Arc<Engine>>,
@@ -233,28 +246,82 @@ pub(crate) struct Runtime {
 impl Runtime {
     /// Builds the runtime over `context`: test mode over fakes; normal mode's real drivers
     /// are not built yet (the program refuses to start without test mode until J3).
+    // TEMP (TMP-37): removed at J3 (the switch: main builds the full AppContext and calls build)
+    #[cfg_attr(not(test), allow(dead_code, reason = "main calls it at J3 (TMP-37)"))]
     pub(crate) fn build(context: &AppContext, options: Options) -> Result<Runtime> {
         match context.mode {
-            Mode::Test => Self::build_test(context, &options),
+            Mode::Test => {
+                let main = Arc::new(MainJobs::default());
+                let engine = Engine::with(&options.user_folder, main, None)
+                    .map_err(GremlinError::Gremlin)?;
+                Self::build_over(
+                    engine,
+                    Arc::clone(&context.clock),
+                    Arc::clone(&context.config),
+                    Arc::clone(&context.notices),
+                    &options,
+                )
+            }
             Mode::Normal => Err(GremlinError::MissingImplementation(
                 "the runtime over the real drivers (normal mode) is built at stage J3".to_owned(),
             )),
         }
     }
 
-    fn build_test(context: &AppContext, options: &Options) -> Result<Runtime> {
-        let engine = Engine::new(&options.user_folder).map_err(GremlinError::Gremlin)?;
+    /// Test mode from what `main` holds today: the main thread's queue, one `Config`, the
+    /// hub and the clock (no `AppContext` yet: its Logical Device owner moves with J2
+    /// wave 3 and the app hosts of History and the stores are not written).
+    // TEMP (TMP-38): removed at J3 (the switch: main builds the full AppContext and calls build)
+    pub(crate) fn build_test_mode(inputs: TestInputs, options: &Options) -> Result<Runtime> {
+        let engine = Engine::with(
+            &options.user_folder,
+            inputs.main,
+            Some(Arc::clone(&inputs.config)),
+        )
+        .map_err(GremlinError::Gremlin)?;
+        Self::build_over(
+            engine,
+            inputs.clock,
+            inputs.config as Arc<dyn ConfigOwner>,
+            inputs.notices,
+            options,
+        )
+    }
+
+    fn build_over(
+        engine: Arc<Engine>,
+        clock: Arc<dyn Clock>,
+        config: Arc<dyn ConfigOwner>,
+        notices: Arc<dyn NoticeHub>,
+        options: &Options,
+    ) -> Result<Runtime> {
         // Steps 37-38: the device list and the vJoy checks over the fakes.
+        let env = device_env::AppDeviceEnv::new(
+            Arc::clone(&config),
+            clock,
+            engine.device_driver(),
+            options.user_folder.join("modules"),
+        );
+        // The module store's folder rules (group E) and HidHide's photos (group G).
+        let weak = Arc::downgrade(&engine);
+        env.set_hooks(|hooks| {
+            let w = weak.clone();
+            hooks.has_module_file = Some(Arc::new(move |name: &str, guid: &str| {
+                w.upgrade().is_none_or(|e| e.has_module_file(name, guid))
+            }));
+            hooks.forget_hidhide = Some(Arc::new(move |label_gone: device_env::Gone<'_>| {
+                if let Some(engine) = weak.upgrade() {
+                    if let Err(error) = engine.forget_hidhide(label_gone) {
+                        ::log::error!(target: "system", "HidHide photos not cleaned up\n{error}");
+                    }
+                }
+            }));
+        });
         let devices = DeviceList::new(
             engine.device_driver(),
             engine.vjoy_setup(),
-            device_env::AppDeviceEnv::new(
-                Arc::clone(&context.config),
-                Arc::clone(&context.clock),
-                engine.device_driver(),
-                options.user_folder.join("modules"),
-            ),
-            Arc::clone(&context.notices),
+            env,
+            Arc::clone(&notices),
             engine.main_thread(),
         );
         let device_error = devices.initialize().err().map(|e| e.to_string());
@@ -296,8 +363,8 @@ impl Runtime {
             Step::ControlApi,
             ControlSwitch::new(
                 crate::test_mode::control_api(&engine),
-                Arc::clone(&context.config),
-                Arc::clone(&context.notices),
+                Arc::clone(&config),
+                Arc::clone(&notices),
                 options.user_folder.clone(),
                 true,
             ),
@@ -307,6 +374,13 @@ impl Runtime {
             Step::Drivers,
             StopPart::part(move |_| {
                 e.release_drivers();
+                Ok(())
+            }),
+        );
+        parts.insert(
+            Step::NoticeHub,
+            StopPart::part(move |_| {
+                notices.close();
                 Ok(())
             }),
         );
@@ -332,25 +406,27 @@ impl Runtime {
     }
 
     /// The failed start-up scan's text (step 68), if it failed.
-    #[cfg_attr(not(test), allow(dead_code, reason = "the shell reads it at J3"))]
+    // TEMP (TMP-37): removed at J3 (the shell's MainFailure.qml reads it)
+    #[cfg_attr(
+        not(test),
+        allow(dead_code, reason = "the shell reads it at J3 (TMP-37)")
+    )]
     pub(crate) fn device_error(&self) -> Option<&str> {
         self.device_error.as_deref()
     }
 
     /// The device list.
+    // TEMP (TMP-39): removed at J2 Device Information (the screens read the list)
     #[cfg_attr(
         not(test),
-        allow(dead_code, reason = "the shell and screens read it at J3")
+        allow(dead_code, reason = "the device screens read it (TMP-39)")
     )]
     pub(crate) fn devices(&self) -> Option<&Arc<DeviceList>> {
         self.devices.as_ref()
     }
 
     /// Test mode's engine.
-    #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "main calls it once test mode switches")
-    )]
+    #[cfg(test)]
     pub(crate) fn engine(&self) -> Option<&Arc<Engine>> {
         self.engine.as_ref()
     }

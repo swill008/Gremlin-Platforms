@@ -111,14 +111,10 @@ impl Server {
     }
 }
 
-// The switch is built by `runtime::Runtime`, which `main` calls once the context's owners
-// exist (groups E and F); until then only the tests build it.
 /// `control_api.SWITCH_KEY`.
-#[cfg_attr(not(test), allow(dead_code, reason = "built by the runtime"))]
 pub const SWITCH_KEY: (&str, &str, &str) = ("global", "control", "allow-other-programs");
 
 /// An open pipe as the switch sees it.
-#[cfg_attr(not(test), allow(dead_code, reason = "built by the runtime"))]
 pub trait OpenPipe: Send + Sync {
     fn close(&self);
 }
@@ -133,7 +129,6 @@ impl OpenPipe for Server {
 pub type PipeOpener = Box<dyn Fn() -> Result<Box<dyn OpenPipe>, String> + Send + Sync>;
 
 #[derive(Default)]
-#[cfg_attr(not(test), allow(dead_code, reason = "built by the runtime"))]
 struct SwitchState {
     started: bool,
     watching: Option<SubscriptionId>,
@@ -141,7 +136,6 @@ struct SwitchState {
 }
 
 /// `control_api.start` / `apply` / `stop`: the pipe follows the switch.
-#[cfg_attr(not(test), allow(dead_code, reason = "built by the runtime"))]
 pub struct ControlSwitch {
     open: PipeOpener,
     config: Arc<dyn ConfigOwner>,
@@ -154,7 +148,6 @@ pub struct ControlSwitch {
     me: std::sync::Weak<ControlSwitch>,
 }
 
-#[cfg_attr(not(test), allow(dead_code, reason = "built by the runtime"))]
 impl ControlSwitch {
     /// The switch over the real pipe serving `api`.
     pub(crate) fn new(
@@ -239,8 +232,7 @@ impl ControlSwitch {
                     } else {
                         "API: the pipe could not open"
                     };
-                    log::error!(target: "system", "{what}
-{error}");
+                    log::error!(target: "system", "{what}\n{error}");
                 }
             }
         } else if !want && state.server.is_some() {

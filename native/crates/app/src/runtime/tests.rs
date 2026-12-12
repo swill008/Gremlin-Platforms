@@ -19,6 +19,7 @@ use gremlin_core::history::Entry;
 use gremlin_core::modules::guid_key;
 use gremlin_core::notices::hub::Hub;
 use gremlin_core::notices::{Delivery, MainThread, Notice, NoticeHub, Origin, Topic};
+use gremlin_core::osc_files::OscResult;
 use gremlin_core::owners::{
     ConfigOwner, Doc, FileOwner, HistoryOwner, LogicalStoreOwner, ModuleStoreOwner, OscFilesOwner,
 };
@@ -1025,32 +1026,32 @@ impl LogicalStoreOwner for NoFiles {
 }
 
 impl OscFilesOwner for NoFiles {
-    fn read_server(&self) -> Doc {
-        Doc::new()
+    fn read_server(&self) -> OscResult<Doc> {
+        Ok(Doc::new())
     }
-    fn read_targets(&self) -> Vec<Doc> {
-        Vec::new()
+    fn read_targets(&self) -> OscResult<Vec<Doc>> {
+        Ok(Vec::new())
     }
-    fn read_feedback(&self) -> Vec<Doc> {
-        Vec::new()
+    fn read_feedback(&self) -> OscResult<Vec<Doc>> {
+        Ok(Vec::new())
     }
-    fn read_inputs(&self) -> Vec<Doc> {
-        Vec::new()
+    fn read_inputs(&self) -> OscResult<Vec<Doc>> {
+        Ok(Vec::new())
     }
-    fn write_server(&self, _settings: &Doc, _who: &str) -> bool {
-        false
+    fn write_server(&self, _settings: &Doc, _who: &str) -> OscResult<bool> {
+        Ok(false)
     }
-    fn write_targets(&self, _targets: &[Doc], _who: &str) -> bool {
-        false
+    fn write_targets(&self, _targets: &[Doc], _who: &str) -> OscResult<bool> {
+        Ok(false)
     }
-    fn write_feedback(&self, _rows: &[Doc], _who: &str) -> bool {
-        false
+    fn write_feedback(&self, _rows: &[Doc], _who: &str) -> OscResult<bool> {
+        Ok(false)
     }
-    fn save_if_dirty(&self, _who: &str) -> bool {
-        false
+    fn save_if_dirty(&self, _who: &str) -> OscResult<bool> {
+        Ok(false)
     }
-    fn new_id(&self) -> String {
-        String::new()
+    fn new_id(&self) -> OscResult<String> {
+        Ok(String::new())
     }
 }
 

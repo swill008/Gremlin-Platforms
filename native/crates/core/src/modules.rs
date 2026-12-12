@@ -1192,6 +1192,16 @@ pub enum DeviceDir<'a> {
     New(String),
 }
 
+/// `store.dir_of_id`: the folder of the device with this id (or `name:<slug>` key); none
+/// when it has none. Never by name: twins share one (10 S41).
+pub fn dir_of_id<'a>(folders: &'a [FolderEntry], guid_or_key: &str) -> Option<&'a FolderEntry> {
+    let key = norm_id(guid_or_key);
+    if key.is_empty() {
+        return None;
+    }
+    folder_index(folders).get(&key).map(|&n| &folders[n])
+}
+
 /// `store.device_dir` (03 S1, S4, S130): the folder holding the device's id (its own, even
 /// when the id looks stale: an unplugged twin must find its own folder, 10 S41), else the
 /// folder of the id after the stale-id filter, else a folder named after it (its shown name

@@ -13,7 +13,7 @@ mod module_sources;
 mod osc_feedback;
 mod osc_host;
 mod outputs;
-mod runtime; // J0 skeleton: J1 group C
+mod runtime; // J1 group C
 mod scripts;
 mod server;
 mod ssm;
@@ -26,11 +26,15 @@ mod test_mode;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::Arc;
 use std::time::Duration;
 
 use ::log::LevelFilter;
 use gremlin_core::clock::{Clock, SystemClock};
+use gremlin_core::config::Config;
 use gremlin_core::log::{self, SystemLog};
+use gremlin_core::notices::hub::Hub;
+use gremlin_core::notices::NoticeHub;
 use gremlin_core::sync::Event;
 use gremlin_core::{threads, Result};
 
@@ -97,11 +101,34 @@ fn run(args: &[String], test_env: Option<&str>) -> ExitCode {
     }
 }
 
-/// Test mode until the session limit (or for good without one).
+/// Test mode until the session limit (or for good without one), built through the runtime
+/// (D-RUST-J-TESTMODE): the device list, the event listener, the control API's switch (on in
+/// test mode, 13 S32), then at quit `shutdown_cleanup`'s steps and the threads.
 fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
-    let engine = test_mode::Engine::new(folder)?;
-    let api = test_mode::control_api(&engine);
-    let server = server::Server::start(api, folder)?;
+    let main_jobs = Arc::new(runtime::main_jobs::MainJobs::default());
+    let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(
+        Arc::clone(&main_jobs) as Arc<dyn gremlin_core::notices::MainThread>
+    ));
+    let config = Arc::new(Config::open(
+        folder.join("configuration.json"),
+        Arc::new(SystemClock) as Arc<dyn Clock>,
+    ));
+    // TEMP (TMP-38): removed at J3 (the switch: main builds the full AppContext and calls build)
+    let runtime = runtime::Runtime::build_test_mode(
+        runtime::TestInputs {
+            clock: Arc::new(SystemClock),
+            config,
+            notices,
+            main: Arc::clone(&main_jobs),
+        },
+        &runtime::Options {
+            no_hooks: true,
+            user_folder: folder.to_path_buf(),
+        },
+    )
+    .map_err(|e| e.to_string())?;
+    // No window in test mode: the steps after it run at once.
+    runtime.after_window();
     ::log::warn!(
         target: "system",
         "Test mode: fake joystick driver, vJoy, ViGEm, key and mouse output, and clock \
@@ -114,9 +141,8 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
     let clock = SystemClock;
     let began = clock.monotonic();
     let quit = Event::new();
-    let main_jobs = engine.main_thread();
     loop {
-        // What other threads handed to the main thread (speech), then a bounded wait.
+        // What other threads handed to the main thread (speech, notices), then a bounded wait.
         main_jobs.run_pending();
         main_jobs.wait(MAIN_SLICE);
         if quit.is_set() {
@@ -127,8 +153,8 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
             break;
         }
     }
-    server.close();
-    engine.shutdown();
+    ::log::info!(target: "system", "Terminating Gremlin");
+    runtime.shutdown(SHUTDOWN_LIMIT);
     let left = threads::shutdown(SHUTDOWN_LIMIT);
     if !left.is_empty() {
         ::log::warn!(target: "system", "Threads still running at quit: {}", left.join(", "));

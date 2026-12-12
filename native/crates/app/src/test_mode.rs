@@ -71,6 +71,8 @@ const QUEUE_CAPACITY: usize = 10_000;
 const CONFIG_FILE: &str = "configuration.json";
 /// The Logical Device's module file, below the user folder (D-04-LD-FILE).
 const LOGICAL_DEVICE_FILE: [&str; 3] = ["modules", "Logical Device", "module.json"];
+/// A device's module file in its folder (`store.MODULE_FILE`).
+const MODULE_FILE: &str = "module.json";
 /// The modules folder, below the user folder.
 const MODULES_FOLDER: &str = "modules";
 /// The most times one input's mode changes refresh the axes in turn (a refresh that
@@ -221,10 +223,6 @@ impl gremlin_core::output::VJoyReader for ModuleReader {
 }
 
 /// A driver's device summary as the device list holds it (`dill.DeviceSummary`).
-#[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "the runtime builds test mode once main calls it")
-)]
 pub(crate) fn device_info(summary: &DeviceSummary) -> DeviceInfo {
     let axes = summary
         .axis_map
@@ -244,28 +242,20 @@ pub(crate) fn device_info(summary: &DeviceSummary) -> DeviceInfo {
     }
 }
 
-/// The fake joystick driver's list.
-#[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "the runtime builds test mode once main calls it")
-)]
+/// The fake joystick driver's list, as its device events left it.
 struct EngineDevices(Weak<Engine>);
 
 impl DeviceDriver for EngineDevices {
     fn devices(&self) -> Vec<DeviceInfo> {
         self.0
             .upgrade()
-            .map(|engine| engine.source.devices().iter().map(device_info).collect())
+            .map(|engine| engine.sources.devices().iter().map(device_info).collect())
             .unwrap_or_default()
     }
 }
 
 /// The fake vJoy driver's set-up: each device's counts as the fake driver lists it, hats
 /// continuous; the reset goes through the output module.
-#[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "the runtime builds test mode once main calls it")
-)]
 struct EngineVJoy(Weak<Engine>);
 
 impl VJoySetup for EngineVJoy {
@@ -301,10 +291,6 @@ impl VJoySetup for EngineVJoy {
 
 /// What the hot-plug tells the engine: an unplugged stick is let go. The input modules
 /// and the can't-send notice already follow each driver event (`device_changed`).
-#[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "the runtime builds test mode once main calls it")
-)]
 struct EngineHotPlug(Weak<Engine>);
 
 impl HotPlugSink for EngineHotPlug {
@@ -318,7 +304,14 @@ impl HotPlugSink for EngineHotPlug {
 
     fn devices_read(&self) {}
 
-    fn device_change(&self) {}
+    /// `device_change_event`: the input modules read again and what can't be sent may have
+    /// changed.
+    fn device_change(&self) {
+        if let Some(engine) = self.0.upgrade() {
+            engine.modules.on_device_change();
+            engine.output.notify_cant_send();
+        }
+    }
 }
 
 /// The program in test mode: devices, the input thread, the open profile and its Run.
@@ -391,7 +384,18 @@ pub struct Engine {
 impl Engine {
     /// The fakes, the test clock, the input and output modules and the input thread
     /// (started). vJoy devices are opened at Run start (06 S106) and released at Stop.
+    #[cfg(test)]
     pub fn new(user_folder: &Path) -> Result<Arc<Self>, String> {
+        Self::with(user_folder, Arc::new(MainJobs::default()), None)
+    }
+
+    /// The engine over the program's main-thread queue and, when given, its settings (one
+    /// `Config` per process); without one it opens the user folder's own.
+    pub fn with(
+        user_folder: &Path,
+        main: Arc<MainJobs>,
+        config: Option<Arc<Config>>,
+    ) -> Result<Arc<Self>, String> {
         let clock = VirtualClock::starting_now();
         let input = InputThread::new(Arc::new(clock.clone()) as Arc<dyn Clock>);
         let source = FakeJoystickSource::with_vjoy(&VJOY_IDS);
@@ -408,10 +412,12 @@ impl Engine {
             &modules_folder,
         );
         // The settings the module layer reads (twin names, aliases, older calibration).
-        let config = Arc::new(Config::open(
-            user_folder.join(CONFIG_FILE),
-            Arc::new(SystemClock) as Arc<dyn Clock>,
-        ));
+        let config = config.unwrap_or_else(|| {
+            Arc::new(Config::open(
+                user_folder.join(CONFIG_FILE),
+                Arc::new(SystemClock) as Arc<dyn Clock>,
+            ))
+        });
         let sources = ModuleSources::new(source.devices(), config);
         let told = Arc::new(Told::default());
         let pump_wake = Arc::new(Signal::new());
@@ -456,7 +462,6 @@ impl Engine {
             sent.clone(),
             heard,
         ))));
-        let main = Arc::new(MainJobs::default());
         let recorder = HostRecorder::new();
         let (hosts, spoken_on) =
             Hosts::recording(&recorder, Arc::clone(&main) as Arc<dyn MainThread>);
@@ -1068,11 +1073,10 @@ impl Engine {
     /// the input modules read again and what can't be sent may have changed.
     fn device_changed(&self, device: DeviceSummary, action: u8) {
         let info = device_info(&device);
+        // The driver's own list (`dill`) follows at once; the device list, the input modules
+        // and what can't be sent follow the event listener's hot-plug update, once per burst
+        // (`device_change_event`), as Python's do.
         self.sources.device_changed(device, action);
-        self.modules.on_device_change();
-        self.output.notify_cant_send();
-        // The device list (`device_initialization`) follows through the event listener's
-        // hot-plug timer, as Python's does.
         let hot_plug = lock(&self.hot_plug).clone();
         if let Some(hot_plug) = hot_plug {
             hot_plug.device_event(&info, action == gremlin_drivers::events::DEVICE_CONNECTED);
@@ -1253,13 +1257,6 @@ impl Engine {
 }
 
 /// The runtime's parts (`runtime::Runtime`).
-#[cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "main builds test mode through the runtime once the context's owners exist"
-    )
-)]
 impl Engine {
     /// The joystick driver's list, for the device list.
     pub(crate) fn device_driver(self: &Arc<Self>) -> Arc<dyn DeviceDriver> {
@@ -1312,6 +1309,34 @@ impl Engine {
             Err(_) => self.stop_here(),
         }
         Ok(())
+    }
+
+    /// `store.module_file(name, guid).is_file()` (`_has_module_file`): by the store's folder
+    /// rules (`store.device_dir`) with a name, else the folder holding the id.
+    pub(crate) fn has_module_file(&self, name: &str, guid: &str) -> bool {
+        let folders = gremlin_core::modules::read_folders(&self.modules_folder);
+        let folder = if name.is_empty() {
+            gremlin_core::modules::dir_of_id(&folders, guid).map(|f| f.path.clone())
+        } else {
+            let context = self.sources.gate_sources().context();
+            match gremlin_core::modules::find_device_dir(&folders, &context, name, guid) {
+                gremlin_core::modules::DeviceDir::Existing(found) => Some(found.path.clone()),
+                gremlin_core::modules::DeviceDir::New(_) => None,
+            }
+        };
+        folder.is_some_and(|f| f.join(MODULE_FILE).is_file())
+    }
+
+    /// `hidhide_setup.forget_devices(label_gone)` over the settings (test mode's HidHide is
+    /// the fake driver; forgetting only edits the program's settings).
+    pub(crate) fn forget_hidhide(&self, label_gone: &dyn Fn(&str) -> bool) -> Result<(), String> {
+        let driver = gremlin_drivers::hidhide::FakeHidHide::default();
+        let setup = gremlin_drivers::hidhide_setup::Setup::new(
+            self.sources.config(),
+            &driver,
+            &crate::runtime::device_env::HidHideLog,
+        );
+        setup.forget_devices(label_gone)
     }
 
     /// S8: the speech engine is released.
@@ -2359,11 +2384,106 @@ mod tests {
     const VJOY_MODULE: &str = r#"{"device": "vJoy 1", "direction": "dest",
         "claim": {"buttons": [1, 2], "axes": [1, 3]}}"#;
 
+    /// The program's test mode, built as `main` builds it (through the runtime).
+    fn runtime_engine(tag: &str) -> (crate::runtime::Runtime, Arc<Engine>, PathBuf) {
+        let dir =
+            std::env::temp_dir().join(format!("gremlin-app-runtime-{tag}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let main = Arc::new(MainJobs::default());
+        let runtime = crate::runtime::Runtime::build_test_mode(
+            crate::runtime::TestInputs {
+                clock: Arc::new(SystemClock),
+                config: Arc::new(Config::open(
+                    dir.join(CONFIG_FILE),
+                    Arc::new(SystemClock) as Arc<dyn Clock>,
+                )),
+                notices: Arc::new(gremlin_core::notices::hub::Hub::new(
+                    Arc::clone(&main) as Arc<dyn MainThread>
+                )),
+                main,
+            },
+            &crate::runtime::Options {
+                no_hooks: true,
+                user_folder: dir.clone(),
+            },
+        )
+        .unwrap();
+        let engine = Arc::clone(runtime.engine().unwrap());
+        (runtime, engine, dir)
+    }
+
+    /// `EventListener.device_change_event` (Python): the input modules read again and the
+    /// can't-send notice follow the hot-plug's update, once per burst of driver events and
+    /// only after its 0.2 s timer; the driver's own list follows each event at once.
     #[test]
-    fn a_device_change_event_reads_the_modules_again() {
-        let (engine, dir) = engine("device-change");
+    fn a_burst_of_device_changes_reads_the_modules_once_after_the_hot_plug_timer() {
+        let (runtime, engine, dir) = runtime_engine("device-change");
         assert_eq!(engine.sources.gate_sources().sticks.len(), 1);
         let before = engine.told.cant_send_changes();
+        let stick = engine
+            .source
+            .devices()
+            .into_iter()
+            .position(|d| d.device_guid == gremlin_drivers::fakes::stick_guid())
+            .unwrap();
+        use gremlin_drivers::events::{DEVICE_CONNECTED, DEVICE_DISCONNECTED};
+        for action in [DEVICE_DISCONNECTED, DEVICE_CONNECTED, DEVICE_DISCONNECTED] {
+            assert!(engine.source.send_device_change(stick, action));
+        }
+        assert!(eventually(&engine, || engine
+            .sources
+            .gate_sources()
+            .sticks
+            .is_empty()));
+        assert_eq!(
+            engine.told.cant_send_changes(),
+            before,
+            "nothing re-read before the hot-plug timer"
+        );
+        // Real time: the hot-plug timer runs on it (bounded, 3 s).
+        let pause = gremlin_core::sync::Event::new();
+        let mut waited = Duration::ZERO;
+        while engine.told.cant_send_changes() == before && waited < Duration::from_secs(3) {
+            engine.pump_wake.set();
+            pause.wait_timeout(Duration::from_millis(25));
+            waited += Duration::from_millis(25);
+        }
+        assert!(
+            engine.told.cant_send_changes() > before,
+            "what can't be sent may have changed"
+        );
+        let after = engine.told.cant_send_changes();
+        // Well past another timer: the burst made one update.
+        gremlin_core::sync::Event::new().wait_timeout(Duration::from_millis(500));
+        engine.told.turn();
+        assert_eq!(engine.told.cant_send_changes(), after);
+        assert_eq!(after, before + 1);
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// `_forget_unplugged` with the store's and HidHide's owners: at a scan that unplugs
+    /// devices, a HidHide link whose device has no module file and isn't plugged in is
+    /// forgotten; one whose device has a module file is kept (D-02-GL243-FORGET).
+    #[test]
+    fn an_unplugged_device_without_a_module_file_loses_its_hidhide_link() {
+        let (runtime, engine, dir) = runtime_engine("forget");
+        let folder = dir
+            .join(MODULES_FOLDER)
+            .join(gremlin_core::modules::folder_name_for("Test Stick"));
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join(MODULE_FILE), "{}").unwrap();
+        let driver = gremlin_drivers::hidhide::FakeHidHide::default();
+        let setup = gremlin_drivers::hidhide_setup::Setup::new(
+            engine.sources.config(),
+            &driver,
+            &crate::runtime::device_env::HidHideLog,
+        );
+        setup.save_links(&[
+            ("HID_GONE".to_owned(), "Gone Stick".to_owned()),
+            ("HID_KEPT".to_owned(), "Test Stick".to_owned()),
+        ]);
         let stick = engine
             .source
             .devices()
@@ -2373,16 +2493,19 @@ mod tests {
         assert!(engine
             .source
             .send_device_change(stick, gremlin_drivers::events::DEVICE_DISCONNECTED));
-        assert!(eventually(&engine, || engine
-            .sources
-            .gate_sources()
-            .sticks
-            .is_empty()));
-        assert!(
-            eventually(&engine, || engine.told.cant_send_changes() > before),
-            "what can't be sent may have changed"
+        let pause = gremlin_core::sync::Event::new();
+        let mut waited = Duration::ZERO;
+        while setup.load_links().unwrap().len() == 2 && waited < Duration::from_secs(3) {
+            engine.pump_wake.set();
+            engine.main_thread().run_pending();
+            pause.wait_timeout(Duration::from_millis(25));
+            waited += Duration::from_millis(25);
+        }
+        assert_eq!(
+            setup.load_links().unwrap(),
+            vec![("HID_KEPT".to_owned(), "Test Stick".to_owned())]
         );
-        engine.shutdown();
+        runtime.shutdown(Duration::from_secs(2));
         let _ = fs::remove_dir_all(&dir);
     }
 
