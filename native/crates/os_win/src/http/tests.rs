@@ -851,35 +851,81 @@ fn a_cancel_during_the_transfer_is_seen_at_the_next_chunk() {
 }
 
 /// Measured 2026-12-12 against Python's `fetch` (3.13, `_ssl.c:1032`) and a TLS server on
-/// 127.0.0.1 with test certificates: Python names the OpenSSL error of the chain; WinHTTP
-/// gives flags only. Only the flag sets below map to Python's words.
+/// 127.0.0.1 with test certificates (leaf from an unknown CA; a self-signed leaf; the leaf
+/// with its self-signed CA; a self-signed leaf for another name). Python names the OpenSSL
+/// error of the chain; WinHTTP gives flags, and the certificates the server sent give the rest.
 #[test]
-fn certificate_failures_use_pythons_words_where_the_flags_say_enough() {
+fn certificate_failures_use_pythons_words() {
     let verify = "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: ";
     let ca = wh::WINHTTP_CALLBACK_STATUS_FLAG_INVALID_CA;
     let cn = wh::WINHTTP_CALLBACK_STATUS_FLAG_CERT_CN_INVALID;
     let date = wh::WINHTTP_CALLBACK_STATUS_FLAG_CERT_DATE_INVALID;
-    // A leaf from an unknown issuer: Python "unable to get local issuer certificate".
+    let words = |flags, chain| ssl_reason(flags, "127.0.0.1", chain);
+    // Port 18442: leaf alone, issuer not sent.
     assert_eq!(
-        ssl_reason(ca, "127.0.0.1"),
+        words(ca, Some(Chain::UnknownIssuer)),
         format!("{verify}unable to get local issuer certificate (_ssl.c:1032)")
     );
-    // The chain is checked before the host name, as OpenSSL does.
+    // 18441 and 18444 (the second also has the wrong name: the chain is reported first).
+    for flags in [ca, ca | cn] {
+        assert_eq!(
+            words(flags, Some(Chain::SelfSigned)),
+            format!("{verify}self-signed certificate (_ssl.c:1032)")
+        );
+    }
+    // 18443: leaf and its self-signed CA.
     assert_eq!(
-        ssl_reason(ca | cn, "127.0.0.1"),
-        ssl_reason(ca, "127.0.0.1")
+        words(ca, Some(Chain::SelfSignedInChain)),
+        format!("{verify}self-signed certificate in certificate chain (_ssl.c:1032)")
     );
     assert_eq!(
-        ssl_reason(cn, "127.0.0.1"),
+        ssl_reason(cn, "127.0.0.1", None),
         format!(
             "{verify}Hostname mismatch, certificate is not valid for '127.0.0.1'. (_ssl.c:1032)"
         )
     );
     assert_eq!(
-        ssl_reason(date, "h"),
+        ssl_reason(date, "h", None),
         format!("{verify}certificate has expired (_ssl.c:1032)")
     );
-    // Not measurable here: a self-signed leaf ("self-signed certificate") and a chain with an
-    // unknown self-signed root ("self-signed certificate in certificate chain") come out as
-    // the unknown-issuer words above.
+}
+
+fn name(n: u8) -> Vec<u8> {
+    vec![n]
+}
+
+#[test]
+fn the_chain_is_followed_through_the_certificates_the_server_sent() {
+    // (subject, issuer), the server's certificate first.
+    assert_eq!(classify_chain(&[]), Chain::UnknownIssuer);
+    assert_eq!(classify_chain(&[(name(1), name(1))]), Chain::SelfSigned);
+    assert_eq!(classify_chain(&[(name(1), name(2))]), Chain::UnknownIssuer);
+    assert_eq!(
+        classify_chain(&[(name(1), name(2)), (name(2), name(2))]),
+        Chain::SelfSignedInChain
+    );
+    assert_eq!(
+        classify_chain(&[(name(1), name(2)), (name(2), name(3)), (name(3), name(3))]),
+        Chain::SelfSignedInChain
+    );
+    // Sent in another order, with one that is not needed.
+    assert_eq!(
+        classify_chain(&[
+            (name(1), name(2)),
+            (name(9), name(9)),
+            (name(3), name(3)),
+            (name(2), name(3))
+        ]),
+        Chain::SelfSignedInChain
+    );
+    // The chain stops before a root.
+    assert_eq!(
+        classify_chain(&[(name(1), name(2)), (name(2), name(3))]),
+        Chain::UnknownIssuer
+    );
+    // Issuers that go round end the walk.
+    assert_eq!(
+        classify_chain(&[(name(1), name(2)), (name(2), name(3)), (name(3), name(2))]),
+        Chain::UnknownIssuer
+    );
 }

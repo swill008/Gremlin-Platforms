@@ -88,6 +88,123 @@ pub struct WireFailure {
     pub code: u32,
     /// WinHTTP's secure-failure flags (certificate problems), when it gave any.
     pub secure_flags: u32,
+    /// What the server's certificates say about the chain, when they could be read.
+    pub chain: Option<Chain>,
+}
+
+/// How OpenSSL would find the server's chain when no issuer is trusted: which of its three
+/// words for it (`self-signed certificate`, `self-signed certificate in certificate chain`,
+/// `unable to get local issuer certificate`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Chain {
+    /// The server's own certificate signs itself.
+    SelfSigned,
+    /// The certificates the server sent lead to one that signs itself.
+    SelfSignedInChain,
+    /// The chain stops at an issuer that was not sent.
+    UnknownIssuer,
+}
+
+/// (subject, issuer) names of each certificate as DER bytes, the server's own certificate
+/// first, then the others it sent.
+pub type CertNames = Vec<(Vec<u8>, Vec<u8>)>;
+
+/// Follows the issuers from the server's certificate through the ones it sent (what OpenSSL
+/// builds before it looks for a trusted root).
+pub fn classify_chain(certs: &[(Vec<u8>, Vec<u8>)]) -> Chain {
+    let Some((subject, issuer)) = certs.first() else {
+        return Chain::UnknownIssuer;
+    };
+    if subject == issuer {
+        return Chain::SelfSigned;
+    }
+    let mut wanted = issuer;
+    // One step per certificate at most: a loop of issuers ends.
+    for _ in 0..certs.len() {
+        let Some((sub, iss)) = certs[1..].iter().find(|(sub, _)| sub == wanted) else {
+            return Chain::UnknownIssuer;
+        };
+        if sub == iss {
+            return Chain::SelfSignedInChain;
+        }
+        wanted = iss;
+    }
+    Chain::UnknownIssuer
+}
+
+/// The names of the certificates the server sent (`WINHTTP_OPTION_SERVER_CERT_CONTEXT`).
+fn server_cert_names(request: *mut c_void) -> Option<CertNames> {
+    use windows::Win32::Security::Cryptography::{
+        CertEnumCertificatesInStore, CertFreeCertificateContext, CERT_CONTEXT,
+    };
+    if request.is_null() {
+        return None;
+    }
+    let mut context: *const CERT_CONTEXT = std::ptr::null();
+    let mut len = std::mem::size_of::<*const CERT_CONTEXT>() as u32;
+    // SAFETY: the buffer is one pointer, as the option documents; `len` says so.
+    let got = unsafe {
+        wh::WinHttpQueryOption(
+            request,
+            wh::WINHTTP_OPTION_SERVER_CERT_CONTEXT,
+            Some((&raw mut context).cast()),
+            &raw mut len,
+        )
+    };
+    if got.is_err() || context.is_null() {
+        return None;
+    }
+    let names = |cert: *const CERT_CONTEXT| -> Option<(Vec<u8>, Vec<u8>)> {
+        // SAFETY: `cert` is a live certificate context; its CERT_INFO and the name blobs
+        // it points to stay valid until the context is freed.
+        unsafe {
+            let info = (*cert).pCertInfo.as_ref()?;
+            let blob = |b: &windows::Win32::Security::Cryptography::CRYPT_INTEGER_BLOB| {
+                if b.pbData.is_null() {
+                    Vec::new()
+                } else {
+                    std::slice::from_raw_parts(b.pbData, b.cbData as usize).to_vec()
+                }
+            };
+            Some((blob(&info.Subject), blob(&info.Issuer)))
+        }
+    };
+    let mut out: CertNames = Vec::new();
+    out.extend(names(context));
+    // SAFETY: the store belongs to the context; each enumerated context is passed back to
+    // the next call (which frees it) until the call gives null.
+    unsafe {
+        let store = (*context).hCertStore;
+        let mut previous: *const CERT_CONTEXT = std::ptr::null();
+        loop {
+            let next = CertEnumCertificatesInStore(
+                store,
+                if previous.is_null() {
+                    None
+                } else {
+                    Some(previous)
+                },
+            );
+            if next.is_null() {
+                break;
+            }
+            out.extend(names(next));
+            previous = next;
+        }
+        let _ = CertFreeCertificateContext(Some(context));
+    }
+    Some(out)
+}
+
+/// The chain's words for a secure failure on this request.
+fn chain_of(code: u32, request: *mut c_void) -> Option<Chain> {
+    let secure = code == wh::ERROR_WINHTTP_SECURE_FAILURE
+        || code == wh::ERROR_WINHTTP_SECURE_CHANNEL_ERROR
+        || code == wh::ERROR_WINHTTP_SECURE_FAILURE_PROXY;
+    if !secure {
+        return None;
+    }
+    server_cert_names(request).map(|names| classify_chain(&names))
 }
 
 /// The environment and Internet Settings the proxy choice reads.
@@ -905,13 +1022,15 @@ fn send(
     };
     guard.disarm();
     if let Err(e) = sent {
+        let code = if guard.expired() {
+            wh::ERROR_WINHTTP_TIMEOUT
+        } else {
+            win_code(&e)
+        };
         let failure = WireFailure {
-            code: if guard.expired() {
-                wh::ERROR_WINHTTP_TIMEOUT
-            } else {
-                win_code(&e)
-            },
+            code,
             secure_flags: context.flags.load(Ordering::SeqCst),
+            chain: chain_of(code, request_handle.get()),
         };
         // WinHTTP's send call also waits for the answer: once the request is out, a wait
         // that runs out is `getresponse`'s ("timed out"), not `connect`'s.
@@ -925,13 +1044,15 @@ fn send(
     let received = unsafe { wh::WinHttpReceiveResponse(request_handle.get(), null_mut()) };
     guard.disarm();
     if let Err(e) = received {
+        let code = if guard.expired() {
+            wh::ERROR_WINHTTP_TIMEOUT
+        } else {
+            win_code(&e)
+        };
         let failure = WireFailure {
-            code: if guard.expired() {
-                wh::ERROR_WINHTTP_TIMEOUT
-            } else {
-                win_code(&e)
-            },
+            code,
             secure_flags: context.flags.load(Ordering::SeqCst),
+            chain: chain_of(code, request_handle.get()),
         };
         return Err(map_receive_failure(&failure));
     }
@@ -967,6 +1088,7 @@ fn failure_now() -> WireFailure {
     WireFailure {
         code: (windows::core::Error::from_thread().code().0 as u32) & 0xFFFF,
         secure_flags: 0,
+        chain: None,
     }
 }
 
@@ -1048,7 +1170,7 @@ fn map_send_failure(
             || c == wh::ERROR_WINHTTP_SECURE_CHANNEL_ERROR
             || c == wh::ERROR_WINHTTP_SECURE_FAILURE_PROXY =>
         {
-            NetError::Url(ssl_reason(f.secure_flags, &request.hostname))
+            NetError::Url(ssl_reason(f.secure_flags, &request.hostname, f.chain))
         }
         c => NetError::Url(format!("WinHTTP error {c}")),
     }
@@ -1068,7 +1190,7 @@ fn map_receive_failure(f: &WireFailure) -> NetError {
         c if c == wh::ERROR_WINHTTP_SECURE_FAILURE
             || c == wh::ERROR_WINHTTP_SECURE_CHANNEL_ERROR =>
         {
-            NetError::Url(ssl_reason(f.secure_flags, ""))
+            NetError::Url(ssl_reason(f.secure_flags, "", f.chain))
         }
         c => NetError::Text(format!("WinHTTP error {c}")),
     }
@@ -1103,10 +1225,15 @@ fn connect_reason(request: &Request, choice: &Choice, timeout: Duration) -> Stri
 }
 
 /// OpenSSL's words for a certificate problem (`ssl.SSLCertVerificationError`).
-fn ssl_reason(flags: u32, host: &str) -> String {
+fn ssl_reason(flags: u32, host: &str, chain: Option<Chain>) -> String {
     // OpenSSL reports the chain before the date and the name.
     let detail = if flags & wh::WINHTTP_CALLBACK_STATUS_FLAG_INVALID_CA != 0 {
-        "unable to get local issuer certificate".to_owned()
+        match chain {
+            Some(Chain::SelfSigned) => "self-signed certificate",
+            Some(Chain::SelfSignedInChain) => "self-signed certificate in certificate chain",
+            Some(Chain::UnknownIssuer) | None => "unable to get local issuer certificate",
+        }
+        .to_owned()
     } else if flags & wh::WINHTTP_CALLBACK_STATUS_FLAG_CERT_DATE_INVALID != 0 {
         "certificate has expired".to_owned()
     } else if flags & wh::WINHTTP_CALLBACK_STATUS_FLAG_CERT_CN_INVALID != 0 {
