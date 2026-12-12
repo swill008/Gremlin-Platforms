@@ -37,8 +37,12 @@ class Made:
         global _engine
         import gremlin.ui.ui_scale_option  # noqa: F401  (installs the option models)
         from gremlin import rust_ui
+        from gremlin.ui import rust_install
 
         rust_ui.load()
+        # Every page gets its Python backend wherever it loads, not only under
+        # joystick_gremlin.py; a backend a test installed first is kept.
+        rust_install.install_defaults()
         app()
         if _engine is None:
             _engine = QtQml.QQmlEngine()

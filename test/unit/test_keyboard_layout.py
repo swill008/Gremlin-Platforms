@@ -372,6 +372,28 @@ def test_a_key_with_no_actions_is_kept_at_save_and_reopen(
         again.deleteLater()
 
 
+def test_a_key_is_kept_when_the_keyboard_has_no_module_file_yet(
+    page: KeyboardLayoutModel, modules: Path, tmp_path: Path
+) -> None:
+    """SJ-01 regression (journey j11 seed 4): with no Keyboard module file,
+    File > Save made the file and kept the added key (05 S133)."""
+    import json
+
+    from gremlin.modules import store
+
+    assert not store.module_file("Keyboard", str(dill.UUID_Keyboard)).exists()
+    _add(page, A)
+    assert store.has_pending()
+    again = _save_and_reopen(tmp_path / "p.xml")
+    try:
+        assert _keys(again) == [key_row(A)]
+        written = store.module_file("Keyboard", str(dill.UUID_Keyboard))
+        doc = json.loads(written.read_text(encoding="utf-8"))
+        assert doc["layout"]["order"] == [f"key:{A[0]}"]
+    finally:
+        again.deleteLater()
+
+
 def test_discard_drops_an_unsaved_added_key(
     page: KeyboardLayoutModel, modules: Path, tmp_path: Path
 ) -> None:

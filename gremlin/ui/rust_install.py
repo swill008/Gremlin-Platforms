@@ -28,6 +28,61 @@ from PySide6 import QtCore
 
 from gremlin import rust_ui
 
+# ---- Defaults for every page (one owner) ------------------------------------
+
+# Before the port each Python model worked wherever its QML loaded. The Rust
+# models need their Python backend installed first, so every page that loads
+# without the app's start-up code (tests, smoke scripts, a second Backend)
+# gets the same: install_defaults() installs, once, each backend that nobody
+# has installed yet. The app's own explicit installs replace the defaults.
+_installed: set[str] = set()
+_default_installs: list[Callable[[], None]] = []
+
+
+def _default_install(fn: Callable[..., Any]) -> Callable[..., Any]:
+    """Marks an install_* function as done when it has run (with any backend,
+    a test's fake too) and lists it for install_defaults(); the signature is
+    kept."""
+    import functools
+
+    @functools.wraps(fn)
+    def run(*args: Any, **kwargs: Any) -> Any:  # noqa: ANN401
+        result = fn(*args, **kwargs)
+        _installed.add(fn.__name__)
+        return result
+
+    _default_installs.append(run)
+    return run
+
+
+# The order the app has always installed them in.
+_DEFAULT_ORDER = (
+    "install_xbox_setup", "install_calibration", "install_reset_devices",
+    "install_drivers", "install_hidhide", "install_history", "install_modules",
+    "install_screen_saver", "install_search", "install_health",
+    "install_auto_mapping_tool", "install_scripts", "install_live_log",
+    "install_xbox", "install_device_pack", "install_osc_monitor",
+    "install_osc_card", "install_osc_info", "install_osc_server",
+    "install_osc_companion", "install_osc_feedback", "install_viewer",
+)
+
+
+def installed() -> frozenset[str]:
+    """Names of the install_* functions that have run in this process."""
+    return frozenset(_installed)
+
+
+def install_defaults() -> None:
+    """Installs, with its own backend, every Rust page backend not yet
+    installed (a fake a test installed first is kept); the models of the
+    Options rows are installed by importing their option modules. Safe to
+    call again: it only installs what is missing."""
+    by_name = {fn.__wrapped__.__name__: fn for fn in _default_installs}  # type: ignore[attr-defined]
+    for name in _DEFAULT_ORDER:
+        if name not in _installed:
+            by_name[name]()
+
+
 _xbox_connected = False
 _options_connected = False
 
@@ -65,6 +120,7 @@ def new_update_model(parent: QtCore.QObject | None = None) -> QtCore.QObject:
     return rust_ui.wrap(module.new_update_model(), parent)
 
 
+@_default_install
 def install_xbox_setup() -> None:
     """Connects the Rust XboxSetupModel (Xbox Setup window, 06) to the output
     module: the pad count, applying it and the bindings a lower count leaves
@@ -346,6 +402,7 @@ def _calibration_axis_event(event: object) -> None:
     )
 
 
+@_default_install
 def install_calibration() -> None:
     """Connects the Rust AxisCalibration and CalibrationModuleModel (the
     Calibration window, 03) to the module files and to the event handler's
@@ -479,6 +536,7 @@ class _ResetDevicesBackend:
             logging.getLogger("system").exception("Reset Devices: not logged")
 
 
+@_default_install
 def install_reset_devices() -> None:
     """Connects the Rust ResetDevicesModel (the Reset Devices window, 02) to
     the device work and to the event handler's device-change signal. The app
@@ -570,6 +628,7 @@ class _DriversBackend:
         subprocess.Popen(["shutdown.exe", "/r", "/t", "0"], close_fds=True)
 
 
+@_default_install
 def install_drivers(backend: object | None = None) -> None:
     """Connects the Rust DriversModel (Tools > Drivers, the Home HidHide line
     and the start-up prompt) to the driver work. The app does it at start-up,
@@ -1236,6 +1295,7 @@ class _HidHideBackend:
             hidhide_driver._hh_log(f"joy.cpl failed: {exc}", logging.WARNING)
 
 
+@_default_install
 def install_hidhide(backend: object | None = None) -> None:
     """Connects the Rust HidHideModel (Tools > Device Setup > HidHide) to the
     HidHide driver client, the saved setup and the event handler's device-change
@@ -1404,6 +1464,7 @@ class _HistoryBackend:
         return json.dumps(history.clear_all())
 
 
+@_default_install
 def install_history(backend: object | None = None) -> None:
     """Connects the Rust HistoryModel (Tools > History) to the History owner
     and to the writer's "an entry was written" notice. The app does it at
@@ -2125,6 +2186,7 @@ _STATUS_FIELDS = (
 ).split()
 
 
+@_default_install
 def install_screen_saver(backend: object | None = None) -> None:
     """Connects the Rust ScreenSaverModeModel (Tools > Screen Saver Mode) to
     the settings, the core manager and the device helper, to configChanged
@@ -2487,6 +2549,7 @@ class _SearchBackend:
         rust_ui.load().search_osc(str(address))
 
 
+@_default_install
 def install_search(
     backend: object | None = None, index: object | None = None
 ) -> object:
@@ -2819,6 +2882,7 @@ class _HealthBackend:
         rust_ui.load().health_changed()
 
 
+@_default_install
 def install_health(
     backend: object | None = None,
     index: object | None = None,
@@ -2881,6 +2945,7 @@ class _AutoMappingToolBackend:
         return self._rows(output_modules())
 
 
+@_default_install
 def install_auto_mapping_tool(backend: object | None = None) -> None:
     """Connects the Rust AutoMappingToolInputModel and
     AutoMappingToolOutputModel (Tools > Mapping > Auto Mapping Tool) to the
@@ -3183,6 +3248,7 @@ class _ScriptsBackend:
         self._var(handle)._vjoy_id = value
 
 
+@_default_install
 def install_scripts(backend: object | None = None) -> None:
     """Connects the Rust ScriptListModel and variable models (Options >
     Scripts) to the profile's scripts and to the "a script finished starting"
@@ -3764,6 +3830,7 @@ class _DebugModeBackend:
         return None if value is None else str(value)
 
 
+@_default_install
 def install_live_log(
     log: object | None = None,
     monitor: object | None = None,
@@ -3976,6 +4043,7 @@ def _xbox_live_forward(module: object) -> object:
     return forward
 
 
+@_default_install
 def install_xbox(backend: object | None = None) -> None:
     """Connects the Rust Xbox page (Output View pad sections, the ViGEmBus line)
     to the open profile, the output module, the signal hub's notices and the
@@ -4339,6 +4407,7 @@ class _DevicePackBackend:
         QtGui.QDesktopServices.openUrl(QtCore.QUrl(folder_url))
 
 
+@_default_install
 def install_device_pack(backend: object | None = None) -> None:
     """Connects the Rust DevicePackModel (Tools > Export / Import Device) to the
     module store, the Device Pack owner and the open profile. The app does it at
@@ -4516,6 +4585,7 @@ class _OscMonitorBackend:
         return "" if ok else why
 
 
+@_default_install
 def install_osc_monitor(backend: object | None = None) -> None:
     """Connects the Rust OscMonitorModel (OSC Monitor panel and window) to the
     traffic log, OSC's runtime and the Allowed senders file. The app does it at
@@ -4568,6 +4638,7 @@ class _OscCardBackend:
         return osc_listen_json(self._runtime.listenInfo())  # type: ignore[attr-defined]
 
 
+@_default_install
 def install_osc_card(backend: object | None = None) -> None:
     """Connects the Rust OscCardStatus (Home OSC card line) to the OSC runtime."""
     rust_ui.load().set_osc_card_backend(
@@ -4599,6 +4670,7 @@ class _OscInfoBackend:
         )
 
 
+@_default_install
 def install_osc_info(backend: object | None = None) -> None:
     """Connects the Rust OscSettingsInfo (OSC Add window) to OSC's file."""
     rust_ui.load().set_osc_info_backend(
@@ -4778,6 +4850,7 @@ class _OscServerBackend:
 _osc_server_connected = False
 
 
+@_default_install
 def install_osc_server(backend: object | None = None) -> None:
     """Connects the Rust OscServerModel (OSC's Module Setup) to OSC's file,
     discovery and the PC, and Python's OSC file and discovery notices to every
@@ -4821,6 +4894,7 @@ class _OscCompanionBackend:
         osc_companion_check.trace_lines(json.loads(lines))
 
 
+@_default_install
 def install_osc_companion(backend: object | None = None) -> None:
     """Connects the Rust OscCompanionCheck (OSC's Output tab) to the check."""
     rust_ui.load().set_osc_companion_backend(
@@ -4975,6 +5049,7 @@ class _OscFeedbackBackend:
 _osc_feedback_connected = False
 
 
+@_default_install
 def install_osc_feedback(backend: object | None = None) -> None:
     """Connects the Rust OscFeedbackModel (OSC's Module Setup Feedback section) to
     OSC's file and its other owners, and Python's OSC file and Logical Device
@@ -5520,6 +5595,7 @@ def _viewer_state_forward(module: object) -> object:
     return forward
 
 
+@_default_install
 def install_viewer(backend: object | None = None) -> None:
     """Connects the Rust vJoy Viewer models to the module files, the pairing and the
     output
@@ -6503,6 +6579,7 @@ class _ModulesFeed(QtCore.QObject):
 _feed: _ModulesFeed | None = None
 
 
+@_default_install
 def install_modules(backend: object | None = None) -> None:
     """Connects the Rust module models (Home's cards, Configure Module's
     list, the module file watch, Options' card sizes) to the program and to

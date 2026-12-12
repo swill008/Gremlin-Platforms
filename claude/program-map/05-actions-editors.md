@@ -733,6 +733,7 @@ Checked 2026-12-11 (gap audit): the tracker these refs point to was dropped and 
 - ~~The Logical Device page's copy of the pane, draft and Undo code~~: one shared base from 2026-10-10 (RB16 closed).
 - Editor models' lifetime (`InputItemModel`/`InputItemBindingModel` creation on every read).
 - ~~Input names~~: a field of `InputItem` from 2026-10-10 (Q15).
+- ~~SJ-01 regression (found by journey j11 seed 4): when the Keyboard has no module file yet, Add Key then File › Save dropped the held layout ("module file is gone") and the key was lost after reopen.~~ Fixed 2026-12-12: the store records whether the file existed when the change was held and makes it at Save if not; test `test_keyboard_layout.py::test_a_key_is_kept_when_the_keyboard_has_no_module_file_yet`; Device Bindings shared the bug, fixed by the same change (`test_device_bindings_layout_held.py::test_device_with_no_file_yet_gets_one_at_save`).
 
 ## 11. Size and test coverage
 

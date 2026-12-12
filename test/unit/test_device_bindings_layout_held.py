@@ -197,6 +197,27 @@ def test_missing_file_at_save_is_said(device: Path, notes: list) -> None:
     assert any(title == "error" and NAME in text for title, text in notes)
 
 
+def test_device_with_no_file_yet_gets_one_at_save(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, notes: list
+) -> None:
+    """05 S133 pattern on Device Bindings: no module file when the layout was
+    held; File > Save makes it and the layout is read back."""
+    folder = tmp_path / "modules"
+    folder.mkdir()
+    monkeypatch.setattr(store, "folder", lambda: folder)
+    monkeypatch.setattr(history_modules, "note_write", lambda *a, **k: None)
+    store.discard_pending()
+    try:
+        assert not store.module_file(NAME, GUID).is_file()
+        store.set_pending_layout(GUID, HELD, None, NAME)
+        assert store.save_pending() == 1
+        assert not store.has_pending()
+        assert not [n for n in notes if n[0] == "error"]
+        assert store.read_layout(GUID, NAME) == store.normalize_layout(HELD)
+    finally:
+        store.discard_pending()
+
+
 def test_hardware_page_drops_steps_on_replaced() -> None:
     from gremlin.ui.hardware_layout import HardwareLayoutModel
 

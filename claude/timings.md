@@ -2184,3 +2184,19 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | OSC-LAYOUT follow-up: per-role dataChanged, nested notices in steps, golden 231 steps (worktree) | agent fix | 20 min | ~12 min | 02:53-03:05 |
 | 2026-12-12 | PREMERGE-24 step 1: Keyboard+Hardware combined, one notice hub, j11 wrapper cause fixed (4/5) (worktree) | agent merge | 40 min | 57 min (heavy load) | 02:10-03:07 |
 | 2026-12-12 | MERGE-5E: m1517 race fix + pipe + pykbd merged, 5c viewer-backend regression fixed, map 05/09/14 | agent merge | 35 min | 34 min | 02:33-03:07 |
+| 2026-12-12 | lead: batch 5e app checks + commit | lead commit | 5 min | 5 min | 03:07-03:12 |
+| 2026-12-12 | ACT-B: Map to Keyboard + Send OSC editors on Rust, parity test 11 (worktree) | agent screen port | 63 min (RC ref) | 49 min (2 of 3 editors) | 02:22-03:11 |
+| 2026-12-12 | ACT-C: Reference editor on Rust + parity test; core python_int_magnitude (worktree) | agent screen port | 63 min (RC ref) | 50 min (1 of 2 editors) | 02:22-03:12 |
+| 2026-12-12 | H24-ACT-MODEL group A: batch 1 (10 editors) committed, batch 2 (6) built (worktree) | agent screen port (Opus) | 2-3 h (agent guess) | 51 min so far | 02:22-03:13 |
+| 2026-12-12 | PREMERGE-24 step 2: Logical merged (all three pages on Rust), j11 root cause = save drops held Keyboard layout when module file missing (main too) (worktree) | agent merge | 30 min | 11 min | 03:07-03:18 |
+| 2026-12-12 | PREMERGE-24 step 3: undo test via public slots, journey PYTHONPATH in harness (worktree) | agent fix | 10 min | 3 min | 03:19-03:22 |
+| 2026-12-12 | H23-MODEL slice c: HardwareProfile + DevicePhotoMaker switch committed, ~900 tests converted (worktree) | agent screen port (Opus) | 60-90 min (agent guess) | 50 min | 02:33-03:23 |
+| 2026-12-12 | ACT-D: Macro editor + recording on Rust, parity + 3 race tests, 18 files converted (worktree) | agent screen port (Opus) | 63 min (RC ref) | 64 min | 02:22-03:26 |
+| 2026-12-12 | KBD-SAVE: held layout lost at Save when no module file yet (Keyboard + Device Bindings, Python store), test first (worktree) | agent fix | 25 min | 11 min | 03:19-03:30 |
+| 2026-12-12 | KBD-SAVE follow-up: Device Bindings no-file test; page 03 rule checked (worktree) | agent fix | 5 min | 1 min | 03:30-03:31 |
+| 2026-12-12 | H23-MODEL: merged batch 5e, both editor tests pass; final report (worktree) | agent merge | 20 min | 13 min | 03:23-03:36 |
+| 2026-12-12 | ACT-D follow-up: deleted-while-recording raises Python's error; highlight hold leak fixed (worktree) | agent fix (Opus) | 20 min | 12 min | 03:26-03:38 |
+| 2026-12-12 | AUDIT-INSTALL: 22 backends app-only -> install_defaults() for tests; table of all Rust types (main tree) | agent audit | 30 min | 30 min | 03:09-03:39 |
+| 2026-12-12 | PREMERGE-24M: all three binding pages merged onto batch 5e, owner switches (worktree) | agent merge | 45 min | 18 min | 03:23-03:41 |
+| 2026-12-12 | ACT-B follow-up: Send OSC reads as Python; Merge Axis + Dual Axis Deadzone on Rust (worktree) | agent screen port | 45 min | ~29 min | 03:12-03:41 |
+| 2026-12-12 | AUDIT-INSTALL follow-up: app uses install_defaults(), kbdsave merged, map 03/05 | agent fix | 15 min | 5 min | 03:40-03:45 |

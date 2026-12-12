@@ -1288,49 +1288,12 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         # version that ran, so it can still see the previous one.
         self.whats_new = rust_install.new_whats_new_model(self)
         self.engine.rootContext().setContextProperty("whatsNew", self.whats_new)
-        # Xbox Setup (06): the Rust model reads the pad count from the output module.
-        rust_install.install_xbox_setup()
-        # Calibration (03): the Rust models read the module files and the live axes.
-        rust_install.install_calibration()
-        # Reset Devices (02): the Rust model lists and resets devices through Python.
-        rust_install.install_reset_devices()
-        # Tools > Drivers (06): the Rust DriversModel works through Python.
-        rust_install.install_drivers()
-        # Tools > Device Setup > HidHide (02): the Rust HidHideModel, through Python.
-        rust_install.install_hidhide()
-        # Tools > History (08): the Rust HistoryModel works through Python's History.
-        rust_install.install_history()
-        # Home cards and Configure Module (03): the Rust module models, through Python.
-        rust_install.install_modules()
-        # Tools > Screen Saver Mode (12): the Rust ScreenSaverModeModel, through Python.
-        rust_install.install_screen_saver()
-        # Search (01 S157-S170): the Rust SearchModel works through Python's index.
-        rust_install.install_search()
-        # Health (01 S197): the Rust HealthModel, over Python's index and health.
-        rust_install.install_health()
-        # Tools > Mapping > Auto Mapping Tool (08): the Rust module lists.
-        rust_install.install_auto_mapping_tool()
-        # Options > Scripts (04): the Rust script models work through Python's scripts.
-        rust_install.install_scripts()
-        # Live Log Reader, Save Diagnostics, red debug mode and the Tracing switch (01
-        # S125, S132): the Rust models work through Python's logs, trace and settings.
-        rust_install.install_live_log()
-        # The Xbox page (06): the Rust pad sections and ViGEmBus line, through Python.
-        rust_install.install_xbox()
-        # Export / Import Device (08): the Rust DevicePackModel, via Python owners.
-        rust_install.install_device_pack()
-
-        # OSC Monitor, Home OSC card line and Add window text (09): Rust models,
-        # through Python's OSC traffic, runtime and file.
-        rust_install.install_osc_monitor()
-        rust_install.install_osc_card()
-        rust_install.install_osc_info()
-        rust_install.install_osc_server()
-        rust_install.install_osc_companion()
-        rust_install.install_osc_feedback()
-
-        # The vJoy Viewer (03 S122): the Rust models work through Python's pairing.
-        rust_install.install_viewer()
+        # Every Rust page's Python backend, once (gremlin/ui/rust_install.py lists
+        # them: Xbox Setup, Calibration, Reset Devices, Drivers, HidHide, History,
+        # Home cards and Configure Module, Screen Saver Mode, Search, Health, Auto
+        # Mapping Tool, Scripts, Live Log, Xbox, Export / Import Device, OSC, vJoy
+        # Viewer); after Configuration, as before, and before any QML loads.
+        rust_install.install_defaults()
         # The Update window (01 S115-S118): the Rust UpdateModel, `updater` in QML.
         self.updater = rust_install.new_update_model(self)
         self.engine.rootContext().setContextProperty("updater", self.updater)
