@@ -101,13 +101,14 @@ generators working).
 | TMP-48 | Rust facade of History's owner (`History::shared`): the per-call folder, time, `made_by`, quit flag and clean-up limits from Python, the empty window/Restore host, the queued module-file and profile jobs | `native/crates/ui/src/facade/history.rs` | J3 (the switch) | open | J1-F2. The owner (`core/src/history.rs`, `history/files.rs`, `history_modules.rs`, `history_profile.rs`) and `os_win/src/file_identity.rs` are permanent. |
 | TMP-49 | Python facades over History's owner, and `deferred_write.hold` (the History writer's activity lines wait for the log's write as `trace()` off the main thread did) | `gremlin/history.py`, `gremlin/history_modules.py`, `gremlin/history_profile.py`, `gremlin/deferred_write.py` | J3 (the switch) | open | J1-F2; goes with the Python sources. `deferred_write.py` carries the marker at `hold` only. |
 | TMP-50 | Python test of the option models' internals that the window tests cannot reach (UI scale range and clamping, the hub signal, a second model following, the loggers' level, History's Restore reaching the models, the models' class names) | `test/unit/test_option_models.py`, `test/unit/option_models_smoke.py` | J3 (the switch) | open | Family H (FAM-H). Goes when the UI scale slider is listed by `window.read` (it has no objectName) and the rest are Rust model tests. The moved cases are in `test/parity_ui/test_options_window.py`. |
+| TMP-61 | Python tests of Export / Import Device cases the window tools cannot reach yet (file dialog filters, default name and last folder; a failed module write; the missing-driver message; Logical Device inputs created; the write-failure message colour; the hold of the background export and the photo's decoded size; two identical sticks) | `test/unit/test_b2_e2e.py`, `test/unit/b2_e2e_smoke.py`, `test/unit/test_b2_win.py`, `test/unit/b2_win_smoke.py`, `test/unit/test_device_pack_window.py`, `test/unit/device_pack_window_smoke.py`, `test/unit/test_handson_G3_pack_window.py`, `test/unit/handson_G3_pack_smoke.py` | J3 (the switch) | open | Family D (FAM-3). Number to be renumbered by the lead at merge. Goes when the tools named in the window-tests doc, family D, exist. The moved cases are in `test/parity_ui/test_device_pack_window.py`. |
 
 ## Summary
 
 | Removed at | Open | Removed | Kept |
 |---|---|---|---|
 | J2 screen backends (TMP-25, 26, 39) | 3 | 0 | 0 |
-| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 50) | 45 | 0 | 0 |
+| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 50, 61) | 46 | 0 | 0 |
 | stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
 
 Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final
