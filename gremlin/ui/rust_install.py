@@ -2191,3 +2191,21 @@ class _HardwareBackend:
         except Exception:  # noqa: BLE001 - any unreadable file is "not a template"
             logging.getLogger("system").exception(f"Template import of {url} failed")
             return ""
+
+    # --- the Device Pack slots, forwarded to Python until H23B ---
+
+    @staticmethod
+    def new_pack_slots(device_guid: object, done: object, changed: object) -> object:
+        """hardware_profile.PackSlots for one Rust HardwareProfile: its id
+        now, the export worker's result (queued to the model) and
+        packExportingChanged at once."""
+        from gremlin.ui import hardware_profile
+
+        return hardware_profile.PackSlots(device_guid, done, changed)  # type: ignore[arg-type]
+
+    @staticmethod
+    def pack_call(slots: object, name: str, args: str) -> str:
+        """slots.<name>(*args) with the JSON args; the result as JSON."""
+        import json
+
+        return json.dumps(getattr(slots, name)(*json.loads(args)))

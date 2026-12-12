@@ -1814,6 +1814,63 @@ impl crate::hardware_profile_model::HardwareHost for PyHardwareHost {
     fn import_template(&self, url: &str) -> String {
         self.text("import_template", (url,))
     }
+    fn new_pack_slots(
+        &self,
+        device_guid: Box<dyn Fn() -> String + Send + Sync>,
+        done: Box<dyn Fn(String) + Send + Sync>,
+        changed: Box<dyn Fn() + Send + Sync>,
+    ) -> Option<std::sync::Arc<dyn crate::hardware_profile_model::PackForward>> {
+        use pyo3::types::PyCFunction;
+        let made = with_gil(|py| -> PyResult<Py<PyAny>> {
+            let guid = PyCFunction::new_closure(py, None, None, move |_, _| device_guid())?;
+            let done = PyCFunction::new_closure(py, None, None, move |args, _| -> PyResult<()> {
+                done(args.get_item(0)?.extract::<String>()?);
+                Ok(())
+            })?;
+            let changed = PyCFunction::new_closure(py, None, None, move |_, _| changed())?;
+            Ok(self
+                .backend
+                .bind(py)
+                .call_method1("new_pack_slots", (guid, done, changed))?
+                .unbind())
+        });
+        match made {
+            Ok(slots) => Some(std::sync::Arc::new(PyPackForward {
+                backend: with_gil(|py| self.backend.clone_ref(py)),
+                slots,
+            })),
+            Err(e) => {
+                log::warn!("Device Mapping Editor: new_pack_slots failed: {e}");
+                None
+            }
+        }
+    }
+}
+
+/// [`PackForward`](crate::hardware_profile_model::PackForward) over one Python `PackSlots`.
+struct PyPackForward {
+    backend: Py<PyAny>,
+    slots: Py<PyAny>,
+}
+
+impl crate::hardware_profile_model::PackForward for PyPackForward {
+    fn call(&self, name: &str, args: Vec<serde_json::Value>) -> serde_json::Value {
+        let args = gremlin_core::pyjson::dumps(
+            &serde_json::Value::Array(args),
+            &gremlin_core::pyjson::Style::DEFAULT,
+        );
+        let text = with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1("pack_call", (self.slots.bind(py), name, args))
+                .and_then(|v| v.extract::<String>())
+                .unwrap_or_else(|e| {
+                    log::warn!("Device Pack: {name} failed: {e}");
+                    "null".to_owned()
+                })
+        });
+        gremlin_core::pyjson::parse(&text).unwrap_or(serde_json::Value::Null)
+    }
 }
 
 impl crate::device_map::photo_url::PlaneStore for PyHardwareHost {

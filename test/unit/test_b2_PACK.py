@@ -26,7 +26,7 @@ import pytest
 
 from gremlin import device_pack, shared_state
 from gremlin.modules import store as module_store
-from gremlin.ui.hardware_profile import HardwareProfile
+from gremlin.ui.hardware_profile import HardwareProfile, PackSlots
 from test.unit.test_device_pack_import import _targets, pack  # noqa: F401
 
 
@@ -178,7 +178,7 @@ def test_import_onto_existing_device_still_merges(pack: dict) -> None:
 
 @pytest.mark.parametrize("given", ["pack.zip", "pack", "pack.gmap"])
 def test_export_destination_is_gmap(tmp_path: Path, given: str) -> None:
-    dest = HardwareProfile._pack_dest((tmp_path / given).as_uri())
+    dest = PackSlots._pack_dest((tmp_path / given).as_uri())
     assert isinstance(dest, Path)
     assert dest.suffix == ".gmap"
 

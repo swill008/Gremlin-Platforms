@@ -446,3 +446,50 @@ def test_photo_pictures_and_template_files_match_python(
         return out
 
     _same(monkeypatch, tmp_path, steps)
+
+
+def test_the_device_pack_slots_forward_to_python(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path, qtbot: object
+) -> None:
+    """The Device Pack slots (Python's PackSlots until H23B) answer as the
+    Python object did, and the background export announces its result."""
+    monkeypatch.setattr("gremlin.util.export_dir", lambda: tmp_path / "exports")
+
+    def steps(hp, modules, pics):  # noqa: ANN001, ANN202
+        out = [hp.load(DEVICE), hp.save(DEVICE, _payload())]
+        hp.setDeviceGuid("")
+        dest = (pics.parent / "out" / "stick").as_uri()
+        (pics.parent / "out").mkdir()
+        out += [
+            hp.defaultExportUrl(DEVICE),
+            hp.defaultExportUrl(""),
+            json.loads(hp.peekPackDeviceById(DEVICE, "")).get("ok"),
+            json.loads(hp.peekPackDeviceById("", "")),
+            json.loads(hp.exportPack(DEVICE, dest, "{}")).get("ok"),
+            json.loads(
+                hp.peekPackZip((pics.parent / "out" / "stick.gmap").as_uri())
+            ).get("ok"),
+            json.loads(hp.peekPackZip((pics.parent / "none.gmap").as_uri())),
+            json.loads(hp.exportPack(DEVICE, (modules / "x.gmap").as_uri(), "{}")),
+            hp.canUndoPackImport(),
+            hp.packExporting,
+        ]
+        hp.keepPackImport()
+        hp.dropPackPreview()
+        return out
+
+    _same(monkeypatch, tmp_path, steps)
+    hp = rdm.HardwareProfile()
+    seen: list = []
+    hp.packExportingChanged.connect(lambda: seen.append(hp.packExporting))
+    dest = tmp_path / "async.gmap"
+    with qtbot.waitSignal(hp.packExported, timeout=10000) as blocker:  # type: ignore[attr-defined]
+        started = json.loads(hp.exportPackAsync(DEVICE, dest.as_uri(), "{}"))
+        assert started == {"ok": True, "started": True}
+        busy = json.loads(hp.exportPackAsync(DEVICE, dest.as_uri(), "{}"))
+        assert busy["busy"] is True
+    assert json.loads(blocker.args[0])["ok"]
+    assert seen == [True, False]
+    assert json.loads(hp.undoPackImport()) == json.loads(
+        hardware_profile.HardwareProfile().undoPackImport()
+    )

@@ -254,7 +254,7 @@ def test_s107_the_sync_export_still_writes_the_same_pack(
     hw = hardware_profile.HardwareProfile()
     done = json.loads(hw.exportPack("pJoy Pro", _url(tmp_path / "s.gmap"), "{}"))
     assert done["ok"], done
-    resolve = hw._resolver_for("pJoy Pro", stick_guid())
+    resolve = hardware_profile._resolver_for("pJoy Pro", stick_guid())
     data, info = device_pack.assemble("pJoy Pro", resolve)  # type: ignore[misc]
     assert info["device"] == "pJoy Pro"
     with zipfile.ZipFile(tmp_path / "s.gmap") as zf:

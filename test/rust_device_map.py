@@ -125,13 +125,53 @@ OPTION_SIGNALS = frozenset(
 )
 
 
+def _signature(model: QtCore.QObject, name: str) -> str:
+    meta = model.metaObject()
+    for i in range(meta.methodCount()):
+        method = meta.method(i)
+        if (
+            method.methodType() == QtCore.QMetaMethod.MethodType.Signal
+            and bytes(method.name()).decode() == name
+        ):
+            return bytes(method.methodSignature()).decode()
+    raise AttributeError(name)
+
+
+_PROXY_TYPES: dict[tuple[str, ...], type] = {}
+
+
+def _proxy(model: QtCore.QObject, names: frozenset[str]) -> QtCore.QObject:
+    """A Python QObject whose signals of these names re-send the model's, so a
+    test can connect to them or qtbot.waitSignal them as Python signals."""
+    signatures = {n: _signature(model, n) for n in sorted(names)}
+    key = tuple(signatures.values())
+    cls = _PROXY_TYPES.get(key)
+    if cls is None:
+        attrs: dict[str, object] = {}
+        for name, sig in signatures.items():
+            inner = sig[sig.index("(") + 1 : -1]
+            types = [
+                {"QString": str, "bool": bool, "int": int}[t]
+                for t in inner.split(",")
+                if t
+            ]
+            attrs[name] = QtCore.Signal(*types)
+        cls = type("RustSignals", (QtCore.QObject,), attrs)
+        _PROXY_TYPES[key] = cls
+    proxy = cls(model)
+    for sig in signatures.values():
+        QtCore.QObject.connect(model, QtCore.SIGNAL(sig), proxy, QtCore.SIGNAL(sig))
+    return proxy
+
+
 class _Signal:
     def __init__(self, model: QtCore.QObject, name: str) -> None:
         self._model = model
         self._name = name
 
     def connect(self, slot: Any) -> None:  # noqa: ANN401
-        QtCore.QObject.connect(self._model, QtCore.SIGNAL(f"{self._name}()"), slot)
+        sig = _signature(self._model, self._name)
+        QtCore.QObject.connect(self._model, QtCore.SIGNAL(sig), slot)
 
 
 class Options:
@@ -166,9 +206,16 @@ class Options:
 
 # ---- HardwareProfile (H23 slice a: made by Python until the QML switch) ------------
 
-PROFILE_PROPERTIES = frozenset({"path", "text", "recentColours"})
+PROFILE_PROPERTIES = frozenset({"path", "text", "recentColours", "packExporting"})
 PROFILE_SIGNALS = frozenset(
-    {"documentChanged", "pathChanged", "recentColoursChanged", "profileLabelsChanged"}
+    {
+        "documentChanged",
+        "pathChanged",
+        "recentColoursChanged",
+        "profileLabelsChanged",
+        "packExportingChanged",
+        "packExported",
+    }
 )
 
 _engine: QtQml.QQmlEngine | None = None
@@ -194,6 +241,7 @@ class HardwareProfile:
             _engine = QtQml.QQmlEngine()
         self._context = QtQml.QQmlContext(_engine.rootContext())
         self._context.setContextProperty("m", self.m)
+        self._signals = _proxy(self.m, PROFILE_SIGNALS)
 
     def run(self, code: str) -> object:
         expression = QtQml.QQmlExpression(self._context, None, code)
@@ -207,7 +255,7 @@ class HardwareProfile:
         if name in PROFILE_PROPERTIES:
             return self.m.property(name)
         if name in PROFILE_SIGNALS:
-            return _Signal(self.m, name)
+            return getattr(self._signals, name)
         if name.startswith("_"):
             raise AttributeError(name)
 

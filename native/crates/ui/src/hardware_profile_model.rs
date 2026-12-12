@@ -46,7 +46,72 @@ pub mod qobject {
         #[qproperty(QString, path, READ = get_path, NOTIFY = path_changed)]
         #[qproperty(QString, text, READ = get_text, NOTIFY = document_changed)]
         #[qproperty(QList_QVariant, recent_colours, READ = get_recent_colours, NOTIFY = recent_colours_changed)]
+        #[qproperty(bool, pack_exporting, READ = get_pack_exporting, NOTIFY = pack_exporting_changed)]
         type HardwareProfile = super::HardwareProfileRust;
+
+        #[qsignal]
+        fn pack_exporting_changed(self: Pin<&mut HardwareProfile>);
+        #[qsignal]
+        fn pack_exported(self: Pin<&mut HardwareProfile>, result: QString);
+        fn get_pack_exporting(self: &HardwareProfile) -> bool;
+        /// `_pack_done`: the pack worker's result, on the main thread (queued).
+        #[qinvokable]
+        #[cxx_name = "_pack_done"]
+        fn pack_done(self: Pin<&mut HardwareProfile>, result: &QString);
+        #[qinvokable]
+        fn default_export_url(self: Pin<&mut HardwareProfile>, device_name: &QString) -> QString;
+        #[qinvokable]
+        fn pack_devices(self: Pin<&mut HardwareProfile>) -> QString;
+        #[qinvokable]
+        fn peek_pack_device_by_id(
+            self: Pin<&mut HardwareProfile>,
+            device_name: &QString,
+            device_guid: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn peek_pack_zip(self: Pin<&mut HardwareProfile>, zip_url: &QString) -> QString;
+        #[qinvokable]
+        fn export_pack(
+            self: Pin<&mut HardwareProfile>,
+            device_name: &QString,
+            dest_url: &QString,
+            options: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn export_pack_async(
+            self: Pin<&mut HardwareProfile>,
+            device_name: &QString,
+            dest_url: &QString,
+            options: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn import_pack(
+            self: Pin<&mut HardwareProfile>,
+            zip_url: &QString,
+            target_name: &QString,
+            selection: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn preview_pack_import(
+            self: Pin<&mut HardwareProfile>,
+            zip_url: &QString,
+            target_name: &QString,
+            selection: &QString,
+        ) -> QString;
+        /// `undoPackImport()`.
+        #[qinvokable]
+        #[cxx_name = "undoPackImport"]
+        fn undo_pack_import(self: Pin<&mut HardwareProfile>) -> QString;
+        /// `undoPackImport(force)`.
+        #[qinvokable]
+        #[cxx_name = "undoPackImport"]
+        fn undo_pack_import_force(self: Pin<&mut HardwareProfile>, force: bool) -> QString;
+        #[qinvokable]
+        fn keep_pack_import(self: Pin<&mut HardwareProfile>);
+        #[qinvokable]
+        fn drop_pack_preview(self: Pin<&mut HardwareProfile>);
+        #[qinvokable]
+        fn can_undo_pack_import(self: Pin<&mut HardwareProfile>) -> bool;
 
         #[qsignal]
         fn document_changed(self: Pin<&mut HardwareProfile>);
@@ -306,6 +371,28 @@ pub trait HardwareHost: Send + Sync {
     fn export_template(&self, name: &str, url: &str) -> String;
     /// importTemplate's file part: the name, "" when not a template.
     fn import_template(&self, url: &str) -> String;
+    /// The Device Pack slots for one model (`hardware_profile.PackSlots`, Python until
+    /// H23B): its id now, the export worker's result, and packExportingChanged at once.
+    fn new_pack_slots(
+        &self,
+        device_guid: Box<dyn Fn() -> String + Send + Sync>,
+        done: Box<dyn Fn(String) + Send + Sync>,
+        changed: Box<dyn Fn() + Send + Sync>,
+    ) -> Option<Arc<dyn PackForward>>;
+}
+
+/// One model's Device Pack slots in Python.
+pub trait PackForward: Send + Sync {
+    /// `slots.<name>(*args)`; its result (`Null` when the call raised, logged).
+    fn call(&self, name: &str, args: Vec<Value>) -> Value;
+}
+
+/// What the Python pack slots read back from the model while a slot runs: its device id,
+/// and that packExportingChanged is due (sent once the Python call returned).
+#[derive(Default)]
+struct PackMirror {
+    guid: Mutex<String>,
+    changed: std::sync::atomic::AtomicBool,
 }
 
 thread_local! {
@@ -339,6 +426,9 @@ pub struct HardwareProfileRust {
     text: String,
     /// Which start of the labels timer a tick belongs to (`QTimer.start` restarts).
     labels_gen: u64,
+    /// The Device Pack slots (Python until H23B) and what they read back.
+    pack: Option<Arc<dyn PackForward>>,
+    pack_mirror: Arc<PackMirror>,
 }
 
 impl Default for HardwareProfileRust {
@@ -351,15 +441,39 @@ impl Default for HardwareProfileRust {
             path: String::new(),
             text: "{}".to_owned(),
             labels_gen: 0,
+            pack: None,
+            pack_mirror: Arc::new(PackMirror::default()),
         }
     }
 }
 
 impl cxx_qt::Initialize for qobject::HardwareProfile {
-    fn initialize(self: Pin<&mut Self>) {
+    fn initialize(mut self: Pin<&mut Self>) {
         // First: the generation is new before any card asks for its rows.
         if let Some(h) = host() {
             h.hook_profile_generation();
+            let mirror = self.pack_mirror.clone();
+            let changed = self.pack_mirror.clone();
+            let handle = self.qt_thread();
+            let pack = h.new_pack_slots(
+                Box::new(move || {
+                    mirror
+                        .guid
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .clone()
+                }),
+                Box::new(move |result| {
+                    // Queued to the main thread, as Python's queued _packDone was.
+                    let _ = handle.queue(move |m| m.pack_done(&QString::from(result.as_str())));
+                }),
+                Box::new(move || {
+                    changed
+                        .changed
+                        .store(true, std::sync::atomic::Ordering::SeqCst);
+                }),
+            );
+            self.as_mut().rust_mut().get_mut().pack = pack;
         }
         LIVE.lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -420,6 +534,11 @@ impl qobject::HardwareProfile {
             state.template_error = r.template_error;
             state.path = r.path;
             state.text = r.text;
+            *state
+                .pack_mirror
+                .guid
+                .lock()
+                .unwrap_or_else(|e| e.into_inner()) = state.device_guid.clone();
             (out, r.signals)
         };
         for signal in signals {
@@ -881,4 +1000,145 @@ fn json_map(v: &Value) -> &serde_json::Map<String, Value> {
     static EMPTY: std::sync::OnceLock<serde_json::Map<String, Value>> = std::sync::OnceLock::new();
     v.as_object()
         .unwrap_or_else(|| EMPTY.get_or_init(serde_json::Map::new))
+}
+
+impl qobject::HardwareProfile {
+    /// One Device Pack slot in Python; then packExportingChanged when it asked for one.
+    fn pack(mut self: Pin<&mut Self>, name: &str, args: Vec<Value>) -> Value {
+        let Some(pack) = self.pack.clone() else {
+            return Value::Null;
+        };
+        // The id the slot reads is this object's now.
+        *self
+            .pack_mirror
+            .guid
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = self.device_guid.clone();
+        let out = pack.call(name, args);
+        if self
+            .pack_mirror
+            .changed
+            .swap(false, std::sync::atomic::Ordering::SeqCst)
+        {
+            self.as_mut().pack_exporting_changed();
+        }
+        out
+    }
+
+    fn pack_text(self: Pin<&mut Self>, name: &str, args: Vec<Value>) -> QString {
+        match self.pack(name, args) {
+            Value::String(text) => qs(&text),
+            _ => QString::default(),
+        }
+    }
+
+    fn get_pack_exporting(&self) -> bool {
+        self.pack
+            .as_ref()
+            .is_some_and(|p| p.call("packExporting", Vec::new()) == Value::Bool(true))
+    }
+
+    fn pack_done(mut self: Pin<&mut Self>, result: &QString) {
+        self.as_mut().pack("pack_done", Vec::new());
+        self.as_mut().pack_exporting_changed();
+        self.pack_exported(result.clone());
+    }
+
+    fn default_export_url(self: Pin<&mut Self>, device_name: &QString) -> QString {
+        self.pack_text(
+            "defaultExportUrl",
+            vec![Value::String(device_name.to_string())],
+        )
+    }
+
+    fn pack_devices(self: Pin<&mut Self>) -> QString {
+        self.pack_text("packDevices", Vec::new())
+    }
+
+    fn peek_pack_device_by_id(
+        self: Pin<&mut Self>,
+        device_name: &QString,
+        device_guid: &QString,
+    ) -> QString {
+        self.pack_text(
+            "peekPackDeviceById",
+            vec![
+                Value::String(device_name.to_string()),
+                Value::String(device_guid.to_string()),
+            ],
+        )
+    }
+
+    fn peek_pack_zip(self: Pin<&mut Self>, zip_url: &QString) -> QString {
+        self.pack_text("peekPackZip", vec![Value::String(zip_url.to_string())])
+    }
+
+    fn export_pack(
+        self: Pin<&mut Self>,
+        device_name: &QString,
+        dest_url: &QString,
+        options: &QString,
+    ) -> QString {
+        self.pack_text("exportPack", strings(&[device_name, dest_url, options]))
+    }
+
+    fn export_pack_async(
+        self: Pin<&mut Self>,
+        device_name: &QString,
+        dest_url: &QString,
+        options: &QString,
+    ) -> QString {
+        self.pack_text(
+            "exportPackAsync",
+            strings(&[device_name, dest_url, options]),
+        )
+    }
+
+    fn import_pack(
+        self: Pin<&mut Self>,
+        zip_url: &QString,
+        target_name: &QString,
+        selection: &QString,
+    ) -> QString {
+        self.pack_text("importPack", strings(&[zip_url, target_name, selection]))
+    }
+
+    fn preview_pack_import(
+        self: Pin<&mut Self>,
+        zip_url: &QString,
+        target_name: &QString,
+        selection: &QString,
+    ) -> QString {
+        self.pack_text(
+            "previewPackImport",
+            strings(&[zip_url, target_name, selection]),
+        )
+    }
+
+    fn undo_pack_import(self: Pin<&mut Self>) -> QString {
+        self.pack_text("undoPackImport", Vec::new())
+    }
+
+    fn undo_pack_import_force(self: Pin<&mut Self>, force: bool) -> QString {
+        self.pack_text("undoPackImport", vec![Value::Bool(force)])
+    }
+
+    fn keep_pack_import(self: Pin<&mut Self>) {
+        self.pack("keepPackImport", Vec::new());
+    }
+
+    fn drop_pack_preview(self: Pin<&mut Self>) {
+        self.pack("dropPackPreview", Vec::new());
+    }
+
+    fn can_undo_pack_import(self: Pin<&mut Self>) -> bool {
+        self.pack("canUndoPackImport", Vec::new()) == Value::Bool(true)
+    }
+}
+
+fn strings(values: &[&QString]) -> Vec<Value> {
+    values
+        .iter()
+        .map(|v| Value::String(v.to_string()))
+        .collect()
 }
