@@ -285,3 +285,13 @@ time.
 Also needed before J1: the Rust crates for the network jobs (updater HTTP, OSC discovery/zeroconf, sound,
 text-to-speech; RUST-UPDATER-NET, RUST-HOST-TRAITS). A short study can name them, with `cargo deny` checked,
 for the user to choose from. Effort: "read-only study", 5-10 min.
+
+## Decisions (user, 2026-12-12: "approved." to the 8 questions as restated, all option a)
+1. D-RUST-J-TESTMODE: a) one program; test mode builds the real runtime and shell over fakes.
+2. D-RUST-J-CRASH: a) minidump crash-<time>.dmp plus one crash.log line naming it; CI keeps .pdb files; 01 S100 reworded at J3.
+3. D-RUST-J-PYSPEC: a) 01 S182 and S98a reworded at J3 to what the Rust program does (texts in section 8 question 3).
+4. D-RUST-J-HANDOVER: a) owner by owner; each Python owner becomes a facade over its Rust owner inside today's program, one writer per file, each step live-tested; then the switch.
+5. D-RUST-J-WINDOW-TESTS: a) window and journey tests move onto the control API window tools before J3 and join the parity gate; only tests of Python internals retire.
+6. D-RUST-J-TRAY: a) Qt's QSystemTrayIcon through a C++ QApplication in ui_shim; Qt6Widgets stays in the package.
+7. D-RUST-J-PY-SOURCES: a) after J3 the Python sources leave the program; a frozen reference copy under reference/python/ (not shipped, not program code) keeps the golden generators working; removed only when the user says so.
+8. D-RUST-J-SECOND-COPY: a) ported as is (lock file, window scan, Toolhelp32, TerminateProcess, same prompt); the PowerShell scan kept only if the port agent shows a case Toolhelp32 misses.
