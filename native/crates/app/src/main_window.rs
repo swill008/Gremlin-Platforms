@@ -200,12 +200,15 @@ impl ProfilePort for AppProfile {
     fn discard_recovery(&self, path: Option<&str>) {
         self.0.discard_recovery(path);
     }
-    fn restore_recovery(&self, fpath: &str) -> Restored {
-        match self.0.restore_recovery(fpath) {
+    fn read_recovery(&self, fpath: &str) -> Restored {
+        match self.0.read_recovery(fpath) {
             RestoreOutcome::Refused => Restored::Refused,
             RestoreOutcome::Unreadable => Restored::Unreadable,
             RestoreOutcome::Restored => Restored::Done,
         }
+    }
+    fn adopt_restored(&self) {
+        self.0.adopt_restored();
     }
     fn cant_send_bindings(&self) -> Result<Vec<Value>, PyError> {
         not_built("cant-send check (output.cant_send_bindings)")

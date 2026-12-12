@@ -82,8 +82,10 @@ pub trait ProfilePort: Send + Sync {
     fn recovery_offer_for(&self, path: Option<&str>) -> Option<Value>;
     /// `_recovery.discard(path)`.
     fn discard_recovery(&self, path: Option<&str>);
-    /// `Backend._restore_recovery`'s profile steps.
-    fn restore_recovery(&self, fpath: &str) -> Restored;
+    /// `Backend._restore_recovery`'s read of the copy (kept, not open yet).
+    fn read_recovery(&self, fpath: &str) -> Restored;
+    /// `self.profile = restored`: the copy read becomes the open profile.
+    fn adopt_restored(&self);
     /// `output.cant_send_bindings(profile)`: dictionaries with `device_guid`, `device_name`.
     fn cant_send_bindings(&self) -> Result<Vec<Value>, PyError>;
     /// `binding_edit.device_name(guid, profile)`.
@@ -217,9 +219,48 @@ pub fn config_value_of(data_type: PropertyType, value: &Value) -> Option<ConfigV
     })
 }
 
-/// `ntpath.normpath(ntpath.abspath(path))` keeping the case: the text `Path(path).resolve()`
-/// gives for a path that is not a link (Python follows links and junctions; this does not).
+/// `str(Path(path).resolve())` on Windows (`ntpath.realpath`, not strict): the longest part
+/// of the path that exists is read back from the file system (links and junctions followed,
+/// the stored case, `std::fs::canonicalize` = `GetFinalPathNameByHandleW` without the `\\?\`
+/// prefix); the rest is kept as written, normalised.
 pub fn resolved_text(path: &str) -> String {
+    let written = normalised_abs(path);
+    let mut head = PathBuf::from(&written);
+    let mut tail: Vec<String> = Vec::new();
+    loop {
+        if let Ok(real) = std::fs::canonicalize(&head) {
+            let mut text = without_verbatim(&real.to_string_lossy());
+            for part in tail.iter().rev() {
+                if !text.ends_with('\\') {
+                    text.push('\\');
+                }
+                text.push_str(part);
+            }
+            return text;
+        }
+        match (head.parent(), head.file_name()) {
+            (Some(parent), Some(name)) => {
+                tail.push(name.to_string_lossy().into_owned());
+                head = parent.to_path_buf();
+            }
+            _ => return written,
+        }
+    }
+}
+
+/// A `\\?\` path as Python shows it: `\\?\C:\x` is `C:\x`, `\\?\UNC\s\x` is `\\s\x`.
+fn without_verbatim(text: &str) -> String {
+    if let Some(unc) = text.strip_prefix("\\\\?\\UNC\\") {
+        format!("\\\\{unc}")
+    } else if let Some(rest) = text.strip_prefix("\\\\?\\") {
+        rest.to_owned()
+    } else {
+        text.to_owned()
+    }
+}
+
+/// `ntpath.normpath(ntpath.abspath(path))` keeping the case.
+fn normalised_abs(path: &str) -> String {
     let mut text = path.replace('/', "\\");
     let absolute = text.starts_with('\\')
         || (text.len() >= 2
@@ -449,7 +490,7 @@ impl BackendLink for RustBackendLink {
         Ok(())
     }
     fn restore_recovery(&self, object: &dyn BackendObject, fpath: &str) -> bool {
-        match self.ports.profile.restore_recovery(fpath) {
+        match self.ports.profile.read_recovery(fpath) {
             Restored::Refused => false,
             Restored::Unreadable => {
                 self.send(Notice::ShowNotification {
@@ -468,6 +509,7 @@ impl BackendLink for RustBackendLink {
                     ));
                     return false;
                 }
+                self.ports.profile.adopt_restored();
                 if !fpath.is_empty() {
                     let folder = crate::main_window::backend::ntpath_dirname(fpath);
                     if !self.ports.program.script_path_contains(&folder) {

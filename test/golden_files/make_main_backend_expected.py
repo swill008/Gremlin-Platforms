@@ -25,6 +25,8 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -115,12 +117,73 @@ def pure() -> dict[str, Any]:
         for v in values
     ]
     return {
+        "resolve": resolve_cases(),
         "recent": recent,
         "local": local,
         "same": same,
         "uri": uri,
         "config_json": config_json,
     }
+
+
+def make_fixture(root: Path) -> None:
+    """The folder the resolve cases read: `Real Folder\\P.xml` and a junction `link` to
+    `Real Folder` (the Rust test makes the same)."""
+    real = root / "Real Folder"
+    real.mkdir()
+    (real / "P.xml").write_text("<profile/>", encoding="utf-8")
+    subprocess.run(
+        ["cmd", "/c", "mklink", "/J", str(root / "link"), str(real)],
+        check=True,
+        capture_output=True,
+    )
+
+
+def resolve_cases() -> dict[str, Any]:
+    """`Path(p).resolve()`, `same_path` and the Recent list's update over real
+    files: links and junctions followed, the stored case of what exists, the rest
+    kept as written. "{T}" stands for the fixture's folder."""
+    root = Path(os.path.realpath(tempfile.mkdtemp(prefix="main_backend_fs_")))
+    make_fixture(root)
+    t = str(root)
+
+    def put(p: str) -> str:
+        return p.replace("{T}", t)
+
+    def take(p: str) -> str:
+        return p.replace(t, "{T}")
+
+    paths = [
+        "{T}\\real folder\\p.xml",
+        "{T}\\link\\P.xml",
+        "{T}\\LINK\\missing\\x.xml",
+        "{T}\\Real Folder\\..\\Real Folder\\P.xml",
+        "{T}\\nope\\Q.XML",
+        "{T}/real folder/P.xml",
+    ]
+    resolved = [{"in": p, "out": take(str(Path(put(p)).resolve()))} for p in paths]
+    same = [
+        {"a": a, "b": b, "out": util.same_path(put(a), put(b))}
+        for a, b in [
+            ("{T}\\link\\P.xml", "{T}\\Real Folder\\P.xml"),
+            ("{T}\\link\\P.xml", "{T}\\Real Folder\\Q.xml"),
+        ]
+    ]
+    recent_in = ["{T}\\Real Folder\\P.xml", "{T}\\other.xml"]
+    recent = {
+        "recent": recent_in,
+        "path": "{T}\\link\\p.xml",
+        "limit": 5,
+        "out": [
+            take(x)
+            for x in ui_util.updated_recent_profiles(
+                [put(x) for x in recent_in], Path(put("{T}\\link\\p.xml")), 5
+            )
+        ],
+    }
+    os.rmdir(root / "link")  # the junction itself, not its target
+    shutil.rmtree(root)
+    return {"resolved": resolved, "same": same, "recent": recent}
 
 
 class Recorder:
@@ -213,6 +276,12 @@ class Stand:
         self._rec = rec
         for name in backend._OWN_SIGNALS:
             setattr(self, name, _Own(rec, name))
+
+    def __setattr__(self, name: str, value: object) -> None:
+        # `self.profile = restored`: the open profile is swapped (after the init).
+        if name == "profile" and "profile" in self.__dict__:
+            self._rec.add("adopt_restored")
+        object.__setattr__(self, name, value)
 
     def activate_gremlin(self, activate: bool) -> None:
         self._rec.add(f"activate:{activate}")

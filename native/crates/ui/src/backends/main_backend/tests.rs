@@ -89,7 +89,10 @@ impl ProfilePort for Profile {
     fn discard_recovery(&self, path: Option<&str>) {
         lock(&self.log).push(format!("discard_recovery:{path:?}"));
     }
-    fn restore_recovery(&self, fpath: &str) -> Restored {
+    fn adopt_restored(&self) {
+        lock(&self.log).push("adopt_restored".into());
+    }
+    fn read_recovery(&self, fpath: &str) -> Restored {
         let outcome = *lock(&self.restore);
         if outcome != Restored::Refused {
             let shown = if fpath.is_empty() { "None" } else { fpath };
@@ -613,4 +616,54 @@ fn concurrent_property_reads_and_slots_do_not_interfere() {
         log.iter().filter(|e| *e == "refresh_audio").count(),
         4 * 200
     );
+}
+
+/// The golden's file-system cases: a folder `Real Folder\P.xml` and a junction `link` to it,
+/// as `make_main_backend_expected.py` makes them; "{T}" is the fixture's folder.
+#[test]
+fn paths_follow_links_and_the_stored_case_as_python_resolve_does() {
+    let root = std::env::temp_dir().join(format!("main_backend_fs_{}", std::process::id()));
+    let _ = std::fs::remove_dir(root.join("link"));
+    let _ = std::fs::remove_dir_all(&root);
+    let real = root.join("Real Folder");
+    std::fs::create_dir_all(&real).unwrap();
+    std::fs::write(real.join("P.xml"), "<profile/>").unwrap();
+    let made = std::process::Command::new("cmd")
+        .args(["/c", "mklink", "/J"])
+        .arg(root.join("link"))
+        .arg(&real)
+        .output()
+        .unwrap();
+    assert!(made.status.success(), "{made:?}");
+    let t = without_verbatim(&std::fs::canonicalize(&root).unwrap().to_string_lossy());
+    let put = |p: &str| p.replace("{T}", &t);
+    let take = |p: &str| p.replace(&t, "{T}");
+    let cases = &golden()["pure"]["resolve"];
+    for case in cases["resolved"].as_array().unwrap() {
+        let got = take(&resolved_text(&put(case["in"].as_str().unwrap())));
+        assert_eq!(got, case["out"].as_str().unwrap(), "{case}");
+    }
+    for case in cases["same"].as_array().unwrap() {
+        let a = put(case["a"].as_str().unwrap());
+        let b = put(case["b"].as_str().unwrap());
+        assert_eq!(
+            same_path(Some(&a), Some(&b)),
+            case["out"].as_bool().unwrap(),
+            "{case}"
+        );
+    }
+    let recent_case = &cases["recent"];
+    let recent: Vec<Value> = texts(&recent_case["recent"])
+        .iter()
+        .map(|p| Value::String(put(p)))
+        .collect();
+    let out = updated_recent_profiles(
+        &recent,
+        &put(recent_case["path"].as_str().unwrap()),
+        recent_case["limit"].as_i64().unwrap(),
+    );
+    let out: Vec<String> = out.iter().map(|v| take(v.as_str().unwrap())).collect();
+    assert_eq!(Value::from(out), recent_case["out"]);
+    std::fs::remove_dir(root.join("link")).unwrap();
+    std::fs::remove_dir_all(&root).unwrap();
 }

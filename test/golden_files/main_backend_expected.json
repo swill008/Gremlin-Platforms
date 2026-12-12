@@ -1,5 +1,57 @@
 {
  "pure": {
+  "resolve": {
+   "resolved": [
+    {
+     "in": "{T}\\real folder\\p.xml",
+     "out": "{T}\\Real Folder\\P.xml"
+    },
+    {
+     "in": "{T}\\link\\P.xml",
+     "out": "{T}\\Real Folder\\P.xml"
+    },
+    {
+     "in": "{T}\\LINK\\missing\\x.xml",
+     "out": "{T}\\Real Folder\\missing\\x.xml"
+    },
+    {
+     "in": "{T}\\Real Folder\\..\\Real Folder\\P.xml",
+     "out": "{T}\\Real Folder\\P.xml"
+    },
+    {
+     "in": "{T}\\nope\\Q.XML",
+     "out": "{T}\\nope\\Q.XML"
+    },
+    {
+     "in": "{T}/real folder/P.xml",
+     "out": "{T}\\Real Folder\\P.xml"
+    }
+   ],
+   "same": [
+    {
+     "a": "{T}\\link\\P.xml",
+     "b": "{T}\\Real Folder\\P.xml",
+     "out": true
+    },
+    {
+     "a": "{T}\\link\\P.xml",
+     "b": "{T}\\Real Folder\\Q.xml",
+     "out": false
+    }
+   ],
+   "recent": {
+    "recent": [
+     "{T}\\Real Folder\\P.xml",
+     "{T}\\other.xml"
+    ],
+    "path": "{T}\\link\\p.xml",
+    "limit": 5,
+    "out": [
+     "{T}\\Real Folder\\P.xml",
+     "{T}\\other.xml"
+    ]
+   }
+  },
   "recent": [
    {
     "recent": [],
@@ -272,6 +324,7 @@
    "events": [
     "recovery.restore:C:\\GremlinGoldenMissing\\p.xml",
     "activate:False",
+    "adopt_restored",
     "script_path_insert:C:\\GremlinGoldenMissing",
     "own:profileChanged",
     "own:windowTitleChanged",
@@ -288,6 +341,7 @@
    "events": [
     "recovery.restore:None",
     "activate:False",
+    "adopt_restored",
     "own:profileChanged",
     "own:windowTitleChanged",
     "own:propertyChanged",

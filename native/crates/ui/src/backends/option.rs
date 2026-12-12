@@ -96,7 +96,8 @@ fn text_of(value: &Value) -> String {
         Value::Float(f) => gremlin_core::py_repr::float_repr(*f),
         Value::Bool(true) => "True".to_owned(),
         Value::Bool(false) => "False".to_owned(),
-        Value::Hat(h) => format!("HatDirection.{}", h.name()),
+        // `str(HatDirection.North)`: the enum member's name.
+        Value::Hat(h) => format!("HatDirection.{h:?}"),
         Value::Json(j) => value_str(j),
     }
 }
