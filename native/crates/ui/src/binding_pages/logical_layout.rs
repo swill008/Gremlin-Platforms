@@ -384,7 +384,7 @@ impl<B: LogicalBackend> Page for LogicalPage<B> {
     fn parent_subtitle(&self, _item: &Item, extra: &[Row], _mode: &str) -> String {
         extra.first().map(|r| r.title.clone()).unwrap_or_default()
     }
-    fn parent_fields(&mut self, item: &Item, extra: &[Row]) -> Vec<(String, Value)> {
+    fn parent_fields(&mut self, item: &Item, extra: &[Row], _mode: &str) -> Vec<(String, Value)> {
         let lead = extra.first();
         let kind = live_kind(item.kind).unwrap_or("");
         let index = self.live.index(&(item.kind, item.id), kind);

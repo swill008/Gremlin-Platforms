@@ -417,7 +417,7 @@ impl Page for FakePage {
     fn parent_subtitle(&self, _item: &Item, extra: &[Row], _mode: &str) -> String {
         extra.first().map(|r| r.title.clone()).unwrap_or_default()
     }
-    fn parent_fields(&mut self, item: &Item, extra: &[Row]) -> Vec<(String, Value)> {
+    fn parent_fields(&mut self, item: &Item, extra: &[Row], _mode: &str) -> Vec<(String, Value)> {
         let lead = extra.first();
         if !self.live.contains(&item.identifier) {
             self.live.push(item.identifier.clone());
@@ -474,7 +474,7 @@ impl Page for FakePage {
     fn can_remove(&self, item: &Item, _mode: &str) -> bool {
         !strs(&self.sc["claimed"]).contains(&item.identifier)
     }
-    fn undo_waits(&self) -> bool {
+    fn undo_waits(&self, _pane_open: bool) -> bool {
         self.state.waits
     }
     fn play_link(&mut self, link: &Link, forward: bool) -> Res<()> {

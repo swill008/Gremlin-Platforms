@@ -805,7 +805,7 @@ pub trait Page: ProfileAccess {
     fn parent_subtitle(&self, _item: &Item, _extra: &[Row], _mode: &str) -> String {
         String::new()
     }
-    fn parent_fields(&mut self, _item: &Item, _extra: &[Row]) -> Vec<(String, Value)> {
+    fn parent_fields(&mut self, _item: &Item, _extra: &[Row], _mode: &str) -> Vec<(String, Value)> {
         Vec::new()
     }
     fn rows_before_actions(&mut self, _item: &Item, extra: &[Row]) -> Vec<Row> {
@@ -834,6 +834,7 @@ pub trait Page: ProfileAccess {
         item: &Item,
         extra_count: usize,
         action_count: usize,
+        _mode: &str,
     ) -> bool {
         if filter.ungrouped_only && !item.group_str().is_empty() {
             return false;
@@ -849,6 +850,16 @@ pub trait Page: ProfileAccess {
     fn filtering(&self, filter: &Filter) -> bool {
         default_filtering(filter)
     }
+    /// The child rows of a parent in the shown mode (`_child_rows`).
+    fn child_rows(&self, item: &Item, mode: &str) -> Vec<Row> {
+        default_child_rows(self, item, mode)
+    }
+    /// Runs at the start of every rebuild (Device Bindings: the Output choices).
+    fn before_rebuild(&mut self, _mode: &str) {}
+    /// Runs after a rebuild's signals (Device Bindings: `filtersChanged`).
+    fn after_rebuild(&mut self) {}
+    /// Tells the other views an Undo step's input links changed (Device Bindings).
+    fn announce(&mut self, _links: &[Link]) {}
     fn sort_system_label(&self) -> String {
         "Sort by System Name".into()
     }
@@ -878,7 +889,7 @@ pub trait Page: ProfileAccess {
         item.system_name.clone()
     }
     /// True while Undo and Redo must wait (Device Bindings: an action open in the pane).
-    fn undo_waits(&self) -> bool {
+    fn undo_waits(&self, _pane_open: bool) -> bool {
         false
     }
     /// Plays a page's own link record (`op` other than `"input"`).
@@ -1004,6 +1015,18 @@ impl<P: Page> ControlLayout<P> {
     pub fn selected(&self) -> &[String] {
         &self.selected
     }
+    /// `_pane_key`.
+    pub fn pane_key(&self) -> &str {
+        &self.pane.key
+    }
+    /// `_pane_shadow.mode` while a draft is open.
+    pub fn pane_shadow_mode(&self) -> Option<&str> {
+        self.pane.shadow_mode.as_deref()
+    }
+    /// `self._selected = []`, no signal.
+    pub fn reset_selection(&mut self) {
+        self.selected.clear();
+    }
     pub fn has_pane_model(&self) -> bool {
         self.pane.model
     }
@@ -1118,6 +1141,24 @@ impl<P: Page> ControlLayout<P> {
 
     /// `_apply`: `edit` runs as one Undo step named `label`. `Ok(false)`: refused (running).
     pub fn apply(&mut self, label: &str, edit: impl FnOnce(&mut P) -> Res<Vec<Link>>) -> Res<bool> {
+        let size = self.undo.len();
+        let done = self.apply_step(label, edit)?;
+        if done && !self.undo.is_empty() && (self.undo.len() != size || self.redo.is_empty()) {
+            let links = self
+                .undo
+                .last()
+                .map(|s| s.links.clone())
+                .unwrap_or_default();
+            self.page.announce(&links);
+        }
+        Ok(done)
+    }
+
+    fn apply_step(
+        &mut self,
+        label: &str,
+        edit: impl FnOnce(&mut P) -> Res<Vec<Link>>,
+    ) -> Res<bool> {
         if self.refused() {
             return Ok(false);
         }
@@ -1199,36 +1240,46 @@ impl<P: Page> ControlLayout<P> {
     }
 
     pub fn undo(&mut self) -> Res<()> {
-        if self.undo.is_empty() || self.refused() || self.page.undo_waits() {
+        if self.undo.is_empty() || self.refused() || self.page.undo_waits(self.pane.model) {
             return Ok(());
         }
         let Some(step) = self.undo.pop() else {
             return Ok(());
         };
+        let mut moved = None;
         if self.replay(&step, true)? {
+            moved = Some(step.links.clone());
             self.redo.push(step);
             self.just_undid = true;
         } else {
             self.undo.push(step);
         }
         self.changed();
+        if let Some(links) = moved {
+            self.page.announce(&links);
+        }
         Ok(())
     }
 
     pub fn redo(&mut self) -> Res<()> {
-        if self.redo.is_empty() || self.refused() || self.page.undo_waits() {
+        if self.redo.is_empty() || self.refused() || self.page.undo_waits(self.pane.model) {
             return Ok(());
         }
         let Some(step) = self.redo.pop() else {
             return Ok(());
         };
+        let mut moved = None;
         if self.replay(&step, false)? {
+            moved = Some(step.links.clone());
             self.undo.push(step);
             self.just_undid = false;
         } else {
             self.redo.push(step);
         }
         self.changed();
+        if let Some(links) = moved {
+            self.page.announce(&links);
+        }
         Ok(())
     }
 
@@ -1238,34 +1289,6 @@ impl<P: Page> ControlLayout<P> {
     }
 
     // --- Rows.
-
-    fn child_rows(&self, item: &Item) -> Vec<Row> {
-        let mut rows = Vec::new();
-        if !self.page.has_profile() {
-            return rows;
-        }
-        let real = self.page.real_item(item, &self.mode);
-        let key = parent_key(item.kind, item.id);
-        let group = group_key(item.group.as_deref());
-        for (index, label, dest) in self.page.sequences(real.as_ref()) {
-            let mut row = self.new_row();
-            row.row_kind = "child".into();
-            row.key = format!("child:{}:{}:{}", kind_word(item.kind), item.id, index);
-            row.title = if label.is_empty() {
-                "Action".into()
-            } else {
-                label
-            };
-            row.subtitle = dest;
-            row.parent_key = key.clone();
-            row.group_key = group.clone();
-            row.group_name = item.group_str().to_owned();
-            row.system_name = item.system_name.clone();
-            row.sequence_index = index as i64;
-            rows.push(row);
-        }
-        rows
-    }
 
     fn other_modes(&self) -> Vec<String> {
         if !self.page.has_profile() {
@@ -1375,6 +1398,13 @@ impl<P: Page> ControlLayout<P> {
 
     /// `_rebuild`.
     pub fn rebuild(&mut self) {
+        let mode = self.mode.clone();
+        self.page.before_rebuild(&mode);
+        self.rebuild_rows();
+        self.page.after_rebuild();
+    }
+
+    fn rebuild_rows(&mut self) {
         let mut rows: Vec<Row> = Vec::new();
         let mut folders: Vec<String> = vec![String::new()];
         folders.extend(self.page.group_names());
@@ -1395,7 +1425,7 @@ impl<P: Page> ControlLayout<P> {
             for item in members {
                 let base = self.new_row();
                 let extra = self.page.extra_rows(&item, &base, &self.mode);
-                let mut children = self.child_rows(&item);
+                let mut children = self.page.child_rows(&item, &self.mode);
                 let found = self.parent_details(&item, &others);
                 for row in &mut children {
                     row.cant_send = found
@@ -1410,9 +1440,13 @@ impl<P: Page> ControlLayout<P> {
                     continue;
                 }
                 if !filtering
-                    || self
-                        .page
-                        .visible_parent(&self.filter, &item, extra.len(), children.len())
+                    || self.page.visible_parent(
+                        &self.filter,
+                        &item,
+                        extra.len(),
+                        children.len(),
+                        &self.mode,
+                    )
                 {
                     shown.push((item, extra, children, found));
                 }
@@ -1457,7 +1491,7 @@ impl<P: Page> ControlLayout<P> {
                     row.other_modes = found.other_modes.clone();
                     row.has_condition = found.has_condition;
                     row.custom_name = found.custom_name;
-                    for (name, value) in self.page.parent_fields(item, extra) {
+                    for (name, value) in self.page.parent_fields(item, extra, &self.mode) {
                         row.set(&name, value);
                     }
                     rows.push(row);
@@ -1551,7 +1585,7 @@ impl<P: Page> ControlLayout<P> {
     }
 
     /// `(item, the input in the shown mode)` for a parent key (`_spec`).
-    fn spec(&self, key: &str) -> Option<(Item, Option<InputKey>)> {
+    pub(crate) fn spec(&self, key: &str) -> Option<(Item, Option<InputKey>)> {
         let item = self.item_for(key)?;
         if !self.page.has_profile() {
             return None;
@@ -2123,10 +2157,10 @@ impl<P: Page> ControlLayout<P> {
     // --- Properties.
 
     pub fn can_undo(&self) -> bool {
-        !self.undo.is_empty() && !self.page.undo_waits()
+        !self.undo.is_empty() && !self.page.undo_waits(self.pane.model)
     }
     pub fn can_redo(&self) -> bool {
-        !self.redo.is_empty() && !self.page.undo_waits()
+        !self.redo.is_empty() && !self.page.undo_waits(self.pane.model)
     }
     pub fn parent_count(&self) -> usize {
         self.rows.iter().filter(|r| r.row_kind == "parent").count()
@@ -2231,6 +2265,35 @@ pub fn item_for<P: Page + ?Sized>(page: &P, key: &str) -> Option<Item> {
         return None;
     }
     page.item(&ident)
+}
+
+/// `_child_rows` of the shared base.
+pub fn default_child_rows<P: Page + ?Sized>(page: &P, item: &Item, mode: &str) -> Vec<Row> {
+    let mut rows = Vec::new();
+    if !page.has_profile() {
+        return rows;
+    }
+    let real = page.real_item(item, mode);
+    let key = parent_key(item.kind, item.id);
+    let group = group_key(item.group.as_deref());
+    for (index, label, dest) in page.sequences(real.as_ref()) {
+        let mut row = Row::new(&page.extra_defaults());
+        row.row_kind = "child".into();
+        row.key = format!("child:{}:{}:{}", kind_word(item.kind), item.id, index);
+        row.title = if label.is_empty() {
+            "Action".into()
+        } else {
+            label
+        };
+        row.subtitle = dest;
+        row.parent_key = key.clone();
+        row.group_key = group.clone();
+        row.group_name = item.group_str().to_owned();
+        row.system_name = item.system_name.clone();
+        row.sequence_index = index as i64;
+        rows.push(row);
+    }
+    rows
 }
 
 /// `(buttons, axes, hats)` of some parents (`_counts`).

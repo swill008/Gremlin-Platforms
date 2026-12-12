@@ -113,9 +113,10 @@ macro_rules! forward_page {
             item: &$crate::binding_pages::control_layout::Item,
             extra_count: usize,
             action_count: usize,
+            mode: &str,
         ) -> bool {
             self.$field
-                .visible_parent(filter, item, extra_count, action_count)
+                .visible_parent(filter, item, extra_count, action_count, mode)
         }
         fn filtering(&self, filter: &$crate::binding_pages::control_layout::Filter) -> bool {
             self.$field.filtering(filter)
@@ -133,8 +134,8 @@ macro_rules! forward_page {
         fn selection_name(&self, item: &$crate::binding_pages::control_layout::Item) -> String {
             self.$field.selection_name(item)
         }
-        fn undo_waits(&self) -> bool {
-            self.$field.undo_waits()
+        fn undo_waits(&self, pane_open: bool) -> bool {
+            self.$field.undo_waits(pane_open)
         }
         fn steps_after_profile(
             &self,
@@ -263,6 +264,7 @@ macro_rules! forward_profile {
 }
 
 pub mod control_layout; // 05 S142: the shared row model of the control pages
+pub mod hardware_layout; // 05 S121-S131: the Device Bindings page
 pub mod keyboard_layout; // 05 S128: the Keyboard page
 pub mod live_follow; // 05 S131: live tint and follow
 pub mod logical_layout; // 05 S142, S131: the Logical Device page

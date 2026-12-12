@@ -95,7 +95,7 @@ pub fn natural_key(text: &str) -> (Vec<NaturalPart>, String) {
     (parts, text.to_owned())
 }
 
-fn natural_cmp(a: &str, b: &str) -> Ordering {
+pub(crate) fn natural_cmp(a: &str, b: &str) -> Ordering {
     let (ka, ta) = natural_key(a);
     let (kb, tb) = natural_key(b);
     let by_len = |x: &NaturalPart, y: &NaturalPart| match (x, y) {
@@ -161,7 +161,7 @@ fn omap_set<V>(map: &mut Vec<(i64, V)>, key: i64, value: V) {
 }
 
 /// `" ".join(text.split())`.
-fn squash(text: &str) -> String {
+pub(crate) fn squash(text: &str) -> String {
     text.split(pytext::is_space)
         .filter(|p| !p.is_empty())
         .collect::<Vec<_>>()
@@ -811,7 +811,7 @@ impl<B: KeyboardBackend> Page for KeyboardPage<B> {
         let real = self.real_item(item, mode);
         self.b.item_note(real.as_ref())
     }
-    fn parent_fields(&mut self, item: &Item, _extra: &[Row]) -> Vec<(String, Value)> {
+    fn parent_fields(&mut self, item: &Item, _extra: &[Row], _mode: &str) -> Vec<(String, Value)> {
         vec![(
             "liveIndex".into(),
             json!(self.live.index(&item.id, "button")),
