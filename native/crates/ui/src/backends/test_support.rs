@@ -431,15 +431,11 @@ impl Facts for NoFacts {
     fn vjoy_off(&self, _: u32) -> bool {
         true
     }
-    fn vjoy_claim(&self, _: u32) -> gremlin_core::modules::Claim {
-        gremlin_core::modules::Claim::default()
+    fn vjoy_claim(&self, _: u32) -> Claim {
+        Claim::default()
     }
-    fn vjoy_driver_ids(
-        &self,
-        _: u32,
-        _: gremlin_core::modules::Kind,
-    ) -> std::collections::BTreeSet<u32> {
-        std::collections::BTreeSet::new()
+    fn vjoy_driver_ids(&self, _: u32, _: Kind) -> BTreeSet<u32> {
+        BTreeSet::new()
     }
     fn xbox_pad_count(&self) -> u32 {
         2
@@ -456,7 +452,7 @@ impl Facts for NoFacts {
     fn osc_output_enabled(&self) -> bool {
         false
     }
-    fn osc_input(&self, _: &str) -> Option<(InputType, i64)> {
+    fn osc_input(&self, _: &str) -> Option<(gremlin_core::event::InputType, i64)> {
         None
     }
     fn file_accessible(&self, _: &str) -> bool {

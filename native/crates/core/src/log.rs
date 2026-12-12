@@ -72,6 +72,16 @@ pub fn stamp(time: SystemTime) -> String {
     local.format(STAMP_FORMAT).unwrap_or_default()
 }
 
+/// `HH:MM:SS` in local time (Python's `time.strftime("%H:%M:%S")`), with the same UTC
+/// fallback as the stamp.
+pub(crate) fn time_of_day(time: SystemTime) -> String {
+    let utc = OffsetDateTime::from(time);
+    let local = UtcOffset::local_offset_at(utc).map_or(utc, |offset| utc.to_offset(offset));
+    local.format(CLOCK_FORMAT).unwrap_or_default()
+}
+
+const CLOCK_FORMAT: &[FormatItem<'static>] = format_description!("[hour]:[minute]:[second]");
+
 /// The text of a panic's payload.
 pub fn panic_text(payload: &(dyn Any + Send)) -> String {
     if let Some(text) = payload.downcast_ref::<&str>() {

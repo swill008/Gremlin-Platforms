@@ -559,3 +559,111 @@ fn clearing_while_other_threads_write_loses_no_whole_line() {
         .lines()
         .all(|l| l.starts_with("writer ") && l.contains(" line ")));
 }
+
+/// J2W5-FEED-OWNER: the real owners behind the ports.
+#[test]
+fn the_real_feed_and_monitor_owners_serve_the_backend() {
+    use gremlin_core::event::{Event, InputId, InputType, InputValue};
+    use gremlin_core::input_monitor::{Callback, InputMonitor, MonitorNames};
+    use gremlin_core::log_feed::{FeedLog, LiveFeed};
+    use log::{Level, Log, Metadata, Record};
+
+    struct Sink;
+    impl Log for Sink {
+        fn enabled(&self, _: &Metadata<'_>) -> bool {
+            true
+        }
+        fn log(&self, _: &Record<'_>) {}
+        fn flush(&self) {}
+    }
+    struct Names;
+    impl MonitorNames for Names {
+        fn shown_name(&self, _: &str) -> Option<String> {
+            Some("Stick".to_owned())
+        }
+        fn key_name(&self, _: u32, _: bool) -> Option<String> {
+            None
+        }
+    }
+
+    let base = fresh("real");
+    let clock = Arc::new(VirtualClock::new(
+        SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000),
+        Duration::ZERO,
+    ));
+    let feed = LiveFeed::new(
+        clock.clone(),
+        Box::new(|| "Warning".to_owned()),
+        Box::new(|_| {}),
+    );
+    let log = FeedLog::new(Arc::new(Sink), feed.clone());
+    let backend = RustLogBackend::new(
+        &base.join("logs"),
+        FakeConfig::with(&[]),
+        Arc::new(ActivityLog::new()),
+        clock.clone(),
+        LogPorts {
+            feed: feed.clone(),
+            handlers: Arc::new(OpenLogFiles::new(vec![])),
+            profile_running: Arc::new(|| true),
+            local_file: Arc::new(|u| u.to_owned()),
+        },
+    );
+    let told = Arc::new(AtomicBool::new(false));
+    let t2 = told.clone();
+    feed.add_listener(Arc::new(move || t2.store(true, Ordering::SeqCst)));
+    let line = |text: &str| {
+        log.log(
+            &Record::builder()
+                .target("user")
+                .level(Level::Warn)
+                .args(format_args!("{text}"))
+                .build(),
+        );
+    };
+    line("before the feed runs");
+    assert!(backend.feed_entries_after(0).is_empty());
+    backend.feed_start();
+    assert!(feed.active() && told.load(Ordering::SeqCst));
+    line("hello");
+    let got = backend.feed_entries_after(0);
+    assert_eq!(got.len(), 1);
+    assert_eq!(
+        (got[0].rank, got[0].source.as_str(), got[0].seq),
+        (2, "Scripts", 1)
+    );
+    assert!(
+        got[0].text.ends_with("  [Scripts]  WARNING  hello"),
+        "{}",
+        got[0].text
+    );
+    assert_eq!(backend.feed_last_seq(), 1);
+    backend.feed_stop();
+    assert!(!feed.active());
+    backend.feed_clear();
+    assert!(backend.feed_entries_after(0).is_empty());
+
+    let monitor = InputMonitor::new(clock, Arc::new(Names));
+    let backend = RustMonitorBackend::new(monitor.clone(), Arc::new(|| false));
+    assert!(!backend.enabled());
+    backend.set_enabled(true);
+    let mut event = Event::new(
+        InputType::JoystickButton,
+        InputId::Index(3),
+        "11111111-2222-3333-4444-555555555555",
+        InputValue::Button(true),
+    );
+    event.mode = "Default".to_owned();
+    monitor.record(&event, &[Callback::Script], false);
+    assert_eq!(backend.version(), 1);
+    let entries = backend.entries();
+    assert_eq!(entries.len(), 1);
+    assert!(
+        entries[0].0
+            && entries[0]
+                .1
+                .ends_with("  Stick \u{b7} Button 3  pressed  [Default]  \u{2192}  script")
+    );
+    backend.clear();
+    assert!(backend.entries().is_empty());
+}

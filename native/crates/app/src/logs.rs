@@ -1,34 +1,27 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The program's three logs (J3; Python `joystick_gremlin.configure_loggers` and
-//! `gremlin/log_level.py`): `system.log` and `user.log` (rotated at 1 MB, one backup) and
-//! `event.log` (new each session) in the logs folder, each with Python's line format, all at
-//! WARNING until the saved level is applied. A record's `target` names its logger ("user",
-//! "event"); every other target is the system log's. Before the files open, a WARNING or
-//! worse goes to the error stream (Python's `lastResort`).
-//!
-//! The level (Options › Diagnostic logs, `apply_log_level`): Off keeps errors in the system
-//! log and silences the others; the other names set every logger's level.
+//! The program's three log files (J3; Python `joystick_gremlin.configure_loggers`):
+//! `system.log` and `user.log` (rotated at 1 MB, one backup) and `event.log` (new each
+//! session) in the logs folder, each with Python's line format. The loggers' levels, the
+//! Diagnostic logs level and the Live feed are `core::log_feed` (`LiveFeed`, J2W5-FEED-OWNER):
+//! its `FeedLog` is the process logger and hands each record that passes a file's gate to
+//! [`ProgramLogs`]. A record's `target` names its logger ("system", "user", "event"); a record
+//! of any other target goes to the system log when it is a WARNING or worse (Python's other
+//! loggers had no handler of their own). Before the files open, a WARNING or worse goes to
+//! the error stream (Python's `lastResort`).
 
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::SystemTime;
 
-use gremlin_core::clock::{Clock, SystemClock};
-
 use ::log::{Level, LevelFilter, Log, Metadata, Record};
+use gremlin_core::clock::{Clock, SystemClock};
+use gremlin_core::config::Config;
 use gremlin_core::log::{level_name, stamp};
+use gremlin_core::log_feed::{self, LiveFeed};
 use gremlin_core::log_file::{FileMode, LogFile};
 use gremlin_core::sync::lock;
 
-/// Python's numeric levels.
-const DEBUG: u8 = 10;
-const INFO: u8 = 20;
-const WARNING: u8 = 30;
-const ERROR: u8 = 40;
-/// `logging.CRITICAL + 1`: nothing passes.
-const OFF: u8 = 51;
 /// `RotatingFileHandler(maxBytes=1 MB, backupCount=1)`.
 const ROTATE: FileMode = FileMode::Rotate {
     max_bytes: 1024 * 1024,
@@ -37,17 +30,6 @@ const ROTATE: FileMode = FileMode::Rotate {
 /// `LEVEL_NAMES` and `DEFAULT_LEVEL`.
 pub(crate) const LEVEL_NAMES: [&str; 5] = ["Off", "ALL", "Info", "Warning", "Error"];
 pub(crate) const DEFAULT_LEVEL: &str = "Warning";
-
-/// A record's level as Python's number (Rust's Trace is below DEBUG).
-fn number(level: Level) -> u8 {
-    match level {
-        Level::Error => ERROR,
-        Level::Warn => WARNING,
-        Level::Info => INFO,
-        Level::Debug => DEBUG,
-        Level::Trace => 5,
-    }
-}
 
 #[derive(Clone, Copy)]
 enum Format {
@@ -59,30 +41,21 @@ enum Format {
     Event,
 }
 
-struct Logger {
-    file_name: &'static str,
+struct File {
+    name: &'static str,
     mode: FileMode,
     format: Format,
-    level: AtomicU8,
-    disabled: AtomicBool,
     file: Mutex<Option<LogFile>>,
 }
 
-impl Logger {
-    fn new(file_name: &'static str, mode: FileMode, format: Format) -> Self {
+impl File {
+    fn new(name: &'static str, mode: FileMode, format: Format) -> Self {
         Self {
-            file_name,
+            name,
             mode,
             format,
-            level: AtomicU8::new(WARNING),
-            disabled: AtomicBool::new(false),
             file: Mutex::new(None),
         }
-    }
-
-    fn passes(&self, level: Level) -> bool {
-        !self.disabled.load(Ordering::Relaxed)
-            && number(level) >= self.level.load(Ordering::Relaxed)
     }
 
     fn line(&self, time: SystemTime, level: Level, message: &str) -> String {
@@ -95,68 +68,43 @@ impl Logger {
     }
 }
 
-/// The program's loggers.
+/// The program's log files: what `FeedLog` writes through.
 pub(crate) struct ProgramLogs {
     clock: Arc<dyn Clock>,
-    system: Logger,
-    user: Logger,
-    event: Logger,
+    system: File,
+    user: File,
+    event: File,
 }
 
 impl ProgramLogs {
     fn new() -> Self {
         Self {
             clock: Arc::new(SystemClock),
-            system: Logger::new("system.log", ROTATE, Format::System),
-            user: Logger::new("user.log", ROTATE, Format::User),
-            event: Logger::new("event.log", FileMode::Session, Format::Event),
+            system: File::new("system.log", ROTATE, Format::System),
+            user: File::new("user.log", ROTATE, Format::User),
+            event: File::new("event.log", FileMode::Session, Format::Event),
         }
     }
 
-    fn by_target(&self, target: &str) -> &Logger {
+    /// The file a target writes to, and whether any level gets through on its own (the three
+    /// loggers are gated by `FeedLog`; other targets need a WARNING or worse).
+    fn by_target(&self, target: &str) -> (&File, bool) {
         match target {
-            "user" => &self.user,
-            "event" => &self.event,
-            _ => &self.system,
+            "system" => (&self.system, true),
+            "user" => (&self.user, true),
+            "event" => (&self.event, true),
+            _ => (&self.system, false),
         }
-    }
-
-    fn all(&self) -> [&Logger; 3] {
-        [&self.system, &self.user, &self.event]
     }
 
     /// `configure_loggers`: the three files in `folder`. The first that fails to open is the
     /// error (Python raised there); the ones before it stay open.
     pub(crate) fn open(&self, folder: &Path) -> std::io::Result<()> {
-        for logger in self.all() {
-            let file = LogFile::open(folder.join(logger.file_name), logger.mode)?;
-            *lock(&logger.file) = Some(file);
+        for file in [&self.system, &self.user, &self.event] {
+            let opened = LogFile::open(folder.join(file.name), file.mode)?;
+            *lock(&file.file) = Some(opened);
         }
         Ok(())
-    }
-
-    /// `apply_log_level`: the level name after `normalize_level`.
-    pub(crate) fn apply(&self, value: &str) -> &'static str {
-        let name = normalize_level(value);
-        let off = name == "Off";
-        let level = match name {
-            "Off" => OFF,
-            "ALL" => DEBUG,
-            "Info" => INFO,
-            "Error" => ERROR,
-            _ => WARNING,
-        };
-        for (i, logger) in self.all().into_iter().enumerate() {
-            // Off still keeps errors (and crashes) in system.log.
-            let keep_errors = off && i == 0;
-            logger
-                .level
-                .store(if keep_errors { ERROR } else { level }, Ordering::Relaxed);
-            logger
-                .disabled
-                .store(off && !keep_errors, Ordering::Relaxed);
-        }
-        name
     }
 }
 
@@ -187,7 +135,8 @@ pub(crate) fn normalize_level(value: &str) -> &'static str {
 
 impl Log for ProgramLogs {
     fn enabled(&self, metadata: &Metadata<'_>) -> bool {
-        self.by_target(metadata.target()).passes(metadata.level())
+        let (_, gated) = self.by_target(metadata.target());
+        gated || metadata.level() <= Level::Warn
     }
 
     #[allow(
@@ -195,18 +144,18 @@ impl Log for ProgramLogs {
         reason = "Python's lastResort: before the files open a warning goes to the error stream"
     )]
     fn log(&self, record: &Record<'_>) {
-        let logger = self.by_target(record.target());
-        if !logger.passes(record.level()) {
+        if !self.enabled(record.metadata()) {
             return;
         }
+        let (file, _) = self.by_target(record.target());
         let message = record.args().to_string();
-        let file = lock(&logger.file);
-        match file.as_ref() {
-            Some(file) => {
+        let open = lock(&file.file);
+        match open.as_ref() {
+            Some(open) => {
                 // A failed log write has nowhere to be reported.
-                let _ = file.emit(&logger.line(self.clock.now(), record.level(), &message));
+                let _ = open.emit(&file.line(self.clock.now(), record.level(), &message));
             }
-            None if number(record.level()) >= WARNING => eprintln!("{message}"),
+            None if record.level() <= Level::Warn => eprintln!("{message}"),
             None => {}
         }
     }
@@ -214,38 +163,73 @@ impl Log for ProgramLogs {
     fn flush(&self) {}
 }
 
-static LOGS: OnceLock<Arc<ProgramLogs>> = OnceLock::new();
-
-/// Makes the program's loggers the process's logger (once).
-pub(crate) fn install() -> Result<Arc<ProgramLogs>, String> {
-    let logs = Arc::clone(LOGS.get_or_init(|| Arc::new(ProgramLogs::new())));
-    // The process's logger forwards to the shared one.
-    ::log::set_logger(Box::leak(Box::new(Shared(Arc::clone(&logs)))))
-        .map_err(|_| "a logger is installed already".to_owned())?;
-    ::log::set_max_level(LevelFilter::Trace);
-    Ok(logs)
+/// The installed files, the Live feed and the settings its saved level is read from.
+struct Installed {
+    logs: Arc<ProgramLogs>,
+    feed: Arc<LiveFeed>,
 }
 
-/// The process's logger: the shared [`ProgramLogs`].
-struct Shared(Arc<ProgramLogs>);
+static INSTALLED: OnceLock<Installed> = OnceLock::new();
+static CONFIG: OnceLock<Arc<Config>> = OnceLock::new();
 
-impl Log for Shared {
-    fn enabled(&self, metadata: &Metadata<'_>) -> bool {
-        self.0.enabled(metadata)
+/// The saved Diagnostic logs level (`apply_log_level()` with no value).
+fn saved_level() -> String {
+    CONFIG.get().map_or_else(
+        || DEFAULT_LEVEL.to_owned(),
+        |config| {
+            if config.exists("global", "general", "log-level") {
+                config
+                    .value("global", "general", "log-level")
+                    .map(|v| v.wire().1)
+                    .unwrap_or_default()
+            } else {
+                DEFAULT_LEVEL.to_owned()
+            }
+        },
+    )
+}
+
+/// Makes `FeedLog` over the program's files the process's logger (once).
+pub(crate) fn install() -> Result<(), String> {
+    let logs = Arc::new(ProgramLogs::new());
+    let feed = LiveFeed::new(
+        Arc::new(SystemClock),
+        Box::new(|| normalize_level(&saved_level()).to_owned()),
+        Box::new(::log::set_max_level as fn(LevelFilter)),
+    );
+    log_feed::install(Arc::clone(&logs) as Arc<dyn Log>, Arc::clone(&feed))
+        .map_err(|e| e.to_string())?;
+    INSTALLED
+        .set(Installed { logs, feed })
+        .map_err(|_| "the logs are installed already".to_owned())
+}
+
+/// `configure_loggers` and `apply_log_level()`: the files open in `folder` and the saved
+/// level (read from `config` from now on) is applied.
+pub(crate) fn open(folder: &Path, config: &Arc<Config>) -> std::io::Result<()> {
+    let _ = CONFIG.set(Arc::clone(config));
+    if let Some(installed) = INSTALLED.get() {
+        std::fs::create_dir_all(folder)?;
+        installed.logs.open(folder)?;
+        apply(&saved_level());
     }
+    Ok(())
+}
 
-    fn log(&self, record: &Record<'_>) {
-        self.0.log(record);
-    }
-
-    fn flush(&self) {
-        self.0.flush();
+/// `apply_log_level(value)`.
+pub(crate) fn apply(value: &str) {
+    if let Some(installed) = INSTALLED.get() {
+        installed.feed.apply_level(normalize_level(value));
     }
 }
 
-/// The installed loggers, when [`install`] ran.
-pub(crate) fn installed() -> Option<Arc<ProgramLogs>> {
-    LOGS.get().cloned()
+/// The Live feed (the Live Log screen's owner).
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Live Log screen (feature qt)")
+)]
+pub(crate) fn feed() -> Option<Arc<LiveFeed>> {
+    INSTALLED.get().map(|i| Arc::clone(&i.feed))
 }
 
 #[cfg(test)]
@@ -270,45 +254,31 @@ mod tests {
     }
 
     #[test]
-    fn off_keeps_errors_in_the_system_log_only() {
-        let logs = ProgramLogs::new();
-        assert_eq!(logs.apply("Off"), "Off");
-        assert!(logs.system.passes(Level::Error));
-        assert!(!logs.system.passes(Level::Warn));
-        assert!(!logs.user.passes(Level::Error));
-        assert!(!logs.event.passes(Level::Error));
-        logs.apply("ALL");
-        assert!(logs.user.passes(Level::Debug));
-        assert!(!logs.user.passes(Level::Trace));
-        logs.apply("Warning");
-        assert!(logs.event.passes(Level::Warn));
-        assert!(!logs.system.passes(Level::Info));
-    }
-
-    #[test]
-    fn records_go_to_their_logger_in_its_format() {
+    fn records_go_to_their_file_in_its_format() {
         let dir = std::env::temp_dir().join(format!("j3-logs-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let logs = ProgramLogs::new();
         logs.open(&dir).unwrap();
-        for (target, text) in [
-            ("system", "s"),
-            ("user", "u"),
-            ("event", "e"),
-            ("gremlin_ui", "x"),
+        for (target, level, text) in [
+            ("system", Level::Info, "s"),
+            ("user", Level::Warn, "u"),
+            ("event", Level::Warn, "e"),
+            ("gremlin_ui", Level::Warn, "x"),
+            ("gremlin_ui", Level::Info, "dropped"),
         ] {
             logs.log(
                 &Record::builder()
                     .target(target)
-                    .level(Level::Warn)
+                    .level(level)
                     .args(format_args!("{text}"))
                     .build(),
             );
         }
         let read = |n: &str| std::fs::read_to_string(dir.join(n)).unwrap();
         let system = read("system.log");
-        assert!(system.contains("    WARNING s"), "{system}");
+        assert!(system.contains("       INFO s"), "{system}");
         assert!(system.contains("    WARNING x"), "{system}");
+        assert!(!system.contains("dropped"), "{system}");
         assert!(read("user.log").trim_end().ends_with(" u"));
         assert!(read("event.log").trim_end().ends_with(",WARNING,e"));
         drop(logs);

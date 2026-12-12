@@ -241,14 +241,22 @@ impl AppProgram {
         notices: &Arc<dyn NoticeHub>,
     ) {
         // Options rows (UI scale, Windows scaling, log level; 01 S10): follow the UI scale.
-        if let Some(logs) = crate::logs::installed() {
-            let rows = Arc::new(backends::option::RustOptionBackend::new(
-                Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
-                Arc::clone(notices),
-                Arc::new(LogLevels(logs)),
-                backends::option::refresh_models(),
+        let rows = Arc::new(backends::option::RustOptionBackend::new(
+            Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
+            Arc::clone(notices),
+            Arc::new(LogLevels),
+            backends::option::refresh_models(),
+        ));
+        backends::option::install(&rows);
+        // Red debug mode (01 S125): the frame follows the Live feed, tracing and the level.
+        if let Some(feed) = crate::logs::feed() {
+            backends::debug_mode::install(Arc::new(
+                backends::debug_mode::RustDebugModeBackend::new(
+                    feed as Arc<dyn backends::live_log::LogFeed>,
+                    trace::global().clone(),
+                    Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
+                ),
             ));
-            backends::option::install(&rows);
         }
         let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
             return;
@@ -277,11 +285,13 @@ impl AppProgram {
 }
 
 /// The Options rows' log level port over the program's logs (`apply_log_level`).
-struct LogLevels(Arc<crate::logs::ProgramLogs>);
+struct LogLevels;
 
 impl backends::option::LogLevelApplier for LogLevels {
     fn apply(&self, level: &str) {
-        self.0.apply(level);
+        crate::logs::apply(level);
+        // Python's level signal: the red debug frame reads the level again.
+        gremlin_ui::debug_mode_model::debug_mode_changed();
     }
 }
 
@@ -386,24 +396,11 @@ impl Program for AppProgram {
         folders.freeze_start_folders();
         // `configure_loggers`, then the saved level (`apply_log_level`).
         let logs_dir = folders.logs_dir();
-        if let Some(logs) = crate::logs::installed() {
-            let opened = std::fs::create_dir_all(&logs_dir).and_then(|()| logs.open(&logs_dir));
-            if let Err(error) = opened {
-                return Some(StartupError::new(
-                    "The log files could not be opened.",
-                    format!("{}: {error}", logs_dir.display()),
-                ));
-            }
-            // The saved value as text, else the default.
-            let saved = if config.exists("global", "general", "log-level") {
-                config
-                    .value("global", "general", "log-level")
-                    .map(|v| v.wire().1)
-                    .unwrap_or_default()
-            } else {
-                crate::logs::DEFAULT_LEVEL.to_owned()
-            };
-            logs.apply(&saved);
+        if let Err(error) = crate::logs::open(&logs_dir, &config) {
+            return Some(StartupError::new(
+                "The log files could not be opened.",
+                format!("{}: {error}", logs_dir.display()),
+            ));
         }
         self.config = Some(config);
         self.folders = Some(folders);

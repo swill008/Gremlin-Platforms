@@ -86,7 +86,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 | # | What | Kind | State |
 |---|---|---|---|
 | 1 | Main.qml cannot load in the Rust program (section 2): checked live, the load stops at `Gremlin.UI`, `Gremlin.Profile`, `Gremlin.Device` "is not installed" | needs a decision | open |
-| 2 | `profile_host::tests::every_scenario_matches_the_python_record` failed once (step 11 of `crash_copy_offer_restore`: a recovery copy listed one tick early) while the whole app test binary ran under load; passed alone twice and in the `qt` run. Not touched by J3; looks timing-dependent | flaky test, report | open |
+| 2 | `profile_host::tests::every_scenario_matches_the_python_record` failed twice (about 12:50 and 15:28) (step 11 of `crash_copy_offer_restore`: a recovery copy listed one tick early) while the whole app test binary ran under load; passed alone twice and in the `qt` run. Not touched by J3; looks timing-dependent | flaky test, report | open |
 | 3 | A cargo run with a temporary USERPROFILE makes sccache panic ("Unable to get config directory") and cargo caches that answer in `<target>/.rustc_info.json`; later runs fail until the file is deleted. Run cargo with the real USERPROFILE; give the temporary one only to `gremlin_app` | tooling note | worked around |
 | 5 | `VJoy::load` refuses the real `vJoyInterface.dll` unless `GREMLIN_REAL_VJOY=1` (the tests' guard): the shipped normal mode can't load vJoy as it stands | decided (a): the guard is a test-run rule (step 4b) | fixed |
 | 4 | The guard tests need `gremlin/gremlin_ui.pyd` in the worktree (conftest imports it); copied from the main tree (git-ignored) | tooling note | worked around |
@@ -107,6 +107,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
   `Drivers::real`, its build path tested over the fakes) 14:46-15:01. Step 4b (vJoy guard for test runs only)
   15:02-15:04. Step 4c (live keys, mouse, keyboard hook, real hosts, OSC port) 15:04-15:10.
   Step 4d (OSC output) 15:10-15:15. Step 4e (own pads, mouse hook checked) 15:15-15:20.
+- Merge of rust-port (e07b504f) 15:21. Step 5a (logs over the Live feed, red debug mode) 15:21-15:35.
 
 ## 9. What is left (not window work; QML-PROFILE and MAIN-HOSTS own the main window)
 

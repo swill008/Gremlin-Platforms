@@ -6,7 +6,7 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 **Pre-port commit** (the last pure-Python commit, parent of the first rust-port commit 42047191): `23a1a322`. "Affects" says "main Python repo" when the faulty code is present at `23a1a322` and "hybrid-only" when it came from a port batch (new files such as `gremlin/test_api.py`, `gremlin/ui/rust_install.py`, `gremlin/ui/rust_action_editors.py`, the Rust `InputIdentifier`); hybrid-only entries need no action in the main repo.
 
-**Count (2026-12-12):** 36 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
+**Count (2026-12-12):** 37 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
 
 ## How to apply an entry in the main Python repository
 
@@ -18,6 +18,15 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 Not every hunk applies without a hand edit: line numbers drift, and files that the port split (the condition editor) or rewrote (`gremlin/history.py`) are described in the entry.
 
+
+## FEED-INPUT-MONITOR-TWO-CLOCK-READS: `input_monitor._entry` reads the clock twice
+
+- **Status:** logged only (found by the J2-W5 feed agent, 2026-12-12; fu21-feed); not fixed (decision 13). Text from the lead's report
+- **Affects:** main Python repo (`gremlin/input_monitor.py` line 103 at 23a1a322: `stamp = time.strftime("%H:%M:%S") + f".{int(time.time() * 1000) % 1000:03d}"`)
+- **Symptom / how to trigger:** near a second boundary an Input Monitor entry can show the old second with the new milliseconds (for example 12:00:00.002 for a moment that was 11:59:59.999 plus a little).
+- **Cause:** `_entry` reads the clock twice: `time.strftime('%H:%M:%S')` and `int(time.time()*1000) % 1000`.
+- **Fix:** take one `time.time()` and format both parts from it. Test: a clock that steps between the two reads (the entry's seconds and milliseconds must come from the same instant). The Rust `core::input_monitor` reads the clock once, which differs from Python on purpose.
+- **Spec:** none (not traced to a spec statement)
 
 ## FAM4-IMAGE-KEY-NOT-REREAD: A hand-edited module.json that loses its deviceImage key is not re-read
 
