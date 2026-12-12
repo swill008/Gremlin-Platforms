@@ -950,6 +950,12 @@ impl ProfileModel {
         self.edits + OUTSIDE_EDITS.load(Ordering::Relaxed)
     }
 
+    /// This model's own edits, without the program-wide outside ones (a test that
+    /// counts one call's edits while other tests run).
+    pub fn own_edit_count(&self) -> u64 {
+        self.edits
+    }
+
     /// Something this profile saves changed where no edit operation sees it.
     pub fn note_edit(&mut self) {
         self.edits += 1;
@@ -1599,6 +1605,25 @@ impl ProfileModel {
             .find(|a| a.attribute("id") == Some(id))?;
         let out = change(action);
         self.note_edit();
+        Some(out)
+    }
+
+    /// [`edit_action`](Self::edit_action) noting `edits` edits instead of one (the
+    /// Condition editor notes the counted edits its rule listed, none for an uncounted
+    /// change).
+    pub fn edit_action_counted<T>(
+        &mut self,
+        id: &str,
+        edits: u64,
+        change: impl FnOnce(&mut Element) -> T,
+    ) -> Option<T> {
+        let action = self
+            .doc
+            .library
+            .iter_mut()
+            .find(|a| a.attribute("id") == Some(id))?;
+        let out = change(action);
+        self.edits += edits;
         Some(out)
     }
 

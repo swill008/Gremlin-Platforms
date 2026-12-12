@@ -44,6 +44,7 @@ use crate::profile_qml::action_tree::BindingTree;
 use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::{with_open, ProfilePort};
 
+pub mod condition;
 pub mod fields;
 
 #[cfg(test)]
@@ -136,6 +137,11 @@ impl CallCx<'_> {
 /// for a name it doesn't have (the shared call then runs).
 pub trait TagCalls: Send + Sync {
     fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>>;
+
+    /// The editor `handle` of this tag is gone (Python kept per-editor state in the
+    /// record's `extra`, which went with the record): a tag that keeps state per editor
+    /// lets it go here.
+    fn closed(&self, _handle: Handle) {}
 }
 
 /// The editors' backend over the open profile.
@@ -145,6 +151,9 @@ pub struct RustEditorBackend {
     records: Mutex<HashMap<Handle, Record>>,
     trees: Mutex<HashMap<String, BindingTree>>,
     tags: Mutex<HashMap<String, Arc<dyn TagCalls>>>,
+    /// The properties `_to_xml` leaves out but Python's object kept, per action id
+    /// (`fields` module docs).
+    hidden: Mutex<HashMap<String, fields::Hidden>>,
     next: AtomicU64,
 }
 
@@ -153,6 +162,11 @@ pub fn py_error(class: &str, text: impl Into<String>) -> PyError {
         class: class.to_owned(),
         text: text.into(),
     }
+}
+
+/// A Gremlin exception as Python's `str()` gives it: `repr(value)` (`gremlin/error.py`).
+pub fn gremlin_py_error(class: &str, text: &str) -> PyError {
+    py_error(class, gremlin_core::py_repr::str_repr(text))
 }
 
 fn no_profile() -> PyError {
@@ -297,7 +311,7 @@ fn arg_i64(args: &[Value], i: usize) -> Result<i64, PyError> {
 
 fn gremlin_err(e: &gremlin_core::error::GremlinError) -> PyError {
     let slot = crate::profile_qml::SlotError::gremlin(e);
-    py_error(slot.class, slot.text)
+    gremlin_py_error(slot.class, &slot.text)
 }
 
 fn slot_err(e: crate::profile_qml::SlotError) -> PyError {
@@ -306,13 +320,32 @@ fn slot_err(e: crate::profile_qml::SlotError) -> PyError {
 
 impl RustEditorBackend {
     pub fn new(port: Arc<dyn ProfilePort>, world: Arc<dyn EditorWorld>) -> Self {
-        Self {
+        let backend = Self {
             port,
             world,
             records: Mutex::new(HashMap::new()),
             trees: Mutex::new(HashMap::new()),
             tags: Mutex::new(HashMap::new()),
+            hidden: Mutex::new(HashMap::new()),
             next: AtomicU64::new(1),
+        };
+        // The table-driven editors' own calls.
+        backend.register_tag("hat-buttons", Arc::new(HatButtonsCalls));
+        backend.register_tag("map-to-mouse", Arc::new(MapToMouseCalls));
+        backend
+    }
+
+    /// The properties kept aside for an action (see `fields`).
+    pub fn hidden_of(&self, action: &str) -> fields::Hidden {
+        lock(&self.hidden).get(action).cloned().unwrap_or_default()
+    }
+
+    fn set_hidden(&self, action: &str, kept: fields::Hidden) {
+        let mut hidden = lock(&self.hidden);
+        if kept.is_empty() {
+            hidden.remove(action);
+        } else {
+            hidden.insert(action.to_owned(), kept);
         }
     }
 
@@ -371,7 +404,10 @@ impl RustEditorBackend {
 
     /// The editor is gone (Python `_released`).
     pub fn close_editor(&self, handle: Handle) {
-        lock(&self.records).remove(&handle);
+        let gone = lock(&self.records).remove(&handle);
+        if let Some(calls) = gone.and_then(|r| self.tag_calls(&r.tag)) {
+            calls.closed(handle);
+        }
     }
 
     pub fn record(&self, handle: Handle) -> Option<Record> {
@@ -409,7 +445,7 @@ impl RustEditorBackend {
             _ => {}
         }
         let Some(parent) = record.parent else {
-            return Err(py_error(
+            return Err(gremlin_py_error(
                 "GremlinError",
                 "No action with sequence index None exists",
             ));
@@ -629,9 +665,10 @@ impl RustEditorBackend {
                     .unwrap_or_default();
                 let tag = r.tag.clone();
                 let index = r.enumeration_index;
+                let hidden = self.hidden_of(&r.action);
                 self.with_profile(|m| {
                     let a = m.action(&r.action).ok_or_else(|| key_error(&r.action))?;
-                    let found = fields::read(&tag, a, &wanted)?;
+                    let found = fields::read(m, &tag, a, &hidden, &wanted)?;
                     Ok(json!({
                         "fields": found,
                         "first_mode": m.first_mode(),
@@ -646,13 +683,31 @@ impl RustEditorBackend {
                     .cloned()
                     .unwrap_or_default();
                 let tag = r.tag.clone();
-                let released = self.with_profile(|m| {
-                    let mut out = Ok(Vec::new());
-                    m.edit_action(&r.action, |a| out = fields::write(&tag, a, &values));
-                    out
+                let hidden = self.hidden_of(&r.action);
+                let (kept, released, error) = self.with_profile(|m| {
+                    let action = m.action(&r.action).ok_or_else(|| key_error(&r.action))?;
+                    let first_mode = m.first_mode();
+                    let ids: std::collections::HashSet<String> = m
+                        .library()
+                        .iter()
+                        .filter_map(|a| a.attribute("id").map(str::to_owned))
+                        .collect();
+                    let has = |id: &str| ids.contains(id);
+                    let cx = fields::WriteCx {
+                        first_mode: &first_mode,
+                        has_action: &has,
+                    };
+                    let (new, kept, released, error) =
+                        fields::write(m.rules(), &tag, action, &hidden, &values, &cx);
+                    m.edit_action(&r.action, |a| *a = new);
+                    Ok((kept, released, error))
                 })?;
+                self.set_hidden(&r.action, kept);
                 r.released = released;
-                Ok(Value::Null)
+                match error {
+                    Some(e) => Err(e),
+                    None => Ok(Value::Null),
+                }
             }
             // Lines of the rules whose answers were asked first.
             "library.create" | "binding.can_move_action" => Ok(Value::Null),
@@ -784,5 +839,70 @@ impl EditorBackend for RustEditorBackend {
         let answer = self.base_call(&mut record, name, &args);
         self.update_record(&record);
         answer
+    }
+}
+
+/// Hat Buttons' own calls (`action_plugins/hat_buttons/model.py`).
+struct HatButtonsCalls;
+
+impl TagCalls for HatButtonsCalls {
+    fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>> {
+        match name {
+            "actionsDroppedBy" => Some(arg_i64(args, 0).and_then(|count| {
+                cx.with_action(|m, id| {
+                    let a = m.action(id).ok_or_else(|| key_error(id))?;
+                    Ok(json!(fields::hat_dropped_by(m, a, count)))
+                })
+            })),
+            "setButtonCount" => Some(arg_i64(args, 0).and_then(|count| {
+                cx.with_action(|m, id| {
+                    let a = m.action(id).ok_or_else(|| key_error(id))?;
+                    let now = gremlin_core::action_write::read_int(a, "button-count")
+                        .and_then(|i| i.as_i64());
+                    if now == Some(count) {
+                        return Ok(json!(false));
+                    }
+                    let mut new = a.clone();
+                    fields::set_hat_count(&mut new, count)?;
+                    m.edit_action(id, |a| *a = new);
+                    Ok(json!(true))
+                })
+            })),
+            _ => None,
+        }
+    }
+}
+
+/// Map to Mouse's own calls (`action_plugins/map_to_mouse/model.py`).
+struct MapToMouseCalls;
+
+impl TagCalls for MapToMouseCalls {
+    fn call(&self, _cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>> {
+        if name != "buttonNames" {
+            return None;
+        }
+        // `MouseButton(event["identifier"][0]).name` for each recorded event.
+        let events = args
+            .first()
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let mut names = Vec::new();
+        for event in events {
+            let value = event["identifier"][0].as_i64().unwrap_or_default();
+            match fields::MOUSE_BUTTON_VALUES
+                .iter()
+                .find(|(v, _)| *v == value)
+            {
+                Some((_, n)) => names.push(json!(n)),
+                None => {
+                    return Some(Err(py_error(
+                        "ValueError",
+                        format!("{value} is not a valid MouseButton"),
+                    )))
+                }
+            }
+        }
+        Some(Ok(Value::Array(names)))
     }
 }

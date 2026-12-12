@@ -200,11 +200,37 @@ fn state_json(s: &cnd::State) -> Value {
     }
 }
 
+/// A range limit as the backend sends it: a number, or the text `"inf"`, `"-inf"` or
+/// `"nan"` for one that is not finite (a JSON value cannot hold it).
+fn limit_of(v: &Value) -> Option<f64> {
+    match v {
+        Value::String(s) => match s.as_str() {
+            "inf" => Some(f64::INFINITY),
+            "-inf" => Some(f64::NEG_INFINITY),
+            "nan" => Some(f64::NAN),
+            _ => None,
+        },
+        other => other.as_f64(),
+    }
+}
+
+fn limit_json(v: f64) -> Value {
+    if v.is_finite() {
+        json!(v)
+    } else if v.is_nan() {
+        json!("nan")
+    } else if v > 0.0 {
+        json!("inf")
+    } else {
+        json!("-inf")
+    }
+}
+
 fn cmp_of(v: &Value) -> Option<cnd::Comparator> {
     Some(match v.get("type")?.as_str()? {
         "range" => cnd::Comparator::Range {
-            lower: v.get("lower")?.as_f64()?,
-            upper: v.get("upper")?.as_f64()?,
+            lower: limit_of(v.get("lower")?)?,
+            upper: limit_of(v.get("upper")?)?,
         },
         "pressed" => cnd::Comparator::Pressed {
             is_pressed: v.get("is_pressed")?.as_bool()?,
@@ -223,7 +249,7 @@ fn cmp_of(v: &Value) -> Option<cnd::Comparator> {
 fn cmp_json(c: &cnd::Comparator) -> Value {
     match c {
         cnd::Comparator::Range { lower, upper } => {
-            json!({"type": "range", "lower": lower, "upper": upper})
+            json!({"type": "range", "lower": limit_json(*lower), "upper": limit_json(*upper)})
         }
         cnd::Comparator::Pressed { is_pressed, test } => {
             json!({"type": "pressed", "is_pressed": is_pressed, "test": test})
