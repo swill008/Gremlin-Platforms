@@ -126,6 +126,16 @@ INVOKABLES = [
 EDITORS: list[tuple[str, str, str]] = [
     ("ResponseCurveModel", "response_curve", "manual"),
     ("AxisDeltaModel", "axis_delta", "simple"),
+    ("SmartToggleModel", "smart_toggle", "simple"),
+    ("LoadProfileModel", "load_profile", "simple"),
+    ("DescriptionModel", "description", "simple"),
+    ("PauseResumeModel", "pause_resume", "simple"),
+    ("SplitAxisModel", "split_axis", "simple"),
+    ("DoubleTapModel", "double_tap", "simple"),
+    ("TempoModel", "tempo", "simple"),
+    ("PlaySoundModel", "play_sound", "simple"),
+    ("RunCommandModel", "run_command", "simple"),
+    ("TextToSpeechModel", "text_to_speech", "simple"),
 ]
 
 # (model, property) -> Rust expression for a property the editor table does not hold.

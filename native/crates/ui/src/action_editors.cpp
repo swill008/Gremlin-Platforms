@@ -34,6 +34,36 @@ std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handl
     if (tag == QStringLiteral("axis-delta")) {
         return made<AxisDeltaModel>(handle, parent);
     }
+    if (tag == QStringLiteral("smart-toggle")) {
+        return made<SmartToggleModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("load-profile")) {
+        return made<LoadProfileModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("description")) {
+        return made<DescriptionModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("pause-resume")) {
+        return made<PauseResumeModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("split-axis")) {
+        return made<SplitAxisModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("double-tap")) {
+        return made<DoubleTapModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("tempo")) {
+        return made<TempoModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("play-sound")) {
+        return made<PlaySoundModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("run-command")) {
+        return made<RunCommandModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("text-to-speech")) {
+        return made<TextToSpeechModel>(handle, parent);
+    }
     // END FACTORY
     return 0;
 }

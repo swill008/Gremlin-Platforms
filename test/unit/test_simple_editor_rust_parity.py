@@ -37,6 +37,42 @@ CASES: dict[str, tuple[InputType, list[tuple[str, list[Any]]]]] = {
         InputType.JoystickAxis,
         [("changeThreshold", [0.25, 0.25, 0.5, 0.0])],
     ),
+    "smart_toggle": (InputType.JoystickButton, [("delay", [0.5, 0.5, 1.25])]),
+    "load_profile": (
+        InputType.JoystickButton,
+        [("profile_filename", ["a.xml", "a.xml", "b.xml"])],
+    ),
+    "description": (InputType.JoystickButton, [("description", ["x", "x", "y"])]),
+    "pause_resume": (
+        InputType.JoystickButton,
+        [("operation", ["Resume", "Resume", "Toggle", "Pause"])],
+    ),
+    "split_axis": (InputType.JoystickAxis, [("splitValue", [0.2, 0.2, -0.5])]),
+    "double_tap": (
+        InputType.JoystickButton,
+        [("threshold", [0.3, 0.3]), ("activateOn", ["combined", "exclusive"])],
+    ),
+    "tempo": (
+        InputType.JoystickButton,
+        [("threshold", [0.4]), ("activateOn", ["release", "press"])],
+    ),
+    "play_sound": (
+        InputType.JoystickButton,
+        [("soundFilename", ["s.wav"]), ("soundVolume", [30, 30, 75])],
+    ),
+    "run_command": (
+        InputType.JoystickButton,
+        [("executable", ["a.exe", "a.exe"]), ("arguments", ["-x"])],
+    ),
+    "text_to_speech": (
+        InputType.JoystickButton,
+        [
+            ("text", ["hi", "hi"]),
+            ("playbackRate", [1.5]),
+            ("playbackVolume", [0.5]),
+            ("playbackPitch", [1.2]),
+        ],
+    ),
 }
 
 

@@ -431,6 +431,1087 @@ pub mod qobject {
         fn change_threshold_get(self: &AxisDeltaModel) -> f64;
         fn change_threshold_set(self: Pin<&mut AxisDeltaModel>, value: f64);
         // END EDITOR AxisDeltaModel
+        // BEGIN EDITOR SmartToggleModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(f64, delay, cxx_name = "delay", READ = delay_get, WRITE = delay_set, NOTIFY = changed)]
+        // BEGIN BASE SmartToggleModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type SmartToggleModel = super::SmartToggleModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut SmartToggleModel>);
+
+        fn input_type_get(self: &SmartToggleModel) -> i32;
+
+        fn name_get(self: &SmartToggleModel) -> QString;
+
+        fn qml_path_get(self: &SmartToggleModel) -> QString;
+
+        fn icon_get(self: &SmartToggleModel) -> QString;
+
+        fn user_feedback_get(self: &SmartToggleModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &SmartToggleModel) -> QString;
+
+        fn is_valid_get(self: &SmartToggleModel) -> bool;
+
+        fn id_get(self: &SmartToggleModel) -> QString;
+
+        fn sequence_index_get(self: &SmartToggleModel) -> i32;
+
+        fn root_action_id_get(self: &SmartToggleModel) -> QString;
+
+        fn last_in_container_get(self: &SmartToggleModel) -> bool;
+
+        fn can_change_activation_get(self: &SmartToggleModel) -> bool;
+
+        fn action_behavior_get(self: &SmartToggleModel) -> QString;
+
+        fn compatible_actions_get(self: &SmartToggleModel) -> QStringList;
+
+        fn action_label_get(self: &SmartToggleModel) -> QString;
+        fn action_label_set(self: Pin<&mut SmartToggleModel>, value: &QString);
+
+        fn activate_on_press_get(self: &SmartToggleModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut SmartToggleModel>, value: bool);
+
+        fn activate_on_release_get(self: &SmartToggleModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut SmartToggleModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &SmartToggleModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut SmartToggleModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(
+            self: Pin<&mut SmartToggleModel>,
+            source: i32,
+            target: i32,
+            method: &QString,
+        );
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut SmartToggleModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut SmartToggleModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut SmartToggleModel>, handle: u64, address: usize);
+        // END BASE SmartToggleModel
+
+        #[qsignal]
+        #[cxx_name = "changed"]
+        fn changed(self: Pin<&mut SmartToggleModel>);
+
+        fn delay_get(self: &SmartToggleModel) -> f64;
+        fn delay_set(self: Pin<&mut SmartToggleModel>, value: f64);
+        // END EDITOR SmartToggleModel
+        // BEGIN EDITOR LoadProfileModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QString, profile_filename, cxx_name = "profile_filename", READ = profile_filename_get, WRITE = profile_filename_set, NOTIFY = file_changed)]
+        // BEGIN BASE LoadProfileModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type LoadProfileModel = super::LoadProfileModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut LoadProfileModel>);
+
+        fn input_type_get(self: &LoadProfileModel) -> i32;
+
+        fn name_get(self: &LoadProfileModel) -> QString;
+
+        fn qml_path_get(self: &LoadProfileModel) -> QString;
+
+        fn icon_get(self: &LoadProfileModel) -> QString;
+
+        fn user_feedback_get(self: &LoadProfileModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &LoadProfileModel) -> QString;
+
+        fn is_valid_get(self: &LoadProfileModel) -> bool;
+
+        fn id_get(self: &LoadProfileModel) -> QString;
+
+        fn sequence_index_get(self: &LoadProfileModel) -> i32;
+
+        fn root_action_id_get(self: &LoadProfileModel) -> QString;
+
+        fn last_in_container_get(self: &LoadProfileModel) -> bool;
+
+        fn can_change_activation_get(self: &LoadProfileModel) -> bool;
+
+        fn action_behavior_get(self: &LoadProfileModel) -> QString;
+
+        fn compatible_actions_get(self: &LoadProfileModel) -> QStringList;
+
+        fn action_label_get(self: &LoadProfileModel) -> QString;
+        fn action_label_set(self: Pin<&mut LoadProfileModel>, value: &QString);
+
+        fn activate_on_press_get(self: &LoadProfileModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut LoadProfileModel>, value: bool);
+
+        fn activate_on_release_get(self: &LoadProfileModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut LoadProfileModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &LoadProfileModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut LoadProfileModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(
+            self: Pin<&mut LoadProfileModel>,
+            source: i32,
+            target: i32,
+            method: &QString,
+        );
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut LoadProfileModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut LoadProfileModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut LoadProfileModel>, handle: u64, address: usize);
+        // END BASE LoadProfileModel
+
+        #[qsignal]
+        #[cxx_name = "fileChanged"]
+        fn file_changed(self: Pin<&mut LoadProfileModel>);
+
+        fn profile_filename_get(self: &LoadProfileModel) -> QString;
+        fn profile_filename_set(self: Pin<&mut LoadProfileModel>, value: &QString);
+        // END EDITOR LoadProfileModel
+        // BEGIN EDITOR DescriptionModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QString, description, cxx_name = "description", READ = description_get, WRITE = description_set, NOTIFY = description_changed)]
+        // BEGIN BASE DescriptionModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type DescriptionModel = super::DescriptionModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut DescriptionModel>);
+
+        fn input_type_get(self: &DescriptionModel) -> i32;
+
+        fn name_get(self: &DescriptionModel) -> QString;
+
+        fn qml_path_get(self: &DescriptionModel) -> QString;
+
+        fn icon_get(self: &DescriptionModel) -> QString;
+
+        fn user_feedback_get(self: &DescriptionModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &DescriptionModel) -> QString;
+
+        fn is_valid_get(self: &DescriptionModel) -> bool;
+
+        fn id_get(self: &DescriptionModel) -> QString;
+
+        fn sequence_index_get(self: &DescriptionModel) -> i32;
+
+        fn root_action_id_get(self: &DescriptionModel) -> QString;
+
+        fn last_in_container_get(self: &DescriptionModel) -> bool;
+
+        fn can_change_activation_get(self: &DescriptionModel) -> bool;
+
+        fn action_behavior_get(self: &DescriptionModel) -> QString;
+
+        fn compatible_actions_get(self: &DescriptionModel) -> QStringList;
+
+        fn action_label_get(self: &DescriptionModel) -> QString;
+        fn action_label_set(self: Pin<&mut DescriptionModel>, value: &QString);
+
+        fn activate_on_press_get(self: &DescriptionModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut DescriptionModel>, value: bool);
+
+        fn activate_on_release_get(self: &DescriptionModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut DescriptionModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &DescriptionModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut DescriptionModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(
+            self: Pin<&mut DescriptionModel>,
+            source: i32,
+            target: i32,
+            method: &QString,
+        );
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut DescriptionModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut DescriptionModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut DescriptionModel>, handle: u64, address: usize);
+        // END BASE DescriptionModel
+
+        #[qsignal]
+        #[cxx_name = "descriptionChanged"]
+        fn description_changed(self: Pin<&mut DescriptionModel>);
+
+        fn description_get(self: &DescriptionModel) -> QString;
+        fn description_set(self: Pin<&mut DescriptionModel>, value: &QString);
+        // END EDITOR DescriptionModel
+        // BEGIN EDITOR PauseResumeModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QString, operation, cxx_name = "operation", READ = operation_get, WRITE = operation_set, NOTIFY = changed)]
+        // BEGIN BASE PauseResumeModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type PauseResumeModel = super::PauseResumeModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut PauseResumeModel>);
+
+        fn input_type_get(self: &PauseResumeModel) -> i32;
+
+        fn name_get(self: &PauseResumeModel) -> QString;
+
+        fn qml_path_get(self: &PauseResumeModel) -> QString;
+
+        fn icon_get(self: &PauseResumeModel) -> QString;
+
+        fn user_feedback_get(self: &PauseResumeModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &PauseResumeModel) -> QString;
+
+        fn is_valid_get(self: &PauseResumeModel) -> bool;
+
+        fn id_get(self: &PauseResumeModel) -> QString;
+
+        fn sequence_index_get(self: &PauseResumeModel) -> i32;
+
+        fn root_action_id_get(self: &PauseResumeModel) -> QString;
+
+        fn last_in_container_get(self: &PauseResumeModel) -> bool;
+
+        fn can_change_activation_get(self: &PauseResumeModel) -> bool;
+
+        fn action_behavior_get(self: &PauseResumeModel) -> QString;
+
+        fn compatible_actions_get(self: &PauseResumeModel) -> QStringList;
+
+        fn action_label_get(self: &PauseResumeModel) -> QString;
+        fn action_label_set(self: Pin<&mut PauseResumeModel>, value: &QString);
+
+        fn activate_on_press_get(self: &PauseResumeModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut PauseResumeModel>, value: bool);
+
+        fn activate_on_release_get(self: &PauseResumeModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut PauseResumeModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &PauseResumeModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut PauseResumeModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(
+            self: Pin<&mut PauseResumeModel>,
+            source: i32,
+            target: i32,
+            method: &QString,
+        );
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut PauseResumeModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut PauseResumeModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut PauseResumeModel>, handle: u64, address: usize);
+        // END BASE PauseResumeModel
+
+        #[qsignal]
+        #[cxx_name = "changed"]
+        fn changed(self: Pin<&mut PauseResumeModel>);
+
+        fn operation_get(self: &PauseResumeModel) -> QString;
+        fn operation_set(self: Pin<&mut PauseResumeModel>, value: &QString);
+        // END EDITOR PauseResumeModel
+        // BEGIN EDITOR SplitAxisModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(f64, split_value, cxx_name = "splitValue", READ = split_value_get, WRITE = split_value_set, NOTIFY = split_value_changed)]
+        // BEGIN BASE SplitAxisModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type SplitAxisModel = super::SplitAxisModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut SplitAxisModel>);
+
+        fn input_type_get(self: &SplitAxisModel) -> i32;
+
+        fn name_get(self: &SplitAxisModel) -> QString;
+
+        fn qml_path_get(self: &SplitAxisModel) -> QString;
+
+        fn icon_get(self: &SplitAxisModel) -> QString;
+
+        fn user_feedback_get(self: &SplitAxisModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &SplitAxisModel) -> QString;
+
+        fn is_valid_get(self: &SplitAxisModel) -> bool;
+
+        fn id_get(self: &SplitAxisModel) -> QString;
+
+        fn sequence_index_get(self: &SplitAxisModel) -> i32;
+
+        fn root_action_id_get(self: &SplitAxisModel) -> QString;
+
+        fn last_in_container_get(self: &SplitAxisModel) -> bool;
+
+        fn can_change_activation_get(self: &SplitAxisModel) -> bool;
+
+        fn action_behavior_get(self: &SplitAxisModel) -> QString;
+
+        fn compatible_actions_get(self: &SplitAxisModel) -> QStringList;
+
+        fn action_label_get(self: &SplitAxisModel) -> QString;
+        fn action_label_set(self: Pin<&mut SplitAxisModel>, value: &QString);
+
+        fn activate_on_press_get(self: &SplitAxisModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut SplitAxisModel>, value: bool);
+
+        fn activate_on_release_get(self: &SplitAxisModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut SplitAxisModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &SplitAxisModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(self: Pin<&mut SplitAxisModel>, action_name: &QString, selector: &QString);
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut SplitAxisModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut SplitAxisModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut SplitAxisModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut SplitAxisModel>, handle: u64, address: usize);
+        // END BASE SplitAxisModel
+
+        #[qsignal]
+        #[cxx_name = "splitValueChanged"]
+        fn split_value_changed(self: Pin<&mut SplitAxisModel>);
+
+        fn split_value_get(self: &SplitAxisModel) -> f64;
+        fn split_value_set(self: Pin<&mut SplitAxisModel>, value: f64);
+        // END EDITOR SplitAxisModel
+        // BEGIN EDITOR DoubleTapModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(f64, threshold, cxx_name = "threshold", READ = threshold_get, WRITE = threshold_set, NOTIFY = threshold_changed)]
+        #[qproperty(QString, activate_on, cxx_name = "activateOn", READ = activate_on_get, WRITE = activate_on_set, NOTIFY = activate_on_changed)]
+        // BEGIN BASE DoubleTapModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type DoubleTapModel = super::DoubleTapModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut DoubleTapModel>);
+
+        fn input_type_get(self: &DoubleTapModel) -> i32;
+
+        fn name_get(self: &DoubleTapModel) -> QString;
+
+        fn qml_path_get(self: &DoubleTapModel) -> QString;
+
+        fn icon_get(self: &DoubleTapModel) -> QString;
+
+        fn user_feedback_get(self: &DoubleTapModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &DoubleTapModel) -> QString;
+
+        fn is_valid_get(self: &DoubleTapModel) -> bool;
+
+        fn id_get(self: &DoubleTapModel) -> QString;
+
+        fn sequence_index_get(self: &DoubleTapModel) -> i32;
+
+        fn root_action_id_get(self: &DoubleTapModel) -> QString;
+
+        fn last_in_container_get(self: &DoubleTapModel) -> bool;
+
+        fn can_change_activation_get(self: &DoubleTapModel) -> bool;
+
+        fn action_behavior_get(self: &DoubleTapModel) -> QString;
+
+        fn compatible_actions_get(self: &DoubleTapModel) -> QStringList;
+
+        fn action_label_get(self: &DoubleTapModel) -> QString;
+        fn action_label_set(self: Pin<&mut DoubleTapModel>, value: &QString);
+
+        fn activate_on_press_get(self: &DoubleTapModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut DoubleTapModel>, value: bool);
+
+        fn activate_on_release_get(self: &DoubleTapModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut DoubleTapModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &DoubleTapModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(self: Pin<&mut DoubleTapModel>, action_name: &QString, selector: &QString);
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut DoubleTapModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut DoubleTapModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut DoubleTapModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut DoubleTapModel>, handle: u64, address: usize);
+        // END BASE DoubleTapModel
+
+        #[qsignal]
+        #[cxx_name = "actionsChanged"]
+        fn actions_changed(self: Pin<&mut DoubleTapModel>);
+
+        #[qsignal]
+        #[cxx_name = "activateOnChanged"]
+        fn activate_on_changed(self: Pin<&mut DoubleTapModel>);
+
+        #[qsignal]
+        #[cxx_name = "thresholdChanged"]
+        fn threshold_changed(self: Pin<&mut DoubleTapModel>);
+
+        fn threshold_get(self: &DoubleTapModel) -> f64;
+        fn threshold_set(self: Pin<&mut DoubleTapModel>, value: f64);
+
+        fn activate_on_get(self: &DoubleTapModel) -> QString;
+        fn activate_on_set(self: Pin<&mut DoubleTapModel>, value: &QString);
+        // END EDITOR DoubleTapModel
+        // BEGIN EDITOR TempoModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(f64, threshold, cxx_name = "threshold", READ = threshold_get, WRITE = threshold_set, NOTIFY = threshold_changed)]
+        #[qproperty(QString, activate_on, cxx_name = "activateOn", READ = activate_on_get, WRITE = activate_on_set, NOTIFY = activate_on_changed)]
+        // BEGIN BASE TempoModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type TempoModel = super::TempoModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut TempoModel>);
+
+        fn input_type_get(self: &TempoModel) -> i32;
+
+        fn name_get(self: &TempoModel) -> QString;
+
+        fn qml_path_get(self: &TempoModel) -> QString;
+
+        fn icon_get(self: &TempoModel) -> QString;
+
+        fn user_feedback_get(self: &TempoModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &TempoModel) -> QString;
+
+        fn is_valid_get(self: &TempoModel) -> bool;
+
+        fn id_get(self: &TempoModel) -> QString;
+
+        fn sequence_index_get(self: &TempoModel) -> i32;
+
+        fn root_action_id_get(self: &TempoModel) -> QString;
+
+        fn last_in_container_get(self: &TempoModel) -> bool;
+
+        fn can_change_activation_get(self: &TempoModel) -> bool;
+
+        fn action_behavior_get(self: &TempoModel) -> QString;
+
+        fn compatible_actions_get(self: &TempoModel) -> QStringList;
+
+        fn action_label_get(self: &TempoModel) -> QString;
+        fn action_label_set(self: Pin<&mut TempoModel>, value: &QString);
+
+        fn activate_on_press_get(self: &TempoModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut TempoModel>, value: bool);
+
+        fn activate_on_release_get(self: &TempoModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut TempoModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &TempoModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(self: Pin<&mut TempoModel>, action_name: &QString, selector: &QString);
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut TempoModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut TempoModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut TempoModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut TempoModel>, handle: u64, address: usize);
+        // END BASE TempoModel
+
+        #[qsignal]
+        #[cxx_name = "actionsChanged"]
+        fn actions_changed(self: Pin<&mut TempoModel>);
+
+        #[qsignal]
+        #[cxx_name = "activateOnChanged"]
+        fn activate_on_changed(self: Pin<&mut TempoModel>);
+
+        #[qsignal]
+        #[cxx_name = "thresholdChanged"]
+        fn threshold_changed(self: Pin<&mut TempoModel>);
+
+        fn threshold_get(self: &TempoModel) -> f64;
+        fn threshold_set(self: Pin<&mut TempoModel>, value: f64);
+
+        fn activate_on_get(self: &TempoModel) -> QString;
+        fn activate_on_set(self: Pin<&mut TempoModel>, value: &QString);
+        // END EDITOR TempoModel
+        // BEGIN EDITOR PlaySoundModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QString, sound_filename, cxx_name = "soundFilename", READ = sound_filename_get, WRITE = sound_filename_set, NOTIFY = sound_filename_changed)]
+        #[qproperty(i32, sound_volume, cxx_name = "soundVolume", READ = sound_volume_get, WRITE = sound_volume_set, NOTIFY = sound_volume_changed)]
+        // BEGIN BASE PlaySoundModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type PlaySoundModel = super::PlaySoundModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut PlaySoundModel>);
+
+        fn input_type_get(self: &PlaySoundModel) -> i32;
+
+        fn name_get(self: &PlaySoundModel) -> QString;
+
+        fn qml_path_get(self: &PlaySoundModel) -> QString;
+
+        fn icon_get(self: &PlaySoundModel) -> QString;
+
+        fn user_feedback_get(self: &PlaySoundModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &PlaySoundModel) -> QString;
+
+        fn is_valid_get(self: &PlaySoundModel) -> bool;
+
+        fn id_get(self: &PlaySoundModel) -> QString;
+
+        fn sequence_index_get(self: &PlaySoundModel) -> i32;
+
+        fn root_action_id_get(self: &PlaySoundModel) -> QString;
+
+        fn last_in_container_get(self: &PlaySoundModel) -> bool;
+
+        fn can_change_activation_get(self: &PlaySoundModel) -> bool;
+
+        fn action_behavior_get(self: &PlaySoundModel) -> QString;
+
+        fn compatible_actions_get(self: &PlaySoundModel) -> QStringList;
+
+        fn action_label_get(self: &PlaySoundModel) -> QString;
+        fn action_label_set(self: Pin<&mut PlaySoundModel>, value: &QString);
+
+        fn activate_on_press_get(self: &PlaySoundModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut PlaySoundModel>, value: bool);
+
+        fn activate_on_release_get(self: &PlaySoundModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut PlaySoundModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &PlaySoundModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(self: Pin<&mut PlaySoundModel>, action_name: &QString, selector: &QString);
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut PlaySoundModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut PlaySoundModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut PlaySoundModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut PlaySoundModel>, handle: u64, address: usize);
+        // END BASE PlaySoundModel
+
+        #[qsignal]
+        #[cxx_name = "soundFilenameChanged"]
+        fn sound_filename_changed(self: Pin<&mut PlaySoundModel>);
+
+        #[qsignal]
+        #[cxx_name = "soundVolumeChanged"]
+        fn sound_volume_changed(self: Pin<&mut PlaySoundModel>);
+
+        fn sound_filename_get(self: &PlaySoundModel) -> QString;
+        fn sound_filename_set(self: Pin<&mut PlaySoundModel>, value: &QString);
+
+        fn sound_volume_get(self: &PlaySoundModel) -> i32;
+        fn sound_volume_set(self: Pin<&mut PlaySoundModel>, value: i32);
+        // END EDITOR PlaySoundModel
+        // BEGIN EDITOR RunCommandModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QString, executable, cxx_name = "executable", READ = executable_get, WRITE = executable_set, NOTIFY = executable_changed)]
+        #[qproperty(QString, arguments, cxx_name = "arguments", READ = arguments_get, WRITE = arguments_set, NOTIFY = arguments_changed)]
+        // BEGIN BASE RunCommandModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type RunCommandModel = super::RunCommandModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut RunCommandModel>);
+
+        fn input_type_get(self: &RunCommandModel) -> i32;
+
+        fn name_get(self: &RunCommandModel) -> QString;
+
+        fn qml_path_get(self: &RunCommandModel) -> QString;
+
+        fn icon_get(self: &RunCommandModel) -> QString;
+
+        fn user_feedback_get(self: &RunCommandModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &RunCommandModel) -> QString;
+
+        fn is_valid_get(self: &RunCommandModel) -> bool;
+
+        fn id_get(self: &RunCommandModel) -> QString;
+
+        fn sequence_index_get(self: &RunCommandModel) -> i32;
+
+        fn root_action_id_get(self: &RunCommandModel) -> QString;
+
+        fn last_in_container_get(self: &RunCommandModel) -> bool;
+
+        fn can_change_activation_get(self: &RunCommandModel) -> bool;
+
+        fn action_behavior_get(self: &RunCommandModel) -> QString;
+
+        fn compatible_actions_get(self: &RunCommandModel) -> QStringList;
+
+        fn action_label_get(self: &RunCommandModel) -> QString;
+        fn action_label_set(self: Pin<&mut RunCommandModel>, value: &QString);
+
+        fn activate_on_press_get(self: &RunCommandModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut RunCommandModel>, value: bool);
+
+        fn activate_on_release_get(self: &RunCommandModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut RunCommandModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &RunCommandModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut RunCommandModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut RunCommandModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut RunCommandModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut RunCommandModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut RunCommandModel>, handle: u64, address: usize);
+        // END BASE RunCommandModel
+
+        #[qsignal]
+        #[cxx_name = "executableChanged"]
+        fn executable_changed(self: Pin<&mut RunCommandModel>);
+
+        #[qsignal]
+        #[cxx_name = "argumentsChanged"]
+        fn arguments_changed(self: Pin<&mut RunCommandModel>);
+
+        fn executable_get(self: &RunCommandModel) -> QString;
+        fn executable_set(self: Pin<&mut RunCommandModel>, value: &QString);
+
+        fn arguments_get(self: &RunCommandModel) -> QString;
+        fn arguments_set(self: Pin<&mut RunCommandModel>, value: &QString);
+        // END EDITOR RunCommandModel
+        // BEGIN EDITOR TextToSpeechModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QString, text, cxx_name = "text", READ = text_get, WRITE = text_set, NOTIFY = text_changed)]
+        #[qproperty(QString, queue_mode, cxx_name = "queueMode", READ = queue_mode_get, WRITE = queue_mode_set, NOTIFY = queue_mode_changed)]
+        #[qproperty(f64, playback_rate, cxx_name = "playbackRate", READ = playback_rate_get, WRITE = playback_rate_set, NOTIFY = playback_rate_changed)]
+        #[qproperty(f64, playback_volume, cxx_name = "playbackVolume", READ = playback_volume_get, WRITE = playback_volume_set, NOTIFY = playback_volume_changed)]
+        #[qproperty(f64, playback_pitch, cxx_name = "playbackPitch", READ = playback_pitch_get, WRITE = playback_pitch_set, NOTIFY = playback_pitch_changed)]
+        // BEGIN BASE TextToSpeechModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type TextToSpeechModel = super::TextToSpeechModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut TextToSpeechModel>);
+
+        fn input_type_get(self: &TextToSpeechModel) -> i32;
+
+        fn name_get(self: &TextToSpeechModel) -> QString;
+
+        fn qml_path_get(self: &TextToSpeechModel) -> QString;
+
+        fn icon_get(self: &TextToSpeechModel) -> QString;
+
+        fn user_feedback_get(self: &TextToSpeechModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &TextToSpeechModel) -> QString;
+
+        fn is_valid_get(self: &TextToSpeechModel) -> bool;
+
+        fn id_get(self: &TextToSpeechModel) -> QString;
+
+        fn sequence_index_get(self: &TextToSpeechModel) -> i32;
+
+        fn root_action_id_get(self: &TextToSpeechModel) -> QString;
+
+        fn last_in_container_get(self: &TextToSpeechModel) -> bool;
+
+        fn can_change_activation_get(self: &TextToSpeechModel) -> bool;
+
+        fn action_behavior_get(self: &TextToSpeechModel) -> QString;
+
+        fn compatible_actions_get(self: &TextToSpeechModel) -> QStringList;
+
+        fn action_label_get(self: &TextToSpeechModel) -> QString;
+        fn action_label_set(self: Pin<&mut TextToSpeechModel>, value: &QString);
+
+        fn activate_on_press_get(self: &TextToSpeechModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut TextToSpeechModel>, value: bool);
+
+        fn activate_on_release_get(self: &TextToSpeechModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut TextToSpeechModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &TextToSpeechModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut TextToSpeechModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(
+            self: Pin<&mut TextToSpeechModel>,
+            source: i32,
+            target: i32,
+            method: &QString,
+        );
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut TextToSpeechModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut TextToSpeechModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut TextToSpeechModel>, handle: u64, address: usize);
+        // END BASE TextToSpeechModel
+
+        #[qsignal]
+        #[cxx_name = "textChanged"]
+        fn text_changed(self: Pin<&mut TextToSpeechModel>);
+
+        #[qsignal]
+        #[cxx_name = "queueModeChanged"]
+        fn queue_mode_changed(self: Pin<&mut TextToSpeechModel>);
+
+        #[qsignal]
+        #[cxx_name = "playbackRateChanged"]
+        fn playback_rate_changed(self: Pin<&mut TextToSpeechModel>);
+
+        #[qsignal]
+        #[cxx_name = "playbackVolumeChanged"]
+        fn playback_volume_changed(self: Pin<&mut TextToSpeechModel>);
+
+        #[qsignal]
+        #[cxx_name = "playbackPitchChanged"]
+        fn playback_pitch_changed(self: Pin<&mut TextToSpeechModel>);
+
+        fn text_get(self: &TextToSpeechModel) -> QString;
+        fn text_set(self: Pin<&mut TextToSpeechModel>, value: &QString);
+
+        fn queue_mode_get(self: &TextToSpeechModel) -> QString;
+        fn queue_mode_set(self: Pin<&mut TextToSpeechModel>, value: &QString);
+
+        fn playback_rate_get(self: &TextToSpeechModel) -> f64;
+        fn playback_rate_set(self: Pin<&mut TextToSpeechModel>, value: f64);
+
+        fn playback_volume_get(self: &TextToSpeechModel) -> f64;
+        fn playback_volume_set(self: Pin<&mut TextToSpeechModel>, value: f64);
+
+        fn playback_pitch_get(self: &TextToSpeechModel) -> f64;
+        fn playback_pitch_set(self: Pin<&mut TextToSpeechModel>, value: f64);
+        // END EDITOR TextToSpeechModel
         // EDITORS END (gen_bridge.py)
     }
 }
@@ -1724,4 +2805,388 @@ impl qobject::AxisDeltaModel {
     }
 }
 // END IMPL AxisDeltaModel
+// BEGIN IMPL SmartToggleModel (gen_bridge.py)
+/// Rust state behind `SmartToggleModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct SmartToggleModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for SmartToggleModelRust {}
+
+action_base!(SmartToggleModel);
+
+impl qobject::SmartToggleModel {
+    fn delay_get(&self) -> f64 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_f64(simple_get(h, "smart_toggle", "delay"))
+    }
+    fn delay_set(self: Pin<&mut Self>, value: f64) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "smart_toggle",
+            "delay",
+            Val::F(value),
+        );
+    }
+}
+// END IMPL SmartToggleModel
+// BEGIN IMPL LoadProfileModel (gen_bridge.py)
+/// Rust state behind `LoadProfileModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct LoadProfileModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for LoadProfileModelRust {}
+
+action_base!(LoadProfileModel);
+
+impl qobject::LoadProfileModel {
+    fn profile_filename_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "load_profile", "profile_filename"))
+    }
+    fn profile_filename_set(self: Pin<&mut Self>, value: &QString) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "load_profile",
+            "profile_filename",
+            Val::S(value.to_string()),
+        );
+    }
+}
+// END IMPL LoadProfileModel
+// BEGIN IMPL DescriptionModel (gen_bridge.py)
+/// Rust state behind `DescriptionModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct DescriptionModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for DescriptionModelRust {}
+
+action_base!(DescriptionModel);
+
+impl qobject::DescriptionModel {
+    fn description_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "description", "description"))
+    }
+    fn description_set(self: Pin<&mut Self>, value: &QString) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "description",
+            "description",
+            Val::S(value.to_string()),
+        );
+    }
+}
+// END IMPL DescriptionModel
+// BEGIN IMPL PauseResumeModel (gen_bridge.py)
+/// Rust state behind `PauseResumeModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct PauseResumeModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for PauseResumeModelRust {}
+
+action_base!(PauseResumeModel);
+
+impl qobject::PauseResumeModel {
+    fn operation_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "pause_resume", "operation"))
+    }
+    fn operation_set(self: Pin<&mut Self>, value: &QString) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "pause_resume",
+            "operation",
+            Val::S(value.to_string()),
+        );
+    }
+}
+// END IMPL PauseResumeModel
+// BEGIN IMPL SplitAxisModel (gen_bridge.py)
+/// Rust state behind `SplitAxisModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct SplitAxisModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for SplitAxisModelRust {}
+
+action_base!(SplitAxisModel);
+
+impl qobject::SplitAxisModel {
+    fn split_value_get(&self) -> f64 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_f64(simple_get(h, "split_axis", "splitValue"))
+    }
+    fn split_value_set(self: Pin<&mut Self>, value: f64) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "split_axis",
+            "splitValue",
+            Val::F(value),
+        );
+    }
+}
+// END IMPL SplitAxisModel
+// BEGIN IMPL DoubleTapModel (gen_bridge.py)
+/// Rust state behind `DoubleTapModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct DoubleTapModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for DoubleTapModelRust {}
+
+action_base!(DoubleTapModel);
+
+impl qobject::DoubleTapModel {
+    fn threshold_get(&self) -> f64 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_f64(simple_get(h, "double_tap", "threshold"))
+    }
+    fn threshold_set(self: Pin<&mut Self>, value: f64) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "double_tap",
+            "threshold",
+            Val::F(value),
+        );
+    }
+    fn activate_on_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "double_tap", "activateOn"))
+    }
+    fn activate_on_set(self: Pin<&mut Self>, value: &QString) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "double_tap",
+            "activateOn",
+            Val::S(value.to_string()),
+        );
+    }
+}
+// END IMPL DoubleTapModel
+// BEGIN IMPL TempoModel (gen_bridge.py)
+/// Rust state behind `TempoModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct TempoModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for TempoModelRust {}
+
+action_base!(TempoModel);
+
+impl qobject::TempoModel {
+    fn threshold_get(&self) -> f64 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_f64(simple_get(h, "tempo", "threshold"))
+    }
+    fn threshold_set(self: Pin<&mut Self>, value: f64) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "tempo",
+            "threshold",
+            Val::F(value),
+        );
+    }
+    fn activate_on_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "tempo", "activateOn"))
+    }
+    fn activate_on_set(self: Pin<&mut Self>, value: &QString) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "tempo",
+            "activateOn",
+            Val::S(value.to_string()),
+        );
+    }
+}
+// END IMPL TempoModel
+// BEGIN IMPL PlaySoundModel (gen_bridge.py)
+/// Rust state behind `PlaySoundModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct PlaySoundModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for PlaySoundModelRust {}
+
+action_base!(PlaySoundModel);
+
+impl qobject::PlaySoundModel {
+    fn sound_filename_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "play_sound", "soundFilename"))
+    }
+    fn sound_filename_set(self: Pin<&mut Self>, value: &QString) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "play_sound",
+            "soundFilename",
+            Val::S(value.to_string()),
+        );
+    }
+    fn sound_volume_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "play_sound", "soundVolume"))
+    }
+    fn sound_volume_set(self: Pin<&mut Self>, value: i32) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "play_sound",
+            "soundVolume",
+            Val::I(i64::from(value)),
+        );
+    }
+}
+// END IMPL PlaySoundModel
+// BEGIN IMPL RunCommandModel (gen_bridge.py)
+/// Rust state behind `RunCommandModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct RunCommandModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for RunCommandModelRust {}
+
+action_base!(RunCommandModel);
+
+impl qobject::RunCommandModel {
+    fn executable_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "run_command", "executable"))
+    }
+    fn executable_set(self: Pin<&mut Self>, value: &QString) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "run_command",
+            "executable",
+            Val::S(value.to_string()),
+        );
+    }
+    fn arguments_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "run_command", "arguments"))
+    }
+    fn arguments_set(self: Pin<&mut Self>, value: &QString) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "run_command",
+            "arguments",
+            Val::S(value.to_string()),
+        );
+    }
+}
+// END IMPL RunCommandModel
+// BEGIN IMPL TextToSpeechModel (gen_bridge.py)
+/// Rust state behind `TextToSpeechModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct TextToSpeechModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for TextToSpeechModelRust {}
+
+action_base!(TextToSpeechModel);
+
+impl qobject::TextToSpeechModel {
+    fn text_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "text_to_speech", "text"))
+    }
+    fn text_set(self: Pin<&mut Self>, value: &QString) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "text_to_speech",
+            "text",
+            Val::S(value.to_string()),
+        );
+    }
+    fn queue_mode_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "text_to_speech", "queueMode"))
+    }
+    fn queue_mode_set(self: Pin<&mut Self>, value: &QString) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "text_to_speech",
+            "queueMode",
+            Val::S(value.to_string()),
+        );
+    }
+    fn playback_rate_get(&self) -> f64 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_f64(simple_get(h, "text_to_speech", "playbackRate"))
+    }
+    fn playback_rate_set(self: Pin<&mut Self>, value: f64) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "text_to_speech",
+            "playbackRate",
+            Val::F(value),
+        );
+    }
+    fn playback_volume_get(&self) -> f64 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_f64(simple_get(h, "text_to_speech", "playbackVolume"))
+    }
+    fn playback_volume_set(self: Pin<&mut Self>, value: f64) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "text_to_speech",
+            "playbackVolume",
+            Val::F(value),
+        );
+    }
+    fn playback_pitch_get(&self) -> f64 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_f64(simple_get(h, "text_to_speech", "playbackPitch"))
+    }
+    fn playback_pitch_set(self: Pin<&mut Self>, value: f64) {
+        simple_set(
+            self.handle(),
+            self.rust().address,
+            "text_to_speech",
+            "playbackPitch",
+            Val::F(value),
+        );
+    }
+}
+// END IMPL TextToSpeechModel
 // IMPLS END (gen_bridge.py)
