@@ -8,7 +8,8 @@
 exe gremlin_platforms.exe
 exe Gremlin Device Helper.exe
 exe gremlin-ctl.exe
-dll gremlin_ui.dll
+exe Gremlin Input Tester.exe
+dll gremlin_ui.pyd
 
 # Embedded Python: isolated by python313._pth (I-SPIKE.md), whose two lines are:
 dll python313.dll
