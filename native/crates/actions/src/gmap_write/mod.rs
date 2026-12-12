@@ -28,7 +28,7 @@ mod map_to_xbox;
 mod merge_axis;
 mod pause_resume;
 mod play_sound;
-mod py_sort;
+pub mod py_sort;
 mod reference;
 mod response_curve;
 mod root;

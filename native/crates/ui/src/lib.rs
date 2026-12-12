@@ -34,6 +34,7 @@
 //!   `whats_new_model.rs`), listed in `build.rs` `files`.
 //! - Whether to split into one crate per URI is decided when PySide6 leaves (stage I/J).
 
+pub mod action_editors; // H24: the action editors' model rules
 pub mod calibration; // H5: Calibration window rules
 pub mod drivers_window; // H8: Drivers window rules
 pub mod hidhide_window; // H9: HidHide window rules

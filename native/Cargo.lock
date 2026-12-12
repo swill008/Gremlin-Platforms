@@ -541,6 +541,7 @@ dependencies = [
  "cxx-qt-build",
  "cxx-qt-lib",
  "fancy-regex",
+ "gremlin_actions",
  "gremlin_core",
  "gremlin_helper",
  "gremlin_ui_shim",

@@ -40,6 +40,7 @@ pub mod text_to_speech;
 
 pub mod action_state;
 pub mod gmap_write;
+pub use gmap_write::py_sort::py_sort;
 pub(crate) mod log_once;
 pub(crate) mod props;
 #[cfg(test)]
