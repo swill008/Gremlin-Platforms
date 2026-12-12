@@ -1,5 +1,7 @@
 # Rust port handover, 2026-12-11 19:00
 
+> 2026-12-12 06:55: continued in claude/plans/rust-port-handover-2026-12-12-b.md (read that first).
+
 Written by the lead before a context compaction. Read this first when resuming.
 
 ## Where the repo is

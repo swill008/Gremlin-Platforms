@@ -68,9 +68,11 @@ pub mod screen_saver_window; // H13: Screen Saver Mode window rules
 pub mod scripts_window; // H20: Scripts window model rules
 pub mod search_window; // H10: Search window rules
 pub mod sensitivity_window; // H21: Sensitivity window rules
+pub mod tools_window; // H25: Tools (Auto Mapping Tool dialog) rules
 pub mod trace_window; // H16: Trace tab rules
 pub mod update;
 pub mod whats_new;
+pub mod window_placement; // H25: WindowPlacement rules
 pub mod xbox_device_window; // H19: Xbox page rules
 pub mod xbox_setup;
 
@@ -216,6 +218,16 @@ pub mod osc_layout_model; // OSC page: the page's QObject
 pub mod sensitivity_model;
 #[cfg(feature = "qt")]
 mod sensitivity_python;
+
+// H25 (Tools)
+#[cfg(feature = "qt")]
+pub mod tools_model;
+#[cfg(feature = "qt")]
+mod tools_python;
+#[cfg(feature = "qt")]
+pub mod window_placement_model;
+#[cfg(feature = "qt")]
+mod window_placement_python;
 
 #[cfg(feature = "qt")]
 mod python;

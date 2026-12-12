@@ -2244,3 +2244,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | lead: sccache download (sha256 checked) + setup + rules | lead tooling | 10 min (guess) | 4 min | 06:36-06:40 |
 | 2026-12-12 | H25-TOOLS: Tools + WindowPlacement on Rust (worktree) | agent screen port | 60 min | 95 min (freeze + base check) | 05:01-06:36 |
 | 2026-12-12 | MERGE-H21: Sensitivity window merged into main; map 01/05/14 | agent merge | 25 min | 19 min | 06:18-06:37 |
+| 2026-12-12 | H26: 2 Python-matching fixes + control_windows on Rust/C++ (byte-identical control API) (worktree) | agent screen port (Opus) | 40-60 min (guess) | 26 min | 06:16-06:42 |
+| 2026-12-12 | MERGE-TOOLS: Tools + WindowPlacement merged into main; map 01/04/08/14 | agent merge | 20 min | 11 min | 06:37-06:48 |

@@ -72,6 +72,9 @@ fn main() {
             "src/action_editor_models.rs",
             // H21 part b (Sensitivity window)
             "src/sensitivity_model.rs",
+            // H25 (Tools)
+            "src/tools_model.rs",
+            "src/window_placement_model.rs",
         ])
         // H16: the Debug view's QQuickTextDocument, the clipboard and the desktop services.
         .qt_module("Gui")
@@ -107,6 +110,8 @@ fn main() {
         .cpp_file("src/action_editors.cpp")
         // H21 part b
         .cpp_file("src/sensitivity_live.cpp")
+        // H25 (WindowPlacement's screens and windows)
+        .cpp_file("src/placement.cpp")
         .include_dir("include")
         .build();
 }

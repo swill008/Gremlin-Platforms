@@ -308,6 +308,7 @@ def _page(s, out: pathlib.Path) -> None:  # noqa: ANN001
     app, engine, warnings = s._engine(out)  # noqa: F841
     from gremlin.ui import rust_install
     rust_install.install_logical_layout()
+    rust_install.install_window_placement()
     import gremlin.ui.profile  # noqa: F401
     from gremlin import plugin_manager, shared_state
     from gremlin.logical_device import LogicalDevice

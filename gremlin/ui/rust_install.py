@@ -70,6 +70,7 @@ _DEFAULT_ORDER = (
     "install_osc_card", "install_osc_info", "install_osc_server",
     "install_osc_companion", "install_osc_feedback", "install_viewer",
     "install_keyboard", "install_osc_layout", "install_sensitivity_window",
+    "install_tools", "install_window_placement",
 )
 
 
@@ -2976,6 +2977,137 @@ def install_auto_mapping_tool(backend: object | None = None) -> None:
             module.auto_mapping_tool_changed
         )
         _auto_mapping_tool_connected = True
+
+
+# ---- H25: Tools (the Auto Mapping Tool dialog's createMappings) ------------------
+
+# The Auto Mapping Tool's own settings (gremlin.ui.shell_option registers them).
+_TOOLS_KEY = ("auto-mapping-tool", "mapper")
+
+
+class _ToolsBackend:
+    """What the Rust Tools object needs from Python: the mapper, the notices
+    and the remembered Overwrite choice, each the call the Python class made
+    (frozen copy: native/crates/ui/src/tools_window/testdata/frozen_tools.py)."""
+
+    def profile_open(self) -> bool:
+        from gremlin import shared_state
+
+        return shared_state.current_profile is not None
+
+    def run_mapper(
+        self,
+        mode: str,
+        sources: list[str],
+        dests: list[str],
+        overwrite: bool,
+        repeat: bool,
+        claim_outputs: bool,
+        toolbar_mode: str,
+    ) -> str:
+        from gremlin import auto_mapping_tool, shared_state
+
+        mapper = auto_mapping_tool.AutoMappingTool(
+            cast("Profile", shared_state.current_profile)
+        )
+        return mapper.generate_module_mappings(
+            sources,
+            dests,
+            auto_mapping_tool.AutoMappingToolOptions(
+                mode, repeat, overwrite, claim_outputs, toolbar_mode
+            ),
+        )
+
+    def emit_changed(self) -> None:
+        from gremlin import signal
+
+        signal.signal.profileChanged.emit()
+        signal.signal.reloadCurrentInputItem.emit()
+        signal.signal.configChanged.emit()
+
+    def remember_overwrite(self) -> bool:
+        from gremlin import config
+
+        cfg = config.Configuration()
+        return bool(
+            cfg.exists(*_TOOLS_KEY, "remember-overwrite")
+            and cfg.value(*_TOOLS_KEY, "remember-overwrite")
+        )
+
+    def set_overwrite_used(self, overwrite: bool) -> None:
+        from gremlin import config
+
+        config.Configuration().set(
+            *_TOOLS_KEY, "overwrite-used-inputs", bool(overwrite)
+        )
+
+    def overwrite_used(self) -> bool:
+        from gremlin import config
+
+        cfg = config.Configuration()
+        if cfg.exists(*_TOOLS_KEY, "overwrite-used-inputs"):
+            return bool(cfg.value(*_TOOLS_KEY, "overwrite-used-inputs"))
+        return False
+
+
+@_default_install
+def install_tools(backend: object | None = None) -> None:
+    """Connects the Rust Tools object (the Auto Mapping Tool dialog) to the
+    mapper, the notices and the settings. The app does it at start-up, before
+    any QML loads; `backend` is for tests; installing again replaces it."""
+    rust_ui.load().set_tools_backend(
+        backend if backend is not None else _ToolsBackend()
+    )
+
+
+# ---- H25: WindowPlacement (where windows reopen, pane and Appearance settings) ----
+
+
+class _PlacementBackend:
+    """What the Rust WindowPlacement needs from Python: the program settings
+    it keeps (gremlin.ui.window_placement's `_ensure` and keys, `global/internal`)
+    and the address of the main window. The module's functions stay in Python
+    for the code that reads the same settings."""
+
+    def ensure(self) -> None:
+        from gremlin.ui import window_placement
+
+        window_placement._ensure()
+
+    def value(self, key: str) -> str:
+        import json
+
+        from gremlin.config import Configuration
+        from gremlin.ui import window_placement as wp
+
+        return json.dumps(Configuration().value(wp.SECTION, wp.GROUP, key))
+
+    def set(self, key: str, json_text: str) -> None:
+        import json
+
+        from gremlin.config import Configuration
+        from gremlin.ui import window_placement as wp
+
+        Configuration().set(wp.SECTION, wp.GROUP, key, json.loads(json_text))
+
+    def main_window_address(self) -> int:
+        import shiboken6
+        from PySide6 import QtGui
+
+        window = getattr(QtGui.QGuiApplication.instance(), "main_window", None)
+        if window is None or not shiboken6.isValid(window):
+            return 0
+        return int(shiboken6.getCppPointer(window)[0])
+
+
+@_default_install
+def install_window_placement(backend: object | None = None) -> None:
+    """Connects the Rust WindowPlacement (every window and page that remembers
+    its place) to the program settings. The app does it at start-up, before any
+    QML loads; `backend` is for tests; installing again replaces it."""
+    rust_ui.load().set_window_placement_backend(
+        backend if backend is not None else _PlacementBackend()
+    )
 
 
 # ---- Scripts page (H20, 04 S84-S89, S96) ------------------------------------------

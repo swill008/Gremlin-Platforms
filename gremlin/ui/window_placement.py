@@ -1,18 +1,19 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
 
+"""Where windows reopen and the settings that go with them (`global/internal`). The QML
+object `WindowPlacement` is Rust (native/crates/ui window_placement_model.rs); these
+functions stay for the Python code that reads and writes the same settings. A frozen
+copy of the old class: native/crates/ui/src/window_placement/testdata/."""
+
 from __future__ import annotations
 
 import json
 
 from PySide6 import QtCore, QtGui
 
-import gremlin.ui.type_aliases as ta
 from gremlin.config import Configuration
 from gremlin.types import PropertyType
-
-QML_IMPORT_NAME = "Gremlin.UI"
-QML_IMPORT_MAJOR_VERSION = 1
 
 SECTION = "global"
 GROUP = "internal"
@@ -519,118 +520,3 @@ def apply_list_appearance_to_all(page: str, values: dict) -> None:
     else:
         saved.pop(str(page), None)
     _store_list_appearances(saved)
-
-
-def _json_object(json_text: str) -> dict | None:
-    try:
-        values = json.loads(json_text)
-    except (json.JSONDecodeError, TypeError):
-        return None
-    return values if isinstance(values, dict) else None
-
-
-@ta.QmlElement
-class WindowPlacement(QtCore.QObject):
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(parent)
-        _ensure()
-
-    @QtCore.Slot(str, result=str)
-    def listAppearance(self, page: str) -> str:
-        """The page's list Appearance as a JSON object ("{}" when never set)."""
-        return json.dumps(list_appearance(page), sort_keys=True)
-
-    @QtCore.Slot(str, str)
-    def setListAppearance(self, page: str, json_text: str) -> None:
-        values = _json_object(json_text)
-        if values is not None:
-            set_list_appearance(page, values)
-
-    @QtCore.Slot(str, str, result=str)
-    def listAppearanceFor(self, page: str, scope: str) -> str:
-        """The scope's look (its own, else the page's shared one) as JSON."""
-        return json.dumps(list_appearance_for(page, scope), sort_keys=True)
-
-    @QtCore.Slot(str, str, result=bool)
-    def hasOwnListAppearance(self, page: str, scope: str) -> bool:
-        return has_own_list_appearance(page, scope)
-
-    @QtCore.Slot(str, str, str)
-    def setListAppearanceFor(self, page: str, scope: str, json_text: str) -> None:
-        values = _json_object(json_text)
-        if values is not None:
-            set_list_appearance_for(page, scope, values)
-
-    @QtCore.Slot(str, str)
-    def applyListAppearanceToAll(self, page: str, json_text: str) -> None:
-        values = _json_object(json_text)
-        if values is not None:
-            apply_list_appearance_to_all(page, values)
-
-    @QtCore.Slot(QtCore.QObject)
-    def restore(self, window: QtCore.QObject) -> None:
-        if window is None:
-            return
-        restore_window(window)
-
-    @QtCore.Slot(QtCore.QObject)
-    def save(self, window: QtCore.QObject) -> None:
-        if window is None:
-            return
-        save_window(window)
-
-    @QtCore.Slot(QtCore.QObject, str, int, int)
-    def restoreTool(
-        self, window: QtCore.QObject, name: str, default_w: int, default_h: int
-    ) -> None:
-        if window is None:
-            return
-        restore_tool(window, name, default_w, default_h)
-
-    @QtCore.Slot(QtCore.QObject, str)
-    def saveTool(self, window: QtCore.QObject, name: str) -> None:
-        if window is None:
-            return
-        save_tool(window, name)
-
-    @QtCore.Slot(str, result=str)
-    def toolRowState(self, name: str) -> str:
-        """A tool row's saved state as JSON ("{}" when none)."""
-        return json.dumps(tool_row_state(name))
-
-    @QtCore.Slot(str, str)
-    def saveToolRowState(self, name: str, state_json: str) -> None:
-        try:
-            state = json.loads(state_json)
-        except json.JSONDecodeError:
-            return
-        if isinstance(state, dict):
-            save_tool_row_state(name, state)
-
-    @QtCore.Slot(result=bool)
-    def closePaneAfterOk(self) -> bool:
-        cfg = _ensure()
-        return bool(cfg.value(SECTION, GROUP, KEY_CLOSE_PANE))
-
-    @QtCore.Slot(bool)
-    def setClosePaneAfterOk(self, close_after: bool) -> None:
-        cfg = _ensure()
-        cfg.set(SECTION, GROUP, KEY_CLOSE_PANE, bool(close_after))
-
-    @QtCore.Slot(result=int)
-    def actionPaneWidth(self) -> int:
-        cfg = _ensure()
-        return max(420, min(1600, int(cfg.value(SECTION, GROUP, KEY_PANE_W) or 560)))
-
-    @QtCore.Slot(int)
-    def setActionPaneWidth(self, width: int) -> None:
-        cfg = _ensure()
-        cfg.set(SECTION, GROUP, KEY_PANE_W, max(420, min(1600, int(width))))
-
-    @QtCore.Slot(str, str, result=bool)
-    def displayPanelOpen(self, kind: str, device_id: str) -> bool:
-        return display_panel_open(kind, device_id)
-
-    @QtCore.Slot(str, str, bool)
-    def setDisplayPanelOpen(self, kind: str, device_id: str, open_panel: bool) -> None:
-        set_display_panel_open(kind, device_id, open_panel)

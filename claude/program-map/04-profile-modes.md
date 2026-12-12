@@ -75,7 +75,7 @@ Settings keys (program settings, not the profile)
 
 Who else changes profile data (not single-owner)
 - Device Bindings page / binding catalog, Logical Device page, Keyboard page, OSC page: edit `inputs` and `library` directly.
-- Auto Mapping Tool (`gremlin/ui/tools.py:createMappings`), Device Pack import (adds inputs, actions, modes, Logical Device rows), History Restore (`put_input`), Undo stacks (`input_snapshot` / `put_input`).
+- Auto Mapping Tool (Rust `Tools.createMappings`, `native/crates/ui/src/tools_model.rs`; was `gremlin/ui/tools.py`), Device Pack import (adds inputs, actions, modes, Logical Device rows), History Restore (`put_input`), Undo stacks (`input_snapshot` / `put_input`).
 - `hardware_profile` (Delete Device saves the profile at once; output module save also saves the profile).
 - `device_initialization`, `modules/runtime.py`, the Rust Logical Device page's Python side (`rust_install._LogicalPageBackend`) read `settings.vjoy_as_input`.
 - `code_runner` reads modes, settings, scripts at Run and writes vJoy initial values.

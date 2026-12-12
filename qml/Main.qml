@@ -137,7 +137,7 @@ ApplicationWindow {
     property string lastSaveText: ""
 
     readonly property WindowPlacement _windowPlacement:
-        ModelFactory.create("WindowPlacement", _root, {})
+        WindowPlacement {}
 
     // The mode selector's list (the toolbar): kept with the window, which
     // lives for the app.

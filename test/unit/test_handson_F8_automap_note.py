@@ -12,9 +12,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+import rust_models  # pyright: ignore[reportMissingImports]
 
 from gremlin.auto_mapping_tool import AutoMappingTool, AutoMappingToolOptions
-from gremlin.ui.tools import Tools
 from test.unit import test_stage1_modules
 from test.unit.test_stage1_history_pack import _auto_mapping_tool_setup, new_profile
 from test.unit.test_stage1_modules import mapped, stick_uid
@@ -34,8 +34,9 @@ def test_the_result_says_the_new_actions_are_not_saved(
 ) -> None:
     _auto_mapping_tool_setup(folder, [1, 2], [1, 2])
     profile = new_profile(monkeypatch)
-    text = Tools().createMappings(
-        "Default", {"pJoy Pro": True}, {"vJoy 1": True}, overwrite, False, False
+    text = rust_models.Made("Tools").run(
+        'm.createMappings("Default", {"pJoy Pro": true}, {"vJoy 1": true}, '
+        f'{str(overwrite).lower()}, false, false, "")'
     )
     assert mapped(profile, stick_uid()) == {("Default", 1), ("Default", 2)}
     assert text.startswith("Made 2 actions in Default;"), text

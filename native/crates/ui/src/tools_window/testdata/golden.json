@@ -1,0 +1,1732 @@
+{
+ "create_p0_rFalse_uFalse_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": false,
+  "result": "No profile is open.",
+  "used": false
+ },
+ "create_p0_rFalse_uFalse_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": false,
+  "result": "No profile is open.",
+  "used": false
+ },
+ "create_p0_rFalse_uNone_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": false,
+  "result": "No profile is open.",
+  "used": null
+ },
+ "create_p0_rFalse_uNone_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": false,
+  "result": "No profile is open.",
+  "used": null
+ },
+ "create_p0_rFalse_uTrue_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": false,
+  "result": "No profile is open.",
+  "used": true
+ },
+ "create_p0_rFalse_uTrue_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": false,
+  "result": "No profile is open.",
+  "used": true
+ },
+ "create_p0_rNone_uFalse_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": null,
+  "result": "No profile is open.",
+  "used": false
+ },
+ "create_p0_rNone_uFalse_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": null,
+  "result": "No profile is open.",
+  "used": false
+ },
+ "create_p0_rNone_uNone_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": null,
+  "result": "No profile is open.",
+  "used": null
+ },
+ "create_p0_rNone_uNone_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": null,
+  "result": "No profile is open.",
+  "used": null
+ },
+ "create_p0_rNone_uTrue_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": null,
+  "result": "No profile is open.",
+  "used": true
+ },
+ "create_p0_rNone_uTrue_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": null,
+  "result": "No profile is open.",
+  "used": true
+ },
+ "create_p0_rTrue_uFalse_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": true,
+  "result": "No profile is open.",
+  "used": false
+ },
+ "create_p0_rTrue_uFalse_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": true,
+  "result": "No profile is open.",
+  "used": false
+ },
+ "create_p0_rTrue_uNone_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": true,
+  "result": "No profile is open.",
+  "used": null
+ },
+ "create_p0_rTrue_uNone_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": true,
+  "result": "No profile is open.",
+  "used": null
+ },
+ "create_p0_rTrue_uTrue_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": true,
+  "result": "No profile is open.",
+  "used": true
+ },
+ "create_p0_rTrue_uTrue_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [],
+  "profile": false,
+  "remember": true,
+  "result": "No profile is open.",
+  "used": true
+ },
+ "create_p1_rFalse_uFalse_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, false, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite",
+   "value auto-mapping-tool/mapper/remember-overwrite"
+  ],
+  "profile": true,
+  "remember": false,
+  "result": "Made 2 actions",
+  "used": false
+ },
+ "create_p1_rFalse_uFalse_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, true, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite",
+   "value auto-mapping-tool/mapper/remember-overwrite"
+  ],
+  "profile": true,
+  "remember": false,
+  "result": "Made 2 actions",
+  "used": false
+ },
+ "create_p1_rFalse_uNone_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, false, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite",
+   "value auto-mapping-tool/mapper/remember-overwrite"
+  ],
+  "profile": true,
+  "remember": false,
+  "result": "Made 2 actions",
+  "used": null
+ },
+ "create_p1_rFalse_uNone_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, true, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite",
+   "value auto-mapping-tool/mapper/remember-overwrite"
+  ],
+  "profile": true,
+  "remember": false,
+  "result": "Made 2 actions",
+  "used": null
+ },
+ "create_p1_rFalse_uTrue_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, false, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite",
+   "value auto-mapping-tool/mapper/remember-overwrite"
+  ],
+  "profile": true,
+  "remember": false,
+  "result": "Made 2 actions",
+  "used": true
+ },
+ "create_p1_rFalse_uTrue_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, true, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite",
+   "value auto-mapping-tool/mapper/remember-overwrite"
+  ],
+  "profile": true,
+  "remember": false,
+  "result": "Made 2 actions",
+  "used": true
+ },
+ "create_p1_rNone_uFalse_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, false, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite"
+  ],
+  "profile": true,
+  "remember": null,
+  "result": "Made 2 actions",
+  "used": false
+ },
+ "create_p1_rNone_uFalse_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, true, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite"
+  ],
+  "profile": true,
+  "remember": null,
+  "result": "Made 2 actions",
+  "used": false
+ },
+ "create_p1_rNone_uNone_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, false, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite"
+  ],
+  "profile": true,
+  "remember": null,
+  "result": "Made 2 actions",
+  "used": null
+ },
+ "create_p1_rNone_uNone_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, true, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite"
+  ],
+  "profile": true,
+  "remember": null,
+  "result": "Made 2 actions",
+  "used": null
+ },
+ "create_p1_rNone_uTrue_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, false, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite"
+  ],
+  "profile": true,
+  "remember": null,
+  "result": "Made 2 actions",
+  "used": true
+ },
+ "create_p1_rNone_uTrue_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, true, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite"
+  ],
+  "profile": true,
+  "remember": null,
+  "result": "Made 2 actions",
+  "used": true
+ },
+ "create_p1_rTrue_uFalse_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, false, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite",
+   "value auto-mapping-tool/mapper/remember-overwrite",
+   "set [\"auto-mapping-tool\", \"mapper\", \"overwrite-used-inputs\", false]"
+  ],
+  "profile": true,
+  "remember": true,
+  "result": "Made 2 actions",
+  "used": false
+ },
+ "create_p1_rTrue_uFalse_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, true, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite",
+   "value auto-mapping-tool/mapper/remember-overwrite",
+   "set [\"auto-mapping-tool\", \"mapper\", \"overwrite-used-inputs\", true]"
+  ],
+  "profile": true,
+  "remember": true,
+  "result": "Made 2 actions",
+  "used": false
+ },
+ "create_p1_rTrue_uNone_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, false, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite",
+   "value auto-mapping-tool/mapper/remember-overwrite",
+   "set [\"auto-mapping-tool\", \"mapper\", \"overwrite-used-inputs\", false]"
+  ],
+  "profile": true,
+  "remember": true,
+  "result": "Made 2 actions",
+  "used": null
+ },
+ "create_p1_rTrue_uNone_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, true, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite",
+   "value auto-mapping-tool/mapper/remember-overwrite",
+   "set [\"auto-mapping-tool\", \"mapper\", \"overwrite-used-inputs\", true]"
+  ],
+  "profile": true,
+  "remember": true,
+  "result": "Made 2 actions",
+  "used": null
+ },
+ "create_p1_rTrue_uTrue_o0": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   false,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, false, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite",
+   "value auto-mapping-tool/mapper/remember-overwrite",
+   "set [\"auto-mapping-tool\", \"mapper\", \"overwrite-used-inputs\", false]"
+  ],
+  "profile": true,
+  "remember": true,
+  "result": "Made 2 actions",
+  "used": true
+ },
+ "create_p1_rTrue_uTrue_o1": {
+  "args": [
+   "Default",
+   [
+    [
+     "b",
+     true
+    ],
+    [
+     "a",
+     false
+    ],
+    [
+     "c",
+     true
+    ],
+    [
+     "\u00e9",
+     true
+    ]
+   ],
+   [
+    [
+     "v2",
+     true
+    ],
+    [
+     "v1",
+     true
+    ]
+   ],
+   true,
+   true,
+   true,
+   "tb"
+  ],
+  "log": [
+   "mapper",
+   "generate [[\"b\", \"c\", \"\\u00e9\"], [\"v2\", \"v1\"], \"Default\", true, true, true, \"tb\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite",
+   "value auto-mapping-tool/mapper/remember-overwrite",
+   "set [\"auto-mapping-tool\", \"mapper\", \"overwrite-used-inputs\", true]"
+  ],
+  "profile": true,
+  "remember": true,
+  "result": "Made 2 actions",
+  "used": true
+ },
+ "defaults": {
+  "args": [
+   "m",
+   [],
+   [],
+   false,
+   false
+  ],
+  "log": [
+   "mapper",
+   "generate [[], [], \"m\", false, false, false, \"\"]",
+   "emit profileChanged",
+   "emit reloadCurrentInputItem",
+   "emit configChanged",
+   "exists auto-mapping-tool/mapper/remember-overwrite"
+  ],
+  "profile": true,
+  "remember": null,
+  "result": "Made 2 actions",
+  "used": null
+ },
+ "last_None_None": {
+  "args": [],
+  "log": [
+   "exists auto-mapping-tool/mapper/overwrite-used-inputs"
+  ],
+  "profile": true,
+  "remember": null,
+  "result": false,
+  "used": null
+ },
+ "last_None_True": {
+  "args": [],
+  "log": [
+   "exists auto-mapping-tool/mapper/overwrite-used-inputs",
+   "value auto-mapping-tool/mapper/overwrite-used-inputs"
+  ],
+  "profile": true,
+  "remember": null,
+  "result": true,
+  "used": true
+ },
+ "last_True_False": {
+  "args": [],
+  "log": [
+   "exists auto-mapping-tool/mapper/overwrite-used-inputs",
+   "value auto-mapping-tool/mapper/overwrite-used-inputs"
+  ],
+  "profile": true,
+  "remember": true,
+  "result": false,
+  "used": false
+ },
+ "last_True_None": {
+  "args": [],
+  "log": [
+   "exists auto-mapping-tool/mapper/overwrite-used-inputs"
+  ],
+  "profile": true,
+  "remember": true,
+  "result": false,
+  "used": null
+ },
+ "last_True_True": {
+  "args": [],
+  "log": [
+   "exists auto-mapping-tool/mapper/overwrite-used-inputs",
+   "value auto-mapping-tool/mapper/overwrite-used-inputs"
+  ],
+  "profile": true,
+  "remember": true,
+  "result": true,
+  "used": true
+ }
+}

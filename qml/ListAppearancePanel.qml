@@ -10,6 +10,7 @@ import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
+import Gremlin.Backend
 
 // The Appearance panel of the control lists (05 S125): each page
 // (Device Bindings, Logical Device, Keyboard, OSC) keeps its own look in
@@ -183,7 +184,7 @@ Rectangle {
     property bool rowNoBindings: false
     property bool rowWrapDetails: false
 
-    readonly property WindowPlacement _place: ModelFactory.create("WindowPlacement", _panel)
+    readonly property WindowPlacement _place: WindowPlacement {}
 
     color: Style.bgCard
     border.color: Style.line

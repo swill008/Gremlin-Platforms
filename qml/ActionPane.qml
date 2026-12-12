@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
+import Gremlin.Backend
 
 // The action editor docked at the right of a control page (Logical Device,
 // OSC): its width grip, the shared editor on the model's pane draft, OK and
@@ -248,7 +249,7 @@ RowLayout {
         _place.setClosePaneAfterOk(closeAfterOk)
     }
 
-    readonly property WindowPlacement _place: ModelFactory.create("WindowPlacement", _pane)
+    readonly property WindowPlacement _place: WindowPlacement {}
 
     Component.onCompleted: {
         paneUnits = _place.actionPaneWidth()

@@ -163,10 +163,8 @@ def test_tools_device_setup_has_device_library_not_swap_devices() -> None:
 
 
 def test_swap_devices_window_and_slot_are_gone() -> None:
-    from gremlin.ui.tools import Tools
-
     assert not (_ROOT / "qml" / "DialogSwapDevices.qml").exists()
-    assert not hasattr(Tools, "swapDevices")
+    assert "swap_devices" not in _text("native/crates/ui/src/tools_model.rs")
     for rel in ("qml/Main.qml", "qml/main_commands.js", "qml/StatusCard.qml"):
         assert "DialogSwapDevices" not in _text(rel), rel
 

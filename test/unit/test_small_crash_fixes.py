@@ -105,9 +105,12 @@ def test_condition_model_has_no_add_action() -> None:
 
 
 def test_auto_mapping_tool_without_profile_returns_message() -> None:
+    import rust_models  # pyright: ignore[reportMissingImports]
+
     from gremlin import shared_state
-    from gremlin.ui.tools import Tools
 
     with mock.patch.object(shared_state, "current_profile", None):
-        result = Tools().createMappings("", {}, {}, False, False)
+        result = rust_models.Made("Tools").run(
+            'm.createMappings("", {}, {}, false, false, false, "")'
+        )
     assert result == "No profile is open."

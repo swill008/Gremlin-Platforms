@@ -82,7 +82,7 @@ Item {
     // until set once. Popping out is never kept: a popped-out Monitor is
     // saved as "open", so it comes back docked and unfolded.
     readonly property WindowPlacement _monitorPlace:
-        ModelFactory.create("WindowPlacement", _root)
+        WindowPlacement {}
     property bool _monitorLoaded: false
 
     function _monitorState() {
