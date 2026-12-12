@@ -140,7 +140,7 @@ def install(w: World) -> None:
 
     keyboard.key_from_code = fake_key_from_code
     ui_util.key_from_code = fake_key_from_code
-    edits.note_edit = lambda: rec.append("note_edit")
+    edits.note_edit = lambda: rec.append("edit_noted")
     macro_model.note_edit = lambda: rec.append("note_edit")
     # The real listener starts a keyboard hook thread: a Logical Device step makes one.
     gmacro.event_handler = SimpleNamespace(EventListener=lambda: SimpleNamespace())

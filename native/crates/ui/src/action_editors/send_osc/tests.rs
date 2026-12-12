@@ -71,8 +71,12 @@ fn matches_the_python_model_step_by_step() {
                 "remove" => e.remove_value(step[1].as_i64().unwrap()),
                 "field" => e.set_value_field(step[1].as_i64().unwrap(), text(2), text(3)),
                 "choices" => {
-                    ret = Value::Array(e.target_choices(&list));
-                    e.set_input_min(e.input_min())
+                    let r = e.target_choices(&list);
+                    ret = Value::Array(r.result.unwrap());
+                    Outcome {
+                        effects: r.effects,
+                        result: Ok(()),
+                    }
                 }
                 "changed" => e.targets_changed(&list),
                 other => panic!("unknown op {other}"),

@@ -25,6 +25,7 @@ from PySide6 import QtCore  # noqa: E402
 
 import action_plugins.send_osc as osc_mod  # noqa: E402
 import action_plugins.send_osc.model as osc_model  # noqa: E402
+from gremlin import edits  # noqa: E402
 from gremlin.signal import signal as program_signal  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 from gremlin.ui.action_model import SequenceIndex  # noqa: E402
@@ -81,6 +82,7 @@ def run(variant: int) -> dict:
     logger.setLevel(logging.DEBUG)
     logger.propagate = False
     logger.handlers = [_Recorder(rec)]
+    edits.note_edit = lambda: rec.append("edit_noted")
     targets = list(TARGETS[variant % 3])
     osc_model._targets = lambda: targets
     osc_mod._targets = lambda: targets

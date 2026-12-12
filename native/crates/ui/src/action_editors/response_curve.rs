@@ -164,10 +164,16 @@ impl ResponseCurveEditor {
         self.deadzone
     }
 
-    /// The owner puts another curve into the data (Undo, restore): dots are made anew.
-    pub fn replace_curve(&mut self, curve: Curve) {
-        self.curve = curve;
-        self.curve_gen += 1;
+    /// The owner puts another curve into the data (Undo, restore): dots are made anew. The
+    /// data's `curve` is an `EditNoted` attribute and a new curve object is always another
+    /// value, so it is a counted edit.
+    pub fn replace_curve(&mut self, curve: Curve) -> Done {
+        self.run(|s| {
+            s.curve = curve;
+            s.out.push(Effect::EditNoted);
+            s.curve_gen += 1;
+            Ok(())
+        })
     }
 
     /// The owner changed the data's deadzone itself.
@@ -668,6 +674,7 @@ impl ResponseCurveEditor {
             curve.set_symmetric(s.curve.is_symmetric())?;
             let kind = curve.kind;
             s.curve = curve;
+            s.out.push(Effect::EditNoted);
             s.curve_gen += 1;
             s.kept.retain(|(k, _)| *k != kind);
             s.trace("reset to default".to_owned());
@@ -834,9 +841,11 @@ impl ResponseCurveEditor {
                     .map(|(_, c)| c.clone());
                 if let Some(kept) = kept {
                     s.curve = kept;
+                    s.out.push(Effect::EditNoted);
                     s.curve_gen += 1;
                 } else {
                     s.curve = default_curve(kind)?;
+                    s.out.push(Effect::EditNoted);
                     s.curve_gen += 1;
                     s.curve.set_symmetric(current_symmetric)?;
                 }

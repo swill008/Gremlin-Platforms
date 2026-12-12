@@ -33,7 +33,7 @@ from PySide6 import QtCore  # noqa: E402
 
 import action_plugins.response_curve.model as rc_model  # noqa: E402
 from action_plugins.response_curve import ResponseCurveData  # noqa: E402
-from gremlin import spline, trace  # noqa: E402
+from gremlin import edits, spline, trace  # noqa: E402
 from gremlin.signal import signal as program_signal  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 from gremlin.ui.action_model import SequenceIndex  # noqa: E402
@@ -111,6 +111,7 @@ class Run:
         trace.window_on = lambda: self.trace_on
         trace.window = lambda control, text: self.rec.append(f"trace:{control}:{text}")
         rc_model.note_edit = lambda: self.rec.append("note_edit")
+        edits.note_edit = lambda: self.rec.append("edit_noted")
         logger = logging.getLogger("system")
         logger.setLevel(logging.DEBUG)
         logger.propagate = False

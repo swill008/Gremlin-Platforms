@@ -25,6 +25,7 @@ from PySide6 import QtCore  # noqa: E402
 
 import gremlin.ui.action_model as am  # noqa: E402
 from action_plugins.root import model as root_model  # noqa: E402
+from gremlin import edits  # noqa: E402
 from gremlin.signal import signal as program_signal  # noqa: E402
 from gremlin.types import ActionActivationMode, InputType  # noqa: E402
 
@@ -98,6 +99,7 @@ def run(variant: int, seed: int) -> dict:
     logger.setLevel(logging.DEBUG)
     logger.propagate = False
     logger.handlers = [_Recorder(rec)]
+    edits.note_edit = lambda: rec.append("edit_noted")
     data = SimpleNamespace(
         name="Root",
         icon="x",

@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT))
 
 from PySide6 import QtCore  # noqa: E402
 
-from gremlin import shared_state  # noqa: E402
+from gremlin import edits, shared_state  # noqa: E402
 from gremlin.signal import signal as program_signal  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 from gremlin.ui.action_model import SequenceIndex  # noqa: E402
@@ -357,6 +357,7 @@ def run_scenario(name: str, spec: dict, seed: int, variant: int) -> dict:
     shared_state.current_profile = SimpleNamespace(
         modes=SimpleNamespace(first_mode="Default")
     )
+    edits.note_edit = lambda: rec.append("edit_noted")
     if hasattr(model_mod, "note_edit"):
         model_mod.note_edit = lambda: rec.append("note_edit")
     # Start values: a variant gets other numbers than the defaults.

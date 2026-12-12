@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT))
 from PySide6 import QtCore  # noqa: E402
 
 import action_plugins.reference.model as rm  # noqa: E402
-from gremlin import references  # noqa: E402
+from gremlin import edits, references  # noqa: E402
 from gremlin.error import GremlinError  # noqa: E402
 from gremlin.signal import signal as program_signal  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
@@ -91,6 +91,7 @@ def run(variant: int, seed: int) -> dict:
     logger.setLevel(logging.DEBUG)
     logger.propagate = False
     logger.handlers = [_Recorder(rec)]
+    edits.note_edit = lambda: rec.append("edit_noted")
     references.place_parts = lambda e: (e.mode, e.device, e.name)
     references.place_label = lambda e: f"[{e.mode}] {e.device} - {e.name}"
     rm.Profile = SimpleNamespace(

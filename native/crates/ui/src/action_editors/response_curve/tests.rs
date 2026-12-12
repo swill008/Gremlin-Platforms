@@ -178,8 +178,7 @@ fn step(e: &mut ResponseCurveEditor, s: &[Value]) -> (Vec<Effect>, Option<SlotEr
                 &coords(&serde_json::from_str(text(2)).unwrap()),
             )
             .expect("curve");
-            e.replace_curve(curve);
-            (Vec::new(), None, Value::Null)
+            done!(e.replace_curve(curve))
         }
         other => panic!("unknown op {other}"),
     }

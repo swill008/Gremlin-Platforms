@@ -19,7 +19,9 @@
 //!   `list.rowsMoved` ("from>to", the destination as Qt's `rowsMoved` gives it) /
 //!   `list.actionAdded` are the end of `beginInsertRows` / `beginRemoveRows` /
 //!   `beginMoveRows` (the caller makes the matching "begin" itself) and `actionAdded`.
-//!   `NoteEdit` is `gremlin.edits.note_edit()`.
+//!   `NoteEdit` is the list model's explicit `note_edit()` (append, remove, move);
+//!   `EditNoted` is an `EditNoted` attribute of a step or of the macro data set to another
+//!   value.
 //! * Other backends, as `Backend(name, text)` lines in Python's order: `config.set`
 //!   (`record-event-types=['key', 'mouse']`, `record-timings=True`: `Configuration().set`),
 //!   `highlight.hold` / `highlight.release` (the recorder's holder name),
@@ -748,7 +750,7 @@ pub struct MacroEditor {
 
 fn note(out: &mut Vec<Effect>, changed: bool) {
     if changed {
-        out.push(Effect::NoteEdit);
+        out.push(Effect::EditNoted);
     }
 }
 
@@ -885,14 +887,14 @@ impl MacroEditor {
         match (name, value) {
             ("repeatCount", Prop::I(v)) => {
                 if self.repeat_mode == Repeat::Count && v != self.count {
-                    self.out.push(Effect::NoteEdit);
+                    self.out.push(Effect::EditNoted);
                     self.count = v;
                     self.changed();
                 }
             }
             ("repeatDelay", Prop::F(v)) => {
                 if self.repeat_mode != Repeat::Single && v != self.delay {
-                    self.out.push(Effect::NoteEdit);
+                    self.out.push(Effect::EditNoted);
                     self.delay = v;
                     self.changed();
                 }
@@ -900,21 +902,21 @@ impl MacroEditor {
             ("repeatMode", Prop::S(v)) => {
                 let mode = Repeat::lookup(&v)?;
                 if mode != self.repeat_mode {
-                    self.out.push(Effect::NoteEdit);
+                    self.out.push(Effect::EditNoted);
                     self.repeat_mode = mode;
                     self.changed();
                 }
             }
             ("isExclusive", Prop::B(v)) => {
                 if v != self.exclusive {
-                    self.out.push(Effect::NoteEdit);
+                    self.out.push(Effect::EditNoted);
                     self.exclusive = v;
                     self.changed();
                 }
             }
             ("isPreemptive", Prop::B(v)) => {
                 if v != self.preemptive {
-                    self.out.push(Effect::NoteEdit);
+                    self.out.push(Effect::EditNoted);
                     self.preemptive = v;
                     self.changed();
                 }
@@ -992,7 +994,7 @@ impl MacroEditor {
                 None => Step::logical(It::Button, None, None, Pv::Bool(true)),
                 Some((t, id, value)) => {
                     // the constructor sets the number, then its permanent id: both edits
-                    self.out.push(Effect::NoteEdit);
+                    self.out.push(Effect::EditNoted);
                     let uid = world.logical_uid(t, id);
                     note(&mut self.out, uid.is_some());
                     let value = if t == It::Button {
@@ -1042,7 +1044,7 @@ impl MacroEditor {
             return false;
         };
         if input_type != step.input_type {
-            self.out.push(Effect::NoteEdit);
+            self.out.push(Effect::EditNoted);
             step.input_type = input_type;
             let new = match input_type {
                 It::Axis => Some(Pv::F(0.0)),
@@ -1498,28 +1500,28 @@ impl MacroEditor {
             }
             (Kind::Key, "isPressed", Prop::B(v)) | (Kind::MouseButton, "isPressed", Prop::B(v)) => {
                 if v != self.steps[i].pressed {
-                    self.out.push(Effect::NoteEdit);
+                    self.out.push(Effect::EditNoted);
                     self.steps[i].pressed = v;
                     self.step_changed(i);
                 }
             }
             (Kind::MouseMotion, "dx", Prop::I(v)) => {
                 if v != self.steps[i].dx {
-                    self.out.push(Effect::NoteEdit);
+                    self.out.push(Effect::EditNoted);
                     self.steps[i].dx = v;
                     self.step_changed(i);
                 }
             }
             (Kind::MouseMotion, "dy", Prop::I(v)) => {
                 if v != self.steps[i].dy {
-                    self.out.push(Effect::NoteEdit);
+                    self.out.push(Effect::EditNoted);
                     self.steps[i].dy = v;
                     self.step_changed(i);
                 }
             }
             (Kind::Pause, "duration", Prop::F(v)) => {
                 if v != self.steps[i].duration {
-                    self.out.push(Effect::NoteEdit);
+                    self.out.push(Effect::EditNoted);
                     self.steps[i].duration = v;
                     self.step_changed(i);
                 }
@@ -1537,7 +1539,7 @@ impl MacroEditor {
             (Kind::Logical | Kind::VJoy, "axisMode", Prop::S(v)) => {
                 let mode = Mode::from_text(&v)?;
                 if mode != self.steps[i].axis_mode {
-                    self.out.push(Effect::NoteEdit);
+                    self.out.push(Effect::EditNoted);
                     self.steps[i].axis_mode = mode;
                     self.step_changed(i);
                 }
@@ -1554,7 +1556,7 @@ impl MacroEditor {
             (Kind::VJoy, "inputType", Prop::S(v)) => {
                 let t = It::from_text(&v)?;
                 if t != self.steps[i].input_type {
-                    self.out.push(Effect::NoteEdit);
+                    self.out.push(Effect::EditNoted);
                     self.steps[i].input_type = t;
                     if let Some(start) = t.start_value() {
                         self.set_value(i, start, Some(()));
@@ -1564,14 +1566,14 @@ impl MacroEditor {
             }
             (Kind::VJoy, "inputId", Prop::I(v)) => {
                 if Some(v) != self.steps[i].input_id {
-                    self.out.push(Effect::NoteEdit);
+                    self.out.push(Effect::EditNoted);
                     self.steps[i].input_id = Some(v);
                     self.step_changed(i);
                 }
             }
             (Kind::VJoy, "vjoyId", Prop::I(v)) => {
                 if v != self.steps[i].vjoy_id {
-                    self.out.push(Effect::NoteEdit);
+                    self.out.push(Effect::EditNoted);
                     self.steps[i].vjoy_id = v;
                     self.step_changed(i);
                 }
@@ -1607,7 +1609,7 @@ impl MacroEditor {
             return;
         }
         if v != s.value {
-            self.out.push(Effect::NoteEdit);
+            self.out.push(Effect::EditNoted);
             s.value = v;
             self.step_changed(i);
         }
@@ -1626,10 +1628,10 @@ impl MacroEditor {
             return;
         }
         let s = &mut self.steps[i];
-        self.out.push(Effect::NoteEdit);
+        self.out.push(Effect::EditNoted);
         s.uid = Some(row.uid.clone());
         if row.input_type != s.input_type {
-            self.out.push(Effect::NoteEdit);
+            self.out.push(Effect::EditNoted);
             s.input_type = row.input_type;
             let value = if row.input_type == It::Axis {
                 Pv::F(0.0)

@@ -26,7 +26,7 @@ from PySide6 import QtCore  # noqa: E402
 
 import action_plugins.map_to_keyboard as kb_mod  # noqa: E402
 import action_plugins.map_to_keyboard.model as kb_model  # noqa: E402
-from gremlin import keyboard  # noqa: E402
+from gremlin import edits, keyboard  # noqa: E402
 from gremlin.signal import signal as program_signal  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 from gremlin.ui.action_model import SequenceIndex  # noqa: E402
@@ -56,6 +56,7 @@ def run_variant(variant: int, table: dict) -> dict:
     if True:
         rng = random.Random(f"kb-{variant}")
         rec: list[str] = []
+        edits.note_edit = lambda: rec.append("edit_noted")
         data = kb_mod.create(InputType.JoystickButton)
         if variant % 2:
             data.keys = [keyboard.key_from_code(0x1E, False)]

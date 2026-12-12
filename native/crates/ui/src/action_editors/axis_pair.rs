@@ -67,6 +67,8 @@ impl AxisPairEditor {
         self.out.clear();
         if value != self.axes[idx - 1] {
             self.axes[idx - 1] = value;
+            // The data's axis is an `EditNoted` attribute set to a different value.
+            self.out.push(Effect::EditNoted);
             self.out.push(Effect::ActionsChanged);
             self.out.push(Effect::Signal("modelChanged"));
         }
@@ -95,6 +97,10 @@ impl AxisPairEditor {
             if !used_elsewhere {
                 for axis in &mut self.axes {
                     if axis == here {
+                        // An axis already empty set to empty again is not an edit.
+                        if *axis != AxisId::default() {
+                            self.out.push(Effect::EditNoted);
+                        }
                         *axis = AxisId::default();
                     }
                 }

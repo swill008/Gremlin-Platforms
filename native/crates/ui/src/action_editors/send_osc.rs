@@ -139,6 +139,7 @@ impl SendOscEditor {
         if let Some(t) = targets.iter().find(|t| t.id == self.target) {
             if t.name != self.target_name {
                 self.target_name = t.name.clone();
+                self.out.push(Effect::EditNoted);
             }
         }
     }
@@ -153,8 +154,13 @@ impl SendOscEditor {
     }
 
     /// `targetChoices`: [{id, name}] of every target, then "Reply to sender"; a missing
-    /// target last by its saved name. Reading refreshes the saved name.
-    pub fn target_choices(&mut self, targets: &[Target]) -> Vec<Value> {
+    /// target last by its saved name. Reading refreshes the saved name (a counted edit when
+    /// the name changes, so the outcome carries it).
+    pub fn target_choices(&mut self, targets: &[Target]) -> Outcome<Vec<Value>> {
+        self.run(|s| Ok(s.choices(targets)))
+    }
+
+    fn choices(&mut self, targets: &[Target]) -> Vec<Value> {
         self.refresh_target_name(targets);
         let mut choices = Vec::new();
         for t in targets {
@@ -178,7 +184,13 @@ impl SendOscEditor {
     pub fn set_target(&mut self, value: &str, targets: &[Target]) -> Outcome {
         self.run(|s| {
             if value != s.target {
+                // `_target` and the saved name are `EditNoted` attributes: the id changes,
+                // the name is cleared (a change only when there was one).
                 s.target = value.to_owned();
+                s.out.push(Effect::EditNoted);
+                if !s.target_name.is_empty() {
+                    s.out.push(Effect::EditNoted);
+                }
                 s.target_name.clear();
                 s.refresh_target_name(targets);
                 s.emit("targetChanged");
@@ -194,6 +206,7 @@ impl SendOscEditor {
         self.run(|s| {
             if value != s.address {
                 s.address = value.to_owned();
+                s.out.push(Effect::EditNoted);
                 s.emit("addressChanged");
             }
             Ok(())
@@ -203,6 +216,7 @@ impl SendOscEditor {
     fn put_values(&mut self, values: Vec<ValueRow>) {
         if values != self.values {
             self.values = values;
+            self.out.push(Effect::EditNoted);
             self.emit("valuesChanged");
         }
     }
@@ -266,6 +280,7 @@ impl SendOscEditor {
         self.run(|s| {
             if value != s.input_min {
                 s.input_min = value;
+                s.out.push(Effect::EditNoted);
                 s.emit("inputMinChanged");
             }
             Ok(())
@@ -277,6 +292,7 @@ impl SendOscEditor {
         self.run(|s| {
             if value != s.input_max {
                 s.input_max = value;
+                s.out.push(Effect::EditNoted);
                 s.emit("inputMaxChanged");
             }
             Ok(())

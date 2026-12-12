@@ -28,6 +28,7 @@ from PySide6 import QtCore  # noqa: E402
 import action_plugins.merge_axis as ma_mod  # noqa: E402
 import action_plugins.merge_axis.model as ma_model  # noqa: E402
 from action_plugins.axis_pair import AxisRef  # noqa: E402
+from gremlin import edits  # noqa: E402
 from gremlin.signal import signal as program_signal  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 from gremlin.ui.action_model import SequenceIndex  # noqa: E402
@@ -103,6 +104,7 @@ def run(variant: int) -> dict:
     logger.setLevel(logging.DEBUG)
     logger.propagate = False
     logger.handlers = [_Recorder(rec)]
+    edits.note_edit = lambda: rec.append("edit_noted")
     here = SimpleNamespace(
         device_id=GUIDS[0], input_type=InputType.JoystickAxis, input_id=1
     )
