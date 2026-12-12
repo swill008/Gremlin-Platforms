@@ -1060,3 +1060,25 @@ def window_trace_poke(what: str, value: float) -> None:
     """Tests: trayed_at, active_line_at, or active_changed (runs one)."""
 def window_trace_reset() -> None:
     """Tests: forget the attached window's state."""
+
+# J1-F2: History's rules (core::history) behind gremlin.history.
+def history_parse(text: str) -> str:
+    """The entries of a History file's text, as a JSON list."""
+def history_prune_area(
+    text: str, oldest: float, limit: float
+) -> tuple[str, str | None, list[str], tuple[str, int, int, list[int]] | None]:
+    """One area file's clean-up: ("same"|"write"|"fail", text, needed, failure)."""
+def history_clear_area(
+    text: str,
+) -> tuple[str | None, tuple[str, int, int, list[int]] | None]:
+    """What Clear History leaves of one area file (None: delete it)."""
+def history_named_by_content(name: str) -> bool:
+    """The kept copy's name is a content hash."""
+def history_whole(name: str, data: bytes) -> bool:
+    """The kept copy's bytes are what its name says."""
+def history_kept_name(name: str) -> bool:
+    """One of History's own kept copies."""
+def history_original_title(entry: str) -> str:
+    """original_title of {"title", "by"} as JSON."""
+def history_restore_word(which: str) -> str:
+    """ "Restored" or "Reapplied"."""

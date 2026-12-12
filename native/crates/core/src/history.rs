@@ -586,8 +586,13 @@ impl KeptFiles for History {
 /// isn't a content hash has nothing to check (`history._whole`).
 fn whole(name: &str, data: &[u8]) -> bool {
     let stem = name.split('.').next().unwrap_or("");
-    let hashed = stem.len() == 40 && stem.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
-    !hashed || hex::encode(Sha1::digest(data)) == stem
+    !named_by_content(name) || hex::encode(Sha1::digest(data)) == stem
+}
+
+/// A kept copy named by its content: 40 lower-case hex before the first dot (`_HASH_NAME`).
+pub fn named_by_content(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or("");
+    stem.len() == 40 && stem.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 /// A History kept-copy name: 40 hex, then an optional extension of 1-10 letters or digits.
@@ -1329,47 +1334,29 @@ impl History {
     /// is under its size limit; then the kept files no entry needs.
     pub fn prune(&self) {
         let (days, megabytes) = self.host.limits().unwrap_or((KEEP_DAYS, MAX_MEGABYTES));
-        let oldest = self.now() - (days * 86_400) as f64;
-        let limit = (megabytes * 1024 * 1024) as u64;
-        let mut needed: HashSet<String> = lock(&self.kept_now).clone();
+        let now = self.now();
+        let kept_now: HashSet<String> = lock(&self.kept_now).clone();
         let _w = lock(&self.write);
+        let mut needed = kept_now;
         for (area, _) in AREAS {
             let Some(data) = self.files.read_area(area) else {
                 continue;
             };
             let text_before = String::from_utf8_lossy(&data).into_owned();
-            let mut kept: Vec<Entry> = history_parse(&text_before)
-                .into_iter()
-                .filter(|e| at_of(e) >= oldest || is_cleared(e))
-                .collect();
-            trim_snapshots(&mut kept);
-            let lines: Vec<String> = kept.iter().map(history_line).collect();
-            let mut total: u64 = lines.iter().map(|l| l.len() as u64).sum();
-            let mut dropped: HashSet<usize> = HashSet::new();
-            for (i, item) in kept.iter().enumerate() {
-                if total <= limit {
-                    break;
+            let oldest = now - (i128::from(days) * 86_400) as f64;
+            let limit = Limit::Int(i128::from(megabytes) * 1024 * 1024);
+            match prune_area(&text_before, oldest, limit) {
+                PruneStep::Same(refs) => needed.extend(refs),
+                PruneStep::Write(text, refs) => {
+                    if let Err(e) = self.files.write_area(area, &text) {
+                        log::warn!("History: pruning {area} failed: {e}");
+                    }
+                    needed.extend(refs);
                 }
-                if is_cleared(item) {
-                    continue;
-                }
-                total -= lines[i].len() as u64;
-                dropped.insert(i);
-            }
-            let text: String = lines
-                .iter()
-                .enumerate()
-                .filter(|(i, _)| !dropped.contains(i))
-                .map(|(_, l)| l.as_str())
-                .collect();
-            if text != text_before {
-                if let Err(e) = self.files.write_area(area, &text) {
-                    log::warn!("History: pruning {area} failed: {e}");
-                }
-            }
-            for (i, item) in kept.iter().enumerate() {
-                if !dropped.contains(&i) {
-                    file_refs(&Value::Object(item.clone()), &mut needed);
+                // Python's clean-up stops at the line it can't write (UnicodeEncodeError).
+                PruneStep::Fail(error) => {
+                    log::error!("History: pruning failed: {}", error.text());
+                    return;
                 }
             }
         }
@@ -2327,6 +2314,222 @@ fn file_refs(value: &Value, found: &mut HashSet<String>) {
             _ => {}
         }
     }
+}
+
+// ---- the file texts the clean-up and Clear History write (J1-F2 facade) -------------
+
+/// A History line Python can't write: `json.dumps(ensure_ascii=False)` keeps a lone
+/// surrogate, and encoding the line as UTF-8 raises `UnicodeEncodeError` at it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Unwritable {
+    /// The line (the held surrogates shown as their escapes).
+    pub line: String,
+    /// Code point index of the first lone surrogate in Python's line, and the end of
+    /// the run of surrogates that follow it (exclusive), as Python's error names them.
+    pub start: usize,
+    pub end: usize,
+    /// The surrogates of the run (`0xD800`...).
+    pub units: Vec<u32>,
+}
+
+impl Unwritable {
+    /// `str(UnicodeEncodeError)` as Python words it.
+    pub fn text(&self) -> String {
+        if self.end - self.start == 1 {
+            format!(
+                "'utf-8' codec can't encode character '\\u{:04x}' in position {}: surrogates not allowed",
+                self.units.first().copied().unwrap_or(0),
+                self.start
+            )
+        } else {
+            format!(
+                "'utf-8' codec can't encode characters in position {}-{}: surrogates not allowed",
+                self.start,
+                self.end - 1
+            )
+        }
+    }
+}
+
+/// A character no History text holds: where a held lone surrogate stands while its
+/// position in the line is found.
+const SENTINEL: char = '\u{10FFFF}';
+
+/// The held lone surrogates of a string, each replaced by [`SENTINEL`]; their units in
+/// order.
+fn mark_surrogates(text: &str, units: &mut Vec<u32>) -> Option<String> {
+    let prefix = crate::pyjson::SURROGATE_PREFIX;
+    if !text.contains(prefix) {
+        return None;
+    }
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(at) = rest.find(prefix) {
+        out.push_str(&rest[..at]);
+        let after = &rest[at + prefix.len()..];
+        match after.get(..4).and_then(|h| u32::from_str_radix(h, 16).ok()) {
+            Some(unit) => {
+                units.push(unit);
+                out.push(SENTINEL);
+                rest = &after[4..];
+            }
+            None => {
+                out.push_str(prefix);
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    Some(out)
+}
+
+/// The value with every held lone surrogate (keys and strings, in document order) as
+/// [`SENTINEL`].
+fn marked(value: &Value, units: &mut Vec<u32>) -> Value {
+    match value {
+        Value::String(s) => Value::String(mark_surrogates(s, units).unwrap_or_else(|| s.clone())),
+        Value::Array(a) => Value::Array(a.iter().map(|v| marked(v, units)).collect()),
+        Value::Object(m) => Value::Object(
+            m.iter()
+                .map(|(k, v)| {
+                    let key = mark_surrogates(k, units).unwrap_or_else(|| k.clone());
+                    (key, marked(v, units))
+                })
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
+/// `json.dumps(entry, ensure_ascii=False) + "\n"`, or where Python's `.encode("utf-8")`
+/// of it fails.
+pub fn writable_line(entry: &Entry) -> Result<String, Unwritable> {
+    let line = history_line(entry);
+    if !line.contains('\\') {
+        return Ok(line);
+    }
+    let mut units = Vec::new();
+    let shown = history_line(match &marked(&Value::Object(entry.clone()), &mut units) {
+        Value::Object(m) => m,
+        _ => return Ok(line),
+    });
+    if units.is_empty() {
+        return Ok(line);
+    }
+    let chars: Vec<char> = shown.chars().collect();
+    let Some(start) = chars.iter().position(|c| *c == SENTINEL) else {
+        return Ok(line);
+    };
+    let run = chars[start..]
+        .iter()
+        .take_while(|c| **c == SENTINEL)
+        .count();
+    Err(Unwritable {
+        line,
+        start,
+        end: start + run,
+        units: units.into_iter().take(run).collect(),
+    })
+}
+
+/// What the clean-up does to one area file.
+#[derive(Debug, Clone, PartialEq)]
+pub enum PruneStep {
+    /// The file stays as it is; the kept files its entries need.
+    Same(HashSet<String>),
+    /// The file is rewritten with this text; the kept files its entries need.
+    Write(String, HashSet<String>),
+    /// Python's clean-up raised here: nothing more is written, no kept file removed.
+    Fail(Unwritable),
+}
+
+/// The size an area file may have (`megabytes * 1024 * 1024`): Python's int, or a
+/// float when the limit came as one (a float Options value or a test's).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Limit {
+    Int(i128),
+    Float(f64),
+}
+
+impl Limit {
+    /// `total <= limit` as Python compares an int with an int or a float.
+    fn holds(self, total: i128) -> bool {
+        match self {
+            Limit::Int(limit) => total <= limit,
+            Limit::Float(limit) => (total as f64) <= limit,
+        }
+    }
+}
+
+/// One area file's clean-up (`history.prune`'s loop body): entries older than
+/// `oldest` (`clock.now() - days * 86400`) go ("History cleared" ones stay), only the
+/// newest [`SNAPSHOTS`] whole profiles of each profile stay whole, then the oldest go
+/// until the file fits `limit`. `text` is the file's text as read (`_text`).
+pub fn prune_area(text: &str, oldest: f64, limit: Limit) -> PruneStep {
+    let mut kept: Vec<Entry> = history_parse(text)
+        .into_iter()
+        .filter(|e| at_of(e) >= oldest || is_cleared(e))
+        .collect();
+    trim_snapshots(&mut kept);
+    let mut lines: Vec<String> = Vec::with_capacity(kept.len());
+    for entry in &kept {
+        match writable_line(entry) {
+            Ok(line) => lines.push(line),
+            Err(e) => return PruneStep::Fail(e),
+        }
+    }
+    let mut total: i128 = lines.iter().map(|l| l.len() as i128).sum();
+    let mut dropped: HashSet<usize> = HashSet::new();
+    for (i, item) in kept.iter().enumerate() {
+        if limit.holds(total) {
+            break;
+        }
+        if is_cleared(item) {
+            continue;
+        }
+        total -= lines[i].len() as i128;
+        dropped.insert(i);
+    }
+    let new_text: String = lines
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| !dropped.contains(i))
+        .map(|(_, l)| l.as_str())
+        .collect();
+    let mut needed = HashSet::new();
+    for (i, item) in kept.iter().enumerate() {
+        if !dropped.contains(&i) {
+            file_refs(&Value::Object(item.clone()), &mut needed);
+        }
+    }
+    if new_text == text {
+        PruneStep::Same(needed)
+    } else {
+        PruneStep::Write(new_text, needed)
+    }
+}
+
+/// What Clear History leaves of one area file (`clear_all`): its "History cleared"
+/// entries, or `None` when it has none (the file is deleted).
+pub fn clear_area(text: &str) -> Result<Option<String>, Unwritable> {
+    let mut out = String::new();
+    let mut any = false;
+    for entry in history_parse(text).iter().filter(|e| is_cleared(e)) {
+        out.push_str(&writable_line(entry)?);
+        any = true;
+    }
+    Ok(any.then_some(out))
+}
+
+/// `_whole`: a kept copy named by its content (40 lower-case hex before the first dot) is
+/// the content its name says; any other name has nothing to check.
+pub fn kept_copy_whole(name: &str, data: &[u8]) -> bool {
+    whole(name, data)
+}
+
+/// `_KEPT_NAME`: one of History's own kept copies (Clear History deletes only these).
+pub fn is_kept_copy_name(name: &str) -> bool {
+    is_kept_name(name)
 }
 
 fn size_text(size: i64) -> String {
@@ -3477,5 +3680,118 @@ mod py_text_tests {
         assert_eq!(py_float(&json!("1_0.5")), Some(10.5));
         assert_eq!(py_int_or_zero(Some(&json!("1_0"))), 10);
         assert_eq!(py_int_or_zero(Some(&json!("\u{ff17}"))), 7);
+    }
+}
+
+#[cfg(test)]
+mod facade_rules_tests {
+    //! J1-F2: the rules `gremlin.history` calls through the facade (the golden run in
+    //! test/unit/test_history_facade.py checks them against the Python module).
+    use super::*;
+
+    const NOW: f64 = 1_765_000_000.25;
+
+    fn line(id: &str, at: f64, extra: &str) -> String {
+        format!("{{\"id\": \"{id}\", \"at\": {at:?}, \"area\": \"settings\"{extra}}}\n")
+    }
+
+    #[test]
+    fn prune_area_drops_old_entries_keeps_cleared_and_names_kept_files() {
+        let text = [
+            line("old", NOW - 100.0 * 86_400.0, ""),
+            line("cleared", 1.0, ", \"kind\": \"cleared\""),
+            line("new", NOW - 1.0, ", \"after\": {\"keptFile\": \"a.png\"}"),
+        ]
+        .concat();
+        let oldest = NOW - 90.0 * 86_400.0;
+        match prune_area(&text, oldest, Limit::Int(20 * 1024 * 1024)) {
+            PruneStep::Write(new, needed) => {
+                assert_eq!(
+                    new,
+                    [
+                        line("cleared", 1.0, ", \"kind\": \"cleared\""),
+                        line("new", NOW - 1.0, ", \"after\": {\"keptFile\": \"a.png\"}")
+                    ]
+                    .concat()
+                );
+                assert_eq!(needed, HashSet::from(["a.png".to_string()]));
+            }
+            other => panic!("{other:?}"),
+        }
+        let kept = line("new", NOW - 1.0, "");
+        assert!(matches!(
+            prune_area(&kept, oldest, Limit::Int(20 * 1024 * 1024)),
+            PruneStep::Same(_)
+        ));
+    }
+
+    #[test]
+    fn prune_area_fits_a_float_limit_oldest_first() {
+        let text: String = (0..4)
+            .map(|i| {
+                line(
+                    &format!("e{i}"),
+                    NOW + f64::from(i),
+                    &format!(", \"pad\": \"{}\"", "x".repeat(100)),
+                )
+            })
+            .collect();
+        let each = text.len() / 4;
+        let limit = Limit::Float(each as f64 * 2.5);
+        match prune_area(&text, 0.0, limit) {
+            PruneStep::Write(new, _) => assert_eq!(new.lines().count(), 2),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_lone_surrogate_fails_where_python_encodes() {
+        let text = format!(r#"{{"id": "r", "at": {NOW:?}, "title": "lone \ud800"}}"#) + "\n";
+        match prune_area(&text, 0.0, Limit::Int(1 << 20)) {
+            PruneStep::Fail(e) => {
+                assert_eq!((e.start, e.end), (48, 49));
+                assert_eq!(
+                    e.text(),
+                    r"'utf-8' codec can't encode character '\ud800' in position 48: surrogates not allowed"
+                );
+            }
+            other => panic!("{other:?}"),
+        }
+        let two = concat!(
+            r#"{"id": "r", "kind": "cleared", "t": "\udc00\udc01"}"#,
+            "\n"
+        );
+        let e = clear_area(two).unwrap_err();
+        assert_eq!(e.end - e.start, 2);
+        assert!(e.text().contains("characters in position"));
+    }
+
+    #[test]
+    fn clear_area_keeps_only_cleared_entries() {
+        let text = [
+            line("a", 1.0, ""),
+            line("c", 2.0, ", \"kind\": \"cleared\""),
+        ]
+        .concat();
+        assert_eq!(
+            clear_area(&text).unwrap(),
+            Some(line("c", 2.0, ", \"kind\": \"cleared\""))
+        );
+        assert_eq!(clear_area(&line("a", 1.0, "")).unwrap(), None);
+        assert_eq!(clear_area("").unwrap(), None);
+    }
+
+    #[test]
+    fn kept_names_and_whole_copies() {
+        let data = b"picture";
+        let name = format!("{}.png", hex::encode(Sha1::digest(data)));
+        assert!(named_by_content(&name) && kept_copy_whole(&name, data));
+        assert!(!kept_copy_whole(&name, b"changed"));
+        assert!(!named_by_content("plain.png") && kept_copy_whole("plain.png", b""));
+        assert!(is_kept_copy_name(&name) && !is_kept_copy_name("own notes.txt"));
+        assert!(!is_kept_copy_name(&format!(
+            "{}.toolongextension",
+            "f".repeat(40)
+        )));
     }
 }

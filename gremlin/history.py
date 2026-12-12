@@ -16,6 +16,13 @@ what is queued and ends by itself when nothing more comes. close() (at
 quit) writes what is left and anything recorded after it at once. Entries
 older than the Options limit, or past a file's size limit, go when the
 first entry of a session is written.
+
+J1-F2 (D-RUST-J-HANDOVER): what the files hold is decided by the Rust owner,
+core::history, through gremlin_ui: which lines are entries (_parse), what the
+clean-up and Clear History leave of each file and which kept copies are still
+needed, whether a kept copy is whole, the restore titles. The writer thread,
+its queue, the groups and the file system calls stay here while the hybrid
+lives: the queue holds Python work (later()) only a Python thread may run.
 """
 
 from __future__ import annotations
@@ -24,7 +31,6 @@ import hashlib
 import json
 import logging
 import queue
-import re
 import shutil
 import threading
 import time
@@ -342,7 +348,6 @@ def _write_group(group: dict) -> None:
 # ("Restored · 19:47" / "Reapplied · 19:48").
 
 RESTORE_KIND = "restore"
-_RESTORE_WORDS = {"before": "Restored", "after": "Reapplied"}
 
 
 def is_restore(entry: dict) -> bool:
@@ -352,25 +357,22 @@ def is_restore(entry: dict) -> bool:
 
 def restore_word(which: str) -> str:
     """ "Restored" for a restore to before, "Reapplied" for one to after."""
-    return _RESTORE_WORDS.get(which, "Restored")
+    return str(_rust().history_restore_word(str(which)))
 
 
 def original_title(entry: dict) -> str:
     """The entry's title without a restore's "Restored: " / "Reapplied: "
     nor its made_by() mark (a Restore is the user's own)."""
-    title = str(entry.get("title") or "")
-    mark = BY_MARKS.get(str(entry.get("by") or ""))
-    if mark and title.endswith(" " + mark):
-        title = title[: -len(mark) - 1]
-    prefixes = [f"{w}: " for w in _RESTORE_WORDS.values()]
-    changed = True
-    while changed:
-        changed = False
-        for prefix in prefixes:
-            if title.startswith(prefix):
-                title = title[len(prefix) :]
-                changed = True
-    return title
+    fields = {"title": _plain(entry.get("title")), "by": _plain(entry.get("by"))}
+    return str(_rust().history_original_title(json.dumps(fields)))
+
+
+def _plain(value: Any) -> Any:  # noqa: ANN401
+    """value as JSON carries it for str(value or ""): a falsy value is "", a
+    str stays, anything else crosses as its str()."""
+    if not value:
+        return ""
+    return value if isinstance(value, str) else str(value)
 
 
 def restore_title(entry: dict, which: str) -> str:
@@ -648,70 +650,19 @@ def _lines(area: str, fresh: bool = False) -> list[dict]:
 
 
 def _parse(text: str) -> list[dict]:
-    entries = []
-    # Split at line ends only: a line or paragraph separator in a name
-    # (splitlines splits there too) cut the entry in two and lost it.
-    for raw in text.split("\n"):
-        if not raw.strip():
-            continue
-        try:
-            entry = json.loads(raw)
-        except (ValueError, RecursionError):
-            continue  # a damaged line is skipped, the rest still read
-        if _sound(entry):
-            entries.append(entry)
-    return entries
+    """The entries in a file's text, in order (the Rust owner's rules). A
+    damaged line is skipped, the rest still read; lines are split at line
+    ends only (a line or paragraph separator in a name is not one); an entry
+    whose fields don't have the types the window reads, or that nests too
+    deep, is damaged too (08 S21, SHAKE-DAMAGE-02)."""
+    return json.loads(_rust().history_parse(text))
 
 
-# Times a line may hold: a finite number a date can be made from (08 S21).
-_LATEST = 1e11
-# How deep a line may nest: far more than any entry; a deeper one would stop
-# the readers and the clean-up that walk it (RecursionError).
-_DEEPEST = 64
+def _rust() -> Any:  # noqa: ANN401
+    """The Rust UI module (gremlin_ui): History's rules live in its owner."""
+    from gremlin import rust_ui
 
-
-def _shallow(value: object) -> bool:
-    stack = [(value, 0)]
-    while stack:
-        item, depth = stack.pop()
-        if depth > _DEEPEST:
-            return False
-        if isinstance(item, dict):
-            stack.extend((v, depth + 1) for v in item.values())
-        elif isinstance(item, list):
-            stack.extend((v, depth + 1) for v in item)
-    return True
-
-
-def _sound(entry: object) -> bool:
-    """An entry whose fields have the types the window reads: one with a
-    bad field is a damaged line too (08 S21, SHAKE-DAMAGE-02)."""
-    if not isinstance(entry, dict) or not isinstance(entry.get("id"), str):
-        return False
-    if not _shallow(entry):
-        return False
-    at = entry.get("at")
-    if at is not None and (
-        isinstance(at, bool)
-        or not isinstance(at, (int, float))
-        or not -_LATEST < at < _LATEST  # also NaN and the infinities
-    ):
-        return False
-    if not isinstance(entry.get("subject"), (dict, type(None))):
-        return False
-    if entry.get("kind") == GROUP_KIND:
-        for side in ("before", "after"):
-            parts = entry.get(side)
-            if parts is None:
-                continue
-            if not isinstance(parts, list):
-                return False
-            for part in parts:
-                if not isinstance(part, dict) or not isinstance(
-                    part.get("subject"), (dict, type(None))
-                ):
-                    return False
-    return True
+    return rust_ui.load()
 
 
 def entries(area: str | None = None) -> list[dict]:
@@ -756,21 +707,19 @@ def keep_file(path: Path) -> str:
     return name
 
 
-_HASH_NAME = re.compile(r"^[0-9a-f]{40}$")
-
-
 def _whole(path: Path) -> bool:
     """The kept copy is there and is the content its name (the SHA-1 of it)
     says: a short or changed one is not."""
     if not path.is_file():
         return False
-    stem = path.name.split(".", 1)[0]
-    if not _HASH_NAME.match(stem):
+    rust = _rust()
+    if not rust.history_named_by_content(path.name):
         return True  # not named by its content: nothing to check
     try:
-        return hashlib.sha1(path.read_bytes()).hexdigest() == stem
+        data = path.read_bytes()
     except OSError:
         return False
+    return bool(rust.history_whole(path.name, data))
 
 
 def kept_file(name: str) -> Path | None:
@@ -806,44 +755,29 @@ def _prune_once() -> None:
 def prune() -> None:
     """Drops entries older than the day limit, then the oldest until each
     file is under its size limit; then the kept files no entry needs (nor
-    one waiting to be written: those kept this session)."""
+    one waiting to be written: those kept this session). What each file
+    keeps is the Rust owner's rule (core::history::prune_area)."""
     from gremlin.modules import module_file
 
     days, megabytes = _limits()
     oldest = clock.now() - days * 86400
     limit = megabytes * 1024 * 1024
     needed: set[str] = set(_kept_now)
+    rust = _rust()
     with _write_lock:
         for area in AREAS:
             path = _file(area)
             if not path.is_file():
                 continue
             # A "History cleared" entry stays whatever its age or size (S12b).
-            kept = [
-                e
-                for e in _lines(area, fresh=True)
-                if float(e.get("at") or 0) >= oldest or _is_cleared(e)
-            ]
-            _trim_snapshots(kept)
-            lines = [json.dumps(e, ensure_ascii=False) + "\n" for e in kept]
-            # The oldest go first until the file fits (sizes added once: the
-            # old way re-added every line for each one dropped).
-            total = sum(len(line.encode("utf-8")) for line in lines)
-            dropped: set[int] = set()
-            for index, item in enumerate(kept):
-                if total <= limit:
-                    break
-                if _is_cleared(item):
-                    continue
-                total -= len(lines[index].encode("utf-8"))
-                dropped.add(index)
-            lines = [line for i, line in enumerate(lines) if i not in dropped]
-            text = "".join(lines)
-            if text != _text(path):
+            step, text, refs, failed = rust.history_prune_area(
+                _text(path), oldest, limit
+            )
+            if failed is not None:
+                raise _unwritable(failed)
+            if step == "write":
                 module_file.write_text(path, text, newline="")
-            for index, item in enumerate(kept):
-                if index not in dropped:
-                    needed.update(_file_refs(item))
+            needed.update(refs)
         files = folder() / "files"
         if files.is_dir():
             for path in files.iterdir():
@@ -854,40 +788,16 @@ def prune() -> None:
                         pass
 
 
-def _trim_snapshots(kept: list[dict]) -> None:
-    """Only the newest SNAPSHOTS saves of each profile keep the whole
-    profile; older ones keep what they changed (their other entries)."""
-    seen: dict[str, int] = {}
-    for item in sorted(kept, key=lambda e: float(e.get("at") or 0), reverse=True):
-        if item.get("kind") != "profile":
-            continue
-        name = str((item.get("subject") or {}).get("profile") or "")
-        seen[name] = seen.get(name, 0) + 1
-        if seen[name] > SNAPSHOTS:
-            item["before"] = item["after"] = None
-
-
-def _file_refs(value: Any) -> set[str]:  # noqa: ANN401
-    """Kept file names an entry points at ({"keptFile": name} anywhere).
-    Walked without recursion: no depth of nesting can stop it."""
-    found: set[str] = set()
-    stack = [value]
-    while stack:
-        item = stack.pop()
-        if isinstance(item, dict):
-            name = item.get("keptFile")
-            if isinstance(name, str) and name:
-                found.add(name)
-            stack.extend(item.values())
-        elif isinstance(item, list):
-            stack.extend(item)
-    return found
+def _unwritable(failed: tuple[str, int, int, list[int]]) -> UnicodeEncodeError:
+    """What encoding a line with a lone surrogate raised: Python made the
+    line, then could not encode it as UTF-8."""
+    _line, start, end, units = failed
+    shown = " " * start + "".join(chr(unit) for unit in units)
+    return UnicodeEncodeError("utf-8", shown, start, end, "surrogates not allowed")
 
 
 # --- Clear History (08 S12b, D-08-CLEAR-HISTORY) -------------------------------
 
-# History's own kept copies: named by their content (keep_file()).
-_KEPT_NAME = re.compile(r"^[0-9a-f]{40}(\.[0-9A-Za-z]{1,10})?$")
 # Told after a clearing (the Device Library's Undo steps empty).
 _cleared_listeners: list[Callable[[], None]] = []
 REFUSED_RUNNING = "Stop the running profile before clearing History."
@@ -908,7 +818,10 @@ def _kept_files() -> list[Path]:
     files = folder() / "files"
     if not files.is_dir():
         return []
-    return [p for p in files.iterdir() if p.is_file() and _KEPT_NAME.match(p.name)]
+    rust = _rust()
+    return [
+        p for p in files.iterdir() if p.is_file() and rust.history_kept_name(p.name)
+    ]
 
 
 def _size(path: Path) -> int:
@@ -960,12 +873,15 @@ def clear_all() -> dict:
             if not path.is_file():
                 continue
             # The earlier "History cleared" entries stay (S12b).
-            kept = [e for e in _lines(area, fresh=True) if _is_cleared(e)]
             try:
-                if kept:
-                    text = "".join(
-                        json.dumps(e, ensure_ascii=False) + "\n" for e in kept
-                    )
+                current = _text(path)
+            except OSError:
+                current = ""
+            text, failed = _rust().history_clear_area(current)
+            if failed is not None:
+                raise _unwritable(failed)
+            try:
+                if text is not None:
                     module_file.write_text(path, text, newline="")
                 else:
                     path.unlink()
