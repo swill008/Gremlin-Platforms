@@ -2224,3 +2224,9 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | PREMERGE-OSC: OSC layout merged onto 5h (worktree) | agent merge | 30 min | 19 min | 04:31-04:50 |
 | 2026-12-12 | PREMERGE-ACT2: Mouse + LD + group C merged into B+D, bridge regenerated (27 editors) (worktree) | agent merge | 35 min | 43 min | 04:16-04:59 |
 | 2026-12-12 | MERGE-OSC: OSC layout merged into main; map 09/14 | agent merge | 20 min | 14 min | 04:51-05:05 |
+| 2026-12-12 | lead: full port status + rust-port.md progress / screen-order status update | lead docs | 10 min | 8 min | 05:08-05:16 |
+| 2026-12-12 | H25: DeviceAxisSeries Rust (Qt Charts), merged 5i, test_leaks 10 ok, Backend re-entrancy analysis (worktree) | agent screen port | 45 min | 49 min | 04:43-05:32 |
+| 2026-12-12 | PACK-3: package_native.py full layout + check_folder; test_package_manifest (27) (worktree) | agent tooling | 1-2 sessions (plan guess) | 21 min (15 stalled) | 05:11-05:32 |
+| 2026-12-12 | J-PLAN: stage J plan (inventory, groups J0-J3, parity gate, 8 questions) | read-only study (Opus) | 30 min | 12 min | 05:21-05:33 |
+| 2026-12-12 | CRATE-STUDY: Rust crates for updater/OSC discovery/sound/TTS | read-only study | 10 min | ~3 min | 05:34-05:36 |
+| 2026-12-12 | MERGE-PACK: packaging merged (fast-forward), map 14, plan progress, Qt6Charts required | agent merge | 10 min | 4 min | 05:34-05:38 |

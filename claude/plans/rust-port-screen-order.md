@@ -1,5 +1,7 @@
 # Rust port, stage H: the order in which screens move to Rust (proposal, not decided)
 
+> Status (2026-12-12): see claude/plans/rust-port.md "Progress (2026-12-12)" for which screens are in main and which are in progress.
+
 Agent H-ORDER, 2026-12-11, 12:55 to 12:59. Read-only study; nothing was built or run.
 Builds on `claude/audits/2026-12-11-rust-port-study/RP-SPIKE.md` (PySide6 and cxx-qt share one
 process, so the user interface (UI) backend can move one screen at a time) and `RP-UIBRIDGE.md`

@@ -88,7 +88,7 @@ def _fake_embed(path: pathlib.Path) -> pathlib.Path:
 
 def _fake_qt(out: pathlib.Path) -> None:
     """What windeployqt leaves, with extras that trim_qt must delete."""
-    for dll in ("Qt6Core.dll", "Qt6Gui.dll", "Qt6Qml.dll"):
+    for dll in ("Qt6Core.dll", "Qt6Gui.dll", "Qt6Qml.dll", "Qt6Charts.dll"):
         _touch(out / dll)
     for plugin in sorted(pn.qt_keep("plugin")) + ["styles", "tls"]:
         _touch(out / "qt" / "plugins" / plugin / "stand_in.dll")

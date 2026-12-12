@@ -25,6 +25,7 @@ dir qt
 dir qt/plugins
 dir qt/qml
 dll qt/plugins/platforms/qoffscreen.dll
+dll Qt6Charts.dll  # gremlin_ui links Qt Charts (main-window charts; qml QtCharts is kept in qt_keep.txt)
 
 # Data folders and files
 dir gfx

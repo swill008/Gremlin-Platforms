@@ -206,3 +206,6 @@ H24-LAYOUT-MODEL found the engine can't run under Qt as written (ControlLayout h
 - 04:29 OSC layout done on fu20-osclayout (32e06eec, on 5g). Merge into main after MERGE-ACTA.
 - 04:38 batch 5i committed locally 2c932b76 (action editors group A). H21B started (Sensitivity window model, wt/h21b from 2c932b76).
 - 04:51 flaky under load: test_rust_hardware_profile::test_the_labels_timer_restarts_and_fires_once_after_the_edits (100 ms labels timer). Queue an Opus race check when a slot frees.
+- 05:07 batch 5j committed locally d793d373 (OSC layout). Flake: gremlin_app test_mode::tests::a_macro_osc_step_plays_the_input_through_the_app failed once under load -> RACE-MACROOSC.
+- 05:34 H25 decisions (lead, internal): BackendRules -> Cell/RefCell, no borrow across host calls; setCommandBridge keeps the two QJSValue functions (faithful; the signal redesign would change Main.qml = not done); wrap-point moves to a separate agent later. Merge note: build.rs links Qt Charts (check packaging qt_keep.txt).
+- 05:36 PACK-3 done (fu20-pack): package_native.py full layout + check_folder, manifest test; end build must verify windeployqt --dir, qt.conf, trim on real output, runtime-less PC, fetch_python download. Merge into main with map lines (01/14) and packaging plan progress note.
