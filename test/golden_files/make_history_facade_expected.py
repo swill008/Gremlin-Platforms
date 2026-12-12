@@ -23,8 +23,10 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import re
 import sys
 import tempfile
+import time
 import types
 from pathlib import Path
 from types import ModuleType
@@ -132,8 +134,9 @@ def _use(history: ModuleType, folder: Path, now: float = NOW) -> None:
     history.folder = lambda: folder
     history.clock = types.SimpleNamespace(now=lambda: now)
     history._pruned = True
-    history._kept_now = set()
-    history._read.clear()
+    if hasattr(history, "_read"):  # the old module's own state
+        history._kept_now = set()
+        history._read.clear()
 
 
 def _prune_case(
@@ -143,7 +146,7 @@ def _prune_case(
     areas: dict[str, list[dict] | str],
     limits: tuple[int, int],
     kept: list[str],
-    kept_now: list[str],
+    kept_now: list[bytes],
 ) -> dict:
     folder = base / name
     folder.mkdir(parents=True)
@@ -154,7 +157,11 @@ def _prune_case(
     (folder / "files").mkdir()
     for kept_name in kept:
         (folder / "files" / kept_name).write_bytes(PNG)
-    history._kept_now = set(kept_now)
+    # Kept this session: pictures an entry waiting to be written may need.
+    for index, data in enumerate(kept_now):
+        source = base / f"{name}-source-{index}.jpg"
+        source.write_bytes(data)
+        history.keep_file(source)
     history._limits = lambda: limits
     try:
         history.prune()
@@ -166,6 +173,60 @@ def _prune_case(
 
 def _old_entries(n: int, start: float, pad: int) -> list[dict]:
     return [_entry(f"e{i}", start + i, before="x" * pad) for i in range(n)]
+
+
+def _writer_running(history: ModuleType) -> bool:
+    if hasattr(history, "writer_running"):
+        return bool(history.writer_running())
+    return history._writer is not None
+
+
+def _idle(history: ModuleType) -> None:
+    deadline = time.monotonic() + 10
+    while _writer_running(history) and time.monotonic() < deadline:
+        time.sleep(0.02)
+
+
+_ID = re.compile(r"[0-9a-f]{32}")
+
+
+def _numbered(texts: dict[str, str]) -> dict[str, str]:
+    """Ids and tokens (random) as <id 1>, <id 2>... in order of appearance."""
+    seen: dict[str, str] = {}
+
+    def name(match: re.Match[str]) -> str:
+        return seen.setdefault(match.group(0), f"<id {len(seen) + 1}>")
+
+    return {key: _ID.sub(name, text) for key, text in sorted(texts.items())}
+
+
+def _writer_case(history: ModuleType, base: Path) -> dict:
+    """The writer: queued entries, made_by, a Restore's group (its parts'
+    devices once each, as Python compares them), write_now, the order."""
+    folder = base / "writer"
+    _use(history, folder)
+    history._closing = False
+    history.record("settings", "Changed A", {"k": 1}, 1, 2)
+    with history.made_by("api"):
+        history.record(
+            "profile", "Saved P", {"profile": "p.xml"}, None, {"x": [1, 2.5]}
+        )
+    token = history.begin_group(
+        "Restored: Removed Stick", "modules", {"of": "orig", "restore": "before"}
+    )
+    history.record("modules", "Part one", {"devices": [{"id": 1}]}, {"t": 1}, None)
+    history.record(
+        "modules", "Part two", {"devices": [{"id": 1.0}, {"id": True}]}, None, {"t": 2}
+    )
+    history.end_group(token)
+    history.flush()
+    _idle(history)
+    history.write_now("history", "Written now", {}, None, None, "save")
+    history.record("settings", "Changed B", {"k": 2}, None, None, kind="reset")
+    history.flush()
+    _idle(history)
+    found = [e["title"] for e in history.entries()]
+    return {"files": _numbered(_snapshot(folder)), "titles": found}
 
 
 def run(history: ModuleType, base: Path) -> dict:
@@ -191,7 +252,7 @@ def run(history: ModuleType, base: Path) -> dict:
         },
         (90, 20),
         ["a" * 40 + ".png", "b" * 40, "c" * 40 + ".jpg", "notes.txt"],
-        ["c" * 40 + ".jpg"],
+        [b"kept this session"],
     )
     prune["size"] = _prune_case(
         history,
@@ -400,6 +461,7 @@ def run(history: ModuleType, base: Path) -> dict:
         ]
     whole["missing.png"] = [history._whole(folder / "files" / "missing.png"), False]
     out["whole"] = whole
+    out["writer"] = _writer_case(history, base)
     return out
 
 

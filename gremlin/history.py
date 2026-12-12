@@ -11,36 +11,34 @@ Pictures an entry needs are kept once each in history/files, named by
 their content. An entry holds what changed before and after, so it can be
 looked at and put back (Restore).
 
-record() only queues the entry. A writer thread (gremlin.threads) appends
-what is queued and ends by itself when nothing more comes. close() (at
-quit) writes what is left and anything recorded after it at once. Entries
-older than the Options limit, or past a file's size limit, go when the
-first entry of a session is written.
+record() only queues the entry. A writer thread appends what is queued and
+ends by itself when nothing more comes. close() (at quit) writes what is
+left and anything recorded after it at once. Entries older than the Options
+limit, or past a file's size limit, go when the first entry of a session is
+written.
 
-J1-F2 (D-RUST-J-HANDOVER): what the files hold is decided by the Rust owner,
-core::history, through gremlin_ui: which lines are entries (_parse), what the
-clean-up and Clear History leave of each file and which kept copies are still
-needed, whether a kept copy is whole, the restore titles. The writer thread,
-its queue, the groups and the file system calls stay here while the hybrid
-lives: the queue holds Python work (later()) only a Python thread may run.
+J1-F2 (D-RUST-J-HANDOVER): the owner is core::history::History::shared, in
+gremlin_ui. Its writer thread writes every entry and runs every queued job (a
+module file's or a profile's save compared, pictures kept) without Python.
+This module is its facade: it passes what only Python knows on each call
+(the folder, clock.now(), made_by, the quit flag, the Options limits, whether
+a profile runs) and keeps the names the program calls.
+TEMP (TMP-F2-1): removed at J3 (the switch), with the facade in gremlin_ui.
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
-import queue
 import shutil
 import threading
-import time
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from gremlin import clock, threads
+from gremlin import clock
 
 AREAS = {
     "profile": "Profile",
@@ -52,30 +50,20 @@ AREAS = {
 }
 # A clearing of History (08 S12b): never removed by the clean-up.
 CLEARED_KIND = "cleared"
+GROUP_KIND = "group"
+RESTORE_KIND = "restore"
 # Options › History: how long entries are kept and how big a file may grow.
 KEEP_DAYS = 90
 MAX_MEGABYTES = 20
-# How long the writer waits for more before it ends.
-_IDLE = 1.0
-# How long entries() waits for the writer to write what is queued.
-_SETTLE = 2.0
 # Whole-profile copies kept per profile (the newest saves).
 SNAPSHOTS = 20
+REFUSED_RUNNING = "Stop the running profile before clearing History."
 
-_queue: queue.Queue[dict | Callable[[], None]] = queue.Queue()
-_write_lock = threading.Lock()
-# One queued item is handled at a time, by the writer or by flush(): the
-# comparisons share _last_pictures and must keep their order (GL-187).
-_handle_lock = threading.RLock()
-_start_lock = threading.Lock()
-_writer: threading.Thread | None = None
-_stop = threading.Event()
+# The session's clean-up has been handed to the writer (it runs when the
+# writer first starts); tests set it to leave their files as they are.
 _pruned = False
 # At quit (close()): entries are written at once, no writer is started.
 _closing = False
-# Pictures kept this session: an entry waiting to be written may need them
-# (a delete keeps its pictures at once), so pruning leaves them.
-_kept_now: set[str] = set()
 
 syslog = logging.getLogger("system")
 
@@ -84,11 +72,14 @@ syslog = logging.getLogger("system")
 BY_MARKS = {"api": "(by API)"}
 _by = threading.local()
 
+# Told after a clearing (the Device Library's Undo steps empty).
+_cleared_listeners: list[Callable[[], None]] = []
+
 
 @contextmanager
 def made_by(who: str) -> Iterator[None]:
-    """Entries recorded on this thread inside it, and work later() queues
-    from it, are marked as made by who (one of BY_MARKS)."""
+    """Entries recorded on this thread inside it, and work queued from it,
+    are marked as made by who (one of BY_MARKS)."""
     previous = getattr(_by, "who", None)
     _by.who = who
     try:
@@ -101,11 +92,6 @@ def _made_by() -> str | None:
     return getattr(_by, "who", None)
 
 
-def _marked(title: str, who: str) -> str:
-    mark = BY_MARKS.get(who, f"(by {who})")
-    return title if title.endswith(mark) else f"{title} {mark}"
-
-
 def folder() -> Path:
     from gremlin import util
 
@@ -116,6 +102,10 @@ def files_folder() -> Path:
     path = folder() / "files"
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def _file(area: str) -> Path:
+    return folder() / f"{area}.jsonl"
 
 
 def _limits() -> tuple[int, int]:
@@ -131,6 +121,98 @@ def _limits() -> tuple[int, int]:
         return KEEP_DAYS, MAX_MEGABYTES
 
 
+# --- the owner ------------------------------------------------------------------
+
+
+def _rust() -> Any:  # noqa: ANN401
+    """The Rust UI module (gremlin_ui): History's owner lives in it."""
+    from gremlin import rust_ui
+
+    return rust_ui.load()
+
+
+_internal_given = False
+
+
+def _owner() -> Any:  # noqa: ANN401
+    """The owner, pointed at history.folder() (read on every call)."""
+    global _internal_given
+    rust = _rust()
+    rust.history_use_folder(str(folder()))
+    if not _internal_given:
+        rust.history_set_internal_inputs(_internal_inputs())
+        _internal_given = True
+    return rust
+
+
+def _internal_inputs() -> dict[str, str]:
+    """device_class.INTERNAL_INPUTS by lower-case id, for the profile
+    comparison's device names."""
+    try:
+        from gremlin.modules.device_class import INTERNAL_INPUTS
+
+        return {
+            str(guid).lower(): name for guid, (name, _slug) in INTERNAL_INPUTS.items()
+        }
+    except Exception:
+        return {}
+
+
+def _session() -> Any:  # noqa: ANN401
+    """The owner, told the quit flag and (once) the session's clean-up."""
+    global _pruned
+    rust = _owner()
+    cleanup = None
+    if not _pruned:
+        days, megabytes = _limits()
+        cleanup = (clock.now() - days * 86400, megabytes * 1024 * 1024)
+        _pruned = True
+    rust.history_session(_closing, cleanup)
+    return rust
+
+
+def _traced() -> None:
+    """The activity log's lines for what the writer wrote since the last call.
+    TEMP (TMP-F2-2): removed when the activity log's owner is in Rust (J1-F):
+    the writer then adds its lines itself."""
+    from gremlin.activity_log import trace
+
+    for path, ok in _rust().history_take_traces():
+        trace("SAVE", "History", "record", path, "ok" if ok else "error")
+
+
+def _queued() -> None:
+    """After a request is queued: the writer's activity lines are taken soon."""
+    try:
+        from gremlin import deferred_write
+
+        deferred_write.schedule("history-trace", _traced, 50, hold=True)
+    except Exception:  # noqa: BLE001 - the lines are taken at the next call
+        return
+
+
+def _dumps(value: Any) -> str:  # noqa: ANN401
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _unwritable_record(area: str, exc: Exception) -> str:
+    """An entry that can't be written (json can't write it, or the folder
+    can't be made): told as the writer told it."""
+    from gremlin.activity_log import trace
+
+    name = f"{area if area in AREAS else 'settings'}.jsonl"
+    try:
+        path: Path | str = folder() / name
+    except OSError:
+        path = name
+    syslog.warning(f"History: could not write {path}: {exc}")
+    trace("SAVE", "History", "record", path, "error")
+    return uuid.uuid4().hex
+
+
+# --- recording ------------------------------------------------------------------
+
+
 def record(
     area: str,
     title: str,
@@ -142,15 +224,16 @@ def record(
     """Queues one entry; returns its id. area: one of AREAS. title: what
     happened, as the History window shows it. subject: what it was about
     (profile, device, input, mode, file...). before/after: the content."""
-    entry = _make(area, title, subject, before, after, kind)
-    if _held(entry):
-        return entry["id"]
+    try:
+        texts = (_dumps(subject), _dumps(before), _dumps(after))
+        rust = _session()
+    except (OSError, TypeError, ValueError) as exc:
+        return _unwritable_record(area, exc)
+    entry_id = rust.history_record(area, title, *texts, kind, clock.now(), _made_by())
+    _queued()
     if _closing:
-        _handle(entry)
-        return entry["id"]
-    _queue.put(entry)
-    _wake_writer()
-    return entry["id"]
+        _traced()
+    return str(entry_id)
 
 
 def _make(
@@ -161,21 +244,19 @@ def _make(
     after: Any,  # noqa: ANN401
     kind: str,
 ) -> dict:
-    entry = {
-        "id": uuid.uuid4().hex,
-        "at": clock.now(),
-        "area": area if area in AREAS else "settings",
-        "kind": kind,
-        "title": title,
-        "subject": subject,
-        "before": before,
-        "after": after,
-    }
-    who = _made_by()
-    if who:
-        entry["title"] = _marked(title, who)
-        entry["by"] = who
-    return entry
+    rust = _rust()
+    return json.loads(
+        rust.history_make(
+            area,
+            title,
+            _dumps(subject),
+            _dumps(before),
+            _dumps(after),
+            kind,
+            clock.now(),
+            _made_by(),
+        )
+    )
 
 
 def write_now(
@@ -186,38 +267,29 @@ def write_now(
     after: Any,  # noqa: ANN401
     kind: str = "save",
 ) -> str:
-    """Writes an entry at once: for work later() runs on the writer thread."""
-    entry = _make(area, title, subject, before, after, kind)
-    held = getattr(_capture, "entries", None)
-    if held is not None:
-        held.append(entry)
-        return entry["id"]
-    _append(entry)
-    return entry["id"]
+    """Writes an entry at once (inside a group being written: held by it)."""
+    try:
+        texts = (_dumps(subject), _dumps(before), _dumps(after))
+        rust = _owner()
+    except (OSError, TypeError, ValueError) as exc:
+        return _unwritable_record(area, exc)
+    entry_id = rust.history_write_now(
+        area, title, *texts, kind, clock.now(), _made_by()
+    )
+    _traced()
+    return str(entry_id)
 
 
-def later(work: Callable[[], None]) -> None:
-    """Runs work on the writer thread (comparing a save, keeping pictures),
-    so the save itself stays quick. It writes with write_now(). Work queued
-    inside made_by() runs inside it too."""
-    who = _made_by()
-    if who:
-        work = _run_made_by(who, work)
-    if _held(work):
+def _append(entry: dict) -> None:
+    """Writes one whole entry now."""
+    try:
+        text = _dumps(entry)
+        rust = _owner()
+    except (OSError, TypeError, ValueError) as exc:
+        _unwritable_record(str(entry.get("area")), exc)
         return
-    if _closing:
-        _handle(work)
-        return
-    _queue.put(work)
-    _wake_writer()
-
-
-def _run_made_by(who: str, work: Callable[[], None]) -> Callable[[], None]:
-    def run() -> None:
-        with made_by(who):
-            work()
-
-    return run
+    rust.history_append(text)
+    _traced()
 
 
 # --- one action, one entry (10 S51, 08 S12a) -----------------------------------
@@ -228,60 +300,30 @@ def _run_made_by(who: str, work: Callable[[], None]) -> Callable[[], None]:
 # written as one entry (kind "group") holding each part, so Restore puts
 # them all back. Other threads record as usual.
 
-GROUP_KIND = "group"
-_group_lock = threading.Lock()
-_group: dict | None = None
-# On the writer thread, while a group's held work runs: write_now() lands here.
-_capture = threading.local()
-
 
 def begin_group(title: str, area: str = "modules", extra: dict | None = None) -> str:
     """Opens a group named title; returns its token ("" when one is open
     already: what this records joins that one, and extra is added to it).
     extra: fields put on the written entry, e.g. a restore's link
     {"of", "restore", "ofAll"} (restore_title())."""
-    global _group
-    with _group_lock:
-        if _group is not None:
-            if extra and _group["thread"] == threading.get_ident():
-                _group["extra"] = {**extra, **_group["extra"]}
-            return ""
-        token = uuid.uuid4().hex
-        _group = {
-            "token": token,
-            "title": title,
-            "area": area,
-            "thread": threading.get_ident(),
-            "items": [],
-            "extra": dict(extra or {}),
-        }
-        return token
+    text = _dumps(extra) if extra else None
+    return str(_owner().history_begin_group(title, area, text))
 
 
 def drop_link(token: str) -> None:
     """The open group (token) is no longer a restore's: a Restore that
     failed part way shows what it did change as a change of its own."""
-    with _group_lock:
-        if token and _group is not None and _group["token"] == token:
-            _group["extra"] = {}
+    _owner().history_drop_link(token)
 
 
 def end_group(token: str) -> None:
     """Ends the group begin_group() opened (a token "" or not the open
     one: nothing). What it held is written as one entry."""
-    global _group
-    with _group_lock:
-        if not token or _group is None or _group["token"] != token:
-            return
-        mine = _group["thread"] == threading.get_ident()
-    if mine:
+    rust = _session()
+    if rust.history_group_mine(token):
         _save_settings_now()
-    with _group_lock:
-        if _group is None or _group["token"] != token:
-            return
-        group, _group = _group, None
-    if group["items"] or group["extra"].get("of"):
-        later(lambda: _write_group(group))
+    rust.history_end_group(token, clock.now(), _made_by())
+    _queued()
 
 
 def _save_settings_now() -> None:
@@ -296,48 +338,11 @@ def _save_settings_now() -> None:
         syslog.exception("History: settings not saved with the change")
 
 
-def _held(item: dict | Callable[[], None]) -> bool:
-    """True when the open group takes item (recorded on its thread)."""
-    with _group_lock:
-        if _group is None or _group["thread"] != threading.get_ident():
-            return False
-        _group["items"].append(item)
-        return True
-
-
-def _write_group(group: dict) -> None:
-    parts: list[dict] = []
-    _capture.entries = parts
-    try:
-        for item in group["items"]:
-            if callable(item):
-                try:
-                    item()
-                except Exception:
-                    syslog.exception("History: could not record a change")
-            else:
-                parts.append(item)
-    finally:
-        _capture.entries = None
-    extra = group.get("extra") or {}
-    if not parts:
-        if extra.get("of"):
-            # A restore that saved nothing at once (an input put back into
-            # the open profile, unsaved): the link alone, for the tag.
-            _append(
-                {
-                    **_make(
-                        group["area"], group["title"], {}, None, None, RESTORE_KIND
-                    ),
-                    **extra,
-                }
-            )
-        return
-    if len(parts) == 1:
-        entry = dict(parts[0], title=group["title"] or parts[0]["title"])
-        _append({**entry, **extra})
-        return
-    _append({**group_entry(group["area"], group["title"], parts), **extra})
+def group_entry(area: str, title: str, parts: list[dict]) -> dict:
+    """One entry for several: before/after list each part's side."""
+    return json.loads(
+        _rust().history_group_entry(area, title, _dumps(parts), clock.now(), _made_by())
+    )
 
 
 # --- restores (08 History, D-TESTLIST-1 13/15) ---------------------------------
@@ -346,8 +351,6 @@ def _write_group(group: dict) -> None:
 # ("of"; "ofAll" when several were restored together) with "restore":
 # "before" | "after". The window doesn't list it: it tags the original
 # ("Restored · 19:47" / "Reapplied · 19:48").
-
-RESTORE_KIND = "restore"
 
 
 def is_restore(entry: dict) -> bool:
@@ -381,297 +384,70 @@ def restore_title(entry: dict, which: str) -> str:
     return f"{restore_word(which)}: {original_title(entry)}"
 
 
-def group_entry(area: str, title: str, parts: list[dict]) -> dict:
-    """One entry for several: before/after list each part's side."""
-
-    def side(which: str) -> list[dict]:
-        return [
-            {
-                "area": p.get("area"),
-                "kind": p.get("kind"),
-                "title": p.get("title"),
-                "subject": p.get("subject"),
-                "side": p.get(which),
-            }
-            for p in parts
-        ]
-
-    subject: dict = {"parts": [str(p.get("title") or "") for p in parts]}
-    # The devices its parts name, once each (10 S56: Show in History).
-    devices: list[dict] = []
-    for part in parts:
-        for dev in (part.get("subject") or {}).get("devices") or []:
-            if isinstance(dev, dict) and dev not in devices:
-                devices.append(dev)
-    if devices:
-        subject["devices"] = devices
-    return _make(area, title, subject, side("before"), side("after"), GROUP_KIND)
+# --- the writer -------------------------------------------------------------------
 
 
-def _wake_writer() -> None:
-    global _writer
-    with _start_lock:
-        if _writer is not None:
-            return
-        _stop.clear()
-        _writer = threads.start("History", _run, stop=_stop.set)
+def writer_running() -> bool:
+    """True while the writer thread runs (it ends by itself when idle)."""
+    return bool(_rust().history_writer_running())
 
 
-def _run() -> None:
-    global _writer
-    _prune_once()
-    while True:
-        if not _wait_for_item(0.05 if _stop.is_set() else _IDLE):
-            # Nothing more came: end. Decided under the same lock record()
-            # starts a writer with, so an entry queued now isn't left behind.
-            with _start_lock:
-                if _queue.empty():
-                    _writer = None
-                    return
-            continue
-        # Taken only under the handle lock, as flush() does: an item is never
-        # held here while flush() writes later ones first (AUD-THREADS-06).
-        with _handle_lock:
-            try:
-                entry = _queue.get_nowait()
-            except queue.Empty:
-                continue  # flush() wrote it
-            try:
-                _handle(entry)
-            finally:
-                _queue.task_done()
-
-
-def _wait_for_item(timeout: float) -> bool:
-    """True once something is queued (left there), False after timeout."""
-    with _queue.not_empty:
-        if not _queue.queue:
-            _queue.not_empty.wait(timeout)
-        return bool(_queue.queue)
+def stop_writer(timeout: float = 2.0) -> bool:
+    """Ends the writer now (what is queued is written first); the next
+    entry starts a new one. False when it did not end in time."""
+    stopped = bool(_rust().history_stop_writer(timeout))
+    _traced()
+    return stopped
 
 
 def flush() -> None:
-    """Writes every queued entry now, on this thread (at quit, in tests)."""
-    while True:
-        # Bounded: a writer stuck on one item never holds up quit (S24).
-        if not _handle_lock.acquire(timeout=_SETTLE):
-            syslog.warning("History: the writer is still busy; not waiting for it")
-            return
-        try:
-            try:
-                entry = _queue.get_nowait()
-            except queue.Empty:
-                return
-            try:
-                _handle(entry)
-            finally:
-                _queue.task_done()
-        finally:
-            _handle_lock.release()
+    """Writes every queued entry now, on this thread (at quit, in tests).
+    Bounded: a writer stuck on one item never holds up quit (S24)."""
+    _rust().history_flush()
+    _traced()
 
 
-def _settle(timeout: float = _SETTLE) -> None:
-    """Before reading: what is queued gets written. While the writer runs it
-    does that and this waits for it (bounded), so profile comparisons and
-    picture copies never run on the caller's (UI) thread beside it (08 S23,
-    GL-187). With no writer running, it is written here."""
-    with _start_lock:
-        writer = _writer
-    if writer is None or writer is threading.current_thread():
-        flush()
-        return
-    deadline = time.monotonic() + timeout
-    with _queue.all_tasks_done:
-        while _queue.unfinished_tasks:
-            left = deadline - time.monotonic()
-            if left <= 0:
-                syslog.warning("History: the writer is busy; listing what is written")
-                return
-            _queue.all_tasks_done.wait(left)
+def _settle() -> None:
+    """Before reading: what is queued gets written (the writer is waited
+    for, bounded; with no writer it is written here)."""
+    _rust().history_settle()
+    _traced()
 
 
-def close(timeout: float = 2.0) -> None:
-    """At quit: writes what is queued, here, and anything recorded from now
-    on at once; waits (bounded) for a writer still writing, so the program
-    doesn't end in the middle of a line. Never raises: quit goes on (an
-    update to install, a restart) whatever History couldn't write."""
+def close() -> None:
+    """At quit: writes what is queued, and anything recorded from now on at
+    once; waits (bounded) for a writer still writing. Never raises: quit goes
+    on (an update to install, a restart) whatever History couldn't write."""
     global _closing
     _closing = True
     try:
-        flush()
-        with _start_lock:
-            writer = _writer
-        if writer is not None and writer is not threading.current_thread():
-            _stop.set()
-            writer.join(timeout)
-        flush()
+        _rust().history_close()
+        _traced()
     except Exception:
         syslog.exception("History: could not write the last changes")
 
 
-def _handle(item: dict | Callable[[], None]) -> None:
-    with _handle_lock:
-        if callable(item):
-            try:
-                item()
-            except Exception:
-                syslog.exception("History: could not record a change")
-            return
-        _append(item)
-
-
-def _file(area: str) -> Path:
-    return folder() / f"{area}.jsonl"
-
-
-def _append(entry: dict) -> None:
-    from gremlin.activity_log import trace
-
-    path: Path | str = f"{entry.get('area')}.jsonl"
-    with _write_lock:
-        try:
-            # Finding the folder makes it (util.history_dir()): a folder that
-            # can't be made is a warning, not an error out of the writer
-            # thread or quit.
-            path = _file(entry["area"])
-            line = json.dumps(entry, ensure_ascii=False) + "\n"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            # A line cut short by a crash: this entry starts on a line of its
-            # own, or it would be lost with it.
-            if _ends_cut(path):
-                line = "\n" + line
-            with open(path, "a", encoding="utf-8", newline="") as out:
-                out.write(line)
-        except (OSError, TypeError, ValueError) as exc:
-            syslog.warning(f"History: could not write {path}: {exc}")
-            trace("SAVE", "History", "record", path, "error")
-            return
-    trace("SAVE", "History", "record", path, "ok")
-    for listener in list(_written_listeners):
-        try:
-            listener()
-        except Exception:  # noqa: BLE001 - a gone listener stops listening
-            _written_listeners.remove(listener)
-
-
-# Told after each entry is written (the History window's "N new changes").
-_written_listeners: list[Callable[[], None]] = []
-
-
-def add_written_listener(listener: Callable[[], None]) -> None:
-    """listener() runs after each entry is written (writer thread)."""
-    if listener not in _written_listeners:
-        _written_listeners.append(listener)
-
-
-def remove_written_listener(listener: Callable[[], None]) -> None:
-    if listener in _written_listeners:
-        _written_listeners.remove(listener)
-
-
-def _ends_cut(path: Path) -> bool:
-    """True when the file doesn't end with a line end (a crash mid-write)."""
-    try:
-        with open(path, "rb") as f:
-            f.seek(0, 2)
-            if f.tell() == 0:
-                return False
-            f.seek(-1, 2)
-            return f.read(1) != b"\n"
-    except OSError:
-        return False
-
-
-def _text(path: Path) -> str:
-    """The file's text; a character cut by a crash doesn't stop the rest
-    being read (that line is skipped as damaged)."""
-    return path.read_bytes().decode("utf-8", errors="replace")
-
-
-# What was read of each file: the History window comes to the front often,
-# and a file can hold 20 MB. Only what was appended since is read and
-# parsed; a file rewritten (clean-up) or replaced is read again (GL-041).
-_read: dict[str, dict] = {}
-_read_lock = threading.Lock()
-_TAIL = 64
-
-
-def _lines(area: str, fresh: bool = False) -> list[dict]:
-    """The file's entries, oldest first. fresh: read it all again, into new
-    objects the caller may change (the clean-up)."""
-    path = _file(area)
-    if fresh:
-        try:
-            return _parse(_text(path))
-        except OSError:
-            return []
-    key = str(path)
-    with _read_lock:
-        try:
-            stat = path.stat()
-        except OSError:
-            _read.pop(key, None)
-            return []
-        now = (stat.st_ino, stat.st_dev, stat.st_mtime_ns, stat.st_size)
-        known = _read.get(key)
-        if known is not None and known["stat"] == now:
-            return list(known["entries"])
-        start, found = 0, []
-        if known is not None and known["stat"][:2] == now[:2]:
-            if stat.st_size >= known["offset"]:
-                start, found = known["offset"], list(known["entries"])
-        try:
-            with open(path, "rb") as f:
-                if start and known is not None:
-                    # Still the same text up to where it was read last time?
-                    f.seek(max(0, start - _TAIL))
-                    if f.read(start - max(0, start - _TAIL)) != known["tail"]:
-                        start, found = 0, []
-                f.seek(start)
-                data = f.read()
-        except OSError:
-            _read.pop(key, None)
-            return []
-        # Whole lines only: a line still being written (or cut by a crash)
-        # is read again, with what comes after it, next time.
-        whole = data.rfind(b"\n") + 1
-        found.extend(_parse(data[:whole].decode("utf-8", errors="replace")))
-        offset = start + whole
-        tail = data[max(0, whole - _TAIL) : whole]
-        if start and known is not None and len(tail) < _TAIL:
-            tail = known["tail"] + tail
-        _read[key] = {
-            "stat": now,
-            "offset": offset,
-            "tail": tail[-_TAIL:],
-            "entries": found,
-        }
-        return list(found)
+# --- reading ----------------------------------------------------------------------
 
 
 def _parse(text: str) -> list[dict]:
     """The entries in a file's text, in order (the Rust owner's rules). A
     damaged line is skipped, the rest still read; lines are split at line
-    ends only (a line or paragraph separator in a name is not one); an entry
-    whose fields don't have the types the window reads, or that nests too
-    deep, is damaged too (08 S21, SHAKE-DAMAGE-02)."""
+    ends only; an entry whose fields don't have the types the window reads,
+    or that nests too deep, is damaged too (08 S21, SHAKE-DAMAGE-02)."""
     return json.loads(_rust().history_parse(text))
 
 
-def _rust() -> Any:  # noqa: ANN401
-    """The Rust UI module (gremlin_ui): History's rules live in its owner."""
-    from gremlin import rust_ui
-
-    return rust_ui.load()
+def _lines(area: str) -> list[dict]:
+    """The file's entries, oldest first (the owner's read cache: only what
+    was appended since is read, GL-041)."""
+    return json.loads(_owner().history_lines(area))
 
 
 def entries(area: str | None = None) -> list[dict]:
     """Every entry (of one area, or all), newest first."""
-    _settle()
-    found: list[dict] = []
-    for name in [area] if area else list(AREAS):
-        found.extend(_lines(name))
-    found.sort(key=lambda e: float(e.get("at") or 0), reverse=True)
+    found = json.loads(_owner().history_entries(area))
+    _traced()
     return found
 
 
@@ -692,19 +468,7 @@ def keep_file(path: Path) -> str:
         data = Path(path).read_bytes()
     except OSError:
         return ""
-    name = hashlib.sha1(data).hexdigest() + Path(path).suffix.lower()
-    try:
-        dest = files_folder() / name
-        # A copy cut short by a crash is written again (AUD-FILES-04);
-        # the safe writer leaves no half file under the name.
-        if not _whole(dest):
-            from gremlin.modules import module_file
-
-            module_file.write_bytes(dest, data)
-    except OSError:
-        return ""
-    _kept_now.add(name)
-    return name
+    return str(_owner().history_keep_file(data, Path(path).name))
 
 
 def _whole(path: Path) -> bool:
@@ -741,51 +505,14 @@ def restore_file(name: str, dest: Path) -> bool:
 # --- limits -----------------------------------------------------------------
 
 
-def _prune_once() -> None:
-    global _pruned
-    if _pruned:
-        return
-    _pruned = True
-    try:
-        prune()
-    except Exception:
-        syslog.exception("History: pruning failed")
-
-
 def prune() -> None:
     """Drops entries older than the day limit, then the oldest until each
     file is under its size limit; then the kept files no entry needs (nor
-    one waiting to be written: those kept this session). What each file
-    keeps is the Rust owner's rule (core::history::prune_area)."""
-    from gremlin.modules import module_file
-
+    one waiting to be written: those kept this session)."""
     days, megabytes = _limits()
-    oldest = clock.now() - days * 86400
-    limit = megabytes * 1024 * 1024
-    needed: set[str] = set(_kept_now)
-    rust = _rust()
-    with _write_lock:
-        for area in AREAS:
-            path = _file(area)
-            if not path.is_file():
-                continue
-            # A "History cleared" entry stays whatever its age or size (S12b).
-            step, text, refs, failed = rust.history_prune_area(
-                _text(path), oldest, limit
-            )
-            if failed is not None:
-                raise _unwritable(failed)
-            if step == "write":
-                module_file.write_text(path, text, newline="")
-            needed.update(refs)
-        files = folder() / "files"
-        if files.is_dir():
-            for path in files.iterdir():
-                if path.is_file() and path.name not in needed:
-                    try:
-                        path.unlink()
-                    except OSError:
-                        pass
+    failed = _owner().history_prune(clock.now() - days * 86400, megabytes * 1024 * 1024)
+    if failed is not None:
+        raise _unwritable(failed)
 
 
 def _unwritable(failed: tuple[str, int, int, list[int]]) -> UnicodeEncodeError:
@@ -798,14 +525,6 @@ def _unwritable(failed: tuple[str, int, int, list[int]]) -> UnicodeEncodeError:
 
 # --- Clear History (08 S12b, D-08-CLEAR-HISTORY) -------------------------------
 
-# Told after a clearing (the Device Library's Undo steps empty).
-_cleared_listeners: list[Callable[[], None]] = []
-REFUSED_RUNNING = "Stop the running profile before clearing History."
-
-
-def _is_cleared(entry: dict) -> bool:
-    return entry.get("kind") == CLEARED_KIND
-
 
 def add_cleared_listener(listener: Callable[[], None]) -> None:
     """listener() runs after every clearing of History."""
@@ -813,37 +532,11 @@ def add_cleared_listener(listener: Callable[[], None]) -> None:
         _cleared_listeners.append(listener)
 
 
-def _kept_files() -> list[Path]:
-    """History's own kept copies; nothing else in its files folder."""
-    files = folder() / "files"
-    if not files.is_dir():
-        return []
-    rust = _rust()
-    return [
-        p for p in files.iterdir() if p.is_file() and rust.history_kept_name(p.name)
-    ]
-
-
-def _size(path: Path) -> int:
-    try:
-        return path.stat().st_size
-    except OSError:
-        return 0
-
-
 def summary() -> dict:
     """What Clear History would delete: {"entries", "bytes"} (every entry
     but the "History cleared" ones, and the kept copies)."""
-    _settle()
-    count = 0
-    size = 0
-    for area in AREAS:
-        path = _file(area)
-        if not path.is_file():
-            continue
-        size += _size(path)
-        count += sum(1 for e in _lines(area) if not _is_cleared(e))
-    size += sum(_size(p) for p in _kept_files())
+    count, size = _owner().history_summary()
+    _traced()
     return {"entries": count, "bytes": size}
 
 
@@ -863,60 +556,101 @@ def clear_all() -> dict:
     what was deleted."""
     if _profile_running():
         return {"ok": False, "error": REFUSED_RUNNING, "entries": 0, "bytes": 0}
-    from gremlin.modules import module_file
-
-    found = summary()
-    errors: list[str] = []
-    with _handle_lock, _write_lock:
-        for area in AREAS:
-            path = _file(area)
-            if not path.is_file():
-                continue
-            # The earlier "History cleared" entries stay (S12b).
-            try:
-                current = _text(path)
-            except OSError:
-                current = ""
-            text, failed = _rust().history_clear_area(current)
-            if failed is not None:
-                raise _unwritable(failed)
-            try:
-                if text is not None:
-                    module_file.write_text(path, text, newline="")
-                else:
-                    path.unlink()
-            except OSError as exc:
-                errors.append(f"{path.name}: {exc}")
-        for path in _kept_files():
-            try:
-                path.unlink()
-            except OSError as exc:
-                errors.append(f"{path.name}: {exc}")
-        _kept_now.clear()
-    with _read_lock:
-        _read.clear()
-    if errors:
-        syslog.warning(f"History: not all of it could be cleared: {errors}")
-    _append(
-        _make(
-            "history",
-            "History cleared",
-            {"entries": found["entries"], "bytes": found["bytes"]},
-            None,
-            None,
-            CLEARED_KIND,
-        )
-    )
+    ok, error, count, size, failed = _owner().history_clear_all(False, clock.now())
+    _traced()
+    if failed is not None:
+        raise _unwritable(failed)
     for listener in list(_cleared_listeners):
         try:
             listener()
         except Exception:  # noqa: BLE001 - one listener never stops the rest
             syslog.exception("History: a clear listener failed")
-    if errors:
-        return {
-            "ok": False,
-            "error": "Some of History couldn't be deleted: " + "; ".join(errors),
-            "entries": found["entries"],
-            "bytes": found["bytes"],
-        }
-    return {"ok": True, "error": "", **found}
+    return {"ok": ok, "error": error, "entries": count, "bytes": size}
+
+
+# --- queued jobs: module files and profiles ---------------------------------------
+#
+# A save's comparison runs on the writer (the save stays quick); what it needs
+# is handed over as data: the texts, the device's id, the pictures each side
+# names (the module store's rules), when and by whom.
+
+
+def _enqueue(job: Callable[[Any], None]) -> None:
+    rust = _session()
+    job(rust)
+    _queued()
+    if _closing:
+        _traced()
+
+
+def module_pictures_known(path: Path) -> bool:
+    """The pictures of the module file's last save are known."""
+    return bool(_owner().history_module_knows(str(path)))
+
+
+def module_before_change(path: Path, refs: list[str]) -> None:
+    """The pictures the module file names now (refs) are kept as its next
+    save's "before" (once per file)."""
+    _owner().history_module_before_change(str(path), _dumps(refs))
+
+
+def module_keep_pictures(path: Path, refs: list[str]) -> list[dict]:
+    """Every picture refs names, kept: [{"ref", "keptFile"}] ("" when it
+    could not be kept)."""
+    return json.loads(_owner().history_module_keep(str(path), _dumps(refs)))
+
+
+def module_saved(
+    path: Path,
+    text: str,
+    old: str | None,
+    device_id: str,
+    old_refs: list[str],
+    new_refs: list[str],
+) -> None:
+    """A module file was written: its comparison is queued."""
+    _enqueue(
+        lambda rust: rust.history_module_note_write(
+            str(path),
+            text,
+            old,
+            device_id,
+            _dumps(old_refs),
+            _dumps(new_refs),
+            clock.now(),
+            _made_by(),
+        )
+    )
+
+
+def module_deleted(
+    path: Path,
+    old: str | None,
+    pictures: list[dict],
+    device_id: str,
+    old_refs: list[str],
+    moved_to: Path | None,
+) -> None:
+    """A module file was deleted (or moved aside, moved_to): its entry is
+    queued."""
+    _enqueue(
+        lambda rust: rust.history_module_note_delete(
+            str(path),
+            old,
+            _dumps(pictures),
+            device_id,
+            _dumps(old_refs),
+            None if moved_to is None else str(moved_to),
+            clock.now(),
+            _made_by(),
+        )
+    )
+
+
+def profile_saved(path: Path, before: str | None, after: str) -> None:
+    """A profile was saved: its comparison is queued."""
+    _enqueue(
+        lambda rust: rust.history_profile_record_save(
+            str(path), path.name, before, after, clock.now(), _made_by()
+        )
+    )

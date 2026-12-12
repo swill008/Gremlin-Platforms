@@ -218,7 +218,7 @@ def _module_doc(guid: object) -> dict:
 def _history_count(j: Journey, guid: object) -> int:
     from gremlin import history
 
-    j.wait_until(lambda: history._writer is None, "the History writer", 10)
+    j.wait_until(lambda: not history.writer_running(), "the History writer", 10)
     path = _module_path(guid)
     name = f"{path.parent.name}/{path.name}"
     return sum(

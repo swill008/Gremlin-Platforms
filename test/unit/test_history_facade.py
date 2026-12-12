@@ -29,7 +29,7 @@ from gremlin import history, rust_ui
 ROOT = Path(__file__).resolve().parents[2]
 GOLDEN = ROOT / "test" / "golden_files"
 # What the golden run replaces on the module; put back after it.
-_SEAMS = ("folder", "clock", "_pruned", "_kept_now", "_limits", "_profile_running")
+_SEAMS = ("folder", "clock", "_pruned", "_limits", "_profile_running", "_closing")
 
 
 def _generator() -> ModuleType:
@@ -51,7 +51,6 @@ def seams() -> Iterator[None]:
     for name, value in saved.items():
         setattr(history, name, value)
     history._cleared_listeners[:] = listeners
-    history._read.clear()
 
 
 def test_the_facade_matches_the_python_module(seams: None, tmp_path: Path) -> None:
@@ -72,8 +71,8 @@ def test_the_facade_matches_the_python_module(seams: None, tmp_path: Path) -> No
 def test_the_rules_are_the_rust_owners(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """The clean-up writes what core::history decides (the old module never
-    asked gremlin_ui)."""
+    """The writer, the clean-up and the reads are core::history's (the old
+    module wrote on a Python thread and never asked gremlin_ui)."""
     folder = tmp_path / "history"
     folder.mkdir()
     monkeypatch.setattr(history, "folder", lambda: folder)
@@ -90,12 +89,17 @@ def test_the_rules_are_the_rust_owners(
 
     monkeypatch.setattr(rust_ui, "load", Spy)
     history.prune()
-    assert "history_prune_area" in asked
+    assert "history_prune" in asked
     # An entry from 1970 is past 90 days: the Rust rule dropped it.
     assert (folder / "settings.jsonl").read_text(encoding="utf-8") == ""
     asked.clear()
     assert history._parse(line + "{damaged\n") == [json.loads(line)]
     assert asked == ["history_parse"]
+    monkeypatch.setattr(history, "_pruned", True)
+    history.record("settings", "Changed X", {}, 1, 2)
+    assert "history_record" in asked
+    history.flush()
+    assert not hasattr(history, "later") and not hasattr(history, "_queue")
 
 
 # --- races on the real writer -------------------------------------------------
@@ -112,7 +116,7 @@ def store(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
 
 def _wait_for_writer() -> None:
     deadline = time.monotonic() + 5
-    while history._writer is not None and time.monotonic() < deadline:
+    while history.writer_running() and time.monotonic() < deadline:
         time.sleep(0.02)
 
 
@@ -187,4 +191,55 @@ def test_quit_writes_a_queued_entry_and_later_ones_at_once(
     after = history.record("profile", "Saved b", {}, None, None)
     # Written at once, no writer started.
     assert [e["id"] for e in _lines(store / "profile.jsonl")] == [first, after]
-    assert history._writer is None
+    assert not history.writer_running()
+
+
+def test_clear_while_writing_waits_and_keeps_nothing_old(store: Path) -> None:
+    """Clear History while the writer writes: it waits for the entry in
+    hand (Python's lock, no give-up), deletes everything before, then its
+    own "History cleared" entry; what comes after is written after it."""
+    for i in range(50):
+        history.record("settings", f"Before {i}", {}, i, i + 1)
+    result = history.clear_all()
+    assert result["ok"], result
+    after = history.record("settings", "After", {}, 1, 2)
+    _wait_for_writer()
+    history.flush()
+    found = history.entries()
+    titles = [e["title"] for e in found]
+    assert "History cleared" in titles and after in [e["id"] for e in found]
+    # Each earlier entry is either deleted or written before the clearing:
+    # none lands after it in its file.
+    lines = (
+        _lines(store / "settings.jsonl") if (store / "settings.jsonl").is_file() else []
+    )
+    assert all(not e["title"].startswith("Before") for e in lines[: len(lines)])
+
+
+def test_prune_while_writing_loses_no_new_entry(
+    store: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The clean-up beside the writer: it holds the files while it rewrites
+    them, so an entry written meanwhile is never cut or lost."""
+    old = json.dumps({"id": "old", "at": 1.0, "area": "settings"}) + "\n"
+    store.mkdir(parents=True, exist_ok=True)
+    (store / "settings.jsonl").write_text(old, encoding="utf-8")
+    monkeypatch.setattr(history, "_limits", lambda: (90, 20))
+    done = threading.Event()
+
+    def recorder() -> None:
+        for i in range(100):
+            history.record("settings", f"New {i}", {}, i, None)
+        done.set()
+
+    thread = threading.Thread(target=recorder)
+    thread.start()
+    for _ in range(5):
+        history.prune()
+    assert done.wait(10)
+    thread.join(5)
+    _wait_for_writer()
+    history.flush()
+    history.prune()
+    written = _lines(store / "settings.jsonl")
+    assert [e["title"] for e in written] == [f"New {i}" for i in range(100)]

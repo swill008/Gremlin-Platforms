@@ -225,7 +225,7 @@
    "error": "",
    "files": {
     "files/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png": "\ufffdPNG\r\n\u001a\n kept picture",
-    "files/cccccccccccccccccccccccccccccccccccccccc.jpg": "\ufffdPNG\r\n\u001a\n kept picture",
+    "files/c6077218d0ad9f9beae716fe3650fa9727ab37a1.jpg": "kept this session",
     "modules.jsonl": "",
     "settings.jsonl": "{\"id\": \"cleared-old\", \"at\": 1730440000.25, \"area\": \"history\", \"kind\": \"cleared\", \"title\": \"cleared-old\"}\n{\"id\": \"new\", \"at\": 1764913600.25, \"area\": \"settings\", \"kind\": \"save\", \"title\": \"new\", \"after\": {\"keptFile\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png\"}}\n"
    }
@@ -597,6 +597,21 @@
   "missing.png": [
    false,
    false
+  ]
+ },
+ "writer": {
+  "files": {
+   "history.jsonl": "{\"id\": \"<id 1>\", \"at\": 1765000000.25, \"area\": \"history\", \"kind\": \"save\", \"title\": \"Written now\", \"subject\": {}, \"before\": null, \"after\": null}\n",
+   "modules.jsonl": "{\"id\": \"<id 2>\", \"at\": 1765000000.25, \"area\": \"modules\", \"kind\": \"group\", \"title\": \"Restored: Removed Stick\", \"subject\": {\"parts\": [\"Part one\", \"Part two\"], \"devices\": [{\"id\": 1}]}, \"before\": [{\"area\": \"modules\", \"kind\": \"save\", \"title\": \"Part one\", \"subject\": {\"devices\": [{\"id\": 1}]}, \"side\": {\"t\": 1}}, {\"area\": \"modules\", \"kind\": \"save\", \"title\": \"Part two\", \"subject\": {\"devices\": [{\"id\": 1.0}, {\"id\": true}]}, \"side\": null}], \"after\": [{\"area\": \"modules\", \"kind\": \"save\", \"title\": \"Part one\", \"subject\": {\"devices\": [{\"id\": 1}]}, \"side\": null}, {\"area\": \"modules\", \"kind\": \"save\", \"title\": \"Part two\", \"subject\": {\"devices\": [{\"id\": 1.0}, {\"id\": true}]}, \"side\": {\"t\": 2}}], \"of\": \"orig\", \"restore\": \"before\"}\n",
+   "profile.jsonl": "{\"id\": \"<id 3>\", \"at\": 1765000000.25, \"area\": \"profile\", \"kind\": \"save\", \"title\": \"Saved P (by API)\", \"subject\": {\"profile\": \"p.xml\"}, \"before\": null, \"after\": {\"x\": [1, 2.5]}, \"by\": \"api\"}\n",
+   "settings.jsonl": "{\"id\": \"<id 4>\", \"at\": 1765000000.25, \"area\": \"settings\", \"kind\": \"save\", \"title\": \"Changed A\", \"subject\": {\"k\": 1}, \"before\": 1, \"after\": 2}\n{\"id\": \"<id 5>\", \"at\": 1765000000.25, \"area\": \"settings\", \"kind\": \"reset\", \"title\": \"Changed B\", \"subject\": {\"k\": 2}, \"before\": null, \"after\": null}\n"
+  },
+  "titles": [
+   "Saved P (by API)",
+   "Restored: Removed Stick",
+   "Changed A",
+   "Changed B",
+   "Written now"
   ]
  }
 }

@@ -13,47 +13,21 @@ each by content), so it can be put back. A change to the Device Mapping
 Editor's view only (zoom, pan, grid, guides, print area) isn't kept: it
 changes all the time. A save that changes only the device map is filed
 under Device Mapping Editor, others under Module files.
+
+J1-F2: the comparison runs on History's writer in Rust
+(core::history_modules::ModuleHistory), which keeps the pictures of each
+file's last save. This module does the checks and names the pictures each
+side uses (the store's rules) on the caller's thread.
 """
 
 from __future__ import annotations
 
 import json
-import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
 from gremlin import history
-
-# What the Device Mapping Editor writes, and what a change means in words. The
-# device's photo is the bottom background picture, inside "nodes" (07
-# S127). The background's view settings are program settings, never in
-# the file (08 S9).
-MAP_KEYS = {
-    "nodes",
-    "space",
-    "page",
-    "pageW",
-    "pageH",
-    "photoWell",
-    "kind",
-    "device",
-}
-_WORDS = {
-    "claim": "checked controls and names",
-    "layout": "Device Bindings layout",
-    "calibration": "calibration",
-    "view": "Output View Appearance",
-    "nodes": "Device Map",
-}
-
-
-# The pictures kept with each file's last save, by file: the next save's
-# "before" (by then the pictures on disk may already be the new ones).
-_last_pictures: dict[str, list[dict]] = {}
-# The save thread sets it (before_change), the History thread reads and
-# replaces it (_record): one at a time (GL-187).
-_pictures_lock = threading.RLock()
 
 
 def _modules() -> Path:
@@ -109,12 +83,11 @@ def before_change(path: Path) -> None:
     of a session read them after the write, so a picture replaced under the
     same name was kept as its own "before" (08 S8, GL-082)."""
     path = Path(path)
-    with _pictures_lock:
-        if str(path) in _last_pictures:
-            return
-        if not is_module_file(path) or not path.is_file():
-            return
-        _last_pictures[str(path)] = _keep_pictures(path, _doc(_read(path)))
+    if history.module_pictures_known(path):
+        return
+    if not is_module_file(path) or not path.is_file():
+        return
+    history.module_before_change(path, _picture_refs(_doc(_read(path))))
 
 
 def note_write(path: Path, text: str, old: str | None) -> None:
@@ -125,8 +98,14 @@ def note_write(path: Path, text: str, old: str | None) -> None:
         return
     if old == text:
         return
-    device_id = _device_id(path)
-    history.later(lambda: _record(path, old, text, "save", device_id=device_id))
+    history.module_saved(
+        path,
+        text,
+        old,
+        _device_id(path),
+        _picture_refs(_doc(old)),
+        _picture_refs(_doc(text)),
+    )
 
 
 def delete_before(path: Path) -> dict | None:
@@ -138,7 +117,7 @@ def delete_before(path: Path) -> dict | None:
     old = _read(path)
     return {
         "text": old,
-        "pictures": _keep_pictures(path, _doc(old)),
+        "pictures": history.module_keep_pictures(path, _picture_refs(_doc(old))),
         # Read now: a delete of the whole folder takes device.json with it.
         "deviceId": _device_id(path),
     }
@@ -160,14 +139,14 @@ def note_delete(
         before = delete_before(path)
     if not isinstance(before, dict):
         return
-    old, pictures = before.get("text"), list(before.get("pictures") or [])
-    device_id = str(before.get("deviceId") or "")
-    with _pictures_lock:
-        _last_pictures.pop(str(path), None)
-    history.later(
-        lambda: _record(
-            path, old, None, "delete", pictures, moved_to, device_id=device_id
-        )
+    old = before.get("text")
+    history.module_deleted(
+        path,
+        old,
+        list(before.get("pictures") or []),
+        str(before.get("deviceId") or ""),
+        _picture_refs(_doc(old)),
+        moved_to,
     )
 
 
@@ -203,100 +182,4 @@ def _picture_refs(doc: dict | None) -> list[str]:
         return []
     return sorted(
         ref for ref in store.named_refs(doc) if ref and not ref.startswith("file:")
-    )
-
-
-def picture_path(module_path: Path, ref: str) -> Path:
-    """Where a picture the module file names is: its ref is relative to the
-    file's device folder."""
-    from gremlin.modules import store
-
-    return store.picture_path(Path(module_path).parent, str(ref))
-
-
-def _keep_pictures(module_path: Path, doc: dict | None) -> list[dict]:
-    # Every picture the file names, kept or not ("keptFile" ""): Restore
-    # then names the ones it can't put back.
-    kept = []
-    for ref in _picture_refs(doc):
-        path = picture_path(module_path, ref)
-        name = history.keep_file(path) if path.is_file() else ""
-        kept.append({"ref": ref, "keptFile": name})
-    return kept
-
-
-def _changed_keys(old: dict | None, new: dict | None) -> set[str]:
-    old, new = old or {}, new or {}
-    return {key for key in set(old) | set(new) if old.get(key) != new.get(key)}
-
-
-def _record(
-    path: Path,
-    old_text: str | None,
-    new_text: str | None,
-    kind: str,
-    old_pictures: list[dict] | None = None,
-    moved_to: Path | None = None,
-    *,
-    device_id: str = "",
-) -> None:
-    old, new = _doc(old_text), _doc(new_text)
-    folder = path.parent.name
-    changed = _changed_keys(old, new)
-    if kind == "save" and changed <= {"ui"}:
-        return  # the Device Mapping Editor's view only
-    # Spaces as typed in the file ("EVO OT L  ") don't reach the title.
-    device = " ".join(str((new or old or {}).get("device") or folder).split())
-    if kind == "delete" and moved_to is not None:
-        title = (
-            f"Started fresh: the damaged module file of {device} was kept "
-            f"as {Path(moved_to).name}"
-        )
-        area = "modules"
-    elif kind == "delete":
-        title = f"Deleted the module file of {device}"
-        area = "modules"
-    else:
-        words = list(
-            dict.fromkeys(word for key, word in _WORDS.items() if key in changed)
-        )
-        title = f"Saved {device}" + (": " + ", ".join(words) if words else "")
-        if old_text is None:
-            title = f"Created the module file of {device}"
-        area = "device-mapping-editor" if changed <= MAP_KEYS | {"ui"} else "modules"
-    with _pictures_lock:
-        before = {
-            "text": old_text,
-            "pictures": old_pictures
-            if old_pictures is not None
-            else (
-                _last_pictures[str(path)]
-                if str(path) in _last_pictures
-                else _keep_pictures(path, old)
-            ),
-        }
-        after = (
-            {"text": new_text, "pictures": _keep_pictures(path, new)}
-            if new_text is not None
-            else None
-        )
-        _last_pictures[str(path)] = after["pictures"] if after else []
-    subject = {
-        "device": device,
-        # 08 S43: Restore finds the device's folder by this id.
-        "deviceId": device_id,
-        "folder": folder,
-        "file": str(path),
-        "fileName": f"{folder}/{path.name}",
-        "parts": sorted(changed),
-    }
-    if moved_to is not None:
-        subject["movedTo"] = str(moved_to)
-    history.write_now(
-        area,
-        title,
-        subject,
-        before if old_text is not None else None,
-        after,
-        kind=kind,
     )

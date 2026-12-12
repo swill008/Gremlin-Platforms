@@ -197,7 +197,8 @@ def shown(win: QtCore.QObject | None) -> bool:
 
 def history_quiet() -> None:
     """Waits until History has written everything it was given."""
-    wait_for(lambda: history._writer is None and history._queue.empty())
+    history._settle()
+    wait_for(lambda: not history.writer_running())
 
 
 def history_count() -> int:

@@ -394,28 +394,35 @@ def test_option_get_reads_a_setting(connected: ctl.Client) -> None:
 
 
 @pytest.fixture
-def history_groups(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
-    """History's grouped entries as written (nothing reaches the History
-    folder): later() runs the write at once, _write_group is kept here."""
+def history_entries(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> Callable[[], list[dict]]:
+    """History's entries as written, in a folder of the test's own."""
     from gremlin import history
 
-    written: list[dict] = []
-    monkeypatch.setattr(history, "later", lambda work: work())
-    monkeypatch.setattr(history, "_write_group", lambda group: written.append(group))
+    monkeypatch.setattr(history, "folder", lambda: tmp_path / "history")
+    monkeypatch.setattr(history, "_pruned", True)
+
+    def written() -> list[dict]:
+        history.flush()
+        return history.entries()
+
     return written
 
 
 def test_option_set_changes_the_setting_and_history_marks_it_by_api(
-    connected: ctl.Client, history_groups: list[dict]
+    connected: ctl.Client, history_entries: Callable[[], list[dict]]
 ) -> None:
     Configuration().set(*_OTHER, False)
     _off_main(lambda: connected.call("option.set", key="/".join(_OTHER), value=True))
     assert Configuration().value(*_OTHER) is True
-    by_api = [g for g in history_groups if g["extra"].get("by") == "api"]
-    assert len(by_api) == 1, history_groups
+    found = history_entries()
+    by_api = [e for e in found if e.get("by") == "api"]
+    assert len(by_api) == 1, found
     assert by_api[0]["title"].endswith("(by API)")
     assert by_api[0]["area"] == "settings"
-    assert by_api[0]["items"], "the setting change itself is in the entry"
+    # The setting change itself is in the entry (not only a group's name).
+    assert by_api[0]["kind"] != "restore" and by_api[0].get("after") is not None
 
 
 def test_every_call_writes_an_api_line_to_the_system_log(
@@ -592,27 +599,29 @@ def test_devices_lists_real_devices_only_each_once(
 # --- profile.save: History marked by API (decision 3a) ---------------------------
 
 
-def test_history_entries_made_by_the_api_are_marked(qapp: object) -> None:
-    """history.made_by("api"): each entry made while it is set, and work
-    later() runs on the writer thread, carries {"by": "api"} and a title
-    ending "(by API)"; outside it nothing is marked."""
-    from gremlin import history
+def test_history_entries_made_by_the_api_are_marked(
+    qapp: object, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """history.made_by("api"): each entry made while it is set, and the work
+    queued from it (a profile save's comparison, run by the writer), carries
+    {"by": "api"} and a title ending "(by API)"; outside it nothing is
+    marked."""
+    from gremlin import history, history_profile
 
+    monkeypatch.setattr(history, "folder", lambda: tmp_path / "history")
+    monkeypatch.setattr(history, "_pruned", True)
     seen: list[dict] = []
     with history.made_by("api"):
         seen.append(history._make("profile", "Saved a", {}, None, None, "save"))  # noqa: SLF001
-        history.later(
-            lambda: seen.append(
-                history._make("profile", "Saved b", {}, None, None, "save")  # noqa: SLF001
-            )
-        )
+        history_profile.record_save(tmp_path / "b.xml", None, "<profile/>")
     history.flush()
     history._settle()  # noqa: SLF001
+    seen.extend(history.entries("profile"))
     seen.append(history._make("profile", "Saved c", {}, None, None, "save"))  # noqa: SLF001
     marked = {e["title"]: e.get("by") for e in seen}
     assert marked == {
         "Saved a (by API)": "api",
-        "Saved b (by API)": "api",
+        "Saved b.xml (by API)": "api",
         "Saved c": None,
     }
     # A Restore of a marked entry is the user's: its title drops the mark.
@@ -632,8 +641,8 @@ def test_profile_save_marks_its_history_entries_by_api(
     path = tmp_path / "api-save.xml"
     before = "<profile><devices/></profile>"
     after = "<profile><devices/><settings><x/></settings></profile>"
-    made: list[dict] = []
-    monkeypatch.setattr(history, "_append", lambda entry: made.append(entry))
+    monkeypatch.setattr(history, "folder", lambda: tmp_path / "history")
+    monkeypatch.setattr(history, "_pruned", True)
 
     class _Backend:
         def profilePath(self) -> str:
@@ -647,6 +656,7 @@ def test_profile_save_marks_its_history_entries_by_api(
     assert control_api._profile_save({}) == {"profile": str(path), "saved": True}  # noqa: SLF001
     history.flush()
     history._settle()  # noqa: SLF001
+    made = history.entries("profile")
     mine = [e for e in made if (e.get("subject") or {}).get("profile") == str(path)]
     assert {e["kind"] for e in mine} >= {"profile"}
     assert all(e.get("by") == "api" for e in mine), mine

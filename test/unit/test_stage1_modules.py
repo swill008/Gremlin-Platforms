@@ -43,7 +43,6 @@ from gremlin import (
     device_initialization,
     device_pack,
     history,
-    history_modules,
     history_restore,
     plugin_manager,
     shared_state,
@@ -94,7 +93,7 @@ def wait_for(done: Callable[[], bool], limit: float = 10.0) -> bool:
 
 def settle_history() -> None:
     """Waits (bounded) for the History writer to finish and end."""
-    wait_for(lambda: history._writer is None)
+    wait_for(lambda: not history.writer_running())
 
 
 @pytest.fixture
@@ -107,7 +106,6 @@ def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     settle_history()
     monkeypatch.setattr(history, "folder", lambda: tmp_path / "history")
     monkeypatch.setattr(history, "_pruned", True)
-    monkeypatch.setattr(history_modules, "_last_pictures", {})
     path = util.modules_dir()
     aside = tmp_path / "aside"
     aside.mkdir()

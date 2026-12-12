@@ -67,7 +67,7 @@ def folders(
     # The History entries are written by its own thread: let it finish.
     done = threading.Event()
     for _ in range(250):
-        if history._writer is None:
+        if not history.writer_running():
             break
         done.wait(0.02)
 
