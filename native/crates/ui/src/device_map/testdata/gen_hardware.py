@@ -115,6 +115,69 @@ fake = types.SimpleNamespace(
         ROOT / "edit" / (o or "map") / real.folder_name_for(n)
     ),
 )
+
+
+def read_text(path):
+    try:
+        return Path(path).read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def update_path(path, change, who, report=True):
+    path = Path(path)
+    if "Locked" in str(path):
+        raise OSError("disk locked")
+    doc = doc_of(path) if path.is_file() else {}
+    if change(doc) is False:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(json.dumps(doc, indent=2).encode("utf-8"))
+    return True
+
+
+def commit_edit(name, guid, change, owner, who):
+    path = dev_dir(name, guid) / "module.json"
+    temp = fake.edit_temp_dir(name, guid, owner)
+    try:
+        update_path(path, change, who)
+    except OSError as exc:
+        return str(exc)
+    added = temp / "added"
+    if added.is_dir():
+        for f in sorted(added.iterdir()):
+            put_picture_at(dev_dir(name, guid) / "pictures" / f.name, f)
+    shutil.rmtree(temp, ignore_errors=True)
+    return ""
+
+
+def begin_edit(name, guid="", owner=""):
+    temp = fake.edit_temp_dir(name, guid, owner)
+    temp.mkdir(parents=True, exist_ok=True)
+    (temp / "state.json").write_bytes(b"{}")
+    return temp
+
+
+def cancel_edit(name, guid="", owner=""):
+    shutil.rmtree(fake.edit_temp_dir(name, guid, owner), ignore_errors=True)
+
+
+def fake_picture_size(folder, ref):
+    found = real.find_picture(Path(folder), str(ref))
+    return (0, 0) if found is None else (len(found.read_bytes()), 10)
+
+
+fake.read_text = read_text
+fake.update_path = update_path
+fake.commit_edit = commit_edit
+fake.begin_edit = begin_edit
+fake.cancel_edit = cancel_edit
+fake.recover_edit = lambda n, g="", o="": ""
+fake.remove_unused_pictures = lambda n, g="": LOG.append(["remove_unused", n])
+fake.picture_size = fake_picture_size
+fake.damage_of = lambda p: "bad file" if "Damaged" in str(p) else ""
+fake.device_image_ref = real.device_image_ref
+
 hp.store = fake
 
 
@@ -139,6 +202,13 @@ def fake_trace(*args):
 
 
 hp.syslog = FakeLog
+import gremlin.modules.module_file as _mf  # noqa: E402
+
+hp.module_file = types.SimpleNamespace(
+    write_bytes=_mf.write_bytes,
+    ModuleFileDamaged=lambda p, r: (str(p), r),
+    report_refused=lambda e: LOG.append(["refused", e[0], e[1]]),
+)
 hp.trace = fake_trace
 SIGNALS = []
 
@@ -189,6 +259,20 @@ WORLD = {
         {"device": "Dev A", "nodes": NODES_IMG[:1]}
     ),
     "modules/dev_a/pictures/a.png": "PNG-A",
+    "modules/Map One/module.json": json.dumps(
+        {
+            "device": "Map One",
+            "claim": {"buttons": [1]},
+            "deviceImage": "pictures/di.png",
+            "nodes": [{"id": 1}],
+            "names": {"btn:1": "Fire"},
+            "ui": {"zoom": 2},
+        }
+    ),
+    "modules/Map One/pictures/a.png": "PNG-A",
+    "modules/Map One/pictures/di.png": "DEVICE-IMAGE",
+    "modules/Damaged Dev/module.json": "{bad",
+    "modules/Locked Dev/module.json": "{}",
     "src/Cool Pic!.JPEG": "JPEG-DATA",
     "src/noext": "RAW",
     "src/shot.gif": "GIF",
@@ -222,7 +306,51 @@ for rel, text in WORLD.items():
 obj = hp.HardwareProfile()
 obj.pathChanged.connect(lambda: SIGNALS.append("pathChanged"))
 obj.documentChanged.connect(lambda: SIGNALS.append("documentChanged"))
+obj.recentColoursChanged.connect(lambda: SIGNALS.append("recentColoursChanged"))
+from gremlin.config import Configuration  # noqa: E402
+from gremlin.types import PropertyType  # noqa: E402
+from gremlin.ui import device_map_options as dmo  # noqa: E402
+
+CFG = Configuration()
+CFG.register(
+    "global", "internal", "device-map-recent-colours", PropertyType.List, [], "x", {}
+)
+dmo.register()
 STATE = ("_device_name", "_device_guid", "_owner", "_template_error")
+
+SAVE_NODES = json.dumps(
+    {
+        "nodes": [
+            {
+                "id": 1,
+                "shape": "image",
+                "src": "pictures/a.png",
+                "srcUrl": "u",
+                "lookUrl": "l",
+            },
+            {
+                "id": 2,
+                "kind": "image",
+                "src": "file:///<R>/src/a%20b.png",
+                "srcUrl": "u2",
+            },
+            {"id": 3, "kind": "image", "src": "pictures/gone.png"},
+            {"id": 4, "kind": "image", "src": "C:/other/x.png?v=2"},
+            {"id": 5, "shape": "image", "src": "  "},
+            {
+                "id": 6,
+                "kind": "group",
+                "children": [
+                    {"shape": "image", "src": "<R>/src/shot.gif"},
+                    {"kind": "image", "src": 7},
+                ],
+            },
+            {"id": 7, "kind": "image", "src": "<R>/src/a b.png"},
+        ],
+        "deviceImage": "pictures/hack.png",
+        "keep": "me",
+    }
+)
 
 STEPS = [
     # module-level helpers
@@ -381,6 +509,82 @@ STEPS = [
     ("find_picture_rel", ["modules/dev_b", "file:///<R>/src/a%20b.png", None]),
     ("find_picture_rel", ["modules/dev_b", "", None]),
     ("find_picture_rel", ["modules/dev_b", "file:", None]),
+    ("load", ["Map One"]),
+    ("load", ["Nope Dev"]),
+    ("load", ["Damaged Dev"]),
+    ("load", ["Map One"]),
+    ("imageUrl", ["pictures/a.png"]),
+    ("imageUrl", ["pictures/nope.png"]),
+    ("imageUrl", [" file:///x/y.png "]),
+    ("imageUrl", ["qrc:/a.png"]),
+    ("imageUrl", [""]),
+    ("imageUrl", ["other.png"]),
+    ("hasDeviceImage", ["Map One"]),
+    ("hasDeviceImage", ["Nope Dev"]),
+    ("load", ["Map One"]),
+    ("imageAspect", ["pictures/a.png"]),
+    ("imageAspect", ["pictures/none.png"]),
+    ("pictureSize", ["<R>/modules/Map One/pictures/a.png"]),
+    ("pictureSize", ["file:///<R>/modules/Map One/pictures/di.png"]),
+    ("pictureSize", [""]),
+    ("pictureSize", ["<R>/nope.png"]),
+    ("save", ["Map One", "junk"]),
+    ("save", ["Map One", "[1]"]),
+    ("save", ["Map One", ""]),
+    ("save", ["Damaged Dev", json.dumps({"nodes": []})]),
+    ("save", ["Locked Dev", json.dumps({"nodes": []})]),
+    ("save", ["Map One", SAVE_NODES]),
+    ("save", ["Map One", json.dumps({"nodes": [{"id": 9}], "direction": "src"})]),
+    ("save", ["vJoy Device 1", json.dumps({"nodes": []})]),
+    (
+        "save",
+        [
+            "New Dev",
+            json.dumps({"nodes": [{"kind": "image", "src": "<R>/src/a b.png"}]}),
+        ],
+    ),
+    ("beginEditFor", ["Map One", ""]),
+    ("editActiveFor", ["Map One", ""]),
+    ("editActiveFor", ["Map One", "setup"]),
+    ("save", ["Map One", SAVE_NODES]),
+    ("editActiveFor", ["Map One", ""]),
+    ("beginEditFor", ["Map One", "setup"]),
+    ("editActiveFor", ["Map One", "setup"]),
+    ("commitEditFor", ["Map One", "setup"]),
+    ("editActiveFor", ["Map One", "setup"]),
+    ("beginEditFor", ["Nope Dev9", "setup"]),
+    ("commitEditFor", ["Nope Dev9", "setup"]),
+    ("editActiveFor", ["Nope Dev9", "setup"]),
+    ("beginEditFor", ["Map One", ""]),
+    ("cancelEditFor", ["Map One", ""]),
+    ("cancelEditFor", ["Map One", ""]),
+    ("beginEditFor", ["Map One", "setup"]),
+    ("cancelEditFor", ["Map One", "setup"]),
+    ("recoverEditFor", ["Map One", ""]),
+    ("commitEditFor", ["Map One", ""]),
+    ("saveUi", ["Map One", json.dumps({"ui": {"zoom": 5}})]),
+    ("saveUi", ["Map One", json.dumps({"other": 1})]),
+    ("saveUi", ["Nope Dev", json.dumps({"ui": {}})]),
+    ("saveUi", ["Map One", "junk"]),
+    ("saveUi", ["Map One", "[1]"]),
+    ("saveUi", ["Locked Dev", json.dumps({"ui": {"a": 1}})]),
+    ("recentColours", []),
+    ("noteColour", ["#abc123"]),
+    ("noteColour", ["bad"]),
+    ("noteColour", [" #def456 "]),
+    ("noteColour", ["#ABC123"]),
+    ("recentColours", []),
+    ("set_recent_count", [3]),
+    ("noteColour", ["#111111"]),
+    ("noteColour", ["#222222"]),
+    ("noteColour", ["#333333"]),
+    ("recentColours", []),
+    ("set_recent_count", [30]),
+    ("recentColours", []),
+    ("notePictureFolder", ["file:///<R>/src/a%20b.png"]),
+    ("picture_folder_value", []),
+    ("notePictureFolder", ["file:///<R>/nope_dir/x.png"]),
+    ("picture_folder_value", []),
     ("setDeviceGuid", ["{G-1}"]),
     ("setDeviceGuid", [None]),
     (
@@ -481,6 +685,13 @@ def unfix(a):
 
 
 def call(op, a):
+    if op == "recentColours":
+        return list(obj.recentColours)
+    if op == "set_recent_count":
+        dmo.set_value("recent-colours", a[0])
+        return None
+    if op == "picture_folder_value":
+        return CFG.value("global", "internal", "device-map-picture-folder")
     if op == "safe_picture_name":
         return real.safe_picture_name(*a)
     if op == "picture_ref":

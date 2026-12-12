@@ -99,6 +99,33 @@ pub trait MapStore {
     fn warn(&self, text: &str);
     /// `module_file.report_refused(ModuleFileDamaged(path, reason))`.
     fn report_refused(&self, path: &Path, reason: &str);
+    /// `store.read_text`: the file's text; None when it is not UTF-8 (damaged).
+    fn read_text(&self, path: &Path) -> Option<String>;
+    /// `store.update_path`: reads the module file fresh, lets `change` edit it and writes it
+    /// back; `change` returning false writes nothing. True when written.
+    fn update_path(
+        &self,
+        path: &Path,
+        change: &mut dyn FnMut(&mut Map<String, Value>) -> bool,
+        who: &str,
+    ) -> Result<bool, StoreError>;
+    /// `store.commit_edit`: the edit's pictures go into the device's folder, the map is
+    /// written and pictures nothing names go. The error text, or "".
+    fn commit_edit(
+        &self,
+        name: &str,
+        guid: &str,
+        change: &mut dyn FnMut(&mut Map<String, Value>) -> bool,
+        owner: &str,
+        who: &str,
+    ) -> String;
+    fn edit_temp_dir(&self, name: &str, guid: &str, owner: &str) -> PathBuf;
+    fn begin_edit(&self, name: &str, guid: &str, owner: &str) -> Result<(), StoreError>;
+    fn cancel_edit(&self, name: &str, guid: &str, owner: &str);
+    fn recover_edit(&self, name: &str, guid: &str, owner: &str) -> String;
+    fn remove_unused_pictures(&self, name: &str, guid: &str);
+    /// `store.picture_size(folder, ref)`: (0, 0) when it can't be read.
+    fn picture_size(&self, folder: &Path, reference: &str) -> (i64, i64);
 }
 
 // --- small rules ---------------------------------------------------------------------------
@@ -392,6 +419,8 @@ pub struct HardwareRules<'a> {
     pub signals: Vec<&'static str>,
     /// `_path`.
     pub path: String,
+    /// `_text`.
+    pub text: String,
 }
 
 impl<'a> HardwareRules<'a> {
@@ -410,6 +439,7 @@ impl<'a> HardwareRules<'a> {
             install_root,
             signals: Vec::new(),
             path: String::new(),
+            text: "{}".to_owned(),
         }
     }
 

@@ -16,6 +16,16 @@ use gremlin_core::modules::folder_name_for;
 use gremlin_core::pyjson;
 use serde_json::{json, Map, Value};
 
+use std::sync::Arc;
+
+use gremlin_core::clock::VirtualClock;
+use gremlin_core::config::Config;
+
+use super::super::edit::{
+    note_colour, note_picture_folder, recent_colours, register_picture_folder,
+    register_recent_colours, PictureSizes, PICTURE_FOLDER,
+};
+use super::super::options;
 use super::super::pictures::{layer_refs, picture_ref, safe_picture_name, PICTURES};
 use super::*;
 
@@ -141,8 +151,12 @@ impl MapStore for Fake {
         fs::create_dir_all(path.parent().unwrap()).map_err(|e| Self::io(&e))?;
         fs::write(path, data).map_err(|e| Self::io(&e))
     }
-    fn damage_of(&self, _path: &Path) -> String {
-        String::new()
+    fn damage_of(&self, path: &Path) -> String {
+        if path.display().to_string().contains("Damaged") {
+            "bad file".to_owned()
+        } else {
+            String::new()
+        }
     }
     fn named_refs(&self, doc: &Value) -> BTreeSet<String> {
         layer_refs(doc)
@@ -160,7 +174,105 @@ impl MapStore for Fake {
     fn warn(&self, text: &str) {
         self.log.borrow_mut().push(json!(["warning", text]));
     }
-    fn report_refused(&self, _path: &Path, _reason: &str) {}
+    fn report_refused(&self, path: &Path, reason: &str) {
+        self.log
+            .borrow_mut()
+            .push(json!(["refused", path.display().to_string(), reason]));
+    }
+    fn read_text(&self, path: &Path) -> Option<String> {
+        fs::read(path).ok().and_then(|b| String::from_utf8(b).ok())
+    }
+    fn update_path(
+        &self,
+        path: &Path,
+        change: &mut dyn FnMut(&mut Map<String, Value>) -> bool,
+        _who: &str,
+    ) -> Result<bool, StoreError> {
+        if path.display().to_string().contains("Locked") {
+            return Err(StoreError("disk locked".to_owned()));
+        }
+        let mut doc = if path.is_file() {
+            self.read_path(path)
+        } else {
+            Map::new()
+        };
+        if !change(&mut doc) {
+            return Ok(false);
+        }
+        fs::create_dir_all(path.parent().unwrap()).map_err(|e| Self::io(&e))?;
+        let text = pyjson::dumps(&Value::Object(doc), &pyjson::Style::indent(2));
+        fs::write(path, text).map_err(|e| Self::io(&e))?;
+        Ok(true)
+    }
+    fn commit_edit(
+        &self,
+        name: &str,
+        guid: &str,
+        change: &mut dyn FnMut(&mut Map<String, Value>) -> bool,
+        owner: &str,
+        who: &str,
+    ) -> String {
+        let path = self.device_dir(name, guid).join("module.json");
+        let temp = self.edit_temp_dir(name, guid, owner);
+        if let Err(e) = self.update_path(&path, change, who) {
+            return e.0;
+        }
+        let added = temp.join("added");
+        if added.is_dir() {
+            let mut files: Vec<PathBuf> = fs::read_dir(&added)
+                .unwrap()
+                .filter_map(|e| e.ok().map(|e| e.path()))
+                .collect();
+            files.sort();
+            for f in files {
+                let dest = self
+                    .device_dir(name, guid)
+                    .join("pictures")
+                    .join(file_name(&f));
+                self.put_picture_at(&dest, &f).unwrap();
+            }
+        }
+        let _ = fs::remove_dir_all(&temp);
+        String::new()
+    }
+    fn edit_temp_dir(&self, name: &str, _guid: &str, owner: &str) -> PathBuf {
+        let who = if owner.is_empty() { "map" } else { owner };
+        self.root.join("edit").join(who).join(folder_name_for(name))
+    }
+    fn begin_edit(&self, name: &str, guid: &str, owner: &str) -> Result<(), StoreError> {
+        let temp = self.edit_temp_dir(name, guid, owner);
+        fs::create_dir_all(&temp).map_err(|e| Self::io(&e))?;
+        fs::write(temp.join("state.json"), "{}").map_err(|e| Self::io(&e))
+    }
+    fn cancel_edit(&self, name: &str, guid: &str, owner: &str) {
+        let _ = fs::remove_dir_all(self.edit_temp_dir(name, guid, owner));
+    }
+    fn recover_edit(&self, _name: &str, _guid: &str, _owner: &str) -> String {
+        String::new()
+    }
+    fn remove_unused_pictures(&self, name: &str, _guid: &str) {
+        self.log.borrow_mut().push(json!(["remove_unused", name]));
+    }
+    fn picture_size(&self, folder: &Path, reference: &str) -> (i64, i64) {
+        match find_picture(folder, reference, None) {
+            Some(p) => (i64::try_from(fs::read(p).unwrap().len()).unwrap(), 10),
+            None => (0, 0),
+        }
+    }
+}
+
+fn temp_config() -> (Dir, Config) {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static N: AtomicU32 = AtomicU32::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "gremlin_h23_hwcfg_{}_{}",
+        std::process::id(),
+        N.fetch_add(1, Ordering::SeqCst)
+    ));
+    fs::create_dir_all(&dir).unwrap();
+    let clock = VirtualClock::new(std::time::SystemTime::UNIX_EPOCH, std::time::Duration::ZERO);
+    let cfg = Config::open(dir.join("configuration.json"), Arc::new(clock));
+    (Dir(dir), cfg)
 }
 
 struct Dir(PathBuf);
@@ -287,6 +399,10 @@ fn every_step_matches_python() {
     };
     let now = || NOW.to_owned();
     let mut rules = HardwareRules::new(&fake, &now, root.join("no_install_root"));
+    let (_cfg_dir, cfg) = temp_config();
+    options::register(&cfg).unwrap();
+    register_recent_colours(&cfg);
+    let mut sizes = PictureSizes::default();
     let mut prev = tree(&root);
     for (n, step) in golden["steps"].as_array().unwrap().iter().enumerate() {
         let op = step["op"].as_str().unwrap();
@@ -396,6 +512,45 @@ fn every_step_matches_python() {
                 &s(&args, 2),
                 &s(&args, 3)
             )),
+            "load" => json!(rules.load(&s(&args, 0)).0),
+            "imageUrl" => json!(rules.image_url(&s(&args, 0))),
+            "hasDeviceImage" => json!(rules.has_device_image(&s(&args, 0))),
+            "imageAspect" => json!(rules.image_aspect(&s(&args, 0))),
+            "pictureSize" => sizes.size_of(&s(&args, 0), &url_to_path, &|_| (0, 0), &|p| {
+                fake.picture_size(p.parent().unwrap(), &p.display().to_string())
+            }),
+            "save" => json!(rules.save(&s(&args, 0), &s(&args, 1))),
+            "saveUi" => json!(rules.save_ui(&s(&args, 0), &s(&args, 1))),
+            "beginEditFor" => {
+                rules.begin_edit_for(&s(&args, 0), &s(&args, 1));
+                Value::Null
+            }
+            "editActiveFor" => json!(rules.edit_active_for(&s(&args, 0), &s(&args, 1))),
+            "cancelEditFor" => json!(rules.cancel_edit_for(&s(&args, 0), &s(&args, 1))),
+            "recoverEditFor" => json!(rules.recover_edit_for(&s(&args, 0), &s(&args, 1))),
+            "commitEditFor" => json!(rules.commit_edit_for(&s(&args, 0), &s(&args, 1))),
+            "recentColours" => json!(recent_colours(&cfg)),
+            "noteColour" => {
+                if note_colour(&cfg, &s(&args, 0)) {
+                    rules.signals.push("recentColoursChanged");
+                }
+                Value::Null
+            }
+            "set_recent_count" => {
+                options::set_value(&cfg, "recent-colours", &args[0]).unwrap();
+                Value::Null
+            }
+            "notePictureFolder" => {
+                note_picture_folder(&cfg, &url_to_path(&s(&args, 0)));
+                Value::Null
+            }
+            "picture_folder_value" => {
+                register_picture_folder(&cfg);
+                options::json_of(
+                    &cfg.value(PICTURE_FOLDER.0, PICTURE_FOLDER.1, PICTURE_FOLDER.2)
+                        .unwrap(),
+                )
+            }
             "setDeviceGuid" => {
                 rules.set_device_guid(args[0].as_str().unwrap_or(""));
                 Value::Null

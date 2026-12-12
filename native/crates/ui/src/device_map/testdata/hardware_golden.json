@@ -2,6 +2,11 @@
  "world": {
   "modules/dev_a/module.json": "{\"device\": \"Dev A\", \"nodes\": [{\"id\": 1, \"shape\": \"image\", \"src\": \"pictures/a.png\", \"srcUrl\": \"x\", \"lookUrl\": \"y\"}]}",
   "modules/dev_a/pictures/a.png": "PNG-A",
+  "modules/Map One/module.json": "{\"device\": \"Map One\", \"claim\": {\"buttons\": [1]}, \"deviceImage\": \"pictures/di.png\", \"nodes\": [{\"id\": 1}], \"names\": {\"btn:1\": \"Fire\"}, \"ui\": {\"zoom\": 2}}",
+  "modules/Map One/pictures/a.png": "PNG-A",
+  "modules/Map One/pictures/di.png": "DEVICE-IMAGE",
+  "modules/Damaged Dev/module.json": "{bad",
+  "modules/Locked Dev/module.json": "{}",
   "src/Cool Pic!.JPEG": "JPEG-DATA",
   "src/noext": "RAW",
   "src/shot.gif": "GIF",
@@ -2887,15 +2892,1626 @@
    "gone": []
   },
   {
+   "op": "load",
+   "args": [
+    "Map One"
+   ],
+   "result": "{\"device\": \"Map One\", \"claim\": {\"buttons\": [1]}, \"deviceImage\": \"pictures/di.png\", \"nodes\": [{\"id\": 1}], \"names\": {\"btn:1\": \"Fire\"}, \"ui\": {\"zoom\": 2}}",
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [
+    [
+     "trace",
+     "READ",
+     "Device Mapping Editor",
+     "load",
+     "<R>/modules/Map One/module.json",
+     "ok"
+    ]
+   ],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "load",
+   "args": [
+    "Nope Dev"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Nope Dev",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [
+    [
+     "trace",
+     "READ",
+     "Device Mapping Editor",
+     "load",
+     "<R>/modules/Nope Dev/module.json",
+     "missing"
+    ]
+   ],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "load",
+   "args": [
+    "Damaged Dev"
+   ],
+   "result": "{bad",
+   "state": {
+    "_device_name": "Damaged Dev",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [
+    [
+     "trace",
+     "READ",
+     "Device Mapping Editor",
+     "load",
+     "<R>/modules/Damaged Dev/module.json",
+     "ok"
+    ]
+   ],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "load",
+   "args": [
+    "Map One"
+   ],
+   "result": "{\"device\": \"Map One\", \"claim\": {\"buttons\": [1]}, \"deviceImage\": \"pictures/di.png\", \"nodes\": [{\"id\": 1}], \"names\": {\"btn:1\": \"Fire\"}, \"ui\": {\"zoom\": 2}}",
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [
+    [
+     "trace",
+     "READ",
+     "Device Mapping Editor",
+     "load",
+     "<R>/modules/Map One/module.json",
+     "ok"
+    ]
+   ],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "imageUrl",
+   "args": [
+    "pictures/a.png"
+   ],
+   "result": "file:///<R>/modules/Map%20One/pictures/a.png",
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "imageUrl",
+   "args": [
+    "pictures/nope.png"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "imageUrl",
+   "args": [
+    " file:///x/y.png "
+   ],
+   "result": "file:///x/y.png",
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "imageUrl",
+   "args": [
+    "qrc:/a.png"
+   ],
+   "result": "file:///<R>/modules/Map%20One/pictures/a.png",
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "imageUrl",
+   "args": [
+    ""
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "imageUrl",
+   "args": [
+    "other.png"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "hasDeviceImage",
+   "args": [
+    "Map One"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "hasDeviceImage",
+   "args": [
+    "Nope Dev"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Nope Dev",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "load",
+   "args": [
+    "Map One"
+   ],
+   "result": "{\"device\": \"Map One\", \"claim\": {\"buttons\": [1]}, \"deviceImage\": \"pictures/di.png\", \"nodes\": [{\"id\": 1}], \"names\": {\"btn:1\": \"Fire\"}, \"ui\": {\"zoom\": 2}}",
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [
+    [
+     "trace",
+     "READ",
+     "Device Mapping Editor",
+     "load",
+     "<R>/modules/Map One/module.json",
+     "ok"
+    ]
+   ],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "imageAspect",
+   "args": [
+    "pictures/a.png"
+   ],
+   "result": 0.5,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "imageAspect",
+   "args": [
+    "pictures/none.png"
+   ],
+   "result": 1.0,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "pictureSize",
+   "args": [
+    "<R>/modules/Map One/pictures/a.png"
+   ],
+   "result": {
+    "w": 5,
+    "h": 10
+   },
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "pictureSize",
+   "args": [
+    "file:///<R>/modules/Map One/pictures/di.png"
+   ],
+   "result": {
+    "w": 12,
+    "h": 10
+   },
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "pictureSize",
+   "args": [
+    ""
+   ],
+   "result": {
+    "w": 0,
+    "h": 0
+   },
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "pictureSize",
+   "args": [
+    "<R>/nope.png"
+   ],
+   "result": {
+    "w": 0,
+    "h": 0
+   },
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "save",
+   "args": [
+    "Map One",
+    "junk"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "save",
+   "args": [
+    "Map One",
+    "[1]"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "save",
+   "args": [
+    "Map One",
+    ""
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "save",
+   "args": [
+    "Damaged Dev",
+    "{\"nodes\": []}"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Damaged Dev",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "save",
+     "<R>/modules/Damaged Dev/module.json",
+     "damaged"
+    ],
+    [
+     "refused",
+     "<R>/modules/Damaged Dev/module.json",
+     "bad file"
+    ]
+   ],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "save",
+   "args": [
+    "Locked Dev",
+    "{\"nodes\": []}"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [
+    [
+     "warning",
+     "Device Mapping Editor not written to <R>/modules/Locked Dev/module.json: disk locked"
+    ]
+   ],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "save",
+   "args": [
+    "Map One",
+    "{\"nodes\": [{\"id\": 1, \"shape\": \"image\", \"src\": \"pictures/a.png\", \"srcUrl\": \"u\", \"lookUrl\": \"l\"}, {\"id\": 2, \"kind\": \"image\", \"src\": \"file:///<R>/src/a%20b.png\", \"srcUrl\": \"u2\"}, {\"id\": 3, \"kind\": \"image\", \"src\": \"pictures/gone.png\"}, {\"id\": 4, \"kind\": \"image\", \"src\": \"C:/other/x.png?v=2\"}, {\"id\": 5, \"shape\": \"image\", \"src\": \"  \"}, {\"id\": 6, \"kind\": \"group\", \"children\": [{\"shape\": \"image\", \"src\": \"<R>/src/shot.gif\"}, {\"kind\": \"image\", \"src\": 7}]}, {\"id\": 7, \"kind\": \"image\", \"src\": \"<R>/src/a b.png\"}], \"deviceImage\": \"pictures/hack.png\", \"keep\": \"me\"}"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [
+    [
+     "Map One",
+     "a_b.png",
+     ""
+    ],
+    [
+     "Map One",
+     "shot.gif.jpg",
+     ""
+    ],
+    [
+     "Map One",
+     "a_b.png",
+     ""
+    ]
+   ],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/a_b.png",
+     "ok"
+    ],
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/shot.gif.jpg",
+     "ok"
+    ],
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/a_b.png",
+     "ok"
+    ],
+    [
+     "remove_unused",
+     "Map One"
+    ]
+   ],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {
+    "edit/map/Map One/": null,
+    "edit/map/Map One/added/": null,
+    "edit/map/Map One/added/a_b.png": "PNG-B",
+    "edit/map/Map One/added/shot.gif.jpg": "GIF",
+    "modules/Map One/module.json": "{\n  \"nodes\": [\n    {\n      \"id\": 1,\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    },\n    {\n      \"id\": 2,\n      \"kind\": \"image\",\n      \"src\": \"pictures/a_b.png\"\n    },\n    {\n      \"id\": 3,\n      \"kind\": \"image\",\n      \"src\": \"pictures/gone.png\"\n    },\n    {\n      \"id\": 4,\n      \"kind\": \"image\",\n      \"src\": \"pictures/x.png\"\n    },\n    {\n      \"id\": 5,\n      \"shape\": \"image\",\n      \"src\": \"\"\n    },\n    {\n      \"id\": 6,\n      \"kind\": \"group\",\n      \"children\": [\n        {\n          \"shape\": \"image\",\n          \"src\": \"pictures/shot.gif.jpg\"\n        },\n        {\n          \"kind\": \"image\",\n          \"src\": \"pictures/7\"\n        }\n      ]\n    },\n    {\n      \"id\": 7,\n      \"kind\": \"image\",\n      \"src\": \"pictures/a_b.png\"\n    }\n  ],\n  \"keep\": \"me\",\n  \"kind\": \"control.hardware\",\n  \"device\": \"Map One\",\n  \"space\": \"world\",\n  \"page\": 32000,\n  \"pageW\": 32000,\n  \"pageH\": 18000,\n  \"photoWell\": 0.75,\n  \"claim\": {\n    \"buttons\": [\n      1\n    ]\n  },\n  \"deviceImage\": \"pictures/di.png\",\n  \"names\": {\n    \"btn:1\": \"Fire\"\n  },\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+   },
+   "gone": []
+  },
+  {
+   "op": "save",
+   "args": [
+    "Map One",
+    "{\"nodes\": [{\"id\": 9}], \"direction\": \"src\"}"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [
+    [
+     "remove_unused",
+     "Map One"
+    ]
+   ],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {
+    "modules/Map One/module.json": "{\n  \"nodes\": [\n    {\n      \"id\": 9\n    }\n  ],\n  \"direction\": \"src\",\n  \"kind\": \"control.hardware\",\n  \"device\": \"Map One\",\n  \"space\": \"world\",\n  \"page\": 32000,\n  \"pageW\": 32000,\n  \"pageH\": 18000,\n  \"photoWell\": 0.75,\n  \"keep\": \"me\",\n  \"claim\": {\n    \"buttons\": [\n      1\n    ]\n  },\n  \"deviceImage\": \"pictures/di.png\",\n  \"names\": {\n    \"btn:1\": \"Fire\"\n  },\n  \"ui\": {\n    \"zoom\": 2\n  }\n}"
+   },
+   "gone": []
+  },
+  {
+   "op": "save",
+   "args": [
+    "vJoy Device 1",
+    "{\"nodes\": []}"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "vJoy Device 1",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [
+    [
+     "remove_unused",
+     "vJoy Device 1"
+    ]
+   ],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {
+    "modules/vJoy Device 1/": null,
+    "modules/vJoy Device 1/module.json": "{\n  \"nodes\": [],\n  \"kind\": \"control.hardware\",\n  \"device\": \"vJoy Device 1\",\n  \"space\": \"world\",\n  \"page\": 32000,\n  \"pageW\": 32000,\n  \"pageH\": 18000,\n  \"photoWell\": 0.75,\n  \"direction\": \"dest\"\n}"
+   },
+   "gone": []
+  },
+  {
+   "op": "save",
+   "args": [
+    "New Dev",
+    "{\"nodes\": [{\"kind\": \"image\", \"src\": \"<R>/src/a b.png\"}]}"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "New Dev",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [
+    [
+     "New Dev",
+     "a_b.png",
+     ""
+    ]
+   ],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/a_b.png",
+     "ok"
+    ],
+    [
+     "remove_unused",
+     "New Dev"
+    ]
+   ],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {
+    "edit/map/New Dev/": null,
+    "edit/map/New Dev/added/": null,
+    "edit/map/New Dev/added/a_b.png": "PNG-B",
+    "modules/New Dev/": null,
+    "modules/New Dev/module.json": "{\n  \"nodes\": [\n    {\n      \"kind\": \"image\",\n      \"src\": \"pictures/a_b.png\"\n    }\n  ],\n  \"kind\": \"control.hardware\",\n  \"device\": \"New Dev\",\n  \"space\": \"world\",\n  \"page\": 32000,\n  \"pageW\": 32000,\n  \"pageH\": 18000,\n  \"photoWell\": 0.75\n}"
+   },
+   "gone": []
+  },
+  {
+   "op": "beginEditFor",
+   "args": [
+    "Map One",
+    ""
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {
+    "edit/map/Map One/state.json": "{}"
+   },
+   "gone": []
+  },
+  {
+   "op": "editActiveFor",
+   "args": [
+    "Map One",
+    ""
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "editActiveFor",
+   "args": [
+    "Map One",
+    "setup"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "save",
+   "args": [
+    "Map One",
+    "{\"nodes\": [{\"id\": 1, \"shape\": \"image\", \"src\": \"pictures/a.png\", \"srcUrl\": \"u\", \"lookUrl\": \"l\"}, {\"id\": 2, \"kind\": \"image\", \"src\": \"file:///<R>/src/a%20b.png\", \"srcUrl\": \"u2\"}, {\"id\": 3, \"kind\": \"image\", \"src\": \"pictures/gone.png\"}, {\"id\": 4, \"kind\": \"image\", \"src\": \"C:/other/x.png?v=2\"}, {\"id\": 5, \"shape\": \"image\", \"src\": \"  \"}, {\"id\": 6, \"kind\": \"group\", \"children\": [{\"shape\": \"image\", \"src\": \"<R>/src/shot.gif\"}, {\"kind\": \"image\", \"src\": 7}]}, {\"id\": 7, \"kind\": \"image\", \"src\": \"<R>/src/a b.png\"}], \"deviceImage\": \"pictures/hack.png\", \"keep\": \"me\"}"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [
+    [
+     "Map One",
+     "a_b.png",
+     ""
+    ],
+    [
+     "Map One",
+     "shot.gif.jpg",
+     ""
+    ],
+    [
+     "Map One",
+     "a_b.png",
+     ""
+    ]
+   ],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/a_b.png",
+     "ok"
+    ],
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/shot.gif.jpg",
+     "ok"
+    ],
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "stage",
+     "pictures/a_b.png",
+     "ok"
+    ]
+   ],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {
+    "modules/Map One/module.json": "{\n  \"nodes\": [\n    {\n      \"id\": 1,\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    },\n    {\n      \"id\": 2,\n      \"kind\": \"image\",\n      \"src\": \"pictures/a_b.png\"\n    },\n    {\n      \"id\": 3,\n      \"kind\": \"image\",\n      \"src\": \"pictures/gone.png\"\n    },\n    {\n      \"id\": 4,\n      \"kind\": \"image\",\n      \"src\": \"pictures/x.png\"\n    },\n    {\n      \"id\": 5,\n      \"shape\": \"image\",\n      \"src\": \"\"\n    },\n    {\n      \"id\": 6,\n      \"kind\": \"group\",\n      \"children\": [\n        {\n          \"shape\": \"image\",\n          \"src\": \"pictures/shot.gif.jpg\"\n        },\n        {\n          \"kind\": \"image\",\n          \"src\": \"pictures/7\"\n        }\n      ]\n    },\n    {\n      \"id\": 7,\n      \"kind\": \"image\",\n      \"src\": \"pictures/a_b.png\"\n    }\n  ],\n  \"keep\": \"me\",\n  \"kind\": \"control.hardware\",\n  \"device\": \"Map One\",\n  \"space\": \"world\",\n  \"page\": 32000,\n  \"pageW\": 32000,\n  \"pageH\": 18000,\n  \"photoWell\": 0.75,\n  \"direction\": \"src\",\n  \"claim\": {\n    \"buttons\": [\n      1\n    ]\n  },\n  \"deviceImage\": \"pictures/di.png\",\n  \"names\": {\n    \"btn:1\": \"Fire\"\n  },\n  \"ui\": {\n    \"zoom\": 2\n  }\n}",
+    "modules/Map One/pictures/a_b.png": "PNG-B",
+    "modules/Map One/pictures/shot.gif.jpg": "GIF"
+   },
+   "gone": [
+    "edit/map/Map One/",
+    "edit/map/Map One/added/",
+    "edit/map/Map One/added/a_b.png",
+    "edit/map/Map One/added/shot.gif.jpg",
+    "edit/map/Map One/state.json"
+   ]
+  },
+  {
+   "op": "editActiveFor",
+   "args": [
+    "Map One",
+    ""
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "beginEditFor",
+   "args": [
+    "Map One",
+    "setup"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {
+    "edit/setup/": null,
+    "edit/setup/Map One/": null,
+    "edit/setup/Map One/state.json": "{}"
+   },
+   "gone": []
+  },
+  {
+   "op": "editActiveFor",
+   "args": [
+    "Map One",
+    "setup"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "commitEditFor",
+   "args": [
+    "Map One",
+    "setup"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": [
+    "edit/setup/Map One/",
+    "edit/setup/Map One/state.json"
+   ]
+  },
+  {
+   "op": "editActiveFor",
+   "args": [
+    "Map One",
+    "setup"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "beginEditFor",
+   "args": [
+    "Nope Dev9",
+    "setup"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Nope Dev9",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {
+    "edit/setup/Nope Dev9/": null,
+    "edit/setup/Nope Dev9/state.json": "{}"
+   },
+   "gone": []
+  },
+  {
+   "op": "commitEditFor",
+   "args": [
+    "Nope Dev9",
+    "setup"
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Nope Dev9",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": [
+    "edit/setup/Nope Dev9/",
+    "edit/setup/Nope Dev9/state.json"
+   ]
+  },
+  {
+   "op": "editActiveFor",
+   "args": [
+    "Nope Dev9",
+    "setup"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Nope Dev9",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "beginEditFor",
+   "args": [
+    "Map One",
+    ""
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {
+    "edit/map/Map One/": null,
+    "edit/map/Map One/state.json": "{}"
+   },
+   "gone": []
+  },
+  {
+   "op": "cancelEditFor",
+   "args": [
+    "Map One",
+    ""
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Device Mapping Editor",
+     "cancelEdit",
+     "Map One",
+     "ok"
+    ]
+   ],
+   "signals": [],
+   "files": {},
+   "gone": [
+    "edit/map/Map One/",
+    "edit/map/Map One/state.json"
+   ]
+  },
+  {
+   "op": "cancelEditFor",
+   "args": [
+    "Map One",
+    ""
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "beginEditFor",
+   "args": [
+    "Map One",
+    "setup"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {
+    "edit/setup/Map One/": null,
+    "edit/setup/Map One/state.json": "{}"
+   },
+   "gone": []
+  },
+  {
+   "op": "cancelEditFor",
+   "args": [
+    "Map One",
+    "setup"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [
+    [
+     "trace",
+     "SAVE",
+     "Configure Module",
+     "cancelEdit",
+     "Map One",
+     "ok"
+    ]
+   ],
+   "signals": [],
+   "files": {},
+   "gone": [
+    "edit/setup/Map One/",
+    "edit/setup/Map One/state.json"
+   ]
+  },
+  {
+   "op": "recoverEditFor",
+   "args": [
+    "Map One",
+    ""
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "commitEditFor",
+   "args": [
+    "Map One",
+    ""
+   ],
+   "result": "",
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "saveUi",
+   "args": [
+    "Map One",
+    "{\"ui\": {\"zoom\": 5}}"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {
+    "modules/Map One/module.json": "{\n  \"nodes\": [\n    {\n      \"id\": 1,\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    },\n    {\n      \"id\": 2,\n      \"kind\": \"image\",\n      \"src\": \"pictures/a_b.png\"\n    },\n    {\n      \"id\": 3,\n      \"kind\": \"image\",\n      \"src\": \"pictures/gone.png\"\n    },\n    {\n      \"id\": 4,\n      \"kind\": \"image\",\n      \"src\": \"pictures/x.png\"\n    },\n    {\n      \"id\": 5,\n      \"shape\": \"image\",\n      \"src\": \"\"\n    },\n    {\n      \"id\": 6,\n      \"kind\": \"group\",\n      \"children\": [\n        {\n          \"shape\": \"image\",\n          \"src\": \"pictures/shot.gif.jpg\"\n        },\n        {\n          \"kind\": \"image\",\n          \"src\": \"pictures/7\"\n        }\n      ]\n    },\n    {\n      \"id\": 7,\n      \"kind\": \"image\",\n      \"src\": \"pictures/a_b.png\"\n    }\n  ],\n  \"keep\": \"me\",\n  \"kind\": \"control.hardware\",\n  \"device\": \"Map One\",\n  \"space\": \"world\",\n  \"page\": 32000,\n  \"pageW\": 32000,\n  \"pageH\": 18000,\n  \"photoWell\": 0.75,\n  \"direction\": \"src\",\n  \"claim\": {\n    \"buttons\": [\n      1\n    ]\n  },\n  \"deviceImage\": \"pictures/di.png\",\n  \"names\": {\n    \"btn:1\": \"Fire\"\n  },\n  \"ui\": {\n    \"zoom\": 5\n  }\n}"
+   },
+   "gone": []
+  },
+  {
+   "op": "saveUi",
+   "args": [
+    "Map One",
+    "{\"other\": 1}"
+   ],
+   "result": true,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [
+    "pathChanged",
+    "documentChanged"
+   ],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "saveUi",
+   "args": [
+    "Nope Dev",
+    "{\"ui\": {}}"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Nope Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "saveUi",
+   "args": [
+    "Map One",
+    "junk"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "saveUi",
+   "args": [
+    "Map One",
+    "[1]"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Map One",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "saveUi",
+   "args": [
+    "Locked Dev",
+    "{\"ui\": {\"a\": 1}}"
+   ],
+   "result": false,
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [
+    [
+     "warning",
+     "Device Mapping Editor not written to <R>/modules/Locked Dev/module.json: disk locked"
+    ]
+   ],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "recentColours",
+   "args": [],
+   "result": [],
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "noteColour",
+   "args": [
+    "#abc123"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [
+    "recentColoursChanged"
+   ],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "noteColour",
+   "args": [
+    "bad"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "noteColour",
+   "args": [
+    " #def456 "
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [
+    "recentColoursChanged"
+   ],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "noteColour",
+   "args": [
+    "#ABC123"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [
+    "recentColoursChanged"
+   ],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "recentColours",
+   "args": [],
+   "result": [
+    "#ABC123",
+    "#DEF456"
+   ],
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "set_recent_count",
+   "args": [
+    3
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "noteColour",
+   "args": [
+    "#111111"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [
+    "recentColoursChanged"
+   ],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "noteColour",
+   "args": [
+    "#222222"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [
+    "recentColoursChanged"
+   ],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "noteColour",
+   "args": [
+    "#333333"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [
+    "recentColoursChanged"
+   ],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "recentColours",
+   "args": [],
+   "result": [
+    "#333333",
+    "#222222",
+    "#111111"
+   ],
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "set_recent_count",
+   "args": [
+    30
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "recentColours",
+   "args": [],
+   "result": [
+    "#333333",
+    "#222222",
+    "#111111"
+   ],
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "notePictureFolder",
+   "args": [
+    "file:///<R>/src/a%20b.png"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_folder_value",
+   "args": [],
+   "result": "<R>/src",
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "notePictureFolder",
+   "args": [
+    "file:///<R>/nope_dir/x.png"
+   ],
+   "result": null,
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_folder_value",
+   "args": [],
+   "result": "<R>/src",
+   "state": {
+    "_device_name": "Locked Dev",
+    "_device_guid": "",
+    "_owner": "setup",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
    "op": "setDeviceGuid",
    "args": [
     "{G-1}"
    ],
    "result": null,
    "state": {
-    "_device_name": "Dev B",
+    "_device_name": "Locked Dev",
     "_device_guid": "{G-1}",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -2911,9 +4527,9 @@
    ],
    "result": null,
    "state": {
-    "_device_name": "Dev B",
+    "_device_name": "Locked Dev",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -2937,9 +4553,9 @@
     "<R>/src/Cool Pic!.JPEG"
    ],
    "state": {
-    "_device_name": "Dev B",
+    "_device_name": "Locked Dev",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -2967,6 +4583,14 @@
      "slug": "dev_b"
     },
     {
+     "name": "Map One",
+     "slug": "Map One"
+    },
+    {
+     "name": "New Dev",
+     "slug": "New Dev"
+    },
+    {
      "name": "Zed",
      "slug": "dev_e"
     }
@@ -2974,7 +4598,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3002,6 +4626,14 @@
      "slug": "dev_b"
     },
     {
+     "name": "Map One",
+     "slug": "Map One"
+    },
+    {
+     "name": "New Dev",
+     "slug": "New Dev"
+    },
+    {
      "name": "Zed",
      "slug": "dev_e"
     }
@@ -3009,7 +4641,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3037,6 +4669,14 @@
      "slug": "dev_b"
     },
     {
+     "name": "Map One",
+     "slug": "Map One"
+    },
+    {
+     "name": "New Dev",
+     "slug": "New Dev"
+    },
+    {
      "name": "Zed",
      "slug": "dev_e"
     }
@@ -3044,7 +4684,7 @@
    "state": {
     "_device_name": "nobody",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3062,7 +4702,7 @@
    "state": {
     "_device_name": "nobody",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3081,14 +4721,16 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
    "log": [],
    "signals": [],
    "files": {
-    "edit/map/Dev B/added/a.png": "PNG-A"
+    "edit/setup/Dev B/": null,
+    "edit/setup/Dev B/added/": null,
+    "edit/setup/Dev B/added/a.png": "PNG-A"
    },
    "gone": []
   },
@@ -3102,7 +4744,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3120,7 +4762,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3138,7 +4780,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3156,7 +4798,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3174,7 +4816,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3192,7 +4834,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3211,7 +4853,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3238,7 +4880,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3256,7 +4898,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3274,7 +4916,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3292,7 +4934,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3310,7 +4952,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3328,7 +4970,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3346,7 +4988,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3365,14 +5007,14 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
    "log": [],
    "signals": [],
    "files": {
-    "edit/map/Dev B/added/t.png": "PNG-T"
+    "edit/setup/Dev B/added/t.png": "PNG-T"
    },
    "gone": []
   },
@@ -3385,7 +5027,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3403,7 +5045,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3421,7 +5063,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3439,7 +5081,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3459,7 +5101,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3482,7 +5124,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3502,7 +5144,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3522,7 +5164,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3542,7 +5184,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3562,7 +5204,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3585,7 +5227,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3624,7 +5266,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3642,7 +5284,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3661,7 +5303,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3680,7 +5322,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3702,7 +5344,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3721,7 +5363,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3746,7 +5388,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. T2 could not be written to <R>/modules/templates: a template already has that name."
    },
    "staged": [],
@@ -3762,7 +5404,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. T2 could not be written to <R>/modules/templates: a template already has that name."
    },
    "staged": [],
@@ -3781,7 +5423,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/nope: it is missing or damaged."
    },
    "staged": [],
@@ -3797,7 +5439,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/nope: it is missing or damaged."
    },
    "staged": [],
@@ -3816,7 +5458,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed.  is not a name a template file can have."
    },
    "staged": [],
@@ -3832,7 +5474,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed.  is not a name a template file can have."
    },
    "staged": [],
@@ -3851,7 +5493,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": ""
    },
    "staged": [],
@@ -3876,7 +5518,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
    },
    "staged": [],
@@ -3913,7 +5555,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
    },
    "staged": [],
@@ -3931,7 +5573,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
    },
    "staged": [],
@@ -3949,7 +5591,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
    },
    "staged": [],
@@ -3967,7 +5609,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
    },
    "staged": [],
@@ -4004,7 +5646,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
    },
    "staged": [],
@@ -4023,7 +5665,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
    },
    "staged": [],
@@ -4042,7 +5684,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
    },
    "staged": [],
@@ -4061,7 +5703,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
    },
    "staged": [],
@@ -4080,7 +5722,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
    },
    "staged": [],
@@ -4101,7 +5743,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
    },
    "staged": [],
@@ -4119,7 +5761,7 @@
    "state": {
     "_device_name": "Dev B",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
    },
    "staged": [],
@@ -4137,7 +5779,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
    },
    "staged": [],
@@ -4157,7 +5799,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
    },
    "staged": [],
@@ -4175,7 +5817,7 @@
    "state": {
     "_device_name": "Dev A",
     "_device_guid": "",
-    "_owner": "",
+    "_owner": "setup",
     "_template_error": "Rename failed. template.json could not be read in <R>/modules/templates/T3: it is missing or damaged."
    },
    "staged": [],
