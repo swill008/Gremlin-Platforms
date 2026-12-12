@@ -6,7 +6,7 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 **Pre-port commit** (the last pure-Python commit, parent of the first rust-port commit 42047191): `23a1a322`. "Affects" says "main Python repo" when the faulty code is present at `23a1a322` and "hybrid-only" when it came from a port batch (new files such as `gremlin/test_api.py`, `gremlin/ui/rust_install.py`, `gremlin/ui/rust_action_editors.py`, the Rust `InputIdentifier`); hybrid-only entries need no action in the main repo.
 
-**Count (2026-12-12):** 43 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
+**Count (2026-12-12):** 47 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
 
 ## How to apply an entry in the main Python repository
 
@@ -18,6 +18,42 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 Not every hunk applies without a hand edit: line numbers drift, and files that the port split (the condition editor) or rewrote (`gremlin/history.py`) are described in the entry.
 
+
+## PYBUG-SSM-STOP-WHILE-STARTING: quitting while the elevated Device Helper is starting leaves a helper running
+
+- **Status:** logged only, found by SSM-REAL (fu21-ssmreal 658a6160, 2026-12-12); not fixed (decision 13). Text from the lead's report
+- **Affects:** main Python repo (`gremlin/device_disable.py` `DeviceDisabler.stop_helper` only quits an already-connected helper; `_start` and `_connect` never check `_wanted` after the stop)
+- **Symptom / how to trigger:** quit (or anything that calls `stop_helper`) while the helper is starting, for example while the UAC prompt is open: the start thread keeps waiting up to 60 s, and a helper that connects after the stop is pinged and kept, never told to quit, and runs until Gremlin's process ends.
+- **Cause:** `stop_helper` handles only a connected helper; the connect wait does not look at the stop flag.
+- **Fix:** the connect wait checks the stop flag and returns; a connection arriving after the stop is told to quit under the same lock and not kept. Tests (fail on the old code): `rs:core::screen_saver::disabler::tests::quit_while_the_helper_waits_to_connect_ends_the_wait_and_keeps_no_helper` and `a_helper_that_connects_after_quit_is_told_to_quit_and_not_kept`.
+- **Spec:** 12 S25 ("the helper ends with the program")
+
+## PY-ACTTREE-LOOP: the program freezes for good after a drag that puts an action inside itself through a shared action
+
+- **Status:** logged only, found by ACT-HOSTS (fu21-acthosts 8652a9c3, 2026-12-12); not fixed (decision 13). Text from the lead's report
+- **Affects:** main Python repo (`gremlin/ui/profile.py` `InputItemBindingModel._is_descendant_of` and `_create_action_models` (lines 474 and 308 at 23a1a322; the move check calls `_is_descendant_of` at line 466))
+- **Symptom / how to trigger:** binding root [Tempo X, Chain C(0: [X])]; drag C into X's "short" container: the program freezes and never recovers.
+- **Cause:** `_is_descendant_of` walks only the drop target's own path, so it passes the move; `_create_action_models` then loops forever on the cycle.
+- **Fix:** refuse the move when the source can already reach its new parent. Test (fails on the old code): that move is refused and the tree still builds. Rust pin: `rs:core::action_tree::tests::a_move_that_would_put_an_action_inside_itself_is_refused`.
+- **Spec:** none
+
+## PY-ACTTREE-ROOT-LAST: reading `lastInContainer` on a root editor raises AttributeError (latent)
+
+- **Status:** logged only, found by ACT-HOSTS (2026-12-12); not fixed (decision 13). No QML reads it today. Text from the lead's report; Rust gives the same error
+- **Affects:** main Python repo (`is_last_action_in_container` -> `get_child_actions(None, None)`; `is_last_action_in_container` at `gremlin/ui/profile.py` line 561 and `lastInContainer` at `gremlin/ui/action_model.py` line 225 at 23a1a322)
+- **Symptom / how to trigger:** reading `lastInContainer` on a root editor raises `AttributeError: 'NoneType' object has no attribute 'index'`.
+- **Cause:** `is_last_action_in_container` calls `get_child_actions(None, None)` for the root.
+- **Fix:** return True (or False) for the root without calling `get_child_actions`.
+- **Spec:** none
+
+## HELD-NORMALIZE-LAYOUT-NON-LIST: `store.normalize_layout` raises or splits on a damaged layout
+
+- **Status:** logged only, found by PG-H (fu21-pgH, 2026-12-12); not fixed (decision 13). Text from the lead's report
+- **Affects:** main Python repo (`gremlin/modules/store.py` `normalize_layout`, which loops `for name in raw.get("groups") or []` and `for key in raw.get("order") or []`)
+- **Symptom / how to trigger:** (verified by running, per the report) `"layout": {"groups": 5}` or `"order": 7` in a device's module.json gives `TypeError: 'int' object is not iterable` from `set_pending_layout` / `read_layout` when the Device Bindings page opens or edits; `"groups": "ab"` gives groups `["a","b"]`; `"order": "xy"` gives `["x","y"]`.
+- **Cause:** `groups` and `order` are iterated without checking that they are lists.
+- **Fix:** read `groups` and `order` only when they are lists, else empty. Test (fails on the old code): `normalize_layout({"groups": 5}) == {"groups": [], "order": [], "group_of": {}}`; the same for `{"order": 7}`, `{"groups": "ab"}` and `{"order": "xy"}`. Rust pin: `rs:core::held_layouts::tests::normalize_keeps_only_what_a_layout_may_hold`.
+- **Spec:** none
 
 ## PY-UNDO-MODE-QUOTES: Undo Delete Mode's "can't be put back" text is wrapped in quote marks
 
