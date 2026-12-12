@@ -7,7 +7,7 @@
 //! copy of the shown rows so every `beginInsertRows`/`beginRemoveRows`/`beginResetModel`
 //! bracket is correct. No Qt here: [`QtSink`] is what the Qt object does, so the queue and
 //! bracket rules are tested with a fake sink. The `QObject` is `ControlLayoutModel`
-//! ([`crate::control_layout_model`], `qt` feature).
+//! ([`crate::control_layout_model`], `pyext` feature).
 //!
 //! # Contract for the page models (B Logical, C Keyboard, D Hardware) and the test helper (E)
 //!

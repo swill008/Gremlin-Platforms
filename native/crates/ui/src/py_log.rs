@@ -2,7 +2,7 @@
 
 //! Rust log records into Python's logging, so they reach system.log as a Python call from
 //! the same place would. The mapping is Qt-free (tested here); the `log::Log` that
-//! forwards (`PyLogger`) is behind the `qt` feature with the Python module.
+//! forwards (`PyLogger`) is behind the `pyext` feature with the Python module.
 //!
 //! Logger name: target `user` is Python's `user` logger; every other target (the default
 //! is the module path, `system` is Python's own) goes to the `system` logger, which writes
@@ -30,10 +30,10 @@ pub fn python_level(level: Level) -> u32 {
     }
 }
 
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub use forward::{emit, install};
 
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 #[allow(unsafe_code)] // two read-only CPython state checks, see SAFETY comments
 mod forward {
     use super::{logger_name, python_level};
