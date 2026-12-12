@@ -86,12 +86,17 @@ def test_a_settings_file_that_cannot_be_written_is_told_once(
     monkeypatch.setattr(module_file, "write_text", locked)
     monkeypatch.setattr(gremlin.config, "_write_failure_told", False)
     told: list[tuple[str, str]] = []
-    signal.showNotification.connect(lambda title, text: told.append((title, text)))
+    def tell(title: str, text: str) -> None:
+        told.append((title, text))
+
+    signal.showNotification.connect(tell)
     try:
         cfg.save_now()  # never raises: a quit or an install goes on
         cfg.save_now()
     finally:
-        signal.showNotification.disconnect()
+        # Its own slot only: a bare disconnect() also drops the notice
+        # hub's forwarder (J1-B).
+        signal.showNotification.disconnect(tell)
     assert told == [
         ("Settings Not Saved", "Settings could not be saved: Permission denied")
     ]
@@ -186,13 +191,18 @@ def test_a_missing_data_folder_uses_the_default_and_says_so_once(
     folders["data-folder"] = str(blocker / "data")  # like an unplugged drive
     assert Path(util.data_folder()) == tmp_path / "home"
     told: list[tuple[str, str]] = []
-    signal.showNotification.connect(lambda title, text: told.append((title, text)))
+    def tell(title: str, text: str) -> None:
+        told.append((title, text))
+
+    signal.showNotification.connect(tell)
     try:
         util.announce_folder_fallbacks()
         util.data_folder()
         util.announce_folder_fallbacks()  # once per session
     finally:
-        signal.showNotification.disconnect()
+        # Its own slot only: a bare disconnect() also drops the notice
+        # hub's forwarder (J1-B).
+        signal.showNotification.disconnect(tell)
     assert len(told) == 1
     title, text = told[0]
     assert title == "Folder Not Found"

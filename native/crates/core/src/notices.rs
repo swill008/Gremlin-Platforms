@@ -14,6 +14,10 @@
 
 use std::sync::Arc;
 
+pub mod hub; // J1-B: the hub
+#[cfg(test)]
+mod tests; // J1-B: the hub's rules and races
+
 /// One `gremlin.signal` signal. Order and names as in `gremlin/signal.py`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Topic {

@@ -4,9 +4,52 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6 import QtCore
 
 from gremlin import common
+
+# The Rust notice hub's `notice_send` once attach_hub() has run (J1-B, the hybrid's
+# bridge, D-RUST-J-HANDOVER): every emit is forwarded to it once. None before.
+_hub_send: Callable[[str, tuple], None] | None = None
+
+
+def _forwarder(name: str) -> Callable[..., None]:
+    def forward(*args: object) -> None:
+        send = _hub_send
+        if send is not None:
+            send(name, args)
+
+    return forward
+
+
+def attach_hub() -> None:
+    """Joins this signal object to the Rust notice hub (gremlin_ui.notice_open).
+
+    From then on each emit (Python's or QML's) is forwarded once to the hub's
+    Rust subscribers, and a notice a Rust owner sends is emitted here once.
+    Python's slots are called as before.
+    """
+    global _hub_send
+    from gremlin import rust_ui
+
+    module = rust_ui.load()
+    module.notice_open(signal)
+    _hub_send = module.notice_send
+
+
+def close_hub() -> None:
+    """Program end: the Rust hub sends nothing more and its queued notices
+    are dropped, as Qt's posted calls went with the application. Python's
+    signals still work. Nothing to do when the hub was never joined."""
+    global _hub_send
+    if _hub_send is None:
+        return
+    from gremlin import rust_ui
+
+    rust_ui.load().notice_close()
+    _hub_send = None
 
 
 def display_error(message: str, details: str = "") -> None:
@@ -20,6 +63,15 @@ def display_error(message: str, details: str = "") -> None:
 
 @common.SingletonDecorator
 class Signal(QtCore.QObject):
+    def __init__(self) -> None:
+        super().__init__()
+        # The hub's forwarders: each signal's first slot, called on the
+        # sending thread (J1-B). They do nothing until attach_hub().
+        direct = QtCore.Qt.ConnectionType.DirectConnection
+        for name, value in vars(type(self)).items():
+            if isinstance(value, QtCore.Signal):
+                getattr(self, name).connect(_forwarder(name), direct)
+
     reloadCurrentInputItem = QtCore.Signal()
 
     inputItemChanged = QtCore.Signal(int)

@@ -2254,3 +2254,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | H25-LISTENER: InputListenerModel on Rust (rules + cxx-qt model + Python relay), 11 test files converted, race test (worktree) | agent screen port (Opus; should have been Sonnet) | 40-60 min | 49 min | 06:38-07:27 |
 | 2026-12-12 | J1-F: activity log logs.txt on core::activity_log (CRLF golden, race test); stopped before system/user/event.log for a ruling (worktree) | agent facade (Opus; should have been Sonnet) | 30 min (guess) | 14 min (owner 2 of 3) | 07:12-07:26 |
 | 2026-12-12 | FIX-VIEWER2: viewer double reset (two notice routes; drop direct notice 4) + install-twice test over _DEFAULT_ORDER (34 tests) (main tree) | agent fix (Opus; should have been Sonnet) | 15 min | 6 min | 07:22-07:28 |
+| 2026-12-12 | H25 part b: Backend on Rust + facade; 126-file triage; frozen re-entrancy test; test_leaks green (worktree) | agent screen port (Opus) | 90-120 min | 115 min | 05:32-07:27 |
+| 2026-12-12 | Lead: commit viewer fix d3368926, model rule saved, start MERGE-JB, J1-G, J1-I | lead step | 5 min | 6 min | 07:28-07:30 |
+| 2026-12-12 | H26-TRAY: system_tray on Rust/C++ (rules + Win32 C++ + Rust object), 600+ golden cases, races tested, 12 test files converted (worktree) | agent screen port (Opus; should have been Sonnet) | 45 min | 50 min | 06:44-07:34 |
+| 2026-12-12 | MERGE-JB step 1: fu21-jB (notice hub) merged into main, 2 additive conflicts, targeted tests green | agent merge (Sonnet) | 8-19 min | 13 min | 07:29-07:42 |
