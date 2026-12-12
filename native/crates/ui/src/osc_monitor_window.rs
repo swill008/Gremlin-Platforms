@@ -82,7 +82,7 @@ pub struct Entry {
 impl Entry {
     /// An entry from its JSON text (module doc); `None` when it isn't one.
     pub fn from_json(text: &str) -> Option<Entry> {
-        entry_of(&serde_json::from_str::<Value>(text).ok()?)
+        entry_of(&gremlin_core::pyjson::parse(text).ok()?)
     }
 }
 
@@ -518,7 +518,7 @@ pub struct ListenInfo {
 impl ListenInfo {
     /// From the JSON the backend sends (`state`, `host`, `port`, `reason`; texts or null).
     pub fn from_json(text: &str) -> ListenInfo {
-        let v: Value = serde_json::from_str(text).unwrap_or(Value::Null);
+        let v: Value = gremlin_core::pyjson::parse(text).unwrap_or(Value::Null);
         let get = |k: &str| v[k].as_str().map(str::to_owned);
         ListenInfo {
             state: get("state"),
@@ -567,7 +567,7 @@ pub enum First {
 /// The first value from its tagged JSON (`osc_first_value_json`): `["f", "<repr>"]`,
 /// `["y", length]` or `["t", text]`; `None` for "" (no value).
 pub fn parse_first(text: &str) -> Option<First> {
-    let v: Value = serde_json::from_str(text).ok()?;
+    let v: Value = gremlin_core::pyjson::parse(text).ok()?;
     let items = v.as_array()?;
     match items.first()?.as_str()? {
         "f" => items.get(1)?.as_str()?.parse().ok().map(First::Float),
@@ -750,7 +750,7 @@ impl Settings {
     /// From the JSON the backend sends (`host`, `enabled`, `port`, `output_enabled`,
     /// `targets`).
     pub fn from_json(text: &str) -> Settings {
-        let v: Value = serde_json::from_str(text).unwrap_or(Value::Null);
+        let v: Value = gremlin_core::pyjson::parse(text).unwrap_or(Value::Null);
         Settings {
             host: v["host"].as_str().unwrap_or("").to_owned(),
             enabled: v["enabled"].as_bool().unwrap_or(false),

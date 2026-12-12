@@ -36,14 +36,12 @@ fn main() {
             "src/auto_mapping_tool_modules.rs",
             // H20 (Scripts models)
             "src/scripts_model.rs",
-
             // H15 (OSC Monitor, card line, Add window text)
             "src/osc_monitor_model.rs",
             "src/osc_card_model.rs",
             "src/osc_server_model.rs",
             "src/osc_companion_model.rs",
             "src/osc_feedback_model.rs",
-
             // H17 (vJoy Viewer)
             "src/input_viewer_model.rs",
         ])
@@ -57,10 +55,8 @@ fn main() {
         .cpp_file("src/screen_saver_live.cpp")
         // H20
         .cpp_file("src/scripts.cpp")
-
         // H15
         .cpp_file("src/osc_live.cpp")
-
         // H17
         .cpp_file("src/input_viewer.cpp")
         .include_dir("include")

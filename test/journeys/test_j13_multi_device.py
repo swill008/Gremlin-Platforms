@@ -40,7 +40,8 @@ from typing import Any
 import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))  # rust_device_library, rust_viewer
+# rust_device_library, rust_viewer
+sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 from _harness import RIG, Journey, run_journey, step  # noqa: E402
 
 TWIN_NAME = "Right Twin"

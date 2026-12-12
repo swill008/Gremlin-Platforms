@@ -95,37 +95,9 @@ fn server_default(key: &str) -> Value {
 }
 
 /// Python `float(text)` for a string (surrounding white space, one sign, underscores between
-/// digits, `inf`, `nan`); `None` when Python raises `ValueError`.
+/// digits, `inf`, `nan`); `None` when Python raises `ValueError`. The core owns the rules.
 pub fn py_float(text: &str) -> Option<f64> {
-    // Digits of any script read as their value.
-    let ascii: String = strip(text)
-        .chars()
-        .map(|c| gremlin_core::pytext::decimal_digit(c).map_or(c, |d| char::from(b'0' + d as u8)))
-        .collect();
-    let s = ascii.as_str();
-    let body = s.strip_prefix(['+', '-']).unwrap_or(s);
-    if body.is_empty() || body.starts_with('_') || body.ends_with('_') || body.contains("__") {
-        return None;
-    }
-    // An underscore must sit between two digits.
-    let chars: Vec<char> = body.chars().collect();
-    for (i, c) in chars.iter().enumerate() {
-        if *c == '_' && !(chars[i - 1].is_ascii_digit() && chars[i + 1].is_ascii_digit()) {
-            return None;
-        }
-    }
-    let cleaned: String = s.chars().filter(|c| *c != '_').collect();
-    let lower = cleaned.to_ascii_lowercase();
-    let word = lower.trim_start_matches(['+', '-']);
-    if matches!(word, "inf" | "infinity" | "nan")
-        || word
-            .bytes()
-            .all(|b| b.is_ascii_digit() || b".eE+-".contains(&b))
-    {
-        cleaned.parse::<f64>().ok().filter(|_| !word.is_empty())
-    } else {
-        None
-    }
+    gremlin_core::pyfloat::python_float(text)
 }
 
 /// `_number(text)`: `float(str(text).replace(",", "").strip())`.

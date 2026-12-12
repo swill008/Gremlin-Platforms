@@ -6,7 +6,6 @@
 
 use gremlin_core::py_repr::float_repr;
 use gremlin_core::pyjson::{held_literal, json_float, non_finite_of};
-use gremlin_core::pytext::{decimal_digit, strip};
 use serde_json::{json, Value};
 
 /// The most digits Python turns into an `int` (`sys.get_int_max_str_digits()`).
@@ -63,31 +62,14 @@ impl std::fmt::Display for PyInt {
 /// script with single underscores between them, no more than 4300 digits. `None` when Python
 /// raises `ValueError`.
 pub fn py_int(text: &str) -> Option<PyInt> {
-    let s = strip(text);
-    let (negative, digits) = match s.strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, s.strip_prefix('+').unwrap_or(s)),
-    };
-    if digits.is_empty() || digits.starts_with('_') || digits.ends_with('_') {
+    let parsed = gremlin_core::pyfloat::PyInt::parse(text)?;
+    if parsed.text().trim_start_matches('-').len() > MAX_DIGITS {
         return None;
     }
-    let mut ascii = String::new();
-    let mut last_underscore = false;
-    for c in digits.chars() {
-        if c == '_' {
-            if last_underscore {
-                return None;
-            }
-            last_underscore = true;
-            continue;
-        }
-        last_underscore = false;
-        ascii.push(char::from(b'0' + u8::try_from(decimal_digit(c)?).ok()?));
-    }
-    if ascii.len() > MAX_DIGITS {
-        return None;
-    }
-    Some(from_digits(negative, &ascii))
+    Some(match parsed.as_i64() {
+        Some(n) => PyInt::Small(n),
+        None => PyInt::Wide(parsed.text()),
+    })
 }
 
 fn from_digits(negative: bool, ascii: &str) -> PyInt {
