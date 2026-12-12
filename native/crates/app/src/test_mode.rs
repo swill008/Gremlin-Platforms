@@ -1101,7 +1101,7 @@ impl Engine {
     /// read again and what can't be sent may have changed.
     fn profile_changed(&self, profile: &Profile) {
         let as_input = Settings::from_element(&profile.settings)
-            .vjoy_as_input
+            .vjoy_inputs()
             .into_iter()
             .filter_map(|id| u32::try_from(id).ok())
             .collect::<BTreeSet<u32>>();
