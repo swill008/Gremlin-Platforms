@@ -452,7 +452,7 @@ impl<'a> HardwareRules<'a> {
         self.device_name.clone()
     }
 
-    fn dir(&mut self, device_name: &str) -> PathBuf {
+    pub(crate) fn dir(&mut self, device_name: &str) -> PathBuf {
         let name = self.name(device_name);
         self.store.device_dir(&name, &self.device_guid)
     }

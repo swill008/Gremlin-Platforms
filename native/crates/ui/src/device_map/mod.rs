@@ -13,5 +13,6 @@ pub mod hardware;
 pub mod labels;
 pub mod options;
 pub mod photo;
+pub mod photo_url;
 pub mod pictures;
 pub mod pynum;
