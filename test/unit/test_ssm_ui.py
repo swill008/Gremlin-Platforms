@@ -26,6 +26,8 @@ import sys
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
+import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+import rust_screen_saver  # pyright: ignore[reportMissingImports]  (test/)
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
@@ -109,20 +111,17 @@ def fakes(qapp: object, monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201
     made: list = []
 
     def model():  # noqa: ANN202
-        obj = m.ScreenSaverModeModel()
+        obj = rust_screen_saver.ScreenSaverModeModel()
         made.append(obj)
         return obj
 
     yield manager, calls, model, m
-    from gremlin.signal import signal
 
     for obj in made:
         obj.setOpen(False)
         obj.wakeTabOpen(False)
-        try:
-            signal.configChanged.disconnect(obj._on_config)
-        except (RuntimeError, TypeError):
-            pass
+        # The Rust model goes with its QML root (it leaves configChanged).
+        obj.delete()
     for n, v in before.items():
         cfg.set(m.SECTION, m.GROUP, n, v)
 
@@ -1080,6 +1079,8 @@ _GONE = r"USB\VID_1234&PID_0001\9"
 def _saved_wake(m) -> list:  # noqa: ANN001
     from gremlin.config import Configuration
 
+    # The core's press listener reaches the Rust model queued.
+    rust_models.settle(20)
     return list(Configuration().value(m.SECTION, m.GROUP, m.WAKE_PC) or [])
 
 
@@ -1099,6 +1100,8 @@ def _open_wake(model, calls, qapp: object) -> None:  # noqa: ANN001
 
 
 def _rows(model) -> list[dict]:  # noqa: ANN001
+    # The core's listeners and configChanged reach the Rust model queued.
+    rust_models.settle(20)
     return [dict(r) for r in model.property("wakeRows")]
 
 
@@ -1385,15 +1388,14 @@ def test_s33_the_highlight_goes_2_s_after_the_last_input(
 def test_s33_the_real_timer_ends_the_highlight(
     fakes: tuple,
     qapp: object,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    manager, calls, model, m = fakes
-    monkeypatch.setattr(m, "IN_USE_S", 0.2)
+    manager, calls, model, _m = fakes
+    # IN_USE_S (2 s) is the Rust model's constant (screen_saver_window.rs).
     ssm = model()
     _open_wake(ssm, calls, qapp)
     manager.activity(_G815)
     assert _in_use(ssm)[_G815] is True
-    assert _wait(qapp, lambda: _in_use(ssm)[_G815] is False, limit=3.0)
+    assert _wait(qapp, lambda: _in_use(ssm)[_G815] is False, limit=4.0)
 
 
 def test_s33_nothing_lights_while_the_tab_is_closed(
@@ -1590,7 +1592,11 @@ def test_controller_hold_settings_are_clamped_and_applied(fakes: tuple) -> None:
     ssm.setControllerHoldMin(500)
     assert ssm.property("controllerHoldMin") == 60
     assert manager.settings().controller_hold_s == 3600
-    ssm.setControllerHoldMin("x")  # type: ignore[arg-type]
+    # A typed value that isn't a number never reaches the Rust model's int
+    # slot: the window's box checks it (parseInt, isNaN) and shows the saved one.
+    qml = _text("qml/WindowScreenSaverMode.qml")
+    hold = qml[: qml.index("_ssm.setControllerHoldMin(n)")]
+    assert "if (isNaN(n)) { show(); return }" in hold[-200:]
     assert ssm.property("controllerHoldMin") == 60
     ssm.setHoldController(False)
     assert cfg.value(m.SECTION, m.GROUP, m.HOLD_CONTROLLER) is False

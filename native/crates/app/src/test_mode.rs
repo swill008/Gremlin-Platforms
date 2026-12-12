@@ -1725,14 +1725,17 @@ mod tests {
     /// still runs.
     #[test]
     fn an_unfinished_action_is_left_out_of_the_run() {
-        let start = KEY_LOOPBACK
+        // A checkout may give the profile file Windows line endings; the search below
+        // spans a line break.
+        let loopback = KEY_LOOPBACK.replace("\r\n", "\n");
+        let start = loopback
             .find(
                 "<input>
                 <property type=\"int\">",
             )
             .unwrap();
-        let end = start + KEY_LOOPBACK[start..].find("</input>").unwrap() + "</input>".len();
-        let mut profile = format!("{}{}", &KEY_LOOPBACK[..start], &KEY_LOOPBACK[end..]);
+        let end = start + loopback[start..].find("</input>").unwrap() + "</input>".len();
+        let mut profile = format!("{}{}", &loopback[..start], &loopback[end..]);
         let kb = "<action-id>5bc484b8-5afd-499d-98fb-d655bf1453d7</action-id>";
         profile = profile.replacen(
             kb,

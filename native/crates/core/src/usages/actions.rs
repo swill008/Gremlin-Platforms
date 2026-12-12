@@ -67,11 +67,10 @@ fn collect<'a>(element: &'a Element, tag: &str, out: &mut Vec<&'a Element>) {
 
 /// An id read as `int(...)`: an integer, or the 128-bit number of a UUID.
 fn wide_id(text: &str) -> Option<IdKey> {
-    let trimmed = text.trim();
-    if let Ok(n) = trimmed.parse::<i64>() {
+    if let Some(n) = crate::pyfloat::python_int(text) {
         return Some(IdKey::Num(n));
     }
-    let id = crate::profile_model::normalize_uuid(trimmed);
+    let id = crate::profile_model::normalize_uuid(text.trim());
     (id.len() == 36 && id.chars().all(|c| c == '-' || c.is_ascii_hexdigit()))
         .then(|| u128::from_str_radix(&id.replace('-', ""), 16).ok())
         .flatten()
@@ -726,4 +725,15 @@ pub(super) fn summarize(facts: &dyn UsageFacts, action: &Element) -> (String, St
         }
     };
     (label, dest)
+}
+
+#[cfg(test)]
+mod py_text_tests {
+    use super::*;
+
+    #[test]
+    fn wide_id_is_read_as_python_int() {
+        assert_eq!(wide_id("1_0"), Some(IdKey::Num(10)));
+        assert_eq!(wide_id("\u{ff17}"), Some(IdKey::Num(7)));
+    }
 }

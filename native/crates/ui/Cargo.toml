@@ -46,3 +46,5 @@ cxx-qt-build = { workspace = true, optional = true }
 
 [dev-dependencies]
 sha2.workspace = true
+# H10: the Search golden file holds float scores that must read back exactly.
+serde_json = { workspace = true, features = ["float_roundtrip"] }

@@ -664,14 +664,8 @@ fn xbox_short(value: &str) -> Option<&'static str> {
 /// `wiring.vjoy_dest(.., short=True)` of a Map to vJoy action; None when its properties
 /// can't be read (Python `except (TypeError, ValueError): continue`).
 fn vjoy_label(action: &Element, env: &dyn WireEnv) -> Option<String> {
-    let id: i64 = property_text(action, "vjoy-device-id")?
-        .trim()
-        .parse()
-        .ok()?;
-    let number: i64 = property_text(action, "vjoy-input-id")?
-        .trim()
-        .parse()
-        .ok()?;
+    let id = crate::pyfloat::python_int(&property_text(action, "vjoy-device-id")?)?;
+    let number = crate::pyfloat::python_int(&property_text(action, "vjoy-input-id")?)?;
     let kind_text = property_text(action, "vjoy-input-type")?
         .trim()
         .to_lowercase();
@@ -921,7 +915,7 @@ fn canonical_values(element: &mut Element) {
                     }
                 }
                 Some("int") => {
-                    if let Ok(v) = text.trim().parse::<i64>() {
+                    if let Some(v) = crate::pyfloat::python_int(&text) {
                         value.set_text(&v.to_string());
                     }
                 }

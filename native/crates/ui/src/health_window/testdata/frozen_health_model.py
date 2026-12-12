@@ -1,5 +1,11 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
+# ruff: noqa
+# pyright: basic
+# FROZEN, TEST-ONLY copy of the Python Health window model as it was before the window's
+# model moved to Rust (gremlin/ui/health_model.py at commit 620d08ac). Only make_health_window.py in this folder imports it,
+# to regenerate expected.json; the program never does. Do not edit it: the golden file is
+# Python's behaviour, and this is that Python.
 
 """The Health window's model (01 S197, D-01-HEALTH, layer 3): Look in (All
 profiles / This profile only), the four checks as tick boxes with counts,

@@ -40,6 +40,7 @@ from typing import Any
 import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
+sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))  # rust_device_library
 from _harness import RIG, Journey, run_journey, step  # noqa: E402
 
 TWIN_NAME = "Right Twin"
@@ -201,8 +202,11 @@ def _part_two_vjoys(j: Journey) -> None:
 
 
 def _part_swap(j: Journey) -> None:
+    from rust_device_library import (
+        DeviceLibraryModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin import util
-    from gremlin.ui.device_library_model import DeviceLibraryModel
 
     out = j.out
     ids = _ids(j)
@@ -228,8 +232,11 @@ def _part_swap(j: Journey) -> None:
 
 
 def _part_change_swap_other(j: Journey) -> None:
+    from rust_device_library import (
+        DeviceLibraryModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin import util
-    from gremlin.ui.device_library_model import DeviceLibraryModel
 
     out = j.out
     ids = _ids(j)
@@ -263,8 +270,11 @@ def _part_change_swap_other(j: Journey) -> None:
 
 
 def _part_change_saved_profile(j: Journey) -> None:
+    from rust_device_library import (
+        DeviceLibraryModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin import library_profiles, util
-    from gremlin.ui.device_library_model import DeviceLibraryModel
 
     out = j.out
     ids = _ids(j)
@@ -341,8 +351,11 @@ def _part_viewer(j: Journey) -> None:
 
 
 def _part_twin_rename(j: Journey) -> None:
+    from rust_device_library import (
+        DeviceLibraryModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin.ui import device_names
-    from gremlin.ui.device_library_model import DeviceLibraryModel
     from gremlin.ui.module_pairing import ModulePairDeviceModel
     from gremlin.ui.viewer_devices import ViewerDeviceModel
 

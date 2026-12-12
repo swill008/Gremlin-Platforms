@@ -30,6 +30,15 @@ NATIVE = ROOT / "native"
 TARGET = ROOT / "gremlin" / "gremlin_ui.pyd"
 
 
+def target_dir(env: dict[str, str]) -> pathlib.Path:
+    """Cargo's target folder: CARGO_TARGET_DIR when set (a relative one is
+    relative to native/, where cargo runs), else native/target."""
+    named = env.get("CARGO_TARGET_DIR")
+    if not named:
+        return NATIVE / "target"
+    return NATIVE / pathlib.Path(named)
+
+
 def default_qmake() -> pathlib.Path:
     from PySide6 import QtCore
 
@@ -56,7 +65,7 @@ def main() -> int:
     result = subprocess.run(command, cwd=NATIVE, env=env, check=False)
     if result.returncode:
         return result.returncode
-    built = NATIVE / "target" / profile / "gremlin_ui.dll"
+    built = target_dir(env) / profile / "gremlin_ui.dll"
     try:
         shutil.copyfile(built, TARGET)
     except PermissionError:

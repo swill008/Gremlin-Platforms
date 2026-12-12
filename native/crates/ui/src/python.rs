@@ -29,10 +29,12 @@ use gremlin_helper::drivers::VJoyDevice; // H8
 /// calls (a signal emit, `QMetaObject.invokeMethod`, a QML expression) without telling
 /// pyo3. So when a backend's Python code reaches another Rust model at once (a QML handler
 /// on a Python signal calls its slot), that model runs with pyo3 "attached" and no GIL, and
-/// calling Python then crashed (access violation, `test/unit/test_rust_backend_gil.py`).
+/// calling Python then crashed (access violation, `test/unit/test_rust_backend_gil.py`;
+/// also `test_device_library_rust_parity.py::
+/// test_a_name_change_inside_another_models_call_refreshes_it_safely`).
 /// There the GIL is taken back through CPython's own state API for the call.
 #[allow(unsafe_code)] // three CPython GIL state calls, see SAFETY comments
-fn with_gil<T>(f: impl for<'py> FnOnce(Python<'py>) -> T) -> T {
+pub(crate) fn with_gil<T>(f: impl for<'py> FnOnce(Python<'py>) -> T) -> T {
     Python::attach(|py| {
         // SAFETY: a read-only query of this thread's GIL state; the interpreter is running
         // (attach returned a token).
@@ -1519,6 +1521,185 @@ impl HidHideBackend for PyHidHideBackend {
     }
 }
 
+// ---- H14: Tools > Device Library (kept apart from the other screens' blocks) ----------------
+
+/// A new parentless `DeviceLibraryModel` (10), the context property `deviceLibrary`, over its
+/// own backend (`_DeviceLibraryBackend` in `gremlin/ui/rust_install.py`: one Python call per
+/// method, see `device_library_ops::Backend`); returns its `QObject*` address (the caller
+/// owns it). Python connects its refreshes (`deviceNamesChanged`, device changes) to it.
+#[pyfunction]
+fn new_device_library_model(backend: Py<PyAny>) -> usize {
+    crate::device_library_model::new_address(std::sync::Arc::new(PyLibraryBackend { backend }))
+}
+
+/// History's Clear (`history.add_cleared_listener`): every model's Undo steps empty. Python
+/// then sends each model's `stepsChanged`.
+#[pyfunction]
+fn device_library_history_cleared() {
+    crate::device_library_model::history_cleared();
+}
+
+static LIBRARY_CLOCK: std::sync::Mutex<Option<gremlin_core::clock::VirtualClock>> =
+    std::sync::Mutex::new(None);
+
+/// Test hook: the Device Library models' timers (plan settle, History group limit) wait on a
+/// virtual program clock (`gremlin_core::clock::program`) from now on (`on`), or on real
+/// time again.
+#[pyfunction]
+fn device_library_use_virtual_clock(on: bool) {
+    let mut held = LIBRARY_CLOCK.lock().unwrap_or_else(|e| e.into_inner());
+    if on {
+        let clock = gremlin_core::clock::VirtualClock::starting_now();
+        gremlin_core::clock::set_program(Some(std::sync::Arc::new(clock.clone())));
+        *held = Some(clock);
+    } else {
+        gremlin_core::clock::set_program(None);
+        *held = None;
+    }
+}
+
+/// Test hook: moves the virtual clock on by `ms` (its due timers queue their work to the Qt
+/// thread). The GIL is let go meanwhile.
+#[pyfunction]
+fn device_library_step_clock(py: Python<'_>, ms: u64) -> bool {
+    let clock = LIBRARY_CLOCK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
+    match clock {
+        Some(clock) => {
+            py.detach(|| clock.step(std::time::Duration::from_millis(ms)));
+            true
+        }
+        None => false,
+    }
+}
+
+/// [`crate::device_library_ops::Backend`] over one Python object: `backend.<method>(*args)`
+/// with the JSON arguments as Python values and the value back as JSON (anything else as its
+/// `str()`). A raise is a `Failure` that logs through Python's logging with its traceback.
+struct PyLibraryBackend {
+    backend: Py<PyAny>,
+}
+
+fn json_of_py(obj: &Bound<'_, PyAny>) -> serde_json::Value {
+    use pyo3::types::{PyBool, PyDict, PyFloat, PyInt, PyList, PyString, PyTuple};
+    use serde_json::Value as J;
+    if obj.is_none() {
+        J::Null
+    } else if let Ok(b) = obj.cast::<PyBool>() {
+        J::Bool(b.is_true())
+    } else if obj.cast::<PyInt>().is_ok() {
+        obj.extract::<i64>()
+            .map_or_else(|_| J::String(obj.to_string()), J::from)
+    } else if obj.cast::<PyFloat>().is_ok() {
+        obj.extract::<f64>()
+            .ok()
+            .and_then(serde_json::Number::from_f64)
+            .map_or(J::Null, J::Number)
+    } else if let Ok(t) = obj.cast::<PyString>() {
+        J::String(t.to_string())
+    } else if let Ok(d) = obj.cast::<PyDict>() {
+        J::Object(
+            d.iter()
+                .map(|(k, v)| (k.to_string(), json_of_py(&v)))
+                .collect(),
+        )
+    } else if obj.cast::<PyList>().is_ok() || obj.cast::<PyTuple>().is_ok() {
+        J::Array(
+            obj.try_iter()
+                .map(|it| it.flatten().map(|v| json_of_py(&v)).collect())
+                .unwrap_or_default(),
+        )
+    } else {
+        J::String(obj.to_string())
+    }
+}
+
+fn py_of_json(py: Python<'_>, value: &serde_json::Value) -> PyResult<Py<PyAny>> {
+    use pyo3::types::PyBool;
+    use serde_json::Value as J;
+    Ok(match value {
+        J::Null => py.None(),
+        J::Bool(b) => PyBool::new(py, *b).to_owned().into_any().unbind(),
+        J::Number(n) => match n.as_i64() {
+            Some(i) => i.into_pyobject(py)?.into_any().unbind(),
+            None => n
+                .as_f64()
+                .unwrap_or(0.0)
+                .into_pyobject(py)?
+                .into_any()
+                .unbind(),
+        },
+        J::String(t) => t.into_pyobject(py)?.into_any().unbind(),
+        J::Array(items) => {
+            let items = items
+                .iter()
+                .map(|v| py_of_json(py, v))
+                .collect::<PyResult<Vec<_>>>()?;
+            pyo3::types::PyList::new(py, items)?.into_any().unbind()
+        }
+        J::Object(map) => {
+            let dict = pyo3::types::PyDict::new(py);
+            for (key, item) in map {
+                dict.set_item(key, py_of_json(py, item)?)?;
+            }
+            dict.into_any().unbind()
+        }
+    })
+}
+
+/// A raise as a `Failure`: Python's `str(e) or type(e).__name__`, logged later through
+/// `logging.getLogger("system").error(message, exc_info=e)` (the traceback included).
+fn library_failure(py: Python<'_>, err: PyErr) -> crate::device_library_ops::Failure {
+    let value = err.value(py);
+    let message = value.to_string();
+    let kind = err
+        .get_type(py)
+        .name()
+        .map(|n| n.to_string())
+        .unwrap_or_default();
+    crate::device_library_ops::Failure::with_logger(
+        kind,
+        message,
+        Box::new(move |message: &str| {
+            with_gil(|py| {
+                let logged = py
+                    .import("logging")
+                    .and_then(|logging| logging.call_method1("getLogger", ("system",)))
+                    .and_then(|logger| {
+                        let kwargs = pyo3::types::PyDict::new(py);
+                        kwargs.set_item("exc_info", err.value(py))?;
+                        logger.call_method("error", (message,), Some(&kwargs))
+                    });
+                if let Err(e) = logged {
+                    e.print(py);
+                }
+            });
+        }),
+    )
+}
+
+impl crate::device_library_ops::Backend for PyLibraryBackend {
+    fn call(
+        &self,
+        method: &str,
+        args: Vec<serde_json::Value>,
+    ) -> Result<serde_json::Value, crate::device_library_ops::Failure> {
+        with_gil(|py| {
+            let args = args
+                .iter()
+                .map(|a| py_of_json(py, a))
+                .collect::<PyResult<Vec<_>>>()
+                .and_then(|a| pyo3::types::PyTuple::new(py, a));
+            match args.and_then(|a| self.backend.bind(py).call_method1(method, a)) {
+                Ok(value) => Ok(json_of_py(&value)),
+                Err(e) => Err(library_failure(py, e)),
+            }
+        })
+    }
+}
+
 /// Test seam: logs one record through the Rust `log` macros (`level` is error, warn, info,
 /// debug or trace), optionally from another thread joined while the GIL is held.
 #[pyfunction]
@@ -1672,6 +1853,278 @@ impl HistoryBackend for PyHistoryBackend {
     }
 }
 
+// ---- H13: Tools > Screen Saver Mode (kept apart from the other screens' blocks) -------------
+
+/// Installs the Python side of the Screen Saver Mode window (12): one object with the methods
+/// of [`crate::screen_saver_state::ScreenSaverBackend`] (`_ScreenSaverBackend` in
+/// `gremlin/ui/rust_install.py`). Replaces an earlier one.
+#[pyfunction]
+fn set_screen_saver_backend(backend: Py<PyAny>) {
+    crate::screen_saver_state::set_backend(std::sync::Arc::new(PyScreenSaverBackend { backend }));
+}
+
+/// Python's `signal.configChanged`: every Screen Saver Mode window reads its settings again.
+#[pyfunction]
+fn screen_saver_config_changed() {
+    crate::screen_saver_model::config_changed();
+}
+
+/// Python's `device_change_event`: a window with Wake PC open reads the keyboards and mice.
+#[pyfunction]
+fn screen_saver_devices_changed() {
+    crate::screen_saver_model::devices_changed();
+}
+
+/// The core's press listener (S30).
+#[pyfunction]
+fn screen_saver_press(physical_id: String, kind: String) {
+    crate::screen_saver_model::press(&physical_id, &kind);
+}
+
+/// The core's activity listener (S33).
+#[pyfunction]
+fn screen_saver_activity(physical_id: String) {
+    crate::screen_saver_model::activity(&physical_id);
+}
+
+/// The stop test handed to `hid_report_scan.scan`: true once the window closed or the
+/// program stops its threads.
+#[pyclass]
+struct ScreenSaverStop(std::sync::Arc<std::sync::atomic::AtomicBool>);
+
+#[pymethods]
+impl ScreenSaverStop {
+    fn __call__(&self) -> bool {
+        self.0.load(std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
+/// [`ScreenSaverBackend`](crate::screen_saver_state::ScreenSaverBackend) over one Python
+/// object. The Python methods keep Python's own `try/except` and log lines; a call that still
+/// raises is logged here and reads as the fallback.
+struct PyScreenSaverBackend {
+    backend: Py<PyAny>,
+}
+
+type SsmList = (String, String, Vec<(String, String, f64)>);
+type SsmRequests = (
+    String,
+    String,
+    Vec<(String, String, Vec<String>, bool, String, String, bool)>,
+);
+
+impl PyScreenSaverBackend {
+    fn call<T>(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+        default: T,
+        extract: impl FnOnce(Bound<'_, PyAny>) -> PyResult<T>,
+    ) -> T {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(name, args)
+                .and_then(extract)
+                .unwrap_or_else(|e| {
+                    if is_guard(py, &e) {
+                        panic!("{}", e.value(py));
+                    }
+                    log::error!("Screen Saver Mode: {name} raised: {}", e.value(py));
+                    default
+                })
+        })
+    }
+
+    fn run(&self, name: &str, args: impl for<'py> pyo3::call::PyCallArgs<'py>) {
+        self.call(name, args, (), |_| Ok(()));
+    }
+
+    fn json(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+    ) -> serde_json::Value {
+        let text: String = self.call(name, args, "null".into(), |v| v.extract());
+        serde_json::from_str(&text).unwrap_or(serde_json::Value::Null)
+    }
+}
+
+impl crate::screen_saver_state::ScreenSaverBackend for PyScreenSaverBackend {
+    fn setup(&self) {
+        self.run("setup", ());
+    }
+    fn value(&self, name: &str) -> serde_json::Value {
+        self.json("value", (name,))
+    }
+    fn set(&self, name: &str, value: &serde_json::Value) -> Result<(), String> {
+        let error: String = self.call(
+            "set",
+            (name, value.to_string()),
+            "the call failed".into(),
+            |v| v.extract(),
+        );
+        if error.is_empty() {
+            Ok(())
+        } else {
+            Err(error)
+        }
+    }
+    fn save_wake(&self, stored: &serde_json::Value) -> bool {
+        self.call("save_wake", (stored.to_string(),), false, |v| v.extract())
+    }
+    fn changed(&self) {
+        self.run("changed", ());
+    }
+    fn snapshot_changed(&self) {
+        self.run("snapshot_changed", ());
+    }
+    fn set_ignored_names(&self, which: &str, names: &[String]) {
+        self.run("set_ignored_names", (which, names.to_vec()));
+    }
+    fn trace(&self, text: &str) {
+        self.run("trace", (text,));
+    }
+    fn log(&self, level: &str, text: &str) {
+        self.run("log", (level, text));
+    }
+    fn log_exception(&self, text: &str, error: &str) {
+        self.run("log_exception", (text, error));
+    }
+    fn status(&self) -> Option<gremlin_core::screen_saver::Status> {
+        crate::screen_saver_state::status_from_json(&self.json("status", ()))
+    }
+    fn test_remaining(&self) -> i64 {
+        self.call("test_remaining", (), 0, |v| v.extract())
+    }
+    fn pending_device_names(&self) -> Vec<String> {
+        self.call("pending_device_names", (), Vec::new(), |v| v.extract())
+    }
+    fn helper_message(&self) -> String {
+        self.call("helper_message", (), String::new(), |v| v.extract())
+    }
+    fn trace_lines(&self) -> Option<Vec<String>> {
+        self.call("trace_lines", (), None, |v| v.extract())
+    }
+    fn second_of_day(&self, t: f64) -> i64 {
+        self.call("second_of_day", (t,), 0, |v| v.extract())
+    }
+    fn now_local(&self) -> crate::screen_saver_window::LocalTime {
+        let (year, month, day, hour, minute, second): (i32, u32, u32, u32, u32, u32) =
+            self.call("now_local", (), (1970, 1, 1, 0, 0, 0), |v| v.extract());
+        crate::screen_saver_window::LocalTime {
+            year,
+            month,
+            day,
+            hour,
+            minute,
+            second,
+        }
+    }
+    fn monotonic(&self) -> f64 {
+        self.call("monotonic", (), 0.0, |v| v.extract())
+    }
+    fn start_test(&self) {
+        self.run("start_test", ());
+    }
+    fn cancel_test(&self) {
+        self.run("cancel_test", ());
+    }
+    fn retry_devices(&self) {
+        self.run("retry_devices", ());
+    }
+    fn try_again(&self) {
+        self.run("try_again", ());
+    }
+    fn ensure_helper(&self) {
+        self.run("ensure_helper", ());
+    }
+    fn save_devices(&self, rows: &[serde_json::Value]) -> bool {
+        let text = serde_json::Value::Array(rows.to_vec()).to_string();
+        self.call("save_devices", (text,), false, |v| v.extract())
+    }
+    fn wake_manager(&self) -> bool {
+        self.call("wake_manager", (), false, |v| v.extract())
+    }
+    fn wake_tab(&self, open: bool) {
+        self.run("wake_tab", (open,));
+    }
+    fn scan_devices(
+        &self,
+        stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    ) -> crate::screen_saver_window::DevicesResult {
+        use crate::screen_saver_window::DevicesResult;
+        let (what, text, found): SsmList =
+            with_gil(|py| match Py::new(py, ScreenSaverStop(stop)) {
+                Ok(flag) => self.call("scan_devices", (flag,), Default::default(), |v| v.extract()),
+                Err(e) => ("message".into(), e.to_string(), Vec::new()),
+            });
+        match what.as_str() {
+            "found" => DevicesResult::Found(found),
+            "stopped" => DevicesResult::Stopped,
+            _ => DevicesResult::Message(if text.is_empty() {
+                crate::screen_saver_window::DEVICES_NO_START_TEXT.into()
+            } else {
+                text
+            }),
+        }
+    }
+    fn input_devices(&self) -> Option<Vec<crate::screen_saver_window::InputDevice>> {
+        let rows: Option<Vec<(String, String, Vec<String>)>> =
+            self.call("input_devices", (), None, |v| v.extract());
+        rows.map(|rows| {
+            rows.into_iter()
+                .map(
+                    |(physical_id, name, kinds)| crate::screen_saver_window::InputDevice {
+                        physical_id,
+                        name,
+                        kinds,
+                    },
+                )
+                .collect()
+        })
+    }
+    fn list_requests(&self, which: &str) -> crate::screen_saver_window::RequestsResult {
+        use crate::screen_saver_window::{ProgramInfo, RequestsResult};
+        let (what, text, rows): SsmRequests =
+            self.call("list_requests", (which,), Default::default(), |v| {
+                v.extract()
+            });
+        match what.as_str() {
+            "rows" => RequestsResult::Rows(
+                rows.into_iter()
+                    .map(
+                        |(name, path, kinds, ignored, kind, detail, also_awake)| ProgramInfo {
+                            name,
+                            path,
+                            kinds,
+                            ignored,
+                            kind,
+                            detail,
+                            also_awake,
+                        },
+                    )
+                    .collect(),
+            ),
+            "refused" => RequestsResult::Refused(text),
+            "raised" => RequestsResult::Raised(text),
+            _ => RequestsResult::Message(if text.is_empty() {
+                crate::screen_saver_window::list_no_start_text(which)
+            } else {
+                text
+            }),
+        }
+    }
+    fn set_ignored(&self, name: &str, ignored: bool, kind: &str) -> (bool, String) {
+        self.call(
+            "set_ignored",
+            (name, ignored, kind),
+            (false, String::new()),
+            |v| v.extract(),
+        )
+    }
+}
+
 // --- H24 (binding pages) ---
 
 /// Installs the Python side of `EditLock` (06 S13): `locked()` is
@@ -1763,6 +2216,22 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H12 (History window)
     m.add_function(wrap_pyfunction!(set_history_backend, m)?)?;
     m.add_function(wrap_pyfunction!(history_written, m)?)?;
+    // H14 (Device Library window)
+    m.add_function(wrap_pyfunction!(new_device_library_model, m)?)?;
+    m.add_function(wrap_pyfunction!(device_library_history_cleared, m)?)?;
+    m.add_function(wrap_pyfunction!(device_library_use_virtual_clock, m)?)?;
+    m.add_function(wrap_pyfunction!(device_library_step_clock, m)?)?;
+    // H13 (Screen Saver Mode window)
+    m.add_function(wrap_pyfunction!(set_screen_saver_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(screen_saver_config_changed, m)?)?;
+    m.add_function(wrap_pyfunction!(screen_saver_devices_changed, m)?)?;
+    m.add_function(wrap_pyfunction!(screen_saver_press, m)?)?;
+    m.add_function(wrap_pyfunction!(screen_saver_activity, m)?)?;
+    m.add_class::<ScreenSaverStop>()?;
+    // H10 (Search window)
+    crate::search_python::register(m)?;
+    // H11 (Health window)
+    crate::health_python::register(m)?;
     // H24 (binding pages)
     m.add_function(wrap_pyfunction!(set_edit_lock_backend, m)?)?;
     Ok(())

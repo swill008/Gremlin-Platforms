@@ -69,12 +69,14 @@ pub enum IdKey {
 impl IdKey {
     /// `id_key` of a number written as text; anything else stays text.
     pub fn from_text(text: &str) -> Self {
-        let trimmed = text.trim();
-        if let Ok(n) = trimmed.parse::<i64>() {
-            return Self::Num(n);
-        }
-        if let Ok(n) = trimmed.parse::<u128>() {
-            return Self::Wide(n);
+        // Python `int(value)`: any size; one beyond i64 is a `Wide` number.
+        if let Some(number) = crate::pyfloat::PyInt::parse(text) {
+            if let Some(n) = number.as_i64() {
+                return Self::Num(n);
+            }
+            if let Ok(n) = number.text().parse::<u128>() {
+                return Self::Wide(n);
+            }
         }
         Self::Text(text.to_owned())
     }
@@ -410,4 +412,20 @@ pub fn basename(path: &str) -> String {
         return tail[2..].to_owned();
     }
     tail
+}
+
+#[cfg(test)]
+mod py_text_tests {
+    use super::*;
+
+    #[test]
+    fn id_text_is_read_as_python_int() {
+        assert_eq!(IdKey::from_text("\u{ff14}\u{ff12}"), IdKey::Num(42));
+        assert_eq!(IdKey::from_text(" 1_0 "), IdKey::Num(10));
+        assert_eq!(
+            IdKey::from_text("9223372036854775808"),
+            IdKey::Wide(9_223_372_036_854_775_808)
+        );
+        assert_eq!(IdKey::from_text("1__0"), IdKey::Text("1__0".to_owned()));
+    }
 }

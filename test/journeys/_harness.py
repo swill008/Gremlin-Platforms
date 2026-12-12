@@ -344,6 +344,65 @@ def claim_everything() -> dict:
     }
 
 
+class RustModel:
+    """A Rust QML model the window made (Gremlin.Backend), called the way the
+    pages call it: PySide6 cannot call a Rust slot that takes a number, so
+    every slot goes through a QML expression (`m.detail(3)`). Properties,
+    `roleNames`, `rowCount` and `data` pass through. `search_index()` is the
+    program's index the Search window follows."""
+
+    def __init__(self, obj: Any) -> None:  # noqa: ANN401
+        from PySide6 import QtCore, QtQml
+
+        object.__setattr__(self, "_obj", obj)
+        engine = QtQml.QQmlEngine.contextForObject(obj).engine()
+        context = QtQml.QQmlContext(engine.rootContext(), obj)
+        context.setContextProperty("m", obj)
+        object.__setattr__(self, "_context", context)
+        import shiboken6
+
+        object.__setattr__(
+            self,
+            "_item",
+            shiboken6.wrapInstance(
+                shiboken6.getCppPointer(obj)[0], QtCore.QAbstractListModel
+            ),
+        )
+
+    def search_index(self) -> Any:  # noqa: ANN401
+        from gremlin import search_index
+
+        return search_index.default_index()
+
+    def __getattr__(self, name: str) -> Any:  # noqa: ANN401
+        if name.startswith("_"):
+            raise AttributeError(name)
+        if name in ("property", "setProperty"):
+            return getattr(self._obj, name)
+        if name in ("roleNames", "rowCount", "index", "data"):
+            return getattr(self._item, name)
+
+        def call(*args: object) -> Any:  # noqa: ANN401
+            from PySide6 import QtQml
+
+            code = f"m.{name}({', '.join(json.dumps(a) for a in args)})"
+            expr = QtQml.QQmlExpression(self._context, self._obj, code)
+            value = expr.evaluate()
+            if expr.hasError():
+                raise RuntimeError(f"QML: {code}: {expr.error().toString()}")
+            value = value[0] if isinstance(value, tuple) else value
+            return value.toVariant() if hasattr(value, "toVariant") else value
+
+        return call
+
+    def wait_searched(self, j: "Journey", ms: int = 400) -> None:
+        """Lets the typing wait (120 ms) run out and the search finish."""
+        end = time.monotonic() + ms / 1000
+        while time.monotonic() < end:
+            pump(20)
+        j.settle()
+
+
 class Journey:
     """The program, built off-screen, and what a journey needs to drive it."""
 

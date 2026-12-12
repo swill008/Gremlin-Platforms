@@ -22,9 +22,9 @@ import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
 import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
 from pytestqt.qtbot import QtBot
-
-from gremlin.ui import device_library_model as model_mod
-from gremlin.ui.device_library_model import DeviceLibraryModel
+from rust_device_library import (
+    DeviceLibraryModel,  # pyright: ignore[reportMissingImports]  (test/)
+)
 
 _HERE = pathlib.Path(__file__).parent
 _spec = importlib.util.spec_from_file_location(
@@ -83,8 +83,15 @@ def test_a_library_without_device_photo_shows_no_picture(qtbot: QtBot) -> None:
     assert all(r.get("photo", "") == "" for r in model.rows if r["kind"] == "device")
 
 
-def test_image_url_keeps_urls_and_turns_paths_into_file_urls() -> None:
-    url = model_mod._image_url
+def test_image_url_keeps_urls_and_turns_paths_into_file_urls(qtbot: QtBot) -> None:
+    lib = PhotoLibrary()
+    model = _model(qtbot, lib)
+
+    def url(value: str) -> str:
+        lib.device_photo = lambda folder: value  # type: ignore[method-assign]
+        model.refresh()
+        return _dev(model, "dev-00000001")["photo"]
+
     assert url("") == ""
     assert url("file:///C:/a.png?t=1") == "file:///C:/a.png?t=1"
     assert url("qrc:/x.png") == "qrc:/x.png"

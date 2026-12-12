@@ -132,11 +132,13 @@ pub fn file_name(text: &str) -> String {
 
 /// A few characters of a device id, to tell twins apart (`short_id`).
 pub fn short_id(guid: &str) -> String {
-    guid.chars()
-        .filter(|c| crate::pytext::is_alnum(*c))
-        .take(8)
-        .collect::<String>()
-        .to_uppercase()
+    crate::pytext::upper(
+        &guid
+            .chars()
+            .filter(|c| crate::pytext::is_alnum(*c))
+            .take(8)
+            .collect::<String>(),
+    )
 }
 
 /// Python truthiness of a JSON value.

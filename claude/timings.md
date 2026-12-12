@@ -2096,3 +2096,18 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | Batch 3 rebuild + silent install + live test (installed gremlin-ctl: state, Run start/stop, Drivers/HidHide/History + 4 Python windows open/read/close, log clean) | build+install+live | 15 min | 9 min | 21:11-21:20 |
 | 2026-12-11 | H13-FIX: 6 Screen Saver Mode window differences closed, frozen golden model, build_ui honours CARGO_TARGET_DIR (worktree) | agent fix | 30 min | 17 min | 21:02-21:19 |
 | 2026-12-11 | SHRINK: module_file_io golden 57 MB -> 551 KB (hash for huge cases), binding_edit 11 MB -> 338 KB (gzip) | agent fix | 15 min | 2 min | 21:18-21:20 |
+| 2026-12-11 | Batch 3 commit 620d08ac + push | lead commit | 5 min | 2 min | 21:20-21:21 |
+| 2026-12-11 | H20 part a: Scripts page rules (15 variable scenarios, 38 list steps vs Python) (worktree) | agent port | 50 min | 12 min | 21:23-21:35 |
+| 2026-12-11 | H18: Auto Mapping Tool lists on Rust (153 golden cells) (worktree) | agent screen port | 25 min | 15 min | 21:23-21:38 |
+| 2026-12-11 | H21 part a: Sensitivity window rules (13 scenarios, 144 Bezier cases, bit-exact); part b contract (worktree) | agent port | 60 min | 14 min | 21:25-21:39 |
+| 2026-12-11 | Lead: CI-only CRLF test fix (test normalises line endings; proven with a CRLF fixture) | lead fix | 5 min | ~15 min (a script mangled the escape; redone with the editor) | 21:30-21:46 |
+| 2026-12-11 | H16 part a: Live Log, Trace, Diagnostics rules (golden vs Python) + part b contract (worktree) | agent port | 60 min | 20 min | 21:23-21:43 |
+| 2026-12-11 | MERGE-B4: h14+h13+h10 merged, with_gil/clock/pyfloat de-dup; 2029 Rust + 237 ui + 1413 Python tests pass | agent merge (Opus) | 60 min | 22 min | 21:22-21:44 |
+| 2026-12-11 | H21 part a2: Sensitivity rules raise Python's ZeroDivision/Value/Overflow errors at the same getters (worktree) | agent fix | 10 min | 8 min | 21:40-21:48 |
+| 2026-12-11 | B4-FIX: frozen Search/Health models for generators (byte-identical regen); profile_xml floats via pyfloat | agent fix | 15 min | 4 min | 21:45-21:49 |
+| 2026-12-11 | INT-READERS: config/scripts int readers + ~25 other Python-text number reads moved onto pyfloat | agent fix | 10 min | 5 min | 21:50-21:55 |
+| 2026-12-11 | H20 part b: Scripts page models on Rust (11 variable models, C++ parent shim, plain-event listener form, InputIdentifier QObject* shim) (worktree) | agent screen port | 50 min | 23 min | 21:36-21:59 |
+| 2026-12-11 | H15 parts a+b: OSC Monitor, Home OSC card, Listening text on Rust (golden + Qt parity test) (worktree) | agent screen port | 60 min | 37 min | 21:23-22:00 |
+| 2026-12-11 | H20 b2 check: QML name 'type' impossible in cxx-qt 0.10 (cxx_name parsed as a Rust ident); variableType kept | agent check | 5 min | 1 min | 21:59-22:00 |
+| 2026-12-11 | H22 part a: Modules Home layout, card list, Configure Module input rules (64 layout scenarios, 1000+ ops vs Python) (worktree) | agent port | 60 min | 27 min | 21:38-22:05 |
+| 2026-12-11 | Batch 4 quick tests (--changed): Rust 1863 pass, Python 1 fail (GIL test used subprocess.run; moved to proc_tree) | quick tests | ~18 min | 14 min | 21:56-22:10 |

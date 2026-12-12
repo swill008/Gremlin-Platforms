@@ -15,7 +15,6 @@ import pytest
 from gremlin import device_library as library
 from gremlin import shared_state
 from gremlin.modules import ids, store
-from gremlin.ui import device_library_model
 from test.unit._device_folders import put_module
 
 KEYBOARD_GUID = "{" + str(ids.KEYBOARD).upper() + "}"
@@ -55,17 +54,39 @@ def test_fresh_profile_lists_the_three_built_ins(fresh: Path) -> None:
     assert _files(fresh) == before
 
 
-def test_empty_built_in_shows_the_line_and_save_is_greyed(fresh: Path) -> None:
-    model = device_library_model.DeviceLibraryModel(api=None, watch_devices=False)
+# A built-in input with no module file and no saved setup (10 S6, item 61).
+NOTHING_SAVED = (
+    "Nothing saved yet. Set it up on its page, then Save to Device Library…, "
+    "or bring one in with File › Import Device…"
+)
+
+
+def _details(row: dict) -> dict:
+    """The Rust model's details of one row (the window selects it)."""
+    from rust_device_library import (  # pyright: ignore[reportMissingImports]
+        DeviceLibraryModel,
+    )
+
+    model = DeviceLibraryModel(api=None, watch_devices=False)
+    model.refresh()
+    model.select(row["key"])
+    return model.details
+
+
+def test_empty_built_in_shows_the_line_and_save_is_greyed(
+    fresh: Path, qtbot: object
+) -> None:
     for row in library.devices():
-        details = model._device_details(row)
-        assert details["emptyText"] == device_library_model.NOTHING_SAVED
+        details = _details(row)
+        assert details["emptyText"] == NOTHING_SAVED
         assert details["hasCurrent"] is False
         assert details["builtIn"] is True
-    assert "File › Import Device…" in device_library_model.NOTHING_SAVED
+    assert "File › Import Device…" in NOTHING_SAVED
 
 
-def test_a_built_in_with_a_file_is_listed_once_and_can_save(fresh: Path) -> None:
+def test_a_built_in_with_a_file_is_listed_once_and_can_save(
+    fresh: Path, qtbot: object
+) -> None:
     doc = {
         "kind": "control.hardware",
         "device": "Keyboard",
@@ -82,7 +103,6 @@ def test_a_built_in_with_a_file_is_listed_once_and_can_save(fresh: Path) -> None
     assert sorted(names[1:]) == _BUILT_INS
     keyboard = next(r for r in rows if r["name"] == "Keyboard")
     assert keyboard["module"]
-    model = device_library_model.DeviceLibraryModel(api=None, watch_devices=False)
-    details = model._device_details(keyboard)
+    details = _details(keyboard)
     assert details["emptyText"] == ""
     assert details["hasCurrent"] is True

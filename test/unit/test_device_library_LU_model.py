@@ -2,7 +2,7 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""10 Device Library: the window's model (gremlin/ui/device_library_model.py)
+"""10 Device Library: the window's model (the Rust DeviceLibraryModel)
 over a stand-in Library (device_library_LU_fake_smoke.py). Rows, filters,
 search, caret, details, names, busy (one change at a time), Undo, import,
 tidy and settings (S3-S8, S10-S13, S15, S19, S35-S41)."""
@@ -15,8 +15,9 @@ from collections.abc import Callable
 
 import pytest
 from pytestqt.qtbot import QtBot
-
-from gremlin.ui.device_library_model import DeviceLibraryModel
+from rust_device_library import (
+    DeviceLibraryModel,  # pyright: ignore[reportMissingImports]  (test/)
+)
 
 _HERE = pathlib.Path(__file__).parent
 _spec = importlib.util.spec_from_file_location(

@@ -183,7 +183,6 @@ if _startup_failure is None:
         import gremlin.ui.input_tester_model  # noqa: F401  # Tools › Input Tester…
         import gremlin.ui.sensitivity_window  # noqa: F401
         import gremlin.ui.search_model  # noqa: F401  # Search (D-01-SEARCH-INDEX)
-        import gremlin.ui.health_model  # noqa: F401  # Health (D-01-HEALTH)
         import gremlin.ui.keyboard_layout  # noqa: F401
         import gremlin.ui.hardware_layout  # noqa: F401
         import gremlin.ui.logical_layout  # noqa: F401
@@ -1306,13 +1305,18 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         rust_install.install_history()
         # The pages' edit lock (06 S13): the Rust EditLock reads editing_locked().
         rust_install.install_edit_lock()
+        # Tools > Screen Saver Mode (12): the Rust ScreenSaverModeModel, through Python.
+        rust_install.install_screen_saver()
+        # Search (01 S157-S170): the Rust SearchModel works through Python's index.
+        rust_install.install_search()
+        # Health (01 S197): the Rust HealthModel, over Python's index and health.
+        rust_install.install_health()
         # The Update window (01 S115-S118): the Rust UpdateModel, `updater` in QML.
         self.updater = rust_install.new_update_model(self)
         self.engine.rootContext().setContextProperty("updater", self.updater)
-        # The Device Library window's model (10); it follows device changes.
-        from gremlin.ui.device_library_model import DeviceLibraryModel
-
-        self.device_library = DeviceLibraryModel(self)
+        # The Device Library window's model (10): the Rust DeviceLibraryModel over
+        # the Library's owners; it follows device changes.
+        self.device_library = rust_install.new_device_library_model(self)
         self.engine.rootContext().setContextProperty(
             "deviceLibrary", self.device_library
         )

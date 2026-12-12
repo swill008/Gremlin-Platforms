@@ -354,7 +354,9 @@ def _url_file(url: str) -> Path:
 def test_the_library_row_thumbnail_shows_the_image(
     modules: Path, picks: dict[str, Path]
 ) -> None:
-    from gremlin.ui.device_library_model import DeviceLibraryModel
+    from rust_device_library import (
+        DeviceLibraryModel,  # pyright: ignore[reportMissingImports]
+    )
 
     where = _put(NAME, GUID)
     _set(NAME, GUID, picks["green"])
