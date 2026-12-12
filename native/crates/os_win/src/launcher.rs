@@ -7,17 +7,27 @@
 //! program and the arguments and hands it to `CreateProcess` with no application name, no
 //! working folder and no environment of its own (the child inherits ours); nothing is
 //! waited for. [`qt_command_line`] is that command line (golden:
-//! `test/golden_files/launcher_expected.json`, made by Qt itself); the only OS call is
-//! [`WinSpawner`]'s `CreateProcessW`, behind the [`ProcessSpawner`] seam.
+//! `test/golden_files/launcher_expected.json`, made by Qt itself). The OS calls are
+//! [`WinApi`], behind the [`ProcessApi`] seam, and follow Qt 6.11.2's `qprocess_win.cpp`
+//! (`QProcessPrivate::startDetached`): `CreateProcess` with inherited handles, and the
+//! elevation prompt when Windows answers `ERROR_ELEVATION_REQUIRED`. Qt makes no special
+//! case of `.bat` or `.cmd` programs.
 
 use gremlin_core::output::CommandLauncher;
-use windows::core::PWSTR;
+use windows::core::{PCWSTR, PWSTR};
 use windows::Win32::Foundation::CloseHandle;
-use windows::Win32::System::Console::GetConsoleWindow;
-use windows::Win32::System::Threading::{
-    CreateProcessW, CREATE_NO_WINDOW, CREATE_UNICODE_ENVIRONMENT, PROCESS_CREATION_FLAGS,
-    PROCESS_INFORMATION, STARTUPINFOW,
+use windows::Win32::System::Console::{
+    GetConsoleWindow, GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
 };
+use windows::Win32::System::Threading::{
+    CreateProcessW, CREATE_NO_WINDOW, CREATE_UNICODE_ENVIRONMENT, PROCESS_INFORMATION,
+    STARTF_USESTDHANDLES, STARTUPINFOW,
+};
+use windows::Win32::UI::Shell::{
+    ShellExecuteExW, SEE_MASK_CLASSNAME, SEE_MASK_FLAG_NO_UI, SEE_MASK_NOCLOSEPROCESS,
+    SHELLEXECUTEINFOW,
+};
+use windows::Win32::UI::WindowsAndMessaging::{CW_USEDEFAULT, SW_SHOWNORMAL};
 
 /// Qt's `qt_create_commandline(program, arguments)` (qprocess_win.cpp): the program (quoted
 /// when it has a space and is not quoted already, `/` turned into `\`), a space, then each
@@ -71,40 +81,63 @@ fn quote_argument(argument: &str) -> String {
     escaped
 }
 
-/// The one OS call: starts a process from a command line and does not wait for it.
-pub trait ProcessSpawner: Send + Sync {
-    /// True when the process started.
-    fn spawn(&self, command_line: &str) -> bool;
+/// `ERROR_ELEVATION_REQUIRED`: `CreateProcess` refuses a program that asks to run elevated.
+const ELEVATION_REQUIRED: u32 = 740;
+
+/// The two OS calls of Qt's `QProcessPrivate::startDetached` (qprocess_win.cpp).
+pub trait ProcessApi: Send + Sync {
+    /// `CreateProcess` with no application name from a command line; nothing is waited for.
+    /// `Err` is `GetLastError()`.
+    fn create_process(&self, command_line: &str) -> Result<(), u32>;
+    /// `startDetachedUacPrompt`: `ShellExecuteEx` with the `runas` verb (the elevation
+    /// prompt) for `program` (native separators) and `parameters`. True when it started.
+    fn shell_runas(&self, program: &str, parameters: &str) -> bool;
 }
 
-/// `CreateProcessW` with no application name (Windows finds the program from the command
-/// line, as Qt's `startDetached` does).
+/// The Windows calls, as Qt 6.11.2 makes them (`QProcessPrivate::startDetached`,
+/// `callCreateProcess`, `createStartupInfo`, `startDetachedUacPrompt`).
 #[derive(Debug, Default, Clone, Copy)]
-pub struct WinSpawner;
+pub struct WinApi;
 
-impl ProcessSpawner for WinSpawner {
-    fn spawn(&self, command_line: &str) -> bool {
+impl ProcessApi for WinApi {
+    fn create_process(&self, command_line: &str) -> Result<(), u32> {
         let mut wide: Vec<u16> = command_line.encode_utf16().chain(Some(0)).collect();
+        // createStartupInfo: default window position and size, and the standard handles of
+        // this process (the channels are not redirected).
+        let handle = |which| {
+            // SAFETY: GetStdHandle only reads this process's standard handles.
+            unsafe { GetStdHandle(which) }.unwrap_or_default()
+        };
         let startup = STARTUPINFOW {
             cb: u32::try_from(std::mem::size_of::<STARTUPINFOW>()).unwrap_or(0),
+            dwX: CW_USEDEFAULT as u32,
+            dwY: CW_USEDEFAULT as u32,
+            dwXSize: CW_USEDEFAULT as u32,
+            dwYSize: CW_USEDEFAULT as u32,
+            dwFlags: STARTF_USESTDHANDLES,
+            hStdInput: handle(STD_INPUT_HANDLE),
+            hStdOutput: handle(STD_OUTPUT_HANDLE),
+            hStdError: handle(STD_ERROR_HANDLE),
             ..STARTUPINFOW::default()
         };
         let mut info = PROCESS_INFORMATION::default();
+        // `(GetConsoleWindow() ? 0 : CREATE_NO_WINDOW) | CREATE_UNICODE_ENVIRONMENT`.
         // SAFETY: GetConsoleWindow takes no arguments and only reads this process.
         let has_console = !unsafe { GetConsoleWindow() }.is_invalid();
-        let mut flags = PROCESS_CREATION_FLAGS(CREATE_UNICODE_ENVIRONMENT.0);
-        if has_console {
+        let mut flags = CREATE_UNICODE_ENVIRONMENT;
+        if !has_console {
             flags |= CREATE_NO_WINDOW;
         }
         // SAFETY: `wide` is a writable, NUL-terminated command line that outlives the call;
-        // every other pointer is null (allowed) or points at the locals above.
+        // every other pointer is null (allowed) or points at the locals above. Handles are
+        // inherited (bInheritHandles is true in Qt's call).
         let created = unsafe {
             CreateProcessW(
                 None,
                 Some(PWSTR(wide.as_mut_ptr())),
                 None,
                 None,
-                false,
+                true,
                 flags,
                 None,
                 None,
@@ -112,14 +145,45 @@ impl ProcessSpawner for WinSpawner {
                 &mut info,
             )
         };
-        if created.is_err() {
-            return false;
+        if let Err(error) = created {
+            // The Win32 error is the low half of the HRESULT.
+            return Err(u32::try_from(error.code().0 & 0xFFFF).unwrap_or(0));
         }
         // SAFETY: both handles came from the successful CreateProcessW and are closed once;
         // the process is detached, nothing waits for it.
         unsafe {
-            let _ = CloseHandle(info.hProcess);
             let _ = CloseHandle(info.hThread);
+            let _ = CloseHandle(info.hProcess);
+        }
+        Ok(())
+    }
+
+    fn shell_runas(&self, program: &str, parameters: &str) -> bool {
+        let file: Vec<u16> = program.encode_utf16().chain(Some(0)).collect();
+        let params: Vec<u16> = parameters.encode_utf16().chain(Some(0)).collect();
+        let class: Vec<u16> = "exefile".encode_utf16().chain(Some(0)).collect();
+        let verb: Vec<u16> = "runas".encode_utf16().chain(Some(0)).collect();
+        let mut info = SHELLEXECUTEINFOW {
+            cbSize: u32::try_from(std::mem::size_of::<SHELLEXECUTEINFOW>()).unwrap_or(0),
+            fMask: SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI | SEE_MASK_CLASSNAME,
+            lpClass: PCWSTR(class.as_ptr()),
+            lpVerb: PCWSTR(verb.as_ptr()),
+            lpFile: PCWSTR(file.as_ptr()),
+            lpParameters: if parameters.is_empty() {
+                PCWSTR::null()
+            } else {
+                PCWSTR(params.as_ptr())
+            },
+            nShow: SW_SHOWNORMAL.0,
+            ..SHELLEXECUTEINFOW::default()
+        };
+        // SAFETY: `info` and the wide strings it points at outlive the call.
+        if unsafe { ShellExecuteExW(&mut info) }.is_err() {
+            return false;
+        }
+        if !info.hProcess.is_invalid() {
+            // SAFETY: the handle came from the successful call and is closed once.
+            let _ = unsafe { CloseHandle(info.hProcess) };
         }
         true
     }
@@ -128,18 +192,18 @@ impl ProcessSpawner for WinSpawner {
 /// The real [`CommandLauncher`] of the normal program. Python's launcher has no Run check
 /// (a program asked for is started whenever the action runs).
 pub struct Launcher {
-    spawner: Box<dyn ProcessSpawner>,
+    api: Box<dyn ProcessApi>,
 }
 
 impl Launcher {
     /// The Windows launcher.
     pub fn new() -> Self {
-        Self::with_spawner(Box::new(WinSpawner))
+        Self::with_api(Box::new(WinApi))
     }
 
-    /// A launcher over another spawner (tests).
-    pub fn with_spawner(spawner: Box<dyn ProcessSpawner>) -> Self {
-        Self { spawner }
+    /// A launcher over other OS calls (tests).
+    pub fn with_api(api: Box<dyn ProcessApi>) -> Self {
+        Self { api }
     }
 }
 
@@ -150,8 +214,20 @@ impl Default for Launcher {
 }
 
 impl CommandLauncher for Launcher {
+    /// `QProcess::startDetached(program, arguments)`: `CreateProcess`, and when Windows says
+    /// the program needs elevation, the same program through the elevation prompt.
     fn start_detached(&mut self, executable: &str, arguments: &[String]) -> bool {
-        self.spawner.spawn(&qt_command_line(executable, arguments))
+        match self
+            .api
+            .create_process(&qt_command_line(executable, arguments))
+        {
+            Ok(()) => true,
+            Err(ELEVATION_REQUIRED) => self.api.shell_runas(
+                &executable.replace('/', "\\"),
+                &qt_command_line("", arguments),
+            ),
+            Err(_) => false,
+        }
     }
 }
 
@@ -216,34 +292,64 @@ mod tests {
     }
 
     struct Fake {
-        lines: Arc<Mutex<Vec<String>>>,
-        starts: bool,
+        calls: Arc<Mutex<Vec<String>>>,
+        create: Result<(), u32>,
+        runas: bool,
     }
 
-    impl ProcessSpawner for Fake {
-        fn spawn(&self, command_line: &str) -> bool {
-            gremlin_core::sync::lock(&self.lines).push(command_line.to_owned());
-            self.starts
+    impl ProcessApi for Fake {
+        fn create_process(&self, command_line: &str) -> Result<(), u32> {
+            gremlin_core::sync::lock(&self.calls).push(format!("create {command_line}"));
+            self.create
         }
+        fn shell_runas(&self, program: &str, parameters: &str) -> bool {
+            gremlin_core::sync::lock(&self.calls).push(format!("runas {program} |{parameters}"));
+            self.runas
+        }
+    }
+
+    fn launcher(create: Result<(), u32>, runas: bool) -> (Launcher, Arc<Mutex<Vec<String>>>) {
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let fake = Fake {
+            calls: Arc::clone(&calls),
+            create,
+            runas,
+        };
+        (Launcher::with_api(Box::new(fake)), calls)
     }
 
     #[test]
     fn the_launcher_passes_the_command_line_and_reports_the_result() {
-        let lines = Arc::new(Mutex::new(Vec::new()));
-        let mut ok = Launcher::with_spawner(Box::new(Fake {
-            lines: Arc::clone(&lines),
-            starts: true,
-        }));
+        let (mut ok, calls) = launcher(Ok(()), false);
         assert!(ok.start_detached("tool.exe", &["a b".to_owned(), "c".to_owned()]));
-        let mut failing = Launcher::with_spawner(Box::new(Fake {
-            lines: Arc::clone(&lines),
-            starts: false,
-        }));
+        let (mut failing, calls2) = launcher(Err(2), true);
         assert!(!failing.start_detached("tool.exe", &[]));
         assert_eq!(
-            *gremlin_core::sync::lock(&lines),
-            vec!["tool.exe  \"a b\" c".to_owned(), "tool.exe ".to_owned()]
+            *gremlin_core::sync::lock(&calls),
+            vec!["create tool.exe  \"a b\" c".to_owned()]
         );
+        // Only the elevation error goes on to the prompt.
+        assert_eq!(
+            *gremlin_core::sync::lock(&calls2),
+            vec!["create tool.exe ".to_owned()]
+        );
+    }
+
+    /// qprocess_win.cpp `startDetached`: ERROR_ELEVATION_REQUIRED (740) tries
+    /// `startDetachedUacPrompt` with the arguments only, quoted as in the command line.
+    #[test]
+    fn a_program_that_needs_elevation_goes_through_the_prompt() {
+        let (mut started, calls) = launcher(Err(740), true);
+        assert!(started.start_detached("C:/Tools/admin.exe", &["a b".to_owned()]));
+        assert_eq!(
+            *gremlin_core::sync::lock(&calls),
+            vec![
+                "create C:\\Tools\\admin.exe  \"a b\"".to_owned(),
+                "runas C:\\Tools\\admin.exe | \"a b\"".to_owned()
+            ]
+        );
+        let (mut refused, _) = launcher(Err(740), false);
+        assert!(!refused.start_detached("admin.exe", &[]));
     }
 
     /// Windows finds no such program: nothing starts (Python's `QProcess.startDetached` is

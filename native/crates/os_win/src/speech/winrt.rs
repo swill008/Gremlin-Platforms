@@ -8,10 +8,15 @@
 //! it is tested over fakes in `speech/tests.rs`, and `voices_can_be_listed` (ignored; run by
 //! hand) lists the installed voices without speaking.
 //!
-//! UNVERIFIED against Qt (page 14 gap RUST-SPEECH-MAPPING): how Qt maps `setRate` and
-//! `setPitch` (-1..1) onto `SpeakingRate` (0.5..6.0, 1.0 default) and `AudioPitch` (0..2,
-//! 1.0 default). [`speaking_rate`] and [`audio_pitch`] are the straight line through the
-//! default that reaches both ends of each range; Qt's source was not available to read.
+//! Matches Qt 6.11.2's `qtspeech/src/plugins/tts/winrt/qtexttospeech_winrt.cpp`:
+//! `setRate` (-1..0 -> 0.5..1.0, 0..1 -> 1.0..6.0), `setPitch` (pitch + 1), `setVolume`
+//! (the synthesizer's `AudioVolume`, unchanged); a setter whose value Windows refuses
+//! leaves the old value. The engine is Ready until the audio sink is active
+//! (`sinkStateChanged`), so `is_ready` is false only while sound is playing; `stop()`
+//! closes the pending synthesis and, when the sink was active, destroying the sink emits
+//! `stateChanged(Ready)` before `stop()` returns (`QPlatformAudioSinkImplementation::~...`
+//! calls `stop()`, which calls `updateStreamState(Stopped)`, in qtmultimedia's
+//! `qaudio_platform_implementation_support_p.h`); `say()` stops first.
 
 use std::io::Cursor;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -27,20 +32,26 @@ use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
 
 use super::{EngineFactory, SpeechEngine};
 
-/// `SpeakingRate` for Qt's rate -1..1: -1 is the slowest (0.5), 0 the default (1.0), 1 the
-/// fastest (6.0).
-pub fn speaking_rate(rate: f64) -> f64 {
-    let rate = rate.clamp(-1.0, 1.0);
-    if rate < 0.0 {
-        1.0 + rate * 0.5
+/// `QTextToSpeechEngineWinRT::setRate`: `SpeakingRate` for Qt's rate; None when Windows
+/// refuses it (the native range is 0.5 to 6.0) and the old rate stays.
+pub fn speaking_rate(rate: f64) -> Option<f64> {
+    let native = if rate < 0.0 {
+        0.5 * rate + 1.0
     } else {
-        1.0 + rate * 5.0
-    }
+        rate * 5.0 + 1.0
+    };
+    (0.5..=6.0).contains(&native).then_some(native)
 }
 
-/// `AudioPitch` for Qt's pitch -1..1: 0..2 with 1.0 the default.
-pub fn audio_pitch(pitch: f64) -> f64 {
-    1.0 + pitch.clamp(-1.0, 1.0)
+/// `setPitch`: `AudioPitch` is the pitch plus 1 (native range 0..2); None when refused.
+pub fn audio_pitch(pitch: f64) -> Option<f64> {
+    let native = pitch + 1.0;
+    (0.0..=2.0).contains(&native).then_some(native)
+}
+
+/// `setVolume`: `AudioVolume` as given (native range 0..1); None when refused.
+pub fn audio_volume(volume: f64) -> Option<f64> {
+    (0.0..=1.0).contains(&volume).then_some(volume)
 }
 
 /// How often an utterance's thread checks that it was not stopped.
@@ -86,6 +97,37 @@ struct Shared {
     speaking: AtomicBool,
 }
 
+impl Shared {
+    /// `say()`: stops what goes on (a later number replaces it); the engine is Ready
+    /// while the new text is being synthesised.
+    fn begin(&self) -> u64 {
+        let id = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        self.speaking.store(false, Ordering::SeqCst);
+        id
+    }
+
+    /// The audio sink became active (`sinkStateChanged(Active)`): Speaking, unless the
+    /// utterance was replaced or stopped meanwhile.
+    fn playing(&self, id: u64) -> bool {
+        if self.generation.load(Ordering::SeqCst) != id {
+            return false;
+        }
+        self.speaking.store(true, Ordering::SeqCst);
+        true
+    }
+
+    /// The sound ended on its own: true when that moves the engine to Ready.
+    fn finished(&self, id: u64) -> bool {
+        self.generation.load(Ordering::SeqCst) == id && self.speaking.swap(false, Ordering::SeqCst)
+    }
+
+    /// `stop()`: true when the sink was active, so destroying it emitted Ready.
+    fn stop(&self) -> bool {
+        self.generation.fetch_add(1, Ordering::SeqCst);
+        self.speaking.swap(false, Ordering::SeqCst)
+    }
+}
+
 struct WinrtEngine {
     synthesizer: SpeechSynthesizer,
     options: SpeechSynthesizerOptions,
@@ -122,29 +164,33 @@ impl SpeechEngine for WinrtEngine {
     }
 
     fn stop(&mut self) -> bool {
-        self.shared.generation.fetch_add(1, Ordering::SeqCst);
-        self.shared.speaking.swap(false, Ordering::SeqCst)
+        self.shared.stop()
     }
 
     fn say(&mut self, text: &str, rate: f64, volume: f64, pitch: f64) {
-        let _ = self.options.SetSpeakingRate(speaking_rate(rate));
-        let _ = self.options.SetAudioPitch(audio_pitch(pitch));
-        let id = self.shared.generation.fetch_add(1, Ordering::SeqCst) + 1;
-        self.shared.speaking.store(true, Ordering::SeqCst);
+        if let Some(native) = speaking_rate(rate) {
+            let _ = self.options.SetSpeakingRate(native);
+        }
+        if let Some(native) = audio_volume(volume) {
+            let _ = self.options.SetAudioVolume(native);
+        }
+        if let Some(native) = audio_pitch(pitch) {
+            let _ = self.options.SetAudioPitch(native);
+        }
+        // say() stops the speech going on first (any Ready this causes is not handled here:
+        // the queue never says while speaking, except after its own stop).
+        let id = self.shared.begin();
         let shared = Arc::clone(&self.shared);
         let on_ready = Arc::clone(&self.on_ready);
         let synthesizer = self.synthesizer.clone();
         let text = HSTRING::from(text);
-        let volume = volume.clamp(0.0, 1.0) as f32;
         let started = threads::start(
             "text to speech",
             move || {
                 init_winrt();
-                utter(&synthesizer, &text, volume, &shared, id);
+                utter(&synthesizer, &text, &shared, id);
                 // Ended on its own (not replaced or stopped): the engine is Ready again.
-                if shared.generation.load(Ordering::SeqCst) == id
-                    && shared.speaking.swap(false, Ordering::SeqCst)
-                {
+                if shared.finished(id) {
                     on_ready();
                 }
             },
@@ -158,7 +204,7 @@ impl SpeechEngine for WinrtEngine {
 }
 
 /// Synthesises `text` and plays it until it ends or is replaced or stopped.
-fn utter(synthesizer: &SpeechSynthesizer, text: &HSTRING, volume: f32, shared: &Shared, id: u64) {
+fn utter(synthesizer: &SpeechSynthesizer, text: &HSTRING, shared: &Shared, id: u64) {
     let Some(bytes) = synthesise(synthesizer, text) else {
         return;
     };
@@ -173,8 +219,11 @@ fn utter(synthesizer: &SpeechSynthesizer, text: &HSTRING, volume: f32, shared: &
     };
     device.log_on_drop(false);
     let player = rodio::Player::connect_new(device.mixer());
-    player.set_volume(volume);
     player.append(source);
+    // The audio sink is active: Qt's state is Speaking from here (`sinkStateChanged`).
+    if !shared.playing(id) {
+        return;
+    }
     let tick = Event::new();
     while !player.empty() {
         if shared.generation.load(Ordering::SeqCst) != id {
@@ -203,15 +252,51 @@ fn synthesise(synthesizer: &SpeechSynthesizer, text: &HSTRING) -> Option<Vec<u8>
 mod tests {
     use super::*;
 
+    /// Qt's `setRate`, `setPitch` and `setVolume` (qtexttospeech_winrt.cpp).
     #[test]
-    fn rate_and_pitch_reach_both_ends_through_the_default() {
-        assert_eq!(speaking_rate(-1.0), 0.5);
-        assert_eq!(speaking_rate(0.0), 1.0);
-        assert_eq!(speaking_rate(1.0), 6.0);
-        assert_eq!(speaking_rate(7.0), 6.0);
-        assert_eq!(audio_pitch(-1.0), 0.0);
-        assert_eq!(audio_pitch(0.0), 1.0);
-        assert_eq!(audio_pitch(1.0), 2.0);
+    fn rate_pitch_and_volume_map_like_qt() {
+        assert_eq!(speaking_rate(-1.0), Some(0.5));
+        assert_eq!(speaking_rate(-0.5), Some(0.75));
+        assert_eq!(speaking_rate(0.0), Some(1.0));
+        assert_eq!(speaking_rate(0.5), Some(3.5));
+        assert_eq!(speaking_rate(1.0), Some(6.0));
+        assert_eq!(speaking_rate(7.0), None);
+        assert_eq!(speaking_rate(-3.0), None);
+        assert_eq!(audio_pitch(-1.0), Some(0.0));
+        assert_eq!(audio_pitch(0.25), Some(1.25));
+        assert_eq!(audio_pitch(1.0), Some(2.0));
+        assert_eq!(audio_pitch(1.5), None);
+        assert_eq!(audio_volume(0.8), Some(0.8));
+        assert_eq!(audio_volume(1.2), None);
+    }
+
+    /// Qt's states: Ready while synthesising, Speaking once the sound plays; `stop()` says
+    /// Ready only when it was playing; a replaced utterance never says Ready.
+    #[test]
+    fn the_engine_is_ready_until_the_sound_plays() {
+        let shared = Shared::default();
+        let first = shared.begin();
+        assert!(
+            !shared.speaking.load(Ordering::SeqCst),
+            "synthesising is Ready"
+        );
+        assert!(!shared.stop(), "stop before the sound plays emits nothing");
+        assert!(!shared.playing(first), "a stopped utterance never plays");
+        let second = shared.begin();
+        assert!(shared.playing(second));
+        assert!(shared.speaking.load(Ordering::SeqCst));
+        let third = shared.begin();
+        assert!(
+            !shared.finished(second),
+            "a replaced utterance is not an end"
+        );
+        assert!(shared.playing(third));
+        assert!(shared.finished(third));
+        assert!(!shared.finished(third), "Ready once");
+        let fourth = shared.begin();
+        assert!(shared.playing(fourth));
+        assert!(shared.stop(), "stop while playing emits Ready");
+        assert!(!shared.finished(fourth));
     }
 
     /// Lists the installed voices (no speech). Run by hand:
