@@ -94,7 +94,7 @@ impl cxx_qt::Initialize for qobject::InputIdentifier {
 }
 
 /// The text form of the three parts (see the module doc).
-fn encode(rules: &Rules) -> Vec<String> {
+pub fn encode_fields(rules: &Rules) -> Vec<String> {
     let (kind, number, ext) = match rules.input_id() {
         None => ("none", String::new(), "0"),
         Some(IdKey::Num(n)) => ("num", n.to_string(), "0"),
@@ -178,7 +178,7 @@ impl qobject::InputIdentifier {
 
     fn get_fields(&self) -> QStringList {
         let mut list = QStringList::default();
-        for part in encode(&self.rust().rules) {
+        for part in encode_fields(&self.rust().rules) {
             list.append(QString::from(part.as_str()));
         }
         list

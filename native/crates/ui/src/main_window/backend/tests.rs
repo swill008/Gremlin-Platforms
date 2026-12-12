@@ -105,6 +105,7 @@ impl DeviceFacts for Host {
                 button_count: 5,
                 hat_count: 2,
                 axis_indices: vec![1, 2, 4],
+                ..Default::default()
             });
         }
         Err(PyError::new("ValueError", "device not found"))

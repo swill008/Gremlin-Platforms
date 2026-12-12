@@ -40,6 +40,7 @@ fn main() {
             "src/input_identifier_model.rs",
             "src/device_list_model.rs",
             "src/ui_state_model.rs",
+            "src/device_model.rs",
         ])
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
@@ -55,6 +56,7 @@ fn main() {
         .cpp_file("src/input_identifier.cpp")
         .cpp_file("src/device_models.cpp")
         .cpp_file("src/ui_state.cpp")
+        .cpp_file("src/device_model.cpp")
         .include_dir("include")
         .build();
 }

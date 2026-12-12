@@ -13,16 +13,13 @@ from PySide6 import (
     QtCore,
 )
 
-import dill
 import gremlin.ui.type_aliases as ta
 from gremlin import (
     clock,
     event_handler,
-    shared_state,
 )
 from gremlin.config import Configuration
 from gremlin.error import GremlinError
-from gremlin.input_cache import DeviceDatabase
 from gremlin.logical_device import LogicalDevice
 from gremlin.modules import hardware
 from gremlin.profile import InputItem
@@ -44,179 +41,6 @@ def _description_from_item(item: InputItem | None) -> str:
     if item is None:
         return ""
     return str(getattr(item, "action_name", "") or "")
-
-
-@ta.QmlElement
-class Device(QtCore.QAbstractListModel):
-    """Model providing access to information about a single device."""
-
-    roles = {
-        QtCore.Qt.ItemDataRole.UserRole + 1: QtCore.QByteArray(b"name"),
-        QtCore.Qt.ItemDataRole.UserRole + 5: QtCore.QByteArray(b"description"),
-    }
-
-    deviceChanged = QtCore.Signal()
-
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(parent)
-
-        self._device: dill.DeviceSummary | None = None
-        self._device_mapping: dict[str, str] | None = None
-        self._mode: str = "Default"
-        # The device asked for, kept while it isn't connected.
-        self._wanted = ""
-        self._identifiers: dict[
-            tuple[uuid.UUID, InputType, int], QtCore.QObject
-        ] = {}
-
-        signal.profileChanged.connect(self._profile_changed_cb)
-        signal.inputItemChanged.connect(self.refreshInput)
-        event_handler.EventListener().device_change_event.connect(
-            self._device_list_changed
-        )
-
-    @QtCore.Slot()
-    def _device_list_changed(self) -> None:
-        # Set while its stick was unplugged: read it now it is back.
-        if self._device is None and self._wanted:
-            self._set_guid(self._wanted)
-
-    @QtCore.Slot(int)
-    def refreshInput(self, index: int) -> None:
-        """Refreshes the input at the given index.
-
-        Args:
-            index: linear index of the device's inputs to refresh
-        """
-        self.dataChanged.emit(self.createIndex(index, 0), self.createIndex(index, 0))
-
-    @QtCore.Slot(str)
-    def setMode(self, mode: str) -> None:
-        self._mode = mode
-        self.dataChanged.emit(
-            self.createIndex(0, 0), self.createIndex(self.rowCount() - 1, 0)
-        )
-
-    def _get_guid(self) -> str:
-        if self._device is None:
-            return "Unknown"
-        else:
-            return str(self._device.device_guid)
-
-    def _set_guid(self, guid: str) -> None:
-        if self._device is not None and guid == str(self._device.device_guid):
-            return
-
-        self._wanted = guid
-        self.beginResetModel()
-        # QML binds "" while no device is selected or during teardown.
-        try:
-            self._device = hardware.device_info(guid)
-            self._device_mapping = DeviceDatabase().get_mapping(self._device)
-        except ValueError:
-            self._device = None
-            self._device_mapping = None
-        self.endResetModel()
-        self.deviceChanged.emit()
-
-    @QtCore.Slot()
-    def _profile_changed_cb(self) -> None:
-        self.beginResetModel()
-        self.endResetModel()
-        self.deviceChanged.emit()
-
-    def rowCount(self, parent: ta.MI = QtCore.QModelIndex()) -> int:
-        if self._device is None:
-            return 0
-
-        return (
-            self._device.axis_count + self._device.button_count + self._device.hat_count
-        )
-
-    def data(
-        self, index: ta.ModelIndex, role: int = QtCore.Qt.ItemDataRole.DisplayRole
-    ) -> str | int:
-        if role not in self.roles:
-            return "Unknown"
-
-        input_info = self._convert_index(index.row())
-        match cast(str, self.roles[role]):
-            case "name":
-                return self._name(input_info)
-            case "description":
-                input_item = self._get_input_item(input_info)
-                return _description_from_item(input_item) if input_item else ""
-            case _:
-                return ""
-
-    @QtCore.Slot(int, result=str)
-    def kindAt(self, index: int) -> str:
-        if self._device is None or index < 0:
-            return ""
-        kind = self._convert_index(index)[0]
-        if kind == InputType.JoystickAxis:
-            return "axis"
-        if kind == InputType.JoystickHat:
-            return "hat"
-        return "button"
-
-    @QtCore.Slot(int, result=int)
-    def hwIdAt(self, index: int) -> int:
-        if self._device is None or index < 0:
-            return 0
-        return int(self._convert_index(index)[1])
-
-    @QtCore.Slot(int, result=QtCore.QObject)
-    def inputIdentifier(self, index: int) -> QtCore.QObject:
-        """Returns the InputIdentifier for input with the specified index.
-
-        Args:
-            index: the index of the input for which to generate the
-                InpuIdentifier instance
-
-        Returns:
-            An InputIdentifier instance referring to the input item with
-            the given index.
-        """
-        guid = self._device.device_guid.uuid
-        input_type, input_id = self._convert_index(index)
-        # One per input, kept for the model's life: the pane asks on every
-        # open, and the backend holds the current one per device, so one
-        # from an earlier device must stay valid after a switch.
-        key = (guid, input_type, input_id)
-        identifier = self._identifiers.get(key)
-        if identifier is None:
-            identifier = ident.make(guid, input_type, input_id, parent=self)
-            self._identifiers[key] = identifier
-        return identifier
-
-    def _name(self, identifier: tuple[InputType, int]) -> str:
-        from gremlin import references
-
-        return references.input_label(*identifier, mapping=self._device_mapping)
-
-    def _convert_index(self, index: int) -> tuple[InputType, int]:
-        assert self._device is not None
-
-        axis_count = self._device.axis_count
-        button_count = self._device.button_count
-
-        if index < axis_count:
-            return (InputType.JoystickAxis, self._device.axis_map[index].axis_index)
-        elif index < axis_count + button_count:
-            return (InputType.JoystickButton, index + 1 - axis_count)
-        else:
-            return (InputType.JoystickHat, index + 1 - axis_count - button_count)
-
-    def _get_input_item(self, input_info: tuple[InputType, int]) -> InputItem:
-        return shared_state.current_profile.get_input_item(
-            self._device.device_guid.uuid, input_info[0], input_info[1], self._mode
-        )
-
-    def roleNames(self) -> dict[int, QtCore.QByteArray]:
-        return self.roles
-
-    guid = QtCore.Property(str, fget=_get_guid, fset=_set_guid, notify=deviceChanged)
 
 
 @ta.QmlElement

@@ -78,6 +78,9 @@ pub mod device_models_python;
 pub mod ui_state_model;
 
 #[cfg(feature = "qt")]
+pub mod device_model;
+
+#[cfg(feature = "qt")]
 pub mod update_model;
 
 #[cfg(feature = "qt")]

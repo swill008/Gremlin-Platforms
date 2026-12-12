@@ -69,3 +69,23 @@ def wrap(
     if parent is None:
         weakref.finalize(obj, _release, address, alive)
     return obj
+
+
+def adopt(address: int, kind: type[QtCore.QObject] = QtCore.QObject) -> Any:  # noqa: ANN401
+    """The Python wrapper of a Rust object that is already there and owned by Qt
+    (an identifier a model made): the same wrapper while one is alive, invalidated
+    when Qt deletes the object. Nothing deletes it when the wrapper goes."""
+    if not address:
+        return None
+    obj: Any = shiboken6.wrapInstance(address, kind)
+    if not getattr(obj, "_rust_hooked", False):
+        obj._rust_hooked = True
+        ref = weakref.ref(obj)
+
+        def destroyed(*_: object) -> None:
+            wrapper = ref()
+            if wrapper is not None:
+                shiboken6.invalidate(wrapper)
+
+        obj.destroyed.connect(destroyed)
+    return obj

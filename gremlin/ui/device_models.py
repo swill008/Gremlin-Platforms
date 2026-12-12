@@ -14,8 +14,9 @@ device change event, a profile change, a device names change) through
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from typing import Any, cast
 
+import shiboken6
 from PySide6 import QtCore
 
 from gremlin import device_initialization, event_handler, rust_ui
@@ -60,6 +61,51 @@ class _Backend:
     def shown_name(self, guid: str) -> str:
         return device_initialization.shown_name(uuid.UUID(guid))
 
+    # What a Device (the inputs of one device) asks of Python.
+
+    def __init__(self) -> None:
+        self._infos: dict[str, Any] = {}
+        self._mappings: dict[str, Any] = {}
+
+    def device_info(self, guid: str) -> tuple[int, int, int, list[int], str]:
+        from gremlin.modules import hardware
+
+        info = hardware.device_info(guid)
+        self._infos[guid] = info
+        return (
+            info.axis_count,
+            info.button_count,
+            info.hat_count,
+            [axis.axis_index for axis in info.axis_map],
+            str(info.device_guid),
+        )
+
+    def load_mapping(self, guid: str) -> None:
+        from gremlin.input_cache import DeviceDatabase
+
+        self._mappings[guid] = DeviceDatabase().get_mapping(self._infos[guid])
+
+    def mapped_input_label(self, input_type: str, input_id: int, guid: str) -> str:
+        from gremlin import references
+        from gremlin.types import InputType
+
+        return references.input_label(
+            InputType.to_enum(input_type), input_id, mapping=self._mappings.get(guid)
+        )
+
+    def input_description(
+        self, guid: str, input_type: str, input_id: int, mode: str
+    ) -> str | None:
+        from gremlin import shared_state
+        from gremlin.types import InputType
+        from gremlin.ui.device import _description_from_item
+
+        profile = cast(Any, shared_state.current_profile)
+        item = profile.get_input_item(
+            uuid.UUID(guid), InputType.to_enum(input_type), input_id, mode
+        )
+        return _description_from_item(item) if item else None
+
 
 def install() -> None:
     """Hands the backend to the Rust module and connects Python's signals to
@@ -75,6 +121,11 @@ def install() -> None:
     )
     signal.profileChanged.connect(lambda: module.device_list_deliver(1))
     signal.deviceNamesChanged.connect(lambda: module.device_list_deliver(2))
+    event_handler.EventListener().device_change_event.connect(
+        lambda: module.device_deliver(0, 0)
+    )
+    signal.profileChanged.connect(lambda: module.device_deliver(1, 0))
+    signal.inputItemChanged.connect(lambda index: module.device_deliver(2, index))
 
 
 def new_list_model(parent: QtCore.QObject | None = None) -> QtCore.QAbstractListModel:
@@ -84,4 +135,28 @@ def new_list_model(parent: QtCore.QObject | None = None) -> QtCore.QAbstractList
     module = rust_ui.load()
     return rust_objects.wrap(
         module.new_device_list_model, parent, QtCore.QAbstractListModel
+    )
+
+
+def new_device(parent: QtCore.QObject | None = None) -> QtCore.QAbstractListModel:
+    """A new Device (what QML's `Device {}` makes) for Python code and tests."""
+    install()
+    return rust_objects.wrap(
+        rust_ui.load().new_device, parent, QtCore.QAbstractListModel
+    )
+
+
+def input_identifier(device: QtCore.QObject, index: int) -> QtCore.QObject | None:
+    """`device.inputIdentifier(index)`: the identifier object of the input (one per
+    input, kept by the Device); None when the call raised (it was reported)."""
+    address = rust_ui.load().device_identifier_address(
+        int(shiboken6.getCppPointer(device)[0]), index
+    )
+    return rust_objects.adopt(address)
+
+
+def as_model(obj: QtCore.QObject) -> QtCore.QAbstractListModel:
+    """A Rust list model QML made (a plain QObject wrapper), as a list model."""
+    return rust_objects.adopt(
+        int(shiboken6.getCppPointer(obj)[0]), QtCore.QAbstractListModel
     )

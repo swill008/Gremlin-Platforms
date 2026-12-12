@@ -8,7 +8,12 @@ use std::sync::RwLock;
 
 use pyo3::prelude::*;
 
-use crate::main_window::device::{DeviceRow, DeviceSource};
+use gremlin_core::event::InputType;
+use gremlin_core::references::IdKey;
+
+use crate::main_window::device::{
+    DeviceFacts, DeviceInfo, DeviceInputFacts, DeviceRow, DeviceSource,
+};
 use crate::main_window::PyError;
 use crate::python::with_gil;
 
@@ -119,4 +124,98 @@ pub fn ui_state_deliver(kind: i32) {
 #[pyfunction]
 pub fn ui_state_call(address: usize, slot: i32, text: &str, index: i32, object: usize) {
     crate::ui_state_model::call(address, slot, text, index, object);
+}
+
+/// What `Device` reads: the identifier facts for names and labels, and this backend for the
+/// device's counts, its database mapping and the profile's input names.
+pub struct DeviceFactsPy;
+
+impl DeviceFacts for DeviceFactsPy {
+    fn osc_label(&self, input_type: InputType, input_id: i64) -> Result<String, PyError> {
+        crate::input_identifier_python::Facts.osc_label(input_type, input_id)
+    }
+
+    fn shown_name(&self, guid: &str) -> Result<String, PyError> {
+        crate::input_identifier_python::Facts.shown_name(guid)
+    }
+
+    fn input_label(
+        &self,
+        input_type: InputType,
+        input_id: &IdKey,
+        guid: &str,
+    ) -> Result<String, PyError> {
+        crate::input_identifier_python::Facts.input_label(input_type, input_id, guid)
+    }
+
+    fn device_info(&self, guid: &str) -> Result<DeviceInfo, PyError> {
+        Source::call("device_info", (guid,), |v| {
+            let (axis_count, button_count, hat_count, axis_indices, guid_text): (
+                i64,
+                i64,
+                i64,
+                Vec<i64>,
+                String,
+            ) = v.extract()?;
+            Ok(DeviceInfo {
+                axis_count,
+                button_count,
+                hat_count,
+                axis_indices,
+                guid_text,
+            })
+        })
+    }
+
+    fn load_mapping(&self, guid: &str) -> Result<(), PyError> {
+        Source::call("load_mapping", (guid,), |_| Ok(()))
+    }
+}
+
+impl DeviceInputFacts for DeviceFactsPy {
+    fn mapped_input_label(
+        &self,
+        input_type: InputType,
+        input_id: i64,
+        guid: &str,
+    ) -> Result<String, PyError> {
+        Source::call(
+            "mapped_input_label",
+            (input_type.name(), input_id, guid),
+            |v| v.extract(),
+        )
+    }
+
+    fn input_description(
+        &self,
+        guid: &str,
+        input_type: InputType,
+        input_id: i64,
+        mode: &str,
+    ) -> Result<Option<String>, PyError> {
+        Source::call(
+            "input_description",
+            (guid, input_type.name(), input_id, mode),
+            |v| v.extract(),
+        )
+    }
+}
+
+/// A new `Device` as a `QObject*` address, owned by the QObject at `parent`.
+#[pyfunction]
+pub fn new_device(parent: usize) -> usize {
+    with_gil(|_| crate::device_model::new_address(parent))
+}
+
+/// Python's signal `kind` (0 device change event, 1 profile changed, 2 input item changed with
+/// `index`) for every `Device`.
+#[pyfunction]
+pub fn device_deliver(kind: i32, index: i32) {
+    crate::device_model::deliver(kind, index);
+}
+
+/// `inputIdentifier(index)` of the `Device` at `address`: the identifier's address, 0 for none.
+#[pyfunction]
+pub fn device_identifier_address(address: usize, index: i32) -> usize {
+    crate::device_model::identifier_address(address, index)
 }

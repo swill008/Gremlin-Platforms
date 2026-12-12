@@ -58,7 +58,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
     {
         # Stage 1 (claude/plans/memory-qml-factory.md section 3)
         "DebugLog",
-        "Device",
         "DeviceLiveState",
         "HardwareLayoutModel",
         "InputMonitor",

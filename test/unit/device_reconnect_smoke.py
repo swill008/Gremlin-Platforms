@@ -97,7 +97,8 @@ def main() -> None:
 
     import rust_calibration  # pyright: ignore[reportMissingImports]  (test/)
 
-    from gremlin.ui.device import Device, DeviceAxisSeries
+    from gremlin.ui import device_models
+    from gremlin.ui.device import DeviceAxisSeries
     from gremlin.ui.live_input import DeviceLiveState
     from gremlin.ui.module_inputs import ModuleClaimedInputModel
     from gremlin.ui.module_model import DriverInputModel
@@ -110,8 +111,8 @@ def main() -> None:
 
     # The screens set to the stick while it is unplugged.
     unplug()
-    device = Device()
-    device.guid = GUID
+    device = device_models.new_device()
+    device.setProperty("guid", GUID)
     series = DeviceAxisSeries()
     series.guid = GUID
     live = DeviceLiveState()

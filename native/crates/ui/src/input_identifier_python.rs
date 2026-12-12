@@ -156,6 +156,7 @@ impl DeviceFacts for Facts {
                 button_count,
                 hat_count,
                 axis_indices,
+                ..Default::default()
             })
         })
     }

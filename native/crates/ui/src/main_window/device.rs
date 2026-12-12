@@ -31,6 +31,9 @@ pub struct DeviceInfo {
     pub hat_count: i64,
     /// `device_info.axis_map[i].axis_index`, in map order.
     pub axis_indices: Vec<i64>,
+    /// `str(device_info.device_guid)`, as the device library writes it ("" when the
+    /// facts do not say: the id as given is shown as a uuid).
+    pub guid_text: String,
 }
 
 /// What `InputIdentifier` and `Device` read from the owners.
@@ -489,18 +492,31 @@ impl DeviceRules {
         ]
     }
 
-    /// `_get_guid`: "Unknown" with no device.
+    /// `_get_guid`: "Unknown" with no device; else the device's own `str(device_guid)`.
     pub fn guid(&self) -> String {
         match &self.device {
             None => "Unknown".to_owned(),
-            Some((guid, _)) => uuid_text(guid),
+            Some((guid, _)) => guid.clone(),
         }
+    }
+
+    /// The device asked for is not connected but was asked for (`_device_list_changed` reads it
+    /// again).
+    pub fn wants_device(&self) -> bool {
+        self.device.is_none() && !self.wanted.is_empty()
+    }
+
+    /// `guid` would not change the device (the setter returns at once).
+    pub fn guid_is_current(&self, guid: &str) -> bool {
+        self.device
+            .as_ref()
+            .is_some_and(|(current, _)| guid == current)
     }
 
     /// `guid` setter (`_set_guid`).
     pub fn set_guid(&mut self, facts: &dyn DeviceFacts, guid: &str) -> Result<(), PyError> {
         if let Some((current, _)) = &self.device {
-            if guid == uuid_text(current) {
+            if guid == current {
                 return Ok(());
             }
         }
@@ -512,7 +528,14 @@ impl DeviceRules {
             .device_info(guid)
             .and_then(|info| facts.load_mapping(guid).map(|()| info))
         {
-            Ok(info) => self.device = Some((uuid_text(guid), info)),
+            Ok(info) => {
+                let text = if info.guid_text.is_empty() {
+                    uuid_text(guid)
+                } else {
+                    info.guid_text.clone()
+                };
+                self.device = Some((text, info));
+            }
             Err(e) if e.class == "ValueError" => self.device = None,
             Err(e) => return Err(e),
         }

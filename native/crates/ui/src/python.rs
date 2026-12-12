@@ -2510,6 +2510,15 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
         crate::device_models_python::ui_state_call,
         m
     )?)?;
+    m.add_function(wrap_pyfunction!(crate::device_models_python::new_device, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::device_deliver,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::device_identifier_address,
+        m
+    )?)?;
     m.add_function(wrap_pyfunction!(set_xbox_backend, m)?)?;
     m.add_function(wrap_pyfunction!(xbox_pads_changed, m)?)?;
     m.add_function(wrap_pyfunction!(set_option_backend, m)?)?;
