@@ -52,17 +52,11 @@ class RustLayout:
         rust_models.app()
         if _wrap_engine is None:
             _wrap_engine = QtQml.QQmlEngine()
-        component = QtQml.QQmlComponent(_wrap_engine)
-        component.setData(
-            b"import QtQml\nQtObject { property QtObject m }", QtCore.QUrl()
-        )
-        root = component.create()
-        assert root is not None, [e.toString() for e in component.errors()]
-        root.setProperty("m", model)
+        # A context property: QML takes no ownership of the model.
+        context = QtQml.QQmlContext(_wrap_engine.rootContext())
+        context.setContextProperty("m", model)
         self = object.__new__(cls)
-        object.__setattr__(
-            self, "_made", SimpleNamespace(root=root, m=model, component=component)
-        )
+        object.__setattr__(self, "_made", SimpleNamespace(context=context, m=model))
         object.__setattr__(self, "m", _as_list_model(model))
         object.__setattr__(self, "_type_name", model.metaObject().className())
         return self
@@ -72,8 +66,13 @@ class RustLayout:
     def evaluate(self, code: str) -> Any:  # noqa: ANN401
         """A QML expression with the model as `m`; a QML error raises."""
         made = self._made
-        expression = QtQml.QQmlExpression(
-            QtQml.QQmlEngine.contextForObject(made.root), made.root, code
+        context = getattr(made, "context", None)
+        expression = (
+            QtQml.QQmlExpression(context, None, code)
+            if context is not None
+            else QtQml.QQmlExpression(
+                QtQml.QQmlEngine.contextForObject(made.root), made.root, code
+            )
         )
         value, _ = expression.evaluate()
         if expression.hasError():
@@ -161,10 +160,15 @@ _PRIVATE: dict[str, Any] = {
 
 
 def _as_list_model(model: QtCore.QObject) -> QtCore.QAbstractListModel:
-    """The object as a `QAbstractListModel` for Python: the page backend wrapped it
-    that way when it was made, so QML's property hands out the same wrapper."""
-    assert hasattr(model, "roleNames"), type(model)
-    return model  # type: ignore[return-value]
+    """The object as a `QAbstractListModel` for Python (`roleNames`, `data`): the
+    page backend wrapped it that way when it was made; a wrapper that is not one
+    is made again from the object's address."""
+    import shiboken6
+
+    if hasattr(model, "roleNames") and shiboken6.isValid(model):
+        return model  # type: ignore[return-value]
+    address = int(shiboken6.getCppPointer(model)[0])
+    return shiboken6.wrapInstance(address, QtCore.QAbstractListModel)
 
 
 def find_model(

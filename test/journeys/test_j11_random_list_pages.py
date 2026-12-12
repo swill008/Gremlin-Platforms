@@ -128,6 +128,7 @@ class _Random:
 
         cls = {
             "config": HardwareLayoutModel,
+            "logical": None,  # a Rust model: found by rust_layout below
             "keyboard": KeyboardLayoutModel,
             "osc": OscLayoutModel,
         }[self.page]

@@ -341,6 +341,11 @@ impl<P: Page> Driver<P> {
         }
     }
 
+    /// A step is running (the engine is borrowed).
+    pub fn busy(&self) -> bool {
+        self.running.get().is_some()
+    }
+
     fn skipped(&self, slot: &str, kind: Call) {
         if kind == Call::Slot {
             log::warn!(

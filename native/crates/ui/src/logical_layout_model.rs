@@ -10,10 +10,11 @@
 //!
 //! Python connects the program's signals to the new model when the page backend is made (the
 //! factory installed with `set_logical_layout_backend`, `rust_install._LogicalPageBackend`) and
-//! calls these slots from there: `notice` (the base's), `modeRenamed`, `modeDeleted`, `onInput`
-//! (an input event as JSON text) and the 33 ms axis timer's `axisTimerFired`. Input events arrive
-//! on the main thread; one that arrives while a step runs is parked and applied at the end of
-//! that step.
+//! calls these slots from there: the base's `notice`, `modeRenamed` and `modeDeleted`, and this
+//! object's `onInput` (an input event as JSON text) and the 33 ms axis timer's `axisTimerFired`.
+//! Input events arrive on the main thread and are handled at once, as in Python, even inside a
+//! step of the engine ([`InputHandle`] lives outside the engine's borrow); their signals join
+//! the step's own in the queue, in place.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // the hand-written FFI calls are the C++ helpers (no pointers cross into Rust).
@@ -90,12 +91,6 @@ pub mod qobject {
             on: bool,
         );
 
-        /// `signal.modeRenamed` (the base has no slot for it).
-        #[qinvokable]
-        fn mode_renamed(self: Pin<&mut LogicalLayoutModel>, old_name: &QString, new_name: &QString);
-        /// `signal.modeDeleted`.
-        #[qinvokable]
-        fn mode_deleted(self: Pin<&mut LogicalLayoutModel>, name: &QString);
         /// `InputModuleRuntime().event` for this device, as JSON text (`LogicalEventJson`).
         #[qinvokable]
         fn on_input(self: Pin<&mut LogicalLayoutModel>, event: &QString);
@@ -107,8 +102,6 @@ pub mod qobject {
     impl cxx_qt::Initialize for LogicalLayoutModel {}
 }
 
-use std::cell::RefCell;
-use std::collections::VecDeque;
 use std::pin::Pin;
 use std::rc::Rc;
 
@@ -119,9 +112,9 @@ use gremlin_core::event::InputType;
 use serde_json::Value;
 
 use crate::binding_pages::control_layout::ControlLayout;
-use crate::binding_pages::logical_layout::{InputEvent, LogicalPage};
+use crate::binding_pages::logical_layout::{InputEvent, InputHandle, LogicalPage};
 use crate::binding_pages::logical_python::{self, PyLogical};
-use crate::binding_pages::qt_base::{BaseCall, BaseSignal, Call, Driver, EventQueue, QtSink};
+use crate::binding_pages::qt_base::{BaseSignal, Call, Driver, EventQueue, QtSink};
 use crate::control_layout_model::{self, ModelSink};
 
 type LogicalDriver = Driver<LogicalPage<PyLogical>>;
@@ -134,7 +127,8 @@ fn base_of(model: Pin<&mut qobject::LogicalLayoutModel>) -> Pin<&mut qobject::Co
 #[derive(Default)]
 pub struct LogicalLayoutModelRust {
     driver: Option<Rc<LogicalDriver>>,
-    parked: Option<Rc<RefCell<VecDeque<InputEvent>>>>,
+    /// The live tint, usable while a step of the engine runs.
+    handle: Option<InputHandle>,
 }
 
 /// The base model's sink, plus the page's own signals: `followInput|<key>` and
@@ -205,12 +199,12 @@ impl cxx_qt::Initialize for qobject::LogicalLayoutModel {
             return;
         };
         let page = LogicalPage::new(page);
-        let parked = page.parked_inputs();
+        let handle = page.handle();
         let driver: Rc<LogicalDriver> = Rc::new(Driver::new(ControlLayout::new(page), queue));
         {
             let mut rust = self.as_mut().rust_mut();
             rust.driver = Some(driver.clone());
-            rust.parked = Some(parked);
+            rust.handle = Some(handle);
         }
         // The first rebuild, through the base (the program's signals are connected already).
         base_of(self).install(driver, host);
@@ -220,6 +214,10 @@ impl cxx_qt::Initialize for qobject::LogicalLayoutModel {
 impl qobject::LogicalLayoutModel {
     fn driver(&self) -> Option<Rc<LogicalDriver>> {
         self.rust().driver.clone()
+    }
+
+    fn handle(&self) -> Option<InputHandle> {
+        self.rust().handle.clone()
     }
 
     /// The driver's sink for this object (the base's, plus the page's own signals).
@@ -232,23 +230,20 @@ impl qobject::LogicalLayoutModel {
     }
 
     fn get_stamp(&self) -> i32 {
-        self.driver()
-            .and_then(|d| d.read(|e| e.page.stamp()))
-            .map_or(0, |n| i32::try_from(n).unwrap_or(i32::MAX))
+        self.handle()
+            .map_or(0, |h| i32::try_from(h.stamp()).unwrap_or(i32::MAX))
     }
 
     fn kind_at(&self, index: i32) -> QString {
         let kind = self
-            .driver()
-            .and_then(|d| d.read(|e| e.page.kind_at(i64::from(index))))
+            .handle()
+            .map(|h| h.kind_at(i64::from(index)))
             .unwrap_or_default();
         QString::from(kind.as_str())
     }
 
     fn value_at(&self, index: i32) -> f64 {
-        self.driver()
-            .and_then(|d| d.read(|e| e.page.value_at(i64::from(index))))
-            .unwrap_or(0.0)
+        self.handle().map_or(0.0, |h| h.value_at(i64::from(index)))
     }
 
     fn add_many(
@@ -314,42 +309,32 @@ impl qobject::LogicalLayoutModel {
         });
     }
 
-    fn mode_renamed(self: Pin<&mut Self>, old_name: &QString, new_name: &QString) {
-        base_of(self).call(BaseCall::OnModeRenamed(
-            old_name.to_string(),
-            new_name.to_string(),
-        ));
-    }
-
-    fn mode_deleted(self: Pin<&mut Self>, name: &QString) {
-        base_of(self).call(BaseCall::OnModeDeleted(name.to_string()));
-    }
-
     fn on_input(self: Pin<&mut Self>, event: &QString) {
-        let Some(driver) = self.driver() else { return };
+        let (Some(driver), Some(handle)) = (self.driver(), self.handle()) else {
+            return;
+        };
         let Some(event) = parse_event(&event.to_string()) else {
             log::error!("LogicalLayoutModel: unreadable input event");
             return;
         };
-        let parked = self.rust().parked.clone();
-        let mut sink = self.logical_sink();
-        let applied = driver.step("_on_input", Call::Notice, &mut sink, |e| {
-            e.page.on_input(&event);
-        });
-        if applied.is_none() {
-            // A step is running: the page applies it when that step's rebuild ends.
-            if let Some(parked) = parked {
-                parked.borrow_mut().push_back(event);
-            }
+        // At once, as Python's handler ran, even inside a step of the engine: its signals
+        // join the step's own in the queue, in place.
+        handle.on_input(&event);
+        if !driver.busy() {
+            let mut sink = self.logical_sink();
+            driver.deliver(&mut sink);
         }
     }
 
     fn axis_timer_fired(self: Pin<&mut Self>) {
-        let Some(driver) = self.driver() else { return };
-        let mut sink = self.logical_sink();
-        driver.step("_bump", Call::Notice, &mut sink, |e| {
-            e.page.axis_timer_fired();
-        });
+        let (Some(driver), Some(handle)) = (self.driver(), self.handle()) else {
+            return;
+        };
+        handle.axis_timer_fired();
+        if !driver.busy() {
+            let mut sink = self.logical_sink();
+            driver.deliver(&mut sink);
+        }
     }
 }
 

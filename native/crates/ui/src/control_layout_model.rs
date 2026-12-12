@@ -201,6 +201,12 @@ pub mod qobject {
         /// `_on_profile`, `_on_cant_send`); skipped while a step runs.
         #[qinvokable]
         fn notice(self: Pin<&mut ControlLayoutModel>, name: &QString);
+        /// `signal.modeRenamed` (`_on_mode_renamed`); skipped while a step runs.
+        #[qinvokable]
+        fn mode_renamed(self: Pin<&mut ControlLayoutModel>, old_name: &QString, new_name: &QString);
+        /// `signal.modeDeleted` (`_on_mode_deleted`); skipped while a step runs.
+        #[qinvokable]
+        fn mode_deleted(self: Pin<&mut ControlLayoutModel>, name: &QString);
     }
 
     #[auto_cxx_name]
@@ -629,6 +635,17 @@ impl qobject::ControlLayoutModel {
             .as_ref()
             .map_or(Value::Null, |d| d.layout_state());
         QString::from(state.to_string().as_str())
+    }
+
+    fn mode_renamed(self: Pin<&mut Self>, old_name: &QString, new_name: &QString) {
+        self.call(BaseCall::OnModeRenamed(
+            old_name.to_string(),
+            new_name.to_string(),
+        ));
+    }
+
+    fn mode_deleted(self: Pin<&mut Self>, name: &QString) {
+        self.call(BaseCall::OnModeDeleted(name.to_string()));
     }
 
     fn notice(self: Pin<&mut Self>, name: &QString) {

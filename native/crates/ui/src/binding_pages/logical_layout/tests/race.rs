@@ -3,16 +3,16 @@
 //! The Logical Device page under the Qt driver (H24 part b): the races the QObject has to
 //! survive, made deterministic by a hook that runs inside the step. A change notice from the
 //! program that arrives while the page writes is skipped (Python's `_writing`); an input event
-//! that arrives while a step runs is parked and applied when that step's rebuild ends; the
-//! axis timer and the events reach the sink in order, after the borrow.
+//! that arrives while a step runs is handled at once and its signals join the step's own, in
+//! place (golden.json's `input_during_a_write` compares the order against the Python model).
 
 use std::cell::RefCell;
-use std::collections::VecDeque;
 use std::rc::Rc;
 
 use serde_json::Value;
 
 use super::*;
+use crate::binding_pages::control_layout::RowChange;
 use crate::binding_pages::qt_base::{
     BaseCall, BaseSignal, Call, Driver, EventQueue, LayoutDriver, QtSink,
 };
@@ -35,7 +35,7 @@ impl Page for Racy {
     fn event(&self, event: &CEvent) {
         self.queue.event(event);
     }
-    fn rows_changed(&self, change: crate::binding_pages::control_layout::RowChange) {
+    fn rows_changed(&self, change: RowChange) {
         self.queue.rows(change);
     }
     fn device_guid(&self) -> String {
@@ -102,13 +102,33 @@ impl Page for Racy {
     }
 }
 
-impl LogicalBackend for Racy {
+/// The page's signals into the queue, as the Qt backend sends them.
+struct QueueHooks {
+    queue: EventQueue,
+    follow: FollowState,
+}
+
+impl LogicalHooks for QueueHooks {
     fn logical_event(&self, event: &LogicalEvent) {
         match event {
             LogicalEvent::StampChanged => self.queue.page_signal("stampChanged"),
-            LogicalEvent::FollowInput(key) => self.queue.page_signal(&format!("followInput|{key}")),
+            LogicalEvent::FollowInput(key) => {
+                self.queue.page_signal(&format!("followInput|{key}"));
+            }
             LogicalEvent::AxisTimerStarted => self.queue.page_signal("axisTimerStarted"),
         }
+    }
+    fn follow_state(&self) -> FollowState {
+        self.follow
+    }
+}
+
+impl LogicalBackend for Racy {
+    fn hooks(&self) -> Rc<dyn LogicalHooks> {
+        Rc::new(QueueHooks {
+            queue: self.queue.clone(),
+            follow: self.inner.follow.get(),
+        })
     }
     fn links_for(&self, kind: InputType, id: i64) -> Vec<LinkSource> {
         self.inner.links_for(kind, id)
@@ -163,9 +183,6 @@ impl LogicalBackend for Racy {
     }
     fn keyboard_guid(&self) -> String {
         self.inner.keyboard_guid()
-    }
-    fn follow_state(&self) -> FollowState {
-        self.inner.follow_state()
     }
 }
 
@@ -227,7 +244,7 @@ impl QtSink for Rec {
 struct Rig {
     driver: Rc<RacyDriver>,
     hook: Hook,
-    parked: Rc<RefCell<VecDeque<InputEvent>>>,
+    handle: InputHandle,
 }
 
 fn rig() -> Rig {
@@ -247,14 +264,14 @@ fn rig() -> Rig {
         queue: queue.clone(),
         hook: hook.clone(),
     });
-    let parked = page.parked_inputs();
+    let handle = page.handle();
     let driver = Rc::new(Driver::new(ControlLayout::new(page), queue));
     let mut sink = Rec::default();
     driver.call(BaseCall::Rebuild, &mut sink);
     Rig {
         driver,
         hook,
-        parked,
+        handle,
     }
 }
 
@@ -301,21 +318,17 @@ fn a_store_change_notice_during_a_write_is_skipped_and_later_ones_rebuild() {
 }
 
 #[test]
-fn an_input_event_during_a_step_is_parked_and_applied_when_the_rebuild_ends() {
+fn an_input_event_during_a_step_is_handled_at_once_and_its_signals_keep_their_place() {
     let rig = rig();
     let mut sink = Rec::default();
-    let stamp = |d: &RacyDriver| d.read(|e| e.page.stamp()).unwrap();
-    assert_eq!(stamp(&rig.driver), 0);
+    assert_eq!(rig.handle.stamp(), 0);
+    let handle = rig.handle.clone();
     let driver = rig.driver.clone();
-    let parked = rig.parked.clone();
     *rig.hook.borrow_mut() = Some(Box::new(move || {
-        let mut inner = Rec::default();
-        let applied = driver.step("_on_input", Call::Notice, &mut inner, |e| {
-            e.page.on_input(&press(1, true));
-        });
-        // The model parks it when the step was skipped.
-        assert!(applied.is_none());
-        parked.borrow_mut().push_back(press(1, true));
+        // The model's `onInput` while the engine is borrowed: handled now, nothing delivered.
+        handle.on_input(&press(1, true));
+        assert!(driver.busy());
+        assert_eq!(handle.stamp(), 1, "not handled at once");
     }));
     let seen = Rec(sink.0.clone());
     rig.driver.call(
@@ -323,35 +336,15 @@ fn an_input_event_during_a_step_is_parked_and_applied_when_the_rebuild_ends() {
         &mut sink,
     );
     let lines = seen.take();
-    assert!(rig.parked.borrow().is_empty(), "still parked");
-    assert_eq!(stamp(&rig.driver), 1);
-    // The tint is in the page, and its stamp change was sent after the write's signals.
+    assert_eq!(rig.handle.stamp(), 1);
+    // Sent after the step, in place: the stamp and the follow before the write's rebuild signals.
     let at = |what: &str| lines.iter().position(|l| l == what).unwrap();
-    assert!(at("page:stampChanged") > at("Revision"), "{lines:?}");
-    let live = rig
-        .driver
-        .read(|e| e.page.live_value_of(InputType::JoystickButton, 1))
-        .unwrap();
-    assert!((live - 1.0).abs() < f64::EPSILON);
-}
-
-#[test]
-fn parked_events_apply_in_order_before_the_next_event() {
-    let rig = rig();
-    let mut sink = Rec::default();
-    rig.parked.borrow_mut().push_back(press(1, true));
-    rig.parked.borrow_mut().push_back(press(1, false));
-    rig.driver.step("_on_input", Call::Notice, &mut sink, |e| {
-        e.page.on_input(&press(1, true));
-    });
-    // Three events, three stamps; the last value wins.
-    assert_eq!(rig.driver.read(|e| e.page.stamp()).unwrap(), 3);
-    let live = rig
-        .driver
-        .read(|e| e.page.live_value_of(InputType::JoystickButton, 1))
-        .unwrap();
-    assert!((live - 1.0).abs() < f64::EPSILON);
-    assert!(rig.parked.borrow().is_empty());
+    assert_eq!(
+        at("page:stampChanged") + 1,
+        at("page:followInput|parent:button:1")
+    );
+    assert!(at("page:stampChanged") < at("Revision"), "{lines:?}");
+    assert!((rig.handle.live_value_of(InputType::JoystickButton, 1) - 1.0).abs() < f64::EPSILON);
 }
 
 #[test]
@@ -362,9 +355,8 @@ fn a_press_sends_follow_input_after_the_stamp_and_an_axis_waits_for_its_timer() 
         .call(BaseCall::SetMode("Default".into()), &mut sink);
     let seen = Rec(sink.0.clone());
     seen.take();
-    rig.driver.step("_on_input", Call::Notice, &mut sink, |e| {
-        e.page.on_input(&press(1, true));
-    });
+    rig.handle.on_input(&press(1, true));
+    rig.driver.deliver(&mut sink);
     let lines = seen.take();
     assert_eq!(lines[0], "page:stampChanged", "{lines:?}");
     assert_eq!(lines[1], "page:followInput|parent:button:1", "{lines:?}");
@@ -375,14 +367,13 @@ fn a_press_sends_follow_input_after_the_stamp_and_an_axis_waits_for_its_timer() 
         ..press(1, false)
     };
     for v in [0.1, 0.2] {
-        rig.driver.step("_on_input", Call::Notice, &mut sink, |e| {
-            e.page.on_input(&axis(v));
-        });
+        rig.handle.on_input(&axis(v));
     }
+    rig.driver.deliver(&mut sink);
     let lines = seen.take();
     assert_eq!(lines, ["page:axisTimerStarted"], "{lines:?}");
-    rig.driver.step("_bump", Call::Notice, &mut sink, |e| {
-        e.page.axis_timer_fired();
-    });
+    rig.handle.axis_timer_fired();
+    rig.driver.deliver(&mut sink);
     assert_eq!(seen.take(), ["page:stampChanged"]);
+    let _ = Call::Notice;
 }

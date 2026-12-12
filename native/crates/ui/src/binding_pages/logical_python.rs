@@ -10,6 +10,7 @@
 //! [`super::qt_base`]); the page's own signals are queued by name: `stampChanged`,
 //! `followInput|<parent key>` and `axisTimerStarted` (the model's own sink handles those two).
 
+use std::rc::Rc;
 use std::sync::{Arc, RwLock};
 
 use gremlin_core::event::InputType;
@@ -19,7 +20,8 @@ use serde_json::Value;
 use super::control_layout::{Event, Item, Page, ProfileAccess, Raise, Res, RowChange};
 use super::live_follow::FollowState;
 use super::logical_layout::{
-    AssignModule, Claim, KeyInfo, LinkSource, LogicalBackend, LogicalEvent, OscRow, SrcId,
+    AssignModule, Claim, KeyInfo, LinkSource, LogicalBackend, LogicalEvent, LogicalHooks, OscRow,
+    SrcId,
 };
 use super::qt_base::{EventQueue, LayoutHost};
 use crate::python::{with_gil, PyLayoutProfile};
@@ -282,14 +284,11 @@ fn src_json(id: &SrcId) -> Value {
 }
 
 impl LogicalBackend for PyLogical {
-    fn logical_event(&self, event: &LogicalEvent) {
-        match event {
-            LogicalEvent::StampChanged => self.queue.page_signal("stampChanged"),
-            LogicalEvent::FollowInput(key) => {
-                self.queue.page_signal(&format!("followInput|{key}"));
-            }
-            LogicalEvent::AxisTimerStarted => self.queue.page_signal("axisTimerStarted"),
-        }
+    fn hooks(&self) -> Rc<dyn LogicalHooks> {
+        Rc::new(PyHooks {
+            backend: with_gil(|py| self.backend.clone_ref(py)),
+            queue: self.queue.clone(),
+        })
     }
     fn links_for(&self, kind: InputType, id: i64) -> Vec<LinkSource> {
         self.call("links_for", (kind.name(), id), Vec::new(), |v| {
@@ -418,24 +417,47 @@ impl LogicalBackend for PyLogical {
     fn keyboard_guid(&self) -> String {
         self.call("keyboard_guid", (), String::new(), |v| v.extract())
     }
+}
+
+/// What an input event's handling asks of the program, off the engine: the page's signals into
+/// its queue and the follow options from Python.
+struct PyHooks {
+    backend: Py<PyAny>,
+    queue: EventQueue,
+}
+
+impl LogicalHooks for PyHooks {
+    fn logical_event(&self, event: &LogicalEvent) {
+        match event {
+            LogicalEvent::StampChanged => self.queue.page_signal("stampChanged"),
+            LogicalEvent::FollowInput(key) => {
+                self.queue.page_signal(&format!("followInput|{key}"));
+            }
+            LogicalEvent::AxisTimerStarted => self.queue.page_signal("axisTimerStarted"),
+        }
+    }
     fn follow_state(&self) -> FollowState {
-        self.call(
-            "follow_state",
-            (),
-            FollowState {
-                input_highlighting: false,
-                suspended: false,
-                runtime_active: false,
-            },
-            |v| {
-                let (input_highlighting, suspended, runtime_active): (bool, bool, bool) =
-                    v.extract()?;
-                Ok(FollowState {
-                    input_highlighting,
-                    suspended,
-                    runtime_active,
+        let off = FollowState {
+            input_highlighting: false,
+            suspended: false,
+            runtime_active: false,
+        };
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method0("follow_state")
+                .and_then(|v| v.extract::<(bool, bool, bool)>())
+                .map(
+                    |(input_highlighting, suspended, runtime_active)| FollowState {
+                        input_highlighting,
+                        suspended,
+                        runtime_active,
+                    },
+                )
+                .unwrap_or_else(|e| {
+                    log::error!("Logical Device page: follow_state raised: {}", e.value(py));
+                    off
                 })
-            },
-        )
+        })
     }
 }
