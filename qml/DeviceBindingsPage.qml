@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
@@ -51,7 +52,7 @@ Item {
     property bool _ready: false
 
     // The one edit lock (06 S13, S82): nothing is edited while the profile runs.
-    readonly property EditLock _lock: ModelFactory.create("EditLock", _root, {})
+    readonly property EditLock _lock: EditLock {}
     readonly property bool editorLocked: _lock.locked
 
     // Same rules as the Undo and Redo menu items (S36). A focused text field keeps these keys.

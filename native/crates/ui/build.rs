@@ -24,11 +24,15 @@ fn main() {
             "src/hidhide_model.rs",
             // H12 (History window)
             "src/history_model.rs",
+            // H24 (binding pages)
+            "src/binding_catalog.rs",
         ])
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
         // H7
         .cpp_file("src/options_window.cpp")
+        // H24
+        .cpp_file("src/binding_pages.cpp")
         .include_dir("include")
         .build();
 }

@@ -5,8 +5,8 @@
 """Feeds the Rust UI module's models (Rust port stage H): the What's New
 model, the Xbox Setup backend, the Options rows' backend, the Calibration
 window's backend, the Reset Devices window's backend, the Drivers window's
-backend, the HidHide window's backend, the History window's backend and the
-Update model.
+backend, the HidHide window's backend, the History window's backend, the
+pages' edit lock and the Update model.
 UI code: it reads the option modules.
 The loader itself is gremlin/rust_ui.py (core)."""
 
@@ -1405,3 +1405,27 @@ def install_history(backend: object | None = None) -> None:
     if not _history_connected:
         history.add_written_listener(module.history_written)
         _history_connected = True
+
+
+def _edit_lock_owner() -> int:
+    """`Backend.instance`'s QObject* address, 0 before the backend exists."""
+    import sys
+
+    import shiboken6
+
+    backend = sys.modules.get("gremlin.ui.backend")
+    owner = getattr(getattr(backend, "Backend", None), "instance", None)
+    if owner is None:
+        return 0
+    return int(shiboken6.getCppPointer(owner)[0])
+
+
+def install_edit_lock() -> None:
+    """Connects the Rust EditLock (the pages' edit lock, 06 S13) to the rule
+    (gremlin.binding_summary.editing_locked) and to the backend's Run and Stop
+    (each new lock follows `Backend.instance.activityChanged`, as the Python
+    one did). The app does it at start-up, before any QML loads; installing
+    again replaces the first."""
+    from gremlin.binding_summary import editing_locked
+
+    rust_ui.load().set_edit_lock_backend(editing_locked, _edit_lock_owner)

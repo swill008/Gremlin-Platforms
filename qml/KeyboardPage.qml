@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
@@ -40,7 +41,7 @@ Item {
     function requestCloseDisplay() { _appear.requestCloseDisplay() }
 
     // The one edit lock (06 S13): nothing is edited while the profile runs.
-    readonly property EditLock _lock: ModelFactory.create("EditLock", _root, {})
+    readonly property EditLock _lock: EditLock {}
     readonly property bool editorLocked: _lock.locked
 
     readonly property bool _undoKeys: visible && !editorLocked && !actionOpen && !_listen.visible

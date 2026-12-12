@@ -83,7 +83,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "DeviceNames",
         "Diagnostics",
         "DriverInputModel",
-        "EditLock",
         "FolderMemory",
         "HardwareProfile",
         "HealthModel",

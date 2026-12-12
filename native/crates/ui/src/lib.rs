@@ -87,6 +87,10 @@ pub mod hidhide_model;
 #[cfg(feature = "qt")]
 pub mod history_model;
 
+// H24 (binding pages)
+#[cfg(feature = "qt")]
+pub mod binding_catalog;
+
 #[cfg(feature = "qt")]
 mod python;
 

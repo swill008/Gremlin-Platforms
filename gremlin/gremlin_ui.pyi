@@ -327,3 +327,9 @@ def set_history_backend(backend: HistoryBackend) -> None:
 def history_written() -> None:
     """The History writer wrote an entry (any thread): every live HistoryModel
     reads again once 300 ms pass without another write."""
+
+# H24 (binding pages)
+def set_edit_lock_backend(
+    locked: Callable[[], bool], owner: Callable[[], int]
+) -> None:
+    """EditLock's Python side: editing_locked() and Backend.instance's address."""

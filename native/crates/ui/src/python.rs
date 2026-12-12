@@ -1672,6 +1672,50 @@ impl HistoryBackend for PyHistoryBackend {
     }
 }
 
+// --- H24 (binding pages) ---
+
+/// Installs the Python side of `EditLock` (06 S13): `locked()` is
+/// `gremlin.binding_summary.editing_locked`, `owner()` the `QObject*` address of
+/// `Backend.instance` (0 when there is none). Replaces an earlier one.
+#[pyfunction]
+fn set_edit_lock_backend(locked: Py<PyAny>, owner: Py<PyAny>) {
+    crate::binding_catalog::set_backend(std::sync::Arc::new(PyEditLockBackend { locked, owner }));
+}
+
+/// [`crate::binding_catalog::EditLockBackend`] over two Python callables. A raising call is
+/// logged; it reads as unlocked (Python's property let the exception go to QML, which read no
+/// value: falsy) and as no owner (Python's lock then followed nothing).
+struct PyEditLockBackend {
+    locked: Py<PyAny>,
+    owner: Py<PyAny>,
+}
+
+impl crate::binding_catalog::EditLockBackend for PyEditLockBackend {
+    fn locked(&self) -> bool {
+        with_gil(|py| {
+            self.locked
+                .call0(py)
+                .and_then(|v| v.bind(py).is_truthy())
+                .unwrap_or_else(|e| {
+                    log::error!("EditLock: locked failed: {e}");
+                    false
+                })
+        })
+    }
+
+    fn owner(&self) -> usize {
+        with_gil(|py| {
+            self.owner
+                .call0(py)
+                .and_then(|v| v.extract::<usize>(py))
+                .unwrap_or_else(|e| {
+                    log::error!("EditLock: owner failed: {e}");
+                    0
+                })
+        })
+    }
+}
+
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
@@ -1719,5 +1763,7 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H12 (History window)
     m.add_function(wrap_pyfunction!(set_history_backend, m)?)?;
     m.add_function(wrap_pyfunction!(history_written, m)?)?;
+    // H24 (binding pages)
+    m.add_function(wrap_pyfunction!(set_edit_lock_backend, m)?)?;
     Ok(())
 }
