@@ -640,10 +640,10 @@ def test_s65_highlighting_pauses_while_a_macro_records(
 ) -> None:
     """02 S65 (macro part; the Listen part is test_stage1_app_profile::
     test_listen_single_input_ends_at_the_first_press)."""
-    from gremlin.ui.util import MacroRecorder
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
 
     shared_state.set_suspend_input_highlighting(False)
-    recorder = MacroRecorder(lambda action: None)
+    recorder = rust_macro.Recorder()
     recorder.start([InputType.JoystickButton], False)
     try:
         assert shared_state.suspend_input_highlighting()

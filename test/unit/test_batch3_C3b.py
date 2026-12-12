@@ -301,7 +301,10 @@ def test_macro_recording_ignores_events_the_program_made(
         util.QtCore.QTimer, "singleShot", lambda ms, fn: queued.append(fn)
     )
     recorder = SimpleNamespace()
-    util.MacroRecorder._queue_event_recording(recorder, _joy(True))
+    from action_plugins.macro import model as macro_model
+
+    # The Macro editor's recorder (Rust; MacroRecorder before).
+    macro_model._Recorder._queue_event_recording(recorder, _joy(True))  # type: ignore[arg-type]
     assert queued == []
-    util.MacroRecorder._queue_event_recording(recorder, _joy(False))
+    macro_model._Recorder._queue_event_recording(recorder, _joy(False))  # type: ignore[arg-type]
     assert len(queued) == 1

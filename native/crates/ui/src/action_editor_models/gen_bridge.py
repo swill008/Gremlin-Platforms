@@ -130,6 +130,7 @@ EDITORS: list[tuple[str, str, str]] = [
     ("SendOscModel", "send_osc", "custom"),
     ("MergeAxisModel", "merge_axis", "custom"),
     ("DualAxisDeadzoneModel", "dual_axis_deadzone", "custom"),
+    ("MacroModel", "macro", "custom"),
 ]
 
 # Slots of a frozen model that are not QML-facing (their name starts with an underscore)
@@ -155,6 +156,8 @@ QT_TYPES = {
     # A Python QObject (Axis Pair): a `QVariant` holding its pointer.
     "InputIdentifier*": ("QVariant", True),
     "LabelValueSelectionModel*": ("QVariant", True),
+    # A QObject property (Macro's step list): the object in a QVariant, as QML reads it.
+    "QObject*": ("QVariant", True),
 }
 
 # Rust type -> (getter conversion of `simple_get`, setter Val from `value`).

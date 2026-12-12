@@ -8,7 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 import Qt.labs.qmlmodels
 
-import Gremlin.ActionPlugins
+import Gremlin.Backend
 import Gremlin.Base
 import Gremlin.Compact as Compact
 import Gremlin.Profile
@@ -269,6 +269,7 @@ Item {
                         text: Helpers.safeText(
                             modelData.label, "Record Input"
                         )
+                        plainEvents: true
                         callback: (inputs) => {
                             modelData.updateJoystick(inputs)
                         }
@@ -344,6 +345,7 @@ Item {
                         text: Helpers.safeText(
                             modelData.key, "Record Input"
                         )
+                        plainEvents: true
                         callback: (inputs) => { modelData.updateKey(inputs) }
                         multipleInputs: false
                         eventTypes: ["key"]
@@ -538,6 +540,7 @@ Item {
                         text: Helpers.safeText(
                             modelData.button, "Record Input"
                         )
+                        plainEvents: true
                         callback: (inputs) => { modelData.updateButton(inputs) }
                         multipleInputs: false
                         eventTypes: ["mouse"]

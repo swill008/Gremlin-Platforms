@@ -119,12 +119,13 @@ def test_script_joystick_keeps_input_on_esc() -> None:
 
 
 def test_macro_joystick_step_keeps_input_on_esc() -> None:
-    from action_plugins.macro.model import JoystickActionModel
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.macro import JoystickAction
 
     guid = uuid.uuid4()
     action = JoystickAction(guid, InputType.JoystickButton, 7, True)
-    model = JoystickActionModel(action)
+    model = rust_macro.step_model(action)
     _KEEP.append(model)
     _esc_held(model.updateJoystick)
     assert (action.device_guid, action.input_type, action.input_id) == (
@@ -134,23 +135,25 @@ def test_macro_joystick_step_keeps_input_on_esc() -> None:
 
 
 def test_macro_key_step_keeps_key_on_esc() -> None:
-    from action_plugins.macro.model import KeyActionModel
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.macro import KeyAction
 
     key = keyboard.key_from_name("a")
     action = KeyAction(key, True)
-    model = KeyActionModel(action)
+    model = rust_macro.step_model(action)
     _KEEP.append(model)
     _esc_held(model.updateKey)
     assert action.key == key
 
 
 def test_macro_mouse_step_keeps_button_on_esc() -> None:
-    from action_plugins.macro.model import MouseButtonActionModel
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.macro import MouseButtonAction
 
     action = MouseButtonAction(MouseButton.Middle, True)
-    model = MouseButtonActionModel(action)
+    model = rust_macro.step_model(action)
     _KEEP.append(model)
     _esc_held(model.updateButton)
     assert action.button == MouseButton.Middle

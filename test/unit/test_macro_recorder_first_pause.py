@@ -8,13 +8,14 @@ Macro editor golden, 05 section 10)."""
 
 from __future__ import annotations
 
+import uuid
 from types import SimpleNamespace
 
 import pytest
 
 import gremlin.ui.util as ui_util
-from gremlin.macro import PauseAction
-from gremlin.types import InputType
+from gremlin.macro import JoystickAction, PauseAction
+from gremlin.types import Event, InputType
 
 
 class _Signal:
@@ -40,19 +41,25 @@ def test_second_recording_has_no_pause_before_its_first_step(
     )
     now = [1_000_000_000]
     monkeypatch.setattr(ui_util, "time", SimpleNamespace(monotonic_ns=lambda: now[0]))
-    steps: list[object] = []
-    recorder = ui_util.MacroRecorder(steps.append)
-    marker = object()
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
 
-    recorder.start([InputType.Keyboard], True)
-    recorder._append_recorded(marker)  # type: ignore[arg-type]
+    steps: list[object] = []
+    recorder = rust_macro.Recorder(steps.append)
+
+    def press() -> Event:
+        return Event(
+            InputType.JoystickButton, 3, uuid.uuid4(), "Default", is_pressed=True
+        )
+
+    recorder.start([InputType.JoystickButton], True)
+    recorder.record(press())
     recorder.stop()
-    assert steps == [marker]
+    assert [type(s) for s in steps] == [JoystickAction]
 
     now[0] += 60_000_000_000
     steps.clear()
-    recorder.start([InputType.Keyboard], True)
-    recorder._append_recorded(marker)  # type: ignore[arg-type]
+    recorder.start([InputType.JoystickButton], True)
+    recorder.record(press())
     recorder.stop()
     assert not any(isinstance(s, PauseAction) for s in steps)
-    assert steps == [marker]
+    assert [type(s) for s in steps] == [JoystickAction]
