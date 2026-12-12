@@ -156,6 +156,9 @@ def _deadzone(case: Case, values: dict[str, float]) -> list[tuple]:
     return out
 
 
+_BASE_WRITABLE = {"actionLabel", "activateOnPress", "activateOnRelease"}
+
+
 def _field_names(case: Case) -> set[str]:
     """The editor model's own writable properties (harness Case.fields()
     without the values: Qt's property() can't read the QObject-typed ones)."""
@@ -168,6 +171,8 @@ def _field_names(case: Case) -> set[str]:
         meta.property(i).name()
         for i in range(start, meta.propertyCount())
         if meta.property(i).isWritable()
+        # A Rust editor repeats the base ActionModel's properties.
+        and meta.property(i).name() not in _BASE_WRITABLE
     }
 
 

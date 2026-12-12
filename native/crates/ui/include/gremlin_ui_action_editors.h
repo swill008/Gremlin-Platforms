@@ -25,3 +25,6 @@ void gremlin_ui_editor_later(std::size_t address, std::int32_t ms, const QString
 // (converted to its parameter types); its return value. `found`: there was such a method.
 QVariant gremlin_ui_editor_invoke(std::size_t address, const QString& name,
                                   const QList<QVariant>& args, bool& found);
+
+// The `QObject*` a `QVariant` holds, as an address (0: none).
+std::size_t gremlin_ui_editor_variant_object(const QVariant& value);

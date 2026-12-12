@@ -20,11 +20,11 @@ import sys
 
 sys.path.append(".")
 
+import contextlib
 import pathlib
 import uuid
 from collections.abc import Iterator
 from types import SimpleNamespace
-from unittest import mock
 
 import pytest
 from PySide6 import QtCore
@@ -119,12 +119,13 @@ def test_merge_axis_error_names_the_value() -> None:
 
 
 def _operation_list() -> tuple[list[str], list[str]]:
-    from action_plugins.merge_axis.model import MergeAxisModel
+    import rust_axis_pair  # pyright: ignore[reportMissingImports]  (test/)
 
-    with mock.patch("gremlin.ui.profile.LabelValueSelectionModel") as made:
-        MergeAxisModel.operationList.fget(SimpleNamespace(_operation_list=None))
-    labels, values = made.call_args.args[:2]
-    return list(labels), list(values)
+    from action_plugins.merge_axis import MergeAxisData
+
+    made = rust_axis_pair.editor(MergeAxisData(InputType.JoystickAxis))
+    selection = made.qobject.property("operationList")
+    return list(selection._labels), list(selection._values)
 
 
 def test_merge_operations_read_as_words() -> None:
@@ -141,42 +142,63 @@ def test_merge_operations_read_as_words() -> None:
 def test_the_current_operation_is_one_of_the_list(name: str) -> None:
     """05 S114: the editor's current value matches a drop-down value, and
     picking that value sets the operation back (else the selection vanishes)."""
-    from action_plugins.merge_axis.model import MergeAxisModel
+    import rust_axis_pair  # pyright: ignore[reportMissingImports]  (test/)
+
+    from action_plugins.merge_axis import MergeAxisData
 
     _, values = _operation_list()
-    fake = SimpleNamespace(
-        _data=SimpleNamespace(operation=MergeOperation[name]),
-        modelChanged=SimpleNamespace(emit=lambda: None),
-    )
-    current = MergeAxisModel._get_operation(fake)
+    data = MergeAxisData(InputType.JoystickAxis)
+    data.operation = MergeOperation[name]
+    made = rust_axis_pair.editor(data)
+    current = made.operation
     assert current in values
     other = MergeOperation.Sum if name == "Average" else MergeOperation.Average
-    fake._data.operation = other
-    MergeAxisModel._set_operation(fake, current)
-    assert fake._data.operation == MergeOperation[name]
+    data.operation = other
+    made.operation = current
+    assert data.operation == MergeOperation[name]
+
+
+@contextlib.contextmanager
+def _switch_spy(tag: str) -> Iterator[list[str]]:
+    """The instance picked by "+" (the ids the editor is asked to show); the
+    switch itself does nothing."""
+    from gremlin.ui import rust_action_editors
+
+    picked: list[str] = []
+
+    def facts(_rec: object, uuid_str: str) -> dict:
+        picked.append(uuid_str)
+        return {"same": True}
+
+    calls = rust_action_editors._TAG_CALLS[tag]
+    before = calls["ap_switch_facts"]
+    calls["ap_switch_facts"] = facts
+    try:
+        yield picked
+    finally:
+        calls["ap_switch_facts"] = before
 
 
 def test_a_new_merge_axis_gets_the_next_free_name() -> None:
+    import rust_axis_pair  # pyright: ignore[reportMissingImports]  (test/)
+
     from action_plugins.merge_axis import MergeAxisData
-    from action_plugins.merge_axis.model import MergeAxisModel
 
     existing = [SimpleNamespace(label=f"Merge Axis {n}") for n in (1, 2)]
-    made = SimpleNamespace(label="", id="new")
+    made = SimpleNamespace(label="", id=uuid.uuid4())
     asked: list = []
 
     def create(name: str, behavior: InputType, reuse: bool = True) -> object:
         asked.append((name, reuse))
         return made
 
-    fake = SimpleNamespace(
-        library=SimpleNamespace(
-            actions_by_type=lambda kind: existing + [made], create=create
-        ),
-        _binding_model=SimpleNamespace(behavior_type=InputType.JoystickAxis),
-        modelChanged=SimpleNamespace(emit=lambda: None),
-        _set_merge_action=lambda value: None,  # "+" selects the new one
+    library = SimpleNamespace(
+        actions_by_type=lambda kind: existing + [made], create=create
     )
-    MergeAxisModel.newMergeAxis(fake)
+    editor = rust_axis_pair.editor(MergeAxisData(InputType.JoystickAxis), library)
+    # "+" selects the new one (the switch itself is not under test here).
+    with _switch_spy("merge-axis"):
+        editor.newMergeAxis()
     assert made.label == "Merge Axis 3"
     # Always a new one, added by the library (map 2 create).
     assert asked == [(MergeAxisData.name, False)]
@@ -364,25 +386,24 @@ def test_referencing_a_shared_action_then_cancel_changes_nothing(
 
 
 def test_a_new_deadzone_is_added_by_the_library() -> None:
-    from action_plugins.dual_axis_deadzone import DualAxisDeadzoneData
-    from action_plugins.dual_axis_deadzone.model import DualAxisDeadzoneModel
+    import rust_axis_pair  # pyright: ignore[reportMissingImports]  (test/)
 
-    made = SimpleNamespace(label="", id="new")
+    from action_plugins.dual_axis_deadzone import DualAxisDeadzoneData
+
+    made = SimpleNamespace(label="", id=uuid.uuid4())
     asked: list = []
 
     def create(name: str, behavior: InputType, reuse: bool = True) -> object:
         asked.append((name, reuse))
         return made
 
-    picked: list = []
-    fake = SimpleNamespace(
-        library=SimpleNamespace(create=create, actions_by_type=lambda _t: [made]),
-        _binding_model=SimpleNamespace(behavior_type=InputType.JoystickAxis),
-        _set_deadzone=picked.append,
-    )
-    DualAxisDeadzoneModel.newDeadzone(fake)
+    library = SimpleNamespace(create=create, actions_by_type=lambda _t: [made])
+    data = DualAxisDeadzoneData(InputType.JoystickAxis)
+    editor = rust_axis_pair.editor(data, library)
+    with _switch_spy("dual-axis-deadzone") as picked:
+        editor.newDeadzone()
     assert asked == [(DualAxisDeadzoneData.name, False)]
-    assert picked == ["new"]
+    assert picked == [str(made.id)]
 
 
 def test_a_logical_device_macro_step_on_an_empty_device_asks_for_a_control() -> None:

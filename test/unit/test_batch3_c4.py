@@ -199,6 +199,7 @@ def test_axis_data_holds_no_qt_type(module: str, cls: str, axes: tuple) -> None:
 def test_a_recorded_axis_is_a_copy(module: str, cls: str, prop: str, attr: str) -> None:
     import importlib
 
+    from gremlin.ui import input_identifier
     from gremlin.ui.device import InputIdentifier
 
     data = getattr(importlib.import_module(f"action_plugins.{module}"), cls)(
@@ -211,8 +212,9 @@ def test_a_recorded_axis_is_a_copy(module: str, cls: str, prop: str, attr: str) 
     stored = getattr(data, attr)
     assert not isinstance(stored, QtCore.QObject)
     assert (stored.device_guid, stored.input_id) == (_STICK, 3)
-    shown = model._get_axis(1)  # what QML reads
-    assert shown.input_id == 3 and model._get_axis(1) is shown
+    shown = model.qobject.property(prop)  # what QML reads
+    assert input_identifier.fields(shown)[2] == 3
+    assert model.qobject.property(prop) is shown
 
 
 @pytest.mark.parametrize(

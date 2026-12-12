@@ -40,6 +40,12 @@ std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handl
     if (tag == QStringLiteral("send-osc")) {
         return made<SendOscModel>(handle, parent);
     }
+    if (tag == QStringLiteral("merge-axis")) {
+        return made<MergeAxisModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("dual-axis-deadzone")) {
+        return made<DualAxisDeadzoneModel>(handle, parent);
+    }
     // END FACTORY
     return 0;
 }
@@ -47,6 +53,11 @@ std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handl
 QVariant gremlin_ui_editor_object_variant(std::size_t address)
 {
     return QVariant::fromValue(reinterpret_cast<QObject*>(address));
+}
+
+std::size_t gremlin_ui_editor_variant_object(const QVariant& value)
+{
+    return reinterpret_cast<std::size_t>(qvariant_cast<QObject*>(value));
 }
 
 void gremlin_ui_editor_emit(std::size_t address, const QString& name)

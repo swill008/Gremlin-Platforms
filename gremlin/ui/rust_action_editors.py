@@ -417,6 +417,12 @@ class RustEditor:
     def actionBehavior(self) -> str:  # noqa: N802 - the Qt property's name
         return self.qobject.property("actionBehavior")
 
+    def getActions(self, selector: str) -> list:  # noqa: N802 - the slot's name
+        """The child editors in the container `selector`, as Python code gets
+        them (QML gets their QObjects from the model's own `getActions`)."""
+        rec = _records[self.handle]
+        return list(rec.binding.get_child_actions(rec.index, selector))
+
     def dispose(self) -> None:
         """Disconnects from the binding model before being discarded."""
         self._binding.behaviorChanged.disconnect(self._behavior_connection)

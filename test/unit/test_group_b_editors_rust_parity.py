@@ -12,6 +12,8 @@ import importlib
 import importlib.util
 import logging
 import random
+import sys
+import uuid
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -53,6 +55,9 @@ class _Binding(QtCore.QObject):
 
 
 def _frozen(folder: str) -> ModuleType:
+    # A frozen model may import a frozen helper that sits next to it.
+    if str(_FROZEN) not in sys.path:
+        sys.path.insert(0, str(_FROZEN))
     path = _FROZEN / f"{folder}.py"
     spec = importlib.util.spec_from_file_location(f"frozen_group_b_{folder}", path)
     assert spec is not None and spec.loader is not None
@@ -362,3 +367,210 @@ def test_a_target_renamed_in_osc_setup_reaches_the_open_editor(
             shiboken6.delete(model)
     assert runs[1] == runs[0]
     assert runs[0][0] == [("sig:targetChanged", "Desk")]
+
+
+# ---- Axis Pair (Merge Axis, Dual Axis Deadzone) ----
+
+_GUIDS = [uuid.UUID(int=1), uuid.UUID(int=2), None]
+_TYPES = [InputType.JoystickAxis, InputType.JoystickButton, None]
+_IDS = [1, 2, None]
+
+
+class _Library:
+    def __init__(self, seen: list, flags: dict) -> None:
+        self.seen, self.flags = seen, flags
+
+    def used_elsewhere(self, data: Any, item: Any) -> bool:  # noqa: ANN401
+        self.seen.append("library.used_elsewhere")
+        return self.flags["used"]
+
+    def get_action(self, action_id: Any) -> Any:  # noqa: ANN401
+        self.seen.append(f"library.get_action:{action_id}")
+        return SimpleNamespace(id=action_id)
+
+    def adopt(self, item: Any, action: Any) -> Any:  # noqa: ANN401
+        self.seen.append("library.adopt")
+        return action
+
+
+class _PairBinding(_Binding):
+    rootActionChanged = QtCore.Signal()  # noqa: N815 - Qt's name
+
+    def __init__(self, seen: list, flags: dict, here: Any) -> None:  # noqa: ANN401
+        super().__init__(InputType.JoystickAxis)
+        self.seen = seen
+        self.input_item_binding = SimpleNamespace(
+            input_item=here, library=_Library(seen, flags)
+        )
+        self.rootActionChanged.connect(lambda: seen.append("rootActionChanged"))
+
+    def append_action(self, action: Any, seq: Any) -> None:  # noqa: ANN401
+        self.seen.append(f"append_action:{seq.index}")
+
+    def remove_action(self, seq: Any) -> None:  # noqa: ANN401
+        self.seen.append(f"remove_action:{seq.index}")
+
+
+def _wire(obj: Any) -> list:  # noqa: ANN401
+    from gremlin.ui import input_identifier
+
+    guid, kind, number = input_identifier.fields(obj)
+    return [None if guid is None else str(guid), kind, number]
+
+
+def _qobject(value: Any) -> Any:  # noqa: ANN401
+    return value.qobject if hasattr(value, "qobject") else value
+
+
+@pytest.mark.parametrize(
+    ("folder", "tag", "axes", "pick", "switch"),
+    [
+        (
+            "merge_axis",
+            "merge-axis",
+            ("firstAxis", "secondAxis"),
+            "mergeActionList",
+            "mergeAction",
+        ),
+        (
+            "dual_axis_deadzone",
+            "dual-axis-deadzone",
+            ("axis1", "axis2"),
+            "deadzoneActionList",
+            "deadzone",
+        ),
+    ],
+)
+@pytest.mark.parametrize("variant", range(4))
+def test_axis_pair_editors_act_as_the_python_model(
+    folder: str, tag: str, axes: tuple[str, str], pick: str, switch: str, variant: int
+) -> None:
+    package = importlib.import_module(f"action_plugins.{folder}")
+    rust_make = importlib.import_module(f"action_plugins.{folder}.model").model
+    attrs = ("axis_in1", "axis_in2") if folder == "merge_axis" else ("axis1", "axis2")
+    from action_plugins.axis_pair import AxisRef
+    from gremlin.ui.device import InputIdentifier
+
+    rng = random.Random(f"ap-parity-{folder}-{variant}")
+    # A set axis read back moves its view (the view's `changed` goes out).
+    steps: list[list[Any]] = [
+        ["set", 0, (_GUIDS[1], InputType.JoystickAxis, 2)],
+        ["show", 0],
+        ["set", 1, (_GUIDS[0], InputType.JoystickAxis, 1)],
+        ["show", 1],
+    ]
+    for _ in range(40):
+        op = rng.choice(["show", "set", "switch", "switch", "label", "field"])
+        if op == "show":
+            steps.append([op, rng.choice([0, 1])])
+        elif op == "set":
+            g, k, i = rng.choice(_GUIDS), rng.choice(_TYPES), rng.choice(_IDS)
+            if rng.random() < 0.4:
+                g, k, i = _GUIDS[0], InputType.JoystickAxis, 1
+            steps.append([op, rng.choice([0, 1]), (g, k, i)])
+        elif op == "switch":
+            same = rng.random() < 0.3
+            steps.append(
+                [op, same, rng.random() < 0.5, str(uuid.UUID(int=rng.getrandbits(128)))]
+            )
+        elif op == "field":
+            steps.append(
+                [op, rng.choice(["average", "Maximum", "closest-to-center", "sum"])]
+                if folder == "merge_axis"
+                else [op, rng.choice(["innerDeadzone", "outerDeadzone"]), rng.random()]
+            )
+        else:
+            steps.append([op, rng.choice(["", "A", "B"])])
+    owner = QtCore.QObject()
+    index = SequenceIndex(None, None, 0)
+    runs = []
+    for make in (_frozen(folder).model, rust_make):
+        seen: list[Any] = []
+        flags = {"used": False}
+        here = SimpleNamespace(
+            device_id=_GUIDS[0], input_type=InputType.JoystickAxis, input_id=1
+        )
+        data = package.create(InputType.JoystickAxis)
+        setattr(
+            data,
+            attrs[0],
+            AxisRef(_GUIDS[0], InputType.JoystickAxis, 1) if variant % 2 else AxisRef(),
+        )
+        setattr(data, attrs[1], AxisRef(_GUIDS[1], InputType.JoystickAxis, 2))
+        binding = _PairBinding(seen, flags, here)
+        model = make(data, binding, index, index, owner)
+
+        def snap(d: Any = data) -> tuple:  # noqa: ANN401
+            return (_wire(getattr(d, attrs[0])), _wire(getattr(d, attrs[1])), d.label)
+
+        for name in _own_signals(model):
+            getattr(model, name).connect(
+                lambda *_a, n=name, d=data: seen.append((f"sig:{n}", snap(d)))
+            )
+        told = lambda *_a, d=data: seen.append(("actionsChanged", snap(d)))  # noqa: E731
+        signal.actionsChanged.connect(told)
+        views = [_qobject(getattr(model, a)) for a in axes]
+        for i, view in enumerate(views):
+            view.changed.connect(
+                lambda *_a, i=i: seen.append(f"view{i + 1}.changed")
+            ) if not isinstance(model, RustEditor) else _connect(view, seen, i)
+        start = edits.edit_count()
+        results = []
+        for step in steps:
+            seen.clear()
+            op = step[0]
+            if op == "show":
+                shown = _qobject(getattr(model, axes[step[1]]))
+                got: Any = _wire(shown)
+            elif op == "set":
+                g, k, i = step[2]
+                setattr(model, axes[step[1]], InputIdentifier(g, k, i))
+                got = None
+            elif op == "switch":
+                flags["used"] = step[2]
+                target = str(data.id) if step[1] else step[3]
+                setattr(model, switch, target)
+                got = None
+            elif op == "field":
+                if folder == "merge_axis":
+                    model.operation = step[1]
+                else:
+                    setattr(model, step[1], step[2])
+                got = None
+            else:
+                model.label = step[1]
+                got = None
+            results.append(
+                (
+                    list(seen),
+                    got,
+                    snap(),
+                    edits.edit_count() - start,
+                    str(data.label),
+                    str(getattr(data, "operation", None)),
+                    getattr(data, "inner_deadzone", None),
+                    getattr(data, "outer_deadzone", None),
+                )
+            )
+        signal.actionsChanged.disconnect(told)
+        model.dispose()
+        runs.append(results)
+    py, rs = runs
+    for n, (a, b) in enumerate(zip(py, rs)):
+        assert b == a, f"step {n}: {steps[n]}"
+    # The steps did reach the flows compared above.
+    everything = [e for step in rs for e in step[0]]
+    assert "append_action:0" in everything
+    assert "view1.changed" in everything
+    assert ("sig:modelChanged", rs[0][2]) in everything or any(
+        e[0] == "sig:modelChanged" for e in everything if isinstance(e, tuple)
+    )
+    assert pick
+
+
+def _connect(view: Any, seen: list, i: int) -> None:  # noqa: ANN401
+    QtCore.QObject.connect(
+        view,
+        QtCore.SIGNAL("changed()"),
+        lambda i=i: seen.append(f"view{i + 1}.changed"),
+    )

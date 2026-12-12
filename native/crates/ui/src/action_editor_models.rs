@@ -33,6 +33,10 @@ pub mod qobject {
         #[cxx_name = "gremlin_ui_editor_object_variant"]
         fn editor_object_variant(address: usize) -> QVariant;
 
+        /// The address of the `QObject*` a `QVariant` holds (0: none).
+        #[cxx_name = "gremlin_ui_editor_variant_object"]
+        fn editor_variant_object(value: &QVariant) -> usize;
+
         /// A new editor model for the action tag (0: none), a child of `parent`.
         #[cxx_name = "gremlin_ui_new_action_editor"]
         fn new_action_editor(tag: &QString, handle: u64, parent: usize) -> usize;
@@ -695,6 +699,260 @@ pub mod qobject {
         #[cxx_name = "_targets_changed"]
         fn _targets_changed(self: Pin<&mut SendOscModel>);
         // END EDITOR SendOscModel
+        // BEGIN EDITOR MergeAxisModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QVariant, operation_list, cxx_name = "operationList", READ = operation_list_get, NOTIFY = model_changed)]
+        #[qproperty(QVariant, merge_action_list, cxx_name = "mergeActionList", READ = merge_action_list_get, NOTIFY = model_changed)]
+        #[qproperty(QString, label, cxx_name = "label", READ = label_get, WRITE = label_set, NOTIFY = model_changed)]
+        #[qproperty(QString, merge_action, cxx_name = "mergeAction", READ = merge_action_get, WRITE = merge_action_set, NOTIFY = model_changed)]
+        #[qproperty(QVariant, first_axis, cxx_name = "firstAxis", READ = first_axis_get, WRITE = first_axis_set, NOTIFY = model_changed)]
+        #[qproperty(QVariant, second_axis, cxx_name = "secondAxis", READ = second_axis_get, WRITE = second_axis_set, NOTIFY = model_changed)]
+        #[qproperty(QString, operation, cxx_name = "operation", READ = operation_get, WRITE = operation_set, NOTIFY = model_changed)]
+        // BEGIN BASE MergeAxisModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type MergeAxisModel = super::MergeAxisModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut MergeAxisModel>);
+
+        fn input_type_get(self: &MergeAxisModel) -> i32;
+
+        fn name_get(self: &MergeAxisModel) -> QString;
+
+        fn qml_path_get(self: &MergeAxisModel) -> QString;
+
+        fn icon_get(self: &MergeAxisModel) -> QString;
+
+        fn user_feedback_get(self: &MergeAxisModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &MergeAxisModel) -> QString;
+
+        fn is_valid_get(self: &MergeAxisModel) -> bool;
+
+        fn id_get(self: &MergeAxisModel) -> QString;
+
+        fn sequence_index_get(self: &MergeAxisModel) -> i32;
+
+        fn root_action_id_get(self: &MergeAxisModel) -> QString;
+
+        fn last_in_container_get(self: &MergeAxisModel) -> bool;
+
+        fn can_change_activation_get(self: &MergeAxisModel) -> bool;
+
+        fn action_behavior_get(self: &MergeAxisModel) -> QString;
+
+        fn compatible_actions_get(self: &MergeAxisModel) -> QStringList;
+
+        fn action_label_get(self: &MergeAxisModel) -> QString;
+        fn action_label_set(self: Pin<&mut MergeAxisModel>, value: &QString);
+
+        fn activate_on_press_get(self: &MergeAxisModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut MergeAxisModel>, value: bool);
+
+        fn activate_on_release_get(self: &MergeAxisModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut MergeAxisModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &MergeAxisModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(self: Pin<&mut MergeAxisModel>, action_name: &QString, selector: &QString);
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut MergeAxisModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut MergeAxisModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut MergeAxisModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut MergeAxisModel>, handle: u64, address: usize);
+        // END BASE MergeAxisModel
+
+        #[qsignal]
+        #[cxx_name = "modelChanged"]
+        fn model_changed(self: Pin<&mut MergeAxisModel>);
+
+        fn operation_list_get(self: &MergeAxisModel) -> QVariant;
+
+        fn merge_action_list_get(self: &MergeAxisModel) -> QVariant;
+
+        fn label_get(self: &MergeAxisModel) -> QString;
+        fn label_set(self: Pin<&mut MergeAxisModel>, value: &QString);
+
+        fn merge_action_get(self: &MergeAxisModel) -> QString;
+        fn merge_action_set(self: Pin<&mut MergeAxisModel>, value: &QString);
+
+        fn first_axis_get(self: &MergeAxisModel) -> QVariant;
+        fn first_axis_set(self: Pin<&mut MergeAxisModel>, value: &QVariant);
+
+        fn second_axis_get(self: &MergeAxisModel) -> QVariant;
+        fn second_axis_set(self: Pin<&mut MergeAxisModel>, value: &QVariant);
+
+        fn operation_get(self: &MergeAxisModel) -> QString;
+        fn operation_set(self: Pin<&mut MergeAxisModel>, value: &QString);
+
+        #[qinvokable]
+        #[cxx_name = "newMergeAxis"]
+        fn new_merge_axis(self: Pin<&mut MergeAxisModel>);
+        // END EDITOR MergeAxisModel
+        // BEGIN EDITOR DualAxisDeadzoneModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QVariant, deadzone_action_list, cxx_name = "deadzoneActionList", READ = deadzone_action_list_get, NOTIFY = model_changed)]
+        #[qproperty(f64, inner_deadzone, cxx_name = "innerDeadzone", READ = inner_deadzone_get, WRITE = inner_deadzone_set, NOTIFY = model_changed)]
+        #[qproperty(QString, label, cxx_name = "label", READ = label_get, WRITE = label_set, NOTIFY = model_changed)]
+        #[qproperty(f64, outer_deadzone, cxx_name = "outerDeadzone", READ = outer_deadzone_get, WRITE = outer_deadzone_set, NOTIFY = model_changed)]
+        #[qproperty(QVariant, axis1, cxx_name = "axis1", READ = axis1_get, WRITE = axis1_set, NOTIFY = model_changed)]
+        #[qproperty(QVariant, axis2, cxx_name = "axis2", READ = axis2_get, WRITE = axis2_set, NOTIFY = model_changed)]
+        #[qproperty(QString, deadzone, cxx_name = "deadzone", READ = deadzone_get, WRITE = deadzone_set, NOTIFY = model_changed)]
+        // BEGIN BASE DualAxisDeadzoneModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type DualAxisDeadzoneModel = super::DualAxisDeadzoneModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut DualAxisDeadzoneModel>);
+
+        fn input_type_get(self: &DualAxisDeadzoneModel) -> i32;
+
+        fn name_get(self: &DualAxisDeadzoneModel) -> QString;
+
+        fn qml_path_get(self: &DualAxisDeadzoneModel) -> QString;
+
+        fn icon_get(self: &DualAxisDeadzoneModel) -> QString;
+
+        fn user_feedback_get(self: &DualAxisDeadzoneModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &DualAxisDeadzoneModel) -> QString;
+
+        fn is_valid_get(self: &DualAxisDeadzoneModel) -> bool;
+
+        fn id_get(self: &DualAxisDeadzoneModel) -> QString;
+
+        fn sequence_index_get(self: &DualAxisDeadzoneModel) -> i32;
+
+        fn root_action_id_get(self: &DualAxisDeadzoneModel) -> QString;
+
+        fn last_in_container_get(self: &DualAxisDeadzoneModel) -> bool;
+
+        fn can_change_activation_get(self: &DualAxisDeadzoneModel) -> bool;
+
+        fn action_behavior_get(self: &DualAxisDeadzoneModel) -> QString;
+
+        fn compatible_actions_get(self: &DualAxisDeadzoneModel) -> QStringList;
+
+        fn action_label_get(self: &DualAxisDeadzoneModel) -> QString;
+        fn action_label_set(self: Pin<&mut DualAxisDeadzoneModel>, value: &QString);
+
+        fn activate_on_press_get(self: &DualAxisDeadzoneModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut DualAxisDeadzoneModel>, value: bool);
+
+        fn activate_on_release_get(self: &DualAxisDeadzoneModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut DualAxisDeadzoneModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &DualAxisDeadzoneModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut DualAxisDeadzoneModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(
+            self: Pin<&mut DualAxisDeadzoneModel>,
+            source: i32,
+            target: i32,
+            method: &QString,
+        );
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut DualAxisDeadzoneModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut DualAxisDeadzoneModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut DualAxisDeadzoneModel>, handle: u64, address: usize);
+        // END BASE DualAxisDeadzoneModel
+
+        #[qsignal]
+        #[cxx_name = "modelChanged"]
+        fn model_changed(self: Pin<&mut DualAxisDeadzoneModel>);
+
+        fn deadzone_action_list_get(self: &DualAxisDeadzoneModel) -> QVariant;
+
+        fn inner_deadzone_get(self: &DualAxisDeadzoneModel) -> f64;
+        fn inner_deadzone_set(self: Pin<&mut DualAxisDeadzoneModel>, value: f64);
+
+        fn label_get(self: &DualAxisDeadzoneModel) -> QString;
+        fn label_set(self: Pin<&mut DualAxisDeadzoneModel>, value: &QString);
+
+        fn outer_deadzone_get(self: &DualAxisDeadzoneModel) -> f64;
+        fn outer_deadzone_set(self: Pin<&mut DualAxisDeadzoneModel>, value: f64);
+
+        fn axis1_get(self: &DualAxisDeadzoneModel) -> QVariant;
+        fn axis1_set(self: Pin<&mut DualAxisDeadzoneModel>, value: &QVariant);
+
+        fn axis2_get(self: &DualAxisDeadzoneModel) -> QVariant;
+        fn axis2_set(self: Pin<&mut DualAxisDeadzoneModel>, value: &QVariant);
+
+        fn deadzone_get(self: &DualAxisDeadzoneModel) -> QString;
+        fn deadzone_set(self: Pin<&mut DualAxisDeadzoneModel>, value: &QString);
+
+        #[qinvokable]
+        #[cxx_name = "newDeadzone"]
+        fn new_deadzone(self: Pin<&mut DualAxisDeadzoneModel>);
+        // END EDITOR DualAxisDeadzoneModel
         // EDITORS END (gen_bridge.py)
     }
 }

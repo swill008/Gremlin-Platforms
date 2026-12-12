@@ -128,6 +128,8 @@ EDITORS: list[tuple[str, str, str]] = [
     ("AxisDeltaModel", "axis_delta", "simple"),
     ("MapToKeyboardModel", "map_to_keyboard", "custom"),
     ("SendOscModel", "send_osc", "custom"),
+    ("MergeAxisModel", "merge_axis", "custom"),
+    ("DualAxisDeadzoneModel", "dual_axis_deadzone", "custom"),
 ]
 
 # Slots of a frozen model that are not QML-facing (their name starts with an underscore)
@@ -150,6 +152,9 @@ QT_TYPES = {
     "QStringList": ("QStringList", True),
     "QVariant": ("QVariant", True),
     "PyObject": ("QVariant", True),
+    # A Python QObject (Axis Pair): a `QVariant` holding its pointer.
+    "InputIdentifier*": ("QVariant", True),
+    "LabelValueSelectionModel*": ("QVariant", True),
 }
 
 # Rust type -> (getter conversion of `simple_get`, setter Val from `value`).
@@ -221,6 +226,9 @@ def load_frozen(folder: str) -> ModuleType:
     path = FROZEN / f"{folder}.py"
     if not path.exists():
         raise SystemExit(f"no frozen Python model {path}")
+    # A frozen model may import a frozen helper that sits next to it.
+    if str(FROZEN) not in sys.path:
+        sys.path.insert(0, str(FROZEN))
     spec = importlib.util.spec_from_file_location(f"frozen_model_{folder}", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
