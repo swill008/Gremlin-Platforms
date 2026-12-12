@@ -122,9 +122,10 @@ def _listen() -> Any:  # noqa: ANN401
 
 
 def _recorder() -> Any:  # noqa: ANN401
-    from gremlin.ui.util import MacroRecorder
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
 
-    return MacroRecorder(lambda action: None)
+    # The Macro editor's recording (Rust; MacroRecorder before).
+    return rust_macro.Recorder()
 
 
 def test_ending_listen_while_calibration_is_open_keeps_highlighting_paused(

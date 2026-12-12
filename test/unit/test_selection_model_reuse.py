@@ -163,6 +163,11 @@ def _editor(pane: SimpleNamespace, name: str, tag: str) -> QtCore.QObject:
     return of(tag)[0]
 
 
+def _raw(value: object) -> object:
+    """The QObject behind a Rust editor's sub-object (ObjectView), else the value."""
+    return getattr(value, "__dict__", {}).get("qobject", value)
+
+
 def _selection_children(owner: QtCore.QObject) -> int:
     return len(owner.findChildren(LabelValueSelectionModel))
 
@@ -180,10 +185,16 @@ def test_a_pick_list_read_twice_is_the_same_model(
     axis_pane: SimpleNamespace, name: str, tag: str, prop: str
 ) -> None:
     editor = _editor(axis_pane, name, tag)
-    first = getattr(editor, prop)
+
+    def read() -> object:
+        # A Rust editor's object-valued property is the Python object itself.
+        found = getattr(editor, "qobject", None)
+        return found.property(prop) if found is not None else getattr(editor, prop)
+
+    first = read()
     count = _selection_children(editor)
     for _ in range(5):
-        assert getattr(editor, prop) is first
+        assert _raw(getattr(editor, prop)) is _raw(first)
     assert _selection_children(editor) == count
 
 

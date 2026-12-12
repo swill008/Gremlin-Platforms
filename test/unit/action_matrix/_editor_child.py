@@ -70,8 +70,10 @@ def story(j: Journey) -> None:
                     lambda: len(j.pane_actions(catalog)) > before, "the new action"
                 )
             model = j.pane_actions(catalog)[-1]
-            url = QtCore.QUrl(model.qmlPath)
-            stem = pathlib.Path(url.toLocalFile() or model.qmlPath).stem
+            # A Qt property (a Rust editor's QObject has no Python attributes).
+            qml_path = str(model.property("qmlPath"))
+            url = QtCore.QUrl(qml_path)
+            stem = pathlib.Path(url.toLocalFile() or qml_path).stem
             if job["tag"] == "root":
                 # The pane shows a binding's root through RootActionNode
                 # (InputItemBinding.qml), RootAction.qml no longer exists (R1).

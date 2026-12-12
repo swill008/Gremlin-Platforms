@@ -355,19 +355,30 @@ def test_split_axis_does_not_change_the_value_for_later_actions() -> None:
 
 
 def test_new_dual_axis_deadzones_are_numbered() -> None:
+    import rust_axis_pair  # pyright: ignore[reportMissingImports]  (test/)
+
     from action_plugins.dual_axis_deadzone import DualAxisDeadzoneData
-    from action_plugins.dual_axis_deadzone.model import DualAxisDeadzoneModel
     from gremlin.profile import Library
+    from gremlin.ui import rust_action_editors
 
     library = Library()
     shown: list[str] = []
-    fake = SimpleNamespace(
-        library=library,
-        _binding_model=SimpleNamespace(behavior_type=InputType.JoystickAxis),
-        _set_deadzone=shown.append,
+    editor = rust_axis_pair.editor(
+        DualAxisDeadzoneData(InputType.JoystickAxis), library
     )
-    DualAxisDeadzoneModel.newDeadzone(fake)
-    DualAxisDeadzoneModel.newDeadzone(fake)
+    calls = rust_action_editors._TAG_CALLS["dual-axis-deadzone"]
+    before = calls["ap_switch_facts"]
+
+    def facts(_rec: object, uuid_str: str) -> dict:
+        shown.append(uuid_str)  # the new one is shown (the switch is not under test)
+        return {"same": True}
+
+    calls["ap_switch_facts"] = facts
+    try:
+        editor.newDeadzone()
+        editor.newDeadzone()
+    finally:
+        calls["ap_switch_facts"] = before
     labels = sorted(a.label for a in library.actions_by_type(DualAxisDeadzoneData))
     assert labels == ["Dual Axis Deadzone 1", "Dual Axis Deadzone 2"]
     assert len(shown) == 2

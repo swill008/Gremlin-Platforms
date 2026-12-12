@@ -7,7 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
-import Gremlin.ActionPlugins
+import Gremlin.Backend
 import Gremlin.Profile
 import Gremlin.Style
 import Gremlin.Util
@@ -210,6 +210,7 @@ Item {
                             modelData.updateFromUserInput(inputs)
                         }
                         multipleInputs: true
+                        plainEvents: true
                         eventTypes: ["axis", "button", "hat"]
                     }
 
@@ -258,6 +259,7 @@ Item {
                             modelData.updateFromUserInput(inputs)
                         }
                         multipleInputs: true
+                        plainEvents: true
                         eventTypes: ["key"]
                     }
 

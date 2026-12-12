@@ -193,7 +193,6 @@ def _story(j) -> None:  # noqa: ANN001
 
 def _editors(j, shots: pathlib.Path) -> None:  # noqa: ANN001
     from action_plugins.condition import condition as ca
-    from gremlin import macro
     from gremlin.types import InputType
 
     out = j.out
@@ -215,9 +214,24 @@ def _editors(j, shots: pathlib.Path) -> None:  # noqa: ANN001
 
     # A macro's vJoy step.
     model, editor = _editor(j, catalog, "Macro", "MacroAction")
-    step = macro.VJoyAction(VJOY, InputType.JoystickButton, BUTTON, True)
-    model._action_list_model.append(step)
-    model.changed.emit()
+    import shiboken6
+    from PySide6 import QtCore
+
+    from gremlin.ui import rust_action_editors as rae
+
+    # The Rust editor adds the step; the data then points it at the output.
+    view = rae.editor_of(model)
+    assert view is not None
+    view.addAction("vjoy")
+    step = view.action_data.actions[-1]
+    step.vjoy_id, step.input_type = VJOY, InputType.JoystickButton
+    step.input_id, step.value = BUTTON, True
+    steps = shiboken6.wrapInstance(
+        shiboken6.getCppPointer(model.property("actions"))[0], QtCore.QAbstractListModel
+    )
+    last = steps.index(steps.rowCount() - 1, 0)
+    shown = steps.data(last, int(QtCore.Qt.ItemDataRole.UserRole) + 1)
+    QtCore.QMetaObject.invokeMethod(shown, "changed")
     selector = j.wait_until(lambda: _selector_in(j, editor), "the macro vJoy step")
     j.QTest.qWait(400)
     out["macro"] = _measure(j, selector, shots / "cond95_macro.png", editor)

@@ -12,6 +12,7 @@ Run with the Poetry venv Python and a temporary USERPROFILE:
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import logging
 import random
@@ -28,7 +29,6 @@ from PySide6 import QtCore  # noqa: E402
 
 import action_plugins.condition as cond_mod  # noqa: E402
 import action_plugins.condition.condition as ca  # noqa: E402
-import action_plugins.condition.model as cm  # noqa: E402
 import action_plugins.map_to_logical_device as ld_mod  # noqa: E402
 import gremlin.osc_persist as osc_persist  # noqa: E402
 from action_plugins.condition.comparator import (  # noqa: E402
@@ -44,6 +44,23 @@ from gremlin.ui.action_model import SequenceIndex  # noqa: E402
 from gremlin.ui.device import InputIdentifier  # noqa: E402
 
 _APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+
+
+def _frozen_model(name: str) -> Any:  # noqa: ANN401
+    """The Python editor the Rust one replaced (testdata/frozen_models/<name>.py)."""
+    module_name = f"frozen_model_{name}"
+    if module_name in sys.modules:
+        return sys.modules[module_name]
+    path = Path(__file__).with_name("frozen_models") / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(module_name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+cm = _frozen_model("condition")
 
 IT = {
     "axis": InputType.JoystickAxis,

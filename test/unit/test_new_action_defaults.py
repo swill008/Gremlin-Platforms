@@ -103,7 +103,9 @@ def test_first_claimed_output_none_claimed(vjoy: dict) -> None:
 
 
 def _add_condition(kind: int) -> tuple[list, list]:
-    from action_plugins.condition.model import ConditionModel
+    import rust_condition  # pyright: ignore[reportMissingImports]  (test/)
+
+    import action_plugins.condition as cond_mod
     from gremlin.signal import signal
 
     shown: list = []
@@ -111,16 +113,14 @@ def _add_condition(kind: int) -> tuple[list, list]:
     def note(_title: str, text: str) -> None:
         shown.append(text)
 
-    data = SimpleNamespace(conditions=[], behavior_type=B)
-    fake = QtCore.QObject()  # the condition's Qt parent, as the model is
-    fake._data = data  # type: ignore[attr-defined]
-    fake.conditionsChanged = SimpleNamespace(emit=lambda: None)  # type: ignore[attr-defined]
+    data = cond_mod.create(B)
+    model = rust_condition.make(data, B)
+    _KEEP.append(model)  # the Qt parent outlives the test's checks
     signal.showNotification.connect(note)
     try:
-        ConditionModel.addCondition(fake, kind)  # type: ignore[arg-type]
+        model.addCondition(kind)
     finally:
         signal.showNotification.disconnect(note)
-    _KEEP.append(fake)  # the Qt parent outlives the test's checks
     return data.conditions, shown
 
 

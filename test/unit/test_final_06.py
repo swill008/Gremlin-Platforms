@@ -442,21 +442,27 @@ def test_map_to_keyboard_puts_modifiers_first_and_releases_in_reverse(
         MapToKeyboardData,
         MapToKeyboardFunctor,
     )
-    from action_plugins.map_to_keyboard.model import MapToKeyboardModel
+    from action_plugins.map_to_keyboard.model import model as make_model
+    from gremlin.ui.util import InputListenerModel
 
     m = keyboard.key_from_name("m")
     shift = keyboard.key_from_name("leftshift")
     ctrl = keyboard.key_from_name("leftcontrol")
     data = MapToKeyboardData(InputType.JoystickButton)
     binding = _Binding()
-    model = MapToKeyboardModel(data, cast(Any, binding), cast(Any, None),
-                               cast(Any, None), cast(Any, None))
+    model = make_model(data, cast(Any, binding), cast(Any, None),
+                       cast(Any, None), cast(Any, None))
+    listener = InputListenerModel()
     try:
-        model.updateInputs([_key_event(m), _key_event(shift), _key_event(ctrl)])
+        # As InputListener.qml's plainEvents hands the editor.
+        model.updateInputs(
+            listener.plain([_key_event(m), _key_event(shift), _key_event(ctrl)])
+        )
     finally:
         model.dispose()
         # deleteLater needs an event loop, which no test here runs.
-        shiboken6.delete(model)
+        shiboken6.delete(model.qobject)
+        shiboken6.delete(listener)
         shiboken6.delete(binding)
     assert data.keys == [shift, ctrl, m]  # recorded: modifiers first
 

@@ -51,7 +51,10 @@ def story(j: Journey) -> None:
 
     field = j.wait_until(lambda: named("sendOscAddress"), "the Send OSC editor")
     out["editor"] = True
-    action = j.pane_actions(catalog)[1]
+    from gremlin.ui.rust_action_editors import editor_of
+
+    action = editor_of(j.pane_actions(catalog)[1])
+    assert action is not None
     out["targets"] = [c["name"] for c in action.targetChoices]
 
     # Real mouse and key events: click the address field, type.

@@ -999,14 +999,14 @@ def test_macro_recording_records_a_key_from_the_hook(
     highlighting_kept: None, hook_calls: types.SimpleNamespace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gremlin.ui.util import MacroRecorder
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
 
     listener = event_handler.EventListener()
     monkeypatch.setattr(
         windows_event_hook, "g_keyboard_callbacks", [listener._keyboard_handler]
     )
     recorded: list[Any] = []
-    recorder = MacroRecorder(recorded.append)
+    recorder = rust_macro.Recorder(recorded.append)
     recorder.start([InputType.Keyboard], False)
     try:
         _key(0, 0x0100, 0x1E)

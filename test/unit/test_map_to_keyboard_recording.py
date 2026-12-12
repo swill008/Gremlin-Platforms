@@ -71,16 +71,19 @@ def _record(*names: str) -> list[keyboard.Key]:
 def _saved(events_of: list[str]) -> Any:  # noqa: ANN401
     """Records the keys and hands them to a Map to Keyboard, as the editor does."""
     from action_plugins.map_to_keyboard import MapToKeyboardData
-    from action_plugins.map_to_keyboard.model import MapToKeyboardModel
+    from action_plugins.map_to_keyboard.model import model as make_model
     from gremlin.ui.util import InputListenerModel
 
     listener = InputListenerModel()
     _KEEP.append(listener)
     data = MapToKeyboardData(InputType.JoystickButton)
     binding = _Binding()
-    model = MapToKeyboardModel(data, cast(Any, binding), cast(Any, None),
-                               cast(Any, None), cast(Any, None))
-    listener.listeningTerminated.connect(model.updateInputs)
+    model = make_model(data, cast(Any, binding), cast(Any, None),
+                       cast(Any, None), cast(Any, None))
+    # As InputListener.qml's plainEvents: the events as plain maps.
+    listener.listeningTerminated.connect(
+        lambda inputs: model.updateInputs(listener.plain(inputs))
+    )
     listener.setProperty("eventTypes", [InputType.to_string(InputType.Keyboard)])
     listener.setProperty("multipleInputs", True)
     listener.setProperty("enabled", True)
@@ -90,7 +93,7 @@ def _saved(events_of: list[str]) -> Any:  # noqa: ANN401
         listener._kb_event_cb(_key(events_of[0], pressed=False))
     finally:
         model.dispose()
-        model.deleteLater()
+        model.qobject.deleteLater()
         binding.deleteLater()
     return data
 

@@ -548,6 +548,15 @@ pub const MODELS: &[ModelSpec] = &[
     },
 ];
 
+/// Fields a model's rules read or write beyond its properties' (read from Python with
+/// them: Map to Logical Device compares the control's number).
+pub fn rule_fields(name: &str) -> &'static [&'static str] {
+    match name {
+        "map_to_logical_device" => &["logical_input_id"],
+        _ => &[],
+    }
+}
+
 /// The spec of a model by plugin name.
 pub fn spec_of(name: &str) -> Option<&'static ModelSpec> {
     MODELS.iter().find(|m| m.name == name)

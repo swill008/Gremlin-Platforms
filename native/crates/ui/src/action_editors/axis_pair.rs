@@ -32,6 +32,15 @@ impl AxisPairEditor {
         }
     }
 
+    /// The editor with the QML views as they are now (the view objects outlive each call).
+    pub fn with_views(axes: [AxisId; 2], views: [AxisId; 2]) -> Self {
+        AxisPairEditor {
+            axes,
+            views,
+            out: Vec::new(),
+        }
+    }
+
     /// The action's axis `idx` (1 or 2).
     pub fn axis(&self, idx: usize) -> &AxisId {
         &self.axes[idx - 1]

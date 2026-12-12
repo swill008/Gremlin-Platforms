@@ -198,6 +198,7 @@ def test_axis_data_holds_no_qt_type(module: str, cls: str, axes: tuple) -> None:
 def test_a_recorded_axis_is_a_copy(module: str, cls: str, prop: str, attr: str) -> None:
     import importlib
 
+    from gremlin.ui import input_identifier
     from gremlin.ui.device import InputIdentifier
 
     data = getattr(importlib.import_module(f"action_plugins.{module}"), cls)(
@@ -210,8 +211,9 @@ def test_a_recorded_axis_is_a_copy(module: str, cls: str, prop: str, attr: str) 
     stored = getattr(data, attr)
     assert not isinstance(stored, QtCore.QObject)
     assert (stored.device_guid, stored.input_id) == (_STICK, 3)
-    shown = model._get_axis(1)  # what QML reads
-    assert shown.input_id == 3 and model._get_axis(1) is shown
+    shown = model.qobject.property(prop)  # what QML reads
+    assert input_identifier.fields(shown)[2] == 3
+    assert model.qobject.property(prop) is shown
 
 
 @pytest.mark.parametrize(
@@ -253,13 +255,16 @@ def test_merge_axis_reuse_goes_through_the_library() -> None:
 
 
 def test_one_macro_step_table() -> None:
-    from action_plugins.macro.model import MacroModel
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin import macro
 
-    assert set(MacroModel.action_lookup) == set(macro.STEP_TYPES)
+    # The editor makes each kind of step with that kind's own create().
     for tag, step in macro.STEP_TYPES.items():
         assert step.tag == tag
-        assert isinstance(MacroModel.action_lookup[tag](), step)
+        editor = rust_macro.editor()
+        editor.addAction(tag)
+        assert [type(s) for s in editor.action_data.actions] == [step]
     text = (_ROOT / "action_plugins/macro/model.py").read_text("utf-8")
     assert "macro.PauseAction.create" not in text
 
