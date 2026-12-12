@@ -22,6 +22,7 @@ use std::sync::{Arc, Mutex};
 use gremlin_core::notices::Notice;
 use gremlin_core::profile_model::ProfileModel;
 
+pub mod action_tree; // ACT-HOSTS: the binding model's action tree (move, remove, insert, sync)
 pub mod bindings; // InputItemModel, InputItemBindingModel, ActionModel
 pub mod buttons; // VirtualButtonModel, HatDirectionModel
 pub mod modes; // ModeListModel, ModeHierarchyModel, rename / delete / undo delete
