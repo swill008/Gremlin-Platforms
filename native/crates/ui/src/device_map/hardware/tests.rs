@@ -458,7 +458,7 @@ fn every_step_matches_python() {
             )),
             "saveTemplate" => json!(rules.save_template(&s(&args, 0), &s(&args, 1), &s(&args, 2))),
             "renameTemplate" => json!(rules.rename_template(&s(&args, 0), &s(&args, 1))),
-            "templateError" => json!(rules.template_error),
+            "templateError" => json!(rules.template_error()),
             "deleteTemplate" => json!(rules.delete_template(&s(&args, 0))),
             "saveRecovery" => json!(rules.save_recovery(&s(&args, 0), &s(&args, 1))),
             "loadRecovery" => json!(rules.load_recovery(&s(&args, 0))),
@@ -557,23 +557,23 @@ fn every_step_matches_python() {
         assert_eq!(norm(&result, &root_text), *want, "{label}");
         let state = &step["state"];
         assert_eq!(
-            rules.device_name,
+            rules.device_name(),
             state["_device_name"].as_str().unwrap(),
             "{label}: name"
         );
         assert_eq!(
-            rules.device_guid,
+            rules.device_guid(),
             state["_device_guid"].as_str().unwrap(),
             "{label}: guid"
         );
         assert_eq!(
-            rules.owner,
+            rules.owner(),
             state["_owner"].as_str().unwrap(),
             "{label}: owner"
         );
         assert_eq!(
             rules
-                .template_error
+                .template_error()
                 .replace('\\', "/")
                 .replace(&root_text, "<R>"),
             state["_template_error"].as_str().unwrap(),

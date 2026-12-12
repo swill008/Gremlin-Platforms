@@ -176,19 +176,22 @@ impl HardwareRules<'_> {
 
     fn editing(&mut self, device_name: &str, owner: Option<&str>) -> bool {
         let name = self.name(device_name);
-        let owner = owner.unwrap_or(&self.owner).to_owned();
-        let temp = self.store.edit_temp_dir(&name, &self.device_guid, &owner);
+        let owner = owner.map_or_else(|| self.owner(), str::to_owned);
+        let temp = self.store.edit_temp_dir(&name, &self.device_guid(), &owner);
         temp.join(STATE_FILE).is_file()
     }
 
     /// `beginEditFor`: an edit starts (or goes on: one already open is kept).
     pub fn begin_edit_for(&mut self, device_name: &str, owner: &str) {
-        self.owner = owner.to_owned();
+        self.assign(|f| f.owner = owner.to_owned());
         let name = self.name(device_name);
         if self.editing(&name, None) {
             return;
         }
-        if let Err(e) = self.store.begin_edit(&name, &self.device_guid, &self.owner) {
+        if let Err(e) = self
+            .store
+            .begin_edit(&name, &self.device_guid(), &self.owner())
+        {
             self.store
                 .warn(&format!("Edit of {name}: no temporary folder ({})", e.0));
         }
@@ -204,7 +207,7 @@ impl HardwareRules<'_> {
     pub fn cancel_edit_for(&mut self, device_name: &str, owner: &str) -> bool {
         let name = self.name(device_name);
         let had = self.editing(&name, Some(owner));
-        self.store.cancel_edit(&name, &self.device_guid, owner);
+        self.store.cancel_edit(&name, &self.device_guid(), owner);
         if had {
             let who = if owner.is_empty() {
                 "Device Mapping Editor"
@@ -219,7 +222,7 @@ impl HardwareRules<'_> {
     /// `recoverEditFor`: after a crash: the store's word, "" when there was none.
     pub fn recover_edit_for(&mut self, device_name: &str, owner: &str) -> String {
         let name = self.name(device_name);
-        self.store.recover_edit(&name, &self.device_guid, owner)
+        self.store.recover_edit(&name, &self.device_guid(), owner)
     }
 
     /// `commitEditFor`: Module Setup's Save or Delete File: whatever of its edit is left is
@@ -230,7 +233,7 @@ impl HardwareRules<'_> {
             return String::new();
         }
         if !self.file_path(&name).is_file() {
-            self.store.cancel_edit(&name, &self.device_guid, owner);
+            self.store.cancel_edit(&name, &self.device_guid(), owner);
             return String::new();
         }
         let who = if owner.is_empty() {
@@ -239,12 +242,12 @@ impl HardwareRules<'_> {
             "Configure Module"
         };
         self.store
-            .commit_edit(&name, &self.device_guid, Box::new(|_| false), owner, who)
+            .commit_edit(&name, &self.device_guid(), Box::new(|_| false), owner, who)
     }
 
     fn file_path(&mut self, device_name: &str) -> PathBuf {
         let name = self.name(device_name);
-        self.store.module_file(&name, &self.device_guid)
+        self.store.module_file(&name, &self.device_guid())
     }
 
     // --- load and save ---------------------------------------------------------------------
@@ -253,7 +256,7 @@ impl HardwareRules<'_> {
     pub fn load(&mut self, device_name: &str) -> (String, String) {
         let name = self.name(device_name);
         let path = self.file_path(&name);
-        self.path = path.display().to_string();
+        self.assign(|f| f.path = path.display().to_string());
         self.signal("pathChanged");
         let shown = path.display().to_string();
         let text = if path.is_file() {
@@ -267,14 +270,15 @@ impl HardwareRules<'_> {
                 .trace("READ", "Device Mapping Editor", "load", &shown, "missing");
             String::new()
         };
-        self.text = text.clone();
+        self.assign(|f| f.text = text.clone());
         self.signal("documentChanged");
         (text.clone(), text)
     }
 
     fn after_save(&mut self, path: &Path) {
-        self.path = path.display().to_string();
-        self.text = self.store.read_text(path).unwrap_or_default();
+        self.assign(|f| f.path = path.display().to_string());
+        let text = self.store.read_text(path).unwrap_or_default();
+        self.assign(|f| f.text = text);
         self.signal("pathChanged");
         self.signal("documentChanged");
     }
@@ -303,7 +307,7 @@ impl HardwareRules<'_> {
     /// it in; a missing one keeps its file name.
     pub fn own_refs(&mut self, device_name: &str, payload: &mut Value) {
         let name = self.name(device_name);
-        let base = self.store.device_dir(&name, &self.device_guid);
+        let base = self.store.device_dir(&name, &self.device_guid());
         // The walk is a stack, last pushed first, as Python's: pictures are staged in that
         // order (a second pasted.png gets its number by it).
         let mut stack: Vec<Vec<Seg>> = Vec::new();
@@ -396,7 +400,9 @@ impl HardwareRules<'_> {
     }
 
     fn staged_dir_if_any(&self, name: &str) -> Option<PathBuf> {
-        let added = self.store.staged_dir(name, &self.device_guid, &self.owner);
+        let added = self
+            .store
+            .staged_dir(name, &self.device_guid(), &self.owner());
         added.is_dir().then_some(added)
     }
 
@@ -456,9 +462,9 @@ impl HardwareRules<'_> {
         if self.editing(&name, None) {
             let error = self.store.commit_edit(
                 &name,
-                &self.device_guid,
+                &self.device_guid(),
                 change,
-                &self.owner,
+                &self.owner(),
                 "Device Mapping Editor",
             );
             if !error.is_empty() {
@@ -469,7 +475,7 @@ impl HardwareRules<'_> {
                 return false;
             }
         } else {
-            if let Err(e) = self.store.ensure_device_dir(&name, &self.device_guid) {
+            if let Err(e) = self.store.ensure_device_dir(&name, &self.device_guid()) {
                 self.store.warn(&format!(
                     "Device Mapping Editor not written to {}: {}",
                     path.display(),
@@ -480,7 +486,8 @@ impl HardwareRules<'_> {
             if !self.write_map(&path, change) {
                 return false;
             }
-            self.store.remove_unused_pictures(&name, &self.device_guid);
+            self.store
+                .remove_unused_pictures(&name, &self.device_guid());
         }
         let path = self.file_path(&name);
         self.after_save(&path);
@@ -538,7 +545,7 @@ impl HardwareRules<'_> {
     /// device's folder.
     pub fn has_device_image(&mut self, device_name: &str) -> bool {
         let name = self.name(device_name);
-        let base = self.store.device_dir(&name, &self.device_guid);
+        let base = self.store.device_dir(&name, &self.device_guid());
         let doc = self.store.read_path(&self.store.module_file_in(&base));
         let reference = device_image_ref(&doc);
         !reference.is_empty() && find_picture(&base, &reference, None).is_some()

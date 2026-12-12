@@ -678,3 +678,38 @@ def test_the_area_export_and_print_match_python(
             printed.pop(),
         )
     assert results["rs"] == results["py"]
+
+
+def test_a_call_back_in_mid_slot_changes_fields_as_in_python(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    """While Save writes the module file, a call back into the same object
+    (here from the store's write) loads another device: it assigns the
+    device, the path and the text. Save then assigns the path and the text
+    again after the write; the device stays the one the call back set. The
+    last assignment wins, as in the Python object."""
+    real = store.update_path
+    calls: list = []
+
+    def steps(hp, modules, pics):  # noqa: ANN001, ANN202
+        # This object's device is OTHER; Save(DEVICE) assigns DEVICE first, then the
+        # call back assigns OTHER again before Save ends.
+        out = [hp.load(OTHER), hp.save(OTHER, _payload())]
+
+        def update_path(path, change, who, **kw):  # noqa: ANN001, ANN003, ANN202
+            if not calls:
+                calls.append(1)
+                out.append(("inside", hp.load(OTHER), hp.path.replace("\\\\", "/")))
+            return real(path, change, who, **kw)
+
+        monkeypatch.setattr(store, "update_path", update_path)
+        out.append(hp.save(DEVICE, _payload()))
+        monkeypatch.setattr(store, "update_path", real)
+        calls.clear()
+        out.append(("after", hp.path.replace("\\\\", "/"), hp.text))
+        # "" is this object's device now: the one the call back loaded.
+        out.append(("device now", hp.load(""), hp.path.replace("\\\\", "/")))
+        return out
+
+    got = _same(monkeypatch, tmp_path, steps)
+    assert any(isinstance(x, list) and x and x[0] == "inside" for x in got)

@@ -10,6 +10,7 @@
 //! log) through the same trait. The signals the Python object emitted are collected in
 //! [`HardwareRules::signals`] in order; the model emits them after each call.
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -60,8 +61,8 @@ pub enum StageSrc<'a> {
 /// store's own lock, as it called the Python function.
 pub type Change = Box<dyn FnMut(&mut Map<String, Value>) -> bool + Send>;
 
-/// Told a signal's name with `_path` and `_text` as they are when it is sent.
-pub type SignalHook<'b> = dyn FnMut(&'static str, &str, &str) + 'b;
+/// Told a signal's name when it is sent.
+pub type SignalHook<'b> = dyn FnMut(&'static str) + 'b;
 
 /// The module store's calls the editor's slots make (names as in `gremlin.modules.store`),
 /// and the app hooks.
@@ -397,30 +398,52 @@ pub fn local_image(source_url: &str, to_local: &dyn Fn(&str) -> PathBuf) -> Opti
 
 // --- the object ----------------------------------------------------------------------------
 
-/// `HardwareProfile`'s state and file rules.
+/// The Python object's own fields the rules read and assign (`_device_name`, `_device_guid`,
+/// `_owner` ("" the Button Map, "setup" Module Setup), `_template_error`, `_path`, `_text`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fields {
+    pub device_name: String,
+    pub device_guid: String,
+    pub owner: String,
+    pub template_error: String,
+    pub path: String,
+    pub text: String,
+}
+
+impl Default for Fields {
+    fn default() -> Self {
+        Self {
+            device_name: DEFAULT_DEVICE.to_owned(),
+            device_guid: String::new(),
+            owner: String::new(),
+            template_error: String::new(),
+            path: String::new(),
+            text: "{}".to_owned(),
+        }
+    }
+}
+
+/// Where the fields live: the rules' own, or the model's (shared with a call back into it).
+enum FieldsCell<'a> {
+    Own(RefCell<Fields>),
+    Shared(&'a RefCell<Fields>),
+}
+
+/// `HardwareProfile`'s state and file rules. A field is read where Python read it and written
+/// where Python assigned it, each a short borrow of the cell, never held across a call out:
+/// a call back into the model (a signal's handler, a dialog Python shows) sees and changes
+/// the same fields, and the last assignment wins as in Python.
 pub struct HardwareRules<'a> {
     pub store: &'a dyn MapStore,
-    /// `_device_name`.
-    pub device_name: String,
-    /// `_device_guid`.
-    pub device_guid: String,
-    /// `_owner`: "" the Button Map, "setup" Module Setup.
-    pub owner: String,
-    /// `_template_error`.
-    pub template_error: String,
+    fields: FieldsCell<'a>,
     /// `datetime.now().isoformat(timespec="seconds")`.
     pub now: &'a dyn Fn() -> String,
     /// `_install_root()`: the program folder.
     pub install_root: PathBuf,
     /// The signals the calls emitted, in order (`pathChanged`, `documentChanged`).
     pub signals: Vec<&'static str>,
-    /// Told each signal at the point Python sent it, with `_path` and `_text` as they are then
-    /// (the model sends it there).
+    /// Told each signal at the point Python sent it (the model sends it there).
     pub on_signal: Option<&'a mut SignalHook<'a>>,
-    /// `_path`.
-    pub path: String,
-    /// `_text`.
-    pub text: String,
 }
 
 impl<'a> HardwareRules<'a> {
@@ -431,41 +454,86 @@ impl<'a> HardwareRules<'a> {
     ) -> Self {
         Self {
             store,
-            device_name: DEFAULT_DEVICE.to_owned(),
-            device_guid: String::new(),
-            owner: String::new(),
-            template_error: String::new(),
+            fields: FieldsCell::Own(RefCell::new(Fields::default())),
             now,
             install_root,
             signals: Vec::new(),
             on_signal: None,
-            path: String::new(),
-            text: "{}".to_owned(),
         }
+    }
+
+    /// The rules over a model's own fields.
+    pub fn over(
+        store: &'a dyn MapStore,
+        now: &'a dyn Fn() -> String,
+        install_root: PathBuf,
+        fields: &'a RefCell<Fields>,
+    ) -> Self {
+        let mut rules = Self::new(store, now, install_root);
+        rules.fields = FieldsCell::Shared(fields);
+        rules
+    }
+
+    fn cell(&self) -> &RefCell<Fields> {
+        match &self.fields {
+            FieldsCell::Own(cell) => cell,
+            FieldsCell::Shared(cell) => cell,
+        }
+    }
+
+    /// The fields now (a copy).
+    pub fn fields(&self) -> Fields {
+        self.cell().borrow().clone()
+    }
+
+    /// Assigns fields now (`self._x = ...`).
+    pub fn assign(&self, f: impl FnOnce(&mut Fields)) {
+        f(&mut self.cell().borrow_mut());
+    }
+
+    pub fn device_name(&self) -> String {
+        self.cell().borrow().device_name.clone()
+    }
+    pub fn device_guid(&self) -> String {
+        self.cell().borrow().device_guid.clone()
+    }
+    pub fn owner(&self) -> String {
+        self.cell().borrow().owner.clone()
+    }
+    pub fn template_error(&self) -> String {
+        self.cell().borrow().template_error.clone()
+    }
+    pub fn path(&self) -> String {
+        self.cell().borrow().path.clone()
+    }
+    pub fn text(&self) -> String {
+        self.cell().borrow().text.clone()
     }
 
     /// `_name`: the device a slot is about (this object's last one when "").
     pub fn name(&mut self, device_name: &str) -> String {
         let name = squeeze(device_name);
         if !name.is_empty() {
-            self.device_name = name;
+            self.assign(|f| f.device_name = name);
         }
-        self.device_name.clone()
+        self.device_name()
     }
 
     pub(crate) fn dir(&mut self, device_name: &str) -> PathBuf {
         let name = self.name(device_name);
-        self.store.device_dir(&name, &self.device_guid)
+        self.store.device_dir(&name, &self.device_guid())
     }
 
     fn file_for(&mut self, device_name: &str) -> PathBuf {
         let name = self.name(device_name);
-        self.store.module_file(&name, &self.device_guid)
+        self.store.module_file(&name, &self.device_guid())
     }
 
     fn staged(&mut self, device_name: &str) -> Option<PathBuf> {
         let name = self.name(device_name);
-        let added = self.store.staged_dir(&name, &self.device_guid, &self.owner);
+        let added = self
+            .store
+            .staged_dir(&name, &self.device_guid(), &self.owner());
         added.is_dir().then_some(added)
     }
 
@@ -473,13 +541,13 @@ impl<'a> HardwareRules<'a> {
     pub(crate) fn signal(&mut self, name: &'static str) {
         self.signals.push(name);
         if let Some(on_signal) = self.on_signal.as_mut() {
-            on_signal(name, &self.path, &self.text);
+            on_signal(name);
         }
     }
 
     /// `setDeviceGuid`.
     pub fn set_device_guid(&mut self, guid: &str) {
-        self.device_guid = guid.to_owned();
+        self.assign(|f| f.device_guid = guid.to_owned());
     }
 
     /// `_stage`: a picture added during the edit, kept until Save. Its reference, "" when it
@@ -488,7 +556,7 @@ impl<'a> HardwareRules<'a> {
         let name = self.name(device_name);
         match self
             .store
-            .stage_picture(&name, &self.device_guid, src, as_name, &self.owner)
+            .stage_picture(&name, &self.device_guid(), src, as_name, &self.owner())
         {
             Ok(reference) => {
                 self.store
@@ -541,7 +609,7 @@ impl<'a> HardwareRules<'a> {
         let moved =
             match self
                 .store
-                .stage_copied(&name, &self.device_guid, src_dir, &refs, &self.owner)
+                .stage_copied(&name, &self.device_guid(), src_dir, &refs, &self.owner())
             {
                 Ok(m) => m,
                 Err(e) => {
@@ -749,29 +817,32 @@ impl<'a> HardwareRules<'a> {
     /// `renameTemplate`: renames a template's folder and the name inside it.
     pub fn rename_template(&mut self, name: &str, new_name: &str) -> bool {
         let lead = "Rename failed.";
-        self.template_error.clear();
+        self.assign(|f| f.template_error.clear());
         let path = self.template_file(name);
         let target = self.template_file(new_name);
         let doc = path.as_ref().and_then(|p| read_template(p));
         let (Some(path), Some(mut doc)) = (path, doc) else {
             let p = self.template_file(name);
-            self.template_error = missing_template(lead, p.as_deref(), name);
+            let error = missing_template(lead, p.as_deref(), name);
+            self.assign(|f| f.template_error = error);
             return false;
         };
         let Some(target) = target else {
-            self.template_error = missing_template(lead, None, new_name);
+            let error = missing_template(lead, None, new_name);
+            self.assign(|f| f.template_error = error);
             return false;
         };
         let pf = path.parent().map(Path::to_path_buf).unwrap_or_default();
         let tf = target.parent().map(Path::to_path_buf).unwrap_or_default();
         let same = pytext::casefold(&file_name(&tf)) == pytext::casefold(&file_name(&pf));
         if tf.exists() && !same {
-            self.template_error = export_failure(
+            let error = export_failure(
                 &tf,
                 lead,
                 "a template already has that name",
                 PICTURE_FALLBACK,
             );
+            self.assign(|f| f.template_error = error);
             return false;
         }
         // The name is written first and the folder moved second, so a failure at either step
@@ -783,12 +854,14 @@ impl<'a> HardwareRules<'a> {
             .write_bytes(&path, dumps_indent1(&doc).as_bytes())
             .is_err()
         {
-            self.template_error = export_failure(&path, lead, "", TEMPLATE_FILE_PROBLEM);
+            let error = export_failure(&path, lead, "", TEMPLATE_FILE_PROBLEM);
+            self.assign(|f| f.template_error = error);
             return false;
         }
         if file_name(&tf) != file_name(&pf) {
             if let Err(e) = fs::rename(&pf, &tf) {
-                self.template_error = export_failure(&tf, lead, &strerror(&e), PICTURE_FALLBACK);
+                let error = export_failure(&tf, lead, &strerror(&e), PICTURE_FALLBACK);
+                self.assign(|f| f.template_error = error);
                 doc["name"] = old_name;
                 let _ = self
                     .store
@@ -803,7 +876,7 @@ impl<'a> HardwareRules<'a> {
 
     fn recovery_file(&mut self, device_name: &str) -> PathBuf {
         let name = self.name(device_name);
-        self.store.recovery_path(&name, &self.device_guid)
+        self.store.recovery_path(&name, &self.device_guid())
     }
 
     /// `saveRecovery`: a copy of unsaved edits in the device's folder, stamped with the time.
@@ -819,7 +892,7 @@ impl<'a> HardwareRules<'a> {
         doc["savedAt"] = Value::String((self.now)());
         if self
             .store
-            .ensure_device_dir(&name, &self.device_guid)
+            .ensure_device_dir(&name, &self.device_guid())
             .is_err()
         {
             return false;
@@ -889,7 +962,7 @@ impl<'a> HardwareRules<'a> {
         if rel.is_empty() {
             return String::new();
         }
-        self.path = path.display().to_string();
+        self.assign(|f| f.path = path.display().to_string());
         self.signal("pathChanged");
         self.signal("documentChanged");
         rel
@@ -925,7 +998,7 @@ impl<'a> HardwareRules<'a> {
             return String::new();
         }
         let as_name = safe_picture_name(&fname, &fname);
-        let name = self.device_name.clone();
+        let name = self.device_name();
         self.stage(&name, StageSrc::File(src), &as_name)
     }
 }

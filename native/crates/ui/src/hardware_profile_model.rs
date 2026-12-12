@@ -383,7 +383,7 @@ use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::py_repr::str_repr;
 use serde_json::Value;
 
-use crate::device_map::hardware::{HardwareRules, MapStore, DEFAULT_DEVICE};
+use crate::device_map::hardware::{Fields, HardwareRules, MapStore};
 use crate::device_map::photo_url::PlaneStore;
 use crate::device_map::{chips, edit, labels};
 use crate::qjson::{self, VariantMap};
@@ -495,15 +495,8 @@ fn host() -> Option<Arc<dyn HardwareHost>> {
 /// Handles to the models that exist (for the bindings notice).
 static LIVE: Mutex<Vec<cxx_qt::CxxQtThread<qobject::HardwareProfile>>> = Mutex::new(Vec::new());
 
-/// The Python object's own fields.
-#[derive(Clone)]
+/// The Python object's other fields (the rules' ones are [`Fields`]).
 struct State {
-    device_name: String,
-    device_guid: String,
-    owner: String,
-    template_error: String,
-    path: String,
-    text: String,
     /// Which start of the labels timer a tick belongs to (`QTimer.start` restarts).
     labels_gen: u64,
     /// `_exporting`, `_export_error`, `_clipboard_serial`.
@@ -517,6 +510,9 @@ struct State {
 /// back into this object while a slot runs (a signal it sent, a dialog Python showed) works
 /// as it did in Python.
 pub struct HardwareProfileRust {
+    /// `_device_name`, `_device_guid`, `_owner`, `_template_error`, `_path`, `_text`: read
+    /// and written by the rules where Python read and assigned them.
+    fields: RefCell<Fields>,
     st: RefCell<State>,
     /// This model's number in the C++ list the signals go through.
     id: u64,
@@ -528,13 +524,8 @@ pub struct HardwareProfileRust {
 impl Default for HardwareProfileRust {
     fn default() -> Self {
         Self {
+            fields: RefCell::new(Fields::default()),
             st: RefCell::new(State {
-                device_name: DEFAULT_DEVICE.to_owned(),
-                device_guid: String::new(),
-                owner: String::new(),
-                template_error: String::new(),
-                path: String::new(),
-                text: "{}".to_owned(),
                 labels_gen: 0,
                 exporting: false,
                 export_error: String::new(),
@@ -619,11 +610,11 @@ fn settings_host() -> Option<Arc<dyn crate::device_map_options_model::OptionsHos
 }
 
 impl qobject::HardwareProfile {
-    /// Runs rules over a copy of this object's state; a signal the rules send goes out at that
-    /// point (the state it reports written first), and the fields the call changed are
-    /// written back after it. No borrow is held across the call: a slot QML runs from inside
-    /// it (a handler of that signal, a dialog Python showed) sees and changes the state as
-    /// in Python.
+    /// Runs rules over this object's own fields: each read where Python read it, each
+    /// assignment where Python made it (a short borrow, never across a call out), each signal
+    /// sent at the point Python sent it. A slot QML runs from inside the call (a handler of
+    /// that signal, a dialog Python showed) sees and changes the same fields; the last
+    /// assignment wins, as in Python.
     fn rules<T>(
         &self,
         default: T,
@@ -633,70 +624,27 @@ impl qobject::HardwareProfile {
             return default;
         };
         let now = || host.now();
-        let before = self.st.borrow().clone();
         let id = self.id;
-        let st = &self.st;
-        let mut on_signal = |name: &'static str, path: &str, text: &str| {
-            {
-                let mut s = st.borrow_mut();
-                s.path = path.to_owned();
-                s.text = text.to_owned();
-            }
-            emit(id, name);
-        };
-        let mut r = HardwareRules::new(host.store(), &now, host.install_root());
-        r.device_name = before.device_name.clone();
-        r.device_guid = before.device_guid.clone();
-        r.owner = before.owner.clone();
-        r.template_error = before.template_error.clone();
-        r.path = before.path.clone();
-        r.text = before.text.clone();
+        let mut on_signal = |name: &'static str| emit(id, name);
+        let mut r = HardwareRules::over(host.store(), &now, host.install_root(), &self.fields);
         r.on_signal = Some(&mut on_signal);
         let out = f(&mut r, host.as_ref());
-        let after = (
-            r.device_name.clone(),
-            r.device_guid.clone(),
-            r.owner.clone(),
-            r.template_error.clone(),
-            r.path.clone(),
-            r.text.clone(),
-        );
         drop(r);
-        {
-            let mut s = self.st.borrow_mut();
-            if after.0 != before.device_name {
-                s.device_name = after.0;
-            }
-            if after.1 != before.device_guid {
-                s.device_guid = after.1;
-            }
-            if after.2 != before.owner {
-                s.owner = after.2;
-            }
-            if after.3 != before.template_error {
-                s.template_error = after.3;
-            }
-            if after.4 != before.path {
-                s.path = after.4;
-            }
-            if after.5 != before.text {
-                s.text = after.5;
-            }
-            *self
-                .pack_mirror
-                .guid
-                .lock()
-                .unwrap_or_else(|e| e.into_inner()) = s.device_guid.clone();
-        }
+        let guid = self.fields.borrow().device_guid.clone();
+        *self
+            .pack_mirror
+            .guid
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = guid;
         out
     }
 
     fn get_path(&self) -> QString {
-        qs(&self.st.borrow().path)
+        qs(&self.fields.borrow().path)
     }
 
     fn get_text(&self) -> QString {
-        qs(&self.st.borrow().text)
+        qs(&self.fields.borrow().text)
     }
 
     fn get_recent_colours(&self) -> QList<QVariant> {
@@ -866,7 +814,7 @@ impl qobject::HardwareProfile {
     }
 
     fn template_error(&self) -> QString {
-        qs(&self.st.borrow().template_error)
+        qs(&self.fields.borrow().template_error)
     }
 
     fn rename_template(&self, name: &QString, new_name: &QString) -> bool {
@@ -895,10 +843,10 @@ impl qobject::HardwareProfile {
             let (text, _) = r.load(&name);
             h.persist_log(&format!(
                 "Persist map load name={} guid={} path={} bytes={}",
-                str_repr(&r.device_name),
-                str_repr(&r.device_guid),
-                r.path,
-                r.text.chars().count()
+                str_repr(&r.device_name()),
+                str_repr(&r.device_guid()),
+                r.path(),
+                r.text().chars().count()
             ));
             text
         });
@@ -928,11 +876,11 @@ impl qobject::HardwareProfile {
             let src = h.local_image(&url);
             let rel = r.keep_image(&name, src.as_deref());
             if !rel.is_empty() {
-                let path = h.store().module_file(&r.device_name, &r.device_guid);
+                let path = h.store().module_file(&r.device_name(), &r.device_guid());
                 h.persist_log(&format!(
                     "Persist device image name={} guid={} path={} image={}",
-                    str_repr(&r.device_name),
-                    str_repr(&r.device_guid),
+                    str_repr(&r.device_name()),
+                    str_repr(&r.device_guid()),
                     path.display(),
                     str_repr(&rel)
                 ));
@@ -953,9 +901,9 @@ impl qobject::HardwareProfile {
             if !rel.is_empty() {
                 h.persist_log(&format!(
                     "Persist photo name={} guid={} path={} image={}",
-                    str_repr(&r.device_name),
-                    str_repr(&r.device_guid),
-                    r.path,
+                    str_repr(&r.device_name()),
+                    str_repr(&r.device_guid()),
+                    r.path(),
                     str_repr(&rel)
                 ));
             }
@@ -1109,7 +1057,7 @@ impl qobject::HardwareProfile {
             return false;
         };
         let error = h.export_template(&name.to_string(), &url.to_string());
-        self.st.borrow_mut().template_error = error.clone();
+        self.fields.borrow_mut().template_error = error.clone();
         error.is_empty()
     }
 
@@ -1139,7 +1087,7 @@ impl qobject::HardwareProfile {
             return Value::Null;
         };
         // The id the slot reads is this object's now.
-        let guid = self.st.borrow().device_guid.clone();
+        let guid = self.fields.borrow().device_guid.clone();
         *self
             .pack_mirror
             .guid

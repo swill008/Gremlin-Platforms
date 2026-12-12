@@ -164,7 +164,7 @@ impl HardwareRules<'_> {
                 || base.join(PICTURES).join(DEVICE_PHOTO).is_file()
         };
         if stale {
-            plane.want_device_photo(device_name, &self.device_guid);
+            plane.want_device_photo(device_name, &self.device_guid());
         }
     }
 }
