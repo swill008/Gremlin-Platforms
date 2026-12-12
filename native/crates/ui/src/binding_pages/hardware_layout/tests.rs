@@ -15,6 +15,8 @@ use crate::binding_pages::keyboard_layout::KeyLayout;
 use crate::binding_pages::testkit::strs;
 use crate::binding_pages::testkit::{assert_events, event_line, run_engine_op, FakePage, Log};
 
+mod walk;
+
 const DEV: &str = "11111111-1111-1111-1111-111111111111";
 
 struct HFake {

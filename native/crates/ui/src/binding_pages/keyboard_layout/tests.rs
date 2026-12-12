@@ -13,6 +13,8 @@ use super::*;
 use crate::binding_pages::control_layout::ControlLayout;
 use crate::binding_pages::testkit::*;
 
+mod walk;
+
 pub(crate) struct KFake {
     pub(crate) base: FakePage,
     sc: Value,
@@ -24,6 +26,9 @@ pub(crate) struct KFake {
     pub(crate) on_write: Option<Box<dyn FnMut()>>,
     /// What `layout()` answers instead, when set (another writer's file).
     pub(crate) other_layout: Rc<RefCell<Option<KeyLayout>>>,
+    /// A name not held as unsaved is the file's (the real store's `friendly_name_for`; the
+    /// golden's fake answers "" instead, and its steps depend on that).
+    pub(crate) merge_names: bool,
 }
 
 pub(crate) fn read_layout(v: &Value) -> KeyLayout {
@@ -76,6 +81,7 @@ impl KFake {
             log,
             on_write: None,
             other_layout: Rc::default(),
+            merge_names: false,
         }
     }
 
@@ -107,7 +113,13 @@ impl KeyboardEnv for KFake {
                 .iter()
                 .find(|(k, _)| *k == key)
                 .map(|(_, v)| v.clone())
-                .unwrap_or_default(),
+                .unwrap_or_else(|| {
+                    if self.merge_names {
+                        self.friendly_name(ident)
+                    } else {
+                        String::new()
+                    }
+                }),
             None => self.friendly_name(ident),
         }
     }
