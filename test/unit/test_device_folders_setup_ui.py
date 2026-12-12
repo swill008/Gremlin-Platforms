@@ -2,7 +2,11 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Module Setup and Home with device folders (D-03-DEVICE-FOLDERS).
+"""TEMP (TMP-71): removed at J3 (the switch); model and source-scan cases; the
+card menu's Export / Import
+Device items moved to test/parity_ui/test_home_cards.py.
+
+Module Setup and Home with device folders (D-03-DEVICE-FOLDERS).
 
 03 S54: Module Setup names the device's folder, "(not saved yet)" without a
 module file. S58: "Import from" lists the other devices' folders and keeps

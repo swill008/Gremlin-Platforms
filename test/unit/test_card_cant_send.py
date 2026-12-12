@@ -2,7 +2,11 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Bindings the program can't send, on the SOURCE device's Home card (03 Home
+"""TEMP (TMP-71): removed at J3 (the switch); the card model's cases and the
+card's outline colour; the
+red line's words moved to test/parity_ui/test_home_cards.py.
+
+Bindings the program can't send, on the SOURCE device's Home card (03 Home
 card, D-05-CANT-SEND): a red outline (kept when the card is picked) and a
 red line "⚠ n binding outputs not found" whose tip lists the first 10 as
 "<input> (<mode>) → <text>" then "… and n more". The count and list come

@@ -200,6 +200,24 @@ Done with the Test Stick as the device, a profile and module files written into 
 
 Findings: (1) intermittent program crash, about 1 run in 3 of this file, right after Export... is pressed: "Fatal Python error: PyThreadState_Get: the function must be called with the GIL held" on the main thread inside `gremlin/ui/rust_install.py` `_PythonHardwareProfile.profilePhotoUrl` (`QMetaObject.invokeMethod` with `Q_RETURN_ARG`) called from `photo()` while Rust runs inside `app.exec()` (reported to the lead for the Python bug log). (2) A combo box without an objectName is reached only by clicking it and then clicking a row of its popup (`popup` rows of `window.read` details); `window.set` by shown text finds the text row, not the combo.
 
+## 5d. Family C, first half (FAM-4, 2026-12-12; `test_device_image.py` 10, `test_home_cards.py` 2, helpers `card_helpers.py`)
+
+Family C has 28 files, 117 tests; this takes the first 7 by file (57 tests). Done through the Home card's right-click menu and its Device / Module submenus (`window.click`, button right), `test.answer_dialog` for the picker, and the device folder read back from the temporary user folder.
+
+| Old file | Status |
+|---|---|
+| `test_device_image_e2e.py` (12) | 10 moved (generated picture, Add, Change, Remove, no new render, Undo / Redo, Module Setup Add then Save, Remove then Save, Cancel then Discard, output cards take no image); stays (TMP-71): the Device Mapping Editor's Save keeping the image (needs the editor's Save without its window: W2 canvas + W8), the Logical Device card keeping its own picture (the Logical Device's own folder) |
+| `test_device_image_setup.py` (11) | the 3 Module Setup window cases moved (same file as above); the 8 model / photo cases stay (TMP-71: Python and Rust model internals) |
+| `test_b2_card.py` (2) | the window case is in family D's `test_device_pack_window.py`; the source scan stays |
+| `test_card_cant_send.py` (6) | 1 moved (the red line's words for 1 and 2 bindings); the card model cases and the outline colour (card border colour not in `window.read`) stay |
+| `test_device_folders_setup_ui.py` (8) | 1 moved (Export / Import Device in the card menu, none for a card with no module file); stays: model cases, the folder functions, Import from, Import Image, Delete Device (needs a second device folder and its question: not tried), source scans |
+| `test_card_resize_not_scroll.py` (2) | not moved (TMP-71 not needed: the file is untouched): the resize grips are unnamed areas and the page's scroll position is not readable; needs W3 for a named grip and `contentY` |
+| `test_device_image_e2e.py` smoke, `test_device_library_CU_menus.py` (16) | not started (Device Library row menus need a Library with several devices and saved setups: W7 rig for unplugged devices and saved setups) |
+
+Left of family C: its second half (21 files, about 60 tests) and the Library files above. Differences: the Home Undo label text ("Undo Remove Image") is not shown by the menu rows, so Undo / Redo are checked by their effect on the files; the card's picture source is not readable, so the files stand for what the card shows.
+
+Program findings (not fixed, no program code changes): (1) a module file whose Device Image key was removed by hand (while the program runs) is not read again: the card kept offering Change Image… and Remove Image. (2) the picker window "Choose Image" was still listed about 2 s after it was answered.
+
 ## 6. Order for the rest (T, J2 and J3)
 
 Family size, tool cost and what the screen owners need first: E (rest, after W1-W3), H and L (text pages; need W1

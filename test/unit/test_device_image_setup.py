@@ -2,7 +2,10 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Module Setup's Device Image and the device's photo (D-03-DEVICE-IMAGE;
+"""TEMP (TMP-71): removed at J3 (the switch); the model checks stay here, the
+Module Setup window cases moved to test/parity_ui/test_device_image.py.
+
+Module Setup's Device Image and the device's photo (D-03-DEVICE-IMAGE;
 03 S52, 07 S127, 08 S107).
 
 An input module's Add Image… / Change Image… / Remove Image in Module Setup
@@ -16,7 +19,6 @@ shows the shown photo, not the bottom background picture.
 from __future__ import annotations
 
 import json
-import os
 import pathlib
 import sys
 
@@ -29,8 +31,6 @@ from gremlin.ui import device_photo
 from test.unit._device_folders import put_module
 
 sys.path.append(str(pathlib.Path(__file__).parent.parent))
-import proc_tree  # noqa: E402  # pyright: ignore[reportMissingImports]  (test/)
-import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
 
 _ROOT = pathlib.Path(__file__).parents[2]
 _PNG = b"\x89PNG\r\n\x1a\n" + b"\x03" * 24
@@ -194,184 +194,3 @@ def test_module_setup_finishing_its_edit_sets_no_background_picture(
     saved = json.loads(path.read_text(encoding="utf-8"))
     assert saved["nodes"] == []
     assert store.device_photo_ref(saved) == ""
-
-
-# --- the real Module Setup window, off-screen, in its own process ----------
-
-_CODE = r"""
-import json, os, sys
-ROOT, PICK = sys.argv[1], sys.argv[2]
-sys.path.insert(0, ROOT)
-import importlib.util
-spec = importlib.util.spec_from_file_location(
-    'fake_hardware', os.path.join(ROOT, 'test', 'fake_hardware.py'))
-fake_hardware = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(fake_hardware)
-fake_hardware.install()
-from gremlin.ui import ui_scale_option
-ui_scale_option.active_scale = lambda: 100
-import gremlin.ui.update_model as um
-um.startup = lambda *a, **k: None
-import joystick_gremlin
-from gremlin import history
-from gremlin.modules import store
-from PySide6 import QtCore, QtQml, QtQuick, QtTest
-sys.path.insert(0, os.path.join(ROOT, 'test'))
-from qt_wait import wait_until
-app = joystick_gremlin.JoystickGremlinApp([sys.argv[0]])
-win = app.main_window
-
-def run(target, code):
-    expr = QtQml.QQmlExpression(QtQml.qmlContext(target), target, code)
-    value = expr.evaluate()
-    assert not expr.hasError(), expr.error().toString()
-    return value[0] if isinstance(value, tuple) else value
-
-before = set(app.topLevelWindows())
-run(win, '_root.openConfigureModule("source", null)')
-w = wait_until(lambda: next(
-    (x for x in app.topLevelWindows()
-     if x not in before and isinstance(x, QtQuick.QQuickWindow) and x.isVisible()),
-    None), 'the Module Setup window')
-name, guid = w.property('deviceName'), w.property('deviceGuid')
-
-OLD = b'\xff\xd8\xff\xe0' + b'\x01' * 32 + b'\xff\xd9'
-folder = store.ensure_device_dir(name, guid)
-module = store.module_file_in(folder)
-(folder / 'pictures').mkdir(exist_ok=True)
-(folder / 'pictures' / 'photo.jpg').write_bytes(OLD)
-NODES = [{'id': 'bg', 'kind': 'draw', 'shape': 'image',
-          'plane': 'background', 'src': 'pictures/photo.jpg'}]
-module.write_text(json.dumps({
-    'kind': 'control.hardware', 'device': name, 'direction': 'source',
-    'nodes': NODES,
-    'claim': {'buttons': [], 'axes': [], 'hats': [], 'keys': []},
-}), encoding='utf-8')
-store._dirs_changed()
-run(w, '_win.reloadModuleControls()')
-saved = module.read_bytes()
-
-def pictures():
-    return sorted(p.name for p in (folder / 'pictures').iterdir())
-
-def buttons():
-    return {
-        'add': run(w, '_win.isInput ? (_win.hasImage'
-                      ' ? "Change Image…" : "Add Image…") : ""'),
-        'remove': bool(run(w, '_win.hasImage')),
-    }
-
-def pick():
-    url = QtCore.QUrl.fromLocalFile(PICK).toString()
-    run(w, '_imageDialog.picked(%s)' % json.dumps(url))
-    QtTest.QTest.qWait(100)
-
-def doc():
-    return json.loads(module.read_text(encoding='utf-8'))
-
-def mine():
-    history.flush()
-    return [e for e in history.entries() if folder.name in json.dumps(e)]
-
-out = {'start': buttons()}
-# Add Image…, then Discard: nothing changes.
-pick()
-out['picked'] = dict(buttons(), preview=run(w, '_win.photoUrl'), pictures=pictures())
-run(w, '_win.putPhotoBack()')
-QtTest.QTest.qWait(100)
-out['discard'] = dict(buttons(), pictures=pictures(), same=module.read_bytes() == saved)
-# Add Image…, then Save.
-n0 = len(mine())
-pick()
-ok = run(w, '_win.commitModule()')
-QtTest.QTest.qWait(200)
-d = doc()
-out['save'] = dict(
-    buttons(), ok=bool(ok), image=d.get('deviceImage'), nodes=d.get('nodes') == NODES,
-    pictures=pictures(), entries=len(mine()) - n0,
-    preview=run(w, '_win.photoUrl').split('?')[0].rsplit('/', 1)[-1],
-    temp_left=store.edit_temp_dir(name, guid, 'setup').exists(),
-)
-# Remove Image, then Save.
-n0 = len(mine())
-run(w, '_win.removeImage()')
-out['removing'] = dict(
-    buttons(), preview=run(w, '_win.photoUrl').split('?')[0].rsplit('/', 1)[-1],
-    pictures=pictures(),
-)
-ok = run(w, '_win.commitModule()')
-QtTest.QTest.qWait(200)
-d = doc()
-out['removed'] = dict(
-    buttons(), ok=bool(ok), has_key='deviceImage' in d, nodes=d.get('nodes') == NODES,
-    pictures=pictures(), entries=len(mine()) - n0,
-)
-print('RESULT ' + json.dumps(out), flush=True)
-os._exit(0)  # threads started by the app would keep it alive
-"""
-
-
-@pytest.fixture(scope="module")
-def window(tmp_path_factory: pytest.TempPathFactory) -> dict:
-    home = tmp_path_factory.mktemp("home")
-    (home / "Gremlin Platforms").mkdir()
-    pick = home / "pick" / "shot.png"
-    pick.parent.mkdir()
-    pick.write_bytes(_PNG)
-    script = home / "setup_image.py"
-    script.write_text(_CODE, encoding="utf-8")
-    env = dict(os.environ, USERPROFILE=str(home), QT_QPA_PLATFORM="offscreen")
-    proc = proc_tree.run(
-        [sys.executable, str(script), str(_ROOT), str(pick)],
-        cwd=home,
-        env=env,
-        text=True,
-        timeout=120,
-    )
-    lines = [ln for ln in proc.stdout.splitlines() if ln.startswith("RESULT ")]
-    assert lines, smoke_report.explain(proc)
-    return json.loads(lines[0][len("RESULT "):])
-
-
-def test_module_setup_add_image_waits_and_discard_leaves_the_folder(
-    window: dict,
-) -> None:
-    assert window["start"] == {"add": "Add Image…", "remove": False}, window
-    picked = window["picked"]
-    assert picked["add"] == "Change Image…" and picked["remove"], picked
-    assert picked["preview"].startswith("file:"), picked
-    assert "device-image.png" not in picked["pictures"], picked
-    discard = window["discard"]
-    assert discard["add"] == "Add Image…" and not discard["remove"], discard
-    assert "device-image.png" not in discard["pictures"] and discard["same"], discard
-
-
-def test_module_setup_save_names_the_device_image_and_leaves_the_map(
-    window: dict,
-) -> None:
-    save = window["save"]
-    assert save["ok"], save
-    assert save["image"] == "pictures/device-image.png", save
-    # The device map's background is unchanged (old: the picture replaced
-    # the bottom background picture).
-    assert save["nodes"], save
-    assert {"device-image.png", "photo.jpg"} <= set(save["pictures"]), save
-    assert save["preview"] == "device-image.png", save
-    assert save["add"] == "Change Image…" and save["remove"], save
-    assert save["entries"] == 1, save
-    assert not save["temp_left"], save
-
-
-def test_module_setup_remove_image_waits_for_save_then_drops_it(window: dict) -> None:
-    removing = window["removing"]
-    # The preview is the photo without the image; nothing gone until Save.
-    # (the background picture, or the bottom background picture while
-    # that is being made, 07 S157)
-    assert removing["preview"] in ("device-photo.png", "photo.jpg"), removing
-    assert {"device-image.png", "photo.jpg"} <= set(removing["pictures"]), removing
-    assert removing["add"] == "Add Image…" and not removing["remove"], removing
-    removed = window["removed"]
-    assert removed["ok"] and not removed["has_key"] and removed["nodes"], removed
-    assert "device-image.png" not in removed["pictures"], removed
-    assert "photo.jpg" in removed["pictures"], removed
-    assert removed["entries"] == 1, removed

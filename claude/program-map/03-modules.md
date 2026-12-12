@@ -615,6 +615,7 @@ Line numbers in 7.1-7.12 are from the 6 Oct mapping and have moved since (audit 
 - ~~The one Module Setup import Undo record is program-wide (`_import_undo`), not tied to a device or window.~~ Owned 2026-10-11: `store._import_undo`, tied to the device and window.
 
 ## 11. Size and test coverage
+- Section 11 (tests, FAM-4 2026-12-12, spec: none): `test/parity_ui/test_device_image.py` 10 and `test_home_cards.py` 2 (helpers `card_helpers.py`) run the Device Image (Home card menu, Home Undo / Redo, Module Setup Save / Cancel) and the cards' red line and Export / Import Device items on the hybrid program today and the Rust program after J3; see the window-tests plan, family C (first half). Old files shrunk: `test_device_image_e2e.py` (2 left), `test_device_image_setup.py` (model cases), `test_b2_card.py` (1: source scan); TEMP TMP-71.
 - ~~OT-2b map photo convert on disk~~ (removed 2026-12-11, D-RUST-OT-REMOVED): `test_planes_convert_files.py` (10 tests) deleted with the code.
 - Home card count line (2026-10-12, D-03-CARD-COUNTS-HIDDEN, S73): `test_home_card_counts.py` (1) through `home_cards_smoke.py` "counts" mode; StatusCard.qml `_noCounts` hides `cardCounts` on the Keyboard, OSC and Logical Device cards.
 - Output View header (2026-10-12, D-01-OUTPUT-VIEW-NOTE-REMOVED): `test_osc_full_name_line.py::test_output_views_show_driven_by_and_no_view_only_line` (Xbox and vJoy Output Views show Driven by and no "View only" line).
