@@ -37,10 +37,14 @@ pub mod qobject {
         /// Lists a model (an id above 0) for direct delivery (`device_map_live.cpp`).
         #[cxx_name = "gremlin_ui_options_register"]
         fn options_register(model: &DeviceMapOptions, id: u64);
-        /// `kind` 0: `_on_config`, 1: `panelsChanged`, 2: `favouritesChanged` on every listed
-        /// model but `skip`, now; false when this is not the models' thread.
+        /// `kind` 0: `_on_config`, 1: `panelsChanged`, 2: `favouritesChanged` on the listed
+        /// models in the order they were made, now, stopping before `stop`: 1 when it
+        /// stopped there, 0 when every model had it, -1 when this is not the models' thread.
         #[cxx_name = "gremlin_ui_options_deliver"]
-        fn options_deliver(kind: i32, skip: u64) -> bool;
+        fn options_deliver(kind: i32, stop: u64) -> i32;
+        /// The same to the models made after `id`, now.
+        #[cxx_name = "gremlin_ui_options_deliver_after"]
+        fn options_deliver_after(kind: i32, id: u64);
     }
 
     #[auto_cxx_name]
@@ -198,8 +202,9 @@ static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new
 thread_local! {
     /// The model whose slot is running on this thread (0: none).
     static BUSY: Cell<u64> = const { Cell::new(0) };
-    /// That model was sent `configChanged` while busy: it runs `_on_config` at the end.
-    static PENDING_CONFIG: Cell<bool> = const { Cell::new(false) };
+    /// How many `configChanged` reached the busy model while it ran: at the end of its step
+    /// it and the models made after it take each, in order.
+    static PENDING_CONFIG: Cell<u32> = const { Cell::new(0) };
 }
 
 /// Handles to the models that exist, by id (for a notice from another thread).
@@ -244,9 +249,9 @@ fn shown_now(id: u64) -> i64 {
     opts::favourites_shown(h.settings())
 }
 
-/// Whether a `configChanged` reached the busy model during its call.
-fn take_pending() -> bool {
-    PENDING_CONFIG.with(|p| p.replace(false))
+/// How many `configChanged` reached the busy model during its step.
+fn take_pending() -> u32 {
+    PENDING_CONFIG.with(|p| p.replace(0))
 }
 
 /// Marks a model busy for the length of a slot (restored after).
@@ -264,15 +269,19 @@ impl Drop for BusyGuard {
     }
 }
 
-/// Sends `kind` (0 config, 1 panels, 2 favourites) to every live model but the busy one, at
-/// once on the Qt thread, queued from another.
+/// Sends `kind` (0 config, 1 panels, 2 favourites) to every live model in the order they were
+/// made, at once on the Qt thread, as Python's connected slots ran; queued from another
+/// thread. A model in the middle of its own step (`BUSY`) and every model made after it take
+/// it at the end of that step, in the same order.
 fn deliver(kind: i32) {
     let busy = BUSY.with(Cell::get);
-    if qobject::options_deliver(kind, busy) {
-        if busy != 0 && kind == 0 {
-            PENDING_CONFIG.with(|p| p.set(true));
+    match qobject::options_deliver(kind, busy) {
+        1 => {
+            PENDING_CONFIG.with(|p| p.set(p.get() + 1));
+            return;
         }
-        return;
+        0 => return,
+        _ => {}
     }
     let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
     live.retain(|(_, handle)| {
@@ -302,27 +311,39 @@ impl qobject::DeviceMapOptions {
         self.finish();
     }
 
-    /// The end of a slot: a `configChanged` that came while it ran is taken now.
-    fn finish(self: Pin<&mut Self>) {
-        if take_pending() {
-            self.on_config();
+    /// The end of a step: each `configChanged` that came while it ran is taken now by this
+    /// model and the models made after it, in order.
+    fn finish(mut self: Pin<&mut Self>) {
+        for _ in 0..take_pending() {
+            let id = self.id;
+            self.as_mut().on_config();
+            qobject::options_deliver_after(0, id);
         }
     }
 
-    /// `_notifier().changed.emit()`: this model's `panelsChanged`, then every other's.
-    fn tell_panels(self: Pin<&mut Self>) {
+    /// `_notifier().<signal>.emit()` from this model's slot: every model in the order they
+    /// were made, this one in its place.
+    fn tell(self: Pin<&mut Self>, kind: i32) {
         let id = self.id;
-        self.panels_changed();
-        let _busy = BusyGuard::enter(id);
-        deliver(1);
+        if qobject::options_deliver(kind, id) < 0 {
+            return;
+        }
+        if kind == 1 {
+            self.panels_changed();
+        } else {
+            self.favourites_changed();
+        }
+        qobject::options_deliver_after(kind, id);
+    }
+
+    /// `_notifier().changed.emit()`.
+    fn tell_panels(self: Pin<&mut Self>) {
+        self.tell(1);
     }
 
     /// `_notifier().favouritesChanged.emit()`.
     fn tell_favourites(self: Pin<&mut Self>) {
-        let id = self.id;
-        self.favourites_changed();
-        let _busy = BusyGuard::enter(id);
-        deliver(2);
+        self.tell(2);
     }
 
     fn get_favourites(&self) -> QList<QVariant> {

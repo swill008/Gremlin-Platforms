@@ -4,9 +4,11 @@
 """The Rust DeviceMapOptions (H23, Gremlin.Backend,
 device_map_options_model.rs) over Python's Configuration (the one owner of
 configuration.json): what the Python model shared between windows reaches
-every live model at once (signal.configChanged, the panels and favourites
-notices), a configChanged a model's own slot sends reaches the other models
-at once and that model at the end of its slot, and a settings raise is
+every live model at once in the order they were made (signal.configChanged,
+the panels and favourites notices); a configChanged a model's own slot sends
+reaches the models made before it at once and it and the models made after
+it at the end of its slot (the same overall order as Python's); a whole
+number in a float setting reads back as Python's float; and a settings raise is
 logged as the slot's traceback line (RUST-H8-SLOT-RAISE) with the slot's
 default returned."""
 
@@ -42,28 +44,46 @@ def test_config_changed_reaches_every_model_at_once(clean: None) -> None:
     assert seen == ["a", "b"]
 
 
-def test_a_slot_sending_config_changed_tells_itself_after_the_others(
+def test_a_slot_sending_config_changed_keeps_pythons_order(clean: None) -> None:
+    a, b, c = rdm.Options(), rdm.Options(), rdm.Options()
+    seen: list[str] = []
+    for name, model in (("a", a), ("b", b), ("c", c)):
+        model.changed.connect(lambda n=name: seen.append(n))
+    assert b.saveStyle("Calm", "line", '{"border": "#00FF00"}') is True
+    # Each once, in the order the models were made, as Python's connected slots ran.
+    assert seen == ["a", "b", "c"]
+    assert [s["name"] for s in c.styles] == ["Calm"]
+
+
+def test_panels_and_favourites_notices_keep_the_order(clean: None) -> None:
+    a, b, c = rdm.Options(), rdm.Options(), rdm.Options()
+    seen: list[str] = []
+    for name, model in (("a", a), ("b", b), ("c", c)):
+        model.panelsChanged.connect(lambda n=name: seen.append(f"p{n}"))
+        model.favouritesChanged.connect(lambda n=name: seen.append(f"f{n}"))
+    before = b.printAreaShown()
+    b.setPrintAreaShown(not before)
+    assert seen == ["pa", "pb", "pc"]
+    seen.clear()
+    c.toggleFavourite("edit.cut")
+    assert seen == ["fa", "fb", "fc"]
+    c.removeFavourite("edit.cut")
+    b.setPrintAreaShown(before)
+
+
+def test_a_whole_number_in_a_float_setting_reads_as_python_reads_it(
     clean: None,
 ) -> None:
-    a, b = rdm.Options(), rdm.Options()
-    seen: list[str] = []
-    a.changed.connect(lambda: seen.append("a"))
-    b.changed.connect(lambda: seen.append("b"))
-    assert a.saveStyle("Calm", "line", '{"border": "#00FF00"}') is True
-    # Each once; the sender at the end of its own slot.
-    assert seen == ["b", "a"]
-    assert [s["name"] for s in b.styles] == ["Calm"]
-
-
-def test_panels_notice_reaches_every_model(clean: None) -> None:
-    a, b = rdm.Options(), rdm.Options()
-    seen: list[str] = []
-    a.panelsChanged.connect(lambda: seen.append("a"))
-    b.panelsChanged.connect(lambda: seen.append("b"))
-    before = a.printAreaShown()
-    a.setPrintAreaShown(not before)
-    assert sorted(seen) == ["a", "b"]
-    a.setPrintAreaShown(before)
+    opts = rdm.Options()
+    # Configuration keeps a float setting a float (an int is refused): 1.0 reads 1.0.
+    bmo.set_value("bm-bg-opacity", 1.0)
+    value = opts.values["bm-bg-opacity"]
+    assert value == 1.0 and type(value) is type(bmo.value("bm-bg-opacity")) is float
+    opts.set("bm-bg-opacity", 1)  # the slot makes it float(1), as Python's did
+    value = opts.values["bm-bg-opacity"]
+    assert value == 1.0 and type(value) is float
+    assert opts.values["undo-steps"] == bmo.value("undo-steps")
+    assert type(opts.values["undo-steps"]) is int
 
 
 def test_values_and_pane_group_read_pythons_configuration(clean: None) -> None:

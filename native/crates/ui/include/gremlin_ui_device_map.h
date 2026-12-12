@@ -24,7 +24,11 @@ class DeviceMapOptions;
 // Lists a DeviceMapOptions (an id above 0) so notices can reach it at once.
 void gremlin_ui_options_register(const DeviceMapOptions& model, uint64_t id);
 
-// `kind` 0: calls `_on_config`, 1: emits `panelsChanged`, 2: emits `favouritesChanged` on every
-// listed model except `skip`, now, in the order they were made. False (nothing called) when
-// the calling thread is not the models' thread.
-bool gremlin_ui_options_deliver(int32_t kind, uint64_t skip);
+// `kind` 0: calls `_on_config`, 1: emits `panelsChanged`, 2: emits `favouritesChanged` on the
+// listed models in the order they were made, now, stopping before the one numbered `stop`:
+// 1 when it stopped there, 0 when every model had it, -1 (nothing called) when the calling
+// thread is not the models' thread.
+int32_t gremlin_ui_options_deliver(int32_t kind, uint64_t stop);
+
+// The same to the models listed after the one numbered `id`, now.
+void gremlin_ui_options_deliver_after(int32_t kind, uint64_t id);

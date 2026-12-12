@@ -94,20 +94,50 @@ void gremlin_ui_options_register(const DeviceMapOptions& model, uint64_t id)
     options_live().push_back({QPointer<QObject>(const_cast<DeviceMapOptions*>(&model)), id});
 }
 
-bool gremlin_ui_options_deliver(int32_t kind, uint64_t skip)
+namespace {
+const char* options_method(int32_t kind)
+{
+    static const char* const methods[] = {"_on_config", "panelsChanged", "favouritesChanged"};
+    return methods[(kind >= 0 && kind <= 2) ? kind : 0];
+}
+} // namespace
+
+int32_t gremlin_ui_options_deliver(int32_t kind, uint64_t stop)
 {
     if (!on_qt_thread()) {
-        return false;
+        return -1;
     }
-    static const char* const methods[] = {"_on_config", "panelsChanged", "favouritesChanged"};
-    const char* method = methods[(kind >= 0 && kind <= 2) ? kind : 0];
+    const char* method = options_method(kind);
     std::vector<Entry> copy = snapshot(options_live());
     for (const auto& entry : copy) {
+        if (entry.id == stop) {
+            return 1;
+        }
+        // A handler for an earlier model may have deleted this one: the QPointer says so.
         QObject* object = entry.object.data();
-        if (object == nullptr || entry.id == skip) {
+        if (object != nullptr) {
+            QMetaObject::invokeMethod(object, method, Qt::DirectConnection);
+        }
+    }
+    return 0;
+}
+
+void gremlin_ui_options_deliver_after(int32_t kind, uint64_t id)
+{
+    if (!on_qt_thread()) {
+        return;
+    }
+    const char* method = options_method(kind);
+    std::vector<Entry> copy = snapshot(options_live());
+    bool after = false;
+    for (const auto& entry : copy) {
+        if (entry.id == id) {
+            after = true;
             continue;
         }
-        QMetaObject::invokeMethod(object, method, Qt::DirectConnection);
+        QObject* object = entry.object.data();
+        if (after && object != nullptr) {
+            QMetaObject::invokeMethod(object, method, Qt::DirectConnection);
+        }
     }
-    return true;
 }

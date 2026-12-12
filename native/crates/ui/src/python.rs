@@ -1826,18 +1826,18 @@ fn setting_args(value: &gremlin_core::config::Value) -> (String, String) {
     (kind.to_owned(), gremlin_core::pyjson::dumps(&json, &style))
 }
 
-/// A stored value of a data type, from the JSON text Python dumped.
-fn setting_of(
-    data_type: gremlin_core::config::PropertyType,
-    json: serde_json::Value,
-) -> gremlin_core::config::Value {
-    use gremlin_core::config::{PropertyType as T, Value as V};
-    match (data_type, json) {
-        (T::String | T::Selection | T::Path, serde_json::Value::String(t)) => V::Text(t),
-        (T::Int, serde_json::Value::Number(n)) if n.is_i64() => V::Int(n.as_i64().unwrap_or(0)),
-        (T::Float, serde_json::Value::Number(n)) => V::Float(n.as_f64().unwrap_or(0.0)),
-        (T::Bool, serde_json::Value::Bool(b)) => V::Bool(b),
-        (_, other) => V::Json(other),
+/// A stored value as Python holds it, from the JSON text Python dumped: by the value's own
+/// kind (a whole number in a float setting stays an int, as Python's object is).
+fn setting_of(json: serde_json::Value) -> gremlin_core::config::Value {
+    use gremlin_core::config::Value as V;
+    match json {
+        serde_json::Value::Bool(b) => V::Bool(b),
+        serde_json::Value::Number(n) if n.is_i64() => V::Int(n.as_i64().unwrap_or(0)),
+        serde_json::Value::Number(n) if n.is_f64() => V::Float(n.as_f64().unwrap_or(0.0)),
+        serde_json::Value::String(t) if gremlin_core::pyjson::held_literal(&t).is_none() => {
+            V::Text(t)
+        }
+        other => V::Json(other),
     }
 }
 
@@ -1921,12 +1921,10 @@ impl crate::device_map::options::Settings for PyPairing {
         name: &str,
     ) -> gremlin_core::Result<gremlin_core::config::Value> {
         let got = self.settings_call("cfg_value", (section, group, name))?;
-        let (type_name, text): (String, String) = with_gil(|py| got.bind(py).extract())
+        let (_type_name, text): (String, String) = with_gil(|py| got.bind(py).extract())
             .map_err(|e: PyErr| gremlin_core::error::GremlinError::Gremlin(e.to_string()))?;
-        let data_type = gremlin_core::config::PropertyType::from_name(&type_name)
-            .unwrap_or(gremlin_core::config::PropertyType::Dict);
         let json = gremlin_core::pyjson::parse(&text).unwrap_or(serde_json::Value::Null);
-        Ok(setting_of(data_type, json))
+        Ok(setting_of(json))
     }
 
     fn data_type(
