@@ -1,0 +1,3187 @@
+{
+ "calibration_entry_is_not_a_table": {
+  "expected": {
+   "id_keys": {
+    "pJoy Pro|": "name:pjoy_pro",
+    "pJoy Pro|{6F1D2B61-D5A0-11CF-BFC7-444553540000}": "6F1D2B61D5A011CFBFC7444553540000"
+   },
+   "probe": {
+    "  ": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "nothing": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "pJoy Pro": {
+     "claimed": [],
+     "open": [
+      "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+      [
+       [
+        1,
+        "X Axis"
+       ]
+      ]
+     ],
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\calibration_entry_is_not_a_table\\modules\\pJoy Pro\\module.json",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    }
+   },
+   "rows": [
+    [
+     "pJoy Pro",
+     "pJoy Pro",
+     "pJoy Pro",
+     "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\calibration_entry_is_not_a_table\\modules\\pJoy Pro\\module.json",
+     false
+    ]
+   ],
+   "writes": [
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": [
+       1,
+       2
+      ],
+      "device": "pJoy Pro"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "pJoy Pro",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": [
+       1,
+       2
+      ],
+      "device": "pJoy Pro"
+     },
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "pJoy Pro",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": [
+       1,
+       2
+      ],
+      "device": "pJoy Pro"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "pJoy Pro",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": [
+       1,
+       2
+      ],
+      "device": "pJoy Pro"
+     },
+     "axes": [],
+     "key": "pJoy Pro",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [],
+     "key": "nothing",
+     "ok": false
+    }
+   ]
+  },
+  "input": {
+   "axes": {
+    "{6F1D2B61-D5A0-11CF-BFC7-444553540000}": [
+     1
+    ]
+   },
+   "config": {},
+   "folders": [
+    {
+     "id": "6F1D2B61D5A011CFBFC7444553540000",
+     "module": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": [
+       1,
+       2
+      ],
+      "device": "pJoy Pro"
+     },
+     "name": "pJoy Pro"
+    }
+   ],
+   "sticks": [
+    [
+     "pJoy Pro",
+     "{6F1D2B61-D5A0-11CF-BFC7-444553540000}"
+    ]
+   ]
+  }
+ },
+ "internal_input_and_output_names": {
+  "expected": {
+   "id_keys": {
+    "Keyboard|{6F1D2B61-D5A0-11CF-BFC7-444553540000}": "6F1D2B61D5A011CFBFC7444553540000",
+    "No Folder|{11111111-2222-3333-4444-555555555555}": "11111111222233334444555555555555",
+    "OSC|{AB1D2B61-D5A0-11CF-BFC7-444553540001}": "AB1D2B61D5A011CFBFC7444553540001",
+    "pJoy Pro|": "name:pjoy_pro",
+    "vJoy Device 1|{CC1D2B61-D5A0-11CF-BFC7-444553540002}": "name:vjoy_device_1"
+   },
+   "probe": {
+    "  ": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "nothing": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    }
+   },
+   "rows": [],
+   "writes": [
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [],
+     "key": "nothing",
+     "ok": false
+    }
+   ]
+  },
+  "input": {
+   "axes": {},
+   "config": {},
+   "folders": [
+    {
+     "id": "6F1D2B61D5A011CFBFC7444553540000",
+     "module": {
+      "device": "Keyboard"
+     },
+     "name": "Keyboard"
+    },
+    {
+     "id": "AB1D2B61D5A011CFBFC7444553540001",
+     "module": {
+      "device": "OSC"
+     },
+     "name": "OSC"
+    },
+    {
+     "id": "CC1D2B61D5A011CFBFC7444553540002",
+     "module": {
+      "boundGuidLocal": "{CC1D2B61-D5A0-11CF-BFC7-444553540002}",
+      "device": "vJoy Device 1",
+      "direction": "dest"
+     },
+     "name": "vJoy Device 1"
+    }
+   ],
+   "sticks": [
+    [
+     "Keyboard",
+     "{6F1D2B61-D5A0-11CF-BFC7-444553540000}"
+    ],
+    [
+     "OSC",
+     "{AB1D2B61-D5A0-11CF-BFC7-444553540001}"
+    ],
+    [
+     "vJoy Device 1",
+     "{CC1D2B61-D5A0-11CF-BFC7-444553540002}"
+    ],
+    [
+     "No Folder",
+     "{11111111-2222-3333-4444-555555555555}"
+    ]
+   ]
+  }
+ },
+ "missing_and_damaged_files": {
+  "expected": {
+   "id_keys": {
+    "Array Stick|{CC1D2B61-D5A0-11CF-BFC7-444553540002}": "CC1D2B61D5A011CFBFC7444553540002",
+    "Broken Stick|{6F1D2B61-D5A0-11CF-BFC7-444553540000}": "6F1D2B61D5A011CFBFC7444553540000",
+    "Empty Stick|{AB1D2B61-D5A0-11CF-BFC7-444553540001}": "AB1D2B61D5A011CFBFC7444553540001",
+    "pJoy Pro|": "name:pjoy_pro"
+   },
+   "probe": {
+    "  ": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "nothing": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    }
+   },
+   "rows": [],
+   "writes": [
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [],
+     "key": "nothing",
+     "ok": false
+    }
+   ]
+  },
+  "input": {
+   "axes": {
+    "{6F1D2B61-D5A0-11CF-BFC7-444553540000}": [
+     1
+    ],
+    "{AB1D2B61-D5A0-11CF-BFC7-444553540001}": [
+     1
+    ],
+    "{CC1D2B61-D5A0-11CF-BFC7-444553540002}": [
+     1
+    ]
+   },
+   "config": {},
+   "folders": [
+    {
+     "id": "6F1D2B61D5A011CFBFC7444553540000",
+     "module": "{ this is not json",
+     "name": "Broken Stick"
+    },
+    {
+     "id": "AB1D2B61D5A011CFBFC7444553540001",
+     "module": null,
+     "name": "Empty Stick"
+    },
+    {
+     "id": "CC1D2B61D5A011CFBFC7444553540002",
+     "module": "[1, 2]",
+     "name": "Array Stick"
+    }
+   ],
+   "sticks": [
+    [
+     "Broken Stick",
+     "{6F1D2B61-D5A0-11CF-BFC7-444553540000}"
+    ],
+    [
+     "Empty Stick",
+     "{AB1D2B61-D5A0-11CF-BFC7-444553540001}"
+    ],
+    [
+     "Array Stick",
+     "{CC1D2B61-D5A0-11CF-BFC7-444553540002}"
+    ]
+   ]
+  }
+ },
+ "one_stick_with_folder": {
+  "expected": {
+   "id_keys": {
+    "pJoy Pro|": "name:pjoy_pro",
+    "pJoy Pro|{6F1D2B61-D5A0-11CF-BFC7-444553540000}": "6F1D2B61D5A011CFBFC7444553540000"
+   },
+   "probe": {
+    "  ": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -7,
+       0,
+       0,
+       7,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -9,
+       1,
+       2,
+       9,
+       false
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "nothing": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -7,
+       0,
+       0,
+       7,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -9,
+       1,
+       2,
+       9,
+       false
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "pJoy Pro": {
+     "claimed": [
+      1,
+      3
+     ],
+     "open": [
+      "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+      [
+       [
+        2,
+        "Y Axis"
+       ],
+       [
+        1,
+        "X Axis"
+       ],
+       [
+        9,
+        "Axis 9"
+       ]
+      ]
+     ],
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\one_stick_with_folder\\modules\\pJoy Pro\\module.json",
+     "saved": {
+      "1": [
+       -100,
+       0,
+       0,
+       30000,
+       true
+      ],
+      "2": [
+       -7,
+       0,
+       0,
+       7,
+       true
+      ],
+      "3": [
+       -1,
+       0,
+       0,
+       1,
+       false
+      ],
+      "4": [
+       -9,
+       1,
+       2,
+       9,
+       false
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    }
+   },
+   "rows": [
+    [
+     "pJoy Pro",
+     "pJoy Pro",
+     "pJoy Pro",
+     "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\one_stick_with_folder\\modules\\pJoy Pro\\module.json",
+     false
+    ]
+   ],
+   "writes": [
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ],
+       "3": [
+        -1,
+        0,
+        0,
+        1,
+        false
+       ]
+      },
+      "claim": {
+       "axes": [
+        3,
+        1
+       ],
+       "buttons": [
+        1
+       ],
+       "hats": [],
+       "keys": []
+      },
+      "device": "pJoy Pro",
+      "direction": "source"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "pJoy Pro",
+     "ok": true
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ],
+       "3": [
+        -1,
+        0,
+        0,
+        1,
+        false
+       ]
+      },
+      "claim": {
+       "axes": [
+        3,
+        1
+       ],
+       "buttons": [
+        1
+       ],
+       "hats": [],
+       "keys": []
+      },
+      "device": "pJoy Pro",
+      "direction": "source"
+     },
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "pJoy Pro",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ],
+       "3": [
+        -1,
+        0,
+        0,
+        1,
+        false
+       ]
+      },
+      "claim": {
+       "axes": [
+        3,
+        1
+       ],
+       "buttons": [
+        1
+       ],
+       "hats": [],
+       "keys": []
+      },
+      "device": "pJoy Pro",
+      "direction": "source"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "pJoy Pro",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ],
+       "3": [
+        -1,
+        0,
+        0,
+        1,
+        false
+       ]
+      },
+      "claim": {
+       "axes": [
+        3,
+        1
+       ],
+       "buttons": [
+        1
+       ],
+       "hats": [],
+       "keys": []
+      },
+      "device": "pJoy Pro",
+      "direction": "source"
+     },
+     "axes": [],
+     "key": "pJoy Pro",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [],
+     "key": "nothing",
+     "ok": false
+    }
+   ]
+  },
+  "input": {
+   "axes": {
+    "{6F1D2B61-D5A0-11CF-BFC7-444553540000}": [
+     2,
+     1,
+     9
+    ]
+   },
+   "config": {
+    "{6F1D2B61-D5A0-11CF-BFC7-444553540000}": {
+     "2": [
+      -7,
+      0,
+      0,
+      7,
+      true
+     ],
+     "4": [
+      -9,
+      1,
+      2,
+      9,
+      false
+     ]
+    }
+   },
+   "folders": [
+    {
+     "id": "6F1D2B61D5A011CFBFC7444553540000",
+     "module": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        0,
+        0,
+        30000,
+        true
+       ],
+       "2": [
+        5,
+        0,
+        0,
+        5,
+        true
+       ],
+       "3": [
+        -1,
+        0,
+        0,
+        1,
+        false
+       ]
+      },
+      "claim": {
+       "axes": [
+        3,
+        1
+       ],
+       "buttons": [
+        1
+       ],
+       "hats": [],
+       "keys": []
+      },
+      "device": "pJoy Pro",
+      "direction": "source"
+     },
+     "name": "pJoy Pro"
+    }
+   ],
+   "sticks": [
+    [
+     "pJoy Pro",
+     "{6F1D2B61-D5A0-11CF-BFC7-444553540000}"
+    ]
+   ]
+  }
+ },
+ "sorted_by_lower_case_name": {
+  "expected": {
+   "id_keys": {
+    "A Stick|{AB1D2B61-D5A0-11CF-BFC7-444553540001}": "AB1D2B61D5A011CFBFC7444553540001",
+    "b stick|{6F1D2B61-D5A0-11CF-BFC7-444553540000}": "6F1D2B61D5A011CFBFC7444553540000",
+    "pJoy Pro|": "name:pjoy_pro"
+   },
+   "probe": {
+    "  ": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "A Stick": {
+     "claimed": [],
+     "open": null,
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\sorted_by_lower_case_name\\modules\\A Stick\\module.json",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "b stick": {
+     "claimed": [],
+     "open": null,
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\sorted_by_lower_case_name\\modules\\b stick\\module.json",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "nothing": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    }
+   },
+   "rows": [
+    [
+     "A Stick",
+     "A Stick",
+     "A Stick",
+     "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\sorted_by_lower_case_name\\modules\\A Stick\\module.json",
+     false
+    ],
+    [
+     "b stick",
+     "b stick",
+     "b stick",
+     "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\sorted_by_lower_case_name\\modules\\b stick\\module.json",
+     false
+    ]
+   ],
+   "writes": [
+    {
+     "after": {
+      "boundGuidLocal": "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "A Stick"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "A Stick",
+     "ok": true
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "A Stick"
+     },
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "A Stick",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "A Stick"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "A Stick",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "A Stick"
+     },
+     "axes": [],
+     "key": "A Stick",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "b stick"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "b stick",
+     "ok": true
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "b stick"
+     },
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "b stick",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "b stick"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "b stick",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "b stick"
+     },
+     "axes": [],
+     "key": "b stick",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [],
+     "key": "nothing",
+     "ok": false
+    }
+   ]
+  },
+  "input": {
+   "axes": {},
+   "config": {},
+   "folders": [
+    {
+     "id": "6F1D2B61D5A011CFBFC7444553540000",
+     "module": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "device": "b stick"
+     },
+     "name": "b stick"
+    },
+    {
+     "id": "AB1D2B61D5A011CFBFC7444553540001",
+     "module": {
+      "boundGuidLocal": "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
+      "device": "A Stick"
+     },
+     "name": "A Stick"
+    }
+   ],
+   "sticks": [
+    [
+     "b stick",
+     "{6F1D2B61-D5A0-11CF-BFC7-444553540000}"
+    ],
+    [
+     "A Stick",
+     "{AB1D2B61-D5A0-11CF-BFC7-444553540001}"
+    ]
+   ]
+  }
+ },
+ "stick_found_by_name_is_rebound": {
+  "expected": {
+   "id_keys": {
+    "Old Name Stick|{6F1D2B61-D5A0-11CF-BFC7-444553540000}": "6F1D2B61D5A011CFBFC7444553540000",
+    "pJoy Pro|": "name:pjoy_pro"
+   },
+   "probe": {
+    "  ": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "nothing": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    }
+   },
+   "rows": [],
+   "writes": [
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [],
+     "key": "nothing",
+     "ok": false
+    }
+   ]
+  },
+  "input": {
+   "axes": {
+    "{6F1D2B61-D5A0-11CF-BFC7-444553540000}": [
+     1,
+     2,
+     3
+    ]
+   },
+   "config": {},
+   "folders": [
+    {
+     "id": null,
+     "module": {
+      "boundGuidLocal": "{99999999-9999-9999-9999-999999999999}",
+      "device": "Old Name Stick"
+     },
+     "name": "Old Name Stick"
+    }
+   ],
+   "sticks": [
+    [
+     "Old Name Stick",
+     "{6F1D2B61-D5A0-11CF-BFC7-444553540000}"
+    ]
+   ]
+  }
+ },
+ "twins": {
+  "expected": {
+   "id_keys": {
+    "pJoy Pro (2)|{AB1D2B61-D5A0-11CF-BFC7-444553540001}": "AB1D2B61D5A011CFBFC7444553540001",
+    "pJoy Pro|": "name:pjoy_pro",
+    "pJoy Pro|{6F1D2B61-D5A0-11CF-BFC7-444553540000}": "6F1D2B61D5A011CFBFC7444553540000"
+   },
+   "probe": {
+    "  ": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "nothing": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "pJoy Pro": {
+     "claimed": [],
+     "open": [
+      "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+      [
+       [
+        1,
+        "X Axis"
+       ]
+      ]
+     ],
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\twins\\modules\\pJoy Pro\\module.json",
+     "saved": {
+      "1": [
+       -100,
+       0,
+       0,
+       30000,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "pJoy Pro (2)": {
+     "claimed": [],
+     "open": [
+      "ab1d2b61-d5a0-11cf-bfc7-444553540001",
+      [
+       [
+        1,
+        "X Axis"
+       ],
+       [
+        2,
+        "Y Axis"
+       ]
+      ]
+     ],
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\twins\\modules\\pJoy Pro (2)\\module.json",
+     "saved": {
+      "1": [
+       -200,
+       0,
+       0,
+       30000,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    }
+   },
+   "rows": [
+    [
+     "pJoy Pro",
+     "pJoy Pro",
+     "pJoy Pro",
+     "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\twins\\modules\\pJoy Pro\\module.json",
+     false
+    ],
+    [
+     "pJoy Pro (2)",
+     "pJoy Pro (2)",
+     "pJoy Pro (2)",
+     "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\twins\\modules\\pJoy Pro (2)\\module.json",
+     false
+    ]
+   ],
+   "writes": [
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "pJoy Pro"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "pJoy Pro",
+     "ok": true
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "pJoy Pro"
+     },
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "pJoy Pro",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "pJoy Pro"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "pJoy Pro",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "pJoy Pro"
+     },
+     "axes": [],
+     "key": "pJoy Pro",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "pJoy Pro (2)"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "pJoy Pro (2)",
+     "ok": true
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "pJoy Pro (2)"
+     },
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "pJoy Pro (2)",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "pJoy Pro (2)"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "pJoy Pro (2)",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "pJoy Pro (2)"
+     },
+     "axes": [],
+     "key": "pJoy Pro (2)",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [],
+     "key": "nothing",
+     "ok": false
+    }
+   ]
+  },
+  "input": {
+   "axes": {
+    "{6F1D2B61-D5A0-11CF-BFC7-444553540000}": [
+     1
+    ],
+    "{AB1D2B61-D5A0-11CF-BFC7-444553540001}": [
+     1,
+     2
+    ]
+   },
+   "config": {},
+   "folders": [
+    {
+     "id": "6F1D2B61D5A011CFBFC7444553540000",
+     "module": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        0,
+        0,
+        30000,
+        true
+       ]
+      },
+      "device": "pJoy Pro"
+     },
+     "name": "pJoy Pro"
+    },
+    {
+     "id": "AB1D2B61D5A011CFBFC7444553540001",
+     "module": {
+      "boundGuidLocal": "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
+      "calibration": {
+       "1": [
+        -200,
+        0,
+        0,
+        30000,
+        true
+       ]
+      },
+      "device": "pJoy Pro (2)"
+     },
+     "name": "pJoy Pro (2)"
+    }
+   ],
+   "sticks": [
+    [
+     "pJoy Pro",
+     "{6F1D2B61-D5A0-11CF-BFC7-444553540000}"
+    ],
+    [
+     "pJoy Pro (2)",
+     "{AB1D2B61-D5A0-11CF-BFC7-444553540001}"
+    ]
+   ]
+  }
+ },
+ "two_sticks_on_one_file": {
+  "expected": {
+   "id_keys": {
+    "Stick|{6F1D2B61-D5A0-11CF-BFC7-444553540000}": "6F1D2B61D5A011CFBFC7444553540000",
+    "Stick|{AB1D2B61-D5A0-11CF-BFC7-444553540001}": "AB1D2B61D5A011CFBFC7444553540001",
+    "pJoy Pro|": "name:pjoy_pro"
+   },
+   "probe": {
+    "  ": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "Stick": {
+     "claimed": [],
+     "open": [
+      "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+      [
+       [
+        1,
+        "X Axis"
+       ]
+      ]
+     ],
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\two_sticks_on_one_file\\modules\\Stick\\module.json",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "Stick@ab1d2b61d5a011cfbfc7444553540001": {
+     "claimed": [],
+     "open": [
+      "ab1d2b61-d5a0-11cf-bfc7-444553540001",
+      [
+       [
+        1,
+        "X Axis"
+       ]
+      ]
+     ],
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\two_sticks_on_one_file\\modules\\Stick\\module.json",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "nothing": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    }
+   },
+   "rows": [
+    [
+     "Stick",
+     "Stick",
+     "Stick",
+     "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\two_sticks_on_one_file\\modules\\Stick\\module.json",
+     true
+    ],
+    [
+     "Stick",
+     "Stick",
+     "Stick@ab1d2b61d5a011cfbfc7444553540001",
+     "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\two_sticks_on_one_file\\modules\\Stick\\module.json",
+     true
+    ]
+   ],
+   "writes": [
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "Stick",
+      "direction": "source"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "Stick",
+     "ok": true
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "Stick",
+      "direction": "source"
+     },
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "Stick",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "Stick",
+      "direction": "source"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "Stick",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "Stick",
+      "direction": "source"
+     },
+     "axes": [],
+     "key": "Stick",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "Stick",
+      "direction": "source"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "Stick@ab1d2b61d5a011cfbfc7444553540001",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "Stick",
+      "direction": "source"
+     },
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "Stick@ab1d2b61d5a011cfbfc7444553540001",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "Stick",
+      "direction": "source"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "Stick@ab1d2b61d5a011cfbfc7444553540001",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": {
+       "1": [
+        -100,
+        -5,
+        5,
+        100,
+        true
+       ],
+       "2": [
+        0,
+        0,
+        0,
+        50,
+        false
+       ]
+      },
+      "device": "Stick",
+      "direction": "source"
+     },
+     "axes": [],
+     "key": "Stick@ab1d2b61d5a011cfbfc7444553540001",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [],
+     "key": "nothing",
+     "ok": false
+    }
+   ]
+  },
+  "input": {
+   "axes": {
+    "{6F1D2B61-D5A0-11CF-BFC7-444553540000}": [
+     1
+    ],
+    "{AB1D2B61-D5A0-11CF-BFC7-444553540001}": [
+     1
+    ]
+   },
+   "config": {},
+   "folders": [
+    {
+     "id": null,
+     "module": {
+      "device": "Stick",
+      "direction": "source"
+     },
+     "name": "Stick"
+    }
+   ],
+   "sticks": [
+    [
+     "Stick",
+     "{6F1D2B61-D5A0-11CF-BFC7-444553540000}"
+    ],
+    [
+     "Stick",
+     "{AB1D2B61-D5A0-11CF-BFC7-444553540001}"
+    ]
+   ]
+  }
+ }
+}

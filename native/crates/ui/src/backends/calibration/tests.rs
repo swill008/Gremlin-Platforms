@@ -606,3 +606,183 @@ fn only_hardware_axis_events_with_a_raw_value_reach_the_models() {
     assert_eq!(*lock(&seen.axes), vec![(A.to_owned(), 3, -32768)]);
     assert_eq!(*lock(&seen.devices), 1);
 }
+
+// ---- the Python program's answers -------------------------------------------------------
+
+/// `test/golden_files/calibration_expected.json`, made by `make_calibration_expected.py`
+/// from Python's `rust_install._CalibrationBackend` over temp module folders and fakes.
+const GOLDEN: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../test/golden_files/calibration_expected.json"
+));
+
+fn curve_json(c: Curve) -> Value {
+    json!([c.low, c.center_low, c.center_high, c.high, c.with_center])
+}
+
+/// A path as the golden holds it: relative to the modules folder, forward slashes.
+fn relative(path: &str, root: &Path) -> String {
+    let root = root.to_string_lossy().replace('\\', "/");
+    path.replace('\\', "/")
+        .strip_prefix(&format!("{root}/"))
+        .unwrap_or(path)
+        .to_owned()
+}
+
+/// Python's module path (under its own temp folder) as `<folder>/module.json`; "" stays "".
+fn python_path(path: &str) -> String {
+    let path = path.replace('\\', "/");
+    path.rsplit("/modules/").next().unwrap_or("").to_owned()
+}
+
+#[test]
+fn every_golden_scenario_answers_as_python_did() {
+    let golden: serde_json::Map<String, Value> = serde_json::from_str(GOLDEN).expect("golden");
+    assert!(golden.len() >= 8);
+    for (name, case) in &golden {
+        let (input, expected) = (&case["input"], &case["expected"]);
+        let f = fixture();
+        for folder in input["folders"].as_array().expect("folders") {
+            let dir = f.root.join(folder["name"].as_str().expect("name"));
+            std::fs::create_dir_all(&dir).expect("dir");
+            if let Some(id) = folder["id"].as_str() {
+                std::fs::write(
+                    dir.join("device.json"),
+                    json!({"id": id, "name": folder["name"]}).to_string(),
+                )
+                .expect("id");
+            }
+            match &folder["module"] {
+                Value::Null => {}
+                Value::String(text) => std::fs::write(dir.join("module.json"), text).expect("m"),
+                doc => std::fs::write(dir.join("module.json"), doc.to_string()).expect("m"),
+            }
+        }
+        for stick in input["sticks"].as_array().expect("sticks") {
+            f.stick(stick[0].as_str().expect("n"), stick[1].as_str().expect("g"));
+        }
+        for (guid, axes) in input["axes"].as_object().expect("axes") {
+            let axes = axes.as_array().expect("a");
+            lock(&f.world.axes).insert(
+                guid_key(guid),
+                axes.iter()
+                    .map(|a| a.as_u64().expect("axis") as u32)
+                    .collect(),
+            );
+        }
+        for (guid, per_axis) in input["config"].as_object().expect("config") {
+            let upper = canonical_guid(guid).expect("guid").to_uppercase();
+            for (axis, raw) in per_axis.as_object().expect("axes") {
+                f.settings
+                    .set("calibration", &upper, axis, ConfigValue::Json(raw.clone()))
+                    .expect("set");
+            }
+        }
+        let b = &f.backend;
+        // modules()
+        let rows = b.modules();
+        let want = expected["rows"].as_array().expect("rows");
+        let got: Vec<Value> = rows
+            .iter()
+            .map(|r| {
+                json!([
+                    r.name,
+                    r.slug,
+                    r.key,
+                    r.guid,
+                    relative(&r.path, &f.root),
+                    r.rebind
+                ])
+            })
+            .collect();
+        let want: Vec<Value> = want
+            .iter()
+            .map(|r| {
+                let mut r = r.clone();
+                r[4] = json!(python_path(r[4].as_str().expect("path")));
+                r
+            })
+            .collect();
+        assert_eq!(got, want, "{name}: modules()");
+        // The probes.
+        for (key, entry) in expected["probe"].as_object().expect("probe") {
+            let path = b.module_file_path(key);
+            let want_path = python_path(entry["path"].as_str().expect("p"));
+            assert_eq!(
+                relative(&path, &f.root),
+                want_path,
+                "{name}: path of {key:?}"
+            );
+            assert_eq!(
+                b.claimed_axes(key).map(|a| json!(a)).unwrap_or(Value::Null),
+                entry["claimed"],
+                "{name}: claimed axes of {key:?}"
+            );
+            let open = b.open(key).map_or(Value::Null, |d| {
+                json!([
+                    d.guid,
+                    d.axes
+                        .iter()
+                        .map(|a| json!([a.axis_id, a.label]))
+                        .collect::<Vec<_>>()
+                ])
+            });
+            assert_eq!(open, entry["open"], "{name}: open({key:?})");
+            let guid = rows
+                .iter()
+                .find(|r| r.key == *key)
+                .map_or("{6F1D2B61-D5A0-11CF-BFC7-444553540000}".to_owned(), |r| {
+                    r.guid.clone()
+                });
+            for (axis, curve) in entry["saved"].as_object().expect("saved") {
+                let got = b.saved_curve(
+                    key,
+                    guid.trim_matches(|c| c == '{' || c == '}'),
+                    axis.parse().expect("axis"),
+                );
+                assert_eq!(
+                    &curve_json(got),
+                    curve,
+                    "{name}: saved curve {key:?} axis {axis}"
+                );
+            }
+        }
+        for (stick_name, want) in expected["id_keys"].as_object().expect("ids") {
+            let (n, g) = stick_name.split_once('|').expect("name|guid");
+            assert_eq!(
+                &json!(b.device_id_key(n, g)),
+                want,
+                "{name}: id key of {stick_name}"
+            );
+        }
+        // The writes, in order, each on the file the earlier ones left.
+        for write in expected["writes"].as_array().expect("writes") {
+            let key = write["key"].as_str().expect("key");
+            let axes: Vec<(u32, Curve)> = write["axes"]
+                .as_array()
+                .expect("axes")
+                .iter()
+                .map(|a| {
+                    let n = |i: usize| a[i].as_i64().expect("n");
+                    (
+                        n(0) as u32,
+                        curve(n(1), n(2), n(3), n(4), a[5].as_bool().expect("b")),
+                    )
+                })
+                .collect();
+            assert_eq!(
+                b.write_axes(key, &axes),
+                write["ok"],
+                "{name}: write {key:?} {axes:?}"
+            );
+            let path = b.module_file_path(key);
+            if !path.is_empty() {
+                let after = std::fs::read_to_string(&path)
+                    .ok()
+                    .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+                    .unwrap_or(json!("unreadable"));
+                assert_eq!(after, write["after"], "{name}: file after write {key:?}");
+            }
+        }
+    }
+}
