@@ -13,15 +13,22 @@
 //! updates. It owns a [`UiStateRules`] (`ui_state`); its signals reach the host interleaved
 //! with Backend's own, as Python sends them.
 //!
+//! Also here: profile save (`saveProfile` and its texts), load (`_read_profile`, `_load_profile`,
+//! `loadProfile`, `loadRecentProfile`, `openLastProfile`, `run_profile`), `newProfile`, the load
+//! notices (`_cant_send_notice`, `_source_device_name`, `_load_notes`) and the recovery offer
+//! state; the profile itself, its XML files, the recovery copies, the Library and the
+//! Configuration are the host's.
+//!
 //! What stays Python until stage J (part b contract, in the report): the constructor (config,
-//! Logical Device and OSC files, process monitor, recovery timer, health), profile load, save
-//! and new (they need `profile.Profile`, the XML files, the recovery copies and the Library:
-//! `_read_profile`, `_load_profile`, `saveProfile`, `loadProfile`, `newProfile`,
-//! `restoreRecovery`, `openLastProfile`), the Options values read through the Configuration,
-//! `useDarkMode`, `uiScale`, `healthBrokenCount`, the program folders, and `setCommandBridge`'s
-//! storage of the two JavaScript functions (the rules hold only whether each is set; the model
-//! holds and calls them through [`BackendHost::js_call_list`] and
-//! [`BackendHost::js_call_run`]).
+//! Logical Device and OSC files, process monitor, recovery timer, health), the connected slots
+//! (`_profile_change_handler` runs on `profileChanged`: mode reset, user scripts, the Scripts
+//! models; `_device_change`, `_on_mode_changed`, `_on_run_started`/`stopped` are connected to the
+//! input thread and the EventListener), `restoreRecovery`, the three `discard*` slots,
+//! `unfinishedActions`, `takeRecoveryOffer`, `profileContainsUnsavedChanges` /
+//! `profileLooksUnsaved`, `useDarkMode`, `uiScale`, `healthBrokenCount`, `recentProfiles`, the
+//! program folders and `minimize`; `setCommandBridge` keeps the two JavaScript functions (the rules
+//! hold only whether each is set; the model holds and calls them through
+//! [`BackendHost::js_call_list`] and [`BackendHost::js_call_run`]).
 //!
 //! Where Python raises, the rules return a [`PyError`]; nothing is changed that Python had
 //! not changed before it raised (the Run state after `activate_gremlin`'s `finally` block,
@@ -32,7 +39,7 @@ use super::ui_state::{CurrentInput, UiEmit, UiStateRules};
 use super::{path_name, py_truthy, py_uuid, PyError};
 use gremlin_core::event::InputType;
 use gremlin_core::modules::{guid_key, UUID_OSC};
-use gremlin_core::py_repr::value_str;
+use gremlin_core::py_repr::{str_repr, value_repr, value_str};
 use gremlin_core::references::IdKey;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -58,6 +65,19 @@ pub struct HighlightEvent {
     pub event_type: InputType,
     pub identifier: IdKey,
     pub synthetic: bool,
+}
+
+/// Why `profile.to_xml` did not simply succeed.
+#[derive(Debug, Clone)]
+pub enum SaveIssue {
+    /// `profile.SaveIncomplete`: the profile was written, other files it saves were not.
+    /// `message` is `str(error)`.
+    Incomplete {
+        message: String,
+        failed: Vec<String>,
+    },
+    /// Any other exception.
+    Failed(PyError),
 }
 
 /// What the main window's QML answers a menu-command call with (`QJSValue`).
@@ -134,12 +154,64 @@ pub trait BackendHost: DeviceFacts {
     fn should_process(&mut self) -> bool;
     /// `updated_recent_profiles(recent, path, limit)`.
     fn updated_recent_profiles(&mut self, recent: &[Value], path: &str, limit: i64) -> Vec<Value>;
+    /// `to_local_path(url_or_path)`: the file's path as text (`str(Path)`); "." for none.
+    fn to_local_path(&mut self, text: Option<&str>) -> String;
+    /// `persist_log(message)`.
+    fn persist_log(&mut self, text: &str);
+    /// `logging.getLogger("system").<level>(text)`; `exception` also logs the traceback.
+    fn log_system(&mut self, level: &str, text: &str);
+    /// `display_error(message, details)`.
+    fn display_error(&mut self, message: &str, details: &str);
+    /// `self.profile.to_xml(path)`.
+    fn profile_to_xml(&mut self, path: &str) -> Result<(), SaveIssue>;
+    /// `self.profile.fpath = path`.
+    fn set_profile_path(&mut self, path: &str);
+    /// `self._recovery.saved(path)`.
+    fn recovery_saved(&mut self, path: &str);
+    /// `self._recovery.forget_session()`.
+    fn recovery_forget_session(&mut self);
+    /// `self._recovery.offer_for(path)`.
+    fn recovery_offer_for(&mut self, path: Option<&str>) -> Option<Value>;
+    /// `profile.Profile()` made to be read into (not the open one yet).
+    fn profile_create_pending(&mut self);
+    /// `new_profile.from_xml(Path(path))`; the pending profile has that path after it.
+    fn profile_from_xml(&mut self, path: &str) -> Result<(), PyError>;
+    /// `self.profile = new_profile`: the pending profile becomes the open one.
+    fn profile_adopt_pending(&mut self);
+    /// `self.profile = profile.Profile()`: a new, empty profile is open (no path).
+    fn profile_open_new(&mut self);
+    /// `self.profile.mark_clean()`.
+    fn profile_mark_clean(&mut self);
+    /// `getattr(new_profile, "load_warnings", [])`.
+    fn profile_load_warnings(&mut self) -> Vec<String>;
+    /// `profile_folder in sys.path`.
+    fn sys_path_contains(&mut self, folder: &str) -> bool;
+    /// `sys.path.insert(0, folder)`.
+    fn sys_path_insert(&mut self, folder: &str);
+    /// `output.cant_send_bindings(loaded)`: dictionaries with `device_guid`, `device_name`.
+    fn cant_send_bindings(&mut self) -> Result<Vec<Value>, PyError>;
+    /// `binding_edit.device_name(guid, loaded)`: a device's name even when unplugged.
+    fn binding_device_name(&mut self, guid: &str) -> String;
     /// Whether the JavaScript function (`list` or `run`) is callable (`isCallable()`).
     fn js_callable(&mut self, which: &str) -> bool;
     /// `list_fn.call([])`.
     fn js_call_list(&mut self) -> JsResult;
     /// `run_fn.call([QJSValue(command_id)])`.
     fn js_call_run(&mut self, command_id: &str) -> JsResult;
+}
+
+/// `os.path.dirname` as Windows' `ntpath` splits it: the head without its trailing
+/// separators, except a drive root.
+pub fn ntpath_dirname(path: &str) -> String {
+    let (drive, rest) = match path.as_bytes() {
+        [_, b':', ..] => path.split_at(2),
+        _ => ("", path),
+    };
+    let cut = rest.rfind(['\\', '/']).map_or(0, |i| i + 1);
+    let head = &rest[..cut];
+    let trimmed = head.trim_end_matches(['\\', '/']);
+    let head = if trimmed.is_empty() { head } else { trimmed };
+    format!("{drive}{head}")
 }
 
 fn py_bool(value: bool) -> String {
@@ -157,6 +229,7 @@ pub struct BackendRules {
     save_failure: String,
     save_problem: String,
     action_state: BTreeMap<(String, i64), bool>,
+    recovery_offer: Option<Value>,
     command_list_set: bool,
     command_run_set: bool,
 }
@@ -179,6 +252,7 @@ impl BackendRules {
             save_failure: String::new(),
             save_problem: String::new(),
             action_state: BTreeMap::new(),
+            recovery_offer: None,
             command_list_set: false,
             command_run_set: false,
         }
@@ -198,6 +272,11 @@ impl BackendRules {
 
     pub fn set_wanted_active(&mut self, value: bool) {
         self.wanted_active = value;
+    }
+
+    /// `_recovery_offer`: the recovery copy waiting to be offered.
+    pub fn recovery_offer(&self) -> Option<&Value> {
+        self.recovery_offer.as_ref()
     }
 
     pub fn autoload_held(&self) -> Option<&str> {
@@ -721,6 +800,338 @@ impl BackendRules {
         let updated = host.updated_recent_profiles(&recent, path, MAX_RECENT_PROFILES);
         host.config_set("global.internal.recent-profiles", &Value::Array(updated));
         host.emit("recentProfilesChanged", &[]);
+    }
+
+    // ---- profile files: save, load, new (04 S19, S94, GL-157) -------------------------
+
+    /// `_set_recovery_offer(offer)`.
+    fn set_recovery_offer(&mut self, host: &mut dyn BackendHost, offer: Option<Value>) {
+        self.recovery_offer = offer;
+        host.emit("recoveryOfferChanged", &[]);
+    }
+
+    /// `saveProfile(qml_url)` (slot): false when anything was not written; when the profile
+    /// was but another file its Save writes was not, the profile still counts as saved at
+    /// the path and the message naming that file is shown and kept in `saveProblem`. Never
+    /// raises.
+    pub fn save_profile(&mut self, host: &mut dyn BackendHost, qml_url: Option<&str>) -> bool {
+        self.save_problem = String::new();
+        // Why the profile itself wasn't written, for last_save_problem only.
+        self.save_failure = String::new();
+        let path = host.to_local_path(qml_url);
+        if path.is_empty() || path == "." {
+            self.save_failure = "The profile wasn't saved: it has no file.".to_owned();
+            return false;
+        }
+        // Written first: a save that fails leaves the profile on its file.
+        let mut incomplete: Option<(String, Vec<String>)> = None;
+        match host.profile_to_xml(&path) {
+            Ok(()) => {}
+            Err(SaveIssue::Incomplete { message, failed }) => incomplete = Some((message, failed)),
+            Err(SaveIssue::Failed(error)) => {
+                host.persist_log(&format!(
+                    "Persist profile save failed path={}",
+                    qml_url.map_or("None".to_owned(), str_repr)
+                ));
+                host.log_system("exception", "Failed to save profile");
+                let reason = error.message.trim().trim_end_matches('.').to_owned();
+                let reason = if reason.is_empty() {
+                    error.class
+                } else {
+                    reason
+                };
+                self.save_failure = format!("The profile wasn't saved: {reason}.");
+                return false;
+            }
+        }
+        host.set_profile_path(&path);
+        let now = host.profile_path().unwrap_or_default();
+        if !host.isfile(&now) {
+            host.persist_log(&format!(
+                "Persist profile save failed path=WindowsPath({}) reason='file missing after write'",
+                str_repr(&path.replace('\\', "/"))
+            ));
+            self.save_failure =
+                format!("The profile wasn't saved: '{path}' isn't there after writing.");
+            return false;
+        }
+        self.record_profile_use(host, &path);
+        host.recovery_saved(&path);
+        host.emit("windowTitleChanged", &[]);
+        if let Some((message, failed)) = incomplete {
+            self.save_problem = message;
+            let failed = Value::Array(failed.into_iter().map(Value::String).collect());
+            host.persist_log(&format!(
+                "Persist profile save incomplete path={path} failed={}",
+                value_repr(&failed)
+            ));
+            host.emit("notify", &["Save".to_owned(), self.save_problem.clone()]);
+            return false;
+        }
+        host.persist_log(&format!("Persist profile save ok path={path}"));
+        true
+    }
+
+    /// `_source_device_name(binding, loaded)`: a source device's name, even unplugged (04
+    /// S32a): Gremlin's live name, then its module's name, then the profile's stored name;
+    /// the id only when nothing names it.
+    fn source_device_name(host: &mut dyn BackendHost, binding: &Value) -> String {
+        let text = |key: &str| {
+            binding
+                .get(key)
+                .filter(|v| py_truthy(v))
+                .map(value_str)
+                .unwrap_or_default()
+        };
+        let guid = text("device_guid");
+        let live = text("device_name").trim().to_owned();
+        let strip = |s: &str| s.trim_matches(|c| c == '{' || c == '}').to_lowercase();
+        if !live.is_empty() && strip(&live) != strip(&guid) {
+            return live;
+        }
+        if !guid.is_empty() {
+            return host.binding_device_name(&guid);
+        }
+        if live.is_empty() {
+            "?".to_owned()
+        } else {
+            live
+        }
+    }
+
+    /// `_cant_send_notice(loaded)`: the load notice for bindings that can't be sent, per
+    /// source device with its count; "" when there are none.
+    pub fn cant_send_notice(host: &mut dyn BackendHost) -> String {
+        let found = match host.cant_send_bindings() {
+            Ok(found) => found,
+            Err(_) => {
+                host.log_system("exception", "Could not check what can't be sent");
+                return String::new();
+            }
+        };
+        let mut counts: Vec<(String, usize)> = Vec::new();
+        for binding in &found {
+            let name = Self::source_device_name(host, binding);
+            match counts.iter_mut().find(|(n, _)| *n == name) {
+                Some(entry) => entry.1 += 1,
+                None => counts.push((name, 1)),
+            }
+        }
+        let mut parts: Vec<String> = Vec::new();
+        for (name, count) in counts {
+            if parts.is_empty() {
+                let noun = if count == 1 {
+                    "binding output"
+                } else {
+                    "binding outputs"
+                };
+                parts.push(format!("{name}: {count} {noun} not found."));
+            } else {
+                parts.push(format!("{name}: {count}."));
+            }
+        }
+        parts.join(" ")
+    }
+
+    /// `_load_notes(logical, osc)`: (title, text) per file with warnings.
+    pub fn load_notes(logical: &[String], osc: &[String]) -> Vec<(String, String)> {
+        let mut notes = Vec::new();
+        if !logical.is_empty() {
+            notes.push(("Logical Device".to_owned(), logical.join("\n")));
+        }
+        if !osc.is_empty() {
+            notes.push(("OSC".to_owned(), osc.join("\n")));
+        }
+        notes
+    }
+
+    /// `_read_profile(fpath)`: makes the profile at fpath the open one; raises when it can't
+    /// be read (the open profile stays then).
+    pub fn read_profile(&mut self, host: &mut dyn BackendHost, fpath: &str) -> Result<(), PyError> {
+        host.profile_create_pending();
+        host.profile_from_xml(fpath)?;
+        let folder = ntpath_dirname(fpath);
+        // Added once, in front; the rest keeps its order.
+        if !host.sys_path_contains(&folder) {
+            host.sys_path_insert(&folder);
+        }
+        host.profile_adopt_pending();
+        host.persist_log(&format!("Persist profile load path={fpath}"));
+        // What opened but won't run as saved (actions of an unknown type, GL-105): said
+        // once, at load.
+        for warning in host.profile_load_warnings() {
+            host.log_system("warning", &warning);
+            host.emit("notify", &["Open Profile".to_owned(), warning]);
+        }
+        let notice = Self::cant_send_notice(host);
+        if !notice.is_empty() {
+            host.emit("notify", &["Open Profile".to_owned(), notice]);
+        }
+        Ok(())
+    }
+
+    /// `_load_profile(fpath, report)`: opens a profile; false if it couldn't. With
+    /// `report` false the reason is kept in `load_problem` for the caller to show.
+    pub fn load_profile_file(
+        &mut self,
+        host: &mut dyn BackendHost,
+        fpath: &str,
+        report: bool,
+    ) -> Result<bool, PyError> {
+        self.load_problem = String::new();
+        if !host.isfile(fpath) {
+            self.load_problem = "The file isn't there any more.".to_owned();
+            if report {
+                host.display_error(
+                    &format!("Could not load the profile {fpath}: the file does not exist."),
+                    "",
+                );
+            }
+            return Ok(false);
+        }
+        self.activate_gremlin(host, false)?;
+        let previous = host.profile_path().unwrap_or_default();
+        if let Err(error) = self.read_profile(host, fpath) {
+            // Any failure (bad XML, content this version can't read, a missing plugin...):
+            // say so, and put back what was open, read again from its file.
+            host.log_system("exception", &format!("Failed to load profile {fpath}"));
+            let reason = if error.message.is_empty() {
+                error.class
+            } else {
+                error.message
+            };
+            let mut reopened = false;
+            if !previous.is_empty() && previous != fpath && host.isfile(&previous) {
+                match self.read_profile(host, &previous) {
+                    Ok(()) => reopened = true,
+                    Err(_) => host
+                        .log_system("exception", &format!("Failed to reopen profile {previous}")),
+                }
+            }
+            if !reopened {
+                self.new_profile(host)?;
+            }
+            self.load_problem = reason.clone();
+            if report {
+                let tail = if reopened {
+                    format!("The profile you had open ({previous}) is open again.")
+                } else {
+                    "A new, empty profile is open instead.".to_owned()
+                };
+                host.display_error(
+                    &format!("Could not load the profile {fpath}."),
+                    &format!("{reason}\n\n{tail}"),
+                );
+            }
+            return Ok(false);
+        }
+        Ok(true)
+    }
+
+    /// `newProfile()` (slot).
+    pub fn new_profile(&mut self, host: &mut dyn BackendHost) -> Result<(), PyError> {
+        self.activate_gremlin(host, false)?;
+        // The open profile's edits were saved or discarded (or there were none): this
+        // session's recovery copies go.
+        host.recovery_forget_session();
+        host.profile_open_new();
+        host.profile_mark_clean();
+        let offer = host.recovery_offer_for(None);
+        self.set_recovery_offer(host, offer);
+        host.emit("profileChanged", &[]);
+        host.emit("windowTitleChanged", &[]);
+        host.emit("reloadCurrentInputItem", &[]);
+        Ok(())
+    }
+
+    /// `_opened_by_user(path)`: a profile opened after Save / Discard: the copies this
+    /// session kept of the one before go, and this one's copy (a crash's) is offered.
+    fn opened_by_user(&mut self, host: &mut dyn BackendHost, path: &str) {
+        host.recovery_forget_session();
+        let offer = host.recovery_offer_for(Some(path));
+        self.set_recovery_offer(host, offer);
+    }
+
+    /// `loadProfile(fpath)` (slot; the real one, not the auto-load seam).
+    pub fn load_profile(&mut self, host: &mut dyn BackendHost, fpath: &str) -> Result<(), PyError> {
+        let local = host.to_local_path(Some(fpath));
+        if self.load_profile_file(host, &local, true)? {
+            self.record_profile_use(host, &local);
+            self.opened_by_user(host, &local);
+        }
+        host.emit("profileChanged", &[]);
+        host.emit("reloadCurrentInputItem", &[]);
+        Ok(())
+    }
+
+    /// `loadRecentProfile(fpath)` (slot): as `load_profile`, but one that doesn't open is
+    /// reported through `recentProfileFailed` (GL-157, 04 Q15, S19).
+    pub fn load_recent_profile(
+        &mut self,
+        host: &mut dyn BackendHost,
+        fpath: &str,
+    ) -> Result<(), PyError> {
+        let local = host.to_local_path(Some(fpath));
+        if self.load_profile_file(host, &local, false)? {
+            self.record_profile_use(host, &local);
+            self.opened_by_user(host, &local);
+        } else {
+            host.emit(
+                "recentProfileFailed",
+                &[local.clone(), self.load_problem.clone()],
+            );
+        }
+        host.emit("profileChanged", &[]);
+        host.emit("reloadCurrentInputItem", &[]);
+        Ok(())
+    }
+
+    /// `openLastProfile(fpath)`: at start, open the profile used last; if it won't open,
+    /// say why once (`lastProfileFailed`).
+    pub fn open_last_profile(
+        &mut self,
+        host: &mut dyn BackendHost,
+        fpath: &str,
+    ) -> Result<(), PyError> {
+        let local = host.to_local_path(Some(fpath));
+        if self.load_profile_file(host, &local, false)? {
+            self.record_profile_use(host, &local);
+            // At start: this profile's copy, else an Untitled one (offered by newProfile
+            // before it).
+            let offer = host.recovery_offer_for(Some(&local));
+            if offer.is_some() {
+                self.set_recovery_offer(host, offer);
+            }
+        } else {
+            host.emit(
+                "lastProfileFailed",
+                &[local.clone(), self.load_problem.clone()],
+            );
+        }
+        host.emit("profileChanged", &[]);
+        host.emit("reloadCurrentInputItem", &[]);
+        Ok(())
+    }
+
+    /// `run_profile(fpath)`: Stop, open the profile at fpath and Run it; false when it
+    /// didn't open.
+    pub fn run_profile(
+        &mut self,
+        host: &mut dyn BackendHost,
+        fpath: &str,
+    ) -> Result<bool, PyError> {
+        host.assert_main("Backend.run_profile");
+        let local = host.to_local_path(Some(fpath));
+        let loaded = self.load_profile_file(host, &local, true)?;
+        if loaded {
+            self.record_profile_use(host, &local);
+        }
+        host.emit("profileChanged", &[]);
+        host.emit("reloadCurrentInputItem", &[]);
+        if loaded {
+            self.activate_gremlin(host, true)?;
+        }
+        Ok(loaded)
     }
 
     /// `forgetProfile(fpath)`: takes a profile off the start-up and Recent lists.

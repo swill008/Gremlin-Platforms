@@ -44,6 +44,10 @@ struct Host {
     exe: String,
     /// The two JavaScript functions' specs, kept across ops (the model holds them).
     bridge: (Option<Value>, Option<Value>),
+    /// The open profile's path, the pending one (read, not adopted yet), `sys.path`.
+    path: Option<String>,
+    pending: Option<String>,
+    sys_path: Vec<String>,
 }
 
 impl Host {
@@ -163,7 +167,7 @@ impl BackendHost for Host {
             format!("notify:{}:{}", args[0], args[1])
         } else if name == "setInputIndex" {
             format!("setInputIndex:{}", args[0])
-        } else if name.starts_with("ui:") {
+        } else if name.starts_with("ui:") || name == "reloadCurrentInputItem" {
             name.to_owned()
         } else {
             let mut text = format!("emit:{name}");
@@ -230,11 +234,11 @@ impl BackendHost for Host {
     }
     fn profile_path(&self) -> Option<String> {
         // `str(PurePath(text))`: an empty text is ".".
-        self.env["profile_path"].as_str().map(|p| {
+        self.path.as_ref().map(|p| {
             if p.is_empty() {
                 ".".to_owned()
             } else {
-                p.to_owned()
+                p.clone()
             }
         })
     }
@@ -258,6 +262,108 @@ impl BackendHost for Host {
         out.extend(recent.iter().filter(|r| r.as_str() != Some(path)).cloned());
         out.truncate(limit as usize);
         out
+    }
+    fn to_local_path(&mut self, text: Option<&str>) -> String {
+        self.note(format!("to_local_path:{}", text.unwrap_or("None")));
+        match text {
+            None | Some("") => ".".to_owned(),
+            Some(t) => t.strip_prefix("file:///").unwrap_or(t).replace('/', "\\"),
+        }
+    }
+    fn persist_log(&mut self, text: &str) {
+        self.note(format!("persist_log:{text}"));
+    }
+    fn log_system(&mut self, level: &str, text: &str) {
+        self.note(format!("system.{level}:{text}"));
+    }
+    fn display_error(&mut self, message: &str, details: &str) {
+        self.note(format!("display_error:{message}:{details}"));
+    }
+    fn profile_to_xml(&mut self, path: &str) -> Result<(), SaveIssue> {
+        self.note(format!("to_xml:{path}"));
+        match self.env["to_xml"].as_str() {
+            Some("incomplete") => Err(SaveIssue::Incomplete {
+                message: format!(
+                    "The profile was saved to {}, but this was not written: Device Library; \
+                     OSC.xml. Its changes are kept; save again to try once more.",
+                    path_name(path)
+                ),
+                failed: vec!["Device Library".to_owned(), "OSC.xml".to_owned()],
+            }),
+            Some("error") => Err(SaveIssue::Failed(PyError::new(
+                "RuntimeError",
+                "disk full.",
+            ))),
+            Some("error_empty") => Err(SaveIssue::Failed(PyError::new("RuntimeError", ""))),
+            _ => Ok(()),
+        }
+    }
+    fn set_profile_path(&mut self, path: &str) {
+        self.note(format!("set_fpath:{path}"));
+        self.path = Some(path.to_owned());
+    }
+    fn recovery_saved(&mut self, path: &str) {
+        self.note(format!("recovery.saved:{path}"));
+    }
+    fn recovery_forget_session(&mut self) {
+        self.note("recovery.forget_session".to_owned());
+    }
+    fn recovery_offer_for(&mut self, path: Option<&str>) -> Option<Value> {
+        self.note(format!("recovery.offer_for:{}", path.unwrap_or("None")));
+        Some(self.env["offer"].clone()).filter(|v| !v.is_null())
+    }
+    fn profile_create_pending(&mut self) {
+        self.note("Profile()".to_owned());
+        self.pending = None;
+    }
+    fn profile_from_xml(&mut self, path: &str) -> Result<(), PyError> {
+        self.note(format!("from_xml:{path}"));
+        let mode = match &self.env["from_xml"] {
+            Value::Object(by_path) => by_path.get(path).and_then(Value::as_str).map(str::to_owned),
+            other => other.as_str().map(str::to_owned),
+        };
+        match mode.as_deref() {
+            Some("error") => return Err(PyError::new("ValueError", "bad xml")),
+            Some("error_empty") => return Err(PyError::new("RuntimeError", "")),
+            _ => {}
+        }
+        self.pending = Some(path.to_owned());
+        Ok(())
+    }
+    fn profile_adopt_pending(&mut self) {
+        self.path = self.pending.take();
+    }
+    fn profile_open_new(&mut self) {
+        self.note("Profile()".to_owned());
+        self.path = None;
+    }
+    fn profile_mark_clean(&mut self) {
+        self.note("mark_clean".to_owned());
+    }
+    fn profile_load_warnings(&mut self) -> Vec<String> {
+        self.env["load_warnings"]
+            .as_array()
+            .map(|a| a.iter().map(|w| w.as_str().unwrap().to_owned()).collect())
+            .unwrap_or_default()
+    }
+    fn sys_path_contains(&mut self, folder: &str) -> bool {
+        self.sys_path.iter().any(|f| f == folder)
+    }
+    fn sys_path_insert(&mut self, folder: &str) {
+        self.note(format!("sys.path.insert:0:{folder}"));
+        self.sys_path.insert(0, folder.to_owned());
+    }
+    fn cant_send_bindings(&mut self) -> Result<Vec<Value>, PyError> {
+        self.note("cant_send_bindings".to_owned());
+        match &self.env["cant_send"] {
+            Value::String(_) => Err(PyError::new("RuntimeError", "no list")),
+            Value::Array(items) => Ok(items.clone()),
+            _ => Ok(Vec::new()),
+        }
+    }
+    fn binding_device_name(&mut self, guid: &str) -> String {
+        self.note(format!("binding_edit.device_name:{guid}"));
+        format!("Name of {}", guid.chars().take(4).collect::<String>())
     }
     fn js_callable(&mut self, which: &str) -> bool {
         self.spec(which)["callable"].as_bool().unwrap_or(true)
@@ -337,6 +443,17 @@ fn backend_matches_python_op_by_op() {
         .collect();
     let mut bridge: (Option<Value>, Option<Value>) = (None, None);
     let mut kept = 0u64;
+    let mut host = Host {
+        env: Value::Null,
+        log: Vec::new(),
+        config: BTreeMap::new(),
+        set_keys: Vec::new(),
+        exe: golden["exe"].as_str().unwrap().to_owned(),
+        bridge: (None, None),
+        path: None,
+        pending: None,
+        sys_path: vec!["C:\\known".to_owned()],
+    };
     for (n, step) in golden["steps"].as_array().unwrap().iter().enumerate() {
         let name = step["op"].as_str().unwrap();
         let args = step["args"].as_array().unwrap();
@@ -352,17 +469,18 @@ fn backend_matches_python_op_by_op() {
                     }
                 }
                 "wanted" => rules.set_wanted_active(value.as_bool().unwrap()),
+                "profile_path" => {}
                 _ => env[key] = value.clone(),
             }
         }
-        let mut host = Host {
-            env,
-            log: Vec::new(),
-            config,
-            set_keys: Vec::new(),
-            exe: golden["exe"].as_str().unwrap().to_owned(),
-            bridge: bridge.clone(),
-        };
+        if let Some(path) = step["env"].get("profile_path") {
+            host.path = path.as_str().map(str::to_owned);
+        }
+        host.env = env;
+        host.log.clear();
+        host.config = config;
+        host.set_keys.clear();
+        host.bridge = bridge.clone();
         let mut result = Value::Null;
         let mut error: Option<PyError> = None;
         let keep =
@@ -471,6 +589,35 @@ fn backend_matches_python_op_by_op() {
                 keep(r.map(|()| Value::Null), &mut result, &mut error);
             }
             "recordUse" => rules.record_profile_use(&mut host, args[0].as_str().unwrap()),
+            "save" => {
+                let saved = rules.save_profile(&mut host, args[0].as_str());
+                result = json!(saved);
+            }
+            "loadProfileReal" => {
+                let r = rules.load_profile(&mut host, args[0].as_str().unwrap());
+                keep(r.map(|()| Value::Null), &mut result, &mut error);
+            }
+            "loadRecent" => {
+                let r = rules.load_recent_profile(&mut host, args[0].as_str().unwrap());
+                keep(r.map(|()| Value::Null), &mut result, &mut error);
+            }
+            "newProfile" => {
+                let r = rules.new_profile(&mut host);
+                keep(r.map(|()| Value::Null), &mut result, &mut error);
+            }
+            "openLast" => {
+                let r = rules.open_last_profile(&mut host, args[0].as_str().unwrap());
+                keep(r.map(|()| Value::Null), &mut result, &mut error);
+            }
+            "runProfile" => {
+                let r = rules.run_profile(&mut host, args[0].as_str().unwrap());
+                keep(r.map(Value::Bool), &mut result, &mut error);
+            }
+            "loadNotes" => {
+                let list = |v: &Value| -> Vec<String> { texts(v) };
+                let notes = BackendRules::load_notes(&list(&args[0]), &list(&args[1]));
+                result = Value::Array(notes.into_iter().map(|(a, b)| json!([a, b])).collect());
+            }
             "forget" => rules.forget_profile(&mut host, args[0].as_str().unwrap()),
             other => panic!("op {other}"),
         }

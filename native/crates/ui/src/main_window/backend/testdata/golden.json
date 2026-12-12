@@ -23,7 +23,6 @@
   },
   "regex": {},
   "files": [],
-  "profile_path": null,
   "unsaved": false,
   "suspend_highlight": false,
   "should_process": true,
@@ -73,7 +72,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -116,7 +120,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -160,7 +169,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -202,7 +216,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -250,7 +269,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -299,7 +323,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -346,7 +375,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -393,7 +427,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -439,7 +478,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -486,7 +530,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -531,7 +580,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -580,7 +634,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -628,7 +687,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -678,7 +742,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -721,7 +790,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -761,7 +835,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -805,7 +884,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -845,7 +929,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -889,7 +978,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -929,7 +1023,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -968,7 +1067,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1012,7 +1116,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1046,7 +1155,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1080,7 +1194,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1134,7 +1253,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1170,7 +1294,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1204,7 +1333,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1247,7 +1381,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1281,7 +1420,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1315,7 +1459,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1349,7 +1498,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1393,7 +1547,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1443,7 +1602,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1477,7 +1641,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1511,7 +1680,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1549,7 +1723,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1587,7 +1766,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1623,7 +1807,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1664,7 +1853,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1700,7 +1894,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1736,7 +1935,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1772,7 +1976,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1814,7 +2023,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1858,7 +2072,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1897,7 +2116,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -1933,7 +2157,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2001,7 +2230,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2059,7 +2293,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2106,7 +2345,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2152,7 +2396,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2204,7 +2453,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2248,7 +2502,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2272,7 +2531,7 @@
     "config:profile.automation.no-profile-action",
     "config:profile.automation.default-profile",
     "isfile:C:\\games\\default.xml",
-    "same_path:None:C:\\games\\default.xml",
+    "same_path:C:\\games\\sim.xml:C:\\games\\default.xml",
     "has_unsaved_changes",
     "assert_main:Backend.activate_gremlin",
     "input_thread.is_running",
@@ -2321,7 +2580,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2371,7 +2635,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2418,7 +2687,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2471,7 +2745,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\other.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2523,7 +2802,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\other.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2593,7 +2877,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\other.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2651,7 +2940,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2693,7 +2987,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2737,7 +3036,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2780,7 +3084,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2821,7 +3130,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2863,7 +3177,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2907,7 +3226,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2942,7 +3266,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -2979,7 +3308,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3022,7 +3356,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3065,7 +3404,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3108,7 +3452,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3150,7 +3499,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3195,7 +3549,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3237,7 +3596,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3272,7 +3636,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3314,7 +3683,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3351,7 +3725,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3391,7 +3770,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3427,7 +3811,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3465,7 +3854,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3502,7 +3896,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3541,7 +3940,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3575,7 +3979,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3647,7 +4056,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3706,7 +4120,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3745,7 +4164,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3779,7 +4203,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3852,7 +4281,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3892,7 +4326,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -3965,7 +4404,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4005,7 +4449,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4077,7 +4526,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4113,7 +4567,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4185,7 +4644,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4219,7 +4683,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4261,7 +4730,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4303,7 +4777,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4345,7 +4824,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4384,7 +4868,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4421,7 +4910,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4458,7 +4952,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4497,7 +4996,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4556,7 +5060,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": true
+    "bridge": true,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4590,7 +5099,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4631,7 +5145,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4668,7 +5187,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4676,7 +5200,7 @@
    "args": [],
    "env": {},
    "log": [],
-   "result": "Untitled",
+   "result": "sim.xml",
    "error": null,
    "state": {
     "starting": false,
@@ -4699,7 +5223,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\games\\sim.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4732,7 +5261,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4765,7 +5299,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4796,7 +5335,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4830,7 +5374,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4861,7 +5410,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4892,7 +5446,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4926,7 +5485,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4957,7 +5521,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4988,7 +5557,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -4996,7 +5570,7 @@
    "args": [],
    "env": {},
    "log": [],
-   "result": "",
+   "result": ".",
    "error": null,
    "state": {
     "starting": false,
@@ -5019,7 +5593,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5052,7 +5631,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5086,7 +5670,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5121,7 +5710,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5155,7 +5749,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5189,7 +5788,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5223,7 +5827,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5258,7 +5867,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5292,7 +5906,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5329,7 +5948,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5367,7 +5991,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5408,7 +6037,12 @@
       "C:\\p\\a.xml"
      ]
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5450,7 +6084,12 @@
       "C:\\p\\a.xml"
      ]
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5492,7 +6131,12 @@
       "C:\\p\\b.xml"
      ]
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5536,7 +6180,12 @@
       "C:\\p\\b.xml"
      ]
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5576,7 +6225,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5613,7 +6267,12 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
    }
   },
   {
@@ -5655,7 +6314,2399 @@
      "global.internal.last-profile": "",
      "global.internal.recent-profiles": []
     },
-    "bridge": false
+    "bridge": false,
+    "profile_path": "C:\\profiles\\Flight.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "save",
+   "args": [
+    "file:///C:/p/a.xml"
+   ],
+   "env": {
+    "files": [
+     "C:\\p\\a.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:file:///C:/p/a.xml",
+    "to_xml:C:\\p\\a.xml",
+    "set_fpath:C:\\p\\a.xml",
+    "isfile:C:\\p\\a.xml",
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\a.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[]:C:\\p\\a.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\a.xml\"]",
+    "emit:recentProfilesChanged",
+    "recovery.saved:C:\\p\\a.xml",
+    "emit:windowTitleChanged",
+    "persist_log:Persist profile save ok path=C:\\p\\a.xml"
+   ],
+   "result": true,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "save",
+   "args": [
+    ""
+   ],
+   "env": {
+    "files": [
+     "C:\\p\\a.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:"
+   ],
+   "result": false,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "save",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "files": [
+     "C:\\p\\a.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\a.xml",
+    "to_xml:C:\\p\\a.xml",
+    "set_fpath:C:\\p\\a.xml",
+    "isfile:C:\\p\\a.xml",
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\a.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[\"C:\\\\p\\\\a.xml\"]:C:\\p\\a.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\a.xml\"]",
+    "emit:recentProfilesChanged",
+    "recovery.saved:C:\\p\\a.xml",
+    "emit:windowTitleChanged",
+    "persist_log:Persist profile save ok path=C:\\p\\a.xml"
+   ],
+   "result": true,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "save",
+   "args": [
+    "C:\\p\\gone.xml"
+   ],
+   "env": {
+    "files": [
+     "C:\\p\\a.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\gone.xml",
+    "to_xml:C:\\p\\gone.xml",
+    "set_fpath:C:\\p\\gone.xml",
+    "isfile:C:\\p\\gone.xml",
+    "persist_log:Persist profile save failed path=WindowsPath('C:/p/gone.xml') reason='file missing after write'"
+   ],
+   "result": false,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: 'C:\\p\\gone.xml' isn't there after writing.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\gone.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "save",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "to_xml": "incomplete",
+    "files": [
+     "C:\\p\\a.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\a.xml",
+    "to_xml:C:\\p\\a.xml",
+    "set_fpath:C:\\p\\a.xml",
+    "isfile:C:\\p\\a.xml",
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\a.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[\"C:\\\\p\\\\a.xml\"]:C:\\p\\a.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\a.xml\"]",
+    "emit:recentProfilesChanged",
+    "recovery.saved:C:\\p\\a.xml",
+    "emit:windowTitleChanged",
+    "persist_log:Persist profile save incomplete path=C:\\p\\a.xml failed=['Device Library', 'OSC.xml']",
+    "notify:Save:The profile was saved to a.xml, but this was not written: Device Library; OSC.xml. Its changes are kept; save again to try once more."
+   ],
+   "result": false,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "The profile was saved to a.xml, but this was not written: Device Library; OSC.xml. Its changes are kept; save again to try once more.",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "save",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "to_xml": "error",
+    "files": [
+     "C:\\p\\a.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\a.xml",
+    "to_xml:C:\\p\\a.xml",
+    "persist_log:Persist profile save failed path='C:\\\\p\\\\a.xml'",
+    "system.exception:Failed to save profile"
+   ],
+   "result": false,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: disk full.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "save",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "to_xml": "error_empty",
+    "files": [
+     "C:\\p\\a.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\a.xml",
+    "to_xml:C:\\p\\a.xml",
+    "persist_log:Persist profile save failed path='C:\\\\p\\\\a.xml'",
+    "system.exception:Failed to save profile"
+   ],
+   "result": false,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: RuntimeError.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "save",
+   "args": [
+    null
+   ],
+   "env": {
+    "files": [
+     "C:\\p\\a.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:None"
+   ],
+   "result": false,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadProfileReal",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\a.xml",
+    "isfile:C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\a.xml",
+    "sys.path.insert:0:C:\\p",
+    "persist_log:Persist profile load path=C:\\p\\a.xml",
+    "cant_send_bindings",
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\a.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[\"C:\\\\p\\\\a.xml\"]:C:\\p\\a.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\a.xml\"]",
+    "emit:recentProfilesChanged",
+    "recovery.forget_session",
+    "recovery.offer_for:C:\\p\\a.xml",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadProfileReal",
+   "args": [
+    "file:///C:/p/b.xml"
+   ],
+   "env": {
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:file:///C:/p/b.xml",
+    "isfile:C:\\p\\b.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\b.xml",
+    "persist_log:Persist profile load path=C:\\p\\b.xml",
+    "cant_send_bindings",
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\b.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[\"C:\\\\p\\\\a.xml\"]:C:\\p\\b.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\b.xml\", \"C:\\\\p\\\\a.xml\"]",
+    "emit:recentProfilesChanged",
+    "recovery.forget_session",
+    "recovery.offer_for:C:\\p\\b.xml",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\b.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\b.xml",
+      "C:\\p\\a.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\b.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadProfileReal",
+   "args": [
+    "C:\\p\\missing.xml"
+   ],
+   "env": {
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\missing.xml",
+    "isfile:C:\\p\\missing.xml",
+    "display_error:Could not load the profile C:\\p\\missing.xml: the file does not exist.:",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "The file isn't there any more.",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\b.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\b.xml",
+      "C:\\p\\a.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\b.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadProfileReal",
+   "args": [
+    "D:\\other\\c.xml"
+   ],
+   "env": {
+    "load_warnings": [
+     "Unknown action x"
+    ],
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:D:\\other\\c.xml",
+    "isfile:D:\\other\\c.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:D:\\other\\c.xml",
+    "sys.path.insert:0:D:\\other",
+    "persist_log:Persist profile load path=D:\\other\\c.xml",
+    "system.warning:Unknown action x",
+    "notify:Open Profile:Unknown action x",
+    "cant_send_bindings",
+    "config_set:global.internal.last-profile:\"D:\\\\other\\\\c.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[\"C:\\\\p\\\\b.xml\", \"C:\\\\p\\\\a.xml\"]:D:\\other\\c.xml:5",
+    "config_set:global.internal.recent-profiles:[\"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\", \"C:\\\\p\\\\a.xml\"]",
+    "emit:recentProfilesChanged",
+    "recovery.forget_session",
+    "recovery.offer_for:D:\\other\\c.xml",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "D:\\other\\c.xml",
+     "global.internal.recent-profiles": [
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml",
+      "C:\\p\\a.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "D:\\other\\c.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadProfileReal",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "cant_send": [
+     {
+      "device_guid": "11111111-2222-3333-4444-555555555555",
+      "device_name": "Stick"
+     },
+     {
+      "device_guid": "11111111-2222-3333-4444-555555555555",
+      "device_name": ""
+     },
+     {
+      "device_guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+      "device_name": "{a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70}"
+     },
+     {
+      "device_guid": "",
+      "device_name": "Live"
+     },
+     {
+      "device_guid": "",
+      "device_name": ""
+     },
+     {
+      "device_guid": "{11111111-2222-3333-4444-555555555555}",
+      "device_name": "11111111-2222-3333-4444-555555555555"
+     }
+    ],
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\a.xml",
+    "isfile:C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\a.xml",
+    "persist_log:Persist profile load path=C:\\p\\a.xml",
+    "cant_send_bindings",
+    "binding_edit.device_name:11111111-2222-3333-4444-555555555555",
+    "binding_edit.device_name:a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+    "binding_edit.device_name:{11111111-2222-3333-4444-555555555555}",
+    "notify:Open Profile:Stick: 1 binding output not found. Name of 1111: 1. Name of a7c3: 1. Live: 1. ?: 1. Name of {111: 1.",
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\a.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[\"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\", \"C:\\\\p\\\\a.xml\"]:C:\\p\\a.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\a.xml\", \"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\"]",
+    "emit:recentProfilesChanged",
+    "recovery.forget_session",
+    "recovery.offer_for:C:\\p\\a.xml",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadProfileReal",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "cant_send": "raises",
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\a.xml",
+    "isfile:C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\a.xml",
+    "persist_log:Persist profile load path=C:\\p\\a.xml",
+    "cant_send_bindings",
+    "system.exception:Could not check what can't be sent",
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\a.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[\"C:\\\\p\\\\a.xml\", \"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\"]:C:\\p\\a.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\a.xml\", \"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\"]",
+    "emit:recentProfilesChanged",
+    "recovery.forget_session",
+    "recovery.offer_for:C:\\p\\a.xml",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadProfileReal",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "from_xml": "error",
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\a.xml",
+    "isfile:C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\a.xml",
+    "system.exception:Failed to load profile C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "recovery.forget_session",
+    "Profile()",
+    "mark_clean",
+    "recovery.offer_for:None",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "emit:windowTitleChanged",
+    "reloadCurrentInputItem",
+    "display_error:Could not load the profile C:\\p\\a.xml.:bad xml\n\nA new, empty profile is open instead.",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "bad xml",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadProfileReal",
+   "args": [
+    "C:\\p\\b.xml"
+   ],
+   "env": {
+    "from_xml": "error_empty",
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\b.xml",
+    "isfile:C:\\p\\b.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\b.xml",
+    "system.exception:Failed to load profile C:\\p\\b.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "recovery.forget_session",
+    "Profile()",
+    "mark_clean",
+    "recovery.offer_for:None",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "emit:windowTitleChanged",
+    "reloadCurrentInputItem",
+    "display_error:Could not load the profile C:\\p\\b.xml.:RuntimeError\n\nA new, empty profile is open instead.",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "RuntimeError",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadProfileReal",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\a.xml",
+    "isfile:C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\a.xml",
+    "persist_log:Persist profile load path=C:\\p\\a.xml",
+    "cant_send_bindings",
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\a.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[\"C:\\\\p\\\\a.xml\", \"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\"]:C:\\p\\a.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\a.xml\", \"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\"]",
+    "emit:recentProfilesChanged",
+    "recovery.forget_session",
+    "recovery.offer_for:C:\\p\\a.xml",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadProfileReal",
+   "args": [
+    "C:\\p\\b.xml"
+   ],
+   "env": {
+    "from_xml": {
+     "C:\\p\\b.xml": "error"
+    },
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\b.xml",
+    "isfile:C:\\p\\b.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\b.xml",
+    "system.exception:Failed to load profile C:\\p\\b.xml",
+    "isfile:C:\\p\\a.xml",
+    "Profile()",
+    "from_xml:C:\\p\\a.xml",
+    "persist_log:Persist profile load path=C:\\p\\a.xml",
+    "cant_send_bindings",
+    "display_error:Could not load the profile C:\\p\\b.xml.:bad xml\n\nThe profile you had open (C:\\p\\a.xml) is open again.",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "bad xml",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadProfileReal",
+   "args": [
+    "C:\\p\\b.xml"
+   ],
+   "env": {
+    "from_xml": "error",
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\b.xml",
+    "isfile:C:\\p\\b.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\b.xml",
+    "system.exception:Failed to load profile C:\\p\\b.xml",
+    "isfile:C:\\p\\a.xml",
+    "Profile()",
+    "from_xml:C:\\p\\a.xml",
+    "system.exception:Failed to reopen profile C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "recovery.forget_session",
+    "Profile()",
+    "mark_clean",
+    "recovery.offer_for:None",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "emit:windowTitleChanged",
+    "reloadCurrentInputItem",
+    "display_error:Could not load the profile C:\\p\\b.xml.:bad xml\n\nA new, empty profile is open instead.",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "bad xml",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadProfileReal",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\a.xml",
+    "isfile:C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\a.xml",
+    "persist_log:Persist profile load path=C:\\p\\a.xml",
+    "cant_send_bindings",
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\a.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[\"C:\\\\p\\\\a.xml\", \"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\"]:C:\\p\\a.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\a.xml\", \"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\"]",
+    "emit:recentProfilesChanged",
+    "recovery.forget_session",
+    "recovery.offer_for:C:\\p\\a.xml",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": null,
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadProfileReal",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "from_xml": "error",
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\a.xml",
+    "isfile:C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\a.xml",
+    "system.exception:Failed to load profile C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "recovery.forget_session",
+    "Profile()",
+    "mark_clean",
+    "recovery.offer_for:None",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "emit:windowTitleChanged",
+    "reloadCurrentInputItem",
+    "display_error:Could not load the profile C:\\p\\a.xml.:bad xml\n\nA new, empty profile is open instead.",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "bad xml",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadRecent",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "offer": {
+     "path": "x"
+    },
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\a.xml",
+    "isfile:C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\a.xml",
+    "persist_log:Persist profile load path=C:\\p\\a.xml",
+    "cant_send_bindings",
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\a.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[\"C:\\\\p\\\\a.xml\", \"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\"]:C:\\p\\a.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\a.xml\", \"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\"]",
+    "emit:recentProfilesChanged",
+    "recovery.forget_session",
+    "recovery.offer_for:C:\\p\\a.xml",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": {
+     "path": "x"
+    },
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadRecent",
+   "args": [
+    "C:\\p\\missing.xml"
+   ],
+   "env": {
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\missing.xml",
+    "isfile:C:\\p\\missing.xml",
+    "emit:recentProfileFailed:C:\\p\\missing.xml:The file isn't there any more.",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "The file isn't there any more.",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": {
+     "path": "x"
+    },
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadRecent",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "from_xml": "error",
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\a.xml",
+    "isfile:C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\a.xml",
+    "system.exception:Failed to load profile C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "recovery.forget_session",
+    "Profile()",
+    "mark_clean",
+    "recovery.offer_for:None",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "emit:windowTitleChanged",
+    "reloadCurrentInputItem",
+    "emit:recentProfileFailed:C:\\p\\a.xml:bad xml",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "bad xml",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "newProfile",
+   "args": [],
+   "env": {
+    "offer": {
+     "path": "n"
+    }
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "recovery.forget_session",
+    "Profile()",
+    "mark_clean",
+    "recovery.offer_for:None",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "emit:windowTitleChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "bad xml",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": {
+     "path": "n"
+    },
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "newProfile",
+   "args": [],
+   "env": {},
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "recovery.forget_session",
+    "Profile()",
+    "mark_clean",
+    "recovery.offer_for:None",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "emit:windowTitleChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "bad xml",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": null,
+    "recovery_offer": null,
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "openLast",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "offer": {
+     "path": "o"
+    },
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\a.xml",
+    "isfile:C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\a.xml",
+    "persist_log:Persist profile load path=C:\\p\\a.xml",
+    "cant_send_bindings",
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\a.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[\"C:\\\\p\\\\a.xml\", \"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\"]:C:\\p\\a.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\a.xml\", \"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\"]",
+    "emit:recentProfilesChanged",
+    "recovery.offer_for:C:\\p\\a.xml",
+    "emit:recoveryOfferChanged",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": {
+     "path": "o"
+    },
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "openLast",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\a.xml",
+    "isfile:C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\a.xml",
+    "persist_log:Persist profile load path=C:\\p\\a.xml",
+    "cant_send_bindings",
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\a.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[\"C:\\\\p\\\\a.xml\", \"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\"]:C:\\p\\a.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\a.xml\", \"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\"]",
+    "emit:recentProfilesChanged",
+    "recovery.offer_for:C:\\p\\a.xml",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": {
+     "path": "o"
+    },
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "openLast",
+   "args": [
+    "C:\\p\\missing.xml"
+   ],
+   "env": {
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "to_local_path:C:\\p\\missing.xml",
+    "isfile:C:\\p\\missing.xml",
+    "emit:lastProfileFailed:C:\\p\\missing.xml:The file isn't there any more.",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "The file isn't there any more.",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": {
+     "path": "o"
+    },
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "runProfile",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "assert_main:Backend.run_profile",
+    "to_local_path:C:\\p\\a.xml",
+    "isfile:C:\\p\\a.xml",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "Profile()",
+    "from_xml:C:\\p\\a.xml",
+    "persist_log:Persist profile load path=C:\\p\\a.xml",
+    "cant_send_bindings",
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\a.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[\"C:\\\\p\\\\a.xml\", \"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\"]:C:\\p\\a.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\a.xml\", \"D:\\\\other\\\\c.xml\", \"C:\\\\p\\\\b.xml\"]",
+    "emit:recentProfilesChanged",
+    "emit:profileChanged",
+    "reloadCurrentInputItem",
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "start:SNAP:Alt",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": true,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": {
+     "path": "o"
+    },
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "runProfile",
+   "args": [
+    "C:\\p\\missing.xml"
+   ],
+   "env": {
+    "files": [
+     "C:\\p\\a.xml",
+     "C:\\p\\b.xml",
+     "D:\\other\\c.xml"
+    ]
+   },
+   "log": [
+    "assert_main:Backend.run_profile",
+    "to_local_path:C:\\p\\missing.xml",
+    "isfile:C:\\p\\missing.xml",
+    "display_error:Could not load the profile C:\\p\\missing.xml: the file does not exist.:",
+    "emit:profileChanged",
+    "reloadCurrentInputItem"
+   ],
+   "result": false,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "The file isn't there any more.",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": {
+     "path": "o"
+    },
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadNotes",
+   "args": [
+    [
+     "a",
+     "b"
+    ],
+    []
+   ],
+   "env": {},
+   "log": [],
+   "result": [
+    [
+     "Logical Device",
+     "a\nb"
+    ]
+   ],
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "The file isn't there any more.",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": {
+     "path": "o"
+    },
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadNotes",
+   "args": [
+    [],
+    [
+     "x"
+    ]
+   ],
+   "env": {},
+   "log": [],
+   "result": [
+    [
+     "OSC",
+     "x"
+    ]
+   ],
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "The file isn't there any more.",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": {
+     "path": "o"
+    },
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadNotes",
+   "args": [
+    [],
+    []
+   ],
+   "env": {},
+   "log": [],
+   "result": [],
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "The file isn't there any more.",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": {
+     "path": "o"
+    },
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
+   }
+  },
+  {
+   "op": "loadNotes",
+   "args": [
+    [
+     "a"
+    ],
+    [
+     "x",
+     "y"
+    ]
+   ],
+   "env": {},
+   "log": [],
+   "result": [
+    [
+     "Logical Device",
+     "a"
+    ],
+    [
+     "OSC",
+     "x\ny"
+    ]
+   ],
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "The file isn't there any more.",
+    "save_failure": "The profile wasn't saved: it has no file.",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "D:\\other\\c.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false,
+    "profile_path": "C:\\p\\a.xml",
+    "recovery_offer": {
+     "path": "o"
+    },
+    "sys_path": [
+     "D:\\other",
+     "C:\\p",
+     "C:\\known"
+    ]
    }
   }
  ]

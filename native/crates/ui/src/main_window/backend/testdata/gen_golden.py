@@ -44,6 +44,7 @@ sys.modules["gremlin.ui.rust_install"] = _NoRust("gremlin.ui.rust_install")
 
 import gremlin.ui.backend as backend  # noqa: E402
 from gremlin import (  # noqa: E402
+    binding_edit,  # noqa: E402
     code_runner,
     device_disable,
     device_initialization,
@@ -54,8 +55,9 @@ from gremlin import (  # noqa: E402
 )
 from gremlin import config as gconfig  # noqa: E402
 from gremlin.control_api import CallError  # noqa: E402
-from gremlin.modules import hardware  # noqa: E402
+from gremlin.modules import hardware, output  # noqa: E402
 from gremlin.osc import OSC_DEVICE_UUID  # noqa: E402
+from gremlin.profile import SaveIncomplete  # noqa: E402
 from gremlin.signal import signal  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 
@@ -97,7 +99,6 @@ DEFAULT_ENV: dict[str, Any] = {
     },
     "regex": {},
     "files": [],
-    "profile_path": None,
     "unsaved": False,
     "suspend_highlight": False,
     "should_process": True,
@@ -122,6 +123,8 @@ class FakeConfig:
 
 
 class FakeProfile:
+    """The open profile, or one not adopted yet (each has its own path)."""
+
     class Modes:
         def mode_names(self) -> list[str]:
             log("mode_names")
@@ -129,17 +132,55 @@ class FakeProfile:
 
     modes = Modes()
 
+    def __init__(self, path: str | None = None) -> None:
+        self._fpath = path
+        self.load_warnings: list[str] = []
+
     @property
     def fpath(self) -> Any:  # noqa: ANN401
-        path = ENV["profile_path"]
-        return None if path is None else pathlib.PurePath(path)
+        return None if self._fpath is None else pathlib.PurePath(self._fpath)
+
+    @fpath.setter
+    def fpath(self, value: Any) -> None:  # noqa: ANN401
+        log(f"set_fpath:{value}")
+        self._fpath = str(value)
 
     def has_unsaved_changes(self) -> bool:
         log("has_unsaved_changes")
         return bool(ENV["unsaved"])
 
+    def mark_clean(self) -> None:
+        log("mark_clean")
+
+    def to_xml(self, path: Any) -> None:  # noqa: ANN401
+        log(f"to_xml:{path}")
+        mode = ENV.get("to_xml")
+        if mode == "incomplete":
+            raise backend.profile.SaveIncomplete(path, ["Device Library", "OSC.xml"])
+        if mode == "error":
+            raise RuntimeError("disk full.")
+        if mode == "error_empty":
+            raise RuntimeError("")
+
+    def from_xml(self, path: Any) -> None:  # noqa: ANN401
+        log(f"from_xml:{path}")
+        mode = ENV.get("from_xml")
+        if isinstance(mode, dict):
+            mode = mode.get(str(path))
+        if mode == "error":
+            raise ValueError("bad xml")
+        if mode == "error_empty":
+            raise RuntimeError("")
+        self._fpath = str(path)
+        self.load_warnings = list(ENV.get("load_warnings", []))
+
     def __bool__(self) -> bool:
         return True
+
+
+def make_profile() -> FakeProfile:
+    log("Profile()")
+    return FakeProfile()
 
 
 class FakeRunner:
@@ -198,6 +239,18 @@ class FakeJsValue:
         return bool(self.spec.get("bool"))
 
 
+class FakeRecovery:
+    def saved(self, path: Any) -> None:  # noqa: ANN401
+        log(f"recovery.saved:{path}")
+
+    def forget_session(self) -> None:
+        log("recovery.forget_session")
+
+    def offer_for(self, path: Any) -> Any:  # noqa: ANN401
+        log(f"recovery.offer_for:{path}")
+        return copy.deepcopy(ENV.get("offer"))
+
+
 class FakeBackend:
     """The real Backend methods, bound to a stand-in with fakes for what they call."""
 
@@ -215,11 +268,17 @@ class FakeBackend:
         self._action_state: dict = {}
         self._load_problem = ""
         self._save_failure = ""
+        self._recovery = FakeRecovery()
+        self._recovery_offer: Any = None
         self._command_list_fn: Any = None
         self._command_run_fn: Any = None
         self.signals: dict[str, Any] = {}
         for name in (
             "windowTitleChanged",
+            "profileChanged",
+            "recentProfileFailed",
+            "lastProfileFailed",
+            "recoveryOfferChanged",
             "recentProfilesChanged",
             "activityChanged",
             "runStartHandled",
@@ -264,8 +323,18 @@ for _name in (
     "_record_profile_use",
     "toggleActiveState",
     "profilePath",
+    "saveProfile",
+    "_read_profile",
+    "_load_profile",
+    "newProfile",
+    "loadRecentProfile",
+    "_opened_by_user",
+    "_set_recovery_offer",
+    "run_profile",
+    "openLastProfile",
 ):
     setattr(FakeBackend, _name, getattr(K, _name))
+FakeBackend.loadProfileReal = K.loadProfile  # type: ignore[attr-defined]
 FakeBackend.windowTitle = property(K.windowTitle.fget)  # type: ignore[attr-defined]
 
 
@@ -360,11 +429,67 @@ backend.input_thread = types.SimpleNamespace(
 backend._switch_mode = _switch_mode
 backend.util = types.SimpleNamespace(same_path=fake_same_path)
 backend.config = types.SimpleNamespace(get_profile_with_regex=fake_regex)
-backend.sys = types.SimpleNamespace(executable=EXE)
 backend.updated_recent_profiles = fake_updated
 gconfig.get_profile_with_regex = fake_regex  # type: ignore[assignment]
 
+
 # hardware.device_info for InputIdentifier.linear_index (the highlight)
+class LoggedList(list):
+    def insert(self, index: int, item: object) -> None:  # type: ignore[override]
+        log(f"sys.path.insert:{index}:{item}")
+        super().insert(index, item)
+
+
+SYS_PATH = LoggedList(["C:\\known"])
+
+
+class FakeLogger:
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+    def warning(self, text: str) -> None:
+        log(f"{self.name}.warning:{text}")
+
+    def exception(self, text: str) -> None:
+        log(f"{self.name}.exception:{text}")
+
+
+def fake_to_local_path(text: Any) -> pathlib.Path:  # noqa: ANN401
+    log(f"to_local_path:{text}")
+    if text is None or str(text) == "":
+        return pathlib.Path()
+    if str(text).startswith("file:///"):
+        return pathlib.Path(str(text)[8:])
+    return pathlib.Path(str(text))
+
+
+def fake_cant_send(profile: object = None) -> list[dict]:
+    log("cant_send_bindings")
+    mode = ENV.get("cant_send")
+    if mode == "raises":
+        raise RuntimeError("no list")
+    return copy.deepcopy(mode or [])
+
+
+def fake_binding_name(guid: object, profile: object = None) -> str:
+    log(f"binding_edit.device_name:{guid}")
+    return f"Name of {str(guid)[:4]}"
+
+
+backend.logging = types.SimpleNamespace(getLogger=FakeLogger)
+backend.persist_log = lambda text: log(f"persist_log:{text}")
+backend.display_error = lambda message, details="": log(
+    f"display_error:{message}:{details}"
+)
+backend.to_local_path = fake_to_local_path
+backend.profile = types.SimpleNamespace(
+    Profile=make_profile, SaveIncomplete=SaveIncomplete
+)
+output.cant_send_bindings = fake_cant_send  # type: ignore[assignment]
+binding_edit.device_name = fake_binding_name  # type: ignore[assignment]
+backend.sys = types.SimpleNamespace(executable=EXE, path=SYS_PATH)
+signal.reloadCurrentInputItem.connect(lambda: log("reloadCurrentInputItem"))
+
 hardware.device_info = lambda guid: (
     types.SimpleNamespace(
         axis_count=3,
@@ -664,6 +789,58 @@ op(
 )
 
 
+# Save, load and the notices
+SAVE_ENV = {"files": ["C:\\p\\a.xml"]}
+op("save", "file:///C:/p/a.xml", **SAVE_ENV)
+op("save", "", **SAVE_ENV)
+op("save", "C:\\p\\a.xml", **SAVE_ENV)
+op("save", "C:\\p\\gone.xml", **SAVE_ENV)
+op("save", "C:\\p\\a.xml", to_xml="incomplete", **SAVE_ENV)
+op("save", "C:\\p\\a.xml", to_xml="error", **SAVE_ENV)
+op("save", "C:\\p\\a.xml", to_xml="error_empty", **SAVE_ENV)
+op("save", None, **SAVE_ENV)
+LOAD = {"files": ["C:\\p\\a.xml", "C:\\p\\b.xml", "D:\\other\\c.xml"]}
+op("loadProfileReal", "C:\\p\\a.xml", **LOAD)
+op("loadProfileReal", "file:///C:/p/b.xml", **LOAD)
+op("loadProfileReal", "C:\\p\\missing.xml", **LOAD)
+op("loadProfileReal", "D:\\other\\c.xml", load_warnings=["Unknown action x"], **LOAD)
+op(
+    "loadProfileReal",
+    "C:\\p\\a.xml",
+    cant_send=[
+        {"device_guid": A, "device_name": "Stick"},
+        {"device_guid": A, "device_name": ""},
+        {"device_guid": OSC, "device_name": "{" + OSC + "}"},
+        {"device_guid": "", "device_name": "Live"},
+        {"device_guid": "", "device_name": ""},
+        {"device_guid": "{" + A.upper() + "}", "device_name": A},
+    ],
+    **LOAD,
+)
+op("loadProfileReal", "C:\\p\\a.xml", cant_send="raises", **LOAD)
+op("loadProfileReal", "C:\\p\\a.xml", from_xml="error", **LOAD)
+op("loadProfileReal", "C:\\p\\b.xml", from_xml="error_empty", **LOAD)
+op("loadProfileReal", "C:\\p\\a.xml", **LOAD)
+op("loadProfileReal", "C:\\p\\b.xml", from_xml={"C:\\p\\b.xml": "error"}, **LOAD)
+op("loadProfileReal", "C:\\p\\b.xml", from_xml="error", **LOAD)
+op("loadProfileReal", "C:\\p\\a.xml", **LOAD)
+op("loadProfileReal", "C:\\p\\a.xml", from_xml="error", **LOAD)
+op("loadRecent", "C:\\p\\a.xml", offer={"path": "x"}, **LOAD)
+op("loadRecent", "C:\\p\\missing.xml", **LOAD)
+op("loadRecent", "C:\\p\\a.xml", from_xml="error", **LOAD)
+op("newProfile", offer={"path": "n"})
+op("newProfile")
+op("openLast", "C:\\p\\a.xml", offer={"path": "o"}, **LOAD)
+op("openLast", "C:\\p\\a.xml", **LOAD)
+op("openLast", "C:\\p\\missing.xml", **LOAD)
+op("runProfile", "C:\\p\\a.xml", **LOAD)
+op("runProfile", "C:\\p\\missing.xml", **LOAD)
+op("loadNotes", ["a", "b"], [])
+op("loadNotes", [], ["x"])
+op("loadNotes", [], [])
+op("loadNotes", ["a"], ["x", "y"])
+
+
 def run_op(state: Any, desc: dict) -> dict:  # noqa: ANN401
     global ENV
     env = copy.deepcopy(DEFAULT_ENV)
@@ -678,6 +855,8 @@ def run_op(state: Any, desc: dict) -> dict:  # noqa: ANN401
     ENV = env
     SET_KEYS.clear()
     fake = state["self"]
+    if "profile_path" in desc["env"]:
+        fake.profile._fpath = desc["env"]["profile_path"]
     if wanted is not None:
         fake._wanted_active = bool(wanted)
     LOG.clear()
@@ -711,6 +890,9 @@ def run_op(state: Any, desc: dict) -> dict:  # noqa: ANN401
             "ui_tab": fake.ui_state.currentTab,
             "config": copy.deepcopy(state["config"]),
             "bridge": fake._command_list_fn is not None,
+            "profile_path": fake.profile._fpath,
+            "recovery_offer": fake._recovery_offer,
+            "sys_path": list(SYS_PATH),
         },
     }
     return out
@@ -801,6 +983,20 @@ def dispatch(fake: Any, state: Any, name: str, args: list) -> Any:  # noqa: ANN4
         return fake.setIsActionExpanded(*args)
     if name == "recordUse":
         return fake._record_profile_use(pathlib.Path(args[0]))
+    if name == "save":
+        return fake.saveProfile(args[0])
+    if name == "loadProfileReal":
+        return fake.loadProfileReal(args[0])
+    if name == "loadRecent":
+        return fake.loadRecentProfile(args[0])
+    if name == "newProfile":
+        return fake.newProfile()
+    if name == "openLast":
+        return fake.openLastProfile(args[0])
+    if name == "runProfile":
+        return fake.run_profile(args[0])
+    if name == "loadNotes":
+        return backend._load_notes(args[0], args[1])
     if name == "forget":
         return fake.forgetProfile(args[0])
     raise AssertionError(name)
