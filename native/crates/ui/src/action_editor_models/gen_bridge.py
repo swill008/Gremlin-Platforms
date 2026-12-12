@@ -126,7 +126,15 @@ INVOKABLES = [
 EDITORS: list[tuple[str, str, str]] = [
     ("ResponseCurveModel", "response_curve", "manual"),
     ("AxisDeltaModel", "axis_delta", "simple"),
+    ("MapToKeyboardModel", "map_to_keyboard", "custom"),
+    ("SendOscModel", "send_osc", "custom"),
 ]
+
+# Slots of a frozen model that are not QML-facing (their name starts with an underscore)
+# but that Python code calls: (name, argument Qt types, return Qt type).
+EXTRA_SLOTS: dict[str, list[tuple[str, list[str], str]]] = {
+    "SendOscModel": [("_targets_changed", [], "")],
+}
 
 # (model, property) -> Rust expression for a property the editor table does not hold.
 OVERRIDES: dict[tuple[str, str], str] = {}
@@ -408,6 +416,7 @@ def main() -> None:
             continue
         cls = load_frozen(folder).model
         members = Member(cls)
+        members.slots += EXTRA_SLOTS.get(model, [])
         text = replace_block(
             text,
             "EDITOR",

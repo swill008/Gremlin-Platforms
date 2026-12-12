@@ -555,4 +555,8 @@ class RustModel:
         qobject.destroyed.connect(lambda *_a, h=handle: _records.pop(h, None))
         view = RustEditor(handle, qobject)
         rec.view = view
+        # The editor's own set-up (connections to program notices).
+        init = _TAG_CALLS.get(self.tag, {}).get("init")
+        if init is not None:
+            init(rec)
         return view

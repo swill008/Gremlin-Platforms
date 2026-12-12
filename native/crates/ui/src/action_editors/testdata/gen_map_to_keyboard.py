@@ -12,6 +12,7 @@ each text resolves to (its name, and whether it is a modifier), as Python's key 
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import random
 import sys
@@ -25,13 +26,25 @@ sys.path.insert(0, str(ROOT))
 from PySide6 import QtCore  # noqa: E402
 
 import action_plugins.map_to_keyboard as kb_mod  # noqa: E402
-import action_plugins.map_to_keyboard.model as kb_model  # noqa: E402
 from gremlin import edits, keyboard  # noqa: E402
 from gremlin.signal import signal as program_signal  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 from gremlin.ui.action_model import SequenceIndex  # noqa: E402
 
 _APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+
+
+def _frozen_model() -> Any:  # noqa: ANN401
+    """The Python model, frozen when the editor moved to Rust."""
+    path = Path(__file__).with_name("frozen_models") / "map_to_keyboard.py"
+    spec = importlib.util.spec_from_file_location("frozen_model_map_to_keyboard", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+kb_model = _frozen_model()
 CODES = [
     (0x2A, False),
     (0x1D, False),

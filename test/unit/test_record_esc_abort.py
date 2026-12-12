@@ -67,12 +67,17 @@ def test_map_to_mouse_keeps_button_on_esc() -> None:
 
 def test_map_to_keyboard_keeps_keys_on_esc() -> None:
     from action_plugins.map_to_keyboard import MapToKeyboardData
-    from action_plugins.map_to_keyboard.model import MapToKeyboardModel
+    from action_plugins.map_to_keyboard.model import model as make_model
+    from gremlin.ui.util import InputListenerModel
 
     data = MapToKeyboardData(InputType.JoystickButton)
     keys = [keyboard.key_from_name("leftshift"), keyboard.key_from_name("a")]
     data.keys = list(keys)
-    _esc_held(_action(MapToKeyboardModel, data).updateInputs)
+    editor = _action(make_model, data)
+    plain = InputListenerModel()
+    _KEEP.append(plain)
+    # As InputListener.qml's plainEvents hands the editor.
+    _esc_held(lambda inputs: editor.updateInputs(plain.plain(inputs)))
     assert data.keys == keys
 
 
