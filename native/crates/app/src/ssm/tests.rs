@@ -457,7 +457,9 @@ fn events_arriving_while_settings_change_never_deadlock_and_settle() {
     let r = rig("race");
     let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let fed = Arc::new(AtomicUsize::new(0));
+    let started = Arc::new(Event::new());
     let feeder = {
+        let started = Arc::clone(&started);
         let (ssm, stop, fed, id) = (
             Arc::clone(&r.ssm),
             Arc::clone(&stop),
@@ -473,6 +475,7 @@ fn events_arriving_while_settings_change_never_deadlock_and_settle() {
                     ssm.joystick_event(&axis(&id, value));
                     ssm.joystick_event(&press(&id));
                     fed.fetch_add(1, Ordering::SeqCst);
+                    started.set();
                 }
             },
             None,
@@ -480,13 +483,11 @@ fn events_arriving_while_settings_change_never_deadlock_and_settle() {
         .expect("thread")
     };
     // The feeder is running before the settings start to change (bounded wait).
-    for _ in 0..10_000 {
-        if fed.load(Ordering::SeqCst) > 0 {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(1));
-    }
-    assert!(fed.load(Ordering::SeqCst) > 0, "the feeder started");
+    assert!(
+        started.wait_timeout(Duration::from_secs(10)),
+        "the feeder started"
+    );
+
     for round in 0..300_i64 {
         r.ssm.mode().apply(&on(60 + round % 100, round % 3 != 0));
         r.ssm
