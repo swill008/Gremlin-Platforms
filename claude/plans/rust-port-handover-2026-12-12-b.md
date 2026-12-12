@@ -86,3 +86,4 @@ Next to start (as slots free, ~6 heavy builds max; user: builds keep full thread
 
 Speed results so far: direct merges 8-19 min (were 33-73 min with pre-merge copies); sccache at 40% hits (C++ 44%, Rust 7% while filling).
 User asked tonight: full status (given), why screen-by-screen (explained; carry on), speed-ups (sccache approved; direct merges, targeted re-runs, parked load checks), disk (cleaned; E:), build threads (leave as is).
+- 07:50 J1-B done (fu21-jB: 3ae3e594, 4561c379, 6f15f49d, acde3d14): merge straight into main next (first of J1). jB_t deleted. FIX-VIEWER2 (main tree) fixing the 5e regression: install_viewer at hardware_profile import -> double model reset on logicalDeviceModified (test_owner_notices_viewers 3/24); plus a generic install-twice test over _DEFAULT_ORDER.

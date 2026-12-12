@@ -2250,3 +2250,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | MERGE-H26: window plumbing (6 of 7) merged into main; map 01/09/13/14 | agent merge (sccache) | 20 min | 8 min | 06:49-06:57 |
 | 2026-12-12 | J1-F: settings owner (Configuration facade over core::config) + golden 250 records (worktree) | agent facade | 60-90 min (guess) | 56 min (1 of 3 owners) | 06:16-07:12 |
 | 2026-12-12 | MERGE-J0: stage J contract + crates merged into main; new models onto the feature split; proc_tree fix | agent merge | 20 min | 14 min + 2 | 06:58-07:14 |
+| 2026-12-12 | J1-B follow-up: queued-after-unsubscribe matches PySide, hub live in the hybrid (attach/close), bare-disconnect guard, bisected test_owner_notices_viewers regression to 5e (worktree) | agent fix (Opus) | 30 min | 31 min | 06:50-07:21 |
