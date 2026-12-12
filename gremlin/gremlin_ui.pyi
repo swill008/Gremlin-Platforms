@@ -1010,3 +1010,53 @@ def set_logical_layout_backend(factory: Callable[[int], object]) -> None:
     """The Logical Device page model's Python side (H24 part b): `factory(address)`
     makes the page backend of the new `LogicalLayoutModel` at `address`
     (rust_install._LogicalPageBackend)."""
+
+# ---- H26: window plumbing ----
+def window_title(title: str, program: str) -> str:
+    """The title bar text for a window titled `title` (01 S57)."""
+def program_title(version: str) -> str:
+    """"Gremlin-Platforms R2 <version>"."""
+def new_title_bars(app: int, program: str, native: bool, watch_shown: bool) -> int:
+    """A new TitleBars owned by the application at `app`; its address."""
+def title_bars_watch(bars: int, window: int) -> None:
+    """Watches the QWindow at `window` and writes its bar now."""
+def title_bars_last(bars: int) -> str:
+    """The last title bar text written."""
+def set_memory_release_backend(
+    collect: Callable[[], object], note: Callable[[str], object]
+) -> None:
+    """The release's Python side: gc.collect and the Window trace note."""
+def memory_release_unused(engine: int) -> bool:
+    """release_unused(engine) (01 S199)."""
+def memory_release_of(engine: int) -> int:
+    """The engine's MemoryRelease address, 0 when none."""
+def memory_release_expose(engine: int) -> int:
+    """Sets the context property memoryRelease; its address."""
+def install_leave_text(app: int) -> int:
+    """Installs the text box filter (01 S134) on the application; its address."""
+def tray_enter_window(
+    window: int, engine: int, window_type: str, engine_type: str
+) -> bool:
+    """Tells the window it is hidden to the tray; releases 400 ms later."""
+def tray_leave_window(window: int) -> bool:
+    """Tells the window it is shown again."""
+def tray_release_now(window: int, engine: int) -> None:
+    """Drops what the hidden window does not need, now."""
+def trim_working_set() -> None:
+    """Lets Windows take back unused memory pages."""
+def release_hidden_graphics(window: int) -> None:
+    """A hidden QQuickWindow lets go of its scene graph and graphics."""
+def set_window_trace_backend(backend: object) -> None:
+    """The window trace's Python side (rust_install._WindowTraceBackend)."""
+def window_trace_bridge() -> int:
+    """The one WindowTrace's address."""
+def window_trace_attach(window: int, engine: int) -> None:
+    """Connects the main window's taps."""
+def window_trace_state_text() -> str:
+    """The Save Window State block."""
+def window_trace_save_state() -> None:
+    """Debug > Save Window State."""
+def window_trace_poke(what: str, value: float) -> None:
+    """Tests: trayed_at, active_line_at, or active_changed (runs one)."""
+def window_trace_reset() -> None:
+    """Tests: forget the attached window's state."""

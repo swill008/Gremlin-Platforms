@@ -73,6 +73,7 @@ pub mod trace_window; // H16: Trace tab rules
 pub mod update;
 pub mod whats_new;
 pub mod window_placement; // H25: WindowPlacement rules
+pub mod window_plumbing; // H26: window plumbing rules (title bars, ...)
 pub mod xbox_device_window; // H19: Xbox page rules
 pub mod xbox_setup;
 
@@ -117,6 +118,9 @@ mod action_editor_python;
 pub mod health_model;
 #[cfg(feature = "qt")]
 mod health_python;
+// H26: window plumbing (Python entry points, C++ bridge)
+#[cfg(feature = "qt")]
+mod window_plumbing_python;
 // H10 (Search window)
 #[cfg(feature = "qt")]
 pub mod search_model;

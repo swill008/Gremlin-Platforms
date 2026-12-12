@@ -27,7 +27,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-from PySide6 import QtCore
+from PySide6 import QtCore, QtQml
 
 from gremlin import rust_ui
 
@@ -71,6 +71,7 @@ _DEFAULT_ORDER = (
     "install_osc_companion", "install_osc_feedback", "install_viewer",
     "install_keyboard", "install_osc_layout", "install_sensitivity_window",
     "install_tools", "install_window_placement",
+    "install_memory_release", "install_window_trace",
 )
 
 
@@ -11039,3 +11040,688 @@ def install_sensitivity_window(backend: object | None = None) -> object:
     made = backend if backend is not None else _SensitivityBackend()
     rust_ui.load().set_sensitivity_backend(made)
     return made
+
+
+# ---- H26: window plumbing (01, 13) ------------------------------------------------
+#
+# The window helpers with no screen of their own; their rules and Qt parts are
+# in native/crates/ui/src/window_plumbing*.
+
+
+def _address(obj: QtCore.QObject) -> int:
+    import shiboken6
+
+    return int(shiboken6.getCppPointer(obj)[0])
+
+
+def program_title() -> str:
+    """The program name and version: "Gremlin-Platforms R2 1.0.30" (01 S57)."""
+    from gremlin import util
+
+    return rust_ui.load().program_title(util.get_code_version())
+
+
+def format_title(title: str, program: str | None = None) -> str:
+    """The title bar text for a window titled `title`: the program first,
+    then the window's own title ("" or the program itself: the program)."""
+    return rust_ui.load().window_title(str(title or ""), program or program_title())
+
+
+def new_title_bars(
+    app: QtCore.QObject, native: bool = False, watch_shown: bool = True
+) -> QtCore.QObject:
+    """A title bar writer owned by `app` (01 S57). With `watch_shown` it
+    watches every window shown; with `native` it writes the bars Windows
+    draws, else it only keeps the last text (title_bars_last)."""
+    module = rust_ui.load()
+    address = module.new_title_bars(_address(app), program_title(), native, watch_shown)
+    return rust_ui.wrap(address)
+
+
+def title_bars_watch(bars: QtCore.QObject, window: QtCore.QObject) -> None:
+    """Watches `window` (a QWindow) and writes its bar now."""
+    rust_ui.load().title_bars_watch(_address(bars), _address(window))
+
+
+def title_bars_last(bars: QtCore.QObject) -> str:
+    """The last title bar text `bars` wrote."""
+    return rust_ui.load().title_bars_last(_address(bars))
+
+
+def install_leave_text(app: QtCore.QObject) -> QtCore.QObject:
+    """Leaving a text box (01 S134, D-01-LEAVE-TEXT): installs the
+    application-wide filter (C++, owned by `app`); keep the returned object.
+    A text box being typed in is left by Esc or by a press anywhere outside
+    it, and what was typed is kept. A box's own Esc handling runs first; a
+    window or item with ``leaveTextOnEscape: false`` keeps Esc doing nothing
+    there (a press outside still leaves the box)."""
+    return rust_ui.wrap(rust_ui.load().install_leave_text(_address(app)))
+
+
+def install_title_bars(app: QtCore.QObject) -> QtCore.QObject | None:
+    """Starts writing title bars (Windows only; nothing off-screen)."""
+    from PySide6 import QtGui
+
+    if QtGui.QGuiApplication.platformName() != "windows":
+        return None
+    return new_title_bars(app, native=True, watch_shown=True)
+
+
+# Unused QML memory (01 S199, D-01-RELEASE-UNUSED). A short while after a
+# main-window page unloads (PageLoader.qml) or a tool window closes (helpers.js
+# createComponent), and when the window hides to the tray (enter_tray), the
+# release runs the JavaScript collection, Python's, then the component cache
+# trim. A burst of unloads and closes runs it once, MEMORY_RELEASE_DELAY_MS
+# after the last one. The object and its timer are C++/Rust.
+
+# After the last unload or close; a page shown again within it is not rebuilt
+# from a trimmed cache (measured 2026-11-23, see the S199 row).
+MEMORY_RELEASE_DELAY_MS = 1500
+
+
+class _MemoryReleaseBackend:
+    """What the release needs from Python: its garbage collection and the
+    Window trace note."""
+
+    @staticmethod
+    def collect() -> None:
+        import gc
+
+        gc.collect()
+
+    @staticmethod
+    def note(text: str) -> None:
+        """A Window trace step; tracing can never break the release."""
+        with contextlib.suppress(Exception):
+            from gremlin import window_state
+
+            window_state.note("Main window", text)
+
+
+@_default_install
+def install_memory_release(backend: object | None = None) -> None:
+    """Connects the release to Python (gc.collect and the trace note); the
+    argument is for tests (a fake with collect() and note(text))."""
+    be = backend if backend is not None else _MemoryReleaseBackend()
+    rust_ui.load().set_memory_release_backend(
+        getattr(be, "collect"), getattr(be, "note")
+    )
+
+
+def _memory_release_ready() -> types.ModuleType:
+    if "install_memory_release" not in _installed:
+        install_memory_release()
+    return rust_ui.load()
+
+
+def release_unused(engine: QtCore.QObject | None) -> bool:
+    """JavaScript garbage collection, Python's, then the QML component cache
+    trim. Main thread. A release waiting on the timer is dropped: this one
+    covers it. False when there was nothing to do it on (no engine, or the
+    program is closing)."""
+    if engine is None:
+        return False
+    return bool(_memory_release_ready().memory_release_unused(_address(engine)))
+
+
+def memory_release_of(engine: QtCore.QObject) -> QtCore.QObject | None:
+    """The engine's MemoryRelease, None before memory_release_expose()."""
+    address = _memory_release_ready().memory_release_of(_address(engine))
+    return rust_ui.wrap(address) if address else None
+
+
+def memory_release_expose(engine: QtCore.QObject) -> QtCore.QObject:
+    """Sets the QML context property memoryRelease (before Main.qml loads):
+    request() after a page unloads or a window closes; cancel(); pending().
+    Main thread."""
+    return rust_ui.wrap(_memory_release_ready().memory_release_expose(_address(engine)))
+
+
+# Memory while hidden to the tray (01 S87, S199). While Gremlin runs a
+# profile from the tray nobody sees its pages, so: the main window unloads
+# them (Main.qml enterTray: Home, the device pages, and Device Bindings
+# unless it holds unsaved edits), Qt drops the hidden window's graphics,
+# unused compiled QML and garbage (release_unused), and Windows is told it
+# may take back the memory pages nothing is using. Showing the window again
+# (leaveTray) loads the pages afresh. The profile keeps running throughout.
+# Whether to enter is the caller's choice (SystemTrayIcon._sync_tray).
+
+
+def _wrapper_type(obj: object) -> str:
+    """The Python type PySide names in its "already deleted" error."""
+    kind = type(obj)
+    return f"{kind.__module__}.{kind.__qualname__}"
+
+
+def _address_or_0(obj: QtCore.QObject | None) -> int:
+    return 0 if obj is None else _address(obj)
+
+
+def enter_tray(window: QtCore.QObject, engine: QtCore.QObject | None) -> bool:
+    """The window was hidden to the tray: unload its pages, then clean up
+    400 ms later. False when the window could not be told (its pages stay
+    loaded)."""
+    module = _memory_release_ready()
+    return bool(
+        module.tray_enter_window(
+            _address(window),
+            _address_or_0(engine),
+            _wrapper_type(window),
+            _wrapper_type(engine),
+        )
+    )
+
+
+def leave_tray(window: QtCore.QObject) -> bool:
+    """The window is shown again: load its pages. False when the window
+    could not be told."""
+    return bool(rust_ui.load().tray_leave_window(_address(window)))
+
+
+def tray_release(window: QtCore.QObject, engine: QtCore.QObject | None) -> None:
+    """Drops what a hidden window does not need. Does nothing (a "release
+    skipped" note) once the window is visible again or the program is
+    closing."""
+    module = _memory_release_ready()
+    module.tray_release_now(_address(window), _address_or_0(engine))
+
+
+def trim_working_set() -> None:
+    """Lets Windows take back the memory pages nothing is using now; they
+    come back from memory as they are touched again."""
+    rust_ui.load().trim_working_set()
+
+
+def let_hidden_window_release_graphics(window: QtCore.QObject) -> None:
+    """A hidden main window lets go of its scene graph and graphics; they
+    are made again when it shows."""
+    rust_ui.load().release_hidden_graphics(_address(window))
+
+
+# Window tracing (01 S175-S178, D-01-WINDOW-TRACE). What the main window, the
+# tray and the pages do: shown, hidden, moved, screens, active, page loads.
+# Every line goes to the recent events (trace.recent, always, memory only)
+# and, while Tracing is on and the Window row is ticked, to the Trace tab as a
+# WINDOW line. Save Window State writes the window's state to system.log at
+# Warning. The taps are C++ (main thread); the texts and the active gate are
+# Rust; the plain store stays gremlin.window_state (any thread).
+
+WINDOW_TRACE_SETTLE_MS = 500
+WINDOW_TRACE_ACTIVE_GAP_S = 1.0
+
+
+class _WindowTraceBackend:
+    """What the window trace needs from Python. Every call may raise: the
+    trace drops it (tracing can never break the window)."""
+
+    @staticmethod
+    def note(control: str, text: str, ring: bool) -> None:
+        from gremlin import window_state
+
+        window_state.note(control, text, ring=ring)
+
+    @staticmethod
+    def remember(values: dict) -> None:
+        from gremlin import window_state
+
+        window_state.remember(**values)
+
+    @staticmethod
+    def remember_all(values: dict) -> None:
+        from gremlin import window_state
+
+        window_state.remember(**values, at=window_state.clock_text())
+
+    @staticmethod
+    def set_page(name: str, what: str) -> None:
+        from gremlin import window_state
+
+        window_state.set_page(name, what)
+
+    @staticmethod
+    def recall_page_trayed() -> object:
+        from gremlin import window_state
+
+        return window_state.recall("page_trayed")
+
+    @staticmethod
+    def monotonic() -> float:
+        from gremlin import clock
+
+        return clock.monotonic()
+
+    @staticmethod
+    def tray_says() -> bool | None:
+        from gremlin import window_state
+
+        return window_state.tray_says()
+
+    @staticmethod
+    def snapshot() -> dict:
+        from gremlin import window_state
+
+        pages, last = window_state.snapshot()
+        return {
+            "pages": list(pages.items()),
+            "displays": last.get("displays") or None,
+            "displays_at": last.get("displays_at"),
+            "power": last.get("power") or None,
+            "power_at": last.get("power_at"),
+        }
+
+    @staticmethod
+    def recent_lines() -> list[str]:
+        from gremlin import trace
+
+        return list(trace.recent_lines())
+
+    @staticmethod
+    def recent_max() -> int:
+        from gremlin import trace
+
+        return int(trace.RECENT_MAX)
+
+    @staticmethod
+    def screen_saver_text() -> str:
+        try:
+            from gremlin import screen_saver_mode
+
+            mgr = screen_saver_mode._manager
+            if mgr is None:
+                return "off"
+            on = bool(getattr(mgr, "_running", False))
+            keeping = bool(getattr(mgr, "_keeping_off", False))
+            keep = "yes" if keeping else "no"
+            return f"{'on' if on else 'off'}, keeping displays off {keep}"
+        except Exception:
+            return "unknown"
+
+    @staticmethod
+    def log_warning(text: str) -> None:
+        logging.getLogger("system").warning(text)
+
+    window_type_text = "PySide6.QtGui.QWindow"
+
+    def window_type(self) -> str:
+        """The attached main window's Python type (PySide's "already deleted"
+        text names it)."""
+        return self.window_type_text
+
+    @staticmethod
+    def trace_window(control: str, text: str) -> None:
+        from gremlin import trace
+
+        trace.window(control, text)
+
+
+@_default_install
+def install_window_trace(backend: object | None = None) -> None:
+    """Connects the window trace to Python and registers its Save Window
+    State text with gremlin.window_state; the argument is for tests."""
+    from gremlin import window_state
+
+    rust_ui.load().set_window_trace_backend(
+        backend if backend is not None else _WindowTraceBackend()
+    )
+    window_state.set_state_reader(window_trace_state_text)
+
+
+def _window_trace_ready() -> types.ModuleType:
+    if "install_window_trace" not in _installed:
+        install_window_trace()
+    return rust_ui.load()
+
+
+def window_trace_bridge() -> QtCore.QObject:
+    """The one WindowTrace (made on first use, on the main thread): the QML
+    context property windowTrace (page(), saveWindowState())."""
+    return rust_ui.wrap(_window_trace_ready().window_trace_bridge())
+
+
+def window_trace_expose(engine: QtQml.QQmlEngine) -> None:
+    """Sets the QML context property windowTrace; before Main.qml loads so
+    its first page loads are seen. Main thread."""
+    try:
+        bridge = window_trace_bridge()
+        ctx = engine.rootContext()
+        current = ctx.contextProperty("windowTrace")
+        if current is None or _address(current) != _address(bridge):
+            ctx.setContextProperty("windowTrace", bridge)
+    except Exception:
+        logging.getLogger("system").exception("Window trace: context property")
+
+
+def window_trace_install(
+    window: QtCore.QObject, engine: QtQml.QQmlEngine | None
+) -> None:
+    """Connects the main window's taps (main thread, start-up)."""
+    from PySide6 import QtGui
+
+    try:
+        if not isinstance(window, QtGui.QWindow):
+            logging.getLogger("system").warning(
+                "Window trace: the main window is not a window"
+            )
+            return
+        if engine is not None:
+            window_trace_expose(engine)
+        _WindowTraceBackend.window_type_text = _wrapper_type(window)
+        _window_trace_ready().window_trace_attach(
+            _address(window), _address_or_0(engine)
+        )
+    except Exception:
+        logging.getLogger("system").exception("Window trace: install")
+
+
+def window_trace_state_text() -> str:
+    """The Save Window State block (S178). Main thread; no waits."""
+    return str(_window_trace_ready().window_trace_state_text())
+
+
+def window_trace_save_state() -> None:
+    """Debug > Save Window State (S178): the state to system.log at Warning
+    and, while the Window row is on, a WINDOW line. Changes nothing."""
+    _window_trace_ready().window_trace_save_state()
+
+
+# The control API's window calls (claude/plans/control-api-contract.md; 13
+# S18, S25-S29). Windows are named by their shown title, any case:
+# "Options", "device library", or the whole title bar text. Every call runs
+# on the main thread (control_api runs them there); a press only checks the
+# button and queues the click, so a button that opens a dialog never holds
+# the API's reply. Each open, close, press and type writes a system log line
+# "... by API" at Warning level (13 S18). Errors are one sentence with names
+# in 'quotes' and a code (13 S25, S27); close, type and open say whether
+# they worked (13 S29). The windows, items, clicks, typing and pictures are
+# C++; the naming, reading and picking rules and the error texts are Rust
+# (window_plumbing/windows.rs); this is the registration and the calls'
+# order.
+
+
+def _window_error() -> type:
+    from gremlin.control_api import CallError
+
+    global WindowError
+    if WindowError is None:
+
+        class _WindowError(CallError):
+            """A window call that can't be done; its text is the API's error
+            (an expected error: one plain line, no traceback) and code one of
+            control_api.CODES."""
+
+        _WindowError.__name__ = _WindowError.__qualname__ = "WindowError"
+        WindowError = _WindowError
+    return WindowError
+
+
+WindowError: type | None = None
+
+
+def _raise(text: str, code: str | None = None) -> typing.NoReturn:
+    error = _window_error()
+    raise error(text) if code is None else error(text, code)
+
+
+def _api_log(text: str) -> None:
+    logging.getLogger("system").warning(f"{text} by API")
+
+
+def _wq(name: object) -> str:
+    """A name as messages quote it (13 S27)."""
+    return f"'{name}'"
+
+
+def _w_arg(args: dict | None, key: str, call: str) -> str:
+    """A required argument (control_api checks the declared ones first;
+    this covers a direct call)."""
+    value = (args or {}).get(key)
+    if value is None or str(value).strip() == "":
+        _raise(f"{call} needs {key}.", "bad_args")
+    return str(value)
+
+
+def _find_window(name: str) -> int:
+    found, text, code = rust_ui.load().cw_find(name, program_title())
+    if found < 0:
+        _raise(text, code)
+    return int(found)
+
+
+def _w_title(window: int) -> str:
+    return rust_ui.load().cw_window_info(window)[0]
+
+
+def _w_pick(window: int, name: str, kinds: tuple[str, ...], what: str) -> int:
+    found, text, code = rust_ui.load().cw_pick(
+        window, name, list(kinds), what, _w_title(window)
+    )
+    if found < 0:
+        _raise(text, code)
+    return int(found)
+
+
+def _w_backend(given: object) -> Any:  # noqa: ANN401
+    """The program's Backend: given, else the QML engines' "backend"."""
+    if given is not None:
+        return given
+    from PySide6 import QtGui, QtQuick
+
+    for window in QtGui.QGuiApplication.topLevelWindows():
+        if not isinstance(window, QtQuick.QQuickWindow) or not window.title().strip():
+            continue
+        engine = QtQml.qmlEngine(window)
+        if engine is None:
+            continue
+        value = engine.rootContext().contextProperty("backend")
+        if value is not None:
+            return value
+    return None
+
+
+def window_call_list(_args: dict | None = None) -> list[dict[str, Any]]:
+    return [
+        {"title": title, "visible": bool(visible)}
+        for _id, title, visible in rust_ui.load().cw_windows()
+    ]
+
+
+def window_call_open(args: dict | None, backend: object = None) -> dict[str, Any]:
+    """Runs a main window command that opens a window (13 S29): its row in
+    Backend.command_list says so with "window": true."""
+    command = _w_arg(args, "id", "window.open")
+    be = _w_backend(backend)
+    listing = getattr(be, "command_list", None)
+    run = getattr(be, "run_command_id", None)
+    rows = listing() if listing is not None else []
+    if run is None or not rows:
+        _raise("The menu commands aren't ready yet.", "not_ready")
+    row = next((r for r in rows if r.get("id") == command), None)
+    if row is None:
+        _raise(f"No command called {_wq(command)}.", "not_found")
+    if not row.get("window"):
+        _raise(
+            f"{_wq(command)} opens no window; run it with command.run"
+            " (gremlin-ctl run-command).",
+            "refused",
+        )
+    if not run(command):
+        _raise(f"{_wq(command)} can't be used now.", "not_ready")
+    _api_log(f"Ran menu command {_wq(command)}")
+    return {"ran": True}
+
+
+def window_call_close(args: dict | None) -> dict[str, Any]:
+    """Answers once the window has closed; one that stays open (it asks
+    about unsaved changes) is refused (13 S13, S29)."""
+    module = rust_ui.load()
+    window = _find_window(_w_arg(args, "window", "window.close"))
+    title, _shown, is_main = module.cw_window_info(window)
+    if is_main:
+        _raise("The API doesn't close the main window.", "refused")
+    if module.cw_close(window):
+        _raise(
+            f"{_wq(title)} stayed open; it may be asking about unsaved changes"
+            " in the program.",
+            "refused",
+        )
+    _api_log(f"Closed window {_wq(title)}")
+    return {"closed": title}
+
+
+def window_call_read(args: dict | None) -> dict[str, Any]:
+    module = rust_ui.load()
+    window = _find_window(_w_arg(args, "window", "window.read"))
+    rows: list[dict[str, Any]] = []
+    for kind, name, text, enabled, checked, placeholder in module.cw_read(window):
+        row: dict[str, Any] = {
+            "kind": kind, "name": name, "text": text, "enabled": enabled
+        }
+        if kind == "check":
+            row["checked"] = bool(checked)
+        if kind == "field":
+            row["placeholder"] = placeholder
+        rows.append(row)
+    return {"title": _w_title(window), "items": rows}
+
+
+def window_call_screenshot(args: dict | None) -> dict[str, Any]:
+    module = rust_ui.load()
+    window = _find_window(_w_arg(args, "window", "window.screenshot"))
+    path = _w_arg(args, "path", "window.screenshot")
+    if not Path(path).is_absolute():
+        _raise("Give the full path.", "bad_args")
+    if not path.lower().endswith(".png"):
+        _raise("The picture path must end in .png.", "bad_args")
+    exists, folder = module.cw_folder(path)
+    if not exists:
+        _raise(f"No folder {_wq(folder)}.", "not_found")
+    title, shown, _main = module.cw_window_info(window)
+    if not shown:
+        _raise(f"{_wq(title)} isn't shown.", "not_ready")
+    grabbed = module.cw_grab(window, path)
+    if grabbed == "null":
+        _raise(f"Couldn't take a picture of {_wq(title)}.")
+    if grabbed == "nosave":
+        _raise(f"Couldn't write {_wq(path)}.")
+    width, height = (int(n) for n in grabbed.split("x"))
+    return {"path": path, "width": width, "height": height}
+
+
+def _w_click(held: int) -> None:
+    """A click as the user's on the pressed item; one gone before the click
+    is the warning Python's wrapper raised."""
+    if not rust_ui.load().cw_click(held):
+        logging.getLogger("system").warning(
+            "API press: libshiboken: Internal C++ object "
+            "(PySide6.QtQuick.QQuickItem) already deleted."
+        )
+
+
+def window_call_press(args: dict | None) -> dict[str, Any]:
+    from gremlin import threads
+
+    module = rust_ui.load()
+    window = _find_window(_w_arg(args, "window", "window.press"))
+    item = _w_pick(
+        window, _w_arg(args, "button", "window.press"), ("button", "check"), "button"
+    )
+    inside, object_name, _name, _placeholder, enabled, _spin = module.cw_item(item)
+    text = inside or object_name
+    title = _w_title(window)
+    if not enabled:
+        _raise(f"{_wq(text)} is turned off in {_wq(title)}.", "refused")
+    # Queued: a button that opens a dialog or runs long doesn't hold the reply.
+    threads.main_call(_w_click, module.cw_hold(item))
+    _api_log(f"Pressed {_wq(text)} in {_wq(title)}")
+    return {"pressed": text}
+
+
+def window_call_type(args: dict | None) -> dict[str, Any]:
+    """Types text (required; "" clears the field) and checks the field
+    kept it (13 S29)."""
+    module = rust_ui.load()
+    window = _find_window(_w_arg(args, "window", "window.type"))
+    field = _w_pick(window, _w_arg(args, "field", "window.type"), ("field",), "field")
+    if (args or {}).get("text") is None:
+        _raise("window.type needs text.", "bad_args")
+    text = str((args or {})["text"])
+    _inside, _object_name, own, placeholder, enabled, in_spin = module.cw_item(field)
+    name = own or placeholder
+    title = _w_title(window)
+    if not enabled:
+        _raise(f"{_wq(name)} is turned off in {_wq(title)}.", "refused")
+    if not module.cw_type(field, text, in_spin):
+        _raise(f"{_wq(name)} in {_wq(title)} doesn't take {_wq(text)}.", "refused")
+    _api_log(f"Typed into {_wq(name)} in {_wq(title)}")
+    return {"text": module.cw_field_text(field)}
+
+
+def _w_guard(fn: Any) -> Any:  # noqa: ANN401
+    """Checks the call runs on the main thread (WindowError is already
+    control_api's CallError)."""
+    from gremlin import threads
+
+    def run(args: dict | None) -> Any:  # noqa: ANN401
+        threads.assert_main(f"control_windows.{fn.__name__}")
+        return fn(args)
+
+    run.__name__ = fn.__name__
+    return run
+
+
+def register_window_api_calls(control_api: object, backend: object = None) -> None:
+    """Registers the window calls with gremlin/control_api.py (attach_ui).
+    backend: the program's Backend (found through the QML engine when not
+    given)."""
+    from gremlin.control_api import Arg
+
+    _window_error()
+    register = getattr(control_api, "register")
+    window = Arg("str", required=True, help="the window's shown title, any case")
+    calls = (
+        ("window.list", _named(window_call_list, "call_list"), 10.0,
+         "Every window: title and whether it is shown.", {}),
+        ("window.open", _named(lambda args: window_call_open(args, backend),
+                               "<lambda>"), 10.0,
+         "Opens a window by its menu command id {id} (commands lists them).",
+         {"id": Arg("str", required=True, help="a menu command id from commands")}),
+        ("window.close", _named(window_call_close, "call_close"), 10.0,
+         "Closes a window {window} (not the main window).", {"window": window}),
+        ("window.read", _named(window_call_read, "call_read"), 10.0,
+         "A window's shown text, buttons, checks and fields {window}.",
+         {"window": window}),
+        ("window.screenshot", _named(window_call_screenshot, "call_screenshot"), 30.0,
+         "A PNG of one window {window, path}.",
+         {"window": window,
+          "path": Arg("str", required=True, help="the full path of a .png file")}),
+        ("window.press", _named(window_call_press, "call_press"), 10.0,
+         "Presses a button {window, button} (text or objectName).",
+         {"window": window,
+          "button": Arg("str", required=True, help="its text or objectName")}),
+        ("window.type", _named(window_call_type, "call_type"), 10.0,
+         "Types into a field {window, field, text}.",
+         {"window": window,
+          "field": Arg("str", required=True, help="its objectName or placeholder text"),
+          "text": Arg("str", required=True, allow_empty=True,
+                      help='the text; "" clears the field')}),
+    )  # fmt: skip
+    for name, fn, timeout_s, summary, args in calls:
+        register(
+            name,
+            _w_guard(fn),
+            main_thread=True,
+            timeout_s=timeout_s,
+            summary=summary,
+            args=args,
+        )
+
+
+def _named(fn: Callable[..., Any], name: str) -> Callable[..., Any]:
+    """`fn` under the name Python's call function had (the main-thread
+    check's message names it)."""
+
+    def run(args: dict | None) -> Any:  # noqa: ANN401
+        return fn(args)
+
+    run.__name__ = name
+    return run

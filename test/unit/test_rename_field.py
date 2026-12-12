@@ -67,9 +67,9 @@ def _child() -> None:
     from PySide6 import QtCore, QtGui, QtQml, QtQuick, QtTest
 
     app = QtGui.QGuiApplication(sys.argv[:1])
-    import gremlin.ui.leave_text
+    from gremlin.ui import rust_install
 
-    keep = gremlin.ui.leave_text.install(app)  # noqa: F841
+    keep = rust_install.install_leave_text(app)  # noqa: F841
     QtQml.qmlRegisterSingletonType(
         QtCore.QUrl.fromLocalFile(str(_ROOT / "qml" / "Style.qml")),
         "Gremlin.Style", 1, 0, "Style",

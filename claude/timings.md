@@ -2246,3 +2246,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | MERGE-H21: Sensitivity window merged into main; map 01/05/14 | agent merge | 25 min | 19 min | 06:18-06:37 |
 | 2026-12-12 | H26: 2 Python-matching fixes + control_windows on Rust/C++ (byte-identical control API) (worktree) | agent screen port (Opus) | 40-60 min (guess) | 26 min | 06:16-06:42 |
 | 2026-12-12 | MERGE-TOOLS: Tools + WindowPlacement merged into main; map 01/04/08/14 | agent merge | 20 min | 11 min | 06:37-06:48 |
+| 2026-12-12 | J1-B: Rust notice hub + gremlin.signal facade (not attached yet), 20 hub tests (worktree) | agent design (Opus) | 60-90 min (guess) | 41 min | 06:09-06:50 |
+| 2026-12-12 | MERGE-H26: window plumbing (6 of 7) merged into main; map 01/09/13/14 | agent merge (sccache) | 20 min | 8 min | 06:49-06:57 |

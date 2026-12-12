@@ -4,7 +4,7 @@
 
 """What is known about the main window (01 S175-S178): the plain store the
 window taps fill, the window event lines (note, warn) and last_known for the
-Not responding dump. No UI imports: the UI side (gremlin.ui.window_trace)
+Not responding dump. No UI imports: the UI side (rust_install.install_window_trace)
 registers the reader that builds the Save Window State text.
 
 note(), warn() and last_known() may be called from any thread. Nothing here
@@ -107,8 +107,8 @@ def tray_says() -> bool | None:
 
 
 def set_state_reader(fn: Callable[[], str] | None) -> None:
-    """The UI's Save Window State text builder (gremlin.ui.window_trace
-    registers it when it is imported)."""
+    """The UI's Save Window State text builder (rust_install.install_window_trace
+    registers it)."""
     global _state_reader
     _state_reader = fn
 

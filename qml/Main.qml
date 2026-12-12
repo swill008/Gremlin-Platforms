@@ -28,7 +28,7 @@ ApplicationWindow {
     font.pixelSize: Style.fontSize
 
     // "* name" (the * means unsaved changes); the title bar shows
-    // "Gremlin-Platforms R2 1.0.30 - * name" (gremlin/ui/window_titles.py, 01 S57).
+    // "Gremlin-Platforms R2 1.0.30 - * name" (window_plumbing/titles.rs, 01 S57).
     title: (profileDirty ? "* " : "") + (backend ? backend.windowTitle : "Untitled")
 
     // Unsaved changes, checked while the window is in front (edits only
@@ -147,7 +147,7 @@ ApplicationWindow {
     // The commands that have a shortcut (main_commands.js).
     property var shortcutCommands: []
 
-    // Hidden to the tray (gremlin/ui/tray_memory.py): the pages are
+    // Hidden to the tray (rust_install.enter_tray, window_plumbing.cpp): the pages are
     // unloaded to give their memory back. The binding pages stay while they hold
     // unsaved display or Logical Device edits.
     property bool trayed: false

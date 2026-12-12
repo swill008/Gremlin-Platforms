@@ -336,15 +336,15 @@ def child(scenario: str, reps: int, warm: int, blocks: int) -> None:
             rep()
         say("warm-up done")
         # The probe's rounds never leave the 1.5 s idle the debounced
-        # release (gremlin/ui/memory_release.py, S199) waits for, so
+        # release (rust_install.release_unused, S199) waits for, so
         # --release calls it at the end of the warm-up and of each block.
         do_release = os.environ.get("MEMPROBE_RELEASE") == "1"
 
         def release() -> None:
             if do_release:
-                from gremlin.ui import memory_release
+                from gremlin.ui import rust_install
 
-                memory_release.release_unused(getattr(j.app, "engine", None))
+                rust_install.release_unused(getattr(j.app, "engine", None))
                 pump(100)
 
         release()

@@ -48,6 +48,7 @@ EXPECTED = {
     "install_keyboard", "install_osc_layout", "install_sensitivity_window",
     "install_tools",
     "install_window_placement",
+    "install_memory_release", "install_window_trace",
 }
 
 # The app's one explicit install: it passes device_events=True (follows the

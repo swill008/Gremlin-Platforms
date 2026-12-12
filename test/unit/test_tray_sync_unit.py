@@ -85,7 +85,7 @@ def tray(monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
     monkeypatch.setattr(system_tray.win32api, "GetModuleHandle", lambda _n: 3)
     monkeypatch.setattr(system_tray.win32api, "GetSystemMetrics", lambda _n: 16)
     monkeypatch.setattr(system_tray, "_register_display_notify", lambda _h: 0)
-    memory = system_tray.tray_memory
+    memory = system_tray.rust_install
     monkeypatch.setattr(memory, "let_hidden_window_release_graphics", lambda w: None)
     ok = {"enter": True, "leave": True}
     monkeypatch.setattr(memory, "enter_tray", lambda w, e: ok["enter"])

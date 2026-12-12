@@ -217,10 +217,10 @@ def _logical(s, out: pathlib.Path) -> None:  # noqa: ANN001
     from gremlin.logical_device import LogicalDevice
     from gremlin.profile import Profile
     from gremlin.signal import signal
-    from gremlin.ui import leave_text
+    from gremlin.ui import rust_install
     from gremlin.ui.backend import UIState
 
-    _leave = leave_text.install(app)  # noqa: F841 (Esc leaves a text box, 01 S134)
+    _leave = rust_install.install_leave_text(app)  # noqa: F841 (Esc leaves a text box, 01 S134)
     plugin_manager.PluginManager()
     from gremlin.ui import action_models
     action_models.register_all()  # the action editors' QML types

@@ -75,6 +75,8 @@ fn main() {
             // H25 (Tools)
             "src/tools_model.rs",
             "src/window_placement_model.rs",
+            // H26 (window plumbing)
+            "src/window_plumbing_python.rs",
         ])
         // H16: the Debug view's QQuickTextDocument, the clipboard and the desktop services.
         .qt_module("Gui")
@@ -112,6 +114,8 @@ fn main() {
         .cpp_file("src/sensitivity_live.cpp")
         // H25 (WindowPlacement's screens and windows)
         .cpp_file("src/placement.cpp")
+        // H26
+        .cpp_file("src/window_plumbing.cpp")
         .include_dir("include")
         .build();
 }

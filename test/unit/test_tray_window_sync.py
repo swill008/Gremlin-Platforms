@@ -30,11 +30,9 @@ from types import SimpleNamespace
 from PySide6 import QtCore, QtGui, QtQml, QtTest
 
 app = QtGui.QGuiApplication([])
-from gremlin.ui import system_tray, tray_memory
-try:
-    from gremlin.ui import window_trace
-except ImportError:
-    window_trace = None
+from gremlin.ui import system_tray
+from gremlin.ui import rust_install
+window_trace = getattr(rust_install, "window_trace_install", None)
 from gremlin import trace
 
 user32 = ctypes.windll.user32
@@ -191,7 +189,7 @@ def test_window_shown_behind_qts_back_reloads_pages(tmp_path: pathlib.Path) -> N
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows windows")
 def test_tray_steps_are_recorded(tmp_path: pathlib.Path) -> None:
     out = _run("steps", tmp_path)
-    assert out["has_window_trace"], "gremlin.ui.window_trace is missing"
+    assert out["has_window_trace"], "the window trace is missing"
     text = "\n".join(out["lines"] or [])
     assert "tray: entered (minimize)" in text
     assert "tray: left (tray click)" in text
