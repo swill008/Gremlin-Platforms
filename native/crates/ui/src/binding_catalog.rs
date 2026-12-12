@@ -8,7 +8,7 @@
 //!
 //! As in Python, each lock follows the program's Run and Stop at construction: Python
 //! connected `Backend.instance.activityChanged` to `lockedChanged`; here the same Qt
-//! signal-to-signal connection is made in C++ (`binding_pages.cpp`), so the change reaches
+//! signal-to-signal connection is made in C++ (`edit_lock.cpp`), so the change reaches
 //! QML at once, in the connection order Python had.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
@@ -20,7 +20,7 @@ use std::pin::Pin;
 #[cxx_qt::bridge]
 pub mod qobject {
     unsafe extern "C++" {
-        include!("gremlin_ui_binding_pages.h");
+        include!("gremlin_ui_edit_lock.h");
 
         /// Connects `activityChanged()` of the QObject at `owner` to `lockedChanged()`.
         #[cxx_name = "gremlin_ui_edit_lock_follow"]

@@ -61,6 +61,8 @@ pub(crate) mod osc_test_files; // J2-W3A: OSC's file in memory, for the tests
 pub mod hardware_layout;
 // PG-K: the Keyboard page.
 pub mod keyboard_layout;
+// MAIN-HOSTS (J3): the main window's `backend` and the device models' facts.
+pub mod main_backend;
 
 // J2-W5 (Live Log, Trace, Save Diagnostics, red debug mode, Screen Saver Mode): one block of its own.
 pub mod debug_mode; // J2-W5

@@ -5550,6 +5550,10 @@ impl crate::device_map::chips::Pairing for PyPairing {
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
+    // MAIN-HOSTS: the device models read Python's device lists and facts.
+    crate::main_window::hosts::install_facts(std::sync::Arc::new(
+        crate::device_models_python::PyFacts,
+    ));
     // J1-F: the settings facade
     crate::facade::config::register(m)?;
     crate::facade::activity_log::register(m)?;

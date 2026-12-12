@@ -126,8 +126,13 @@ use cxx_qt_lib::{
     QByteArray, QHash, QHashPair_i32_QByteArray, QList, QModelIndex, QString, QVariant,
 };
 
-use crate::device_models_python as python;
 use crate::main_window::device::{Cell, DeviceListRules, Emit};
+use crate::main_window::hosts::facts;
+
+/// Reports an error as the program reports one (the installed facts).
+fn report(error: &crate::main_window::PyError) {
+    facts().report(error);
+}
 
 /// Rust state behind `DeviceListModel`.
 #[derive(Default)]
@@ -138,9 +143,9 @@ pub struct DeviceListModelRust {
 impl cxx_qt::Initialize for qobject::DeviceListModel {
     fn initialize(mut self: Pin<&mut Self>) {
         // The first read of the lists (the constructor's `input_devices` then "all").
-        match DeviceListRules::new(&python::Source) {
+        match DeviceListRules::new(facts().source()) {
             Ok(rules) => self.as_mut().rust_mut().rules = Some(rules),
-            Err(e) => python::report(&e),
+            Err(e) => report(&e),
         }
         qobject::device_list_register(&self);
     }
@@ -188,7 +193,7 @@ impl qobject::DeviceListModel {
         if types == current {
             return;
         }
-        self.reset_with(|rules| rules.set_device_type(&python::Source, &types));
+        self.reset_with(|rules| rules.set_device_type(facts().source(), &types));
     }
 
     /// `beginResetModel`, the change, `endResetModel` (not after a raise), then the other
@@ -204,7 +209,7 @@ impl qobject::DeviceListModel {
         };
         match result {
             Ok(()) => self.as_mut().end_reset_model(),
-            Err(e) => python::report(&e),
+            Err(e) => report(&e),
         }
         self.flush();
     }
@@ -227,13 +232,13 @@ impl qobject::DeviceListModel {
         let Some(rules) = self.rules() else {
             return QVariant::default();
         };
-        match rules.data(&python::Source, i64::from(index.row()), role) {
+        match rules.data(facts().source(), i64::from(index.row()), role) {
             Ok(Cell::Text(t)) => QVariant::from(&QString::from(t.as_str())),
             Ok(Cell::Int(n)) => QVariant::from(&(n as i32)),
             Err(e) => {
                 // A Python `data()` that raised: the traceback went to sys.excepthook and
                 // the view got an invalid value.
-                python::report(&e);
+                report(&e);
                 QVariant::default()
             }
         }
@@ -256,7 +261,7 @@ impl qobject::DeviceListModel {
     }
 
     fn update(self: Pin<&mut Self>) {
-        self.reset_with(|rules| rules.update_model(&python::Source));
+        self.reset_with(|rules| rules.update_model(facts().source()));
     }
 
     fn names_changed(mut self: Pin<&mut Self>) {

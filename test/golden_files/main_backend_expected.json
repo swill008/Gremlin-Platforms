@@ -1,0 +1,501 @@
+{
+ "pure": {
+  "resolve": {
+   "resolved": [
+    {
+     "in": "{T}\\real folder\\p.xml",
+     "out": "{T}\\Real Folder\\P.xml"
+    },
+    {
+     "in": "{T}\\link\\P.xml",
+     "out": "{T}\\Real Folder\\P.xml"
+    },
+    {
+     "in": "{T}\\LINK\\missing\\x.xml",
+     "out": "{T}\\Real Folder\\missing\\x.xml"
+    },
+    {
+     "in": "{T}\\Real Folder\\..\\Real Folder\\P.xml",
+     "out": "{T}\\Real Folder\\P.xml"
+    },
+    {
+     "in": "{T}\\nope\\Q.XML",
+     "out": "{T}\\nope\\Q.XML"
+    },
+    {
+     "in": "{T}/real folder/P.xml",
+     "out": "{T}\\Real Folder\\P.xml"
+    }
+   ],
+   "same": [
+    {
+     "a": "{T}\\link\\P.xml",
+     "b": "{T}\\Real Folder\\P.xml",
+     "out": true
+    },
+    {
+     "a": "{T}\\link\\P.xml",
+     "b": "{T}\\Real Folder\\Q.xml",
+     "out": false
+    }
+   ],
+   "recent": {
+    "recent": [
+     "{T}\\Real Folder\\P.xml",
+     "{T}\\other.xml"
+    ],
+    "path": "{T}\\link\\p.xml",
+    "limit": 5,
+    "out": [
+     "{T}\\Real Folder\\P.xml",
+     "{T}\\other.xml"
+    ]
+   }
+  },
+  "recent": [
+   {
+    "recent": [],
+    "path": "C:\\GremlinGoldenMissing\\a.xml",
+    "limit": 5,
+    "out": [
+     "C:\\GremlinGoldenMissing\\a.xml"
+    ]
+   },
+   {
+    "recent": [
+     "C:\\GremlinGoldenMissing\\b.xml",
+     "C:\\GremlinGoldenMissing\\a.xml"
+    ],
+    "path": "C:\\GremlinGoldenMissing\\a.xml",
+    "limit": 5,
+    "out": [
+     "C:\\GremlinGoldenMissing\\a.xml",
+     "C:\\GremlinGoldenMissing\\b.xml"
+    ]
+   },
+   {
+    "recent": [
+     "C:\\GremlinGoldenMissing\\B.XML",
+     "C:\\GremlinGoldenMissing/c.xml"
+    ],
+    "path": "C:\\GremlinGoldenMissing\\b.xml",
+    "limit": 5,
+    "out": [
+     "C:\\GremlinGoldenMissing\\b.xml",
+     "C:\\GremlinGoldenMissing/c.xml"
+    ]
+   },
+   {
+    "recent": [
+     "C:\\GremlinGoldenMissing\\0.xml",
+     "C:\\GremlinGoldenMissing\\1.xml",
+     "C:\\GremlinGoldenMissing\\2.xml",
+     "C:\\GremlinGoldenMissing\\3.xml",
+     "C:\\GremlinGoldenMissing\\4.xml",
+     "C:\\GremlinGoldenMissing\\5.xml"
+    ],
+    "path": "C:\\GremlinGoldenMissing\\new.xml",
+    "limit": 5,
+    "out": [
+     "C:\\GremlinGoldenMissing\\new.xml",
+     "C:\\GremlinGoldenMissing\\0.xml",
+     "C:\\GremlinGoldenMissing\\1.xml",
+     "C:\\GremlinGoldenMissing\\2.xml",
+     "C:\\GremlinGoldenMissing\\3.xml"
+    ]
+   },
+   {
+    "recent": [
+     "C:\\GremlinGoldenMissing\\x\\..\\a.xml"
+    ],
+    "path": "C:\\GremlinGoldenMissing\\a.xml",
+    "limit": 5,
+    "out": [
+     "C:\\GremlinGoldenMissing\\a.xml"
+    ]
+   },
+   {
+    "recent": [
+     "C:\\GremlinGoldenMissing\\a.xml",
+     "C:\\GremlinGoldenMissing\\b.xml"
+    ],
+    "path": "C:\\GremlinGoldenMissing\\.\\c.xml",
+    "limit": 2,
+    "out": [
+     "C:\\GremlinGoldenMissing\\c.xml",
+     "C:\\GremlinGoldenMissing\\a.xml"
+    ]
+   },
+   {
+    "recent": [
+     "C:\\GremlinGoldenMissing\\a.xml"
+    ],
+    "path": "C:\\GremlinGoldenMissing\\b.xml",
+    "limit": 0,
+    "out": []
+   }
+  ],
+  "local": [
+   {
+    "in": null,
+    "out": "."
+   },
+   {
+    "in": "",
+    "out": "."
+   },
+   {
+    "in": "   ",
+    "out": "."
+   },
+   {
+    "in": "C:/a/b.xml",
+    "out": "C:\\a\\b.xml"
+   },
+   {
+    "in": "C:\\a\\b.xml",
+    "out": "C:\\a\\b.xml"
+   },
+   {
+    "in": "file:///C:/My%20Profiles/p.xml",
+    "out": "C:\\My Profiles\\p.xml"
+   },
+   {
+    "in": "file:///C:/a/b.xml",
+    "out": "C:\\a\\b.xml"
+   },
+   {
+    "in": "file://server/share/p.xml",
+    "out": "\\\\server\\share\\p.xml"
+   },
+   {
+    "in": "  file:///C:/x.xml  ",
+    "out": "C:\\x.xml"
+   },
+   {
+    "in": "relative\\p.xml",
+    "out": "relative\\p.xml"
+   }
+  ],
+  "same": [
+   {
+    "a": null,
+    "b": "C:\\GremlinGoldenMissing\\a.xml",
+    "out": false
+   },
+   {
+    "a": "",
+    "b": "",
+    "out": false
+   },
+   {
+    "a": "C:\\GremlinGoldenMissing\\a.xml",
+    "b": "C:\\GremlinGoldenMissing\\A.XML",
+    "out": true
+   },
+   {
+    "a": "C:\\GremlinGoldenMissing\\a.xml",
+    "b": "C:\\GremlinGoldenMissing/a.xml",
+    "out": true
+   },
+   {
+    "a": "C:\\GremlinGoldenMissing\\x\\..\\a.xml",
+    "b": "C:\\GremlinGoldenMissing\\a.xml",
+    "out": true
+   },
+   {
+    "a": "C:\\GremlinGoldenMissing\\a.xml",
+    "b": "C:\\GremlinGoldenMissing\\b.xml",
+    "out": false
+   }
+  ],
+  "uri": [
+   {
+    "in": "C:\\Users\\Me\\Joystick Gremlin\\profiles",
+    "out": "file:///C:/Users/Me/Joystick%20Gremlin/profiles"
+   },
+   {
+    "in": "D:\\Gremlin Daten\\Skripte ä",
+    "out": "file:///D:/Gremlin%20Daten/Skripte%20%C3%A4"
+   },
+   {
+    "in": "\\\\server\\share\\profiles",
+    "out": "file://server/share/profiles"
+   }
+  ],
+  "config_json": [
+   {
+    "value_kind": "bool",
+    "text": "True",
+    "json": true
+   },
+   {
+    "value_kind": "bool",
+    "text": "False",
+    "json": false
+   },
+   {
+    "value_kind": "int",
+    "text": "0",
+    "json": 0
+   },
+   {
+    "value_kind": "int",
+    "text": "42",
+    "json": 42
+   },
+   {
+    "value_kind": "float",
+    "text": "1.5",
+    "json": 1.5
+   },
+   {
+    "value_kind": "str",
+    "text": "text",
+    "json": "text"
+   },
+   {
+    "value_kind": "WindowsPath",
+    "text": "C:\\a\\b.xml",
+    "json": "C:\\a\\b.xml"
+   },
+   {
+    "value_kind": "HatDirection",
+    "text": "HatDirection.North",
+    "json": "HatDirection.North"
+   },
+   {
+    "value_kind": "list",
+    "text": "['C:\\\\a.xml', 'C:\\\\b.xml']",
+    "json": [
+     "C:\\a.xml",
+     "C:\\b.xml"
+    ]
+   },
+   {
+    "value_kind": "dict",
+    "text": "{'kind': 'x', 'n': 1}",
+    "json": {
+     "kind": "x",
+     "n": 1
+    }
+   },
+   {
+    "value_kind": "NoneType",
+    "text": "None",
+    "json": null
+   }
+  ]
+ },
+ "flows": {
+  "restore_refused_other": {
+   "fpath": "C:\\GremlinGoldenMissing\\p.xml",
+   "open": "C:\\GremlinGoldenMissing\\other.xml",
+   "unsaved": false,
+   "readable": true,
+   "answer": false,
+   "events": []
+  },
+  "restore_refused_untitled_unsaved": {
+   "fpath": "",
+   "open": "C:\\GremlinGoldenMissing\\other.xml",
+   "unsaved": true,
+   "readable": true,
+   "answer": false,
+   "events": []
+  },
+  "restore_unreadable": {
+   "fpath": "C:\\GremlinGoldenMissing\\p.xml",
+   "open": "C:\\GremlinGoldenMissing\\p.xml",
+   "unsaved": false,
+   "readable": false,
+   "answer": false,
+   "events": [
+    "recovery.restore:C:\\GremlinGoldenMissing\\p.xml",
+    "notify:Unsaved Edits Found|The unsaved edits could not be read."
+   ]
+  },
+  "restore_done": {
+   "fpath": "C:\\GremlinGoldenMissing\\p.xml",
+   "open": "C:\\GremlinGoldenMissing\\p.xml",
+   "unsaved": false,
+   "readable": true,
+   "answer": true,
+   "events": [
+    "recovery.restore:C:\\GremlinGoldenMissing\\p.xml",
+    "activate:False",
+    "adopt_restored",
+    "script_path_insert:C:\\GremlinGoldenMissing",
+    "own:profileChanged",
+    "own:windowTitleChanged",
+    "own:propertyChanged",
+    "hub:reloadCurrentInputItem"
+   ]
+  },
+  "restore_done_untitled": {
+   "fpath": "",
+   "open": null,
+   "unsaved": false,
+   "readable": true,
+   "answer": true,
+   "events": [
+    "recovery.restore:None",
+    "activate:False",
+    "adopt_restored",
+    "own:profileChanged",
+    "own:windowTitleChanged",
+    "own:propertyChanged",
+    "hub:reloadCurrentInputItem"
+   ]
+  },
+  "discard_logical_clean": {
+   "dirty": false,
+   "warnings": [],
+   "events": []
+  },
+  "discard_logical_dirty": {
+   "dirty": true,
+   "warnings": [],
+   "events": [
+    "reload_logical",
+    "hub:logicalDeviceReloaded",
+    "hub:logicalDeviceModified"
+   ]
+  },
+  "discard_logical_warnings": {
+   "dirty": true,
+   "warnings": [
+    "Row 2: no type",
+    "Row 5: bad id"
+   ],
+   "events": [
+    "reload_logical",
+    "notify:Logical Device|Row 2: no type\nRow 5: bad id",
+    "hub:logicalDeviceReloaded",
+    "hub:logicalDeviceModified"
+   ]
+  },
+  "discard_osc_clean": {
+   "dirty": false,
+   "warnings": [],
+   "events": []
+  },
+  "discard_osc_warnings": {
+   "dirty": true,
+   "warnings": [
+    "/a: no kind"
+   ],
+   "events": [
+    "reload_osc",
+    "notify:OSC|/a: no kind",
+    "hub:oscDeviceReloaded",
+    "hub:oscDeviceModified"
+   ]
+  },
+  "profile_change_handler": {
+   "events": [
+    "current_profile",
+    "forget_other_scripts",
+    "reset_modes",
+    "ui_mode:Start Mode",
+    "own:windowTitleChanged",
+    "hub:profileChanged",
+    "scripts_changed"
+   ]
+  },
+  "unsaved": [
+   {
+    "unsaved": false,
+    "looks": false,
+    "logical": false,
+    "osc": false,
+    "contains": false,
+    "looks_unsaved": false
+   },
+   {
+    "unsaved": true,
+    "looks": false,
+    "logical": false,
+    "osc": false,
+    "contains": true,
+    "looks_unsaved": false
+   },
+   {
+    "unsaved": false,
+    "looks": true,
+    "logical": false,
+    "osc": false,
+    "contains": false,
+    "looks_unsaved": true
+   },
+   {
+    "unsaved": false,
+    "looks": false,
+    "logical": true,
+    "osc": false,
+    "contains": true,
+    "looks_unsaved": true
+   },
+   {
+    "unsaved": false,
+    "looks": false,
+    "logical": false,
+    "osc": true,
+    "contains": true,
+    "looks_unsaved": true
+   }
+  ],
+  "recent_profiles": [
+   {
+    "value": null,
+    "out": []
+   },
+   {
+    "value": [],
+    "out": []
+   },
+   {
+    "value": [
+     "C:\\a.xml",
+     "C:\\b.xml"
+    ],
+    "out": [
+     "C:\\a.xml",
+     "C:\\b.xml"
+    ]
+   }
+  ],
+  "dark_mode": [
+   {
+    "value": true,
+    "out": true
+   },
+   {
+    "value": false,
+    "out": false
+   },
+   {
+    "value": null,
+    "out": false
+   },
+   {
+    "value": 1,
+    "out": true
+   },
+   {
+    "value": 0,
+    "out": false
+   }
+  ],
+  "unfinished": [
+   {
+    "fails": false,
+    "out": "[\"Map to vJoy\", \"Macro\"]"
+   },
+   {
+    "fails": true,
+    "out": "[]"
+   }
+  ]
+ }
+}

@@ -8,12 +8,19 @@
 #include <QtCore/QLoggingCategory>
 #include <QtCore/QMetaObject>
 #include <QtCore/QObject>
+#include <QtCore/QDir>
 #include <QtCore/QString>
+#include <QtCore/QUrl>
+#include <QtGui/QDesktopServices>
 #include <QtGui/QFont>
 #include <QtGui/QFontDatabase>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QIcon>
 #include <QtGui/QWindow>
+#include <QtQml/QQmlApplicationEngine>
+#include <QtQml/QQmlContext>
+#include <QtQml/QQmlError>
+#include <QtQml/qqml.h>
 #include <QtQuick/QQuickWindow>
 #include <QtWidgets/QApplication>
 #include <atomic>
@@ -162,6 +169,85 @@ void message_handler_remove()
 void qt_info(rust::Str message)
 {
     qInfo().noquote() << text(message);
+}
+
+// ---- The QML engine (J3: Python `JoystickGremlinApp.__init__`'s engine steps) ----------------
+
+std::size_t engine_create(const rust::Vec<rust::String>& import_paths, rust::Str style_qml,
+                          const rust::Vec<rust::String>& search_paths)
+{
+    if (g_app == nullptr)
+        return 0;
+    auto* engine = new QQmlApplicationEngine();
+    for (const auto& path : import_paths)
+        engine->addImportPath(QString::fromUtf8(path.data(), static_cast<qsizetype>(path.size())));
+    if (style_qml.size() > 0)
+        qmlRegisterSingletonType(QUrl::fromLocalFile(text(style_qml)), "Gremlin.Style", 1, 0,
+                                 "Style");
+    for (const auto& pair : search_paths) {
+        const QString entry = QString::fromUtf8(pair.data(), static_cast<qsizetype>(pair.size()));
+        const qsizetype at = entry.indexOf(QLatin1Char('='));
+        if (at > 0)
+            QDir::addSearchPath(entry.left(at), entry.mid(at + 1));
+    }
+    return reinterpret_cast<std::size_t>(static_cast<QObject*>(engine));
+}
+
+int engine_load(std::size_t engine, rust::Str qml_file, rust::String& errors)
+{
+    auto* e = qobject_cast<QQmlApplicationEngine*>(reinterpret_cast<QObject*>(engine));
+    if (e == nullptr)
+        return -1;
+    const qsizetype before = e->rootObjects().size();
+    QStringList collected;
+    // Main.qml's errors, for the message if it fails (01 S15); collected during the load only.
+    const auto connection = QObject::connect(
+        e, &QQmlEngine::warnings, e, [&collected](const QList<QQmlError>& warnings) {
+            for (const QQmlError& warning : warnings)
+                collected.append(warning.toString());
+        });
+    e->load(QUrl::fromLocalFile(text(qml_file)));
+    QObject::disconnect(connection);
+    const QByteArray joined = collected.join(QLatin1Char('\n')).toUtf8();
+    errors = rust::String(joined.constData(), static_cast<std::size_t>(joined.size()));
+    return static_cast<int>(e->rootObjects().size() - before);
+}
+
+void engine_set_context_text(std::size_t engine, rust::Str name, rust::Str value)
+{
+    auto* e = qobject_cast<QQmlEngine*>(reinterpret_cast<QObject*>(engine));
+    if (e != nullptr)
+        e->rootContext()->setContextProperty(text(name), text(value));
+}
+
+void engine_set_context_object(std::size_t engine, rust::Str name, std::size_t object)
+{
+    auto* e = qobject_cast<QQmlEngine*>(reinterpret_cast<QObject*>(engine));
+    if (e != nullptr)
+        e->rootContext()->setContextProperty(text(name), reinterpret_cast<QObject*>(object));
+}
+
+std::size_t engine_root_window(std::size_t engine)
+{
+    auto* e = qobject_cast<QQmlApplicationEngine*>(reinterpret_cast<QObject*>(engine));
+    if (e == nullptr)
+        return 0;
+    for (QObject* root : e->rootObjects()) {
+        if (auto* window = qobject_cast<QWindow*>(root))
+            return reinterpret_cast<std::size_t>(window);
+    }
+    return 0;
+}
+
+void open_local_folder(rust::Str folder)
+{
+    QDesktopServices::openUrl(QUrl::fromLocalFile(text(folder)));
+}
+
+void env_set(rust::Str name, rust::Str value)
+{
+    const QByteArray key = text(name).toUtf8();
+    qputenv(key.constData(), text(value).toUtf8());
 }
 
 }

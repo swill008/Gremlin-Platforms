@@ -52,6 +52,29 @@ pub mod app_shim {
         fn message_handler_remove();
         /// `qInfo()` with this text.
         fn qt_info(text: &str);
+        /// J3: a QML engine with these import paths, `style_qml` as the `Gremlin.Style`
+        /// singleton ("" skips it) and the `QDir` search paths ("prefix=folder"); its address,
+        /// 0 without an application.
+        fn engine_create(
+            import_paths: &Vec<String>,
+            style_qml: &str,
+            search_paths: &Vec<String>,
+        ) -> usize;
+        /// Loads a QML file: the root objects it added (-1: no engine), its warnings in
+        /// `errors` (one per line).
+        fn engine_load(engine: usize, qml_file: &str, errors: &mut String) -> i32;
+        /// A text context property on the engine's root context.
+        fn engine_set_context_text(engine: usize, name: &str, value: &str);
+        /// MAIN-HOSTS: a QObject (by address) as a context property on the engine's root
+        /// context (`backend`, `uiState`).
+        fn engine_set_context_object(engine: usize, name: &str, object: usize);
+        /// MAIN-HOSTS: the engine's first root object that is a window (the main window), 0
+        /// for none (Python's `app.main_window`).
+        fn engine_root_window(engine: usize) -> usize;
+        /// MAIN-HOSTS: `QDesktopServices::openUrl(QUrl::fromLocalFile(folder))`.
+        fn open_local_folder(folder: &str);
+        /// `qputenv`: a variable Qt reads, in the C library's environment.
+        fn env_set(name: &str, value: &str);
     }
 }
 

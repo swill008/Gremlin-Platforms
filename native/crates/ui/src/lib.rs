@@ -55,6 +55,7 @@ pub mod diagnostics_window; // H16: Save Diagnostics and red debug mode rules
 pub mod driver_input_window; // H22: Configure Module input list rules
 pub mod drivers_window; // H8: Drivers window rules
 pub mod facade; // J0: the hybrid facades' error mapping (D-RUST-J-HANDOVER)
+pub mod folder_memory; // MAIN-HOSTS: the last folder per kind of file (FolderMemory's rules)
 pub mod health_window; // H11: Health window rules
 pub mod hidhide_window; // H9: HidHide window rules
 pub mod history_window; // H12: History window list rules
@@ -160,24 +161,32 @@ pub mod history_model;
 #[cfg(feature = "pyext")]
 pub mod input_listener_model;
 // H23 (Device Mapping Editor)
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod device_map_options_model;
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod device_photo_model;
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod hardware_profile_model;
 #[cfg(feature = "pyext")]
 pub mod hardware_store;
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod mapped_model;
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod qjson;
 #[cfg(feature = "qt_base")]
 pub mod screen_saver_model; // H13; J2-W5: no Python adapter inside
-#[cfg(feature = "pyext")]
+                            // MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod space_key_model; // H23 (Space key filter)
 
 // H14 (Device Library window); LIB-VIEW: no Python adapter inside, `backends::device_library`
+// H14 (Device Library window)
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod device_library_model;
 // H18 (Auto Mapping Tool lists)
@@ -204,7 +213,8 @@ pub mod live_debug_model;
 pub mod trace_model;
 
 // H19 (Xbox page)
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod xbox_device_model;
 
 #[cfg(feature = "pyext")]
@@ -227,17 +237,19 @@ pub mod osc_monitor_model; // J2-W2A
 pub mod osc_server_model; // J2-W3A: no Python adapter inside
 
 // H17 (vJoy Viewer)
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod input_viewer_model;
 
 // H22 (Home status cards, Configure Module's list)
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside the models (the backend is a trait).
+#[cfg(feature = "qt_base")]
 pub mod module_model;
 #[cfg(feature = "pyext")]
 mod module_python;
 
-// H24 (binding pages)
-#[cfg(feature = "pyext")]
+// H24 (binding pages); MAIN-HOSTS (J3): `EditLock` has no Python adapter (J2-W6 backend).
+#[cfg(feature = "qt_base")]
 pub mod binding_catalog;
 #[cfg(feature = "pyext")]
 pub mod control_layout_model; // H24 part A: the binding pages' base QObject
@@ -257,36 +269,49 @@ pub mod sensitivity_model;
 mod sensitivity_python;
 
 // H25 (Tools)
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the backend is a trait).
+#[cfg(feature = "qt_base")]
 pub mod tools_model;
 #[cfg(feature = "pyext")]
 mod tools_python;
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python adapter inside (the backend is a trait).
+#[cfg(feature = "qt_base")]
 pub mod window_placement_model;
 #[cfg(feature = "pyext")]
 mod window_placement_python;
 
-// H25 part b (the main window's models)
-#[cfg(feature = "pyext")]
+// H25 part b (the main window's models); MAIN-HOSTS (J3): the models read installed hosts
+// (`main_window::hosts`), so they build with `qt_base`; Python's hosts stay `pyext`.
+#[cfg(feature = "qt_base")]
 pub mod axis_series_model;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod backend_model;
 #[cfg(feature = "pyext")]
 pub mod backend_python;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod device_list_model;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod device_model;
 #[cfg(feature = "pyext")]
 pub mod device_models_python;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod input_identifier_model;
 #[cfg(feature = "pyext")]
 pub mod input_identifier_python;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod logical_selector_model;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod ui_state_model;
+
+// MAIN-HOSTS (J3): the QML types the Rust program registers under Python's URIs.
+#[cfg(feature = "qt_base")]
+pub mod folder_memory_model;
+#[cfg(feature = "qt_base")]
+pub mod input_tester_link_model;
+#[cfg(feature = "qt_base")]
+pub mod osc_setup_link_model;
+#[cfg(feature = "qt_base")]
+pub mod program_types;
 
 #[cfg(feature = "pyext")]
 mod python;

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Python's side of `Backend` (H25 part b): the host the Backend rules call out to. Every
-//! [`BackendHost`] method is one call on the Python host object (`gremlin/ui/backend_host.py`)
-//! made by the same name; values that are not plain text, numbers or lists cross as JSON text.
-//! A call that raises gives a [`PyError`] (class, message, traceback); one whose rule has no
-//! way to report it goes to `sys.excepthook` like a Python slot that raised.
+//! Python's side of `Backend` (H25 part b): the hybrid's [`BackendLink`] ([`PyLink`]) and the
+//! host the Backend rules call out to ([`PyHost`]). Every [`BackendHost`] method is one call on
+//! the Python host object (`gremlin/ui/backend_host.py`) made by the same name; values that are
+//! not plain text, numbers or lists cross as JSON text. A call that raises gives a [`PyError`]
+//! (class, message, traceback); one whose rule has no way to report it goes to `sys.excepthook`
+//! like a Python slot that raised.
 
 use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::{Arc, RwLock};
 
 use gremlin_core::event::InputType;
@@ -19,25 +19,158 @@ use crate::device_models_python::{report, DeviceFactsPy};
 use crate::input_identifier_python::call_backend;
 use crate::main_window::backend::{BackendHost, InputCommand, JsResult, SaveIssue};
 use crate::main_window::device::{DeviceFacts, DeviceInfo};
+use crate::main_window::hosts::{BackendLink, BackendObject};
 use crate::main_window::PyError;
 
-/// The two JavaScript functions `setCommandBridge` was given (QVariants of QJSValue).
-#[derive(Default)]
-pub struct Bridge {
-    pub list: Option<cxx_qt_lib::QVariant>,
-    pub run: Option<cxx_qt_lib::QVariant>,
+thread_local! {
+    /// The exception the last failed `call` raised, for Python to raise again.
+    static LAST_ERROR: RefCell<Option<Py<PyAny>>> = const { RefCell::new(None) };
 }
 
-/// One call out: what the host object is and how to call a JavaScript function.
-pub struct PyHost {
+/// The exception the last failed `call` answered with, once.
+pub fn take_last_error() -> Option<Py<PyAny>> {
+    LAST_ERROR.with(|e| e.borrow_mut().take())
+}
+
+/// The hybrid's link: the Python host object (`gremlin/ui/backend_host.py`).
+pub struct PyLink {
     pub slot: Arc<RwLock<Option<Py<PyAny>>>>,
-    pub bridge: Rc<RefCell<Bridge>>,
-    /// Asks C++ to call a JavaScript function: (function, argument or None) -> JSON result.
-    pub js_call: fn(&cxx_qt_lib::QVariant, Option<&str>) -> String,
-    pub js_callable: fn(&cxx_qt_lib::QVariant) -> bool,
 }
 
-impl PyHost {
+impl PyLink {
+    fn host<'a>(&self, object: &'a dyn BackendObject) -> PyHost<'a> {
+        PyHost {
+            slot: self.slot.clone(),
+            object,
+        }
+    }
+
+    fn get<T>(
+        &self,
+        name: &str,
+        extract: impl for<'py> FnOnce(Bound<'py, PyAny>) -> PyResult<T>,
+    ) -> Result<T, PyError> {
+        call_backend(&self.slot, name, (), extract)
+    }
+
+    fn plain(&self, name: &str) -> Result<(), PyError> {
+        call_backend(&self.slot, name, (), |_| Ok(()))
+    }
+
+    fn text(&self, name: &str, text: &str) -> Result<(), PyError> {
+        call_backend(&self.slot, name, (text,), |_| Ok(()))
+    }
+
+    /// `host.name(text)` giving text; a failure goes to `sys.excepthook` and reads "".
+    fn quiet_text(&self, name: &str, text: &str) -> String {
+        call_backend(&self.slot, name, (text,), |v| v.extract()).unwrap_or_else(|e| {
+            report(&e);
+            String::new()
+        })
+    }
+}
+
+impl BackendLink for PyLink {
+    fn host<'a>(&'a self, object: &'a dyn BackendObject) -> Box<dyn BackendHost + 'a> {
+        Box::new(PyLink::host(self, object))
+    }
+    fn assert_main_checked(&self, what: &str) -> Result<(), PyError> {
+        call_backend(&self.slot, "assert_main", (what,), |_| Ok(()))
+    }
+    fn keep_error(&self, error: &PyError) {
+        let kept = error
+            .source
+            .as_ref()
+            .and_then(|s| s.0.downcast_ref::<PyErr>())
+            .map(|err| crate::python::with_gil(|py| err.value(py).clone().unbind().into_any()));
+        LAST_ERROR.with(|slot| *slot.borrow_mut() = kept);
+    }
+    fn gremlin_version(&self) -> Result<String, PyError> {
+        self.get("get_gremlin_version", |v| v.extract())
+    }
+    fn gremlin_paused(&self) -> Result<bool, PyError> {
+        self.get("get_gremlin_paused", |v| v.extract())
+    }
+    fn gremlin_active(&self) -> Result<bool, PyError> {
+        self.get("get_gremlin_active", |v| v.extract())
+    }
+    fn use_dark_mode(&self) -> Result<bool, PyError> {
+        self.get("get_use_dark_mode", |v| v.extract())
+    }
+    fn health_broken_count(&self) -> Result<i32, PyError> {
+        self.get("get_health_broken_count", |v| v.extract())
+    }
+    fn ui_scale(&self) -> Result<i32, PyError> {
+        self.get("get_ui_scale", |v| v.extract())
+    }
+    fn recent_profiles(&self) -> Result<Vec<String>, PyError> {
+        self.get("get_recent_profiles", |v| v.extract())
+    }
+    fn profile_contains_unsaved_changes(&self) -> Result<bool, PyError> {
+        self.get("get_profile_contains_unsaved_changes", |v| v.extract())
+    }
+    fn profile_looks_unsaved(&self) -> Result<bool, PyError> {
+        self.get("get_profile_looks_unsaved", |v| v.extract())
+    }
+    fn current_mode(&self) -> Result<String, PyError> {
+        self.get("get_current_mode", |v| v.extract())
+    }
+    fn open_program_folder(&self) -> Result<(), PyError> {
+        self.plain("open_program_folder")
+    }
+    fn open_data_folder(&self) -> Result<(), PyError> {
+        self.plain("open_data_folder")
+    }
+    fn request_restart(&self, _object: &dyn BackendObject) -> Result<(), PyError> {
+        self.plain("request_restart")
+    }
+    fn set_restart_on_exit(&self, restart: bool) -> Result<(), PyError> {
+        call_backend(&self.slot, "set_restart_on_exit", (restart,), |_| Ok(()))
+    }
+    fn emit_config_changed(&self) -> Result<(), PyError> {
+        self.plain("emit_config_changed")
+    }
+    fn note_save(&self, _object: &dyn BackendObject, text: &str) -> Result<(), PyError> {
+        self.text("note_save", text)
+    }
+    fn restore_recovery(&self, _object: &dyn BackendObject, fpath: &str) -> bool {
+        call_backend(&self.slot, "restore_recovery", (fpath,), |v| v.extract()).unwrap_or_else(
+            |e| {
+                report(&e);
+                false
+            },
+        )
+    }
+    fn discard_logical_device(&self) -> Result<(), PyError> {
+        self.plain("discard_logical_device")
+    }
+    fn discard_osc_device(&self) -> Result<(), PyError> {
+        self.plain("discard_osc_device")
+    }
+    fn discard_device_bindings_layouts(&self) -> Result<(), PyError> {
+        self.plain("discard_device_bindings_layouts")
+    }
+    fn discard_recovery(&self, fpath: &str) -> Result<(), PyError> {
+        self.text("discard_recovery", fpath)
+    }
+    fn unfinished_actions(&self) -> String {
+        self.quiet_text("unfinished_actions", "")
+    }
+    fn profiles_folder_url(&self) -> String {
+        self.quiet_text("profiles_folder_url", "")
+    }
+    fn scripts_folder_url(&self) -> String {
+        self.quiet_text("scripts_folder_url", "")
+    }
+}
+
+/// One call out: the Python host object and the Backend object's side (the command bridge).
+pub struct PyHost<'a> {
+    pub slot: Arc<RwLock<Option<Py<PyAny>>>>,
+    pub object: &'a dyn BackendObject,
+}
+
+impl PyHost<'_> {
     fn call<T>(
         &self,
         name: &str,
@@ -66,40 +199,6 @@ impl PyHost {
     }
 }
 
-impl PyHost {
-    /// `threads.assert_main(what)`, with its error given back (the rules' own check cannot
-    /// stop them, so the calls Python makes check first).
-    pub fn assert_main_checked(&self, what: &str) -> Result<(), PyError> {
-        self.call("assert_main", (what,), |_| Ok(()))
-    }
-
-    /// `host.name()`.
-    pub fn call_plain(&self, name: &str) -> Result<(), PyError> {
-        self.call(name, (), |_| Ok(()))
-    }
-
-    /// `host.name(flag)`.
-    pub fn call_flag(&self, name: &str, flag: bool) -> Result<(), PyError> {
-        self.call(name, (flag,), |_| Ok(()))
-    }
-
-    /// `host.name(text)`.
-    pub fn call_text(&self, name: &str, text: &str) -> Result<(), PyError> {
-        self.call(name, (text,), |_| Ok(()))
-    }
-
-    /// `host.name(text)` giving a bool; a failure goes to `sys.excepthook` and reads False.
-    pub fn call_text_bool(&self, name: &str, text: &str) -> bool {
-        self.quiet(name, (text,), |v| v.extract())
-    }
-
-    /// `host.name(text)` giving text (JSON for lists); a failure goes to `sys.excepthook` and
-    /// reads as the empty text.
-    pub fn call_text_string(&self, name: &str, text: &str) -> String {
-        self.quiet(name, (text,), |v| v.extract())
-    }
-}
-
 fn command_args(command: &InputCommand) -> (&'static str, String, String) {
     match command {
         InputCommand::Start { snapshot, mode } => ("start", snapshot.clone(), mode.clone()),
@@ -108,7 +207,7 @@ fn command_args(command: &InputCommand) -> (&'static str, String, String) {
     }
 }
 
-impl DeviceFacts for PyHost {
+impl DeviceFacts for PyHost<'_> {
     fn osc_label(&self, input_type: InputType, input_id: i64) -> Result<String, PyError> {
         DeviceFactsPy.osc_label(input_type, input_id)
     }
@@ -131,7 +230,7 @@ impl DeviceFacts for PyHost {
     }
 }
 
-impl BackendHost for PyHost {
+impl BackendHost for PyHost<'_> {
     fn assert_main(&mut self, what: &str) {
         self.quiet("assert_main", (what,), |_| Ok(()));
     }
@@ -289,35 +388,12 @@ impl BackendHost for PyHost {
         self.quiet("binding_device_name", (guid,), |v| v.extract())
     }
     fn js_callable(&mut self, which: &str) -> bool {
-        let function = {
-            let bridge = self.bridge.borrow();
-            if which == "list" {
-                bridge.list.clone()
-            } else {
-                bridge.run.clone()
-            }
-        };
-        function.is_some_and(|f| (self.js_callable)(&f))
+        self.object.js_callable(which)
     }
     fn js_call_list(&mut self) -> JsResult {
-        let function = self.bridge.borrow().list.clone();
-        function.map_or_else(JsResult::default, |f| js_result((self.js_call)(&f, None)))
+        self.object.js_call_list()
     }
     fn js_call_run(&mut self, command_id: &str) -> JsResult {
-        let function = self.bridge.borrow().run.clone();
-        function.map_or_else(JsResult::default, |f| {
-            js_result((self.js_call)(&f, Some(command_id)))
-        })
-    }
-}
-
-/// The JSON C++ gave for a JavaScript call: {"error", "variant", "text", "bool"}.
-fn js_result(text: String) -> JsResult {
-    let value: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
-    JsResult {
-        is_error: value["error"].as_bool().unwrap_or(false),
-        variant: value.get("variant").filter(|v| !v.is_null()).cloned(),
-        text: value["text"].as_str().unwrap_or("").to_owned(),
-        bool_value: value["bool"].as_bool().unwrap_or(false),
+        self.object.js_call_run(command_id)
     }
 }
