@@ -722,6 +722,33 @@ impl Engine {
         self.fakes.is_some()
     }
 
+    /// A copy of the open profile (none before one is opened).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Trace tab (feature qt)")
+    )]
+    pub(crate) fn open_profile(&self) -> Option<Profile> {
+        lock(&self.state).profile.clone()
+    }
+
+    /// The output module (its claims, for where Map to vJoy sends).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Trace tab (feature qt)")
+    )]
+    pub(crate) fn output_module(&self) -> OutputModule {
+        self.output.clone()
+    }
+
+    /// `input_monitor.device_name(uid)`: the name every screen shows for a device.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Trace tab (feature qt)")
+    )]
+    pub(crate) fn device_shown_name(&self, uid: &str) -> String {
+        self.monitor.device_name(uid)
+    }
+
     /// The Input Monitor capture.
     #[cfg_attr(
         not(feature = "qt"),

@@ -906,3 +906,9 @@ MOD-PICS (2026-12-12, fu21-modpics; Spec: none, no behaviour change; Rust side o
 - Section 10 (known gaps): J3-MONITOR-TAP closed.
 - Section 11 (tests): `rs:core::wiring::tests::{the_input_monitor_sees_each_event_with_its_bindings_actions, the_input_monitor_costs_one_check_while_off}`; `rs:app::test_mode::tests::the_input_monitor_records_each_input_with_its_bindings_actions` (the behaviour suite's profile and module files: stick button 1 shows "Map to vJoy (vJoy 1 B5 ...)").
 
+### J3-ASM step 5d (2026-12-12, the Trace tab installed; Spec: none, no behaviour change)
+
+- Section 2 (files): `native/crates/app/src/trace_targets.rs` (feature `qt`: `ProgramTraceTargets`, Python `gremlin/trace_targets.py`: the connected physical joystick devices with the name every screen shows, their axis ids, buttons and hats, sorted by casefolded name; `targets_in`: per control of one device in the open profile, in any mode, its Map to vJoy destinations (`walk_actions`, `dest_label(short=True)` over the output module's claims), each once in the order found, as "→ a, b"); `app/src/test_mode.rs` (`Engine::open_profile`, `output_module`, `device_shown_name`); `app/src/monitor_tap.rs` (`Dest` shared); `shell/program.rs` installs `backends::trace`.
+- Section 10 (known gaps): J3-DIAG-FACTS: Save Diagnostics is not installed. Its `DiagSource` needs `window_state.state_text()` (window plumbing, MAIN-HOSTS) and a decision on `versions()`: Python reports "python" (its own) and "pyside" (PySide6), which the Rust program does not have (it has Qt, and an embedded Python for scripts only).
+- Section 11 (tests): `rs:app::trace_targets::tests::each_control_lists_its_map_to_vjoy_destinations_once_in_any_mode`.
+

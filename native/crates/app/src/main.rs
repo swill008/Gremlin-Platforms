@@ -46,6 +46,8 @@ mod store_env; // J1-E finish: what the module store's owner asks of the app
     allow(dead_code, reason = "built by the runtime (group C) at the switch")
 )]
 mod test_mode;
+#[cfg(feature = "qt")]
+mod trace_targets; // J3: what the Trace tab reads from the program
 
 #[cfg(not(feature = "qt"))]
 use std::path::{Path, PathBuf};

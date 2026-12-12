@@ -290,6 +290,17 @@ impl AppProgram {
             );
             backends::live_log::install(Arc::new(log), Arc::new(monitor));
         }
+        // Trace tab (01 S146-S150): the tracer, and the devices and targets it lists.
+        if let (Some(engine), Some(devices)) = (runtime.engine(), runtime.devices()) {
+            backends::trace::install(Arc::new(backends::trace::RustTraceBackend::new(
+                trace::global().clone(),
+                Arc::new(crate::trace_targets::ProgramTraceTargets::new(
+                    Arc::clone(devices),
+                    engine,
+                )),
+                Arc::clone(&self.clock),
+            )));
+        }
         // Red debug mode (01 S125): the frame follows the Live feed, tracing and the level.
         if let Some(feed) = crate::logs::feed() {
             backends::debug_mode::install(Arc::new(
@@ -368,7 +379,7 @@ const NOT_INSTALLED: &[&str] = &[
     "Configure Module",
     "Device Mapping Editor",
     "Screen Saver Mode",
-    "Trace tab, Save Diagnostics",
+    "Save Diagnostics",
     "tray",
 ];
 

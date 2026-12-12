@@ -28,7 +28,7 @@ impl EngineMonitorTap {
 }
 
 /// `output.vjoy_module_name` / `vjoy_claim` as `dest_label` reads them.
-struct Dest<'a>(&'a OutputModule);
+pub(crate) struct Dest<'a>(pub(crate) &'a OutputModule);
 
 impl DestFacts for Dest<'_> {
     fn vjoy_module_name(&self, vjoy_id: i64) -> String {

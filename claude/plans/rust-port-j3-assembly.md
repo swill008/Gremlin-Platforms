@@ -109,6 +109,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
   Step 4d (OSC output) 15:10-15:15. Step 4e (own pads, mouse hook checked) 15:15-15:20.
 - Merge of rust-port (e07b504f) 15:21. Step 5a (logs over the Live feed, red debug mode) 15:21-15:35.
   Step 5b (Live Log, activity log, Input Monitor owner) 15:35-15:43. Step 5c (the monitor tap) 15:44-15:55.
+  Step 5d (Trace tab) 15:57-16:02.
 
 ## 9. What is left (not window work; QML-PROFILE and MAIN-HOSTS own the main window)
 
@@ -133,7 +134,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 
 | Group | Backends | Owner | State |
 |---|---|---|---|
-| 1 | Live Log + Input Monitor, Trace tab, Save Diagnostics; the input path's Input Monitor tap; one program activity log | J3-ASM | Live Log, activity log, Input Monitor owner (5b) and its tap (5c) done; Trace, Diagnostics open |
+| 1 | Live Log + Input Monitor, Trace tab, Save Diagnostics; the input path's Input Monitor tap; one program activity log | J3-ASM | Live Log, activity log, Input Monitor owner (5b), its tap (5c), Trace tab (5d) done; Save Diagnostics waits (MAIN-HOSTS' window state; versions decision) |
 | 2 | Search, Health | Sonnet agent (slot pending) | open |
 | 3 | Xbox page, Xbox Setup, Auto Mapping | Sonnet agent (slot pending) | open |
 | 4 | Reset Devices, Drivers, HidHide, Update | Sonnet agent (slot pending) | open |
