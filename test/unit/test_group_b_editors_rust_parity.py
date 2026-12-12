@@ -254,8 +254,15 @@ def test_send_osc_edits_as_the_python_model(
     rust_module = importlib.import_module("action_plugins.send_osc.model")
     frozen = _frozen("send_osc")
     targets = list(TARGETS[variant % 3])
+    reads = [0]
+
+    def read_targets() -> list:
+        # Every read of the device file, by whichever side makes it.
+        reads[0] += 1
+        return targets
+
     for owner in (package, rust_module, frozen):
-        monkeypatch.setattr(owner, "_targets", lambda: targets)
+        monkeypatch.setattr(owner, "_targets", read_targets)
     rng = random.Random(f"osc-parity-{variant}")
     initial = (
         rng.choice(["reply", "t1", "t2", "gone"]),
@@ -300,6 +307,7 @@ def test_send_osc_edits_as_the_python_model(
         for step in steps:
             seen.clear()
             logs.clear()
+            reads_before = reads[0]
             returned = _apply(model, step)
             results.append(
                 (
@@ -311,6 +319,7 @@ def test_send_osc_edits_as_the_python_model(
                     model.addressError,
                     model.values,
                     edits.edit_count() - start,
+                    reads[0] - reads_before,
                 )
             )
         logger.removeHandler(handler)

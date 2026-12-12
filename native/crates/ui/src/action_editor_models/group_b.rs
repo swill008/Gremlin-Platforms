@@ -9,7 +9,7 @@
 // rule's effects in Python's order (see `action_editor_host`).
 
 use crate::action_editors::map_to_keyboard::{MapToKeyboardEditor, ResolvedKey};
-use crate::action_editors::send_osc::{SendOscEditor, Target, ValueRow};
+use crate::action_editors::send_osc::{SendOscEditor, Target, ValueRow, REPLY};
 
 // ---- Map to Keyboard ----------------------------------------------------------------------
 
@@ -138,6 +138,14 @@ pub struct SendOscModelRust {
 impl Behavior for SendOscModelRust {}
 
 action_base!(SendOscModel);
+
+/// When a step reads the targets file.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Targets {
+    Always,
+    Never,
+    UnlessReply,
+}
 
 /// What the editor holds of the action, to tell what a rule changed.
 #[derive(Clone, PartialEq)]
@@ -271,16 +279,19 @@ impl qobject::SendOscModel {
     fn osc_step<T>(
         &self,
         slot: &str,
-        with_targets: bool,
+        reads: Targets,
         f: impl FnOnce(&mut SendOscEditor, &[Target]) -> Outcome<T>,
     ) -> Option<T> {
         let handle = self.handle();
-        let targets = if with_targets {
-            osc_targets(handle, slot)?
-        } else {
-            Vec::new()
-        };
+        let mut targets = Vec::new();
+        if reads == Targets::Always {
+            targets = osc_targets(handle, slot)?;
+        }
         let mut editor = osc_editor(handle, slot)?;
+        // Python's `refresh_target_name` reads the file unless the target is "reply".
+        if reads == Targets::UnlessReply && editor.target() != REPLY {
+            targets = osc_targets(handle, slot)?;
+        }
         let before = OscFields::of(&editor);
         let outcome = f(&mut editor, &targets);
         osc_write(handle, slot, &before, &editor);
@@ -292,7 +303,7 @@ impl qobject::SendOscModel {
     }
 
     fn target_choices_get(&self) -> QList<QVariant> {
-        let found = self.osc_step("targetChoices", true, |e, targets| {
+        let found = self.osc_step("targetChoices", Targets::Always, |e, targets| {
             e.target_choices(targets)
         });
         let mut list = QList::<QVariant>::default();
@@ -318,7 +329,11 @@ impl qobject::SendOscModel {
 
     fn target_set(self: Pin<&mut Self>, value: &QString) {
         let value = value.to_string();
-        self.osc_step("target", true, |e, targets| e.set_target(&value, targets));
+        // The data's own setter reads the targets file (once, and only when the target
+        // changes and is not "reply"), as Python's did.
+        self.osc_step("target", Targets::Never, |e, targets| {
+            e.set_target(&value, targets)
+        });
     }
 
     fn address_get(&self) -> QString {
@@ -328,7 +343,7 @@ impl qobject::SendOscModel {
 
     fn address_set(self: Pin<&mut Self>, value: &QString) {
         let value = value.to_string();
-        self.osc_step("address", false, |e, _| e.set_address(&value));
+        self.osc_step("address", Targets::Never, |e, _| e.set_address(&value));
     }
 
     fn address_error_get(&self) -> QString {
@@ -355,7 +370,7 @@ impl qobject::SendOscModel {
     }
 
     fn input_min_set(self: Pin<&mut Self>, value: f64) {
-        self.osc_step("inputMin", false, |e, _| e.set_input_min(value));
+        self.osc_step("inputMin", Targets::Never, |e, _| e.set_input_min(value));
     }
 
     fn input_max_get(&self) -> f64 {
@@ -364,20 +379,22 @@ impl qobject::SendOscModel {
     }
 
     fn input_max_set(self: Pin<&mut Self>, value: f64) {
-        self.osc_step("inputMax", false, |e, _| e.set_input_max(value));
+        self.osc_step("inputMax", Targets::Never, |e, _| e.set_input_max(value));
     }
 
     fn add_value(self: Pin<&mut Self>) {
-        self.osc_step("addValue", false, |e, _| e.add_value());
+        self.osc_step("addValue", Targets::Never, |e, _| e.add_value());
     }
 
     fn remove_value(self: Pin<&mut Self>, a0: i32) {
-        self.osc_step("removeValue", false, |e, _| e.remove_value(i64::from(a0)));
+        self.osc_step("removeValue", Targets::Never, |e, _| {
+            e.remove_value(i64::from(a0))
+        });
     }
 
     fn set_value_field(self: Pin<&mut Self>, a0: i32, a1: &QString, a2: &QString) {
         let (field, text) = (a1.to_string(), a2.to_string());
-        self.osc_step("setValueField", false, |e, _| {
+        self.osc_step("setValueField", Targets::Never, |e, _| {
             e.set_value_field(i64::from(a0), &field, &text)
         });
     }
@@ -385,7 +402,7 @@ impl qobject::SendOscModel {
     /// `_targets_changed`: a target was renamed in OSC Setup (the backend connects
     /// `oscServerSettingsChanged` to it).
     fn _targets_changed(self: Pin<&mut Self>) {
-        self.osc_step("_targets_changed", true, |e, targets| {
+        self.osc_step("_targets_changed", Targets::UnlessReply, |e, targets| {
             e.targets_changed(targets)
         });
     }
