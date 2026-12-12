@@ -181,6 +181,35 @@ def test_results_are_cached_and_recomputed_when_the_index_changes() -> None:
     assert told == [1, 1]
 
 
+def test_a_reset_while_the_rules_run_is_not_kept(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A device coming or going while the rules are worked out (invalidate on
+    another thread, made to happen here from inside the first plugged-in
+    question) means what they read may be old: that answer must not be kept
+    and served until the next reset (found by the Rust Health backend's race
+    test, J2-W1A)."""
+    asked: list[str] = []
+    state = {"first": True}
+
+    def plugged(guid: str, name: str) -> bool:
+        asked.append(guid)
+        if state["first"]:
+            state["first"] = False
+            health.invalidate()  # the reset, during the working-out
+        return True
+
+    monkeypatch.setattr(health, "_plugged", plugged)
+    health.attach(_Index([_row(1)]))  # type: ignore[arg-type]
+    health.results()
+    seen = len(asked)
+    health.results()
+    assert len(asked) > seen, "the answer worked out across a reset was kept"
+    after = len(asked)
+    health.results()
+    assert len(asked) == after, "the answer worked out cleanly is kept"
+
+
 def test_reads_from_threads_get_one_whole_copy() -> None:
     health.attach(_Index([_row(i) for i in range(50)]))  # type: ignore[arg-type]
     seen: list[object] = []

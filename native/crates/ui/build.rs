@@ -13,6 +13,11 @@
 const QT_FILES: &[&str] = &[
     // J1-B (the notice hub's way to the Qt main thread)
     "src/main_thread_qt.rs",
+    // J2-W1A (Search, Health, Xbox Setup, Auto Mapping Tool lists)
+    "src/xbox_setup_model.rs",
+    "src/auto_mapping_tool_modules.rs",
+    "src/search_model.rs",
+    "src/health_model.rs",
     // J2-W1B (Options rows, Options window, Scripts)
     "src/option_models_model.rs",
     "src/options_window_model.rs",
@@ -49,7 +54,6 @@ const QT_CPP: &[&str] = &[
 const PYEXT_FILES: &[&str] = &[
     "src/update_model.rs",
     "src/whats_new_model.rs",
-    "src/xbox_setup_model.rs",
     // H6 (Reset Devices window)
     "src/reset_devices_model.rs",
     // H8 (Drivers window)
@@ -77,12 +81,6 @@ const PYEXT_FILES: &[&str] = &[
     "src/device_library_model.rs",
     // H13 (Screen Saver Mode window)
     "src/screen_saver_model.rs",
-    // H10 (Search window)
-    "src/search_model.rs",
-    // H11 (Health window)
-    "src/health_model.rs",
-    // H18 (Auto Mapping Tool lists)
-    "src/auto_mapping_tool_modules.rs",
     // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
     "src/debug_mode_model.rs",
     "src/diagnostics_model.rs",
