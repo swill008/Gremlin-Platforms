@@ -3,17 +3,21 @@
 //! Fakes the J2-W1B backend tests share: a settings owner over a map, a main thread that
 //! is the test's own thread.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::thread::{self, ThreadId};
 
 use gremlin_core::config::{PropertyType, Value};
 use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::health::Facts;
+use gremlin_core::modules::{Claim, Kind};
 use gremlin_core::notices::hub::Hub;
 use gremlin_core::notices::MainThread;
 use gremlin_core::owners::{ConfigOwner, FileOwner};
 use gremlin_core::sync::lock;
+use gremlin_core::usages::UsageFacts;
+use gremlin_core::wiring::LogicalDevice;
 
 pub type Key = (String, String, String);
 
@@ -163,3 +167,54 @@ pub fn hub() -> (Arc<Hub>, Arc<TestMain>) {
     let main = TestMain::new();
     (Arc::new(Hub::new(main.clone())), main)
 }
+
+/// The program's facts with nothing in them (two Xbox pads, no vJoy, no OSC): for tests that
+/// read a profile's uses and look at what they send, not at whether it works.
+pub struct NoFacts;
+
+impl Facts for NoFacts {
+    fn plugged(&self, _: &str, _: &str) -> bool {
+        true
+    }
+    fn device_name(&self, _: &str) -> String {
+        String::new()
+    }
+    fn vjoy_off(&self, _: u32) -> bool {
+        true
+    }
+    fn vjoy_claim(&self, _: u32) -> Claim {
+        Claim::default()
+    }
+    fn vjoy_driver_ids(&self, _: u32, _: Kind) -> BTreeSet<u32> {
+        BTreeSet::new()
+    }
+    fn xbox_pad_count(&self) -> u32 {
+        2
+    }
+    fn xbox_pad_label(&self, pad: u32) -> String {
+        format!("Xbox 360 {pad}")
+    }
+    fn xbox_available(&self) -> bool {
+        true
+    }
+    fn osc_target_ids(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn osc_output_enabled(&self) -> bool {
+        false
+    }
+    fn osc_input(&self, _: &str) -> Option<(gremlin_core::event::InputType, i64)> {
+        None
+    }
+    fn file_accessible(&self, _: &str) -> bool {
+        false
+    }
+    fn logical(&self) -> LogicalDevice {
+        LogicalDevice::new(Vec::new())
+    }
+    fn key_name(&self, _: u32, _: bool) -> String {
+        String::new()
+    }
+}
+
+impl UsageFacts for NoFacts {}

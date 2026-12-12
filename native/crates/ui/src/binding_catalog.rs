@@ -16,7 +16,6 @@
 #![allow(unsafe_code)]
 
 use std::pin::Pin;
-use std::sync::{Arc, RwLock};
 
 #[cxx_qt::bridge]
 pub mod qobject {
@@ -48,24 +47,7 @@ pub mod qobject {
     impl cxx_qt::Initialize for EditLock {}
 }
 
-/// What the lock reads from Python.
-pub trait EditLockBackend: Send + Sync {
-    /// `gremlin.binding_summary.editing_locked()`.
-    fn locked(&self) -> bool;
-    /// The `QObject*` address of `Backend.instance`, 0 when there is none yet.
-    fn owner(&self) -> usize;
-}
-
-static BACKEND: RwLock<Option<Arc<dyn EditLockBackend>>> = RwLock::new(None);
-
-/// Installs the backend (Python at start-up; again replaces it).
-pub fn set_backend(backend: Arc<dyn EditLockBackend>) {
-    *BACKEND.write().unwrap_or_else(|e| e.into_inner()) = Some(backend);
-}
-
-fn backend() -> Option<Arc<dyn EditLockBackend>> {
-    BACKEND.read().unwrap_or_else(|e| e.into_inner()).clone()
-}
+pub use crate::backends::edit_lock::{backend, set_backend, EditLockBackend};
 
 #[derive(Default)]
 pub struct EditLockRust;

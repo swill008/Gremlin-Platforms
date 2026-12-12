@@ -454,6 +454,25 @@ pub fn item_usages(profile: &Profile, facts: &dyn UsageFacts, item: &Input) -> V
     found
 }
 
+/// `item_usages(None, item)`: the uses of one input's bindings alone, no mode inherits them
+/// (the profile only supplies the library the bindings' actions are read from).
+pub fn item_usages_alone(profile: &Profile, facts: &dyn UsageFacts, item: &Input) -> Vec<Ref> {
+    if item.bindings.is_empty() {
+        return Vec::new();
+    }
+    let mut found = Vec::new();
+    item_usages_in(
+        profile,
+        facts,
+        item,
+        &mut HashMap::new(),
+        &HashMap::new(),
+        &HashMap::new(),
+        &mut found,
+    );
+    found
+}
+
 fn item_usages_in(
     profile: &Profile,
     facts: &dyn UsageFacts,
