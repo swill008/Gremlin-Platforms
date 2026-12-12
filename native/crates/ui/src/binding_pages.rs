@@ -266,6 +266,11 @@ macro_rules! forward_profile {
     };
 }
 
+// The forward for a page whose profile questions are another object's (tests of the pages over
+// `backends::layout_profile`).
+#[cfg(test)]
+pub(crate) use forward_profile;
+
 pub mod control_layout; // 05 S142: the shared row model of the control pages
 pub mod hardware_layout; // 05 S121-S131: the Device Bindings page
 #[cfg(feature = "pyext")]

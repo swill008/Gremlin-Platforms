@@ -29,6 +29,7 @@ pub mod history_modules;
 pub mod history_profile;
 pub mod input_thread;
 pub mod keys;
+pub mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
 pub mod library;
 pub mod library_build;
 pub mod library_copy;
