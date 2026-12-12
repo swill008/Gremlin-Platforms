@@ -34,6 +34,9 @@ std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handl
     if (tag == QStringLiteral("axis-delta")) {
         return made<AxisDeltaModel>(handle, parent);
     }
+    if (tag == QStringLiteral("macro")) {
+        return made<MacroModel>(handle, parent);
+    }
     // END FACTORY
     return 0;
 }
@@ -119,4 +122,31 @@ QVariant gremlin_ui_editor_invoke(std::size_t address, const QString& name,
     }
     found = false;
     return QVariant();
+}
+
+std::size_t gremlin_ui_new_macro_list(std::size_t parent, std::uint64_t handle)
+{
+    auto* list = new MacroStepList();
+    list->setParent(reinterpret_cast<QObject*>(parent));
+    const auto address = reinterpret_cast<std::size_t>(static_cast<QObject*>(list));
+    list->setList(handle, address);
+    return address;
+}
+
+std::size_t gremlin_ui_new_macro_step(std::size_t parent, std::uint64_t handle, std::uint64_t key,
+                                      const QString& tag)
+{
+    auto* step = new MacroStep();
+    step->setParent(reinterpret_cast<QObject*>(parent));
+    const auto address = reinterpret_cast<std::size_t>(static_cast<QObject*>(step));
+    step->setStep(handle, address, key, tag);
+    return address;
+}
+
+std::size_t gremlin_ui_editor_variant_object(const QVariant& value)
+{
+    if (!value.canConvert<QObject*>()) {
+        return 0;
+    }
+    return reinterpret_cast<std::size_t>(value.value<QObject*>());
 }

@@ -181,7 +181,8 @@ pub enum Mode {
 }
 
 impl Mode {
-    fn short(self) -> &'static str {
+    /// `AxisMode.to_string`.
+    pub fn short(self) -> &'static str {
         match self {
             Mode::Absolute => "absolute",
             Mode::Relative => "relative",
@@ -236,6 +237,20 @@ impl Mb {
     fn text(self) -> String {
         let member = BUTTONS.iter().find(|b| b.0 == self).map_or("", |b| b.2);
         format!("MouseButton.{member}")
+    }
+
+    /// The member of a `MouseButton` value (`MouseButton.Left.value` is 1).
+    pub fn from_value(value: i64) -> Option<Mb> {
+        Some(match value {
+            1 => Mb::Left,
+            2 => Mb::Right,
+            3 => Mb::Middle,
+            4 => Mb::Forward,
+            5 => Mb::Back,
+            10 => Mb::WheelUp,
+            11 => Mb::WheelDown,
+            _ => return None,
+        })
     }
 
     /// `MouseButton.to_enum`.
@@ -354,6 +369,26 @@ pub trait World {
     fn key(&self, scan: u32, ext: bool) -> Result<Key, String>;
 }
 
+/// The clocks the recorder reads: `gremlin.clock.monotonic()` (an axis's tracker) and
+/// `time.monotonic_ns()` (the time of a recorded step), each read only where Python read it.
+pub trait Clocks {
+    fn monotonic(&mut self) -> f64;
+    fn monotonic_ns(&mut self) -> i64;
+}
+
+/// One instant for both clocks (the golden runs: the fakes read the same counter).
+struct Fixed(i64);
+
+impl Clocks for Fixed {
+    fn monotonic(&mut self) -> f64 {
+        self.0 as f64 / 1e9
+    }
+
+    fn monotonic_ns(&mut self) -> i64 {
+        self.0
+    }
+}
+
 /// The kinds of step (`macro.STEP_TYPES` and a step kept as saved).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -381,6 +416,14 @@ impl Kind {
             Kind::VJoy => "vjoy",
             Kind::Raw => "unreadable",
         }
+    }
+
+    /// The kind of a step's tag (a step kept as saved too).
+    pub fn from_tag(tag: &str) -> Option<Kind> {
+        if tag == Kind::Raw.tag() {
+            return Some(Kind::Raw);
+        }
+        Kind::lookup(tag)
     }
 
     fn lookup(tag: &str) -> Option<Kind> {
@@ -603,6 +646,13 @@ impl Repeat {
         }
     }
 
+    /// The member of its name (`Single`, `Count` ...).
+    pub fn from_member(name: &str) -> Option<Repeat> {
+        [Repeat::Single, Repeat::Count, Repeat::Toggle, Repeat::Hold]
+            .into_iter()
+            .find(|r| r.name() == name.to_lowercase())
+    }
+
     /// `MacroRepeatModes.lookup`.
     fn lookup(value: &str) -> Result<Repeat, SlotError> {
         Ok(match value.to_lowercase().as_str() {
@@ -804,6 +854,35 @@ impl MacroEditor {
 
     pub fn steps(&self) -> &[Step] {
         &self.steps
+    }
+
+    /// Takes in the macro's data as it is now (the action's data stays in Python; the
+    /// recorder's state and the record settings stay here).
+    pub fn adopt(&mut self, steps: Vec<Step>, repeat: (Repeat, i64, f64), flags: (bool, bool)) {
+        self.steps = steps;
+        (self.repeat_mode, self.count, self.delay) = repeat;
+        (self.exclusive, self.preemptive) = flags;
+    }
+
+    /// The Configuration's axis settings as they are now (Python read them each time it
+    /// made an axis's tracker).
+    pub fn set_record_config(&mut self, config: RecordConfig) {
+        self.rec.config = config;
+    }
+
+    /// `isRecording`.
+    pub fn is_recording(&self) -> bool {
+        self.rec.recording
+    }
+
+    /// The input types recorded (`record-event-types`).
+    pub fn events_to_record(&self) -> &[It] {
+        &self.events_to_record
+    }
+
+    /// `recordTimings`.
+    pub fn record_timings(&self) -> bool {
+        self.record_timings
     }
 
     /// The macro's `repeat_data`: count and delay as stored (`repeatCount` shows 1 and
@@ -1204,15 +1283,26 @@ impl MacroEditor {
     /// `_record_event`: the step the event becomes, appended (with the pause before it when
     /// timings are on).
     pub fn record_event(&mut self, event: &Event, now_ns: i64, world: &dyn World) -> Outcome {
+        self.record_event_with(event, &mut Fixed(now_ns), world)
+    }
+
+    /// [`Self::record_event`] reading the clocks only where Python did: the program clock
+    /// for an axis's tracker, `time.monotonic_ns()` when a step is appended.
+    pub fn record_event_with(
+        &mut self,
+        event: &Event,
+        clocks: &mut dyn Clocks,
+        world: &dyn World,
+    ) -> Outcome {
         self.out.clear();
-        let result = self.record_event_inner(event, now_ns, world);
+        let result = self.record_event_inner(event, clocks, world);
         self.finish(result)
     }
 
     fn record_event_inner(
         &mut self,
         event: &Event,
-        now_ns: i64,
+        clocks: &mut dyn Clocks,
         world: &dyn World,
     ) -> Result<(), SlotError> {
         if !self.rec.recording || !self.rec.valid.contains(&event.kind.input_type()) {
@@ -1224,7 +1314,7 @@ impl MacroEditor {
         }
         if let EventKind::Axis { id, value } = &event.kind {
             let key = TrackerKey::Axis(event.guid.clone(), *id);
-            if !self.axis_significant(key, *value, now_ns) {
+            if !self.axis_significant(key, *value, clocks) {
                 return Ok(());
             }
         }
@@ -1252,25 +1342,36 @@ impl MacroEditor {
             }
             EventKind::Other(_) => return Ok(()),
         };
-        self.append_recorded(step, now_ns);
+        self.append_recorded(step, clocks);
         Ok(())
     }
 
     /// `_record_osc`: one matched OSC input event (`kind` "axis" or anything else for a
     /// button).
     pub fn record_osc(&mut self, uid: &str, kind: &str, value: f64, now_ns: i64) -> Outcome {
+        self.record_osc_with(uid, kind, value, &mut Fixed(now_ns))
+    }
+
+    /// [`Self::record_osc`] reading the clocks only where Python did.
+    pub fn record_osc_with(
+        &mut self,
+        uid: &str,
+        kind: &str,
+        value: f64,
+        clocks: &mut dyn Clocks,
+    ) -> Outcome {
         self.out.clear();
         if self.rec.recording {
             if kind == "axis" {
                 if self.rec.valid.contains(&It::Axis)
-                    && self.axis_significant(TrackerKey::Osc(uid.to_owned()), value, now_ns)
+                    && self.axis_significant(TrackerKey::Osc(uid.to_owned()), value, clocks)
                 {
-                    self.append_recorded(Step::osc(Some(uid), It::Axis, Pv::F(value)), now_ns);
+                    self.append_recorded(Step::osc(Some(uid), It::Axis, Pv::F(value)), clocks);
                 }
             } else if self.rec.valid.contains(&It::Button) {
                 self.append_recorded(
                     Step::osc(Some(uid), It::Button, Pv::Bool(value != 0.0)),
-                    now_ns,
+                    clocks,
                 );
             }
         }
@@ -1279,8 +1380,8 @@ impl MacroEditor {
 
     /// The tracker of an axis: a first event makes it (and counts); later ones must be a
     /// significant change.
-    fn axis_significant(&mut self, key: TrackerKey, value: f64, now_ns: i64) -> bool {
-        let now = now_ns as f64 / 1e9;
+    fn axis_significant(&mut self, key: TrackerKey, value: f64, clocks: &mut dyn Clocks) -> bool {
+        let now = clocks.monotonic();
         if let Some((_, tracker)) = self.rec.trackers.iter_mut().find(|(k, _)| *k == key) {
             return tracker.is_significant(value, now);
         }
@@ -1297,7 +1398,8 @@ impl MacroEditor {
         true
     }
 
-    fn append_recorded(&mut self, step: Step, now_ns: i64) {
+    fn append_recorded(&mut self, step: Step, clocks: &mut dyn Clocks) {
+        let now_ns = clocks.monotonic_ns();
         if self.rec.timings && self.rec.last_event_ns > 0 {
             let pause = (now_ns - self.rec.last_event_ns) as f64 / 1e9;
             self.append(Step::pause(pause));
@@ -1456,12 +1558,7 @@ impl MacroEditor {
     /// `_shown_logical`: the current type and number of the control the stored id names;
     /// the saved ones when it is missing or unset.
     fn shown_logical(&self, s: &Step, world: &dyn World) -> (It, Option<i64>) {
-        if let (Some(uid), Some(_)) = (s.uid.as_deref().filter(|u| !u.is_empty()), s.input_id) {
-            if let Some((t, id)) = world.logical_ident(uid) {
-                return (t, Some(id));
-            }
-        }
-        (s.input_type, s.input_id)
+        shown_logical(s, world)
     }
 
     /// The step model's setter for a property (QML or a slot call).
@@ -1762,6 +1859,108 @@ impl MacroEditor {
         };
         self.finish(result)
     }
+}
+
+/// A step model's property value as Qt hands it to QML (the property's type applied).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Sv {
+    B(bool),
+    F(f64),
+    I(i64),
+    S(String),
+    /// `logicalInputIdentifier`: the Logical Device's control, type and number.
+    Ident(It, Option<i64>),
+    /// `inputChoices`: the OSC button and axis inputs.
+    Choices(Vec<OscRow>),
+}
+
+/// The step model's property `name` for the step `s` (as the step model of its kind gives
+/// it); None: its kind has no such property. An error is what the Python getter raised.
+pub fn step_value(s: &Step, name: &str, world: &dyn World) -> Option<Result<Sv, SlotError>> {
+    let pressed = |s: &Step| Sv::B(s.input_type == It::Button && s.value.truthy());
+    let axis = |s: &Step| {
+        Sv::F(if s.input_type == It::Axis {
+            s.value.float()
+        } else {
+            0.0
+        })
+    };
+    let hat = |s: &Step, other: &str| {
+        if s.input_type == It::Hat {
+            s.value.hat_text().map(|t| Sv::S(t.to_owned()))
+        } else {
+            Ok(Sv::S(other.to_owned()))
+        }
+    };
+    let text = |t: &str| Sv::S(t.to_owned());
+    if name == "actionType" {
+        return Some(Ok(text(s.kind.tag())));
+    }
+    let v = match (s.kind, name) {
+        (Kind::Joystick, "inputType") => text(s.input_type.short()),
+        (Kind::Joystick, "label") => Sv::S(if s.device_guid == UUID_INVALID {
+            String::new()
+        } else {
+            world.joystick_label(&s.device_guid, s.input_type, s.input_id.unwrap_or(0))
+        }),
+        (Kind::Joystick, "isPressed") => pressed(s),
+        (Kind::Joystick, "axisValue") => axis(s),
+        (Kind::Joystick, "hatDirection") => return Some(hat(s, "center")),
+        (Kind::Key | Kind::MouseButton, "isPressed") => Sv::B(s.pressed),
+        (Kind::Key, "key") => text(s.key.as_ref().map_or("", |k| k.name.as_str())),
+        (Kind::Logical, "logicalInputIdentifier") => {
+            let (t, id) = shown_logical(s, world);
+            Sv::Ident(t, id)
+        }
+        (Kind::Logical | Kind::VJoy, "inputType") => text(s.input_type.short()),
+        (Kind::Logical, "needsControl") => Sv::B(s.input_id.is_none()),
+        (Kind::Logical | Kind::VJoy, "isPressed") => pressed(s),
+        (Kind::Logical | Kind::VJoy, "axisValue") => axis(s),
+        (Kind::Logical | Kind::VJoy, "axisMode") => text(s.axis_mode.short()),
+        (Kind::Logical | Kind::VJoy, "hatDirection") => return Some(hat(s, "")),
+        (Kind::Osc, _) => {
+            let rows = world.osc_rows();
+            let row_type = osc_type(s, &rows);
+            match name {
+                "inputChoices" => Sv::Choices(
+                    rows.into_iter()
+                        .filter(|r| matches!(r.input_type, It::Button | It::Axis))
+                        .collect(),
+                ),
+                "inputUid" => text(s.uid.as_deref().unwrap_or("")),
+                "inputType" => text(row_type.short()),
+                "needsInput" => Sv::B(s.uid.is_none()),
+                "isMissing" => Sv::B(s.uid.is_some() && osc_row(s, &rows).is_none()),
+                "isPressed" => Sv::B(row_type == It::Button && s.value.truthy()),
+                "axisValue" => Sv::F(if row_type == It::Axis {
+                    s.value.float()
+                } else {
+                    0.0
+                }),
+                _ => return None,
+            }
+        }
+        (Kind::MouseButton, "button") => text(s.button.short()),
+        (Kind::MouseMotion, "dx") => Sv::I(s.dx),
+        (Kind::MouseMotion, "dy") => Sv::I(s.dy),
+        (Kind::Pause, "duration") => Sv::F(s.duration),
+        (Kind::VJoy, "inputId") => Sv::I(s.input_id.unwrap_or(0)),
+        (Kind::VJoy, "vjoyId") => Sv::I(s.vjoy_id),
+        (Kind::Raw, "problem") => text(&s.problem),
+        _ => return None,
+    };
+    Some(Ok(v))
+}
+
+/// `_shown_logical`: the current type and number of the control the stored id names; the
+/// saved ones when it is missing or unset.
+fn shown_logical(s: &Step, world: &dyn World) -> (It, Option<i64>) {
+    if let (Some(uid), Some(_)) = (s.uid.as_deref().filter(|u| !u.is_empty()), s.input_id) {
+        if let Some((t, id)) = world.logical_ident(uid) {
+            return (t, Some(id));
+        }
+    }
+    (s.input_type, s.input_id)
 }
 
 /// `OscAction.row()`.

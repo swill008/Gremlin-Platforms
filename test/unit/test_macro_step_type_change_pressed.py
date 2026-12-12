@@ -32,31 +32,36 @@ def _app() -> Iterator[QtCore.QCoreApplication]:
 
 
 def test_joystick_step_changed_to_a_button_is_pressed() -> None:
-    from action_plugins.macro.model import JoystickActionModel
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.macro import JoystickAction
 
     action = JoystickAction(uuid.uuid4(), A, 1, 0.5)
-    model = JoystickActionModel(action)
+    model = rust_macro.step_model(action)
     _KEEP.append(model)
-    model.updateJoystick([Event(B, 4, uuid.uuid4(), "Default", is_pressed=True)])
+    model.updateJoystick(
+        rust_macro.plain([Event(B, 4, uuid.uuid4(), "Default", is_pressed=True)])
+    )
     assert action.input_type == B
     assert action.value is True
 
 
 def test_vjoy_step_changed_from_axis_to_button_is_pressed() -> None:
-    from action_plugins.macro.model import VJoyActionModel
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.macro import VJoyAction
 
     action = VJoyAction(1, A, 1, 0.0)
-    model = VJoyActionModel(action)
+    model = rust_macro.step_model(action)
     _KEEP.append(model)
-    model._set_input_type(InputType.to_string(B))
+    model.inputType = InputType.to_string(B)
     assert action.input_type == B
     assert action.value is True
 
 
 def test_logical_device_step_changed_to_a_button_is_pressed() -> None:
-    from action_plugins.macro.model import LogicalDeviceActionModel
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.macro import LogicalDeviceAction
 
     logical = LogicalDevice()
@@ -65,7 +70,7 @@ def test_logical_device_step_changed_to_a_button_is_pressed() -> None:
         axis = logical.create(A, label="Axis")
         button = logical.create(B, label="Button")
         action = LogicalDeviceAction(A, axis.id, 0.0)
-        model = LogicalDeviceActionModel(action)
+        model = rust_macro.step_model(action)
         _KEEP.append(model)
         model.logicalInputIdentifier = InputIdentifier(
             LogicalDevice.device_guid, B, button.id

@@ -254,13 +254,16 @@ def test_merge_axis_reuse_goes_through_the_library() -> None:
 
 
 def test_one_macro_step_table() -> None:
-    from action_plugins.macro.model import MacroModel
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin import macro
 
-    assert set(MacroModel.action_lookup) == set(macro.STEP_TYPES)
+    # The editor makes each kind of step with that kind's own create().
     for tag, step in macro.STEP_TYPES.items():
         assert step.tag == tag
-        assert isinstance(MacroModel.action_lookup[tag](), step)
+        editor = rust_macro.editor()
+        editor.addAction(tag)
+        assert [type(s) for s in editor.action_data.actions] == [step]
     text = (_ROOT / "action_plugins/macro/model.py").read_text("utf-8")
     assert "macro.PauseAction.create" not in text
 

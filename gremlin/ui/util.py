@@ -104,7 +104,8 @@ class InputListenerModel(QtCore.QObject):
                     "eventType": InputType.to_string(event.event_type),
                     "identifier": [int(i) for i in ident]
                     if isinstance(ident, tuple)
-                    else [int(ident)],
+                    # A mouse button is a MouseButton member: its number.
+                    else [int(getattr(ident, "value", ident))],
                 }
             )
         return out

@@ -422,7 +422,7 @@ def test_an_esc_tap_is_the_input_when_keys_are_listened_for(
 def test_listen_ending_does_not_cut_off_a_mouse_recording(
     highlighting_kept: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui.util import MacroRecorder
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
 
     hook = windows_event_hook.MouseHook()
     calls: list[str] = []
@@ -431,7 +431,7 @@ def test_listen_ending_does_not_cut_off_a_mouse_recording(
     monkeypatch.setattr(hook, "stop", lambda: calls.append("stop"))
 
     model, done = _listener([InputType.Mouse])
-    recorder = MacroRecorder(lambda action: None)
+    recorder = rust_macro.Recorder()
     recorder.start([InputType.Mouse], False)
     try:
         wheel = Event(

@@ -23,7 +23,6 @@ from gremlin.osc import OscDevice, OscRuntime
 from gremlin.plugin_manager import PluginManager
 from gremlin.profile import InputItem, Library
 from gremlin.types import InputType
-from gremlin.ui.util import MacroRecorder
 
 AXIS = InputType.JoystickAxis
 BUTTON = InputType.JoystickButton
@@ -85,7 +84,9 @@ def test_record_captures_osc_without_a_run(rt: SimpleNamespace) -> None:
     button = rt.rows.create(BUTTON, "/btn")
     axis = rt.rows.create(AXIS, "/fader", range_min=0.0, range_max=1.0)
     steps: list[Any] = []
-    recorder = MacroRecorder(steps.append)
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
+    recorder = rust_macro.Recorder(steps.append)
     assert not rt.runtime.is_open()
     recorder.start([BUTTON, AXIS], False)
     try:
@@ -155,13 +156,13 @@ def test_step_stores_the_permanent_id(rt: SimpleNamespace) -> None:
 
 
 def test_new_step_on_a_button_starts_pressed(rt: SimpleNamespace) -> None:
-    from action_plugins.macro.model import OscActionModel
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
 
     rt.rows.create(BUTTON, "/btn")
     axis = rt.rows.create(AXIS, "/fader")
     step = macro.OscAction.create()
     assert step.input_type == BUTTON and step.value is True
-    model = OscActionModel(step)
+    model = rust_macro.step_model(step).qobject
     assert model.property("inputType") == "button"
     assert model.property("isPressed") is True
     assert [c["text"] for c in model.property("inputChoices")] == ["/btn", "/fader"]
@@ -181,4 +182,4 @@ def test_editor_offers_an_osc_step() -> None:
     assert '{value: "osc", text: "OSC"}' in qml
     assert 'roleValue: "osc"' in qml
     assert "modelData.inputChoices" in qml
-    assert macro_plugin.MacroModel.model_lookup["osc"] is macro_plugin.OscActionModel
+    assert macro_plugin.model.tag == "macro"

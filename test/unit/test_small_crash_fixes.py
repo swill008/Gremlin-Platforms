@@ -76,12 +76,15 @@ def test_curve_nan_input_is_centre(curve: spline.AbstractCurve) -> None:
 
 
 def test_macro_is_pressed_false_for_axis_step() -> None:
-    from action_plugins.macro.model import LogicalDeviceActionModel
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
+    from gremlin.macro import LogicalDeviceAction
     from gremlin.types import InputType
 
-    model = LogicalDeviceActionModel.__new__(LogicalDeviceActionModel)
-    model._action = mock.Mock(input_type=InputType.JoystickAxis, value=0.5)
-    assert model._get_is_pressed() is False
+    model = rust_macro.step_model(
+        LogicalDeviceAction(InputType.JoystickAxis, None, 0.5)
+    )
+    assert model.isPressed is False
 
 
 # AUD-LINT-07: the broken, unused ConditionModel.addAction slot is gone.

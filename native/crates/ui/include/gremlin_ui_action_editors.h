@@ -25,3 +25,10 @@ void gremlin_ui_editor_later(std::size_t address, std::int32_t ms, const QString
 // (converted to its parameter types); its return value. `found`: there was such a method.
 QVariant gremlin_ui_editor_invoke(std::size_t address, const QString& name,
                                   const QList<QVariant>& args, bool& found);
+// Macro's step list model and one step model (`key`: the step's number in the editor's
+// record, `tag` its kind), children of `parent`; their addresses.
+std::size_t gremlin_ui_new_macro_list(std::size_t parent, std::uint64_t handle);
+std::size_t gremlin_ui_new_macro_step(std::size_t parent, std::uint64_t handle, std::uint64_t key,
+                                      const QString& tag);
+// The address of the QObject a variant holds (0 for none).
+std::size_t gremlin_ui_editor_variant_object(const QVariant& value);

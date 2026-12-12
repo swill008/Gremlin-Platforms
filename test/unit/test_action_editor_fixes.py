@@ -386,32 +386,28 @@ def test_a_new_deadzone_is_added_by_the_library() -> None:
 
 
 def test_a_logical_device_macro_step_on_an_empty_device_asks_for_a_control() -> None:
-    from action_plugins.macro.model import LogicalDeviceActionModel, MacroModel
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.logical_device import LogicalDevice
     from gremlin.signal import signal
 
     LogicalDevice().reset()
-    steps: list = []
     shown: list = []
 
     def note(title: str, text: str) -> None:
         shown.append(text)
 
-    fake = SimpleNamespace(
-        action_lookup=MacroModel.action_lookup,
-        _action_list_model=SimpleNamespace(append=steps.append),
-        changed=SimpleNamespace(emit=lambda: None),
-    )
+    editor = rust_macro.editor()
     signal.showNotification.connect(note)
     try:
-        MacroModel.addAction(fake, "logical-device")
+        editor.addAction("logical-device")
     finally:
         signal.showNotification.disconnect(note)
     assert shown == ["Add a Logical Device control first."]
     assert LogicalDevice().inputs_of_type() == []  # no hidden Button 1
-    step = steps[0]
+    step = editor.action_data.actions[0]
     assert step.input_id is None
-    assert LogicalDeviceActionModel.needsControl.fget(SimpleNamespace(_action=step))
+    assert rust_macro.steps(editor)[0].needsControl
     qml = _qml("macro/MacroAction.qml")
     assert "modelData.needsControl" in qml
     assert '"Add a Logical Device control first."' in qml
