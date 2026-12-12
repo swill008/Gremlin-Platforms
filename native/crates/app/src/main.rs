@@ -44,6 +44,11 @@ mod store_env; // J1-E finish: what the module store's owner asks of the app
     allow(dead_code, reason = "built by the runtime (group C) at the switch")
 )]
 mod test_mode;
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program installs the screens (feature qt)")
+)]
+mod xbox_wiring; // J3 WIRE-3: the Xbox page, Xbox Setup and Auto Mapping's program side
 
 #[cfg(not(feature = "qt"))]
 use std::path::{Path, PathBuf};

@@ -772,6 +772,42 @@ impl Engine {
         self.output.refresh();
     }
 
+    /// What Search, Health and the Xbox page ask the running program (read live, each time).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the screens installed by the Qt program (feature qt)"
+        )
+    )]
+    pub(crate) fn program_facts(self: &Arc<Self>) -> Arc<EngineFacts> {
+        Arc::new(EngineFacts(Arc::downgrade(self)))
+    }
+
+    /// The Xbox bus (the fake ViGEm in test mode): the Xbox page reads each pad's last report.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the screens installed by the Qt program (feature qt)"
+        )
+    )]
+    pub(crate) fn xbox_bus(&self) -> Arc<dyn XboxDriver> {
+        Arc::clone(&self.xbox)
+    }
+
+    /// `output.vjoy_modules()`: the vJoy output modules by vJoy number, read fresh.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the screens installed by the Qt program (feature qt)"
+        )
+    )]
+    pub(crate) fn vjoy_modules(&self) -> Vec<(u32, gremlin_core::modules::Module)> {
+        self.output.vjoy_modules()
+    }
+
     /// OSC's port manager (the OSC screens follow it, J3).
     #[cfg_attr(
         not(feature = "qt"),
@@ -1722,7 +1758,7 @@ fn read_osc_doc(modules_folder: &Path) -> Option<Value> {
 
 /// The macro delay of Options > Action > Macro > Default delay (`profile.options_macro_delay`:
 /// `float(Configuration().value(...))`, 0.05 when it can't be read).
-fn macro_delay(config: &Config) -> f64 {
+pub(crate) fn macro_delay(config: &Config) -> f64 {
     use gremlin_core::config::Value as Setting;
     const FALLBACK: f64 = 0.05;
     match config.value("action", "macro", "default-delay") {
@@ -1848,6 +1884,119 @@ impl Facts for TestFacts<'_> {
             )
             .map(|key| key.name().to_owned())
             .unwrap_or_default()
+    }
+}
+
+impl gremlin_core::usages::UsageFacts for TestFacts<'_> {
+    fn vjoy_module_name(&self, vjoy_id: u32) -> String {
+        self.engine.output.vjoy_module_name(vjoy_id)
+    }
+}
+
+/// The program's facts for Search and Health: [`TestFacts`] over the engine, made afresh for
+/// each question, so what a window shows is what the program is now. With the engine gone
+/// (quitting) every answer is "nothing".
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(
+        dead_code,
+        reason = "the screens installed by the Qt program (feature qt)"
+    )
+)]
+pub(crate) struct EngineFacts(Weak<Engine>);
+
+impl EngineFacts {
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the screens installed by the Qt program (feature qt)"
+        )
+    )]
+    fn ask<T>(&self, none: T, f: impl FnOnce(&TestFacts<'_>) -> T) -> T {
+        match self.0.upgrade() {
+            Some(engine) => f(&engine.health_facts()),
+            None => none,
+        }
+    }
+}
+
+impl Facts for EngineFacts {
+    fn plugged(&self, guid: &str, name: &str) -> bool {
+        self.ask(false, |f| f.plugged(guid, name))
+    }
+
+    /// The driver's name for a connected device ("" when it isn't); the user's names
+    /// (aliases) are the Search labels' business, not a fact.
+    fn device_name(&self, guid: &str) -> String {
+        let wanted = norm(guid);
+        self.0
+            .upgrade()
+            .and_then(|engine| {
+                engine
+                    .source
+                    .devices()
+                    .iter()
+                    .find(|d| norm(&guid_text(&d.device_guid)) == wanted)
+                    .map(device_name)
+            })
+            .unwrap_or_default()
+    }
+
+    fn vjoy_off(&self, vjoy_id: u32) -> bool {
+        self.ask(true, |f| f.vjoy_off(vjoy_id))
+    }
+
+    fn vjoy_claim(&self, vjoy_id: u32) -> Claim {
+        self.ask(Claim::default(), |f| f.vjoy_claim(vjoy_id))
+    }
+
+    fn vjoy_driver_ids(&self, vjoy_id: u32, kind: Kind) -> BTreeSet<u32> {
+        self.ask(BTreeSet::new(), |f| f.vjoy_driver_ids(vjoy_id, kind))
+    }
+
+    fn xbox_pad_count(&self) -> u32 {
+        self.ask(1, |f| f.xbox_pad_count())
+    }
+
+    fn xbox_pad_label(&self, pad: u32) -> String {
+        self.ask(String::new(), |f| f.xbox_pad_label(pad))
+    }
+
+    fn xbox_available(&self) -> bool {
+        self.ask(false, |f| f.xbox_available())
+    }
+
+    fn osc_target_ids(&self) -> Vec<String> {
+        self.ask(Vec::new(), |f| f.osc_target_ids())
+    }
+
+    fn osc_output_enabled(&self) -> bool {
+        self.ask(true, |f| f.osc_output_enabled())
+    }
+
+    fn osc_input(&self, uid: &str) -> Option<(InputType, i64)> {
+        self.ask(None, |f| f.osc_input(uid))
+    }
+
+    fn file_accessible(&self, path: &str) -> bool {
+        !path.is_empty() && Path::new(path).is_file() && fs::File::open(path).is_ok()
+    }
+
+    fn logical(&self) -> LogicalDevice {
+        self.ask(LogicalDevice::default(), |f| f.logical())
+    }
+
+    fn key_name(&self, scan_code: u32, extended: bool) -> String {
+        self.ask(String::new(), |f| f.key_name(scan_code, extended))
+    }
+}
+
+impl gremlin_core::usages::UsageFacts for EngineFacts {
+    fn vjoy_module_name(&self, vjoy_id: u32) -> String {
+        self.ask(String::new(), |f| {
+            gremlin_core::usages::UsageFacts::vjoy_module_name(f, vjoy_id)
+        })
     }
 }
 

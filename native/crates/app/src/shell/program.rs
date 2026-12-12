@@ -258,6 +258,16 @@ impl AppProgram {
                 ),
             ));
         }
+        // WIRE-3: Xbox page + Xbox Setup + Auto Mapping
+        crate::xbox_wiring::install_program(
+            runtime,
+            config,
+            notices,
+            self.folders.as_ref(),
+            &self.user_folder,
+            &self.clock,
+            self.test_mode(),
+        );
         let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
             return;
         };
@@ -305,15 +315,12 @@ const NOT_INSTALLED: &[&str] = &[
     "OSC Feedback",
     "Search",
     "Health",
-    "Xbox Setup",
-    "Auto Mapping",
     "Reset Devices",
     "Drivers",
     "HidHide",
     "Update",
     "What's New",
     "edit lock",
-    "Xbox page",
     "Device Map pairing",
     "Device Library",
     "vJoy Viewer",

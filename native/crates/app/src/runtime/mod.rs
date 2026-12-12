@@ -262,6 +262,8 @@ pub(crate) struct Runtime {
     api: Option<Arc<ControlApi>>,
     /// OSC's own file (J1-E `OscFiles`).
     osc_files: Option<Arc<OscFiles>>,
+    /// The module files' owner (the screens that make and delete modules read it).
+    store: Option<Arc<dyn ModuleStoreOwner>>,
     /// Steps run so far, in order (what the order tests read).
     log: Arc<Mutex<Vec<String>>>,
 }
@@ -404,6 +406,7 @@ impl Runtime {
             options.user_folder.join("modules"),
             engine.own_pads(),
         );
+        let program_store = Arc::clone(&store);
         // The module store's folder rules (group E) and HidHide's photos (group G).
         let weak = Arc::downgrade(&engine);
         env.set_hooks(|hooks| {
@@ -498,6 +501,7 @@ impl Runtime {
             engine: Some(engine),
             api: Some(api),
             osc_files: Some(osc_files),
+            store: Some(program_store),
             log: Arc::default(),
         })
     }
@@ -512,6 +516,7 @@ impl Runtime {
             engine: None,
             api: None,
             osc_files: None,
+            store: None,
             log: Arc::default(),
         }
     }
@@ -543,6 +548,15 @@ impl Runtime {
     )]
     pub(crate) fn osc_files(&self) -> Option<&Arc<OscFiles>> {
         self.osc_files.as_ref()
+    }
+
+    /// The module files' owner.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the screens (feature qt)")
+    )]
+    pub(crate) fn store(&self) -> Option<&Arc<dyn ModuleStoreOwner>> {
+        self.store.as_ref()
     }
 
     /// Test mode's engine.

@@ -13,16 +13,19 @@
 //! - the question before pads are turned off lists every Map to Xbox in the open profile
 //!   that sends to those pads (`xbox_bindings_on_pads`).
 //!
-//! What this file holds is the rule. The module files (made and deleted through the module
-//! store, group E) and the open profile (group D) are ports, [`XboxModules`] and
-//! [`PadUsages`]: the app implements them when those owners land; the tests use fakes.
+//! What this file holds is the rule. The module files are read from the modules folder
+//! (`modules::read_modules`, the output module's own read) and made and deleted through the
+//! module store's owner ([`ModuleStoreOwner`]: `ensure_device_dir` + `update_path`, `delete`);
+//! the open profile (group D) is the port [`PadUsages`]: the app implements it, the tests use
+//! a fake.
 
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 
-use gremlin_core::modules::{is_gremlin_xbox_name, xbox_pad_of};
+use gremlin_core::modules::{is_gremlin_xbox_name, read_modules, xbox_pad_of, MODULE_FILE};
 use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
-use gremlin_core::owners::HistoryOwner;
+use gremlin_core::owners::{Doc, HistoryOwner, ModuleStoreOwner};
 use gremlin_core::references::Target;
 use gremlin_core::usages::{Ref, Usage};
 
@@ -31,22 +34,6 @@ use crate::xbox_setup::{PadBackend, MAX_PADS};
 
 /// Who the module changes are made as (`output.set_xbox_pad_count`'s default `who`).
 pub const WHO: &str = "Xbox Setup";
-
-/// The output modules and the module store, as Xbox Setup needs them (`gremlin.modules.output`,
-/// `registry`, `store`). The app implements it over the module store owner (group E).
-pub trait XboxModules: Send + Sync {
-    /// The Xbox output modules as the output layer last read them (`output.xbox_modules()`,
-    /// refreshed by its claim timer): (name, bound guid), the first of a pad winning.
-    fn xbox_outputs(&self) -> Vec<(String, String)>;
-    /// Reads every output module again now (`output.refresh`, which sends `cantSendChanged`).
-    fn refresh(&self);
-    /// `store.update(name, "", made, who)`: the module `name` as an output of the Xbox kind
-    /// (`kind` "control.hardware", `device` the name, `direction` "dest"), made when missing.
-    fn make_module(&self, name: &str, who: &str) -> Result<(), String>;
-    /// `store.delete(name, bound_guid, pictures=True, who=who)`: the error text, `None` when
-    /// it worked.
-    fn delete_module(&self, name: &str, bound_guid: &str, who: &str) -> Option<String>;
-}
 
 /// The open profile's uses (`usages.iter_usages(shared_state.current_profile)`), group D.
 pub trait PadUsages: Send + Sync {
@@ -67,7 +54,11 @@ pub fn pad_name(pad: i32) -> String {
 
 /// The Xbox Setup backend.
 pub struct RustPadBackend {
-    modules: Arc<dyn XboxModules>,
+    store: Arc<dyn ModuleStoreOwner>,
+    /// The modules folder (`<user folder>/modules`).
+    folder: PathBuf,
+    /// `output.refresh`: reads every output module again (it sends `cantSendChanged`).
+    refresh: Arc<dyn Fn() + Send + Sync>,
     usages: Arc<dyn PadUsages>,
     history: Arc<dyn HistoryOwner>,
     notices: Arc<dyn NoticeHub>,
@@ -75,27 +66,60 @@ pub struct RustPadBackend {
 
 impl RustPadBackend {
     pub fn new(
-        modules: Arc<dyn XboxModules>,
+        store: Arc<dyn ModuleStoreOwner>,
+        folder: PathBuf,
+        refresh: Arc<dyn Fn() + Send + Sync>,
         usages: Arc<dyn PadUsages>,
         history: Arc<dyn HistoryOwner>,
         notices: Arc<dyn NoticeHub>,
     ) -> Self {
         Self {
-            modules,
+            store,
+            folder,
+            refresh,
             usages,
             history,
             notices,
         }
     }
 
+    /// The Xbox output modules, read from the folder now (`registry.outputs()` kept to Gremlin's
+    /// Xbox names): (name, bound guid).
+    fn xbox_outputs(&self) -> Vec<(String, String)> {
+        read_modules(&self.folder)
+            .into_iter()
+            .filter(|m| m.is_output() && is_gremlin_xbox_name(&m.name))
+            .map(|m| (m.name, m.bound_guid))
+            .collect()
+    }
+
+    /// `store.update(name, "", made, who)`: the module `name` as an output of the Xbox kind
+    /// (`kind` "control.hardware", `device` the name, `direction` "dest"), its folder made
+    /// first when missing.
+    fn make_module(&self, name: &str) -> Result<(), String> {
+        let dir = self
+            .store
+            .ensure_device_dir(name, "")
+            .map_err(|e| e.to_string())?;
+        let mut made = |doc: &mut Doc| {
+            doc.entry("kind")
+                .or_insert_with(|| "control.hardware".into());
+            doc.insert("device".to_owned(), name.into());
+            doc.insert("direction".to_owned(), "dest".into());
+            true
+        };
+        self.store
+            .update_path(&dir.join(MODULE_FILE), &mut made, WHO, true)
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+
     /// The Xbox output modules by pad (`output.xbox_modules()`: the first of a pad wins).
     fn by_pad(&self) -> BTreeMap<i32, (String, String)> {
         let mut found = BTreeMap::new();
-        for (name, guid) in self.modules.xbox_outputs() {
-            if is_gremlin_xbox_name(&name) {
-                let pad = i32::try_from(xbox_pad_of(&name)).unwrap_or(1);
-                found.entry(pad).or_insert((name, guid));
-            }
+        for (name, guid) in self.xbox_outputs() {
+            let pad = i32::try_from(xbox_pad_of(&name)).unwrap_or(1);
+            found.entry(pad).or_insert((name, guid));
         }
         found
     }
@@ -113,14 +137,14 @@ impl RustPadBackend {
         let have = self.by_pad();
         for pad in 2..=count {
             if !have.contains_key(&pad) {
-                self.modules.make_module(&pad_name(pad), WHO)?;
+                self.make_module(&pad_name(pad))?;
             }
         }
         // `registry.outputs()` read fresh: a module made above is within `count`.
-        for (name, guid) in self.modules.xbox_outputs() {
-            if is_gremlin_xbox_name(&name) && i32::try_from(xbox_pad_of(&name)).unwrap_or(1) > count
-            {
-                if let Some(error) = self.modules.delete_module(&name, &guid, WHO) {
+        for (name, guid) in self.xbox_outputs() {
+            if i32::try_from(xbox_pad_of(&name)).unwrap_or(1) > count {
+                let error = self.store.delete(&name, &guid, true, WHO);
+                if !error.is_empty() {
                     log::warn!(target: "system", "{name} not removed: {error}");
                 }
             }
@@ -141,7 +165,7 @@ impl PadBackend for RustPadBackend {
 
     fn set_pad_count(&self, n: i32) {
         let count = n.clamp(1, MAX_PADS);
-        self.modules.refresh();
+        (self.refresh)();
         let token = self
             .history
             .begin_group(&format!("Xbox pads: {count}"), "modules", None);
@@ -149,7 +173,7 @@ impl PadBackend for RustPadBackend {
         self.history.end_group(&token);
         match done {
             Ok(()) => {
-                self.modules.refresh();
+                (self.refresh)();
                 self.notices
                     .send(Notice::Plain(Topic::XboxPadsChanged), Origin::Rust);
             }

@@ -1769,6 +1769,8 @@ struct OutputState {
     claims_at: Option<Duration>,
     vjoy_claims: BTreeMap<u32, Claim>,
     vjoy_names: BTreeMap<u32, String>,
+    /// The output module that drives each vJoy device (`output._vjoy_modules`).
+    vjoy_modules: BTreeMap<u32, Module>,
     xbox_pads: BTreeSet<u32>,
     sending: bool,
     keep_alive_on: bool,
@@ -1870,6 +1872,7 @@ impl OutputModule {
         let modules = read_modules(&self.folder);
         let mut claims = BTreeMap::new();
         let mut names = BTreeMap::new();
+        let mut vjoy_modules = BTreeMap::new();
         let mut pads = BTreeSet::new();
         for module in modules.iter().filter(|m| m.is_output()) {
             if is_gremlin_xbox_name(&module.name) {
@@ -1880,12 +1883,14 @@ impl OutputModule {
             if vjoy_id != 0 && !claims.contains_key(&vjoy_id) {
                 claims.insert(vjoy_id, module.claim.clone());
                 names.insert(vjoy_id, module.name.clone());
+                vjoy_modules.insert(vjoy_id, module.clone());
             }
         }
         let now = self.now();
         let mut state = lock(&self.state);
         state.vjoy_claims = claims;
         state.vjoy_names = names;
+        state.vjoy_modules = vjoy_modules;
         state.xbox_pads = pads;
         state.claims_at = Some(now);
     }
@@ -1935,6 +1940,17 @@ impl OutputModule {
 
     pub fn vjoy_allows(&self, vjoy_id: u32, kind: Kind, id: u32) -> bool {
         self.vjoy_claim(vjoy_id).allows(kind, id)
+    }
+
+    /// The vJoy output modules, one per vJoy device, by vJoy number, read fresh
+    /// (`output.vjoy_modules`).
+    pub fn vjoy_modules(&self) -> Vec<(u32, Module)> {
+        self.refresh_claims();
+        lock(&self.state)
+            .vjoy_modules
+            .iter()
+            .map(|(id, module)| (*id, module.clone()))
+            .collect()
     }
 
     /// The pads that are sent to: 1 to the highest pad with its own Xbox output module;
