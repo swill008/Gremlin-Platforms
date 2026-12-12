@@ -9,6 +9,7 @@ Every device has a module file that says which of its controls the program may u
 ## 2. Files
 
 **Core (gremlin/modules/)**
+- Rust owner of the device folders (J1-E finish, 2026-12-12): `native/crates/core/src/module_folders.rs` (`ensure_device_dir`, `rename_device_dir`, `sync_dir_name`, `delete`, golden against `store.py`; see page 14), `core/src/store_host.rs` (`StoreHost`). `store.py` itself is still the Python owner until J3.
 - `gremlin/modules/__init__.py`: package note naming the layers.
 - `gremlin/modules/device_class.py` (246, S90b; from 2026-10-11 also `is_input_kind`, `is_output_kind`, `is_fixed_id`, which `store`, `device_aliases` and the one-time move `folders_move` call instead of their own lists, `test_no_builtin_lists`): the one place that says what class a device is: **external** (Windows lists it with its own id), **internal input** (Keyboard, OSC, Logical Device, `INTERNAL_INPUTS`), **internal output** (vJoy N, the Xbox pad); `device_class`, `device_kind`, `is_internal_input`, `display_name`, and `can(action, guid, name, module=None)` from the one table `CAN` (`delete_device`, `library_device`, `library_builtin`, `no_hardware_limits`, `key_claim`, `copy`, `swap`, `calibrate`, `always_present`, `no_claim_needed`, `device_map`; the map's old `button_map` key is not in the code, 2026-12-11 map audit). Built-in ids and names live only here, in `ids.py` and in `registry.py` (guard `test_no_builtin_lists.py`).
 - `gremlin/modules/ids.py`: built-in device ids (Keyboard, OSC, Xbox, Logical Device), read through `device_class.py`, and `guid_key` / `stored_guid_key`, the two ways ids are compared and stored.
@@ -615,6 +616,7 @@ Line numbers in 7.1-7.12 are from the 6 Oct mapping and have moved since (audit 
 - ~~The one Module Setup import Undo record is program-wide (`_import_undo`), not tied to a device or window.~~ Owned 2026-10-11: `store._import_undo`, tied to the device and window.
 
 ## 11. Size and test coverage
+- J1-E finish (2026-12-12): `rs:core::module_folders::tests::*` (15 golden cases of `store.ensure_device_dir`, `rename_device_dir`, `sync_dir_name`, `delete` from 4cb9187a's Python), `rs:core::store_host::tests::*` (races), `rs:app::store_env::tests::*`.
 - ~~OT-2b map photo convert on disk~~ (removed 2026-12-11, D-RUST-OT-REMOVED): `test_planes_convert_files.py` (10 tests) deleted with the code.
 - Home card count line (2026-10-12, D-03-CARD-COUNTS-HIDDEN, S73): `test_home_card_counts.py` (1) through `home_cards_smoke.py` "counts" mode; StatusCard.qml `_noCounts` hides `cardCounts` on the Keyboard, OSC and Logical Device cards.
 - Output View header (2026-10-12, D-01-OUTPUT-VIEW-NOTE-REMOVED): `test_osc_full_name_line.py::test_output_views_show_driven_by_and_no_view_only_line` (Xbox and vJoy Output Views show Driven by and no "View only" line).

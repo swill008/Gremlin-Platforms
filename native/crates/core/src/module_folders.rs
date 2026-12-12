@@ -1,0 +1,286 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The module store's device folders (`gremlin/modules/store.py`: `ensure_device_dir`,
+//! `rename_device_dir`, `sync_dir_name`, `delete`): what writes a device's folder, over the
+//! lookup rules of [`crate::modules`] (`find_device_dir`) and the store's one writer
+//! ([`ModuleStore`]). What only the app knows (the connected devices, the twin names and
+//! aliases) is a [`DeviceContext`] the caller hands in on each call.
+
+use std::path::{Path, PathBuf};
+
+use serde_json::Value;
+
+use crate::library::{os_error_text, OsStyle};
+use crate::module_file_io::{self, WriteError};
+use crate::module_store::ModuleStore;
+use crate::modules::{
+    find_device_dir, folder_name_for, read_folders, read_json_quiet, stored_guid_key, unique_name,
+    DeviceContext, DeviceDir, ID_FILE, MODULE_FILE,
+};
+use crate::py_repr::value_str;
+
+const NAME_LIMIT: usize = 80;
+
+/// `store._read_json(path).get(key)` as `str(held.get(key) or "")`.
+fn held_text(doc: &serde_json::Map<String, Value>, key: &str) -> String {
+    match doc.get(key) {
+        Some(v) if crate::history_modules::truthy(Some(v)) => value_str(v),
+        _ => String::new(),
+    }
+}
+
+/// `store.dir_id(path)`: the id key a device folder holds: `device.json`'s "id", else (missing
+/// or damaged) its `module.json`'s `boundGuidLocal`; "" when neither has one.
+pub fn dir_id(path: &Path) -> String {
+    let found = held_text(&read_json_quiet(&path.join(ID_FILE)), "id");
+    let found = found.trim();
+    if !found.is_empty() {
+        return found.to_owned();
+    }
+    stored_guid_key(&held_text(
+        &read_json_quiet(&path.join(MODULE_FILE)),
+        "boundGuidLocal",
+    ))
+}
+
+/// `store.device_dir(name, guid)`: the device's folder (it may not exist yet).
+pub fn device_dir(folder: &Path, ctx: &DeviceContext, name: &str, guid: &str) -> PathBuf {
+    let folders = read_folders(folder);
+    match find_device_dir(&folders, ctx, name, guid) {
+        DeviceDir::Existing(found) => found.path.clone(),
+        DeviceDir::New(made) => folder.join(made),
+    }
+}
+
+/// `store._key_dir(key)`: an id key as a folder name (":" can't be in one).
+fn key_dir(key: &str) -> String {
+    let text = key.replace(':', "_");
+    let text = text.trim();
+    let text = if text.is_empty() { "device" } else { text };
+    text.chars().take(NAME_LIMIT).collect()
+}
+
+/// `store._edit_dirs(name, guid)`: every window's edit folder of the device.
+fn edit_dirs(folder: &Path, ctx: &DeviceContext, name: &str, guid: &str) -> Vec<PathBuf> {
+    let key = key_dir(&ctx.id_key(name, &ctx.lookup_guid(name, guid)));
+    let cache = folder.join("cache");
+    let Ok(entries) = std::fs::read_dir(&cache) else {
+        return Vec::new();
+    };
+    let mut found: Vec<PathBuf> = entries
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| {
+            p.is_dir()
+                && p.file_name()
+                    .is_some_and(|n| n.to_string_lossy().starts_with("edit"))
+        })
+        .map(|p| p.join(&key))
+        .filter(|p| p.is_dir())
+        .collect();
+    found.sort();
+    found
+}
+
+/// `store.ensure_device_dir(name, guid)`: [`device_dir`], made if missing, with its
+/// `device.json` (id and shown name). Every writer calls it before writing into a device's
+/// folder.
+pub fn ensure_device_dir(
+    store: &ModuleStore,
+    folder: &Path,
+    ctx: &DeviceContext,
+    name: &str,
+    guid: &str,
+) -> Result<PathBuf, WriteError> {
+    let filtered = ctx.lookup_guid(name, guid);
+    let path = device_dir(folder, ctx, name, guid);
+    let key = ctx.id_key(name, &filtered);
+    let held = read_json_quiet(&path.join(ID_FILE));
+    let held_id = held_text(&held, "id").trim().to_owned();
+    let mut new_id = held_id.clone();
+    if held_id.is_empty() || (held_id.starts_with("name:") && !key.starts_with("name:")) {
+        new_id = key;
+    }
+    let shown = {
+        let named = held_text(&held, "name");
+        if named.is_empty() {
+            ctx.shown_name_of(name, &filtered)
+        } else {
+            named
+        }
+    };
+    if !path.is_dir() || new_id != held_id || held.is_empty() {
+        std::fs::create_dir_all(&path).map_err(|error| WriteError {
+            text: os_error_text(
+                &error,
+                &module_file_io::py_path_text(&path),
+                OsStyle::WinError,
+            ),
+            error,
+        })?;
+        store.write_id(&path, &new_id, &shown)?;
+    }
+    Ok(path)
+}
+
+/// `store.rename_device_dir(name, guid, new_shown)`: renames the device's folder after its
+/// new shown name (an alias set or cleared). Refused, with nothing changed, while a file in
+/// it is open in another program: `(false, reason)`; `(true, "")` when done or the device
+/// has no folder yet.
+pub fn rename_device_dir(
+    store: &ModuleStore,
+    folder: &Path,
+    ctx: &DeviceContext,
+    name: &str,
+    guid: &str,
+    new_shown: &str,
+) -> (bool, String) {
+    let base = device_dir(folder, ctx, name, guid);
+    if !base.is_dir() {
+        return (true, String::new());
+    }
+    let collapsed = new_shown.split_whitespace().collect::<Vec<_>>().join(" ");
+    let shown = if collapsed.is_empty() {
+        ctx.shown_name_of(name, guid)
+    } else {
+        collapsed
+    };
+    let key = {
+        let held = dir_id(&base);
+        if held.is_empty() {
+            ctx.id_key(name, &ctx.lookup_guid(name, guid))
+        } else {
+            held
+        }
+    };
+    let folders = read_folders(folder);
+    let want = unique_name(&folders, &folder_name_for(&shown), &key, Some(&base));
+    let target = base.with_file_name(&want);
+    let base_name = base
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    if want != base_name {
+        if let Err(error) = std::fs::rename(&base, &target) {
+            let reason = reason_of(&error);
+            return (
+                false,
+                format!(
+                    "The folder {base_name} could not be renamed to {want}: a file in it is \
+                     open in another program ({reason})."
+                ),
+            );
+        }
+        store
+            .hooks()
+            .trace("SAVE", "Device names", "rename", &target, "ok");
+    }
+    let held = read_json_quiet(&target.join(ID_FILE));
+    let held_name_ok = held.get("name").and_then(Value::as_str) == Some(shown.as_str());
+    let held_id = held_text(&held, "id");
+    if !held_name_ok || held_id.is_empty() {
+        let id = if held_id.is_empty() { key } else { held_id };
+        if store.write_id(&target, &id, &shown).is_err() {
+            store.hooks().warn(&format!(
+                "device.json of {} could not be written",
+                module_file_io::py_path_text(&target)
+            ));
+        }
+    }
+    store.hooks().dirs_changed();
+    store.hooks().notify_module_files();
+    (true, String::new())
+}
+
+/// `exc.strerror or str(exc)`: the OS's own text for the error.
+fn reason_of(error: &std::io::Error) -> String {
+    crate::library::winerror_strerror(error)
+}
+
+/// `store.sync_dir_name(name, guid)`: after a device scan or a names change: the device's
+/// folder takes its shown name when it differs. A failure is logged and tried again at the
+/// next one (no message).
+pub fn sync_dir_name(
+    store: &ModuleStore,
+    folder: &Path,
+    ctx: &DeviceContext,
+    name: &str,
+    guid: &str,
+) {
+    let base = device_dir(folder, ctx, name, guid);
+    if !base.is_dir() {
+        return;
+    }
+    let shown = ctx.shown_name_of(name, &ctx.lookup_guid(name, guid));
+    let key = {
+        let held = dir_id(&base);
+        if held.is_empty() {
+            ctx.id_key(name, &ctx.lookup_guid(name, guid))
+        } else {
+            held
+        }
+    };
+    let folders = read_folders(folder);
+    let want = unique_name(&folders, &folder_name_for(&shown), &key, Some(&base));
+    if base
+        .file_name()
+        .is_some_and(|n| n.to_string_lossy() == want)
+    {
+        return;
+    }
+    let (ok, reason) = rename_device_dir(store, folder, ctx, name, guid, &shown);
+    if !ok {
+        store.hooks().warn(&reason);
+    }
+}
+
+/// `store.delete(name, guid, pictures=, who=)`: deletes the device's module file (Delete File
+/// keeps the rest of its folder, 03 Q14). `pictures`: the whole folder goes (Delete Device,
+/// Remove from Library), `module.json` first so History keeps it, and its edit folders. The
+/// reason it failed, or "".
+pub fn delete(
+    store: &ModuleStore,
+    folder: &Path,
+    ctx: &DeviceContext,
+    name: &str,
+    guid: &str,
+    pictures: bool,
+    who: &str,
+) -> String {
+    let base = device_dir(folder, ctx, name, guid);
+    let path = base.join(MODULE_FILE);
+    if path.is_file() {
+        if let Err(error) = store.delete_path(&path, who) {
+            return format!(
+                "The module file could not be deleted. {}",
+                os_error_text(
+                    &error,
+                    &module_file_io::py_path_text(&path),
+                    OsStyle::WinError
+                )
+            );
+        }
+    }
+    if !pictures {
+        return String::new();
+    }
+    let result = (|| -> Result<(), String> {
+        for temp in edit_dirs(folder, ctx, name, guid) {
+            std::fs::remove_dir_all(&temp).map_err(|e| {
+                os_error_text(&e, &module_file_io::py_path_text(&temp), OsStyle::WinError)
+            })?;
+        }
+        if base.is_dir() {
+            std::fs::remove_dir_all(&base).map_err(|e| {
+                os_error_text(&e, &module_file_io::py_path_text(&base), OsStyle::WinError)
+            })?;
+            store.hooks().trace("SAVE", who, "delete", &base, "removed");
+        }
+        Ok(())
+    })();
+    store.hooks().dirs_changed();
+    store.hooks().notify_module_files();
+    result.err().unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests;

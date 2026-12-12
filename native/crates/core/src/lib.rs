@@ -37,6 +37,7 @@ pub mod log;
 pub mod log_file; // J1-F: writer of the program log files (Python FileHandler / RotatingFileHandler)
 pub mod logical_store; // J1-E: Logical Device file owner
 pub mod module_file_io;
+pub mod module_folders;
 pub mod module_store;
 pub mod modules;
 pub mod notices; // J0: the notice hub contract (replaces gremlin.signal)
@@ -60,6 +61,7 @@ pub mod run_scope;
 pub mod screen_saver;
 pub mod search_index;
 pub mod search_query;
+pub mod store_host;
 pub mod stores;
 pub mod sync;
 pub mod threads;

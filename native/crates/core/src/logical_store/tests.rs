@@ -51,6 +51,20 @@ impl ModuleStoreOwner for FakeStore {
         *self.doc.lock().unwrap() = Some(doc);
         Ok(true)
     }
+
+    fn delete_path(&self, _path: &Path, _who: &str) -> CoreResult<()> {
+        Ok(())
+    }
+
+    fn delete(&self, _name: &str, _guid: &str, _pictures: bool, _who: &str) -> String {
+        String::new()
+    }
+
+    fn ensure_device_dir(&self, _name: &str, _guid: &str) -> CoreResult<std::path::PathBuf> {
+        Ok(std::path::PathBuf::new())
+    }
+
+    fn sync_dir_name(&self, _name: &str, _guid: &str) {}
 }
 
 struct FakeHub(Log);

@@ -65,6 +65,10 @@ pub trait ModuleStoreHooks: Send + Sync {
     /// next lookup.
     fn dirs_changed(&self) {}
 
+    /// `notify_module_files()`: a module file was renamed, saved, deleted or moved aside;
+    /// `moduleFilesChanged` goes out once for a burst, on the main thread.
+    fn notify_module_files(&self) {}
+
     /// A log line the store writes (`syslog.warning`).
     fn warn(&self, _message: &str) {}
 }
@@ -129,6 +133,15 @@ pub trait ModuleHistoryPort: Send + Sync {
     fn before_change(&self, path: &Path);
     /// `history_modules.note_write(path, text, old)`: after the write went through.
     fn note_write(&self, path: &Path, text: &str, old: Option<&str>);
+    /// `with history_modules.deleting(path, moved_to): delete()`: History records the
+    /// delete once it went through (a delete that failed, or left the file, is no entry).
+    /// A file that is not a module file is deleted with no entry.
+    fn deleting(
+        &self,
+        path: &Path,
+        moved_to: Option<&Path>,
+        delete: &mut dyn FnMut() -> std::io::Result<()>,
+    ) -> std::io::Result<()>;
 }
 
 /// [`ModuleHistoryPort`] over the Rust History and its module-file rules.
@@ -166,6 +179,48 @@ impl ModuleHistoryPort for FolderModuleHistory {
     fn note_write(&self, path: &Path, text: &str, old: Option<&str>) {
         self.module_history
             .note_write(&self.history, path, text, old);
+    }
+
+    fn deleting(
+        &self,
+        path: &Path,
+        moved_to: Option<&Path>,
+        delete: &mut dyn FnMut() -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        let before = self.module_history.delete_before(&self.history, path);
+        delete()?;
+        if !path.exists() {
+            self.module_history
+                .note_delete(&self.history, path, before, moved_to);
+        }
+        Ok(())
+    }
+}
+
+/// No History: nothing is a module file, nothing is kept. Test mode's module store (it has
+/// no History owner) and the writers of `device.json` only.
+pub struct NoModuleHistory;
+
+impl ModuleHistoryPort for NoModuleHistory {
+    fn is_module_file(&self, _path: &Path) -> bool {
+        false
+    }
+
+    fn text_before(&self, _path: &Path) -> Option<String> {
+        None
+    }
+
+    fn before_change(&self, _path: &Path) {}
+
+    fn note_write(&self, _path: &Path, _text: &str, _old: Option<&str>) {}
+
+    fn deleting(
+        &self,
+        _path: &Path,
+        _moved_to: Option<&Path>,
+        delete: &mut dyn FnMut() -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        delete()
     }
 }
 
@@ -276,6 +331,41 @@ impl ModuleStore {
                 module_file_io::py_path_text(&id_path)
             ));
         }
+    }
+
+    /// `delete_path`: deletes one file (a module file is kept by History once it is gone,
+    /// 08 S12). A missing file is fine; `Err` is the OS error (Python's `OSError`).
+    pub fn delete_path(&self, path: &Path, who: &str) -> std::io::Result<()> {
+        if !path.exists() {
+            return Ok(());
+        }
+        if self.history.is_module_file(path) {
+            let held = self.hooks.held_parts_of(path);
+            self.history
+                .deleting(path, None, &mut || std::fs::remove_file(path))?;
+            self.hooks.saved();
+            self.hooks.drop_replaced(&held, None);
+        } else {
+            std::fs::remove_file(path)?;
+        }
+        self.hooks.trace(
+            "SAVE",
+            if who.is_empty() { "Module files" } else { who },
+            "delete",
+            path,
+            "removed",
+        );
+        Ok(())
+    }
+
+    /// What the store tells the app about (the folder functions use these).
+    pub fn hooks(&self) -> &dyn ModuleStoreHooks {
+        self.hooks.as_ref()
+    }
+
+    /// The store's clock.
+    pub fn clock(&self) -> &dyn Clock {
+        self.clock.as_ref()
     }
 
     /// `_write_id`: a device folder's `device.json`.

@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! J1-E finish: what the app does around the module store's writes (`StoreEnv`) and what the
+//! module History reads of the store (`ModuleHistoryEnv`), for `core::store_host::StoreHost`
+//! in the program. The pending layout changes the Device Bindings page holds
+//! (`held_parts_of`, `drop_replaced`) are that page's: they join when the page is a Rust
+//! screen (J2 wave 3), so a save drops none today.
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+
+use gremlin_core::activity_log::{self, ActivityLog};
+use gremlin_core::device_zip;
+use gremlin_core::device_zip::truthy;
+use gremlin_core::history_modules::ModuleHistoryEnv;
+use gremlin_core::modules::{is_output_name, DeviceContext};
+use gremlin_core::notices::{MainThread, Notice, NoticeHub, Origin, Topic};
+use gremlin_core::py_repr::value_str;
+use gremlin_core::store_host::StoreEnv;
+use serde_json::Value;
+
+/// What the connected devices, their twin names and aliases are now (`DeviceContext`).
+pub(crate) type Devices = Arc<dyn Fn() -> DeviceContext + Send + Sync>;
+
+/// `Output.refresh()` and its failure, as the store's `_saved` calls it.
+pub(crate) type Refresh = Arc<dyn Fn() -> Result<(), String> + Send + Sync>;
+
+/// The store's environment in the program.
+pub(crate) struct AppStoreEnv {
+    devices: Devices,
+    activity: Arc<ActivityLog>,
+    hub: Arc<dyn NoticeHub>,
+    main: Arc<dyn MainThread>,
+    refresh: Refresh,
+    /// A `ModuleFilesChanged` is waiting for the main thread's next turn (`BurstNotice`).
+    pending: Arc<AtomicBool>,
+}
+
+impl AppStoreEnv {
+    pub(crate) fn new(
+        devices: Devices,
+        activity: Arc<ActivityLog>,
+        hub: Arc<dyn NoticeHub>,
+        main: Arc<dyn MainThread>,
+        refresh: Refresh,
+    ) -> Self {
+        Self {
+            devices,
+            activity,
+            hub,
+            main,
+            refresh,
+            pending: Arc::new(AtomicBool::new(false)),
+        }
+    }
+}
+
+impl StoreEnv for AppStoreEnv {
+    /// `registry.trace`: one line in the activity log.
+    fn trace(&self, action: &str, who: &str, function: &str, path: &Path, result: &str) {
+        self.activity.push(activity_log::line(
+            action,
+            who,
+            function,
+            &activity_log::shown_path(path),
+            result,
+        ));
+    }
+
+    fn refresh_output(&self) -> Result<(), String> {
+        (self.refresh)()
+    }
+
+    /// Once for a burst, on the main thread: a second ask before the job runs adds nothing.
+    fn notify_module_files(&self) {
+        if self.pending.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let (pending, hub) = (Arc::clone(&self.pending), Arc::clone(&self.hub));
+        self.main.post(Box::new(move || {
+            pending.store(false, Ordering::SeqCst);
+            hub.send(Notice::Plain(Topic::ModuleFilesChanged), Origin::Rust);
+        }));
+    }
+
+    fn warn(&self, message: &str) {
+        ::log::warn!(target: "system", "{message}");
+    }
+
+    fn error(&self, message: &str) {
+        ::log::error!(target: "system", "{message}");
+    }
+
+    fn devices(&self) -> DeviceContext {
+        (self.devices)()
+    }
+}
+
+/// The module History's view of the store: the modules folder, and the pictures a document
+/// names (`store.named_refs`), the device photo only for an input device
+/// (`store.makes_device_photo`).
+// TEMP (TMP-53): removed at J3 (the switch: built with the real History owner)
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        reason = "built with the real History owner at the switch (J3)"
+    )
+)]
+pub(crate) struct AppModuleHistoryEnv {
+    folder: PathBuf,
+    devices: Devices,
+}
+
+// TEMP (TMP-53): removed at J3 (the switch: built with the real History owner)
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        reason = "built with the real History owner at the switch (J3)"
+    )
+)]
+impl AppModuleHistoryEnv {
+    pub(crate) fn new(folder: PathBuf, devices: Devices) -> Self {
+        Self { folder, devices }
+    }
+}
+
+/// `store.doc_direction(doc)`, "dest" or "source", for a module document.
+// TEMP (TMP-53): removed at J3 (the switch: built with the real History owner)
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        reason = "built with the real History owner at the switch (J3)"
+    )
+)]
+fn is_destination(doc: &Value) -> bool {
+    let text = |value: Option<&Value>| match value {
+        Some(v) if truthy(Some(v)) => value_str(v),
+        _ => String::new(),
+    };
+    let pack = doc.get("pack").filter(|p| p.is_object());
+    let named = {
+        let device = text(doc.get("device"));
+        if device.is_empty() {
+            text(pack.and_then(|p| p.get("exportedName")))
+        } else {
+            device
+        }
+    };
+    if is_output_name(&named) {
+        return true;
+    }
+    let raw = text(doc.get("direction")).trim().to_lowercase();
+    raw == "dest"
+}
+
+impl ModuleHistoryEnv for AppModuleHistoryEnv {
+    fn modules_folder(&self) -> PathBuf {
+        self.folder.clone()
+    }
+
+    fn named_refs(&self, doc: &Value) -> BTreeSet<String> {
+        let ctx = (self.devices)();
+        device_zip::named_refs_with(doc, &|d| makes_device_photo(&ctx, d))
+    }
+}
+
+/// `store.makes_device_photo(doc)` (without a folder): input modules only; outputs and the
+/// Logical Device never get the background picture.
+// TEMP (TMP-53): removed at J3 (the switch: built with the real History owner)
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        reason = "built with the real History owner at the switch (J3)"
+    )
+)]
+fn makes_device_photo(ctx: &DeviceContext, doc: &Value) -> bool {
+    if !doc.is_object() {
+        return true;
+    }
+    if is_destination(doc) {
+        return false;
+    }
+    let text = |key: &str| match doc.get(key) {
+        Some(v) if truthy(Some(v)) => value_str(v),
+        _ => String::new(),
+    };
+    let device = text("device");
+    let name = if device.is_empty() {
+        text("boundName")
+    } else {
+        device
+    };
+    let guid = text("boundGuidLocal");
+    let kind = ctx.device_kind(&guid, &name);
+    !matches!(kind, "logical_device" | "vjoy" | "xbox")
+}
+
+#[cfg(test)]
+mod tests;

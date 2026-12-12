@@ -612,6 +612,17 @@ impl Engine {
         })
     }
 
+    /// The connected devices, their twin names and aliases, as the module store's folder
+    /// rules read them (`store.device_dir`, `sync_dir_name`).
+    pub(crate) fn device_context(&self) -> gremlin_core::modules::DeviceContext {
+        self.sources.gate_sources().context()
+    }
+
+    /// `output.refresh()`: Run's output claims are read again (after a module file changed).
+    pub(crate) fn refresh_output(&self) {
+        self.output.refresh();
+    }
+
     /// What other threads hand to the main thread (speech); the loop in `main` runs it.
     pub fn main_thread(&self) -> Arc<MainJobs> {
         Arc::clone(&self.main)

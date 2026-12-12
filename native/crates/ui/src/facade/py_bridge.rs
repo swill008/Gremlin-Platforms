@@ -193,6 +193,29 @@ impl ModuleStoreOwner for PyStore {
             GremlinError::Gremlin("the module store failed".to_owned())
         })
     }
+
+    fn delete_path(&self, _path: &Path, _who: &str) -> CoreResult<()> {
+        Err(Self::not_here("delete_path"))
+    }
+
+    fn delete(&self, _name: &str, _guid: &str, _pictures: bool, _who: &str) -> String {
+        Self::not_here("delete").to_string()
+    }
+
+    fn ensure_device_dir(&self, _name: &str, _guid: &str) -> CoreResult<PathBuf> {
+        Err(Self::not_here("ensure_device_dir"))
+    }
+
+    fn sync_dir_name(&self, _name: &str, _guid: &str) {}
+}
+
+/// What the OSC and Logical Device owners never ask of the module store: the device-folder
+/// calls belong to `core::store_host::StoreHost` (the Python module reaches it through
+/// `facade/module_store.rs`).
+impl PyStore {
+    fn not_here(what: &str) -> GremlinError {
+        GremlinError::MissingImplementation(format!("the module store's {what} (not asked here)"))
+    }
 }
 
 /// Notices into Python's `gremlin.signal.signal`, looked up on each send (a test replaces
