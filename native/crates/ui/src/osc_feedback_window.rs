@@ -73,6 +73,13 @@ pub const REPLY_LABEL: &str = "Reply to sender";
 pub enum Event {
     Changed,
     Message,
+    /// Not a signal: the model's own handler for this notice comes next, so the models made
+    /// before it hear the notice first (Python ran every model's handler in the order they
+    /// were made, the writer's nested among them).
+    NoticeStart,
+    /// Not a signal: the model's own handler for this notice is done, so the models made
+    /// after it hear the notice.
+    NoticeDone,
 }
 
 /// `osc_device_file.SERVER_DEFAULTS` of the keys this page reads.
@@ -534,9 +541,12 @@ impl Feedback {
     }
 
     /// The handlers Python ran inside the call that just ended, in their order.
-    fn drain(&mut self, be: &dyn FeedbackBackend, out: &mut Vec<Event>) {
-        for Notice::Reload in be.take_notices() {
+    pub fn drain(&mut self, be: &dyn FeedbackBackend, out: &mut Vec<Event>) {
+        for notice in be.take_notices() {
+            let Notice::Reload = notice;
+            out.push(Event::NoticeStart);
             out.extend(self.reload(be));
+            out.push(Event::NoticeDone);
         }
     }
 

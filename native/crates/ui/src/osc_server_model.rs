@@ -21,6 +21,16 @@ pub mod qobject {
         type QList_QVariant = cxx_qt_lib::QList<cxx_qt_lib::QVariant>;
         include!("cxx-qt-lib/qvariant.h");
         type QVariant = cxx_qt_lib::QVariant;
+        include!("gremlin_ui_osc.h");
+
+        /// Lists a model (a number above 0, in creation order) for direct delivery
+        /// (`osc_live.cpp`).
+        #[cxx_name = "gremlin_ui_osc_server_register"]
+        fn osc_server_register(model: &OscServerModel, id: u64);
+        /// Calls model `id`'s `reload` (kind 0) or `refreshFound` (kind 1) now; false when this
+        /// is not the models' thread.
+        #[cxx_name = "gremlin_ui_osc_server_deliver"]
+        fn osc_server_deliver(kind: i32, id: u64) -> bool;
     }
 
     #[auto_cxx_name]
@@ -119,7 +129,7 @@ pub mod qobject {
     impl cxx_qt::Initialize for OscServerModel {}
 }
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -136,7 +146,7 @@ type VariantMap = QMap<QMapPair_QString_QVariant>;
 /// Rust state behind `OscServerModel`.
 pub struct OscServerModelRust {
     st: Server,
-    /// This model's number in [`LIVE`] and in [`BUSY`].
+    /// This model's number in [`LIVE`], [`MIDSTEP`] and the C++ registry.
     id: u64,
 }
 
@@ -157,11 +167,34 @@ type Live = Vec<(u64, cxx_qt::CxxQtThread<qobject::OscServerModel>)>;
 static LIVE: Mutex<Live> = Mutex::new(Vec::new());
 
 thread_local! {
-    /// The model in the middle of a call into Python on this thread (0: none): Python's
-    /// signal handlers run inside that call, so its own notices wait in [`PENDING`] for it
-    /// to run them right after the call, as Python ran them nested.
-    static BUSY: Cell<u64> = const { Cell::new(0) };
+    /// The models in the middle of a step on this thread, outermost first. A step calls into
+    /// Python, whose signal handlers run inside the call: the notice for the model that made
+    /// the call waits in [`PENDING`], and that model runs it right after the call.
+    static MIDSTEP: RefCell<Vec<u64>> = const { RefCell::new(Vec::new()) };
     static PENDING: RefCell<Vec<win::Notice>> = const { RefCell::new(Vec::new()) };
+    /// Notices for models that were mid-step but not the one that made the call: each gets
+    /// them as it leaves its step.
+    static OTHERS: RefCell<Vec<(u64, win::Notice)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Marks a model as in the middle of a step until dropped.
+struct Midstep;
+
+impl Midstep {
+    fn enter(id: u64) -> Midstep {
+        MIDSTEP.with(|m| m.borrow_mut().push(id));
+        Midstep
+    }
+}
+
+impl Drop for Midstep {
+    fn drop(&mut self) {
+        MIDSTEP.with(|m| m.borrow_mut().pop());
+    }
+}
+
+fn writer() -> u64 {
+    MIDSTEP.with(|m| m.borrow().last().copied().unwrap_or(0))
 }
 
 /// The notices that came in during the call that just ended (for the model that made it).
@@ -169,23 +202,39 @@ pub fn take_notices() -> Vec<win::Notice> {
     PENDING.with(|p| std::mem::take(&mut *p.borrow_mut()))
 }
 
-/// A notice from Python: the model in the middle of a call takes it after the call; every
-/// other model at the end of the current step.
+/// The notice reaches every model whose number passes `which`, in the order they were made:
+/// on the Qt thread each takes it in the call; a model in the middle of a step gets it as it
+/// leaves that step; from another thread it is queued to the model's thread.
+fn fan_out(notice: win::Notice, which: impl Fn(u64) -> bool) {
+    let models: Live = LIVE.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let mid = MIDSTEP.with(|m| m.borrow().clone());
+    for (id, handle) in models {
+        if !which(id) {
+            continue;
+        }
+        if mid.contains(&id) {
+            OTHERS.with(|o| o.borrow_mut().push((id, notice)));
+            continue;
+        }
+        let kind = i32::from(notice == win::Notice::Found);
+        if !qobject::osc_server_deliver(kind, id) {
+            let _ = match notice {
+                win::Notice::Reload => handle.queue(|model| model.reload()),
+                win::Notice::Found => handle.queue(|model| model.refresh_found()),
+            };
+        }
+    }
+}
+
+/// A notice from Python. While a model is in a call into Python it takes the notice right
+/// after the call and the others hear it around that (`notice_start`, `notice_done`); with
+/// no model mid-step every model takes it now.
 fn notify(notice: win::Notice) {
-    let busy = BUSY.with(Cell::get);
-    if busy != 0 {
+    if writer() == 0 {
+        fan_out(notice, |_| true);
+    } else {
         PENDING.with(|p| p.borrow_mut().push(notice));
     }
-    let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
-    live.retain(|(id, handle)| {
-        if *id == busy {
-            return true;
-        }
-        match notice {
-            win::Notice::Reload => handle.queue(|model| model.reload()).is_ok(),
-            win::Notice::Found => handle.queue(|model| model.refresh_found()).is_ok(),
-        }
-    });
 }
 
 /// Python's `oscServerSettingsChanged` / `oscDeviceReloaded`: every model reads OSC's file again.
@@ -202,11 +251,14 @@ impl cxx_qt::Initialize for qobject::OscServerModel {
     fn initialize(mut self: Pin<&mut Self>) {
         let id = self.id;
         if let Some(be) = win::backend() {
-            BUSY.with(|b| b.set(id));
-            let st = Server::new(be.as_ref());
-            BUSY.with(|b| b.set(0));
+            let st = {
+                let _mid = Midstep::enter(id);
+                Server::new(be.as_ref())
+            };
+            take_notices();
             self.as_mut().rust_mut().st = st;
         }
+        qobject::osc_server_register(&self, id);
         let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
         live.push((id, self.qt_thread()));
     }
@@ -366,12 +418,15 @@ impl qobject::OscServerModel {
 
     /// Announces what the rules say happened, in order.
     fn announce_events(mut self: Pin<&mut Self>, events: Vec<Event>) {
+        let me = self.id;
         for event in events {
             match event {
                 Event::Changed => self.as_mut().changed(),
                 Event::Message => self.as_mut().message_changed(),
                 Event::Found => self.as_mut().found_changed(),
                 Event::PcAddresses => self.as_mut().pc_addresses_changed(),
+                Event::NoticeStart(notice) => fan_out(notice, |id| id < me),
+                Event::NoticeDone(notice) => fan_out(notice, |id| id > me),
             }
         }
     }
@@ -385,9 +440,26 @@ impl qobject::OscServerModel {
             return T::default();
         };
         let id = self.id;
-        let before = BUSY.with(|b| b.replace(id));
-        let (out, events) = f(&mut self.as_mut().rust_mut().st, be.as_ref());
-        BUSY.with(|b| b.set(before));
+        let (out, events) = {
+            let _mid = Midstep::enter(id);
+            let st = &mut self.as_mut().rust_mut().st;
+            let (out, mut events) = f(st, be.as_ref());
+            // What came in outside a call's own handling, as the step ends.
+            st.drain(be.as_ref(), &mut events);
+            let mine: Vec<win::Notice> = OTHERS.with(|o| {
+                let mut all = o.borrow_mut();
+                let (mine, rest): (Vec<_>, Vec<_>) = all.drain(..).partition(|(i, _)| *i == id);
+                *all = rest;
+                mine.into_iter().map(|(_, n)| n).collect()
+            });
+            for notice in mine {
+                match notice {
+                    win::Notice::Reload => events.extend(st.reload(be.as_ref())),
+                    win::Notice::Found => events.extend(st.refresh_found(be.as_ref())),
+                }
+            }
+            (out, events)
+        };
         self.announce_events(events);
         out
     }

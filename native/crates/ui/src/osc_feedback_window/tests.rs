@@ -170,9 +170,11 @@ fn arg_of(v: &Value) -> Arg {
 fn names(events: &[Event]) -> Vec<&'static str> {
     events
         .iter()
-        .map(|e| match e {
-            Event::Changed => "Changed",
-            Event::Message => "Message",
+        .filter_map(|e| match e {
+            Event::Changed => Some("Changed"),
+            Event::Message => Some("Message"),
+            // Not signals.
+            Event::NoticeStart | Event::NoticeDone => None,
         })
         .collect()
 }

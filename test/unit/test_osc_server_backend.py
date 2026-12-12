@@ -123,8 +123,7 @@ def test_a_write_reloads_the_model_inside_the_write(osc_file: Path) -> None:
     other.changed.connect(lambda: others.append("changed"))
     assert model.setValue("pad_args", True) is True
     assert seen == ["changed", "changed"]
-    assert others == []
-    rust_osc.pump()
+    # The other model heard it at once, in the same call.
     assert others == ["changed"]
     assert model.property("padArgs") is True
     seen.clear()
@@ -137,3 +136,24 @@ def test_a_number_past_64_bits_is_a_refused_port(osc_file: Path) -> None:
     model = rust_osc.OscServerModel()
     assert model.setValue("port", "99999999999999999999") is False
     assert "1 to 65535" in model.property("message")
+
+
+def test_two_server_models_hear_a_notice_in_creation_order(osc_file: Path) -> None:
+    """The writer's own handler is nested among the others', as Python ran them: the first
+    model writing says A, B, A; the second writing says A, B, B; a write by neither A, B."""
+    _app()
+    first = rust_osc.OscServerModel()
+    second = rust_osc.OscServerModel()
+    seen: list[str] = []
+    first.changed.connect(lambda: seen.append("A"))
+    second.changed.connect(lambda: seen.append("B"))
+    assert first.setValue("pad_args", True) is True
+    assert seen == ["A", "B", "A"], seen
+    seen.clear()
+    assert second.setValue("pad_args", False) is True
+    assert seen == ["A", "B", "B"], seen
+    seen.clear()
+    outside = dict(odf.read_server())
+    outside["pad_args"] = True
+    odf.write_server(outside, "test")
+    assert seen == ["A", "B"], seen

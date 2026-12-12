@@ -32,6 +32,13 @@ pub enum Event {
     Message,
     Found,
     PcAddresses,
+    /// Not a signal: the model's own handler for this notice comes next, so the models made
+    /// before it hear the notice first (Python ran every model's handler in the order they
+    /// were made, the writer's nested among them).
+    NoticeStart(Notice),
+    /// Not a signal: the model's own handler for this notice is done, so the models made
+    /// after it hear the notice.
+    NoticeDone(Notice),
 }
 
 /// `osc_device_file.SERVER_DEFAULTS`.
@@ -322,12 +329,14 @@ impl Server {
     }
 
     /// The handlers Python ran inside the call that just ended, in their order.
-    fn drain(&mut self, be: &dyn ServerBackend, out: &mut Vec<Event>) {
+    pub fn drain(&mut self, be: &dyn ServerBackend, out: &mut Vec<Event>) {
         for notice in be.take_notices() {
+            out.push(Event::NoticeStart(notice));
             match notice {
                 Notice::Reload => out.extend(self.reload(be)),
                 Notice::Found => out.extend(self.refresh_found(be)),
             }
+            out.push(Event::NoticeDone(notice));
         }
     }
 

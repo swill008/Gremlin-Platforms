@@ -156,3 +156,39 @@ def test_inf_and_nan_raise_in_whole_number_fields_and_wide_numbers_stay(
     assert model.setSetting("feedback_rate", big) is True
     assert odf.read_server()["feedback_rate"] == int(float(big))
     assert model.property("feedbackRate") == str(int(float(big)))
+
+
+def _order(make: object, file: Path) -> list[str]:
+    """Two models made one after the other; what each says, in order, for a write by the
+    first, a write by the second and a write by neither."""
+    file.unlink(missing_ok=True)
+    first = make()  # type: ignore[operator]
+    second = make()  # type: ignore[operator]
+    seen: list[str] = []
+    first.changed.connect(lambda: seen.append("A"))
+    second.changed.connect(lambda: seen.append("B"))
+    first.addRow()
+    seen.append("|")
+    second.setSetting("resend_run", False)
+    seen.append("|")
+    outside = dict(odf.read_server())
+    outside["sync_enabled"] = False
+    odf.write_server(outside, "test")
+    return seen
+
+
+def test_two_models_hear_a_notice_in_the_order_python_ran_their_handlers(
+    osc_file: Path,
+) -> None:
+    """Python ran every model's handler inside the write, in the order the models were
+    made, the writer's own nested among them; the Rust models say the same things in the
+    same order, each at once (none waits for the end of the step)."""
+    from PySide6 import QtCore
+
+    if QtCore.QCoreApplication.instance() is None:
+        QtCore.QCoreApplication([])
+    python = _order(lambda: fbm.OscFeedbackModel(), osc_file)
+    rust = _order(lambda: rust_osc.OscFeedbackModel(), osc_file)
+    # The first model writes: its handler (nested), the second's, then its own reload.
+    assert python[:4] == ["A", "B", "A", "|"], python
+    assert rust == python, (rust, python)

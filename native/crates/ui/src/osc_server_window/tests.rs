@@ -154,12 +154,14 @@ fn hosts_numbers_and_ports_are_checked_like_python() {
     }
 }
 
-fn event_name(e: Event) -> &'static str {
+fn event_name(e: Event) -> Option<&'static str> {
     match e {
-        Event::Changed => "Changed",
-        Event::Message => "Message",
-        Event::Found => "Found",
-        Event::PcAddresses => "PcAddresses",
+        Event::Changed => Some("Changed"),
+        Event::Message => Some("Message"),
+        Event::Found => Some("Found"),
+        Event::PcAddresses => Some("PcAddresses"),
+        // Not signals.
+        Event::NoticeStart(_) | Event::NoticeDone(_) => None,
     }
 }
 
@@ -266,7 +268,7 @@ fn the_model_follows_the_python_model_step_by_step() {
                 }
                 _ => (Value::Null, Vec::new()),
             };
-            let names: Vec<&str> = events.iter().map(|e| event_name(*e)).collect();
+            let names: Vec<&str> = events.iter().filter_map(|e| event_name(*e)).collect();
             assert_eq!(json!(names), want["events"], "events, {at}");
             assert_eq!(ret, want["ret"], "return, {at}");
             assert_eq!(be.left(), 0, "calls not made, {at}");
