@@ -536,6 +536,219 @@
   {
    "op": [
     "setCurrentDevice",
+    "\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661"
+   ],
+   "emits": [
+    "deviceChanged",
+    "inputChanged"
+   ],
+   "calls": [],
+   "result": null,
+   "device": "11111111-1111-1111-1111-111111111111",
+   "input": "fresh",
+   "index": 0,
+   "mode": "Default",
+   "tab": "physical",
+   "room": "devices",
+   "text": "11111111-1111-1111-1111-111111111111 None 0  physical"
+  },
+  {
+   "op": [
+    "setCurrentDevice",
+    "\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661aaaaaaaaaaaaaaaa"
+   ],
+   "emits": [
+    "deviceChanged",
+    "inputChanged"
+   ],
+   "calls": [],
+   "result": null,
+   "device": "11111111-1111-1111-AAAA-AAAAAAAAAAAA",
+   "input": "fresh",
+   "index": 0,
+   "mode": "Default",
+   "tab": "physical",
+   "room": "devices",
+   "text": "11111111-1111-1111-aaaa-aaaaaaaaaaaa None 0  physical"
+  },
+  {
+   "op": [
+    "setCurrentDevice",
+    "0x\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663"
+   ],
+   "emits": [
+    "deviceChanged",
+    "inputChanged"
+   ],
+   "calls": [],
+   "result": null,
+   "device": "00333333-3333-3333-3333-333333333333",
+   "input": "fresh",
+   "index": 0,
+   "mode": "Default",
+   "tab": "physical",
+   "room": "devices",
+   "text": "00333333-3333-3333-3333-333333333333 None 0  physical"
+  },
+  {
+   "op": [
+    "setCurrentDevice",
+    "\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11"
+   ],
+   "emits": [
+    "deviceChanged",
+    "inputChanged"
+   ],
+   "calls": [],
+   "result": null,
+   "device": "11111111-1111-1111-1111-111111111111",
+   "input": "fresh",
+   "index": 0,
+   "mode": "Default",
+   "tab": "physical",
+   "room": "devices",
+   "text": "11111111-1111-1111-1111-111111111111 None 0  physical"
+  },
+  {
+   "op": [
+    "setCurrentDevice",
+    "\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21\uff21"
+   ],
+   "emits": [],
+   "calls": [],
+   "result": null,
+   "device": "11111111-1111-1111-1111-111111111111",
+   "input": "fresh",
+   "index": 0,
+   "mode": "Default",
+   "tab": "physical",
+   "room": "devices",
+   "text": "11111111-1111-1111-1111-111111111111 None 0  physical"
+  },
+  {
+   "op": [
+    "setCurrentDevice",
+    "\u09ef\u09ef\u09ef\u09ef\u09ef\u09ef\u09ef\u09efFFFFFFFFFFFFFFFFFFFFFFFF"
+   ],
+   "emits": [
+    "deviceChanged",
+    "inputChanged"
+   ],
+   "calls": [],
+   "result": null,
+   "device": "99999999-FFFF-FFFF-FFFF-FFFFFFFFFFFF",
+   "input": "fresh",
+   "index": 0,
+   "mode": "Default",
+   "tab": "physical",
+   "room": "devices",
+   "text": "99999999-ffff-ffff-ffff-ffffffffffff None 0  physical"
+  },
+  {
+   "op": [
+    "setCurrentDevice",
+    "1\u00b21\u00b21\u00b21\u00b21\u00b21\u00b21\u00b21\u00b21\u00b21\u00b21\u00b21\u00b21\u00b21\u00b21\u00b21\u00b2"
+   ],
+   "emits": [],
+   "calls": [],
+   "result": null,
+   "device": "99999999-FFFF-FFFF-FFFF-FFFFFFFFFFFF",
+   "input": "fresh",
+   "index": 0,
+   "mode": "Default",
+   "tab": "physical",
+   "room": "devices",
+   "text": "99999999-ffff-ffff-ffff-ffffffffffff None 0  physical"
+  },
+  {
+   "op": [
+    "setCurrentDevice",
+    "\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166\u2166"
+   ],
+   "emits": [],
+   "calls": [],
+   "result": null,
+   "device": "99999999-FFFF-FFFF-FFFF-FFFFFFFFFFFF",
+   "input": "fresh",
+   "index": 0,
+   "mode": "Default",
+   "tab": "physical",
+   "room": "devices",
+   "text": "99999999-ffff-ffff-ffff-ffffffffffff None 0  physical"
+  },
+  {
+   "op": [
+    "setCurrentDevice",
+    "1\u0663_1\u0663_1\u0663_1\u0663_1\u0663_1\u0663_1\u0663_1\u0663_1\u0663_1\u0663_12"
+   ],
+   "emits": [
+    "deviceChanged",
+    "inputChanged"
+   ],
+   "calls": [],
+   "result": null,
+   "device": "00000000-0013-1313-1313-131313131312",
+   "input": "fresh",
+   "index": 0,
+   "mode": "Default",
+   "tab": "physical",
+   "room": "devices",
+   "text": "00000000-0013-1313-1313-131313131312 None 0  physical"
+  },
+  {
+   "op": [
+    "setCurrentDevice",
+    "\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff\ud835\udfff"
+   ],
+   "emits": [
+    "deviceChanged",
+    "inputChanged"
+   ],
+   "calls": [],
+   "result": null,
+   "device": "99999999-9999-9999-9999-999999999999",
+   "input": "fresh",
+   "index": 0,
+   "mode": "Default",
+   "tab": "physical",
+   "room": "devices",
+   "text": "99999999-9999-9999-9999-999999999999 None 0  physical"
+  },
+  {
+   "op": [
+    "setCurrentDevice",
+    "\u00a0555555555555555555555555555555\u2003"
+   ],
+   "emits": [],
+   "calls": [],
+   "result": null,
+   "device": "99999999-9999-9999-9999-999999999999",
+   "input": "fresh",
+   "index": 0,
+   "mode": "Default",
+   "tab": "physical",
+   "room": "devices",
+   "text": "99999999-9999-9999-9999-999999999999 None 0  physical"
+  },
+  {
+   "op": [
+    "setCurrentDevice",
+    "555555555555555\u00a05555555555555555"
+   ],
+   "emits": [],
+   "calls": [],
+   "result": null,
+   "device": "99999999-9999-9999-9999-999999999999",
+   "input": "fresh",
+   "index": 0,
+   "mode": "Default",
+   "tab": "physical",
+   "room": "devices",
+   "text": "99999999-9999-9999-9999-999999999999 None 0  physical"
+  },
+  {
+   "op": [
+    "setCurrentDevice",
     "11111111-2222-3333-4444-555555555555"
    ],
    "emits": [

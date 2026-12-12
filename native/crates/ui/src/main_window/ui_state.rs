@@ -128,7 +128,7 @@ impl UiStateRules {
     /// `setCurrentDevice(device_name)`: braces and spaces are dropped; text that is no
     /// uuid is ignored.
     pub fn set_current_device(&mut self, device_name: &str) {
-        let raw = device_name.replace(['{', '}'], "").trim().to_owned();
+        let raw = gremlin_core::pytext::strip(&device_name.replace(['{', '}'], "")).to_owned();
         if raw.is_empty() {
             return;
         }

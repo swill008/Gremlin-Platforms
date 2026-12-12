@@ -107,7 +107,7 @@ pub fn py_index(len: usize, row: i64) -> Option<usize> {
 /// with single underscores between them (or right after the prefix). `None` is a
 /// `ValueError`. Only what `uuid.UUID(text)` can reach (32 characters) needs the value.
 fn py_int_hex(text: &str) -> Option<u128> {
-    let text = text.trim();
+    let text = gremlin_core::pytext::strip(text);
     let (negative, rest) = match text.strip_prefix('+') {
         Some(rest) => (false, rest),
         None => match text.strip_prefix('-') {
@@ -136,7 +136,12 @@ fn py_int_hex(text: &str) -> Option<u128> {
             after_digit = false;
             continue;
         }
-        let digit = c.to_digit(16)?;
+        // `int()` reads every script's decimal digits and the ASCII letters a-f.
+        let digit = if c.is_ascii_hexdigit() {
+            c.to_digit(16)?
+        } else {
+            gremlin_core::pytext::decimal_digit(c)?
+        };
         value = value.checked_mul(16)?.checked_add(u128::from(digit))?;
         after_digit = true;
         after_underscore = false;
