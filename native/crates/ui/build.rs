@@ -46,6 +46,8 @@ const QT_FILES: &[&str] = &[
     "src/live_debug_model.rs",
     "src/trace_model.rs",
     "src/screen_saver_model.rs",
+    // J2-W8 (History window: Rust backend)
+    "src/history_model.rs",
 ];
 
 /// C++ files of those models.
@@ -72,8 +74,6 @@ const QT_CPP: &[&str] = &[
 #[cfg(feature = "pyext")]
 // TEMP (TMP-27): removed at J3 (the switch); the pyext file lists
 const PYEXT_FILES: &[&str] = &[
-    // H12 (History window)
-    "src/history_model.rs",
     // H23 (Device Mapping Editor)
     "src/mapped_model.rs",
     "src/device_map_options_model.rs",

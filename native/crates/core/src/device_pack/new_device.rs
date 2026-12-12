@@ -333,7 +333,7 @@ impl<'a> PackImport<'a> {
         }
         let bytes = match std::fs::read(pack) {
             Ok(b) => b,
-            Err(e) => return fail(format!("This file can't be read ({e}).")),
+            Err(e) => return fail(read_failure(&e, pack)),
         };
         let pieces = ImportPieces {
             module: ModulePiece::NoFile,

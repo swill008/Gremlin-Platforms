@@ -6,7 +6,7 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 **Pre-port commit** (the last pure-Python commit, parent of the first rust-port commit 42047191): `23a1a322`. "Affects" says "main Python repo" when the faulty code is present at `23a1a322` and "hybrid-only" when it came from a port batch (new files such as `gremlin/test_api.py`, `gremlin/ui/rust_install.py`, `gremlin/ui/rust_action_editors.py`, the Rust `InputIdentifier`); hybrid-only entries need no action in the main repo.
 
-**Count (2026-12-12):** 37 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
+**Count (2026-12-12):** 38 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
 
 ## How to apply an entry in the main Python repository
 
@@ -18,6 +18,15 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 Not every hunk applies without a hand edit: line numbers drift, and files that the port split (the condition editor) or rewrote (`gremlin/history.py`) are described in the entry.
 
+
+## J2W8-HISTORY-RESTORE-THING-NONE-KIND: `history_restore._thing` formats a None kind into the key
+
+- **Status:** logged only (found by the J2-W8 agent, 2026-12-12; fu21-j2w8); no fix needed. Text from the lead's report
+- **Affects:** main Python repo (`_thing` is at `gremlin/ui/history_model.py` line 94 at 23a1a322; on rust-port it is in `gremlin/history_restore.py`)
+- **Symptom / how to trigger:** a History entry whose kind is None gets a key like `profile|None|...`; the entries still fold as they should, so nothing is visible.
+- **Cause:** `_thing` formats the kind with an f-string, so None becomes the text "None".
+- **Fix:** none needed (harmless). The Rust History backend matches it on purpose.
+- **Spec:** none (not traced to a spec statement)
 
 ## FEED-INPUT-MONITOR-TWO-CLOCK-READS: `input_monitor._entry` reads the clock twice
 

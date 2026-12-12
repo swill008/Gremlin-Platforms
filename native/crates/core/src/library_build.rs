@@ -238,7 +238,7 @@ pub fn size_text(count: usize) -> String {
 }
 
 /// `write_failure.export_failure`: which file, which folder and why (07 Q19).
-pub(crate) fn export_failure(
+pub fn export_failure(
     port: &dyn ExportPort,
     dest: &Path,
     reason: &str,

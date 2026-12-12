@@ -146,8 +146,8 @@ mod system_tray_python;
 pub mod search_model; // J2-W1A: Rust backend `backends::search`, no Python adapter
 #[cfg(feature = "pyext")]
 mod search_python;
-// H12 (History window)
-#[cfg(feature = "pyext")]
+// H12 (History window); J2-W8: Rust backend `backends::history`, no Python adapter inside
+#[cfg(feature = "qt_base")]
 pub mod history_model;
 // Screen 25 (the input listener)
 #[cfg(feature = "pyext")]
