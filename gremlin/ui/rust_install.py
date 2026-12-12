@@ -2920,8 +2920,15 @@ class _LayoutProfileBackend:
         from gremlin.types import InputType
 
         kind, input_id = item.input_type, item.input_id
-        # A keyboard ScanCode is the Keyboard page's (part C) to name.
-        if kind is None or not isinstance(input_id, int):
+        if kind is None:
+            raise _no_input(None)
+        if kind == InputType.Keyboard:
+            # A keyboard key's id is its ScanCode (scan code, extended) as the
+            # Keyboard module's claim holds it: key_id (extended in bit 16).
+            from gremlin.modules.claim import key_id_of
+
+            input_id = key_id_of(input_id)
+        if not isinstance(input_id, int):
             raise _no_input(None)
         name = InputType.to_string(kind)
         return (str(item.device_id), name, input_id, str(item.mode))
@@ -2930,7 +2937,13 @@ class _LayoutProfileBackend:
         from gremlin.types import InputType
 
         guid, kind, input_id, mode = key
-        return (self._guid(guid), InputType.to_enum(kind), int(input_id), mode)
+        kind = InputType.to_enum(kind)
+        if kind == InputType.Keyboard:
+            # Back to the profile's ScanCode: key_code of the key id.
+            from gremlin.key_names import key_code
+
+            return (self._guid(guid), kind, key_code(int(input_id)), mode)
+        return (self._guid(guid), kind, int(input_id), mode)
 
     def _item(self, key: _Key | None, create: bool = False) -> InputItem | None:
         profile = self._profile()
@@ -3141,6 +3154,270 @@ class _LayoutProfileBackend:
         signal.actionsChanged.emit()
 
 
+# ---- H24 part C: the Keyboard page (05 S128, S131) ---------------------------------
+
+
+class _NoticeForwarder(QtCore.QObject):
+    """The program's change notices every binding-page model took from the
+    signal hub in its constructor (control_layout's __init__): one connection
+    here hands each to every live Rust page model, in their creation order,
+    now (native/crates/ui control_layout_model.rs `deliver_notice`)."""
+
+    @QtCore.Slot()
+    def on_profile(self) -> None:
+        rust_ui.load().layout_notice("_on_profile", "", "")
+
+    @QtCore.Slot(str, str)
+    def on_mode_renamed(self, old: str, new: str) -> None:
+        rust_ui.load().layout_notice("_on_mode_renamed", old, new)
+
+    @QtCore.Slot(str)
+    def on_mode_deleted(self, name: str) -> None:
+        rust_ui.load().layout_notice("_on_mode_deleted", name, "")
+
+    @QtCore.Slot()
+    def on_cant_send(self) -> None:
+        rust_ui.load().layout_notice("_on_cant_send", "", "")
+
+
+_notices: _NoticeForwarder | None = None
+
+
+def connect_layout_notices() -> None:
+    """Connects the signal hub's notices to the Rust page models (once; every
+    page's backend calls it)."""
+    global _notices
+    if _notices is not None:
+        return
+    from gremlin.signal import signal
+
+    _notices = _NoticeForwarder()
+    signal.profileChanged.connect(_notices.on_profile)
+    signal.modeRenamed.connect(_notices.on_mode_renamed)
+    signal.modeDeleted.connect(_notices.on_mode_deleted)
+    # What can be sent changed: the output layer's one notice.
+    signal.cantSendChanged.connect(_notices.on_cant_send)
+
+
+def disconnect_layout_notices() -> None:
+    """Takes the connections back (tests; the app keeps them for its run)."""
+    global _notices
+    forwarder, _notices = _notices, None
+    if forwarder is None:
+        return
+    from gremlin.signal import signal
+
+    for notice, slot in (
+        (signal.profileChanged, forwarder.on_profile),
+        (signal.modeRenamed, forwarder.on_mode_renamed),
+        (signal.modeDeleted, forwarder.on_mode_deleted),
+        (signal.cantSendChanged, forwarder.on_cant_send),
+    ):
+        with contextlib.suppress(RuntimeError, TypeError):
+            notice.disconnect(slot)
+    forwarder.deleteLater()
+
+
+class _KeyForwarder(QtCore.QObject):
+    """Hands the Keyboard module's key events to the Rust Keyboard models
+    (every live one counts them): the slot the Python model had, on the main
+    thread."""
+
+    @QtCore.Slot(object)
+    def on_key(self, event: object) -> None:
+        from gremlin import threads
+        from gremlin.modules.claim import key_id_of
+
+        threads.assert_main("KeyboardLayoutModel._on_key")
+        ident = key_id_of(getattr(event, "identifier", None))
+        if ident is None:
+            return
+        rust_ui.load().keyboard_key(
+            ident,
+            bool(event.is_pressed),  # type: ignore[attr-defined]
+            bool(getattr(event, "synthetic", False)),
+        )
+
+
+class _KeyboardBackend(_LayoutProfileBackend):
+    """The Keyboard page's questions (native/crates/ui binding_pages/
+    keyboard_python.rs): the Keyboard module file's layout and names (the
+    store's unsaved layouts), the key table and the Notes, on top of the
+    profile questions. Keys cross as (scan code, extended) pairs and key ids."""
+
+    DEVICE_NAME = "Keyboard"
+    KEY_PREFIX = "key:"
+
+    def __init__(self, profile: Callable[[], Profile | None] | None = None) -> None:
+        super().__init__(profile)
+        self._forwarder: _KeyForwarder | None = None
+
+    @staticmethod
+    def guid_text() -> str:
+        import dill
+
+        return str(dill.UUID_Keyboard)
+
+    def attach(self) -> None:
+        """Connects the Keyboard module's key events (once): queued to the
+        main thread, none merged (each press and release counts)."""
+        if self._forwarder is not None:
+            return
+        from gremlin import input_thread
+        from gremlin.modules.runtime import InputModuleRuntime
+
+        connect_layout_notices()
+        self._forwarder = _KeyForwarder()
+        InputModuleRuntime().key_event.connect(
+            self._forwarder.on_key,
+            QtCore.Qt.ConnectionType.AutoConnection
+            if input_thread.is_inline()
+            else QtCore.Qt.ConnectionType.QueuedConnection,
+        )
+
+    def detach(self) -> None:
+        """Takes the connections `attach` made back (tests; the app keeps them
+        for its whole run)."""
+        forwarder, self._forwarder = self._forwarder, None
+        if forwarder is None:
+            return
+        from gremlin.modules.runtime import InputModuleRuntime
+
+        with contextlib.suppress(RuntimeError, TypeError):
+            InputModuleRuntime().key_event.disconnect(forwarder.on_key)
+        forwarder.deleteLater()
+        disconnect_layout_notices()
+
+    # The Keyboard module file's layout and names
+
+    def layout(self) -> tuple[list[str], list[str], list[tuple[str, str]]]:
+        from gremlin.modules import store
+
+        layout = store.layout_for(self.guid_text(), self.DEVICE_NAME)
+        return (
+            list(layout["groups"]),
+            list(layout["order"]),
+            list(layout["group_of"].items()),
+        )
+
+    def friendly_name_for(self, ident: int) -> str:
+        from gremlin.modules import store
+
+        return store.friendly_name_for(
+            self.guid_text(), self.KEY_PREFIX + str(ident), self.DEVICE_NAME
+        )
+
+    def friendly_name(self, ident: int) -> str:
+        from gremlin.modules import store
+
+        return store.friendly_name(
+            self.guid_text(), self.KEY_PREFIX + str(ident), self.DEVICE_NAME
+        )
+
+    def set_pending(
+        self,
+        groups: list[str],
+        order: list[str],
+        group_of: list[tuple[str, str]],
+        names: list[tuple[str, str]],
+    ) -> None:
+        from gremlin.modules import store
+
+        store.set_pending_layout(
+            self.guid_text(),
+            store.normalize_layout(
+                {"groups": groups, "order": order, "group_of": dict(group_of)}
+            ),
+            dict(names),
+            self.DEVICE_NAME,
+        )
+
+    # The key table and the profile's keys
+
+    def profile_codes(self) -> list[tuple[int, bool]]:
+        """Every key of the profile, any mode, in profile order."""
+        import dill
+        from gremlin.modules.claim import key_id_of
+
+        profile = self._profile()
+        items = (
+            profile.inputs.get(dill.UUID_Keyboard, []) if profile is not None else []
+        )
+        codes: list[tuple[int, bool]] = []
+        for item in items:
+            code = tuple(item.input_id)  # type: ignore[arg-type]
+            if key_id_of(code) is not None:
+                codes.append((int(code[0]), bool(code[1])))
+        return codes
+
+    @staticmethod
+    def key_name(scan: int, extended: bool) -> str:
+        from gremlin.key_names import key_name
+
+        return key_name((scan, extended))
+
+    @staticmethod
+    def virtual_code(scan: int, extended: bool) -> int | None:
+        from gremlin import keyboard
+
+        try:
+            return int(keyboard.key_from_code(scan, extended).virtual_code)
+        except Exception:  # noqa: BLE001 - an unknown key sorts last
+            return None
+
+    def item_note(self, key: _Key | None) -> str:
+        from gremlin.binding_summary import item_note
+
+        return item_note(self._item(key))
+
+    @staticmethod
+    def follow_state() -> tuple[bool, bool, bool]:
+        """What may_follow reads: Options "Input highlighting", the hold on
+        highlighting and Run."""
+        from gremlin import shared_state
+        from gremlin.config import Configuration
+
+        return (
+            bool(Configuration().value("ui", "general", "input-highlighting")),
+            bool(shared_state.suspend_input_highlighting()),
+            bool(shared_state.runtime_active()),
+        )
+
+    def pending_changed(self, what: str, guid: str) -> None:
+        """store's listener: the unsaved Keyboard layout was dropped or
+        replaced (also by another writer): the models read it again."""
+        import dill
+        from gremlin.modules import ids
+
+        if what not in ("discarded", "replaced"):
+            return
+        if guid and ids.guid_key(guid) != ids.guid_key(dill.UUID_Keyboard):
+            return
+        rust_ui.load().keyboard_pending()
+
+
+_keyboard_backend: _KeyboardBackend | None = None
+
+
+def install_keyboard(backend: object | None = None) -> object:
+    """Connects the Rust KeyboardLayoutModel (the Keyboard page) to the
+    profile, the Keyboard module file's layout and the key events. The app does
+    it at start-up, before any QML loads; `backend` is for tests (a
+    `_KeyboardBackend` over their profile); installing again replaces the
+    backend. Returns the backend."""
+    from gremlin.modules import store
+
+    global _keyboard_backend
+    made = backend if backend is not None else _KeyboardBackend()
+    rust_ui.load().set_keyboard_backend(made)
+    if _keyboard_backend is not None:
+        store.remove_pending_listener(_keyboard_backend.pending_changed)
+        _keyboard_backend.detach()
+    store.add_pending_listener(made.pending_changed)  # type: ignore[attr-defined]
+    _keyboard_backend = made  # type: ignore[assignment]
+    return made
+
+
 # ---- H24 part D: the Device Bindings page's backend (05 S121-S131, S142) ---------
 
 
@@ -3174,6 +3451,7 @@ class _HardwareBackend(_LayoutProfileBackend):
         """The model this backend serves (its QObject* address); the backend
         of a model is found in `hardware_backends`."""
         hardware_backends[int(model)] = self
+        connect_layout_notices()
 
     # The device and its module file
 
@@ -3343,9 +3621,11 @@ def install_hardware_layout(
     device_events: bool = False,
 ) -> None:
     """Connects the Rust HardwareLayoutModel (the Device Bindings page) to the
-    program: a backend per model, and the program's notices (profile, modes,
-    what can be sent, input changes, the config, device changes and the module
-    store's held changes) to every model. The app does it at start-up, before
+    program: a backend per model, and the program's notices to every model: the
+    shared hub (`connect_layout_notices`: profile, modes, what can be sent) and
+    this page's own (input changes, the config, device changes and the module
+    store's held changes), sent through the same `layout_notice`. The app does
+    it at start-up, before
     any QML loads (with `device_events`: it follows the device change events
     of the input listener, which starts its threads); `profile` and `backend`
     are for tests; installing again replaces the backend."""
@@ -3353,6 +3633,7 @@ def install_hardware_layout(
 
     module = rust_ui.load()
     module.set_hardware_backend(backend or (lambda: _HardwareBackend(profile)))
+    connect_layout_notices()
     global _hardware_connected
     if _hardware_connected:
         return
@@ -3361,18 +3642,16 @@ def install_hardware_layout(
     def notice(what: str, first: str = "", second: str = "") -> None:
         module.layout_notice(what, first, second)
 
-    signal.profileChanged.connect(lambda *_: notice("profile"))
-    signal.modeRenamed.connect(lambda old, new: notice("modeRenamed", old, new))
-    signal.modeDeleted.connect(lambda name: notice("modeDeleted", name))
-    signal.cantSendChanged.connect(lambda *_: notice("cantSend"))
-    signal.inputItemChanged.connect(lambda index: notice("input", str(index)))
-    signal.configChanged.connect(lambda *_: notice("config"))
+    signal.inputItemChanged.connect(
+        lambda index: notice("_on_input_changed", str(index))
+    )
+    signal.configChanged.connect(lambda *_: notice("_on_config_changed"))
     if device_events:
         try:
             from gremlin import event_handler
 
             event_handler.EventListener().device_change_event.connect(
-                lambda *_: notice("devices")
+                lambda *_: notice("_on_devices_changed")
             )
         except Exception:  # noqa: BLE001 - no device events
             logging.getLogger("system").exception(
@@ -3380,7 +3659,7 @@ def install_hardware_layout(
             )
     from gremlin.modules import store
 
-    store.add_pending_listener(lambda what, guid: notice("pending", what, guid))
+    store.add_pending_listener(lambda what, guid: notice("_on_pending", what, guid))
 
 
 def layout_call(model: QtCore.QObject, name: str, *args: object) -> object:

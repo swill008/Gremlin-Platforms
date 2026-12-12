@@ -139,8 +139,11 @@ def test_the_device_bindings_input_row_carries_the_note(
 def test_the_keyboard_key_row_carries_the_note(profile: Profile) -> None:
     # The Keyboard page's model (KeyboardLayoutModel, 05 S128): the key's
     # parent row shows the Note under its name, as the Device Bindings page.
+    from rust_keyboard_layout import (
+        RustKeyboardPage as KeyboardLayoutModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     from gremlin.modules import store
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel
 
     model = KeyboardLayoutModel()
     _KEEP.append(model)

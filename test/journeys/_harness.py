@@ -177,19 +177,15 @@ class LayoutProxy:
 def find_models(parent: Any) -> list[Any]:  # noqa: ANN401
     """The Device Bindings models (Rust HardwareLayoutModel) under a QML item
     or window, by class name."""
-    from PySide6 import QtCore
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 
     found = []
-    for child in parent.findChildren(QtCore.QObject):
-        # (Not metaObject(): a QMetaObject wrapper that goes would delete it.)
-        if child.inherits("ControlLayoutModel") and (
-            child.property("typeFilterKeys") is not None
-        ):
-            proxy = LayoutProxy(child)
-            # The page's wrapper stays as long as the model's (a wrapper that
-            # goes takes the page, and the model with it).
-            object.__setattr__(proxy, "_page", parent)
-            found.append(proxy)
+    for child in rust_models.find_page_models(parent, "HardwareLayoutModel"):
+        proxy = LayoutProxy(child)
+        # The page's wrapper stays as long as the model's (a wrapper that
+        # goes takes the page, and the model with it).
+        object.__setattr__(proxy, "_page", parent)
+        found.append(proxy)
     return found
 
 

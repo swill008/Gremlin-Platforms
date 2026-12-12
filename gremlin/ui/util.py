@@ -138,6 +138,12 @@ class InputListenerModel(QtCore.QObject):
             self._abort_timer.cancel()
             self._abort_timer = None
 
+    @QtCore.Slot(list, result=list)
+    def keyCodes(self, inputs: list) -> list:
+        """The listened keys as (scan code, extended) pairs: what the Keyboard
+        page's addKey takes (the Rust model cannot read Python's events)."""
+        return [list(getattr(i, "identifier", i)) for i in inputs]
+
     def _listening_done(self) -> None:
         """Stops listening and emits the recorded inputs."""
         self._cancel_abort()

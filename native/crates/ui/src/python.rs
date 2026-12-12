@@ -2482,12 +2482,13 @@ fn new_control_layout_test_model(
     Ok(crate::control_layout_model::new_address(driver, host))
 }
 
-/// The program's notice to every Device Bindings (binding page) model: `what` is `profile`,
-/// `modeRenamed` (old, new), `modeDeleted` (name), `cantSend`, `config`, `devices`, `input`
-/// (the index) or `pending` (what, device). At once on the Qt thread, queued from any other.
+/// One of the program's change notices for every live binding-page model, in creation order
+/// (`_on_profile`, `_on_mode_renamed(a, b)`, `_on_mode_deleted(a)`, `_on_cant_send`, and the
+/// Device Bindings page's own `_on_config_changed`, `_on_devices_changed`, `_on_input_changed`
+/// (the index) and `_on_pending` (what, device)). At once on the Qt thread, queued from any other.
 #[pyfunction]
-fn layout_notice(what: &str, first: &str, second: &str) {
-    crate::hardware_layout_model::notice(what, first, second);
+fn layout_notice(name: &str, a: &str, b: &str) {
+    crate::control_layout_model::deliver_notice(name, a, b);
 }
 
 #[pymodule]
@@ -2561,5 +2562,6 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m
     )?)?;
     m.add_function(wrap_pyfunction!(layout_notice, m)?)?;
+    crate::binding_pages::keyboard_python::register(m)?;
     Ok(())
 }

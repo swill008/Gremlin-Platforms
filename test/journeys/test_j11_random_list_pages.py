@@ -114,6 +114,7 @@ class _Random:
         self.j = j
         self.seed = seed
         self.page = ""
+        self._found: Any = None
         self.url = ""
         self.idx = 0
         self.ops: list[dict] = []
@@ -122,9 +123,16 @@ class _Random:
     # --- the page ------------------------------------------------------------
 
     def model(self) -> Any:  # noqa: ANN401
+        """The page's model. One wrapper chain is kept per page opening: the
+        wrapper of a page item QML made owns it, so a model found again and
+        dropped each time would take its page with it."""
+        if self._found is None:
+            self._found = self._find()
+        return self._found
+
+    def _find(self) -> Any:  # noqa: ANN401
         from _harness import find_model
 
-        from gremlin.ui.keyboard_layout import KeyboardLayoutModel
         from gremlin.ui.logical_layout import LogicalLayoutModel
         from gremlin.ui.osc_layout import OscLayoutModel
 
@@ -134,9 +142,12 @@ class _Random:
         if self.page == "config":
             # The Device Bindings page's model is Rust: found by its class name.
             return find_model(item)
+        if self.page == "keyboard":  # the Keyboard page's model is Rust too
+            import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
+
+            return rust_keyboard_layout.find_in(item)
         cls = {
             "logical": LogicalLayoutModel,
-            "keyboard": KeyboardLayoutModel,
             "osc": OscLayoutModel,
         }[self.page]
         return item.findChild(cls)
@@ -144,6 +155,7 @@ class _Random:
     def open_page(self, page: str) -> None:
         j = self.j
         self.page = page
+        self._found = None
         j.ev(
             f"openDeviceBindingsForCard(_moduleModel.cardMap({json.dumps(SLUG[page])}))"
         )

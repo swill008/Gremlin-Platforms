@@ -1080,6 +1080,15 @@ impl<P: Page> ControlLayout<P> {
     pub fn undo_depth(&self) -> (usize, usize) {
         (self.undo.len(), self.redo.len())
     }
+    /// The Undo and Redo steps as the Python tests read `_undo` and `_redo`:
+    /// `{label, links}` (the links' count), oldest first.
+    pub fn step_summaries(&self) -> (Vec<Value>, Vec<Value>) {
+        let one = |s: &Step| json!({"label": s.label, "links": s.links.len()});
+        (
+            self.undo.iter().map(one).collect(),
+            self.redo.iter().map(one).collect(),
+        )
+    }
 
     fn emit(&mut self, event: Event) {
         self.page.event(&event);

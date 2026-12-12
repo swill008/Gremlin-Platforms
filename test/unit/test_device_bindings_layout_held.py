@@ -209,12 +209,12 @@ def test_hardware_page_drops_steps_on_replaced() -> None:
     try:
         model.addGroup("Kept")
         assert model.canUndo
-        rust_ui.load().layout_notice("pending", "replaced", GUID)
+        rust_ui.load().layout_notice("_on_pending", "replaced", GUID)
         assert not model.canUndo
         # The notice of another device is not this page's.
         model.addGroup("Other")
         other = "{99999999-9999-9999-9999-999999999999}"
-        rust_ui.load().layout_notice("pending", "replaced", other)
+        rust_ui.load().layout_notice("_on_pending", "replaced", other)
         assert model.canUndo
     finally:
         close(model)

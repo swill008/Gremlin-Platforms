@@ -20,8 +20,9 @@
 //! - the page's own signals (Logical `LogicalEvent`, Keyboard `KeyboardEvent`, Hardware
 //!   `HardwareEvent`): `queue.page_signal("<qtSignalName>")` for a signal with no
 //!   arguments; the base emits it on the subclass by name (`QMetaObject::invokeMethod`,
-//!   direct). A page signal with arguments goes through the subclass's own sink (B/C/D add a
-//!   `Queued::Page` payload of their own if they need one; tell the lead first).
+//!   direct). A page signal with one text argument (`followInput(parentKey)`):
+//!   `queue.page_signal_text("<qtSignalName>", text)`; the base emits it by name
+//!   (`TEXT_SEPARATOR` splits the two). Other arguments: tell the lead first.
 //! - The profile questions (`ProfileAccess`) come from [`crate::binding_pages`]'s Python
 //!   profile backend (`python.rs` `PyProfile`, `gremlin.ui.rust_install._LayoutProfileBackend`)
 //!   for the page's device; a page's own backend may wrap it and add its own calls
@@ -78,6 +79,9 @@ use super::control_layout::{
     USER_ROLE,
 };
 
+/// Splits a page signal's name from its text argument ([`EventQueue::page_signal_text`]).
+pub const TEXT_SEPARATOR: char = '\u{1f}';
+
 /// One thing a step sent, waiting for the borrow to end.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Queued {
@@ -106,6 +110,11 @@ impl EventQueue {
         self.0
             .borrow_mut()
             .push_back(Queued::PageSignal(name.to_owned()));
+    }
+    /// A page signal with one text argument (`followInput(parentKey)`): the base emits it on
+    /// the subclass by name. Sent in its place in the stream, like [`Self::page_signal`].
+    pub fn page_signal_text(&self, name: &str, text: &str) {
+        self.page_signal(&format!("{name}{TEXT_SEPARATOR}{text}"));
     }
     pub fn len(&self) -> usize {
         self.0.borrow().len()
@@ -417,6 +426,11 @@ impl<P: Page> Driver<P> {
         Value::Null
     }
 
+    /// A step is running (the engine is borrowed): what arrives now is queued, not sent.
+    pub fn busy(&self) -> bool {
+        self.running.get().is_some()
+    }
+
     /// Reads the engine; `None` (logged) while a step runs.
     pub fn read<R>(&self, f: impl FnOnce(&ControlLayout<P>) -> R) -> Option<R> {
         match self.engine.try_borrow() {
@@ -672,7 +686,10 @@ impl<P: Page> LayoutDriver for Driver<P> {
     fn layout_state(&self) -> Value {
         self.read(|e| {
             let (undo, redo) = e.undo_depth();
+            let (undo_steps, redo_steps) = e.step_summaries();
             json!({
+                "undo_steps": undo_steps,
+                "redo_steps": redo_steps,
                 "mode": e.mode(),
                 "rows": e.rows().iter().map(Row::to_json).collect::<Vec<_>>(),
                 "undo": undo,

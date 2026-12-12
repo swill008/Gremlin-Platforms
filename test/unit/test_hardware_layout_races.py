@@ -80,9 +80,9 @@ class Disconnecting(FixedInputs):
     def set_pending(self, *args: Any) -> None:  # noqa: ANN401
         # The write is a step of the page: the device events arrive inside it.
         Disconnecting.present = False
-        rust_ui.load().layout_notice("devices", "", "")
+        rust_ui.load().layout_notice("_on_devices_changed", "", "")
         Disconnecting.present = True
-        rust_ui.load().layout_notice("devices", "", "")
+        rust_ui.load().layout_notice("_on_devices_changed", "", "")
         Disconnecting.during_write.append("both heard")
         super().set_pending(*args)
 
@@ -122,12 +122,12 @@ def test_a_device_gone_then_back_reloads_its_rows(profile: Profile) -> None:
         assert _parents(model) == []
         # Back: the devices notice reloads the rows.
         Disconnecting.present = True
-        rust_ui.load().layout_notice("devices", "", "")
+        rust_ui.load().layout_notice("_on_devices_changed", "", "")
         assert _parents(model) == ["parent:button:1", "parent:button:2"]
         # A page that still has its device does nothing for a devices notice.
         revisions: list[int] = []
         model.filtersChanged.connect(lambda: revisions.append(1))
-        rust_ui.load().layout_notice("devices", "", "")
+        rust_ui.load().layout_notice("_on_devices_changed", "", "")
         assert revisions == []
     finally:
         close(model)
@@ -139,8 +139,8 @@ class Busy(FixedInputs):
     fired: list[str] = []
 
     def draft_commit(self, real: Any, place: int | None) -> int:  # noqa: ANN401
-        rust_ui.load().layout_notice("input", "0", "")
-        rust_ui.load().layout_notice("profile", "", "")
+        rust_ui.load().layout_notice("_on_input_changed", "0", "")
+        rust_ui.load().layout_notice("_on_profile", "", "")
         Busy.fired.append("commit")
         return super().draft_commit(real, place)  # type: ignore[no-any-return]
 
@@ -211,7 +211,7 @@ def test_a_notice_from_another_thread_runs_on_the_models_thread(
         ran_on: list[bool] = []
 
         def other_thread() -> None:
-            rust_ui.load().layout_notice("profile", "", "")
+            rust_ui.load().layout_notice("_on_profile", "", "")
             ran_on.append(True)
 
         thread = threading.Thread(target=other_thread)

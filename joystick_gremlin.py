@@ -183,7 +183,6 @@ if _startup_failure is None:
         import gremlin.ui.input_tester_model  # noqa: F401  # Tools › Input Tester…
         import gremlin.ui.sensitivity_window  # noqa: F401
         import gremlin.ui.search_model  # noqa: F401  # Search (D-01-SEARCH-INDEX)
-        import gremlin.ui.keyboard_layout  # noqa: F401
         import gremlin.ui.logical_layout  # noqa: F401
         import gremlin.ui.osc_layout  # noqa: F401
         import gremlin.ui.module_pairing  # noqa: F401
@@ -1312,6 +1311,9 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         rust_install.install_search()
         # Health (01 S197): the Rust HealthModel, over Python's index and health.
         rust_install.install_health()
+        # The Keyboard page (05 S128): the Rust KeyboardLayoutModel, over Python's
+        # profile, the Keyboard module file's layout and the key events.
+        rust_install.install_keyboard()
         # The Update window (01 S115-S118): the Rust UpdateModel, `updater` in QML.
         self.updater = rust_install.new_update_model(self)
         self.engine.rootContext().setContextProperty("updater", self.updater)

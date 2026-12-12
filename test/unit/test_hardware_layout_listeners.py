@@ -57,9 +57,9 @@ def test_a_deleted_model_hears_nothing() -> None:
     model.delete()
     _flush()
     # A notice with no live model, and one while another lives: no crash.
-    rust_ui.load().layout_notice("pending", "held", "")
+    rust_ui.load().layout_notice("_on_pending", "held", "")
     other = HardwarePage()
-    rust_ui.load().layout_notice("pending", "held", "")
+    rust_ui.load().layout_notice("_on_pending", "held", "")
     other.delete()
 
 

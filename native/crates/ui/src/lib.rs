@@ -118,6 +118,9 @@ pub mod control_layout_model; // H24 part A: the binding pages' base QObject
 pub mod hardware_layout_model; // H24 part D: the Device Bindings page's QObject
 
 #[cfg(feature = "qt")]
+pub mod keyboard_layout_model; // H24 part C: the Keyboard page's QObject
+
+#[cfg(feature = "qt")]
 mod python;
 
 /// URI of the QML module this crate registers (must match `build.rs`).

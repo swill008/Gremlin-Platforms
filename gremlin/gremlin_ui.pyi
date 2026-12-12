@@ -347,12 +347,6 @@ def set_hardware_backend(factory: Callable[[], object]) -> None:
     backend (gremlin.ui.rust_install._HardwareBackend) for each
     HardwareLayoutModel."""
 
-def layout_notice(what: str, first: str, second: str) -> None:
-    """The program's notice to every Device Bindings model: profile,
-    modeRenamed (old, new), modeDeleted (name), cantSend, config, devices,
-    input (the index) or pending (what, device); at once on the Qt thread,
-    queued from any other."""
-
 # ---- H14: Tools > Device Library ---------------------------------------------------
 
 class DeviceLibraryBackend:
@@ -465,3 +459,24 @@ def health_changed() -> None:
 def health_notice() -> None:
     """A profile, binding, action or mode notice: the open profile is indexed
     again once 300 ms pass without another."""
+
+# H24 part C (the Keyboard page)
+def set_keyboard_backend(backend: object) -> None:
+    """The Keyboard page's Python side (rust_install._KeyboardBackend); replaces an
+    earlier one. A KeyboardLayoutModel made by QML uses it."""
+
+def keyboard_key(ident: int | None, pressed: bool, synthetic: bool) -> None:
+    """A key of the Keyboard module's claim (its key id) went down or up: every live
+    KeyboardLayoutModel counts it now. None: not a key, nothing happens."""
+
+def keyboard_pending() -> None:
+    """The unsaved Keyboard layout was discarded or replaced: every live model reads it
+    again."""
+
+def layout_notice(name: str, a: str, b: str) -> None:
+    """One of the program's change notices (_on_profile, _on_mode_renamed(a, b),
+    _on_mode_deleted(a), _on_cant_send; the Device Bindings page's own
+    _on_config_changed,
+    _on_devices_changed, _on_input_changed(index), _on_pending(what, device)) for every
+    live binding-page model, in creation order, now on the Qt thread, queued from any
+    other."""
