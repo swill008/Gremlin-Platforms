@@ -135,11 +135,6 @@ from rust_osc import OscSettingsInfo
 
 out["summary"] = OscSettingsInfo().summary()
 
-from gremlin import settings_layout
-osc = [groups for title, groups in settings_layout.main_layout() if title == "OSC"]
-out["options-osc"] = [
-    [g] + list(k) for g, keys in (osc[0] if osc else []) for k in keys
-]
 print('RESULT ' + json.dumps(out), flush=True)
 os._exit(0)  # threads started by the app would keep it alive
 """
@@ -177,11 +172,6 @@ def test_module_setup_server_section_saves_to_osc_file(result: dict) -> None:
     assert saved["pad_args"] is (not result["before"]["pad_args"])
     # Blank: all addresses on this PC.
     assert result["saved-blank-host"] == ""
-
-
-def test_options_no_longer_edits_osc(result: dict) -> None:
-    # One line on an untitled card (not under "Other"): see Module Setup.
-    assert result["options-osc"] == [["", "osc", "connection", "module-setup"]]
 
 
 def test_listening_info_shows_the_file(result: dict) -> None:

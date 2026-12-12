@@ -1,7 +1,9 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Drives the Rust option models (UiScaleModel, WindowsScaleModel,
+"""TEMP (TMP-50): removed at J3 (the switch); with test_option_models.py.
+
+Drives the Rust option models (UiScaleModel, WindowsScaleModel,
 HighlightSpeedModel, LogLevelModel; native/crates/ui) made by QML against the
 real Configuration in a temporary profile, and prints what happened as JSON,
 for test_option_models.py. Also loads the four Options row pages."""
@@ -50,9 +52,7 @@ hub: list[int] = []
 signal.uiScaleChanged.connect(lambda: hub.append(1))
 seen: list[int] = []
 other.m.scaleChanged.connect(lambda: seen.append(int(other.prop("scale"))))
-out["scaleStart"] = scale.prop("scale")
 out["scaleRange"] = [scale.prop("minimum"), scale.prop("maximum")]
-out["scaleEnabled"] = scale.prop("enabled")
 scale.call("setScale(150)")
 out["scaleSaved"] = cfg.value("ui", "general", "ui-scale")
 scale.call("setScale(999)")
@@ -62,32 +62,17 @@ out["scaleHub"] = len(hub) > 0 and len(seen) > 0
 scale.call("setScale(-4)")
 out["scaleLow"] = scale.prop("scale")
 
-# Windows scaling choice.
-win = rust_models.Made("WindowsScaleModel")
-out["winStart"] = win.prop("disabled")
-out["winRunning"] = win.prop("runningDisabled")
-win.call("setDisabled(true)")
-out["winSaved"] = windows_scale_option.saved_disabled()
-out["winProp"] = win.prop("disabled")
-win.call("setDisabled(false)")
-out["winBack"] = windows_scale_option.saved_disabled()
-
 # Highlight speed.
 speed = rust_models.Made("HighlightSpeedModel")
-out["speedStart"] = speed.prop("speed")
 speed.call("setSpeed('fast')")
-out["speedSaved"] = cfg.value("ui", "general", "input-highlight-speed")
 speed.call("setSpeed('bogus')")
 out["speedBogus"] = speed.prop("speed")
 
 # Log level: applied to the loggers, saved, and shared by every model.
 opt = rust_models.Made("LogLevelModel")
 reader = rust_models.Made("LogLevelModel")
-out["levelStart"] = opt.prop("level")
 opt.call("setLevel('Error')")
-out["levelReader"] = reader.prop("level")
 out["levelLogger"] = logging.getLogger("user").level == logging.ERROR
-out["levelSaved"] = cfg.value("global", "general", "log-level")
 # A change from Python (History's Restore) reaches the models.
 log_option.set_level("Info")
 rust_models.settle()

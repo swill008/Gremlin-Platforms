@@ -38,7 +38,7 @@ script. The files of each family are in the appendix (section 8).
 | E | **History window** | 12 | 31 | `tools.history` | open, read, press, type, close, `option.set` (makes entries) | W1 keys, W2 row press, W3 colour and name of rows |
 | F | Screen Saver Mode window | 3 | 111 | `tools.screenSaverMode` | open, read, press, type, `state` (its state), `test.step_clock` | W5 selectors, W7 fake power-request and device scans, W12 timers |
 | G | Response Curve, Axis Sensitivity and condition editors | 11 | 213 | the action pane (Device Bindings page), `view.deviceBindings` | open page, read, press, type, `test.send_input` | W2 canvas drag of curve handles, W5 spin boxes and sliders, W3 values of a curve, W1 keys |
-| H | Options window and settings pages, UI scale, search of options | 15 | 57 | `tools.options` | open, read, press, type, `option.get/set`, `options.list` | W5 selectors, W1 keys, W3 geometry (UI scale) |
+| H | **Options window and settings pages, UI scale, search of options (partly moved 2026-12-12, FAM-H: section 5b)** | 15 | 57 | `tools.options` | open, read, press, type, `option.get/set`, `options.list` | W5 selectors, W1 keys, W3 geometry (UI scale) |
 | I | OSC page, monitor, Module Setup, encoders, feedback | 16 | 72 | `tools.oscMonitor`, `tools.configureInput`, OSC page | open, read, press, type, `option.set` | W7 fake OSC peer (loopback only), W5 selectors, W2 rows |
 | K | Hardware tool windows: HidHide, Calibration, Device Information, Device Reset, Drivers, Xbox Setup and Output View, Input Tester, vJoy Viewer | 33 | 179 | `tools.hidhide`, `tools.calibration`, `tools.deviceInfo`, `tools.drivers`, `tools.xboxSetup`, `view.xboxOutput`, `tools.inputTester`, `tools.vjoyViewer` | open, read, press, type, `test.send_input` | W7 fake driver and device states (HidHide, vJoy driver, Xbox pads, device tree), W3 colours of lights, W1 keys |
 | L | Live Log, trace tab, diagnostics, Help, What's New, Update notes, error capture | 18 | 78 | `debug.liveLog`, `debug.tracing`, `help.*` | open, read, press, `trace.on/off`, `log` | W7 fake update feed (offline), W1 keys, W2 links |
@@ -120,6 +120,30 @@ change in History), it uses the window calls end to end (open, read, press, type
   Run on the Rust program once it has windows: `GREMLIN_BEHAVIOUR_PROGRAM="<exe>" python -m pytest test/parity_ui`,
   or `python tools/parity_corpus.py --tests test/parity_ui`. The Rust program (`gremlin_app.exe`) has no window
   calls until its shell exists (J2/J3), so CI's parity step still runs `test/behaviour` only.
+
+## 5b. Family H, Options (FAM-H, 2026-12-12; `test/parity_ui/test_options_window.py` 10, `test_leave_text.py` 5)
+
+The 15 files of family H turned out to be a mix: only the Options window cases (and two other windows' leave-text
+cases that share a file) are window tests; the rest drive other screens' QML in stand-in windows, or Rust and Python
+model internals. Moved with the same checks, through `window.open/read/press/type/key/click` and `window.read` details
+(checked, focus, geometry):
+
+| Old test | New | Status |
+|---|---|---|
+| `test_leave_text_windows.py` (8: no errors, Library 3, Options 2, Module Setup 2) | `test_leave_text.py` 5 + `test_options_window.py` 2 | deleted with `leave_text_windows_smoke.py`; "runs without errors" was the script's own ERROR lines; "saved" is read after reopening the window, the claims' dirty flag as the enabled Undo |
+| `test_option_models.py` (2) | `test_options_window.py` 5: Windows scaling check saved at once and back, highlight speed Slow then a pick kept after reopening, log level Warning then Error kept, UI scale text 100% / 150%, the rows on their pages | the old file keeps the cases the window cannot show (TEMP, TMP-50): UI scale range 70-200 and clamping (the slider has no objectName: `window.read` doesn't list it, so `window.set` can't reach it), the hub signal and a second model following, an unknown speed reads Slow, the loggers' level, History's Restore reaching the models, the models' class names |
+| `test_options_search_model.py` (2) | `test_options_window.py` 2: a blank search shows the page and "Nothing matches" for nonsense, and every group heading, setting name and description words of all seven pages find a result and the word is shown | the old file stays: it compares the Rust `matchingSections` with ConfigGroup.qml's matching (model internals; retires as a Rust model test at J3) |
+| `test_osc_options.py` (4) | `test_options_window.py` 1: Options' OSC page has only the Open OSC Module Setup line | the other 3 (Module Setup's server section file, the listening info, friendly names by uid) stay: OSC page owner (family I) |
+
+Not converted (and why; none needs a new tool unless named): `test_options_window_models.py` (6, Rust model owner and
+signals, `rust_models`: Rust model tests at J3); `test_ui_scale.py` (6, `ui_scale_option` functions and a stand-in
+Style test; the Style follows the scale live needs W3 size reads of controls after a scale change); `test_final_09.py`
+(10, audio player, speech, tray and window-state internals with stand-ins; the Windows-scaling cases need a restart on
+the same folder, W9, harness only); `test_page_appearance.py` (1), `test_appearance_bindings.py` (4),
+`test_appearance_details.py` (5), `test_find_clear_resets.py` (2), `test_find_uses_menus.py` (4) and
+`test_config_pages_shared_pieces.py` (3): these are the Device Bindings, Keyboard, Logical and list pages' own panels
+and menus (family M / G screens: need W2 rows and right-click menus, W5, and for the folder picker a read of the
+dialog's start folder, which no tool gives); `option_models_smoke.py` stays with its test.
 
 ## 6. Order for the rest (T, J2 and J3)
 

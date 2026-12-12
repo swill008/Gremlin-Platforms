@@ -39,42 +39,34 @@ def _run(tmp_path: pathlib.Path) -> dict:
     return json.loads(lines[-1])
 
 
-def test_the_rust_option_models_read_and_write_the_configuration(
+# TEMP (TMP-50): removed at J3 (the switch). Kept: what the Options window
+# cannot show (the UI scale slider has no objectName, so window.read does not
+# list it; the models' hub signal, a second model following, the loggers'
+# level, History's Restore). The cases that moved are in
+# test/parity_ui/test_options_window.py.
+def test_the_rust_option_models_keep_what_the_window_cannot_show(
     tmp_path: pathlib.Path,
 ) -> None:
     r = _run(tmp_path)
-    # UI scale: default, range, clamped saves, other models follow.
-    assert r["scaleStart"] == 100 and r["scaleRange"] == [70, 200]
+    # UI scale: range, clamped saves, other models follow.
+    assert r["scaleRange"] == [70, 200]
     assert r["scaleSaved"] == 150 and r["scaleClamped"] == 200
     assert r["scaleSeenByOther"] == 200 and r["scaleHub"] is True
     assert r["scaleLow"] == 70
-    # Windows scaling check box: saved at once, runs from the next start.
-    assert r["winStart"] is False
-    assert r["winSaved"] is True and r["winProp"] is True and r["winBack"] is False
-    # Highlight speed: normalized, anything unknown is Slow.
-    assert r["speedStart"] == "Slow" and r["speedSaved"] == "Fast"
+    # Highlight speed: anything unknown is Slow.
     assert r["speedBogus"] == "Slow"
-    # Log level: one setting for every model, applied to the loggers.
-    assert r["levelStart"] == "Warning" and r["levelReader"] == "Error"
-    assert r["levelLogger"] is True and r["levelSaved"] == "Error"
+    # Log level: applied to the loggers; a change from Python reaches the models.
+    assert r["levelLogger"] is True
     assert r["levelFromPython"] == "Info"
 
 
 def test_the_option_row_pages_use_the_rust_models(tmp_path: pathlib.Path) -> None:
     r = _run(tmp_path)
-    assert r["pages"] == dict.fromkeys(
-        (
-            "OptionUiScale",
-            "OptionWindowsScale",
-            "OptionHighlightSpeed",
-            "OptionLogLevel",
-        ),
-        "ok",
-    )
     for page, model in (
         ("OptionUiScale", "UiScaleModel"),
         ("OptionWindowsScale", "WindowsScaleModel"),
         ("OptionHighlightSpeed", "HighlightSpeedModel"),
         ("OptionLogLevel", "LogLevelModel"),
     ):
+        assert r["pages"][page] == "ok"
         assert r[page + "Model"].startswith(model)
