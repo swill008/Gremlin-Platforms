@@ -88,8 +88,14 @@ def run_journey(script: str | pathlib.Path, home: pathlib.Path, *args: str) -> d
         env["GREMLIN_TEST_HANG_LIMIT"] = str(JOURNEY_HANG_LIMIT)
     # Here, not at the top: the journey's own child imports this file
     # without test/ on its path.
+    import child_env  # pyright: ignore[reportMissingImports]  (test/)
     import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
     import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
+
+    # The journey's child imports the test helpers (rust_keyboard_layout,
+    # rust_models, ...): test/ goes first on its path.
+    test_dir = pathlib.Path(__file__).resolve().parents[1]
+    env["PYTHONPATH"] = child_env.python_path(test_dir)
 
     started = time.monotonic()
     result = proc_tree.run(
