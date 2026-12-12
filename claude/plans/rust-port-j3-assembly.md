@@ -70,7 +70,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 
 | Screen | install | Needs from the app | State |
 |---|---|---|---|
-| Options rows | `backends::option::install(&RustOptionBackend)` | `ConfigOwner`, the hub | build at J3 step 3 |
+| Options rows | `backends::option::install(&RustOptionBackend)` | `ConfigOwner`, the hub, a `LogLevelApplier` (`app/src/logs.rs`) | **installed** (step 3b) |
 | Options window | `backends::options_window` | `ConfigOwner` | build at J3 step 3 |
 | Scripts | `backends::scripts::install(&RustScriptsBackend)` | a `ScriptHost` over `ProfileHost`'s scripts | build at J3 step 3 |
 | OSC Monitor / card / info | `osc_monitor::install(manager, files, tracer)`, `osc_card::install(manager)`, `osc_info::install(files)` | the `OscManager`, `OscFiles` | **installed** (step 3a) |

@@ -15,6 +15,8 @@ mod host;
 )]
 mod library_host; // J1-D2: the Device Library's owner
 mod library_store; // J1-D2 follow-up: the Library's module-store ports
+#[cfg(feature = "qt")]
+mod logs; // J3: the program's three logs (system, user, event)
 mod module_sources;
 mod osc_feedback;
 mod osc_files_env; // J3: what OSC's file owner asks of the program
@@ -42,6 +44,7 @@ mod store_env; // J1-E finish: what the module store's owner asks of the app
 )]
 mod test_mode;
 
+#[cfg(not(feature = "qt"))]
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 #[cfg(not(feature = "qt"))]
@@ -49,12 +52,15 @@ use std::sync::Arc;
 #[cfg(not(feature = "qt"))]
 use std::time::Duration;
 
+#[cfg(not(feature = "qt"))]
 use ::log::LevelFilter;
 #[cfg(not(feature = "qt"))]
 use gremlin_core::clock::{Clock, SystemClock};
 #[cfg(not(feature = "qt"))]
 use gremlin_core::config::Config;
-use gremlin_core::log::{self, SystemLog};
+use gremlin_core::log;
+#[cfg(not(feature = "qt"))]
+use gremlin_core::log::SystemLog;
 #[cfg(not(feature = "qt"))]
 use gremlin_core::notices::hub::Hub;
 #[cfg(not(feature = "qt"))]
@@ -63,10 +69,13 @@ use gremlin_core::notices::NoticeHub;
 use gremlin_core::sync::Event;
 #[cfg(not(feature = "qt"))]
 use gremlin_core::threads;
+#[cfg(not(feature = "qt"))]
 use gremlin_core::Result;
 
+#[cfg(not(feature = "qt"))]
 /// Lines the system log keeps in memory.
 const LOG_CAPACITY: usize = 10_000;
+#[cfg(not(feature = "qt"))]
 /// The user folder below `%USERPROFILE%` (`gremlin_ctl/client.py` USER_DATA_FOLDER).
 const USER_DATA_FOLDER: &str = "Gremlin Platforms";
 #[cfg(not(feature = "qt"))]
@@ -92,12 +101,14 @@ fn tell(text: &str) {
     eprintln!("{text}");
 }
 
+#[cfg(not(feature = "qt"))]
 /// First start-up steps: the panic hook, then the system log (a file when given).
 fn start(log_file: Option<&Path>) -> Result<&'static SystemLog> {
     log::install_panic_hook(None);
     log::init(SystemLog::new(log_file, LOG_CAPACITY, LevelFilter::Info)?)
 }
 
+#[cfg(not(feature = "qt"))]
 /// `%USERPROFILE%/Gremlin Platforms`.
 fn user_folder() -> Option<PathBuf> {
     let home = std::env::var_os("USERPROFILE")?;
@@ -106,28 +117,34 @@ fn user_folder() -> Option<PathBuf> {
 
 fn run(args: &[String], test_env: Option<&str>) -> ExitCode {
     let test = test_mode::requested(args, test_env);
-    let folder = if test { user_folder() } else { None };
-    let log_file = folder.as_ref().and_then(|f| {
-        std::fs::create_dir_all(f).ok()?;
-        Some(f.join("system.log"))
-    });
-    // A log that cannot start has nowhere to report it; nothing else runs yet.
-    if start(log_file.as_deref()).is_err() {
-        return ExitCode::FAILURE;
-    }
-    // J3: with the Qt side built, the whole program (test mode = the same program over fakes).
+    // J3: with the Qt side built, the whole program (test mode = the same program over fakes)
+    // with Python's three logs.
     #[cfg(feature = "qt")]
     {
+        log::install_panic_hook(None);
+        if logs::install().is_err() {
+            return ExitCode::FAILURE;
+        }
         let mode = if test {
             context::Mode::Test
         } else {
             context::Mode::Normal
         };
-        let _ = folder;
         ExitCode::from(u8::try_from(shell::program::run(mode)).unwrap_or(1))
     }
     #[cfg(not(feature = "qt"))]
-    run_headless(test, folder)
+    {
+        let folder = if test { user_folder() } else { None };
+        let log_file = folder.as_ref().and_then(|f| {
+            std::fs::create_dir_all(f).ok()?;
+            Some(f.join("system.log"))
+        });
+        // A log that cannot start has nowhere to report it; nothing else runs yet.
+        if start(log_file.as_deref()).is_err() {
+            return ExitCode::FAILURE;
+        }
+        run_headless(test, folder)
+    }
 }
 
 /// Without the Qt side: test mode headless (what CI's parity corpus runs), else a refusal.

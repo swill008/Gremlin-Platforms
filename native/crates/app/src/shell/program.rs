@@ -165,8 +165,12 @@ impl AppProgram {
     }
 
     /// The runtime: test mode over the fakes; normal mode's real drivers are not built yet.
-    fn build_runtime(&self, config: &Arc<Config>) -> Result<Runtime, StartupError> {
-        let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::new(QtMainThread)));
+    fn build_runtime(
+        &self,
+        config: &Arc<Config>,
+        notices: &Arc<dyn NoticeHub>,
+    ) -> Result<Runtime, StartupError> {
+        let notices = Arc::clone(notices);
         let options = runtime::Options {
             no_hooks: self.no_hooks,
             user_folder: self.user_folder.clone(),
@@ -207,7 +211,22 @@ impl AppProgram {
 
     /// The screens' Rust backends (Python `install_defaults`), before any QML loads. Each one
     /// joins as J3 step 3 reaches it (`claude/plans/rust-port-j3-assembly.md` section 4).
-    fn install_screens(&self, runtime: &Runtime) {
+    fn install_screens(
+        &self,
+        runtime: &Runtime,
+        config: &Arc<Config>,
+        notices: &Arc<dyn NoticeHub>,
+    ) {
+        // Options rows (UI scale, Windows scaling, log level; 01 S10): follow the UI scale.
+        if let Some(logs) = crate::logs::installed() {
+            let rows = Arc::new(backends::option::RustOptionBackend::new(
+                Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
+                Arc::clone(notices),
+                Arc::new(LogLevels(logs)),
+                backends::option::refresh_models(),
+            ));
+            backends::option::install(&rows);
+        }
         let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
             return;
         };
@@ -234,10 +253,18 @@ impl AppProgram {
     }
 }
 
+/// The Options rows' log level port over the program's logs (`apply_log_level`).
+struct LogLevels(Arc<crate::logs::ProgramLogs>);
+
+impl backends::option::LogLevelApplier for LogLevels {
+    fn apply(&self, level: &str) {
+        self.0.apply(level);
+    }
+}
+
 /// The screens whose backend the program does not install yet (TODO, TMP-80).
 // TEMP (TMP-80): removed at J3 (the list empties as each screen is installed)
 const NOT_INSTALLED: &[&str] = &[
-    "Options rows",
     "Options window",
     "Scripts",
     "Calibration",
@@ -334,6 +361,27 @@ impl Program for AppProgram {
         ));
         let folders = DataFolders::new(self.user_profile.clone(), Some(Arc::clone(&config)));
         folders.freeze_start_folders();
+        // `configure_loggers`, then the saved level (`apply_log_level`).
+        let logs_dir = folders.logs_dir();
+        if let Some(logs) = crate::logs::installed() {
+            let opened = std::fs::create_dir_all(&logs_dir).and_then(|()| logs.open(&logs_dir));
+            if let Err(error) = opened {
+                return Some(StartupError::new(
+                    "The log files could not be opened.",
+                    format!("{}: {error}", logs_dir.display()),
+                ));
+            }
+            // The saved value as text, else the default.
+            let saved = if config.exists("global", "general", "log-level") {
+                config
+                    .value("global", "general", "log-level")
+                    .map(|v| v.wire().1)
+                    .unwrap_or_default()
+            } else {
+                crate::logs::DEFAULT_LEVEL.to_owned()
+            };
+            logs.apply(&saved);
+        }
         self.config = Some(config);
         self.folders = Some(folders);
         None
@@ -388,7 +436,9 @@ impl Program for AppProgram {
                 }
             }));
         }));
-        let runtime = self.build_runtime(&config)?;
+        // The notice hub (J1-B): Qt's main thread delivers the queued notices.
+        let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::new(QtMainThread)));
+        let runtime = self.build_runtime(&config, &notices)?;
         if self.test_mode() {
             ::log::warn!(
                 target: "system",
@@ -412,7 +462,7 @@ impl Program for AppProgram {
                 &mut errors,
             );
         } else {
-            self.install_screens(&runtime);
+            self.install_screens(&runtime, &config, &notices);
             let roots = app_shim::engine_load(
                 engine,
                 &self.root.join(MAIN_QML).display().to_string(),
