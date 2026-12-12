@@ -93,6 +93,7 @@ def _run(out: pathlib.Path) -> None:
     from gremlin.ui import rust_install
 
     rust_install.install_input_listener()  # the Add Key listener's Python side
+    rust_install.install_keyboard()  # the Keyboard page model's Python side
     profile = Profile()
     shared_state.current_profile = profile
     backend_cls, _ = s._fakes()
@@ -163,14 +164,12 @@ Window {
     s._Out.result("new-key", f"{rows} {written()} {ok}")
 
     # An action into the draft's binding, as the editor's Add would.
-    from PySide6 import QtQml
-
-    context = QtQml.qmlContext(win)
-    pane = QtQml.QQmlExpression(context, win, "_page.layoutModel").evaluate()[0]
+    # The page's model is Rust now: its pane shadow is the Python backend's.
+    pane = rust_install._keyboard_backend  # noqa: SLF001
     action = plugin_manager.PluginManager().create_instance(
         "Description", InputType.Keyboard
     )
-    root = pane._pane_shadow.action_sequences[0].root_action
+    root = pane.pane_shadow.action_sequences[0].root_action
     root.insert_action(action, "children")
     dirty = js("String(_page.actionPane.paneHasChanges())")
     s._Out.result("before-ok", f"{dirty} {written()}")

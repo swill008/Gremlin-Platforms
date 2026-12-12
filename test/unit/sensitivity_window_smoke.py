@@ -340,14 +340,13 @@ class FakeCurveEditor(QtCore.QObject):
 
 
 # The window makes the model itself (`SensitivityWindowModel {}`, import
-# Gremlin.Backend): the fake stands in under that name. The real-editor run
-# loads the Rust module too (the editor's types are in it), which owns the
-# Backend name, so there the fake has its own module (Gremlin.SensitivityFake)
-# and the window is loaded from a copy of its file that imports it instead.
-REAL_EDITOR = "real-editor" in sys.argv
+# Gremlin.Backend). The program's Rust module is loaded by the imports above
+# and owns the Backend name, so the fake has its own module
+# (Gremlin.SensitivityFake) and the window is loaded from a copy of its file
+# that imports it instead.
 QtQml.qmlRegisterType(
     FakeSensitivityModel,
-    "Gremlin.SensitivityFake" if REAL_EDITOR else "Gremlin.Backend",
+    "Gremlin.SensitivityFake",
     1,
     0,
     "SensitivityWindowModel",
@@ -380,6 +379,10 @@ class FakeBackend(QtCore.QObject):
 
 
 app = QtGui.QGuiApplication([sys.argv[0]])
+# The Rust WindowPlacement (ToolWindowMemory) saves through the program settings
+from gremlin.ui import rust_install  # noqa: E402
+
+rust_install.install_window_placement()
 engine = QtQml.QQmlEngine()
 _backend = FakeBackend()
 engine.rootContext().setContextProperty("backend", _backend)
@@ -528,9 +531,7 @@ if FIT_OPEN:
 
 component = QtQml.QQmlComponent(
     engine,
-    _window_url()
-    if REAL_EDITOR
-    else QtCore.QUrl.fromLocalFile(str(ROOT / "qml" / "SensitivityWindow.qml")),
+    _window_url(),
 )
 win = component.createWithInitialProperties(
     {

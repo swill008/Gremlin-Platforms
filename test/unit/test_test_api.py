@@ -695,3 +695,36 @@ def test_enable_installs_the_recorders_only_in_test_mode() -> None:
     assert tts._recorder is None  # noqa: SLF001
     assert osc_output._client_factory is None  # noqa: SLF001
     assert run_command._launcher is None  # noqa: SLF001
+
+
+def test_read_outputs_waits_for_the_keys_still_being_sent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The keys an input sends go out on the keyboard sender thread, after
+    test.send_input has answered: a read must not return before they are in
+    what it reads (test_key_combination failed about 1 run in 9)."""
+    from unittest import mock
+
+    from gremlin import keyboard
+
+    sent = mock.Mock()
+    sent.read.side_effect = lambda: {"keyboard": [], "mouse": []}
+    monkeypatch.setattr(test_api, "_sent", sent)
+    monkeypatch.setattr(test_api, "_vjoy", mock.Mock(read=lambda: {}))
+    monkeypatch.setattr(test_api, "_vigem", mock.Mock(read=lambda: {}))
+    with keyboard._sender_cond:
+        monkeypatch.setattr(keyboard, "_sender_busy", 1)
+
+    def finish() -> None:
+        time.sleep(0.15)
+        with keyboard._sender_cond:
+            keyboard._sender_busy = 0
+
+    worker = threading.Thread(target=finish)
+    worker.start()
+    started = time.monotonic()
+    test_api._read_outputs({})  # noqa: SLF001
+    waited = time.monotonic() - started
+    worker.join(2)
+    assert waited >= 0.1, waited
+

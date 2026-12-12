@@ -241,24 +241,29 @@ def test_actions_open_in_the_shared_pane() -> None:
 
 
 def test_photo_lookup_does_not_copy_another_device() -> None:
+    # The HardwareProfile rules are Rust (native/crates/ui/src/device_map/):
+    # the same guards, read from its source.
     root = Path(__file__).resolve().parents[2]
-    text = root.joinpath("gremlin/ui/hardware_profile.py").read_text(encoding="utf-8")
+    maps = root / "native" / "crates" / "ui" / "src" / "device_map"
+    hardware = maps.joinpath("hardware.rs").read_text(encoding="utf-8")
+    photo_url = maps.joinpath("photo_url.rs").read_text(encoding="utf-8")
     registry = root.joinpath("gremlin/modules/registry.py").read_text(encoding="utf-8")
     # No name-slug lookup that could land on another device's file (03 S130).
     assert "def resolve_module_slug" not in registry
-    assert "for folder in _maps_dir().iterdir()" not in text
+    assert "read_dir" not in photo_url
     # Which folder and pictures a device uses is the module store's
     # (store.device_dir / store.pictures_dir, GL-067); the guard test
     # test_module_store_only keeps callers from building module paths.
-    copy = text[text.find("def copyImage") : text.find("# --- a missing picture")]
+    start = hardware.find("pub fn copy_image")
+    copy = hardware[start : hardware.find("pub fn keep_image")]
     assert copy
     # Import Image keeps the picture in the edit (07 S107): nothing is
     # copied into a device folder or written to a module file here.
-    assert "self._stage(" in copy
-    assert "write_bytes" not in copy and "update_path" not in copy
-    photo = text[text.find("def _photo_url") : text.find("def _want_device_photo")]
+    assert "self.stage(" in copy
+    assert "fs::write" not in copy and "update_path" not in copy
+    start = photo_url.find("pub fn photo_url")
+    photo = photo_url[start : photo_url.find("fn want_device_photo(", start)]
     assert photo
-    # The photo comes from the device's own pictures/ only (07 S11).
-    # Old: profilePhotoUrl checked "path.resolve().parent != own.resolve()";
-    # the check now lives in _photo_url (D-03-DEVICE-IMAGE precedence).
-    assert "found.resolve().parent == own.resolve()" in photo
+    # The photo comes from the device's own pictures/ only (07 S11): the
+    # found file's folder must be the device's own pictures folder.
+    assert "a == b" in photo and "canonicalize(&own)" in photo

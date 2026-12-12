@@ -553,7 +553,14 @@ def _view(value: object) -> object:
     them, Response Curve's dots) as an ObjectView; an object Python made
     (Map to Logical Device's picker and identifier) as itself."""
     if isinstance(value, QtCore.QObject):
-        return value if type(value) is not QtCore.QObject else ObjectView(value)
+        # An InputIdentifier (Rust, H25 part b) is read by gremlin.ui.input_identifier,
+        # which wants the QObject itself.
+        if (
+            type(value) is not QtCore.QObject
+            or value.metaObject().className() == "InputIdentifier"
+        ):
+            return value
+        return ObjectView(value)
     if isinstance(value, list):
         return [ObjectView(v) if isinstance(v, QtCore.QObject) else v for v in value]
     return value

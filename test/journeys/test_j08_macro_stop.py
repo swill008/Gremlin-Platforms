@@ -37,7 +37,8 @@ def story(j: Journey) -> None:
     import time
 
     import dill
-    from gremlin.types import Event, InputType
+    from gremlin.types import InputType
+    from gremlin.ui import rust_action_editors as rae
 
     out = j.out
     stick = j.stick()
@@ -52,18 +53,23 @@ def story(j: Journey) -> None:
     root = j.pane_actions(catalog)[0]
     root.appendAction("Macro", "children")
     macro_editor = root.getActions("children")[0]
-    a_key = Event(
-        InputType.Keyboard, (_A, False), dill.UUID_Keyboard, "Default", is_pressed=True
-    )
+    # The Rust step takes the event as plain values (what the recorder hands it).
+    a_key = {
+        "kind": InputType.to_string(InputType.Keyboard),
+        "guid": str(dill.UUID_Keyboard),
+        "scan": _A,
+        "ext": False,
+        "pressed": True,
+    }
     for kind in ("key", "pause", "key"):
         macro_editor.addAction(kind)
     steps = macro_editor.actions
     models = [steps.data(steps.index(row, 0), 0x0100 + 1) for row in range(3)]
-    models[0].updateKey([a_key])
-    models[0].isPressed = True
-    models[1].duration = _PAUSE
-    models[2].updateKey([a_key])
-    models[2].isPressed = False
+    rae.invoke(models[0], "updateKey", [a_key])
+    models[0].setProperty("isPressed", True)
+    models[1].setProperty("duration", _PAUSE)
+    rae.invoke(models[2], "updateKey", [a_key])
+    models[2].setProperty("isPressed", False)
     catalog.commitPane()
     catalog.endPane()
     _path, _url = j.save_and_reopen("journey8")

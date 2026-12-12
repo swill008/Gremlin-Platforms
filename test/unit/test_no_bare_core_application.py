@@ -34,6 +34,8 @@ def test_no_test_file_makes_a_bare_qcoreapplication() -> None:
         str(p.relative_to(_TEST)): lines
         for p in sorted(_TEST.rglob("*.py"))
         if "fixtures" not in p.parts
+        # Generators run by hand in their own process (never inside pytest).
+        if "golden_files" not in p.parts
         if p.name != "qt_app.py" and (lines := _bare_calls(p))
     }
     assert not bad, f"use qt_app.app() instead of QCoreApplication(...): {bad}"

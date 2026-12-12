@@ -52,6 +52,7 @@ def test_a_program_it_starts_stalls():
 '''
 
 _IDLE = '''
+import qt_app
 from PySide6 import QtCore, QtTest
 
 app = qt_app.app()
@@ -68,6 +69,7 @@ def test_blocked_in_c():
 '''
 
 _HELD_GIL = '''
+import qt_app
 from PySide6 import QtCore, QtTest
 
 def test_app_made_late_then_idle():
@@ -207,7 +209,7 @@ def test_a_stalled_test_fails_and_the_run_goes_on(runs: dict) -> None:
 def test_an_idle_event_loop_is_reported(runs: dict) -> None:
     code, out, took = runs["idle"]
     assert "its event loop idles" in out, out[-3000:]
-    assert 'test_sample.py", line 7, in test_idle_event_loop' in out
+    assert 'test_sample.py", line 8, in test_idle_event_loop' in out
     assert code != 0 and took < 60
 
 

@@ -172,7 +172,7 @@ um.startup = lambda *a, **k: None
 import joystick_gremlin
 from PySide6 import QtTest
 from gremlin import shared_state
-from gremlin.ui import control_windows
+from gremlin.ui import rust_install
 app = joystick_gremlin.JoystickGremlinApp([sys.argv[0]])
 QtTest.QTest.qWait(500)
 
@@ -180,13 +180,13 @@ out = {}
 profile = shared_state.current_profile
 # The vJoy settings are a page of Options (04 S96): window.open opens it,
 # window.press moves it to vJoy (13 S29).
-out["open"] = control_windows.call_open({"id": "tools.options"})
+out["open"] = rust_install.window_call_open({"id": "tools.options"})
 QtTest.QTest.qWait(500)
 title = "Options"
-out["press"] = control_windows.call_press(
+out["press"] = rust_install.window_call_press(
     {"window": title, "button": "optionsSection:vjoy"})
 QtTest.QTest.qWait(500)
-rows = control_windows.call_read({"window": title})["items"]
+rows = rust_install.window_call_read({"window": title})["items"]
 out["boxes"] = {
     r["name"]: r["text"] for r in rows
     if r["kind"] == "field" and r["name"].startswith("vjoyInitialValue:")
@@ -195,7 +195,7 @@ name = "vjoyInitialValue:1:X Axis"
 out["name"] = name
 out["before"] = profile.settings.get_initial_vjoy_axis_value(1, 1)
 try:
-    out["type"] = control_windows.call_type(
+    out["type"] = rust_install.window_call_type(
         {"window": title, "field": name, "text": "0.5"})
 except Exception as e:
     out["type-error"] = str(e)
@@ -203,7 +203,7 @@ QtTest.QTest.qWait(200)
 out["after"] = profile.settings.get_initial_vjoy_axis_value(1, 1)
 out["boxes-after"] = {
     r["name"]: r["text"]
-    for r in control_windows.call_read({"window": title})["items"]
+    for r in rust_install.window_call_read({"window": title})["items"]
     if r["kind"] == "field" and r["name"].startswith("vjoyInitialValue:")
 }
 print("OUT " + json.dumps(out), flush=True)

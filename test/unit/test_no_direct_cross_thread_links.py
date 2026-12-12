@@ -43,6 +43,11 @@ INPUT_SIDE = {
     "gremlin/event_handler.py": "the owner itself",
     "gremlin/modules/runtime.py": "the owner itself",
 }
+# The Rust pages' feeds (TMP-6 hybrid installs; the file is TMP-1, removed at J3):
+# the receiver is a *_forward(...) function that only hands the event to the Rust
+# module, which queues it to the main thread itself (thread-ui.md 1.1); no Python UI
+# code runs on the input thread.
+FORWARDERS = {"gremlin/ui/rust_install.py": "Rust pages queue their own feed"}
 SCAN = ("gremlin", "action_plugins", "joystick_gremlin.py", "input_tester.py")
 
 
@@ -119,6 +124,11 @@ def offenders() -> list[str]:
                 continue
             if not (len(chain) >= 2 and chain[-2] in OWNERS
                     or chain[0] in OWNERS):
+                continue
+            receiver = node.args[0]
+            if (rel in FORWARDERS and isinstance(receiver, ast.Call)
+                    and isinstance(receiver.func, ast.Name)
+                    and receiver.func.id.endswith("_forward")):
                 continue
             problem = _receiver_problem(node.args[0])
             if problem is None and not _is_queued(node, queued_names):

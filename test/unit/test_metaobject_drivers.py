@@ -10,7 +10,8 @@ freed model's address reused by a new one is read through the old type.
 See test_page_model_metaobject.py for the list pages' models.
 
 No real driver is touched: the driver queries are fakes. (The Drivers model
-is a Rust model now: no Python QMetaObject to share.)
+and HardwareProfile are Rust models now: one QMetaObject per type is theirs by
+construction; the checks stay on what they connect to in Python.)
 
 Spec: none (no behaviour change; the windows work as specified).
 """
@@ -27,13 +28,16 @@ from PySide6 import QtCore
 from gremlin import event_handler
 from gremlin.signal import signal
 from gremlin.ui import hardware_profile as hardware_profile_module
-from gremlin.ui.hardware_profile import HardwareProfile
+from test import rust_device_map  # pyright: ignore[reportMissingImports]
 from test.unit.metaobject_helper import (
-    broken_static_metaobjects,
     metaobject_addresses,
     receivers,
-    static_address,
 )
+
+
+def _hardware_profile(parent: QtCore.QObject | None) -> QtCore.QObject:
+    """A Rust HardwareProfile (the Python class is gone: H23)."""
+    return rust_device_map.HardwareProfile(parent).m
 
 
 @pytest.fixture
@@ -45,14 +49,11 @@ def fakes(
     # or the first test to run counts that hook as a leak.
     hardware_profile_module._hook_profile_generation()
     yield {
-        "HardwareProfile": HardwareProfile,
+        "HardwareProfile": _hardware_profile,
     }
 
 
 NAMES = ["HardwareProfile"]
-
-
-TYPES = [HardwareProfile]
 
 
 def _receivers() -> dict[str, int]:
@@ -65,21 +66,13 @@ def _receivers() -> dict[str, int]:
     )
 
 
-@pytest.fixture(scope="module", autouse=True)
-def static_metaobjects_still_work() -> Iterator[None]:
-    # Nothing here may leave a measured type's staticMetaObject deleted for
-    # the tests that run after this module (see metaobject_helper).
-    yield
-    assert broken_static_metaobjects(TYPES) == []
-
-
 @pytest.mark.parametrize("name", NAMES)
 def test_one_metaobject_per_type(fakes: dict, name: str) -> None:
-    # No parent: see metaobject_helper.
-    cls = {t.__name__: t for t in TYPES}[name]
+    # No parent: see metaobject_helper. A Rust type has one QMetaObject for
+    # every object it makes.
     addresses = metaobject_addresses(fakes[name])
-    assert addresses == {static_address(cls)}, (
-        f"{name}: a signal is connected to a method without @QtCore.Slot"
+    assert len(addresses) == 1, (
+        f"{name}: its objects do not share one QMetaObject: {addresses}"
     )
 
 
