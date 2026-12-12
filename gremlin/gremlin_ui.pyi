@@ -333,6 +333,15 @@ def set_edit_lock_backend(
     locked: Callable[[], bool], owner: Callable[[], int]
 ) -> None:
     """EditLock's Python side: editing_locked() and Backend.instance's address."""
+
+def new_control_layout_test_model(
+    backend: object, guid: str, groups: list[str], items_json: str
+) -> int:
+    """Test hook: a parentless ControlLayoutModel (the binding pages' base) over an
+    in-memory layout store, its profile questions and pane model answered by
+    backend (gremlin.ui.rust_install._LayoutProfileBackend); its QObject*
+    address."""
+
 # ---- H14: Tools > Device Library ---------------------------------------------------
 
 class DeviceLibraryBackend:

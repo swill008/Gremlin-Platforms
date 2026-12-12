@@ -17,13 +17,18 @@ from __future__ import annotations
 import contextlib
 import logging
 import types
+import uuid
 import weakref
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PySide6 import QtCore
 
 from gremlin import rust_ui
+
+if TYPE_CHECKING:
+    from gremlin.profile import Draft, InputItem, Profile
 
 _xbox_connected = False
 _options_connected = False
@@ -2867,3 +2872,263 @@ def install_edit_lock() -> None:
     from gremlin.binding_summary import editing_locked
 
     rust_ui.load().set_edit_lock_backend(editing_locked, _edit_lock_owner)
+
+
+# ---- H24 part A: the binding pages' profile backend (05 S142) -------------------
+
+
+_Key = tuple[str, str, int, str]
+
+
+def _no_input(key: _Key | None) -> Exception:
+    from gremlin import error
+
+    return error.GremlinError(f"No input {key!r} in the open profile")
+
+
+class _LayoutProfileBackend:
+    """The open profile as the Rust binding pages ask it (native/crates/ui
+    python.rs `PyLayoutProfile`, the engine's ProfileAccess, and its
+    LayoutHost): one call per question, named as the Rust side calls it.
+    Inputs cross as (device guid text, input type name, input id, mode); a
+    snapshot as JSON text. `profile` reads the profile (the open one when
+    None); tests give their own. The pane's InputItemModel stays Python: it
+    is made here over the open draft, its address handed back."""
+
+    def __init__(self, profile: Callable[[], Profile | None] | None = None) -> None:
+        self._profile_of = profile
+        # The pane's open draft (one at a time) and its InputItemModels.
+        self._draft: Draft | None = None
+        self.pane_shadow: InputItem | None = None
+        self._panes: dict[int, QtCore.QObject] = {}
+
+    def _profile(self) -> Profile | None:
+        if self._profile_of is not None:
+            return self._profile_of()
+        from gremlin import shared_state
+
+        return shared_state.current_profile
+
+    # Keys
+
+    @staticmethod
+    def _guid(text: str) -> uuid.UUID:
+        return uuid.UUID(text)
+
+    @staticmethod
+    def _key_of(item: InputItem) -> _Key:
+        from gremlin.types import InputType
+
+        kind, input_id = item.input_type, item.input_id
+        # A keyboard ScanCode is the Keyboard page's (part C) to name.
+        if kind is None or not isinstance(input_id, int):
+            raise _no_input(None)
+        name = InputType.to_string(kind)
+        return (str(item.device_id), name, input_id, str(item.mode))
+
+    def _python_key(self, key: _Key) -> tuple:
+        from gremlin.types import InputType
+
+        guid, kind, input_id, mode = key
+        return (self._guid(guid), InputType.to_enum(kind), int(input_id), mode)
+
+    def _item(self, key: _Key | None, create: bool = False) -> InputItem | None:
+        profile = self._profile()
+        if key is None or profile is None:
+            return None
+        guid, kind, input_id, mode = self._python_key(key)
+        return profile.get_input_item(
+            guid, kind, input_id, mode, create_if_missing=create
+        )
+
+    # The profile
+
+    def has_profile(self) -> bool:
+        return self._profile() is not None
+
+    @staticmethod
+    def editing_locked() -> bool:
+        from gremlin.binding_summary import editing_locked
+
+        return bool(editing_locked())
+
+    def mode_names(self) -> list[str]:
+        profile = self._profile()
+        return list(profile.modes.mode_names()) if profile is not None else []
+
+    def device_bound_modes(self, guid: str) -> list[str]:
+        profile = self._profile()
+        if profile is None:
+            return []
+        items = profile.inputs.get(self._guid(guid), [])
+        return list(dict.fromkeys(str(i.mode) for i in items if i.action_sequences))
+
+    def find_input(self, guid: str, kind: str, input_id: int, mode: str) -> _Key | None:
+        item = self._item((guid, kind, input_id, mode))
+        return self._key_of(item) if item is not None else None
+
+    def create_input(
+        self, guid: str, kind: str, input_id: int, mode: str
+    ) -> _Key | None:
+        item = self._item((guid, kind, input_id, mode), create=True)
+        return self._key_of(item) if item is not None else None
+
+    def sequences(self, key: _Key | None) -> list[tuple[int, str, str]]:
+        from gremlin.binding_summary import sequences_for_item
+
+        return list(sequences_for_item(self._item(key)))
+
+    def leaves(self, key: _Key | None) -> list[tuple[str, str, str]]:
+        from gremlin.binding_summary import item_leaves
+
+        return list(item_leaves(self._item(key)))
+
+    def scan(self, key: _Key | None) -> tuple[dict[int, str], int, list[str], bool]:
+        # ONE OWNER NOTE: input_scan moves with gremlin/ui/control_layout.py's
+        # removal (part E); until then it is read from there.
+        from gremlin.ui.control_layout import input_scan
+
+        found = input_scan(self._item(key))
+        return (
+            dict(found.cant),
+            int(found.not_found),
+            list(found.devices),
+            bool(found.condition),
+        )
+
+    def sequence_count(self, key: _Key) -> int:
+        item = self._item(key)
+        return len(item.action_sequences) if item is not None else 0
+
+    def snapshot(self, key: _Key) -> str | None:
+        import json
+
+        profile = self._profile()
+        item = self._item(key)
+        if profile is None or item is None:
+            return None
+        copy = profile.library.snapshot(item)
+        return None if copy is None else json.dumps(copy)
+
+    def restore_input(self, key: _Key, side: str | None, check_only: bool) -> None:
+        import json
+
+        profile = self._profile()
+        if profile is None:
+            return
+        copy = None if side is None else json.loads(side)
+        profile.library.restore(self._python_key(key), copy, check_only=check_only)
+
+    def remove_binding(self, key: _Key, index: int) -> None:
+        profile = self._profile()
+        item = self._item(key)
+        if profile is None or item is None:
+            return
+        binding = item.action_sequences[index]
+        item.remove_item_binding(binding)
+        profile.library.release([binding.root_action])
+
+    def device_inputs(self, guid: str) -> list[_Key]:
+        profile = self._profile()
+        if profile is None:
+            return []
+        return [self._key_of(i) for i in profile.inputs.get(self._guid(guid), [])]
+
+    def drop_inputs(self, guid: str, keys: list[_Key]) -> None:
+        profile = self._profile()
+        if profile is None:
+            return
+        wanted = {tuple(k) for k in keys}
+        device = self._guid(guid)
+        doomed = [
+            i for i in profile.inputs.get(device, []) if self._key_of(i) in wanted
+        ]
+        if doomed:
+            profile.drop_inputs(device, doomed)
+
+    # The pane's draft
+
+    def _draft_info(self, draft: Draft) -> tuple[bool, int, str, str]:
+        from gremlin.profile import bindings_fingerprint
+
+        self._draft = draft
+        self.pane_shadow = draft.item
+        sequences = draft.item.action_sequences
+        return (
+            bool(draft.whole),
+            len(sequences),
+            bindings_fingerprint(sequences),
+            str(draft.item.mode),
+        )
+
+    def draft_open(
+        self, real: _Key | None, seq: int | None, key: _Key, blank: bool
+    ) -> tuple[bool, int, str, str]:
+        profile = self._profile()
+        if profile is None:
+            raise _no_input(key)
+        draft = profile.library.draft(
+            self._item(real), seq, key=self._python_key(key), blank=blank
+        )
+        return self._draft_info(draft)
+
+    def draft_reopen(self, real: _Key, only: int | None) -> tuple[bool, int, str, str]:
+        item = self._item(real)
+        if item is None:
+            raise _no_input(real)
+        return self._draft_info(item.library.draft(item, only))
+
+    def draft_state(self) -> tuple[int, str] | None:
+        from gremlin.profile import bindings_fingerprint
+
+        if self._draft is None:
+            return None
+        sequences = self._draft.item.action_sequences
+        return (len(sequences), bindings_fingerprint(sequences))
+
+    def draft_commit(self, real: _Key, place: int | None) -> int:
+        item = self._item(real)
+        if item is None or self._draft is None:
+            raise _no_input(real)
+        # DraftOutdated leaves the draft open, as the Python model's did.
+        index = int(item.library.commit(self._draft, item, place))
+        self._draft = None
+        return index
+
+    def draft_discard(self) -> None:
+        draft, self._draft = self._draft, None
+        self.pane_shadow = None
+        if draft is not None:
+            draft.library.discard(draft)
+
+    # The program's side of a page model
+
+    def make_pane_model(self, model: int) -> int:
+        """InputItemModel(draft.item, 0, model) over the open draft."""
+        import shiboken6
+
+        from gremlin.ui.profile import InputItemModel
+
+        if self.pane_shadow is None:
+            return 0
+        pane = InputItemModel(self.pane_shadow, 0, rust_ui.wrap(model))
+        address = int(shiboken6.getCppPointer(pane)[0])
+        self._panes[address] = pane
+        return address
+
+    def drop_pane_model(self, pane: int) -> None:
+        model = self._panes.pop(int(pane), None)
+        if model is not None:
+            model.deleteLater()
+
+    @staticmethod
+    def notify(title: str, text: str) -> None:
+        from gremlin.signal import signal
+
+        signal.showNotification.emit(title, text)
+
+    @staticmethod
+    def actions_changed() -> None:
+        from gremlin.signal import signal
+
+        signal.actionsChanged.emit()

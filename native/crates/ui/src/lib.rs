@@ -112,6 +112,8 @@ pub mod device_library_model;
 // H24 (binding pages)
 #[cfg(feature = "qt")]
 pub mod binding_catalog;
+#[cfg(feature = "qt")]
+pub mod control_layout_model; // H24 part A: the binding pages' base QObject
 
 #[cfg(feature = "qt")]
 mod python;

@@ -12,6 +12,9 @@ macro_rules! forward_page {
         fn event(&self, event: &$crate::binding_pages::control_layout::Event) {
             self.$field.event(event)
         }
+        fn rows_changed(&self, change: $crate::binding_pages::control_layout::RowChange) {
+            self.$field.rows_changed(change)
+        }
         fn device_guid(&self) -> String {
             self.$field.device_guid()
         }
@@ -268,6 +271,7 @@ pub mod hardware_layout; // 05 S121-S131: the Device Bindings page
 pub mod keyboard_layout; // 05 S128: the Keyboard page
 pub mod live_follow; // 05 S131: live tint and follow
 pub mod logical_layout; // 05 S142, S131: the Logical Device page
+pub mod qt_base; // 05 S142: the pages' shared Qt side (queue, shown rows, Driver)
 
 #[cfg(test)]
 pub(crate) mod testkit; // fakes the pages' golden tests share

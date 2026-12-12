@@ -2169,6 +2169,306 @@ impl crate::binding_catalog::EditLockBackend for PyEditLockBackend {
     }
 }
 
+// --- H24 part A: the binding pages' profile backend ---
+
+/// An input key as the profile backend takes it: `(device, type name, id, mode)`.
+type PyKey = (String, &'static str, i64, String);
+
+fn py_key(key: &crate::binding_pages::control_layout::InputKey) -> PyKey {
+    (
+        key.device.clone(),
+        key.kind.name(),
+        key.id,
+        key.mode.clone(),
+    )
+}
+
+fn rust_key(
+    (device, kind, id, mode): (String, String, i64, String),
+) -> Option<crate::binding_pages::control_layout::InputKey> {
+    crate::binding_pages::qt_base::input_key(device, &kind, id, mode)
+}
+
+/// The binding pages' questions to the open profile ([`ProfileAccess`]) and the program's side
+/// of a page model ([`LayoutHost`]) over one Python object
+/// (`gremlin.ui.rust_install._LayoutProfileBackend`), for the device `guid`. A call that
+/// raises where Python's model let the exception reach the slot returns it as a
+/// [`Raise`](crate::binding_pages::control_layout::Raise) (class name, `str(exc)`); elsewhere
+/// it is logged and reads as nothing.
+///
+/// [`ProfileAccess`]: crate::binding_pages::control_layout::ProfileAccess
+/// [`LayoutHost`]: crate::binding_pages::qt_base::LayoutHost
+pub(crate) struct PyLayoutProfile {
+    backend: Py<PyAny>,
+    guid: String,
+}
+
+impl PyLayoutProfile {
+    pub(crate) fn new(backend: Py<PyAny>, guid: &str) -> Self {
+        Self {
+            backend,
+            guid: guid.to_owned(),
+        }
+    }
+
+    fn call<T>(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+        default: T,
+        extract: impl FnOnce(Bound<'_, PyAny>) -> PyResult<T>,
+    ) -> T {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(name, args)
+                .and_then(extract)
+                .unwrap_or_else(|e| {
+                    if is_guard(py, &e) {
+                        panic!("{}", e.value(py));
+                    }
+                    log::error!("Binding page: {name} raised: {}", e.value(py));
+                    default
+                })
+        })
+    }
+
+    fn call_res<T>(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+        extract: impl FnOnce(Bound<'_, PyAny>) -> PyResult<T>,
+    ) -> crate::binding_pages::control_layout::Res<T> {
+        with_gil(|py| {
+            let result = self.backend.bind(py).call_method1(name, args);
+            match result.and_then(extract) {
+                Ok(v) => Ok(v),
+                Err(e) => {
+                    if is_guard(py, &e) {
+                        panic!("{}", e.value(py));
+                    }
+                    let kind = e
+                        .get_type(py)
+                        .name()
+                        .map(|n| n.to_string())
+                        .unwrap_or_else(|_| "Exception".into());
+                    let message = e.value(py).str().map(|s| s.to_string()).unwrap_or_default();
+                    Err(crate::binding_pages::control_layout::Raise::new(
+                        &kind, &message,
+                    ))
+                }
+            }
+        })
+    }
+
+    fn json_of(v: &Bound<'_, PyAny>) -> PyResult<Option<serde_json::Value>> {
+        let text: Option<String> = v.extract()?;
+        Ok(text.and_then(|t| serde_json::from_str(&t).ok()))
+    }
+
+    fn draft_info(
+        v: Bound<'_, PyAny>,
+    ) -> PyResult<crate::binding_pages::control_layout::DraftInfo> {
+        let (whole, sequences, fingerprint, mode): (bool, usize, String, String) = v.extract()?;
+        Ok(crate::binding_pages::control_layout::DraftInfo {
+            whole,
+            sequences,
+            fingerprint,
+            mode,
+        })
+    }
+}
+
+impl crate::binding_pages::control_layout::ProfileAccess for PyLayoutProfile {
+    fn has_profile(&self) -> bool {
+        self.call("has_profile", (), false, |v| v.extract())
+    }
+    fn editing_locked(&self) -> bool {
+        self.call("editing_locked", (), false, |v| v.extract())
+    }
+    fn mode_names(&self) -> Vec<String> {
+        self.call("mode_names", (), Vec::new(), |v| v.extract())
+    }
+    fn device_bound_modes(&self) -> Vec<String> {
+        self.call(
+            "device_bound_modes",
+            (self.guid.as_str(),),
+            Vec::new(),
+            |v| v.extract(),
+        )
+    }
+    fn find_input(
+        &self,
+        guid: &str,
+        kind: gremlin_core::event::InputType,
+        id: i64,
+        mode: &str,
+    ) -> Option<crate::binding_pages::control_layout::InputKey> {
+        self.call("find_input", (guid, kind.name(), id, mode), None, |v| {
+            v.extract::<Option<(String, String, i64, String)>>()
+        })
+        .and_then(rust_key)
+    }
+    fn create_input(
+        &mut self,
+        guid: &str,
+        kind: gremlin_core::event::InputType,
+        id: i64,
+        mode: &str,
+    ) -> Option<crate::binding_pages::control_layout::InputKey> {
+        self.call("create_input", (guid, kind.name(), id, mode), None, |v| {
+            v.extract::<Option<(String, String, i64, String)>>()
+        })
+        .and_then(rust_key)
+    }
+    fn sequences(
+        &self,
+        real: Option<&crate::binding_pages::control_layout::InputKey>,
+    ) -> Vec<(usize, String, String)> {
+        self.call("sequences", (real.map(py_key),), Vec::new(), |v| {
+            v.extract()
+        })
+    }
+    fn leaves(
+        &self,
+        real: Option<&crate::binding_pages::control_layout::InputKey>,
+    ) -> Vec<crate::binding_pages::control_layout::Leaf> {
+        self.call("leaves", (real.map(py_key),), Vec::new(), |v| v.extract())
+    }
+    fn scan(
+        &self,
+        real: Option<&crate::binding_pages::control_layout::InputKey>,
+    ) -> crate::binding_pages::control_layout::InputScan {
+        type Scan = (
+            std::collections::BTreeMap<usize, String>,
+            i64,
+            Vec<String>,
+            bool,
+        );
+        let (cant, not_found, devices, condition): Scan =
+            self.call("scan", (real.map(py_key),), Default::default(), |v| {
+                v.extract()
+            });
+        crate::binding_pages::control_layout::InputScan {
+            cant,
+            not_found,
+            devices,
+            condition,
+        }
+    }
+    fn sequence_count(&self, real: &crate::binding_pages::control_layout::InputKey) -> usize {
+        self.call("sequence_count", (py_key(real),), 0, |v| v.extract())
+    }
+    fn snapshot(
+        &self,
+        real: &crate::binding_pages::control_layout::InputKey,
+    ) -> Option<serde_json::Value> {
+        self.call("snapshot", (py_key(real),), None, |v| Self::json_of(&v))
+    }
+    fn restore_input(
+        &mut self,
+        key: &crate::binding_pages::control_layout::InputKey,
+        side: &Option<serde_json::Value>,
+        check_only: bool,
+    ) -> crate::binding_pages::control_layout::Res<()> {
+        let side = side.as_ref().map(serde_json::Value::to_string);
+        self.call_res("restore_input", (py_key(key), side, check_only), |_| Ok(()))
+    }
+    fn remove_binding(
+        &mut self,
+        real: &crate::binding_pages::control_layout::InputKey,
+        index: usize,
+    ) -> crate::binding_pages::control_layout::Res<()> {
+        self.call_res("remove_binding", (py_key(real), index), |_| Ok(()))
+    }
+    fn device_inputs(&self) -> Vec<crate::binding_pages::control_layout::InputKey> {
+        let keys: Vec<(String, String, i64, String)> =
+            self.call("device_inputs", (self.guid.as_str(),), Vec::new(), |v| {
+                v.extract()
+            });
+        keys.into_iter().filter_map(rust_key).collect()
+    }
+    fn drop_inputs(&mut self, keys: &[crate::binding_pages::control_layout::InputKey]) {
+        let keys: Vec<PyKey> = keys.iter().map(py_key).collect();
+        self.call("drop_inputs", (self.guid.as_str(), keys), (), |_| Ok(()));
+    }
+    fn draft_open(
+        &mut self,
+        real: Option<&crate::binding_pages::control_layout::InputKey>,
+        seq: Option<usize>,
+        key: &crate::binding_pages::control_layout::InputKey,
+        blank: bool,
+    ) -> crate::binding_pages::control_layout::Res<crate::binding_pages::control_layout::DraftInfo>
+    {
+        self.call_res(
+            "draft_open",
+            (real.map(py_key), seq, py_key(key), blank),
+            Self::draft_info,
+        )
+    }
+    fn draft_reopen(
+        &mut self,
+        real: &crate::binding_pages::control_layout::InputKey,
+        only: Option<usize>,
+    ) -> crate::binding_pages::control_layout::Res<crate::binding_pages::control_layout::DraftInfo>
+    {
+        self.call_res("draft_reopen", (py_key(real), only), Self::draft_info)
+    }
+    fn draft_state(&self) -> Option<(usize, String)> {
+        self.call("draft_state", (), None, |v| v.extract())
+    }
+    fn draft_commit(
+        &mut self,
+        real: &crate::binding_pages::control_layout::InputKey,
+        place: Option<i64>,
+    ) -> crate::binding_pages::control_layout::Res<i64> {
+        self.call_res("draft_commit", (py_key(real), place), |v| v.extract())
+    }
+    fn draft_discard(&mut self) {
+        self.call("draft_discard", (), (), |_| Ok(()));
+    }
+}
+
+impl crate::binding_pages::qt_base::LayoutHost for PyLayoutProfile {
+    fn make_pane_model(&self, model: usize) -> usize {
+        self.call("make_pane_model", (model,), 0, |v| v.extract())
+    }
+    fn drop_pane_model(&self, pane: usize) {
+        self.call("drop_pane_model", (pane,), (), |_| Ok(()));
+    }
+    fn notify(&self, title: &str, text: &str) {
+        self.call("notify", (title, text), (), |_| Ok(()));
+    }
+    fn actions_changed(&self) {
+        self.call("actions_changed", (), (), |_| Ok(()));
+    }
+}
+
+/// Test hook (the smoke test): a parentless `ControlLayoutModel` over an in-memory layout store
+/// (`groups`, `items_json`: `[{kind, id, system_name, group?, second_name?}]`) for the device
+/// `guid`, its profile questions and pane model answered by `backend`
+/// (`_LayoutProfileBackend`); its `QObject*` address.
+#[pyfunction]
+fn new_control_layout_test_model(
+    backend: Py<PyAny>,
+    guid: String,
+    groups: Vec<String>,
+    items_json: String,
+) -> PyResult<usize> {
+    use crate::binding_pages::control_layout::ControlLayout;
+    use crate::binding_pages::qt_base::{Driver, EventQueue, LayoutDriver, LayoutHost, MemoryPage};
+    let items: serde_json::Value = serde_json::from_str(&items_json)
+        .map_err(|e| PyRuntimeError::new_err(format!("items_json: {e}")))?;
+    let host: std::sync::Arc<dyn LayoutHost> =
+        with_gil(|py| std::sync::Arc::new(PyLayoutProfile::new(backend.clone_ref(py), &guid)));
+    let profile = PyLayoutProfile::new(backend, &guid);
+    let queue = EventQueue::new();
+    let page = MemoryPage::new(profile, queue.clone(), &guid, &groups, &items);
+    let driver: std::rc::Rc<dyn LayoutDriver> =
+        std::rc::Rc::new(Driver::new(ControlLayout::new(page), queue));
+    Ok(crate::control_layout_model::new_address(driver, host))
+}
+
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
@@ -2234,5 +2534,6 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::health_python::register(m)?;
     // H24 (binding pages)
     m.add_function(wrap_pyfunction!(set_edit_lock_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(new_control_layout_test_model, m)?)?;
     Ok(())
 }

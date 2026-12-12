@@ -18,6 +18,7 @@ use serde_json::{json, Value};
 
 use super::control_layout::{
     parent_key, py_int, Event, InputKey, Item, Link, Page, ProfileAccess, Raise, Res, Row,
+    RowChange,
 };
 use super::live_follow::{follows, FollowState, LiveInputs};
 
@@ -619,6 +620,10 @@ pub enum KeyboardEvent {
 pub trait KeyboardBackend: ProfileAccess + KeyboardEnv {
     /// The shared engine's signals (see [`Event`]).
     fn event(&self, event: &Event);
+    /// The engine's row hook ([`Page::rows_changed`]); the default sends the row event.
+    fn rows_changed(&self, change: RowChange) {
+        self.event(&change.event());
+    }
     fn keyboard_event(&self, event: &KeyboardEvent);
     /// `str(dill.UUID_Keyboard)`.
     fn guid_text(&self) -> String;
@@ -713,6 +718,9 @@ impl<B: KeyboardBackend> ProfileAccess for KeyboardPage<B> {
 }
 
 impl<B: KeyboardBackend> Page for KeyboardPage<B> {
+    fn rows_changed(&self, change: RowChange) {
+        self.b.rows_changed(change);
+    }
     fn event(&self, event: &Event) {
         self.b.event(event);
     }

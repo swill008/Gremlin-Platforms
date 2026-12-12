@@ -410,6 +410,21 @@ impl Row {
     }
 
     /// A role's value as the QML side sees it.
+    /// Every role the row has, by name (the test helper's `_rows`).
+    pub fn to_json(&self) -> Value {
+        let mut map = serde_json::Map::new();
+        let names = ROLES
+            .iter()
+            .map(|s| (*s).to_owned())
+            .chain(self.extra.keys().cloned());
+        for name in names {
+            if let Some(v) = self.get(&name) {
+                map.insert(name, v);
+            }
+        }
+        Value::Object(map)
+    }
+
     pub fn get(&self, role: &str) -> Option<Value> {
         if self.absent.iter().any(|a| a == role) {
             return None;
@@ -695,6 +710,31 @@ pub enum Event {
     PaneModelDeleted,
 }
 
+/// A change to the shown rows, carrying the rows it brings ([`Page::rows_changed`]): what a Qt
+/// model needs to bracket the change (`beginInsertRows` ...) and keep its own copy of the
+/// shown rows in step. `first`/`last` are row indexes after the earlier changes of the same
+/// publish.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RowChange {
+    /// Rows `first ..= first + rows.len() - 1` now read `rows` (`dataChanged`).
+    Changed { first: usize, rows: Vec<Row> },
+    /// Rows `first ..= last` went (`rowsRemoved`).
+    Removed { first: usize, last: usize },
+    /// `rows` were inserted at `first` (`rowsInserted`).
+    Inserted { first: usize, rows: Vec<Row> },
+}
+
+impl RowChange {
+    /// The row event Python's model sent for this change.
+    pub fn event(&self) -> Event {
+        match self {
+            Self::Changed { first, rows } => Event::DataChanged(*first, first + rows.len() - 1),
+            Self::Removed { first, last } => Event::RowsRemoved(*first, *last),
+            Self::Inserted { first, rows } => Event::RowsInserted(*first, first + rows.len() - 1),
+        }
+    }
+}
+
 /// What the rows ask of the open profile (Python reads it through
 /// `shared_state.current_profile`): inputs by mode, their actions, copies for Undo, and the
 /// pane's draft. One owner for every page.
@@ -759,6 +799,13 @@ pub trait ProfileAccess {
 pub trait Page: ProfileAccess {
     // The signals of the engine, in order.
     fn event(&self, event: &Event);
+
+    /// The shown rows changed (the engine's one row hook). The default sends the row event
+    /// alone through [`Page::event`] (the golden tests' fake pages); a Qt page queues the change
+    /// with its rows.
+    fn rows_changed(&self, change: RowChange) {
+        self.event(&change.event());
+    }
 
     // --- Required hooks.
     fn device_guid(&self) -> String;
@@ -1531,16 +1578,25 @@ impl<P: Page> ControlLayout<P> {
         let common = old_end.min(new_end) - start;
         if common > 0 {
             self.rows[start..start + common].clone_from_slice(&rows[start..start + common]);
-            self.emit(Event::DataChanged(start, start + common - 1));
+            self.page.rows_changed(RowChange::Changed {
+                first: start,
+                rows: rows[start..start + common].to_vec(),
+            });
         }
         if old_end > new_end {
             self.rows.drain(start + common..old_end);
-            self.emit(Event::RowsRemoved(start + common, old_end - 1));
+            self.page.rows_changed(RowChange::Removed {
+                first: start + common,
+                last: old_end - 1,
+            });
         } else if new_end > old_end {
             for (n, row) in rows[start + common..new_end].iter().enumerate() {
                 self.rows.insert(start + common + n, row.clone());
             }
-            self.emit(Event::RowsInserted(start + common, new_end - 1));
+            self.page.rows_changed(RowChange::Inserted {
+                first: start + common,
+                rows: rows[start + common..new_end].to_vec(),
+            });
         }
     }
 

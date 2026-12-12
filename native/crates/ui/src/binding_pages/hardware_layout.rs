@@ -17,7 +17,7 @@ use serde_json::{json, Value};
 
 use super::control_layout::{
     default_filtering, invalid_type_log, kind_word, parent_key, parse_parent_with, py_int, Event,
-    Filter, InputKey, Item, Leaf, Link, Page, ProfileAccess, Raise, Res, Row,
+    Filter, InputKey, Item, Leaf, Link, Page, ProfileAccess, Raise, Res, Row, RowChange,
 };
 use super::keyboard_layout::{natural_cmp, squash, KeyLayout};
 use super::logical_layout::{uuid_text, Claim};
@@ -602,6 +602,10 @@ pub enum HardwareEvent {
 /// What the Device Bindings page needs from the program.
 pub trait HardwareBackend: ProfileAccess + HardwareEnv {
     fn event(&self, event: &Event);
+    /// The engine's row hook ([`Page::rows_changed`]); the default sends the row event.
+    fn rows_changed(&self, change: RowChange) {
+        self.event(&change.event());
+    }
     fn hardware_event(&self, event: &HardwareEvent);
     /// `binding_summary.item_note(real, indices)`.
     fn item_note(&self, real: Option<&InputKey>, indices: Option<&[usize]>) -> String;
@@ -709,6 +713,9 @@ impl<B: HardwareBackend> ProfileAccess for HardwarePage<B> {
 }
 
 impl<B: HardwareBackend> Page for HardwarePage<B> {
+    fn rows_changed(&self, change: RowChange) {
+        self.b.rows_changed(change);
+    }
     fn event(&self, event: &Event) {
         // `paneModelChanged` is connected to `revisionChanged` and `paneChanged` first.
         if *event == Event::PaneModelChanged {
