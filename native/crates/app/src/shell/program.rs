@@ -189,15 +189,19 @@ impl AppProgram {
             .map_err(|e| StartupError::new("The program could not start.", e.to_string())),
             Mode::Normal => {
                 let exe_dir = self.exe.parent().unwrap_or(Path::new("")).to_path_buf();
-                let drivers = Drivers::real(&exe_dir, &self.root, !self.no_hooks)
-                    .map_err(|e| StartupError::new("The program could not start.", e))?;
+                let drivers = Drivers::real(
+                    &exe_dir,
+                    &self.root,
+                    !self.no_hooks,
+                    Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
+                )
+                .map_err(|e| StartupError::new("The program could not start.", e))?;
                 // TEMP (TMP-82): removed at J3 (the engine's keys, hooks, hosts, OSC and Screen
                 // Saver Mode over the real ones)
                 ::log::error!(
                     target: "system",
                     "TODO (TMP-82): normal mode runs on the real drivers, keys, mouse, keyboard hook, \
-                     sound, speech, commands and OSC, but Screen Saver Mode is the test one, \
-                     there is no mouse hook and the Xbox bus has no own-pads list"
+                     sound, speech, commands and OSC, but Screen Saver Mode is the test one"
                 );
                 Runtime::build_with(
                     TestInputs {

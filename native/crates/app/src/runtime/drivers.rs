@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
+use gremlin_core::owners::ConfigOwner;
 use gremlin_drivers::abi::XusbReport;
 use gremlin_drivers::dill::{self, Dill};
 use gremlin_drivers::fakes::{FakeJoystickSource, FakeVJoy, FakeXbox};
@@ -18,6 +19,11 @@ use gremlin_drivers::vigem::{self, ViGEm};
 use gremlin_drivers::vjoy::{self, VJoy};
 use gremlin_drivers::vjoy_output::{DllVJoy, VJoyDeviceState, VJoyOutput};
 use gremlin_drivers::xbox_output::{DllXbox, XboxOutput};
+use gremlin_drivers::xbox_own_pads::OwnPads;
+
+use super::device_env;
+use super::devices::{DeviceDriver, DeviceInfo};
+use crate::test_mode::device_info;
 
 /// vJoy as the output module and `test.read_outputs` read it: the driver's writes plus the
 /// devices it has and their button counts.
@@ -125,6 +131,9 @@ pub(crate) struct Drivers {
     /// Normal mode's live output; none: everything is remembered or recorded (test mode, and
     /// every test).
     pub live: Option<Live>,
+    /// The pads the program plugged in (`vigem.own_pads`), shared by the real Xbox bus and
+    /// the device list; none: the device list keeps its own (the fakes).
+    pub own_pads: Option<Arc<OwnPads>>,
 }
 
 impl Drivers {
@@ -148,6 +157,7 @@ impl Drivers {
                 xbox,
             }),
             live: None,
+            own_pads: None,
         }
     }
 
@@ -158,7 +168,12 @@ impl Drivers {
         not(feature = "qt"),
         allow(dead_code, reason = "normal mode runs with the Qt side")
     )]
-    pub(crate) fn real(exe_dir: &Path, root: &Path, hooks: bool) -> Result<Drivers, String> {
+    pub(crate) fn real(
+        exe_dir: &Path,
+        root: &Path,
+        hooks: bool,
+        config: Arc<dyn ConfigOwner>,
+    ) -> Result<Drivers, String> {
         if cfg!(test) {
             vjoy::mark_test_run();
         }
@@ -168,14 +183,23 @@ impl Drivers {
             .map_err(|e| e.to_string())?;
         let vigem = ViGEm::load(&dll_path(exe_dir, root, "vigem", vigem::DLL_NAME))
             .map_err(|e| e.to_string())?;
+        let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+        let source: Arc<dyn JoystickSource> = Arc::new(DillSource::new(dill));
+        // One own-pads list (`vigem.own_pads`): the Xbox bus notes the pads it plugs in, the
+        // device list reads it; its "present" devices are the joystick driver's.
+        let own_pads = Arc::new(device_env::own_pads(
+            config,
+            Arc::clone(&clock),
+            Arc::new(SourceDevices(Arc::clone(&source))),
+        ));
         Ok(Drivers {
-            clock: Arc::new(SystemClock),
-            source: Arc::new(DillSource::new(dill)),
+            clock,
+            source,
             vjoy: Arc::new(DllVJoy::new(vjoy)),
-            // TEMP (TMP-82): removed at J3 (the Xbox bus takes the device list's own pads)
-            xbox: Arc::new(DllXbox::new(vigem)),
+            xbox: Arc::new(DllXbox::new(vigem).with_own_pads(Arc::clone(&own_pads))),
             fakes: None,
             live: Some(Live { hooks }),
+            own_pads: Some(own_pads),
         })
     }
 
@@ -186,6 +210,15 @@ impl Drivers {
         let mut drivers = Drivers::fakes(vjoy_ids);
         drivers.fakes = None;
         drivers
+    }
+}
+
+/// The joystick driver's list as the device list reads it (the own-pads list's "present").
+struct SourceDevices(Arc<dyn JoystickSource>);
+
+impl DeviceDriver for SourceDevices {
+    fn devices(&self) -> Vec<DeviceInfo> {
+        self.0.devices().iter().map(device_info).collect()
     }
 }
 

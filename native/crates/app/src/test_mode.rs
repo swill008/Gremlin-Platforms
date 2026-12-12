@@ -382,6 +382,8 @@ pub struct Engine {
     fakes: Option<Fakes>,
     /// Normal mode's live output (`Drivers::live`): the mouse goes out through SendInput.
     live: bool,
+    /// The own-pads list the real Xbox bus keeps (normal mode), for the device list.
+    own_pads: Option<Arc<gremlin_drivers::xbox_own_pads::OwnPads>>,
     /// Normal mode's OSC output (its routes follow OSC's file).
     live_osc: Option<LiveOsc>,
     /// Normal mode's low-level keyboard hook (none off-screen and in test mode).
@@ -482,6 +484,7 @@ impl Engine {
             xbox,
             fakes,
             live,
+            own_pads,
         } = drivers;
         let input = InputThread::new(Arc::clone(&clock));
         let (queue, receiver) = event_queue(QUEUE_CAPACITY);
@@ -618,6 +621,7 @@ impl Engine {
             fakes,
             live: live.is_some(),
             live_osc,
+            own_pads,
             keyboard_hook: Mutex::new(keyboard_hook),
             input,
             factory: Mutex::new(factory),
@@ -680,6 +684,11 @@ impl Engine {
     /// True over the fakes (test mode): the `test.*` calls exist and control stays on.
     pub(crate) fn test_mode(&self) -> bool {
         self.fakes.is_some()
+    }
+
+    /// The own-pads list the real Xbox bus keeps (none on the fakes).
+    pub(crate) fn own_pads(&self) -> Option<Arc<gremlin_drivers::xbox_own_pads::OwnPads>> {
+        self.own_pads.clone()
     }
 
     /// Takes the keyboard hook out (normal mode); its forwarding thread ends with it.

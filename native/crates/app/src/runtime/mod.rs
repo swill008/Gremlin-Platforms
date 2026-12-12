@@ -402,6 +402,7 @@ impl Runtime {
             clock,
             engine.device_driver(),
             options.user_folder.join("modules"),
+            engine.own_pads(),
         );
         // The module store's folder rules (group E) and HidHide's photos (group G).
         let weak = Arc::downgrade(&engine);

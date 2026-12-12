@@ -68,8 +68,11 @@ impl AppDeviceEnv {
         clock: Arc<dyn Clock>,
         driver: Arc<dyn DeviceDriver>,
         modules_folder: PathBuf,
+        shared_pads: Option<Arc<OwnPads>>,
     ) -> Arc<Self> {
-        let own_pads = Arc::new(own_pads(Arc::clone(&config), clock, driver));
+        // The Xbox bus's own list when the real one keeps it (one list per program).
+        let own_pads =
+            shared_pads.unwrap_or_else(|| Arc::new(own_pads(Arc::clone(&config), clock, driver)));
         Arc::new(Self {
             config,
             own_pads,

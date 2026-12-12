@@ -855,6 +855,7 @@ mod hooks {
             Arc::new(w.clock.clone()),
             Arc::new(NoDevices),
             w.dir.0.join("modules"),
+            None,
         );
         let aliases = gremlin_core::device_aliases::DeviceAliases::new(
             Arc::new(Aliases(Mutex::new(serde_json::json!([

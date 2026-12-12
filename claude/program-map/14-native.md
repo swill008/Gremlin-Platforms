@@ -859,3 +859,9 @@ MOD-PICS (2026-12-12, fu21-modpics; Spec: none, no behaviour change; Rust side o
 - Section 10 (known gaps): TMP-82 left: the real Screen Saver Mode (RUST-SSM-REST), the mouse hook, the Xbox bus's own-pads list (RUST-DRV-XBOX-OWN-PADS).
 - Section 11 (tests): `rs:app::runtime::hosts::tests::osc_output_sends_nothing_before_the_manager_is_attached` (no socket is opened by any test).
 
+### J3-ASM step 4e (2026-12-12, one own-pads list for the real Xbox bus; the mouse hook checked; Spec: none, no behaviour change in test mode)
+
+- Section 2 (files): `app/src/runtime/drivers.rs` (`Drivers::real` takes the settings and makes the one `vigem.own_pads` list (`device_env::own_pads`, its "present" devices the joystick driver's, `SourceDevices`) and hands it to `DllXbox::with_own_pads` and, through `Drivers::own_pads` / `Engine::own_pads`, to the device list); `app/src/runtime/device_env.rs` (`AppDeviceEnv::new(.., shared_pads)`: the given list, else its own as before). Closes RUST-DRV-XBOX-OWN-PADS (app side).
+- Mouse hook: Python starts none at start (`EventListener` only registers it); the input listener and the UI helpers acquire it (`MouseHook().acquire()`), so it belongs to the input listener's Rust backend (screen 25), not the runtime. Taken off TMP-82.
+- Section 10 (known gaps): TMP-82 left: the real Screen Saver Mode in normal mode (`os_win::screen_saver_win::{WinApi, RawListener}` exist; the settings, the one-instance managers, the main timer, display-state routing and `recover_at_start` are RUST-SSM-REST).
+
