@@ -270,6 +270,11 @@ def run(module: ModuleType) -> list:
 
 def main() -> None:
     sys.path.insert(0, str(ROOT))
+
+    import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+    # No keyboard or mouse hook on this PC, whatever the modules start on import.
+    _hooks.enabled = False
     if "--old" in sys.argv:
         module = load_old()
     else:

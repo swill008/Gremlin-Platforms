@@ -25,6 +25,11 @@ from PySide6 import QtCore  # noqa: E402
 
 _app = QtCore.QCoreApplication([])
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin import keyboard, profile, user_script  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 

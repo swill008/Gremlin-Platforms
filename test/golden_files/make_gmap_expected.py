@@ -28,6 +28,11 @@ tmp = pathlib.Path(tempfile.mkdtemp(prefix="gmap-gen-"))
 os.environ["USERPROFILE"] = str(tmp / "home")
 os.environ["HOME"] = str(tmp / "home")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 import gremlin.profile  # noqa: E402
 from gremlin import device_library as library  # noqa: E402
 from gremlin import device_pack, shared_state, util  # noqa: E402

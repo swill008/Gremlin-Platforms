@@ -23,6 +23,11 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import module_model_frozen as mm  # noqa: E402
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin.ui import window_placement  # noqa: E402
 
 OUT = Path(__file__).with_name("golden.json")

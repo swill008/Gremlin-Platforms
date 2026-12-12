@@ -28,6 +28,11 @@ ROOT = Path(__file__).resolve().parents[2]
 os.environ["USERPROFILE"] = tempfile.mkdtemp(prefix="options_backend_")
 sys.path.insert(0, str(ROOT))
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 import joystick_gremlin  # noqa: E402
 from gremlin import config, settings_layout, startup_entry  # noqa: E402
 from gremlin.types import HatDirection, PropertyType  # noqa: E402

@@ -304,11 +304,47 @@ impl FileOwner for StoreHost {
     fn flush(&self) {}
 }
 
+/// The file's bytes. On Windows a save that swaps the file in makes a reader that opens it in
+/// that instant see "not found" or "access denied" (the old file is pending delete) for a few
+/// microseconds, and the page would read `{}` and show an empty module (found 2026-12-12 by
+/// a save-while-reading stress). Those two errors are tried again a bounded number of turns;
+/// a file that is really absent or unreadable gives the same answer as before, at once.
+fn read_whole(path: &Path) -> std::io::Result<Vec<u8>> {
+    read_whole_with(path, |p| std::fs::read(p))
+}
+
+/// `read_whole` over any reader of the path (a fake in the tests).
+fn read_whole_with(
+    path: &Path,
+    mut read: impl FnMut(&Path) -> std::io::Result<Vec<u8>>,
+) -> std::io::Result<Vec<u8>> {
+    let mut last = None;
+    for _ in 0..SWAP_READ_TURNS {
+        match read(path) {
+            Ok(bytes) => return Ok(bytes),
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    std::io::ErrorKind::NotFound | std::io::ErrorKind::PermissionDenied
+                ) =>
+            {
+                last = Some(error);
+                std::thread::yield_now();
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    Err(last.unwrap_or_else(|| std::io::Error::from(std::io::ErrorKind::NotFound)))
+}
+
+/// Turns a reader waits out a swap (see `read_whole`).
+const SWAP_READ_TURNS: u32 = 200;
+
 /// `registry.read_doc(path) or {}`: the module file's object; a damaged file (bad JSON, not
 /// UTF-8) is named in the log and gives `{}`; so does one that can't be read or isn't an
 /// object.
 pub fn read_doc(path: &Path, env: &dyn StoreEnv) -> Doc {
-    let Ok(bytes) = std::fs::read(path) else {
+    let Ok(bytes) = read_whole(path) else {
         return Doc::new();
     };
     let parsed = String::from_utf8(bytes.clone())

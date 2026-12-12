@@ -11,6 +11,11 @@ import logging
 import sys
 
 sys.path.insert(0, sys.argv[1])
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin.modules import claim, output, wiring  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 
