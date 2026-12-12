@@ -32687,6 +32687,9 @@
 "mode": {
 "s": "Button"
 },
+"button": {
+"s": "Left"
+},
 "direction": {
 "i": 0
 },
@@ -32708,10 +32711,12 @@
 "direction": "0",
 "minSpeed": "50",
 "maxSpeed": "250",
-"timeToMaxSpeed": "1.0"
+"timeToMaxSpeed": "1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "0",
 "min_speed": "50",
 "max_speed": "250",
@@ -32734,10 +32739,21 @@
 }
 ],
 [
-"set",
-"maxSpeed",
+"call",
+"updateInputs",
+[
 {
-"i": 2
+"l": [
+"Back"
+]
+}
+]
+],
+[
+"set",
+"direction",
+{
+"i": 4
 }
 ],
 [
@@ -32923,24 +32939,39 @@
 }
 ],
 [
+"call",
+"updateInputs",
+[
+{
+"l": [
+"Back"
+]
+}
+]
+],
+[
+"set",
+"minSpeed",
+{
+"i": -1
+}
+],
+[
+"call",
+"updateInputs",
+[
+{
+"l": [
+"Left"
+]
+}
+]
+],
+[
 "set",
 "maxSpeed",
 {
-"i": 3
-}
-],
-[
-"set",
-"direction",
-{
-"i": -150
-}
-],
-[
-"set",
-"direction",
-{
-"i": 50
+"i": 4
 }
 ],
 [
@@ -32972,29 +33003,17 @@
 }
 ],
 [
-"set",
-"mode",
+"call",
+"updateInputs",
+[
 {
-"s": "Resume"
+"l": []
 }
+]
 ],
 [
 "set",
 "direction",
-{
-"i": 3
-}
-],
-[
-"set",
-"maxSpeed",
-{
-"i": 3
-}
-],
-[
-"set",
-"minSpeed",
 {
 "i": 2
 }
@@ -33013,10 +33032,12 @@
 "direction": "0",
 "minSpeed": "50",
 "maxSpeed": "250",
-"timeToMaxSpeed": "1.0"
+"timeToMaxSpeed": "1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "0",
 "min_speed": "50",
 "max_speed": "250",
@@ -33036,10 +33057,12 @@
 "direction": "0",
 "minSpeed": "50",
 "maxSpeed": "250",
-"timeToMaxSpeed": "1.0"
+"timeToMaxSpeed": "1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "0",
 "min_speed": "50",
 "max_speed": "250",
@@ -33059,14 +33082,42 @@
 "mode": "'Button'",
 "direction": "0",
 "minSpeed": "50",
-"maxSpeed": "2",
-"timeToMaxSpeed": "1.0"
+"maxSpeed": "250",
+"timeToMaxSpeed": "1.0",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "0",
 "min_speed": "50",
-"max_speed": "2",
+"max_speed": "250",
+"time_to_max_speed": "1.0"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "4",
+"minSpeed": "50",
+"maxSpeed": "250",
+"timeToMaxSpeed": "1.0",
+"button": "'Back'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'Back'",
+"direction": "4",
+"min_speed": "50",
+"max_speed": "250",
 "time_to_max_speed": "1.0"
 }
 }
@@ -33083,14 +33134,16 @@
 "mode": "'Button'",
 "direction": "100",
 "minSpeed": "50",
-"maxSpeed": "2",
-"timeToMaxSpeed": "1.0"
+"maxSpeed": "250",
+"timeToMaxSpeed": "1.0",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "100",
 "min_speed": "50",
-"max_speed": "2",
+"max_speed": "250",
 "time_to_max_speed": "1.0"
 }
 }
@@ -33107,14 +33160,16 @@
 "mode": "'Button'",
 "direction": "50",
 "minSpeed": "50",
-"maxSpeed": "2",
-"timeToMaxSpeed": "1.0"
+"maxSpeed": "250",
+"timeToMaxSpeed": "1.0",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "50",
 "min_speed": "50",
-"max_speed": "2",
+"max_speed": "250",
 "time_to_max_speed": "1.0"
 }
 }
@@ -33131,14 +33186,16 @@
 "mode": "'Button'",
 "direction": "100",
 "minSpeed": "50",
-"maxSpeed": "2",
-"timeToMaxSpeed": "1.0"
+"maxSpeed": "250",
+"timeToMaxSpeed": "1.0",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "100",
 "min_speed": "50",
-"max_speed": "2",
+"max_speed": "250",
 "time_to_max_speed": "1.0"
 }
 }
@@ -33155,14 +33212,16 @@
 "mode": "'Button'",
 "direction": "100",
 "minSpeed": "7",
-"maxSpeed": "2",
-"timeToMaxSpeed": "1.0"
+"maxSpeed": "250",
+"timeToMaxSpeed": "1.0",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "100",
 "min_speed": "7",
-"max_speed": "2",
+"max_speed": "250",
 "time_to_max_speed": "1.0"
 }
 }
@@ -33176,14 +33235,16 @@
 "mode": "'Button'",
 "direction": "100",
 "minSpeed": "7",
-"maxSpeed": "2",
-"timeToMaxSpeed": "1.0"
+"maxSpeed": "250",
+"timeToMaxSpeed": "1.0",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "100",
 "min_speed": "7",
-"max_speed": "2",
+"max_speed": "250",
 "time_to_max_speed": "1.0"
 }
 }
@@ -33201,10 +33262,12 @@
 "direction": "100",
 "minSpeed": "7",
 "maxSpeed": "-150",
-"timeToMaxSpeed": "1.0"
+"timeToMaxSpeed": "1.0",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "100",
 "min_speed": "7",
 "max_speed": "-150",
@@ -33224,10 +33287,12 @@
 "direction": "100",
 "minSpeed": "7",
 "maxSpeed": "-150",
-"timeToMaxSpeed": "1.0"
+"timeToMaxSpeed": "1.0",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "100",
 "min_speed": "7",
 "max_speed": "-150",
@@ -33248,10 +33313,12 @@
 "direction": "100",
 "minSpeed": "7",
 "maxSpeed": "-150",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "100",
 "min_speed": "7",
 "max_speed": "-150",
@@ -33271,10 +33338,12 @@
 "direction": "100",
 "minSpeed": "7",
 "maxSpeed": "-150",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "100",
 "min_speed": "7",
 "max_speed": "-150",
@@ -33295,10 +33364,12 @@
 "direction": "100",
 "minSpeed": "7",
 "maxSpeed": "100",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "100",
 "min_speed": "7",
 "max_speed": "100",
@@ -33318,10 +33389,12 @@
 "direction": "100",
 "minSpeed": "7",
 "maxSpeed": "100",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "100",
 "min_speed": "7",
 "max_speed": "100",
@@ -33342,10 +33415,12 @@
 "direction": "100",
 "minSpeed": "0",
 "maxSpeed": "100",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "100",
 "min_speed": "0",
 "max_speed": "100",
@@ -33366,10 +33441,12 @@
 "direction": "100",
 "minSpeed": "3",
 "maxSpeed": "100",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "100",
 "min_speed": "3",
 "max_speed": "100",
@@ -33387,10 +33464,12 @@
 "direction": "100",
 "minSpeed": "3",
 "maxSpeed": "100",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "100",
 "min_speed": "3",
 "max_speed": "100",
@@ -33411,10 +33490,12 @@
 "direction": "2",
 "minSpeed": "3",
 "maxSpeed": "100",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "2",
 "min_speed": "3",
 "max_speed": "100",
@@ -33434,10 +33515,12 @@
 "direction": "2",
 "minSpeed": "3",
 "maxSpeed": "100",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "2",
 "min_speed": "3",
 "max_speed": "100",
@@ -33458,10 +33541,12 @@
 "direction": "2",
 "minSpeed": "3",
 "maxSpeed": "50",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "2",
 "min_speed": "3",
 "max_speed": "50",
@@ -33482,10 +33567,12 @@
 "direction": "2",
 "minSpeed": "2",
 "maxSpeed": "50",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "2",
 "min_speed": "2",
 "max_speed": "50",
@@ -33503,10 +33590,12 @@
 "direction": "2",
 "minSpeed": "2",
 "maxSpeed": "50",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "2",
 "min_speed": "2",
 "max_speed": "50",
@@ -33526,10 +33615,12 @@
 "direction": "2",
 "minSpeed": "2",
 "maxSpeed": "50",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "2",
 "min_speed": "2",
 "max_speed": "50",
@@ -33550,10 +33641,12 @@
 "direction": "2",
 "minSpeed": "2",
 "maxSpeed": "8",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "2",
 "min_speed": "2",
 "max_speed": "8",
@@ -33574,10 +33667,12 @@
 "direction": "2",
 "minSpeed": "150",
 "maxSpeed": "8",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "2",
 "min_speed": "150",
 "max_speed": "8",
@@ -33597,10 +33692,12 @@
 "direction": "2",
 "minSpeed": "150",
 "maxSpeed": "8",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "2",
 "min_speed": "150",
 "max_speed": "8",
@@ -33621,10 +33718,12 @@
 "direction": "2",
 "minSpeed": "-1",
 "maxSpeed": "8",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "2",
 "min_speed": "-1",
 "max_speed": "8",
@@ -33644,10 +33743,12 @@
 "direction": "2",
 "minSpeed": "-1",
 "maxSpeed": "8",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "2",
 "min_speed": "-1",
 "max_speed": "8",
@@ -33668,10 +33769,12 @@
 "direction": "2",
 "minSpeed": "150",
 "maxSpeed": "8",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "2",
 "min_speed": "150",
 "max_speed": "8",
@@ -33691,14 +33794,16 @@
 "mode": "'Button'",
 "direction": "2",
 "minSpeed": "150",
-"maxSpeed": "3",
-"timeToMaxSpeed": "0.5"
+"maxSpeed": "8",
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Back'",
 "direction": "2",
 "min_speed": "150",
-"max_speed": "3",
+"max_speed": "8",
 "time_to_max_speed": "0.5"
 }
 }
@@ -33713,16 +33818,18 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "-150",
-"minSpeed": "150",
-"maxSpeed": "3",
-"timeToMaxSpeed": "0.5"
+"direction": "2",
+"minSpeed": "-1",
+"maxSpeed": "8",
+"timeToMaxSpeed": "0.5",
+"button": "'Back'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "-150",
-"min_speed": "150",
-"max_speed": "3",
+"button": "'Back'",
+"direction": "2",
+"min_speed": "-1",
+"max_speed": "8",
 "time_to_max_speed": "0.5"
 }
 }
@@ -33737,16 +33844,18 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "50",
-"minSpeed": "150",
-"maxSpeed": "3",
-"timeToMaxSpeed": "0.5"
+"direction": "2",
+"minSpeed": "-1",
+"maxSpeed": "8",
+"timeToMaxSpeed": "0.5",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "50",
-"min_speed": "150",
-"max_speed": "3",
+"button": "'Left'",
+"direction": "2",
+"min_speed": "-1",
+"max_speed": "8",
 "time_to_max_speed": "0.5"
 }
 }
@@ -33761,16 +33870,44 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "50",
-"minSpeed": "150",
-"maxSpeed": "3",
-"timeToMaxSpeed": "1e-09"
+"direction": "2",
+"minSpeed": "-1",
+"maxSpeed": "4",
+"timeToMaxSpeed": "0.5",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "50",
-"min_speed": "150",
-"max_speed": "3",
+"button": "'Left'",
+"direction": "2",
+"min_speed": "-1",
+"max_speed": "4",
+"time_to_max_speed": "0.5"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "2",
+"minSpeed": "-1",
+"maxSpeed": "4",
+"timeToMaxSpeed": "1e-09",
+"button": "'Left'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'Left'",
+"direction": "2",
+"min_speed": "-1",
+"max_speed": "4",
 "time_to_max_speed": "1e-09"
 }
 }
@@ -33784,16 +33921,18 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "50",
-"minSpeed": "150",
-"maxSpeed": "3",
-"timeToMaxSpeed": "1e-09"
+"direction": "2",
+"minSpeed": "-1",
+"maxSpeed": "4",
+"timeToMaxSpeed": "1e-09",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "50",
-"min_speed": "150",
-"max_speed": "3",
+"button": "'Left'",
+"direction": "2",
+"min_speed": "-1",
+"max_speed": "4",
 "time_to_max_speed": "1e-09"
 }
 }
@@ -33809,15 +33948,17 @@
 "props": {
 "mode": "'Button'",
 "direction": "0",
-"minSpeed": "150",
-"maxSpeed": "3",
-"timeToMaxSpeed": "1e-09"
+"minSpeed": "-1",
+"maxSpeed": "4",
+"timeToMaxSpeed": "1e-09",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "0",
-"min_speed": "150",
-"max_speed": "3",
+"min_speed": "-1",
+"max_speed": "4",
 "time_to_max_speed": "1e-09"
 }
 }
@@ -33832,62 +33973,17 @@
 "props": {
 "mode": "'Button'",
 "direction": "0",
-"minSpeed": "150",
-"maxSpeed": "3",
-"timeToMaxSpeed": "1e-09"
+"minSpeed": "-1",
+"maxSpeed": "4",
+"timeToMaxSpeed": "1e-09",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "0",
-"min_speed": "150",
-"max_speed": "3",
-"time_to_max_speed": "1e-09"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Unknown MapToMouseMode: Resume"
-],
-"error": "GremlinError: 'Unknown MapToMouseMode: Resume'",
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "0",
-"minSpeed": "150",
-"maxSpeed": "3",
-"timeToMaxSpeed": "1e-09"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "0",
-"min_speed": "150",
-"max_speed": "3",
-"time_to_max_speed": "1e-09"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "3",
-"minSpeed": "150",
-"maxSpeed": "3",
-"timeToMaxSpeed": "1e-09"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "3",
-"min_speed": "150",
-"max_speed": "3",
+"min_speed": "-1",
+"max_speed": "4",
 "time_to_max_speed": "1e-09"
 }
 }
@@ -33899,16 +33995,18 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "3",
-"minSpeed": "150",
-"maxSpeed": "3",
-"timeToMaxSpeed": "1e-09"
+"direction": "0",
+"minSpeed": "-1",
+"maxSpeed": "4",
+"timeToMaxSpeed": "1e-09",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "3",
-"min_speed": "150",
-"max_speed": "3",
+"button": "'Left'",
+"direction": "0",
+"min_speed": "-1",
+"max_speed": "4",
 "time_to_max_speed": "1e-09"
 }
 }
@@ -33923,16 +34021,18 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "3",
-"minSpeed": "2",
-"maxSpeed": "3",
-"timeToMaxSpeed": "1e-09"
+"direction": "2",
+"minSpeed": "-1",
+"maxSpeed": "4",
+"timeToMaxSpeed": "1e-09",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "3",
-"min_speed": "2",
-"max_speed": "3",
+"button": "'Left'",
+"direction": "2",
+"min_speed": "-1",
+"max_speed": "4",
 "time_to_max_speed": "1e-09"
 }
 }
@@ -33945,6 +34045,9 @@
 "initial": {
 "mode": {
 "s": "Button"
+},
+"button": {
+"s": "Left"
 },
 "direction": {
 "i": 7
@@ -33967,10 +34070,12 @@
 "direction": "7",
 "minSpeed": "2",
 "maxSpeed": "7",
-"timeToMaxSpeed": "1.0"
+"timeToMaxSpeed": "1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "7",
 "min_speed": "2",
 "max_speed": "7",
@@ -34056,10 +34161,21 @@
 }
 ],
 [
+"call",
+"updateInputs",
+[
+{
+"l": [
+"Left"
+]
+}
+]
+],
+[
 "set",
 "direction",
 {
-"i": -1
+"i": 4
 }
 ],
 [
@@ -34105,17 +34221,22 @@
 }
 ],
 [
-"set",
-"minSpeed",
+"call",
+"updateInputs",
+[
 {
-"i": 100
+"l": [
+"WheelUp",
+"Right"
+]
 }
+]
 ],
 [
 "set",
-"direction",
+"maxSpeed",
 {
-"i": 0
+"i": 2
 }
 ],
 [
@@ -34124,6 +34245,15 @@
 {
 "s": "b c"
 }
+],
+[
+"call",
+"updateInputs",
+[
+{
+"l": []
+}
+]
 ],
 [
 "set",
@@ -34147,6 +34277,17 @@
 }
 ],
 [
+"call",
+"updateInputs",
+[
+{
+"l": [
+"WheelDown"
+]
+}
+]
+],
+[
 "set",
 "timeToMaxSpeed",
 {
@@ -34155,17 +34296,21 @@
 ],
 [
 "set",
-"timeToMaxSpeed",
+"minSpeed",
 {
-"f": "1e-09"
+"i": 8
 }
 ],
 [
-"set",
-"timeToMaxSpeed",
+"call",
+"updateInputs",
+[
 {
-"f": "0.005"
+"l": [
+"WheelDown"
+]
 }
+]
 ],
 [
 "set",
@@ -34224,39 +34369,25 @@
 }
 ],
 [
-"set",
-"minSpeed",
+"call",
+"updateInputs",
+[
 {
-"i": -150
+"l": [
+"WheelUp",
+"Right"
+]
 }
+]
 ],
 [
-"set",
-"mode",
-{
-"s": "end"
-}
-],
+"call",
+"updateInputs",
 [
-"set",
-"direction",
 {
-"i": 50
+"l": []
 }
-],
-[
-"set",
-"maxSpeed",
-{
-"i": 8
-}
-],
-[
-"set",
-"minSpeed",
-{
-"i": -150
-}
+]
 ]
 ],
 "results": [
@@ -34273,10 +34404,12 @@
 "direction": "7",
 "minSpeed": "2",
 "maxSpeed": "7",
-"timeToMaxSpeed": "nan"
+"timeToMaxSpeed": "nan",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "7",
 "min_speed": "2",
 "max_speed": "7",
@@ -34297,10 +34430,12 @@
 "direction": "7",
 "minSpeed": "2",
 "maxSpeed": "7",
-"timeToMaxSpeed": "1.0"
+"timeToMaxSpeed": "1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "7",
 "min_speed": "2",
 "max_speed": "7",
@@ -34320,10 +34455,12 @@
 "direction": "7",
 "minSpeed": "2",
 "maxSpeed": "7",
-"timeToMaxSpeed": "1.0"
+"timeToMaxSpeed": "1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "7",
 "min_speed": "2",
 "max_speed": "7",
@@ -34344,10 +34481,12 @@
 "direction": "7",
 "minSpeed": "7",
 "maxSpeed": "7",
-"timeToMaxSpeed": "1.0"
+"timeToMaxSpeed": "1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "7",
 "min_speed": "7",
 "max_speed": "7",
@@ -34368,10 +34507,12 @@
 "direction": "7",
 "minSpeed": "7",
 "maxSpeed": "0",
-"timeToMaxSpeed": "1.0"
+"timeToMaxSpeed": "1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "7",
 "min_speed": "7",
 "max_speed": "0",
@@ -34392,10 +34533,12 @@
 "direction": "7",
 "minSpeed": "7",
 "maxSpeed": "-150",
-"timeToMaxSpeed": "1.0"
+"timeToMaxSpeed": "1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "7",
 "min_speed": "7",
 "max_speed": "-150",
@@ -34413,10 +34556,12 @@
 "direction": "7",
 "minSpeed": "7",
 "maxSpeed": "-150",
-"timeToMaxSpeed": "1.0"
+"timeToMaxSpeed": "1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "7",
 "min_speed": "7",
 "max_speed": "-150",
@@ -34437,10 +34582,12 @@
 "direction": "7",
 "minSpeed": "7",
 "maxSpeed": "-150",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "7",
 "min_speed": "7",
 "max_speed": "-150",
@@ -34461,10 +34608,12 @@
 "direction": "7",
 "minSpeed": "7",
 "maxSpeed": "7",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "7",
 "min_speed": "7",
 "max_speed": "7",
@@ -34485,10 +34634,12 @@
 "direction": "7",
 "minSpeed": "7",
 "maxSpeed": "150",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "7",
 "min_speed": "7",
 "max_speed": "150",
@@ -34509,10 +34660,12 @@
 "direction": "8",
 "minSpeed": "7",
 "maxSpeed": "150",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "8",
 "min_speed": "7",
 "max_speed": "150",
@@ -34530,14 +34683,16 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "-1",
+"direction": "8",
 "minSpeed": "7",
 "maxSpeed": "150",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "-1",
+"button": "'Left'",
+"direction": "8",
 "min_speed": "7",
 "max_speed": "150",
 "time_to_max_speed": "0.0"
@@ -34554,14 +34709,42 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "-1",
-"minSpeed": "4",
+"direction": "4",
+"minSpeed": "7",
 "maxSpeed": "150",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "-1",
+"button": "'Left'",
+"direction": "4",
+"min_speed": "7",
+"max_speed": "150",
+"time_to_max_speed": "0.0"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "4",
+"minSpeed": "4",
+"maxSpeed": "150",
+"timeToMaxSpeed": "0.0",
+"button": "'Left'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'Left'",
+"direction": "4",
 "min_speed": "4",
 "max_speed": "150",
 "time_to_max_speed": "0.0"
@@ -34578,14 +34761,16 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "-1",
+"direction": "4",
 "minSpeed": "2",
 "maxSpeed": "150",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "-1",
+"button": "'Left'",
+"direction": "4",
 "min_speed": "2",
 "max_speed": "150",
 "time_to_max_speed": "0.0"
@@ -34602,14 +34787,16 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "-1",
+"direction": "4",
 "minSpeed": "2",
 "maxSpeed": "4",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "-1",
+"button": "'Left'",
+"direction": "4",
 "min_speed": "2",
 "max_speed": "4",
 "time_to_max_speed": "0.0"
@@ -34626,14 +34813,16 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "-1",
+"direction": "4",
 "minSpeed": "100",
 "maxSpeed": "4",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "-1",
+"button": "'Left'",
+"direction": "4",
 "min_speed": "100",
 "max_speed": "4",
 "time_to_max_speed": "0.0"
@@ -34650,14 +34839,16 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "-1",
+"direction": "4",
 "minSpeed": "100",
 "maxSpeed": "100",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "-1",
+"button": "'Left'",
+"direction": "4",
 "min_speed": "100",
 "max_speed": "100",
 "time_to_max_speed": "0.0"
@@ -34673,35 +34864,16 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "-1",
+"direction": "4",
 "minSpeed": "100",
 "maxSpeed": "100",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "-1",
-"min_speed": "100",
-"max_speed": "100",
-"time_to_max_speed": "0.0"
-}
-}
-},
-{
-"effects": [],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "-1",
-"minSpeed": "100",
-"maxSpeed": "100",
-"timeToMaxSpeed": "0.0"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "-1",
+"button": "'Left'",
+"direction": "4",
 "min_speed": "100",
 "max_speed": "100",
 "time_to_max_speed": "0.0"
@@ -34718,16 +34890,44 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "0",
+"direction": "4",
 "minSpeed": "100",
 "maxSpeed": "100",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Wheel Up'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "0",
+"button": "'WheelUp'",
+"direction": "4",
 "min_speed": "100",
 "max_speed": "100",
+"time_to_max_speed": "0.0"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "4",
+"minSpeed": "100",
+"maxSpeed": "2",
+"timeToMaxSpeed": "0.0",
+"button": "'Wheel Up'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelUp'",
+"direction": "4",
+"min_speed": "100",
+"max_speed": "2",
 "time_to_max_speed": "0.0"
 }
 }
@@ -34741,16 +34941,41 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "0",
+"direction": "4",
 "minSpeed": "100",
-"maxSpeed": "100",
-"timeToMaxSpeed": "0.0"
+"maxSpeed": "2",
+"timeToMaxSpeed": "0.0",
+"button": "'Wheel Up'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "0",
+"button": "'WheelUp'",
+"direction": "4",
 "min_speed": "100",
-"max_speed": "100",
+"max_speed": "2",
+"time_to_max_speed": "0.0"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "4",
+"minSpeed": "100",
+"maxSpeed": "2",
+"timeToMaxSpeed": "0.0",
+"button": "'Wheel Up'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelUp'",
+"direction": "4",
+"min_speed": "100",
+"max_speed": "2",
 "time_to_max_speed": "0.0"
 }
 }
@@ -34765,14 +34990,16 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "0",
+"direction": "4",
 "minSpeed": "100",
 "maxSpeed": "-150",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Wheel Up'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "0",
+"button": "'WheelUp'",
+"direction": "4",
 "min_speed": "100",
 "max_speed": "-150",
 "time_to_max_speed": "0.0"
@@ -34792,10 +35019,12 @@
 "direction": "50",
 "minSpeed": "100",
 "maxSpeed": "-150",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Wheel Up'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelUp'",
 "direction": "50",
 "min_speed": "100",
 "max_speed": "-150",
@@ -34813,10 +35042,12 @@
 "direction": "50",
 "minSpeed": "100",
 "maxSpeed": "-150",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Wheel Up'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelUp'",
 "direction": "50",
 "min_speed": "100",
 "max_speed": "-150",
@@ -34837,10 +35068,38 @@
 "direction": "50",
 "minSpeed": "100",
 "maxSpeed": "-150",
-"timeToMaxSpeed": "nan"
+"timeToMaxSpeed": "0.0",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelDown'",
+"direction": "50",
+"min_speed": "100",
+"max_speed": "-150",
+"time_to_max_speed": "0.0"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "100",
+"maxSpeed": "-150",
+"timeToMaxSpeed": "nan",
+"button": "'Wheel Down'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelDown'",
 "direction": "50",
 "min_speed": "100",
 "max_speed": "-150",
@@ -34859,16 +35118,18 @@
 "props": {
 "mode": "'Button'",
 "direction": "50",
-"minSpeed": "100",
+"minSpeed": "8",
 "maxSpeed": "-150",
-"timeToMaxSpeed": "1e-09"
+"timeToMaxSpeed": "nan",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelDown'",
 "direction": "50",
-"min_speed": "100",
+"min_speed": "8",
 "max_speed": "-150",
-"time_to_max_speed": "1e-09"
+"time_to_max_speed": "nan"
 }
 }
 },
@@ -34883,16 +35144,18 @@
 "props": {
 "mode": "'Button'",
 "direction": "50",
-"minSpeed": "100",
+"minSpeed": "8",
 "maxSpeed": "-150",
-"timeToMaxSpeed": "0.005"
+"timeToMaxSpeed": "nan",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelDown'",
 "direction": "50",
-"min_speed": "100",
+"min_speed": "8",
 "max_speed": "-150",
-"time_to_max_speed": "0.005"
+"time_to_max_speed": "nan"
 }
 }
 },
@@ -34907,16 +35170,18 @@
 "props": {
 "mode": "'Button'",
 "direction": "50",
-"minSpeed": "100",
+"minSpeed": "8",
 "maxSpeed": "8",
-"timeToMaxSpeed": "0.005"
+"timeToMaxSpeed": "nan",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelDown'",
 "direction": "50",
-"min_speed": "100",
+"min_speed": "8",
 "max_speed": "8",
-"time_to_max_speed": "0.005"
+"time_to_max_speed": "nan"
 }
 }
 },
@@ -34928,16 +35193,18 @@
 "props": {
 "mode": "'Button'",
 "direction": "50",
-"minSpeed": "100",
+"minSpeed": "8",
 "maxSpeed": "8",
-"timeToMaxSpeed": "0.005"
+"timeToMaxSpeed": "nan",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelDown'",
 "direction": "50",
-"min_speed": "100",
+"min_speed": "8",
 "max_speed": "8",
-"time_to_max_speed": "0.005"
+"time_to_max_speed": "nan"
 }
 }
 },
@@ -34952,16 +35219,18 @@
 "props": {
 "mode": "'Button'",
 "direction": "50",
-"minSpeed": "100",
+"minSpeed": "8",
 "maxSpeed": "4",
-"timeToMaxSpeed": "0.005"
+"timeToMaxSpeed": "nan",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelDown'",
 "direction": "50",
-"min_speed": "100",
+"min_speed": "8",
 "max_speed": "4",
-"time_to_max_speed": "0.005"
+"time_to_max_speed": "nan"
 }
 }
 },
@@ -34975,16 +35244,18 @@
 "props": {
 "mode": "'Button'",
 "direction": "50",
-"minSpeed": "100",
+"minSpeed": "8",
 "maxSpeed": "4",
-"timeToMaxSpeed": "0.005"
+"timeToMaxSpeed": "nan",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelDown'",
 "direction": "50",
-"min_speed": "100",
+"min_speed": "8",
 "max_speed": "4",
-"time_to_max_speed": "0.005"
+"time_to_max_speed": "nan"
 }
 }
 },
@@ -34999,16 +35270,18 @@
 "props": {
 "mode": "'Button'",
 "direction": "3",
-"minSpeed": "100",
+"minSpeed": "8",
 "maxSpeed": "4",
-"timeToMaxSpeed": "0.005"
+"timeToMaxSpeed": "nan",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelDown'",
 "direction": "3",
-"min_speed": "100",
+"min_speed": "8",
 "max_speed": "4",
-"time_to_max_speed": "0.005"
+"time_to_max_speed": "nan"
 }
 }
 },
@@ -35025,14 +35298,16 @@
 "direction": "3",
 "minSpeed": "-1",
 "maxSpeed": "4",
-"timeToMaxSpeed": "0.005"
+"timeToMaxSpeed": "nan",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelDown'",
 "direction": "3",
 "min_speed": "-1",
 "max_speed": "4",
-"time_to_max_speed": "0.005"
+"time_to_max_speed": "nan"
 }
 }
 },
@@ -35049,14 +35324,16 @@
 "direction": "3",
 "minSpeed": "-1",
 "maxSpeed": "8",
-"timeToMaxSpeed": "0.005"
+"timeToMaxSpeed": "nan",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelDown'",
 "direction": "3",
 "min_speed": "-1",
 "max_speed": "8",
-"time_to_max_speed": "0.005"
+"time_to_max_speed": "nan"
 }
 }
 },
@@ -35073,14 +35350,16 @@
 "direction": "-150",
 "minSpeed": "-1",
 "maxSpeed": "8",
-"timeToMaxSpeed": "0.005"
+"timeToMaxSpeed": "nan",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelDown'",
 "direction": "-150",
 "min_speed": "-1",
 "max_speed": "8",
-"time_to_max_speed": "0.005"
+"time_to_max_speed": "nan"
 }
 }
 },
@@ -35095,63 +35374,18 @@
 "props": {
 "mode": "'Button'",
 "direction": "-150",
-"minSpeed": "-150",
+"minSpeed": "-1",
 "maxSpeed": "8",
-"timeToMaxSpeed": "0.005"
+"timeToMaxSpeed": "nan",
+"button": "'Wheel Up'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelUp'",
 "direction": "-150",
-"min_speed": "-150",
+"min_speed": "-1",
 "max_speed": "8",
-"time_to_max_speed": "0.005"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Unknown MapToMouseMode: end"
-],
-"error": "GremlinError: 'Unknown MapToMouseMode: end'",
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "-150",
-"minSpeed": "-150",
-"maxSpeed": "8",
-"timeToMaxSpeed": "0.005"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "-150",
-"min_speed": "-150",
-"max_speed": "8",
-"time_to_max_speed": "0.005"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "50",
-"minSpeed": "-150",
-"maxSpeed": "8",
-"timeToMaxSpeed": "0.005"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "50",
-"min_speed": "-150",
-"max_speed": "8",
-"time_to_max_speed": "0.005"
+"time_to_max_speed": "nan"
 }
 }
 },
@@ -35162,38 +35396,19 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "50",
-"minSpeed": "-150",
+"direction": "-150",
+"minSpeed": "-1",
 "maxSpeed": "8",
-"timeToMaxSpeed": "0.005"
+"timeToMaxSpeed": "nan",
+"button": "'Wheel Up'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "50",
-"min_speed": "-150",
+"button": "'WheelUp'",
+"direction": "-150",
+"min_speed": "-1",
 "max_speed": "8",
-"time_to_max_speed": "0.005"
-}
-}
-},
-{
-"effects": [],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "50",
-"minSpeed": "-150",
-"maxSpeed": "8",
-"timeToMaxSpeed": "0.005"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "50",
-"min_speed": "-150",
-"max_speed": "8",
-"time_to_max_speed": "0.005"
+"time_to_max_speed": "nan"
 }
 }
 }
@@ -35205,6 +35420,9 @@
 "initial": {
 "mode": {
 "s": "Button"
+},
+"button": {
+"s": "Left"
 },
 "direction": {
 "i": 50
@@ -35227,10 +35445,12 @@
 "direction": "50",
 "minSpeed": "2",
 "maxSpeed": "50",
-"timeToMaxSpeed": "0.0"
+"timeToMaxSpeed": "0.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "50",
 "min_speed": "2",
 "max_speed": "50",
@@ -35246,24 +35466,26 @@
 }
 ],
 [
+"call",
+"updateInputs",
+[
+{
+"l": []
+}
+]
+],
+[
 "set",
 "mode",
 {
-"s": ""
+"s": "Cycle"
 }
 ],
 [
 "set",
-"direction",
+"mode",
 {
-"i": 0
-}
-],
-[
-"set",
-"timeToMaxSpeed",
-{
-"f": "2.0"
+"s": "Default"
 }
 ],
 [
@@ -35275,52 +35497,64 @@
 ],
 [
 "set",
-"mode",
+"maxSpeed",
 {
-"s": "release"
-}
-],
-[
-"set",
-"minSpeed",
-{
-"i": 100
+"i": 0
 }
 ],
 [
 "set",
 "maxSpeed",
 {
-"i": 8
+"i": 7
 }
 ],
 [
 "set",
-"direction",
+"maxSpeed",
 {
-"i": 0
-}
-],
-[
-"set",
-"direction",
-{
-"i": 0
+"i": 100
 }
 ],
 [
 "set",
 "timeToMaxSpeed",
 {
-"f": "2.0"
+"f": "-1.0"
 }
 ],
 [
 "set",
 "mode",
 {
-"s": "exclusive"
+"s": "Toggle"
 }
+],
+[
+"set",
+"mode",
+{
+"s": "Default"
+}
+],
+[
+"set",
+"maxSpeed",
+{
+"i": 1
+}
+],
+[
+"call",
+"updateInputs",
+[
+{
+"l": [
+"WheelUp",
+"Right"
+]
+}
+]
 ],
 [
 "set",
@@ -35337,31 +35571,28 @@
 }
 ],
 [
-"set",
-"timeToMaxSpeed",
-{
-"f": "0.995"
-}
-],
+"call",
+"updateInputs",
 [
-"set",
-"minSpeed",
 {
-"i": -1
+"l": [
+"WheelDown"
+]
 }
+]
 ],
 [
 "set",
 "maxSpeed",
 {
-"i": 150
+"i": 3
 }
 ],
 [
 "set",
 "direction",
 {
-"i": 2
+"i": 50
 }
 ],
 [
@@ -35373,16 +35604,145 @@
 ],
 [
 "set",
-"mode",
+"direction",
 {
-"s": "Cycle"
+"i": 8
+}
+],
+[
+"set",
+"direction",
+{
+"i": 1
+}
+],
+[
+"set",
+"direction",
+{
+"i": 1
+}
+],
+[
+"set",
+"direction",
+{
+"i": 1
+}
+],
+[
+"call",
+"updateInputs",
+[
+{
+"l": [
+"Left"
+]
+}
+]
+],
+[
+"set",
+"direction",
+{
+"i": 150
+}
+],
+[
+"set",
+"minSpeed",
+{
+"i": 50
+}
+],
+[
+"set",
+"direction",
+{
+"i": 0
+}
+],
+[
+"set",
+"direction",
+{
+"i": 50
 }
 ],
 [
 "set",
 "mode",
 {
-"s": "Resume"
+"s": "Cycle"
+}
+],
+[
+"call",
+"updateInputs",
+[
+{
+"l": [
+"WheelDown"
+]
+}
+]
+],
+[
+"set",
+"timeToMaxSpeed",
+{
+"f": "0.5"
+}
+],
+[
+"set",
+"mode",
+{
+"s": "press"
+}
+],
+[
+"set",
+"minSpeed",
+{
+"i": 7
+}
+],
+[
+"call",
+"updateInputs",
+[
+{
+"l": [
+"WheelUp",
+"Right"
+]
+}
+]
+],
+[
+"set",
+"mode",
+{
+"s": "Switch"
+}
+],
+[
+"call",
+"updateInputs",
+[
+{
+"l": [
+"WheelDown"
+]
+}
+]
+],
+[
+"set",
+"mode",
+{
+"s": "Button"
 }
 ],
 [
@@ -35401,121 +35761,9 @@
 ],
 [
 "set",
-"minSpeed",
-{
-"i": 50
-}
-],
-[
-"set",
-"direction",
-{
-"i": 0
-}
-],
-[
-"set",
-"direction",
-{
-"i": 50
-}
-],
-[
-"set",
-"mode",
-{
-"s": "Cycle"
-}
-],
-[
-"set",
-"timeToMaxSpeed",
-{
-"f": "nan"
-}
-],
-[
-"set",
-"mode",
-{
-"s": "a"
-}
-],
-[
-"set",
-"minSpeed",
-{
-"i": 7
-}
-],
-[
-"set",
-"minSpeed",
-{
-"i": 4
-}
-],
-[
-"set",
-"minSpeed",
-{
-"i": 0
-}
-],
-[
-"set",
-"direction",
-{
-"i": -150
-}
-],
-[
-"set",
-"timeToMaxSpeed",
-{
-"f": "0.5"
-}
-],
-[
-"set",
-"timeToMaxSpeed",
-{
-"f": "0.5"
-}
-],
-[
-"set",
-"direction",
-{
-"i": -1
-}
-],
-[
-"set",
-"timeToMaxSpeed",
-{
-"f": "0.995"
-}
-],
-[
-"set",
-"direction",
-{
-"i": 4
-}
-],
-[
-"set",
-"direction",
+"maxSpeed",
 {
 "i": 2
-}
-],
-[
-"set",
-"timeToMaxSpeed",
-{
-"f": "0.25"
 }
 ]
 ],
@@ -35533,180 +35781,16 @@
 "direction": "50",
 "minSpeed": "2",
 "maxSpeed": "50",
-"timeToMaxSpeed": "0.5"
+"timeToMaxSpeed": "0.5",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "50",
 "min_speed": "2",
 "max_speed": "50",
 "time_to_max_speed": "0.5"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Unknown MapToMouseMode: "
-],
-"error": "GremlinError: 'Unknown MapToMouseMode: '",
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "50",
-"minSpeed": "2",
-"maxSpeed": "50",
-"timeToMaxSpeed": "0.5"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "50",
-"min_speed": "2",
-"max_speed": "50",
-"time_to_max_speed": "0.5"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "0",
-"minSpeed": "2",
-"maxSpeed": "50",
-"timeToMaxSpeed": "0.5"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "0",
-"min_speed": "2",
-"max_speed": "50",
-"time_to_max_speed": "0.5"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "0",
-"minSpeed": "2",
-"maxSpeed": "50",
-"timeToMaxSpeed": "2.0"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "0",
-"min_speed": "2",
-"max_speed": "50",
-"time_to_max_speed": "2.0"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "0",
-"minSpeed": "2",
-"maxSpeed": "100",
-"timeToMaxSpeed": "2.0"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "0",
-"min_speed": "2",
-"max_speed": "100",
-"time_to_max_speed": "2.0"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Unknown MapToMouseMode: release"
-],
-"error": "GremlinError: 'Unknown MapToMouseMode: release'",
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "0",
-"minSpeed": "2",
-"maxSpeed": "100",
-"timeToMaxSpeed": "2.0"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "0",
-"min_speed": "2",
-"max_speed": "100",
-"time_to_max_speed": "2.0"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "0",
-"minSpeed": "100",
-"maxSpeed": "100",
-"timeToMaxSpeed": "2.0"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "0",
-"min_speed": "100",
-"max_speed": "100",
-"time_to_max_speed": "2.0"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "0",
-"minSpeed": "100",
-"maxSpeed": "8",
-"timeToMaxSpeed": "2.0"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "0",
-"min_speed": "100",
-"max_speed": "8",
-"time_to_max_speed": "2.0"
 }
 }
 },
@@ -35717,249 +35801,19 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "0",
-"minSpeed": "100",
-"maxSpeed": "8",
-"timeToMaxSpeed": "2.0"
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "50",
+"timeToMaxSpeed": "0.5",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "0",
-"min_speed": "100",
-"max_speed": "8",
-"time_to_max_speed": "2.0"
-}
-}
-},
-{
-"effects": [],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "0",
-"minSpeed": "100",
-"maxSpeed": "8",
-"timeToMaxSpeed": "2.0"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "0",
-"min_speed": "100",
-"max_speed": "8",
-"time_to_max_speed": "2.0"
-}
-}
-},
-{
-"effects": [],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "0",
-"minSpeed": "100",
-"maxSpeed": "8",
-"timeToMaxSpeed": "2.0"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "0",
-"min_speed": "100",
-"max_speed": "8",
-"time_to_max_speed": "2.0"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Unknown MapToMouseMode: exclusive"
-],
-"error": "GremlinError: 'Unknown MapToMouseMode: exclusive'",
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "0",
-"minSpeed": "100",
-"maxSpeed": "8",
-"timeToMaxSpeed": "2.0"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "0",
-"min_speed": "100",
-"max_speed": "8",
-"time_to_max_speed": "2.0"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "0",
-"minSpeed": "100",
-"maxSpeed": "7",
-"timeToMaxSpeed": "2.0"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "0",
-"min_speed": "100",
-"max_speed": "7",
-"time_to_max_speed": "2.0"
-}
-}
-},
-{
-"effects": [
-"log:ERROR:Unknown MapToMouseMode: combined"
-],
-"error": "GremlinError: 'Unknown MapToMouseMode: combined'",
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "0",
-"minSpeed": "100",
-"maxSpeed": "7",
-"timeToMaxSpeed": "2.0"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "0",
-"min_speed": "100",
-"max_speed": "7",
-"time_to_max_speed": "2.0"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "0",
-"minSpeed": "100",
-"maxSpeed": "7",
-"timeToMaxSpeed": "0.995"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "0",
-"min_speed": "100",
-"max_speed": "7",
-"time_to_max_speed": "0.995"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "0",
-"minSpeed": "-1",
-"maxSpeed": "7",
-"timeToMaxSpeed": "0.995"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "0",
-"min_speed": "-1",
-"max_speed": "7",
-"time_to_max_speed": "0.995"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "0",
-"minSpeed": "-1",
-"maxSpeed": "150",
-"timeToMaxSpeed": "0.995"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "0",
-"min_speed": "-1",
-"max_speed": "150",
-"time_to_max_speed": "0.995"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "2",
-"minSpeed": "-1",
-"maxSpeed": "150",
-"timeToMaxSpeed": "0.995"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "2",
-"min_speed": "-1",
-"max_speed": "150",
-"time_to_max_speed": "0.995"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "2",
-"minSpeed": "-1",
-"maxSpeed": "150",
-"timeToMaxSpeed": "-1.0"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "2",
-"min_speed": "-1",
-"max_speed": "150",
-"time_to_max_speed": "-1.0"
+"button": "'Left'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "50",
+"time_to_max_speed": "0.5"
 }
 }
 },
@@ -35972,39 +35826,173 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "2",
-"minSpeed": "-1",
-"maxSpeed": "150",
-"timeToMaxSpeed": "-1.0"
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "50",
+"timeToMaxSpeed": "0.5",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "2",
-"min_speed": "-1",
-"max_speed": "150",
-"time_to_max_speed": "-1.0"
+"button": "'Left'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "50",
+"time_to_max_speed": "0.5"
 }
 }
 },
 {
 "effects": [
-"log:ERROR:Unknown MapToMouseMode: Resume"
+"log:ERROR:Unknown MapToMouseMode: Default"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: Resume'",
+"error": "GremlinError: 'Unknown MapToMouseMode: Default'",
 "ret": null,
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "2",
-"minSpeed": "-1",
-"maxSpeed": "150",
-"timeToMaxSpeed": "-1.0"
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "50",
+"timeToMaxSpeed": "0.5",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "2",
-"min_speed": "-1",
-"max_speed": "150",
+"button": "'Left'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "50",
+"time_to_max_speed": "0.5"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "100",
+"timeToMaxSpeed": "0.5",
+"button": "'Left'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'Left'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "100",
+"time_to_max_speed": "0.5"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "0",
+"timeToMaxSpeed": "0.5",
+"button": "'Left'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'Left'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "0",
+"time_to_max_speed": "0.5"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "7",
+"timeToMaxSpeed": "0.5",
+"button": "'Left'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'Left'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "7",
+"time_to_max_speed": "0.5"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "100",
+"timeToMaxSpeed": "0.5",
+"button": "'Left'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'Left'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "100",
+"time_to_max_speed": "0.5"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "100",
+"timeToMaxSpeed": "-1.0",
+"button": "'Left'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'Left'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "100",
 "time_to_max_speed": "-1.0"
 }
 }
@@ -36018,16 +36006,368 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "2",
-"minSpeed": "-1",
-"maxSpeed": "150",
-"timeToMaxSpeed": "-1.0"
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "100",
+"timeToMaxSpeed": "-1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "2",
-"min_speed": "-1",
-"max_speed": "150",
+"button": "'Left'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "100",
+"time_to_max_speed": "-1.0"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Unknown MapToMouseMode: Default"
+],
+"error": "GremlinError: 'Unknown MapToMouseMode: Default'",
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "100",
+"timeToMaxSpeed": "-1.0",
+"button": "'Left'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'Left'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "100",
+"time_to_max_speed": "-1.0"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "1",
+"timeToMaxSpeed": "-1.0",
+"button": "'Left'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'Left'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "1",
+"time_to_max_speed": "-1.0"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "1",
+"timeToMaxSpeed": "-1.0",
+"button": "'Wheel Up'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelUp'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "1",
+"time_to_max_speed": "-1.0"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "7",
+"timeToMaxSpeed": "-1.0",
+"button": "'Wheel Up'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelUp'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "7",
+"time_to_max_speed": "-1.0"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Unknown MapToMouseMode: combined"
+],
+"error": "GremlinError: 'Unknown MapToMouseMode: combined'",
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "7",
+"timeToMaxSpeed": "-1.0",
+"button": "'Wheel Up'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelUp'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "7",
+"time_to_max_speed": "-1.0"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "7",
+"timeToMaxSpeed": "-1.0",
+"button": "'Wheel Down'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelDown'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "7",
+"time_to_max_speed": "-1.0"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "3",
+"timeToMaxSpeed": "-1.0",
+"button": "'Wheel Down'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelDown'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "3",
+"time_to_max_speed": "-1.0"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "3",
+"timeToMaxSpeed": "-1.0",
+"button": "'Wheel Down'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelDown'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "3",
+"time_to_max_speed": "-1.0"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "2",
+"maxSpeed": "3",
+"timeToMaxSpeed": "-1.0",
+"button": "'Wheel Down'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelDown'",
+"direction": "50",
+"min_speed": "2",
+"max_speed": "3",
+"time_to_max_speed": "-1.0"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "8",
+"minSpeed": "2",
+"maxSpeed": "3",
+"timeToMaxSpeed": "-1.0",
+"button": "'Wheel Down'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelDown'",
+"direction": "8",
+"min_speed": "2",
+"max_speed": "3",
+"time_to_max_speed": "-1.0"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "1",
+"minSpeed": "2",
+"maxSpeed": "3",
+"timeToMaxSpeed": "-1.0",
+"button": "'Wheel Down'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelDown'",
+"direction": "1",
+"min_speed": "2",
+"max_speed": "3",
+"time_to_max_speed": "-1.0"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "1",
+"minSpeed": "2",
+"maxSpeed": "3",
+"timeToMaxSpeed": "-1.0",
+"button": "'Wheel Down'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelDown'",
+"direction": "1",
+"min_speed": "2",
+"max_speed": "3",
+"time_to_max_speed": "-1.0"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "1",
+"minSpeed": "2",
+"maxSpeed": "3",
+"timeToMaxSpeed": "-1.0",
+"button": "'Wheel Down'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelDown'",
+"direction": "1",
+"min_speed": "2",
+"max_speed": "3",
+"time_to_max_speed": "-1.0"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "1",
+"minSpeed": "2",
+"maxSpeed": "3",
+"timeToMaxSpeed": "-1.0",
+"button": "'Left'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'Left'",
+"direction": "1",
+"min_speed": "2",
+"max_speed": "3",
 "time_to_max_speed": "-1.0"
 }
 }
@@ -36043,15 +36383,17 @@
 "props": {
 "mode": "'Button'",
 "direction": "150",
-"minSpeed": "-1",
-"maxSpeed": "150",
-"timeToMaxSpeed": "-1.0"
+"minSpeed": "2",
+"maxSpeed": "3",
+"timeToMaxSpeed": "-1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "150",
-"min_speed": "-1",
-"max_speed": "150",
+"min_speed": "2",
+"max_speed": "3",
 "time_to_max_speed": "-1.0"
 }
 }
@@ -36068,14 +36410,16 @@
 "mode": "'Button'",
 "direction": "150",
 "minSpeed": "50",
-"maxSpeed": "150",
-"timeToMaxSpeed": "-1.0"
+"maxSpeed": "3",
+"timeToMaxSpeed": "-1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "150",
 "min_speed": "50",
-"max_speed": "150",
+"max_speed": "3",
 "time_to_max_speed": "-1.0"
 }
 }
@@ -36092,14 +36436,16 @@
 "mode": "'Button'",
 "direction": "0",
 "minSpeed": "50",
-"maxSpeed": "150",
-"timeToMaxSpeed": "-1.0"
+"maxSpeed": "3",
+"timeToMaxSpeed": "-1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "0",
 "min_speed": "50",
-"max_speed": "150",
+"max_speed": "3",
 "time_to_max_speed": "-1.0"
 }
 }
@@ -36116,14 +36462,16 @@
 "mode": "'Button'",
 "direction": "50",
 "minSpeed": "50",
-"maxSpeed": "150",
-"timeToMaxSpeed": "-1.0"
+"maxSpeed": "3",
+"timeToMaxSpeed": "-1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "50",
 "min_speed": "50",
-"max_speed": "150",
+"max_speed": "3",
 "time_to_max_speed": "-1.0"
 }
 }
@@ -36139,14 +36487,16 @@
 "mode": "'Button'",
 "direction": "50",
 "minSpeed": "50",
-"maxSpeed": "150",
-"timeToMaxSpeed": "-1.0"
+"maxSpeed": "3",
+"timeToMaxSpeed": "-1.0",
+"button": "'Left'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'Left'",
 "direction": "50",
 "min_speed": "50",
-"max_speed": "150",
+"max_speed": "3",
 "time_to_max_speed": "-1.0"
 }
 }
@@ -36163,38 +36513,68 @@
 "mode": "'Button'",
 "direction": "50",
 "minSpeed": "50",
-"maxSpeed": "150",
-"timeToMaxSpeed": "nan"
+"maxSpeed": "3",
+"timeToMaxSpeed": "-1.0",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelDown'",
 "direction": "50",
 "min_speed": "50",
-"max_speed": "150",
-"time_to_max_speed": "nan"
+"max_speed": "3",
+"time_to_max_speed": "-1.0"
 }
 }
 },
 {
 "effects": [
-"log:ERROR:Unknown MapToMouseMode: a"
+"program:actionsChanged",
+"sig:changed"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: a'",
+"error": null,
 "ret": null,
 "state": {
 "props": {
 "mode": "'Button'",
 "direction": "50",
 "minSpeed": "50",
-"maxSpeed": "150",
-"timeToMaxSpeed": "nan"
+"maxSpeed": "3",
+"timeToMaxSpeed": "0.5",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelDown'",
 "direction": "50",
 "min_speed": "50",
-"max_speed": "150",
-"time_to_max_speed": "nan"
+"max_speed": "3",
+"time_to_max_speed": "0.5"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Unknown MapToMouseMode: press"
+],
+"error": "GremlinError: 'Unknown MapToMouseMode: press'",
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "50",
+"maxSpeed": "3",
+"timeToMaxSpeed": "0.5",
+"button": "'Wheel Down'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelDown'",
+"direction": "50",
+"min_speed": "50",
+"max_speed": "3",
+"time_to_max_speed": "0.5"
 }
 }
 },
@@ -36210,15 +36590,17 @@
 "mode": "'Button'",
 "direction": "50",
 "minSpeed": "7",
-"maxSpeed": "150",
-"timeToMaxSpeed": "nan"
+"maxSpeed": "3",
+"timeToMaxSpeed": "0.5",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelDown'",
 "direction": "50",
 "min_speed": "7",
-"max_speed": "150",
-"time_to_max_speed": "nan"
+"max_speed": "3",
+"time_to_max_speed": "0.5"
 }
 }
 },
@@ -36233,16 +36615,43 @@
 "props": {
 "mode": "'Button'",
 "direction": "50",
-"minSpeed": "4",
-"maxSpeed": "150",
-"timeToMaxSpeed": "nan"
+"minSpeed": "7",
+"maxSpeed": "3",
+"timeToMaxSpeed": "0.5",
+"button": "'Wheel Up'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelUp'",
 "direction": "50",
-"min_speed": "4",
-"max_speed": "150",
-"time_to_max_speed": "nan"
+"min_speed": "7",
+"max_speed": "3",
+"time_to_max_speed": "0.5"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Unknown MapToMouseMode: Switch"
+],
+"error": "GremlinError: 'Unknown MapToMouseMode: Switch'",
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "7",
+"maxSpeed": "3",
+"timeToMaxSpeed": "0.5",
+"button": "'Wheel Up'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelUp'",
+"direction": "50",
+"min_speed": "7",
+"max_speed": "3",
+"time_to_max_speed": "0.5"
 }
 }
 },
@@ -36257,63 +36666,17 @@
 "props": {
 "mode": "'Button'",
 "direction": "50",
-"minSpeed": "0",
-"maxSpeed": "150",
-"timeToMaxSpeed": "nan"
+"minSpeed": "7",
+"maxSpeed": "3",
+"timeToMaxSpeed": "0.5",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
+"button": "'WheelDown'",
 "direction": "50",
-"min_speed": "0",
-"max_speed": "150",
-"time_to_max_speed": "nan"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "-150",
-"minSpeed": "0",
-"maxSpeed": "150",
-"timeToMaxSpeed": "nan"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "-150",
-"min_speed": "0",
-"max_speed": "150",
-"time_to_max_speed": "nan"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "-150",
-"minSpeed": "0",
-"maxSpeed": "150",
-"timeToMaxSpeed": "0.5"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "-150",
-"min_speed": "0",
-"max_speed": "150",
+"min_speed": "7",
+"max_speed": "3",
 "time_to_max_speed": "0.5"
 }
 }
@@ -36325,16 +36688,43 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "-150",
-"minSpeed": "0",
-"maxSpeed": "150",
-"timeToMaxSpeed": "0.5"
+"direction": "50",
+"minSpeed": "7",
+"maxSpeed": "3",
+"timeToMaxSpeed": "0.5",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "-150",
-"min_speed": "0",
-"max_speed": "150",
+"button": "'WheelDown'",
+"direction": "50",
+"min_speed": "7",
+"max_speed": "3",
+"time_to_max_speed": "0.5"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Unknown MapToMouseMode: Toggle"
+],
+"error": "GremlinError: 'Unknown MapToMouseMode: Toggle'",
+"ret": null,
+"state": {
+"props": {
+"mode": "'Button'",
+"direction": "50",
+"minSpeed": "7",
+"maxSpeed": "3",
+"timeToMaxSpeed": "0.5",
+"button": "'Wheel Down'"
+},
+"fields": {
+"mode": "'Button'",
+"button": "'WheelDown'",
+"direction": "50",
+"min_speed": "7",
+"max_speed": "3",
 "time_to_max_speed": "0.5"
 }
 }
@@ -36349,16 +36739,18 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "-1",
-"minSpeed": "0",
-"maxSpeed": "150",
-"timeToMaxSpeed": "0.5"
+"direction": "150",
+"minSpeed": "7",
+"maxSpeed": "3",
+"timeToMaxSpeed": "0.5",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "-1",
-"min_speed": "0",
-"max_speed": "150",
+"button": "'WheelDown'",
+"direction": "150",
+"min_speed": "7",
+"max_speed": "3",
 "time_to_max_speed": "0.5"
 }
 }
@@ -36373,89 +36765,19 @@
 "state": {
 "props": {
 "mode": "'Button'",
-"direction": "-1",
-"minSpeed": "0",
-"maxSpeed": "150",
-"timeToMaxSpeed": "0.995"
+"direction": "150",
+"minSpeed": "7",
+"maxSpeed": "2",
+"timeToMaxSpeed": "0.5",
+"button": "'Wheel Down'"
 },
 "fields": {
 "mode": "'Button'",
-"direction": "-1",
-"min_speed": "0",
-"max_speed": "150",
-"time_to_max_speed": "0.995"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "4",
-"minSpeed": "0",
-"maxSpeed": "150",
-"timeToMaxSpeed": "0.995"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "4",
-"min_speed": "0",
-"max_speed": "150",
-"time_to_max_speed": "0.995"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "2",
-"minSpeed": "0",
-"maxSpeed": "150",
-"timeToMaxSpeed": "0.995"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "2",
-"min_speed": "0",
-"max_speed": "150",
-"time_to_max_speed": "0.995"
-}
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"ret": null,
-"state": {
-"props": {
-"mode": "'Button'",
-"direction": "2",
-"minSpeed": "0",
-"maxSpeed": "150",
-"timeToMaxSpeed": "0.25"
-},
-"fields": {
-"mode": "'Button'",
-"direction": "2",
-"min_speed": "0",
-"max_speed": "150",
-"time_to_max_speed": "0.25"
+"button": "'WheelDown'",
+"direction": "150",
+"min_speed": "7",
+"max_speed": "2",
+"time_to_max_speed": "0.5"
 }
 }
 }

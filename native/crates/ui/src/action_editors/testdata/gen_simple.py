@@ -112,6 +112,8 @@ MODELS: dict[str, dict[str, Any]] = {
     ),
     "map_to_mouse": dict(
         it=InputType.JoystickButton,
+        readonly=[("button", "s")],
+        calls=[("updateInputs", ["mb"])],
         props=[
             ("mode", "s"),
             ("direction", "i"),
@@ -121,6 +123,7 @@ MODELS: dict[str, dict[str, Any]] = {
         ],
         fields=[
             ("mode", "e"),
+            ("button", "e"),
             ("direction", "i"),
             ("min_speed", "i"),
             ("max_speed", "i"),
@@ -249,6 +252,7 @@ POOLS: dict[str, list[Any]] = {
     "l": [[], ["Default"], ["A", "B"], ["Default", "Combat", "Extra"]],
     "b": [True, False],
     "t": ["axis", "button", "hat"],
+    "mb": [[], ["Left"], ["WheelUp", "Right"], ["Back"], ["WheelDown"]],
     "n": [1, 2, 3],
 }
 
@@ -429,7 +433,13 @@ def run_scenario(name: str, spec: dict, seed: int, variant: int) -> dict:
             ]
             steps.append(["call", op[1], [typed(a) for a in args]])
             try:
-                if op[1] == "setLogicalInputIdentifier":
+                if op[1] == "updateInputs":
+                    from gremlin.types import MouseButton
+
+                    model.updateInputs(
+                        [SimpleNamespace(identifier=MouseButton[n]) for n in args[0]]
+                    )
+                elif op[1] == "setLogicalInputIdentifier":
                     import dill
                     from gremlin.ui.device import InputIdentifier
 

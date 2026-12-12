@@ -323,6 +323,7 @@ pub const MODELS: &[ModelSpec] = &[
                     Unknown::Error("Unknown MapToMouseMode: {value}"),
                 ),
             ),
+            p("button", "button", "changed", Rule::ReadOnly),
             p("direction", "direction", "changed", Rule::Plain),
             p("minSpeed", "min_speed", "changed", Rule::Plain),
             p("maxSpeed", "max_speed", "changed", Rule::Plain),
@@ -684,6 +685,15 @@ impl SimpleEditor {
         let value = self.data.get(prop.field)?.clone();
         Some(match (qml, value) {
             ("chainCount", Val::LL(l)) => Val::I(l.len() as i64),
+            // `MouseButton.to_string`: the shown name of the button kept by enum name.
+            ("button", Val::S(name)) => Val::S(
+                match name.as_str() {
+                    "WheelUp" => "Wheel Up",
+                    "WheelDown" => "Wheel Down",
+                    other => other,
+                }
+                .to_owned(),
+            ),
             (_, v) => v,
         })
     }
@@ -977,6 +987,17 @@ impl SimpleEditor {
                     e.set_field("target_modes", Val::L(modes.clone()));
                     e.check_modes(modes.len())?;
                     e.emit("modelChanged");
+                }
+                Ok(None)
+            }
+            ("map_to_mouse", "updateInputs") => {
+                // The recorded mouse buttons (by enum name): only the first is kept; none
+                // (Esc held) keeps the current one.
+                if let Some(Val::L(names)) = args.first() {
+                    if let Some(first) = names.first() {
+                        e.set_field("button", Val::S(first.clone()));
+                        e.emit("changed");
+                    }
                 }
                 Ok(None)
             }
