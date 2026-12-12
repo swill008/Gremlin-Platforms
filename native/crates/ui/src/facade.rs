@@ -13,6 +13,9 @@
 
 use gremlin_core::error::GremlinError;
 
+#[cfg(feature = "pyext")]
+pub mod config; // J1-F: gremlin.config.Configuration over core::config::Config
+
 /// The Python exception a facade raises for `error`: (module, class name).
 pub fn python_exception(error: &GremlinError) -> (&'static str, &'static str) {
     const OWN: &str = "gremlin.error";

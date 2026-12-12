@@ -281,6 +281,42 @@ impl Value {
         }
     }
 
+    /// The value as a (kind, text) pair for a caller outside Rust: kind is `text`, `path`,
+    /// `int`, `float`, `bool`, `hat` or `json` (the text is JSON as Python's `json.dumps`
+    /// writes it); the text of a float is Python's `repr`.
+    pub fn wire(&self) -> (&'static str, String) {
+        match self {
+            Self::Text(s) => ("text", s.clone()),
+            Self::Path(s) => ("path", s.clone()),
+            Self::Int(i) => ("int", i.to_string()),
+            Self::Float(f) => ("float", py_float(*f)),
+            Self::Bool(b) => ("bool", py_bool(*b).to_owned()),
+            Self::Hat(h) => ("hat", h.name().to_owned()),
+            Self::Json(j) => ("json", pyjson::dumps(j, &pyjson::Style::DEFAULT)),
+        }
+    }
+
+    /// The value of a [`Value::wire`] pair, or the reason it can't be read.
+    pub fn from_wire(kind: &str, text: &str) -> std::result::Result<Self, String> {
+        let bad = || format!("not a {kind} value: {text}");
+        match kind {
+            "text" => Ok(Self::Text(text.to_owned())),
+            "path" => Ok(Self::path(text)),
+            "int" => parse_py_int(text).map(Self::Int).ok_or_else(bad),
+            "float" => crate::pyfloat::python_float(text)
+                .map(Self::Float)
+                .ok_or_else(bad),
+            "bool" => match text {
+                "True" => Ok(Self::Bool(true)),
+                "False" => Ok(Self::Bool(false)),
+                _ => Err(bad()),
+            },
+            "hat" => HatDirection::from_name(text).map(Self::Hat).ok_or_else(bad),
+            "json" => pyjson::parse(text).map(Self::Json),
+            _ => Err(format!("unknown value kind: {kind}")),
+        }
+    }
+
     /// The value as the file stores it.
     fn to_json(&self) -> Json {
         match self {
@@ -318,6 +354,15 @@ pub type TraceFn = Arc<dyn Fn(&str, &str, &str, &str, &str) + Send + Sync>;
 /// The names Options shows: `(name, key)` to the title (Python `use(title=)`).
 pub type TitleFn = Arc<dyn Fn(&str, &str) -> String + Send + Sync>;
 
+/// Writes the settings file in place of the built-in safe write (the hybrid's facade hands
+/// Python's `_write_text`, which tests and the program replace).
+pub type WriteFn = Arc<dyn Fn(&Path, &str) -> std::io::Result<()> + Send + Sync>;
+/// Called after a change was made (see [`Config::use_on_change`]).
+pub type ChangeFn = Arc<dyn Fn() + Send + Sync>;
+/// Records one History entry for the settings a save changed: `(title, subject, before,
+/// after)` (see [`Config::use_recorder`]).
+pub type RecordFn = Arc<dyn Fn(&str, Json, Json, Json) + Send + Sync>;
+
 /// The deferred save's delay (Python `deferred_write.schedule` default, 1000 ms).
 pub const SAVE_DELAY: Duration = Duration::from_millis(1000);
 
@@ -336,6 +381,13 @@ struct Inner {
     view: Option<BTreeMap<String, Json>>,
     /// The deferred save's delay; none: changes only set `dirty`.
     deferred: Option<Duration>,
+    /// Called after every change, where Python's `Configuration.save()` is called (the
+    /// hybrid's facade schedules its own write with it; J1-F).
+    on_change: Option<ChangeFn>,
+    writer: Option<WriteFn>,
+    /// Takes the place of [`History`] while the History owner is still Python's: gets the
+    /// title, the subject and the before and after values of one settings entry (J1-F).
+    recorder: Option<RecordFn>,
     /// A deferred write is waiting (Python `deferred_write._pending`).
     pending: bool,
     timer: Option<TimerHandle>,
@@ -452,6 +504,16 @@ impl Config {
         config
     }
 
+    /// The settings of `path`, not read yet: the caller reads them with [`Config::load_now`]
+    /// (the hybrid's facade makes the load itself, so it traces and logs once).
+    pub fn unloaded(path: impl Into<PathBuf>, clock: Arc<dyn Clock>) -> Self {
+        Self {
+            path: path.into(),
+            clock,
+            inner: Arc::new(Mutex::new(Inner::default())),
+        }
+    }
+
     pub fn path(&self) -> &Path {
         &self.path
     }
@@ -466,6 +528,12 @@ impl Config {
                 }
             }
         }
+        self.load_now();
+    }
+
+    /// Reads the file again whatever the time since the last read (the part of Python `load`
+    /// after its skip check).
+    pub fn load_now(&self) {
         // A save still waiting goes to disk first, so the file read is current.
         self.flush();
         log::info!(target: "system", "Loading configuration from {}.", self.path.display());
@@ -657,6 +725,10 @@ impl Config {
     /// A change was made: with the deferred save on, one write is scheduled (the one waiting is
     /// moved later), as Python `save()` does after every change.
     fn after_change(&self) {
+        let hook = lock(&self.inner).on_change.clone();
+        if let Some(hook) = hook {
+            hook();
+        }
         let mut inner = lock(&self.inner);
         let Some(delay) = inner.deferred else {
             return;
@@ -701,6 +773,76 @@ impl Config {
         }
     }
 
+    /// Calls `hook` after every change, where Python's `Configuration.save()` is called
+    /// (register that changed something, a set that changed the value, a purge that removed
+    /// settings). It runs on the changing thread with no lock held.
+    pub fn use_on_change(&self, hook: Option<ChangeFn>) {
+        lock(&self.inner).on_change = hook;
+    }
+
+    /// Writes the file through `writer` instead of the built-in safe write.
+    pub fn use_writer(&self, writer: Option<WriteFn>) {
+        lock(&self.inner).writer = writer;
+    }
+
+    /// Records the History entry of a save through `recorder` instead of a [`History`] (the
+    /// History owner is still Python's in the hybrid until its own move).
+    pub fn use_recorder(&self, recorder: Option<RecordFn>) {
+        lock(&self.inner).recorder = recorder;
+    }
+
+    /// Where the unreadable settings file was kept (or the file's own name when it could not
+    /// be moved), once; empty when nothing was damaged since the last call.
+    pub fn take_damaged_copy(&self) -> String {
+        std::mem::take(&mut lock(&self.inner).damaged_copy)
+    }
+
+    /// What History compares now (Python `_settings_view()`), not stored.
+    pub fn current_view(&self) -> BTreeMap<String, Json> {
+        settings_view(&lock(&self.inner).data)
+    }
+
+    /// The settings History compares as of the last read or save (Python `_history_view`).
+    pub fn history_view(&self) -> Option<BTreeMap<String, Json>> {
+        lock(&self.inner).view.clone()
+    }
+
+    /// Sets what History compares changes against (Python `cfg._history_view = ...`).
+    pub fn set_history_view(&self, view: Option<BTreeMap<String, Json>>) {
+        lock(&self.inner).view = view;
+    }
+
+    /// Every setting as held, in key order (a copy).
+    pub fn snapshot(&self) -> Vec<(Key, Entry)> {
+        lock(&self.inner)
+            .data
+            .iter()
+            .map(|(k, e)| (k.clone(), e.clone()))
+            .collect()
+    }
+
+    /// Replaces every setting with `entries` as they are (no checks, no save): the settings
+    /// the way a caller that held [`Config::snapshot`] puts them back.
+    pub fn restore(&self, entries: Vec<(Key, Entry)>) {
+        lock(&self.inner).data = entries.into_iter().collect();
+    }
+
+    /// One setting as held, if there is one.
+    pub fn entry_raw(&self, key: &Key) -> Option<Entry> {
+        lock(&self.inner).data.get(key).cloned()
+    }
+
+    /// Puts one setting as it is (no checks, no save).
+    pub fn put_raw(&self, key: Key, entry: Entry) {
+        lock(&self.inner).data.insert(key, entry);
+    }
+
+    /// Writes the file to `path` now (Python `save_now(path)`: the file as it was named when
+    /// the write was scheduled).
+    pub fn save_now_to(&self, path: &Path) -> Result<()> {
+        save_file(path, &self.inner)
+    }
+
     /// Adds an option, or updates the one the file already holds (its value is kept; a changed
     /// type, properties or `expose` replace the old ones).
     #[allow(
@@ -722,15 +864,12 @@ impl Config {
         let key: Key = (section.to_owned(), group.to_owned(), name.to_owned());
         if !data_type.registrable() {
             return Err(err(format!(
-                "Attempting to register an entry with unsupported data type: {data_type:?} in {key:?}"
+                "Attempting to register an entry with unsupported data type: PropertyType.{} in {}",
+                data_type.python_member(),
+                key_repr(&key)
             )));
         }
         check_properties(data_type, &properties, &key)?;
-        if !initial.fits(data_type) {
-            return Err(err(format!(
-                "Initial value does not fit data type {data_type:?} in entry {key:?}"
-            )));
-        }
         let mut inner = lock(&self.inner);
         let mut changed = false;
         if let Some(entry) = inner.data.get_mut(&key) {
@@ -746,9 +885,6 @@ impl Config {
                     entry.data_type
                 );
                 entry.data_type = data_type;
-                if !entry.value.fits(data_type) {
-                    entry.value = initial;
-                }
                 changed = true;
             }
             if entry.expose != expose {
@@ -816,12 +952,17 @@ impl Config {
             return Ok(());
         }
         if stored.as_deref() != Some(current_version) {
-            self.set(
+            let changed = self.set_changed(
                 VERSION_KEY.0,
                 VERSION_KEY.1,
                 VERSION_KEY.2,
                 Value::Text(current_version.to_owned()),
             )?;
+            // Python sets the very object it just registered, and setting the stored
+            // object again counts as a change (`stored is value`): a save is made.
+            if !changed {
+                self.after_change();
+            }
         }
         let doomed: Vec<Key> = {
             let mut inner = lock(&self.inner);
@@ -849,6 +990,17 @@ impl Config {
 
     /// Sets a value of the registered type; an unchanged value is not a change.
     pub fn set(&self, section: &str, group: &str, name: &str, value: Value) -> Result<()> {
+        self.set_changed(section, group, name, value).map(|_| ())
+    }
+
+    /// [`Config::set`], telling whether the value was a change.
+    pub fn set_changed(
+        &self,
+        section: &str,
+        group: &str,
+        name: &str,
+        value: Value,
+    ) -> Result<bool> {
         let key: Key = (section.to_owned(), group.to_owned(), name.to_owned());
         let changed = {
             let mut inner = lock(&self.inner);
@@ -876,7 +1028,7 @@ impl Config {
         if changed {
             self.after_change();
         }
-        Ok(())
+        Ok(changed)
     }
 
     fn entry<T>(
@@ -1014,9 +1166,13 @@ impl Config {
 
 /// Python `save_now`: the file written, the activity line, then History.
 fn save_file(path: &Path, shared: &Mutex<Inner>) -> Result<()> {
-    let (text, trace) = {
+    let (text, trace, writer) = {
         let inner = lock(shared);
-        (to_file_text(&inner.data), inner.trace.clone())
+        (
+            to_file_text(&inner.data),
+            inner.trace.clone(),
+            inner.writer.clone(),
+        )
     };
     let tell = |result: &str| {
         if let Some(trace) = &trace {
@@ -1029,7 +1185,11 @@ fn save_file(path: &Path, shared: &Mutex<Inner>) -> Result<()> {
             );
         }
     };
-    match write_atomic(path, &text) {
+    let written = match writer {
+        Some(writer) => writer(path, &text),
+        None => write_atomic(path, &text),
+    };
+    match written {
         Ok(()) => {
             lock(shared).dirty = false;
             tell("ok");
@@ -1059,11 +1219,17 @@ fn save_file(path: &Path, shared: &Mutex<Inner>) -> Result<()> {
 /// Tools > History: the settings this save changed (only ones that were there before: a
 /// setting appearing for the first time isn't a change) (Python `_record_history`).
 fn record_history(shared: &Mutex<Inner>) {
-    let (before, after, history, title) = {
+    let (before, after, history, title, recorder) = {
         let mut inner = lock(shared);
         let after = settings_view(&inner.data);
         let before = inner.view.replace(after.clone());
-        (before, after, inner.history.clone(), inner.title.clone())
+        (
+            before,
+            after,
+            inner.history.clone(),
+            inner.title.clone(),
+            inner.recorder.clone(),
+        )
     };
     let Some(before) = before else {
         return;
@@ -1076,9 +1242,6 @@ fn record_history(shared: &Mutex<Inner>) {
     if changed.is_empty() {
         return;
     }
-    let Some(history) = history else {
-        return;
-    };
     let pick = |view: &BTreeMap<String, Json>| {
         Json::Object(
             changed
@@ -1086,6 +1249,18 @@ fn record_history(shared: &Mutex<Inner>) {
                 .filter_map(|key| view.get(key).map(|v| (key.clone(), v.clone())))
                 .collect(),
         )
+    };
+    if let Some(recorder) = recorder {
+        recorder(
+            &settings_history_title(title.as_ref(), &changed),
+            serde_json::json!({ "keys": changed }),
+            pick(&before),
+            pick(&after),
+        );
+        return;
+    }
+    let Some(history) = history else {
+        return;
     };
     history.record(
         "settings",
@@ -1211,31 +1386,50 @@ fn finish_unc(p: &str, rest: String) -> (String, String, String) {
 
 /// Python `_required_properties`.
 fn check_properties(data_type: PropertyType, props: &Map<String, Json>, key: &Key) -> Result<()> {
+    // Python `_required_properties`: the property, the class `isinstance` is asked about.
     type Check = fn(&Json) -> bool;
-    let required: &[(&str, Check)] = match data_type {
-        PropertyType::Int => &[
-            ("min", |v| v.is_i64() || v.is_u64()),
-            ("max", |v| v.is_i64() || v.is_u64()),
-        ],
-        PropertyType::Float => &[("min", is_float), ("max", is_float)],
-        PropertyType::Selection => &[("valid_options", Json::is_array)],
-        PropertyType::Path => &[("is_folder", Json::is_boolean)],
-        _ => &[],
+    let int: (&str, Check) = ("<class 'int'>", |v| {
+        v.is_i64() || v.is_u64() || v.is_boolean() || held_int(v)
+    });
+    let float: (&str, Check) = ("<class 'float'>", is_float);
+    let required: Vec<(&str, (&str, Check))> = match data_type {
+        PropertyType::Int => vec![("min", int), ("max", int)],
+        PropertyType::Float => vec![("min", float), ("max", float)],
+        PropertyType::Selection => {
+            vec![("valid_options", ("<class 'list'>", |v| v.is_array()))]
+        }
+        PropertyType::Path => vec![("is_folder", ("<class 'bool'>", Json::is_boolean))],
+        _ => Vec::new(),
     };
-    for (name, check) in required {
-        match props.get(*name) {
+    for (name, (class, check)) in required {
+        match props.get(name) {
             None => {
-                return Err(err(format!("Missing property '{name}' in entry '{key:?}'")));
+                return Err(err(format!(
+                    "Missing property '{name}' of type {class} in entry '{}'",
+                    key_repr(key)
+                )));
             }
             Some(v) if !check(v) => {
                 return Err(err(format!(
-                    "Incorrect type for property '{name}' in entry {key:?}"
+                    "Incorrect type for property '{name}', expected '{class}' but got '{}' in entry {}",
+                    json_type_text(v),
+                    key_repr(key)
                 )));
             }
             Some(_) => {}
         }
     }
     Ok(())
+}
+
+/// A big integer a file or a caller held as text (an `int` in Python).
+fn held_int(v: &Json) -> bool {
+    matches!(v, Json::String(s) if pyjson::held_literal(s).is_some() && !is_float(v))
+}
+
+/// Python's `str(type(value))` for a JSON value.
+fn json_type_text(v: &Json) -> &'static str {
+    Value::Json(v.clone()).python_type_text()
 }
 
 /// Python truthiness of a JSON value (`bool(entry["expose"])`).
@@ -2045,7 +2239,8 @@ mod tests {
         )
         .unwrap_or_default();
         assert!(!cfg.is_dirty());
-        // Type changed: the old value is kept only when it still fits.
+        // Type changed: the old value is kept as it is (Python `register` only
+        // replaces the type).
         cfg.register(
             "global",
             "general",
@@ -2059,7 +2254,7 @@ mod tests {
         .unwrap_or_default();
         assert_eq!(
             cfg.value("global", "general", "n").ok(),
-            Some(Value::Float(0.5))
+            Some(Value::Int(5))
         );
     }
 
@@ -3315,5 +3510,153 @@ mod tests {
             let got = cfg.set("t", "g", &name, value).err().map(|e| e.to_string());
             assert_eq!(got.as_deref(), Some(text), "{member} <- {kind}");
         }
+    }
+
+    // ---- J1-F: what the hybrid's facade uses ---------------------------------------------
+
+    #[test]
+    fn the_wire_form_round_trips_every_kind() {
+        let values = [
+            Value::Text("caf\u{e9}".to_owned()),
+            Value::path("C:/a/../b"),
+            Value::Int(-7),
+            Value::Float(1e-5),
+            Value::Float(f64::INFINITY),
+            Value::Bool(true),
+            Value::Hat(HatDirection::SouthWest),
+            Value::Json(json!({"b": [1, 1.5, null], "a": "x"})),
+        ];
+        for value in values {
+            let (kind, text) = value.wire();
+            assert_eq!(Value::from_wire(kind, &text), Ok(value.clone()), "{kind}");
+        }
+        assert!(Value::from_wire("int", "x").is_err());
+        assert!(Value::from_wire("bool", "true").is_err());
+        assert!(Value::from_wire("other", "").is_err());
+    }
+
+    #[test]
+    fn the_change_hook_runs_where_python_saves_and_the_recorder_gets_the_entry() {
+        let dir = Dir::new();
+        let cfg = open(&dir);
+        let saves = Arc::new(Mutex::new(0_u32));
+        let seen = Arc::clone(&saves);
+        cfg.use_on_change(Some(Arc::new(move || *lock(&seen) += 1)));
+        let records = Arc::new(Mutex::new(Vec::<(String, Json, Json)>::new()));
+        let sink = Arc::clone(&records);
+        cfg.use_recorder(Some(Arc::new(move |title, _subject, before, after| {
+            lock(&sink).push((title.to_owned(), before, after));
+        })));
+        cfg.register(
+            "global",
+            "general",
+            "n",
+            PropertyType::Int,
+            Value::Int(1),
+            "",
+            int_range(),
+            true,
+        )
+        .unwrap_or_default();
+        assert_eq!(*lock(&saves), 1);
+        cfg.save_now().unwrap_or_default();
+        // The same value again is no change; a different one is one.
+        cfg.set("global", "general", "n", Value::Int(1))
+            .unwrap_or_default();
+        assert_eq!(*lock(&saves), 1);
+        assert_eq!(
+            cfg.set_changed("global", "general", "n", Value::Int(4))
+                .ok(),
+            Some(true)
+        );
+        assert_eq!(*lock(&saves), 2);
+        cfg.save_now().unwrap_or_default();
+        let held = lock(&records).clone();
+        assert_eq!(
+            held,
+            vec![(
+                "Changed n".to_owned(),
+                json!({"global/general/n": "1"}),
+                json!({"global/general/n": "4"})
+            )]
+        );
+    }
+
+    #[test]
+    fn a_writer_takes_the_place_of_the_safe_write_and_its_failure_is_told() {
+        let dir = Dir::new();
+        let cfg = open(&dir);
+        let written = Arc::new(Mutex::new(Vec::<String>::new()));
+        let sink = Arc::clone(&written);
+        cfg.use_writer(Some(Arc::new(move |_path, text| {
+            lock(&sink).push(text.to_owned());
+            Err(std::io::Error::other("Permission denied"))
+        })));
+        reg_int(&cfg, "n", 1);
+        let failed = cfg.save_now().err().map(|e| e.to_string());
+        assert!(failed.is_some_and(|text| text.contains("Permission denied")));
+        assert_eq!(lock(&written).len(), 1);
+        assert!(cfg.is_dirty());
+        assert_eq!(cfg.take_notices().len(), 1);
+    }
+
+    #[test]
+    fn load_now_reads_again_whatever_the_clock_says() {
+        let dir = Dir::new();
+        let cfg = open(&dir);
+        reg_int(&cfg, "n", 1);
+        cfg.save_now().unwrap_or_default();
+        cfg.load();
+        assert_eq!(cfg.count(), 1);
+        write(&dir, "{}");
+        cfg.load();
+        assert_eq!(cfg.count(), 1, "skipped: read less than a second ago");
+        cfg.load_now();
+        assert_eq!(cfg.count(), 0);
+    }
+
+    #[test]
+    fn a_snapshot_puts_the_settings_back_as_they_were() {
+        let dir = Dir::new();
+        let cfg = open(&dir);
+        reg_int(&cfg, "n", 1);
+        let before = cfg.snapshot();
+        cfg.set("global", "general", "n", Value::Int(9))
+            .unwrap_or_default();
+        reg_int(&cfg, "m", 2);
+        cfg.restore(before);
+        assert_eq!(cfg.count(), 1);
+        assert_eq!(
+            cfg.value("global", "general", "n").ok(),
+            Some(Value::Int(1))
+        );
+    }
+
+    #[test]
+    fn registering_tells_pythons_texts() {
+        let dir = Dir::new();
+        let cfg = open(&dir);
+        let register = |data_type, value, properties| {
+            cfg.register("s", "g", "n", data_type, value, "", properties, false)
+                .err()
+                .map(|e| e.to_string())
+                .unwrap_or_default()
+        };
+        assert_eq!(
+            register(PropertyType::Uuid, Value::Text(String::new()), Map::new()),
+            "Attempting to register an entry with unsupported data type: PropertyType.UUID in ('s', 'g', 'n')"
+        );
+        assert_eq!(
+            register(PropertyType::Int, Value::Int(1), props(json!({"max": 3}))),
+            "Missing property 'min' of type <class 'int'> in entry '('s', 'g', 'n')'"
+        );
+        assert_eq!(
+            register(
+                PropertyType::Float,
+                Value::Float(1.0),
+                props(json!({"min": 1, "max": 3.0}))
+            ),
+            "Incorrect type for property 'min', expected '<class 'float'>' but got '<class 'int'>' in entry ('s', 'g', 'n')"
+        );
     }
 }

@@ -5533,6 +5533,8 @@ impl crate::device_map::chips::Pairing for PyPairing {
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
+    // J1-F: the settings facade
+    crate::facade::config::register(m)?;
     m.add_function(wrap_pyfunction!(emit_log, m)?)?;
     m.add_function(wrap_pyfunction!(rust_qt, m)?)?;
     m.add_function(wrap_pyfunction!(check_qt, m)?)?;
