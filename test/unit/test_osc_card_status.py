@@ -13,6 +13,7 @@ the runtime's signals reach it, its timers run in real time."""
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 import pytest
@@ -118,17 +119,32 @@ def test_flood_is_throttled_to_250ms_showing_newest(
 ) -> None:
     s = OscCardStatus(rt)
     seen: list[str] = []
-    s.changed.connect(lambda: seen.append(s.text))
+    shown_at: list[float] = []
+
+    def changed() -> None:
+        seen.append(s.text)
+        shown_at.append(time.monotonic())
+
+    s.changed.connect(changed)
     _msg(rt, "/a", 1)
     for i in range(2, 50):
         rt.incoming.emit("/a", (i,), ("192.168.1.20", 53000))
     rust_osc.pump(100)
     # Only the first shows at once; the newest waits for the throttle.
     assert seen == ["From 192.168.1.20: /a 1"]
-    rust_osc.pump(400)
+    # The throttle's timer runs in real time: wait for it (a busy PC makes it late),
+    # then check what it showed and that it kept 250 ms after the first line.
+    deadline = time.monotonic() + 5.0
+    while len(seen) < 2 and time.monotonic() < deadline:
+        rust_osc.pump(20)
+    rust_osc.pump(100)
     assert seen[-1] == "From 192.168.1.20: /a 49"
     assert len(seen) == 2
-    # After the throttle window a message shows at once again.
+    assert shown_at[1] - shown_at[0] >= 0.249, shown_at
+    # After the throttle window a message shows at once again. The window counts
+    # from when /a 49 showed (its timer can come late on a busy PC), not the pumps.
+    while time.monotonic() - shown_at[-1] < 0.3:
+        rust_osc.pump(20)
     _msg(rt, "/a", 50)
     assert seen[-1] == "From 192.168.1.20: /a 50"
 

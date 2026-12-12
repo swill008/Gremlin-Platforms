@@ -192,6 +192,7 @@ impl qobject::OscCardStatus {
                     state.back += 1;
                     state.throttle += 1;
                 }
+                Effect::StopThrottle => self.as_mut().rust_mut().throttle += 1,
                 Effect::StartBack => {
                     let stamp = {
                         let mut state = self.as_mut().rust_mut();
