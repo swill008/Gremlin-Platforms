@@ -77,6 +77,11 @@ pub trait PairingPort: DestFacts + Send + Sync {
     fn shown_name(&self, uid: &str) -> Result<String>;
     /// The failure the owner just handled (Python caught it) is not raised to the caller.
     fn handled(&self) {}
+    /// Whether a call of the port (or of its `DestFacts`) raised: the facts have no way to
+    /// answer with an error, so the steps check this after each one.
+    fn failed(&self) -> bool {
+        false
+    }
 }
 
 /// `_MAP_TAGS`.
@@ -134,7 +139,8 @@ fn input_type(value: Option<&Json>) -> std::result::Result<i64, PyRaise> {
 
 /// `_labels_of`: short destination labels of the Map to vJoy / Map to Xbox actions; a
 /// target Python can't read (`TypeError`, `ValueError`) gives none.
-pub fn labels_of(facts: &dyn DestFacts, refs: &[RefRow]) -> Vec<String> {
+pub fn labels_of(port: &dyn PairingPort, refs: &[RefRow]) -> Result<Vec<String>> {
+    let facts: &dyn DestFacts = port;
     let mut labels = Vec::new();
     for index in map_refs(refs) {
         let row = &refs[index];
@@ -171,11 +177,17 @@ pub fn labels_of(facts: &dyn DestFacts, refs: &[RefRow]) -> Vec<String> {
                 xbox_dest_short(facts, pad, &value)
             }
         };
+        // A fact that raised stops the steps after it, as the exception did.
+        if port.failed() {
+            return Err(crate::error::GremlinError::Gremlin(
+                "a hook raised".to_owned(),
+            ));
+        }
         if !text.is_empty() {
             labels.push(text);
         }
     }
-    labels
+    Ok(labels)
 }
 
 /// The facts without the "unknown Xbox target" log (the target had a label already).
@@ -230,7 +242,7 @@ impl Pairing {
         let send: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
             send_hub.send(Notice::Plain(Topic::BindingsChanged), Origin::Rust);
         });
-        let listen: crate::burst::Listen = Box::new(move |burst| {
+        let listen: crate::burst::Listen = Arc::new(move |burst| {
             let me: Weak<Burst> = Arc::downgrade(burst);
             for topic in BINDING_TOPICS {
                 let me = me.clone();
@@ -314,7 +326,7 @@ pub fn mapped_rows(port: &dyn PairingPort, guid: &str, input_type: i64) -> Resul
             continue;
         };
         let refs = port.item_refs(index)?;
-        let dests = labels_of(port, &refs);
+        let dests = labels_of(port, &refs)?;
         let vjoy_maps: Vec<Mapping> = match maps_of(&refs) {
             Ok(maps) => maps.into_iter().filter(|m| m.1.is_some()).collect(),
             Err(raise) => {

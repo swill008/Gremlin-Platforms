@@ -1,6 +1,6 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
-# TEMP (TMP-38): removed at J3 (the switch)
+# TEMP (TMP-51): removed at J3 (the switch)
 
 """The names the user gives devices (the Home card name, 10 S7): kept in the
 settings, read by every screen. Not UI: gremlin/modules (the Device Library)

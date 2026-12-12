@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
@@ -42,7 +43,7 @@ ApplicationWindow {
     // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
     // QML declares); it lives as long as this window.
     readonly property DeviceListModel _devices:
-        ModelFactory.create("DeviceListModel", _info, { deviceType: "information" })
+        DeviceListModel { deviceType: "information" }
 
     // The columns need about 1060 wide: on a narrow screen or a large UI
     // scale the list scrolls sideways (Device ID was cut off).

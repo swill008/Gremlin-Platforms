@@ -11,6 +11,9 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 sys.path.append(".")
 
@@ -48,3 +51,28 @@ def test_the_scenarios_give_the_record_made_before_the_move(tmp_path: Path) -> N
         for index, (have, expect) in enumerate(zip(events, wanted, strict=False)):
             assert have == expect, f"{scenario['name']}: event {index}"
         assert len(events) == len(wanted), scenario["name"]
+
+
+def test_a_fact_that_raises_stops_the_labels_at_that_ref(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from gremlin.modules import output
+
+    asked: list[int] = []
+
+    def module_name(vjoy_id: int) -> str:
+        asked.append(vjoy_id)
+        raise RuntimeError("no module list")
+
+    monkeypatch.setattr(output, "vjoy_module_name", module_name)
+    refs = [
+        SimpleNamespace(
+            usage=SimpleNamespace(role="sends-output", own=True, action_tag="map-to-vjoy"),
+            target=("vjoy", n, 3, 1),
+        )
+        for n in (1, 2, 3)
+    ]
+    with pytest.raises(RuntimeError, match="no module list"):
+        pairing._labels_of(refs)
+    assert asked == [1]
+

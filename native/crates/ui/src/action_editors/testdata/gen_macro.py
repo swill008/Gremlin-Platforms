@@ -54,7 +54,7 @@ from gremlin.types import (  # noqa: E402
     MouseButton,
 )
 from gremlin.ui.action_model import SequenceIndex  # noqa: E402
-from gremlin.ui.device import InputIdentifier  # noqa: E402
+from test.unit.frozen_input_identifier import InputIdentifier  # noqa: E402
 
 _APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
 

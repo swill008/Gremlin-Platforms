@@ -27,7 +27,7 @@ from gremlin import history_modules, shared_state
 from gremlin import osc_device_file as odf
 from gremlin.logical_device import LogicalDevice
 from gremlin.modules import store
-from gremlin.osc import OscDevice
+from gremlin.osc import OSC_DEVICE_UUID, OscDevice
 from gremlin.osc_rows import OscRows
 from gremlin.signal import signal
 from gremlin.types import InputType
@@ -182,6 +182,6 @@ def test_options_osc_button_opens_osc_module_setup(tmp_path: Path) -> None:
     out = json.loads(lines[-1][len("RESULT ") :])
     assert out["signal"], "signal.openOscModuleSetup is missing"
     assert out["opened"], "OSC's Module Setup didn't open"
-    assert _plain(out["guid"]) == _plain(str(backend.OSC_DEVICE_UUID))
+    assert _plain(out["guid"]) == _plain(str(OSC_DEVICE_UUID))
     assert out["direction"] == "source"
     assert out["errors"] == []

@@ -13,11 +13,11 @@ from typing import TYPE_CHECKING, Any, cast
 
 from action_plugins.axis_pair import AxisRef, next_label
 from gremlin import util
-from gremlin.ui.device import InputIdentifier
 from gremlin.ui.profile import (
     LabelValueSelectionModel,
     reuse_or_replace_selection_model,
 )
+from test.unit.frozen_input_identifier import InputIdentifier
 
 if TYPE_CHECKING:
     from gremlin.ui.action_model import ActionModel

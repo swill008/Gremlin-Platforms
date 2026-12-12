@@ -87,6 +87,15 @@ def schedule(
     scheduler.request.emit(key, delay_ms)
 
 
+# TEMP (TMP-49): removed at J3 (the switch)
+def hold(key: str, write: Callable[[], None]) -> None:
+    """write() waits for the next request for key that has a scheduler, a
+    flush, or quitting: what schedule(..., hold=True) does off the main
+    thread (History's writer adds activity lines there)."""
+    with _LOCK:
+        _pending[key] = write
+
+
 def pending(key: str) -> bool:
     with _LOCK:
         return key in _pending

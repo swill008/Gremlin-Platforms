@@ -275,6 +275,9 @@ pub trait NoticeHub: Send + Sync {
     fn unsubscribe(&self, id: SubscriptionId);
     /// Sends a notice to the topic's subscribers.
     fn send(&self, notice: Notice, origin: Origin);
+    /// Program end (shutdown step S13, Python `signal.close_hub()`): the hub sends nothing
+    /// more. The default does nothing (a hub with nothing to stop).
+    fn close(&self) {}
 }
 
 #[cfg(test)]

@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 import QtCharts
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
@@ -28,7 +29,7 @@ Item {
     // Made by ModelFactory (PySide6 never frees QML-made Python objects,
     // PYSIDE-1407); freed with this item. The guid is set by hand below,
     // once this Connections exists, so the first deviceChanged is seen.
-    readonly property DeviceAxisSeries _axis_series: ModelFactory.create("DeviceAxisSeries", _root, {})
+    readonly property DeviceAxisSeries _axis_series: DeviceAxisSeries {}
     Connections {
         target: _axis_series
 

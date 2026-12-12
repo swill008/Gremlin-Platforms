@@ -1,0 +1,101 @@
+{
+ "note": "Qt 6 QProcess.startDetached command line: program, a space, then each argument preceded by a space.",
+ "arguments": [
+  {
+   "name": "plain",
+   "arguments": [
+    "a",
+    "b"
+   ],
+   "tail": " a b"
+  },
+  {
+   "name": "space",
+   "arguments": [
+    "a b"
+   ],
+   "tail": " \"a b\""
+  },
+  {
+   "name": "empty",
+   "arguments": [
+    ""
+   ],
+   "tail": " \"\""
+  },
+  {
+   "name": "quote",
+   "arguments": [
+    "say \"hi\""
+   ],
+   "tail": " \"say \\\"hi\\\"\""
+  },
+  {
+   "name": "trailing_backslash",
+   "arguments": [
+    "x\\"
+   ],
+   "tail": " x\\"
+  },
+  {
+   "name": "trailing_backslash_space",
+   "arguments": [
+    "x y\\"
+   ],
+   "tail": " \"x y\"\\"
+  },
+  {
+   "name": "backslash_quote",
+   "arguments": [
+    "a\\\"b"
+   ],
+   "tail": " a\\\\\\\"b"
+  },
+  {
+   "name": "two_backslashes_quote",
+   "arguments": [
+    "a\\\\\"b"
+   ],
+   "tail": " a\\\\\\\\\\\"b"
+  },
+  {
+   "name": "tab",
+   "arguments": [
+    "a\tb"
+   ],
+   "tail": " \"a\tb\""
+  },
+  {
+   "name": "unicode",
+   "arguments": [
+    "café 中"
+   ],
+   "tail": " \"café 中\""
+  },
+  {
+   "name": "path_equals",
+   "arguments": [
+    "--x=C:\\Program Files\\y\\"
+   ],
+   "tail": " \"--x=C:\\Program Files\\y\"\\"
+  },
+  {
+   "name": "only_quote",
+   "arguments": [
+    "\""
+   ],
+   "tail": " \\\""
+  },
+  {
+   "name": "shell_characters",
+   "arguments": [
+    "%PATH%",
+    "^&|"
+   ],
+   "tail": " %PATH% ^&|"
+  }
+ ],
+ "forward_slash_program_head_has_no_slash": true,
+ "forward_slash_program_head_ends_with_two_spaces": true,
+ "missing_program_started": false
+}

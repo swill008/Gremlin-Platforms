@@ -148,7 +148,7 @@ Item {
         return out
     }
     readonly property DeviceListModel _physicalSticks:
-        ModelFactory.create("DeviceListModel", _root, { deviceType: "physical" })
+        DeviceListModel { deviceType: "physical" }
     Instantiator {
         id: _sticks
         model: _root._physicalSticks
@@ -167,7 +167,7 @@ Item {
     // The device's inputs by index: the program's current input (uiState)
     // follows the selected row, as the highlight of a pressed input needs
     // it to be on this device (backend._highlight_input).
-    readonly property Device _device: ModelFactory.create("Device", _root, {})
+    readonly property Device _device: Device {}
 
     // The page's device and lock go to _live and _device by hand, not by
     // Binding objects: both emit their change signals on their own (a

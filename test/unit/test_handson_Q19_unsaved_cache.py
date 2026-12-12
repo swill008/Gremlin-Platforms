@@ -28,9 +28,9 @@ from PySide6 import QtCore
 from gremlin import shared_state
 from gremlin.profile import InputItem, Profile, VirtualAxisButton
 from gremlin.types import InputType
-from gremlin.ui.backend import Backend
 from gremlin.ui.profile import InputItemBindingModel
 from gremlin.ui.rust_action_editors import editor_of
+from test.unit.backend_fakes import fake_backend
 
 _GUID = uuid.UUID("{11111111-2222-3333-4444-555555555555}")
 _OTHER = uuid.UUID("{66666666-7777-8888-9999-000000000000}")
@@ -167,12 +167,12 @@ def test_backend_title_property_uses_the_cheap_check(
 ) -> None:
     profile, _ = _saved_profile(tmp_path, monkeypatch)
     built = _Counted(profile, monkeypatch)
-    fake = type("B", (), {"profile": profile})()
+    fake = fake_backend(profile=profile)
     for _ in range(5):
-        assert Backend.klass.profileLooksUnsaved.fget(fake) is False  # type: ignore[attr-defined]
+        assert fake.profileLooksUnsaved is False
     assert built.calls == 0
     # The questions' property always compares.
-    assert Backend.klass.profileContainsUnsavedChanges.fget(fake) is False  # type: ignore[attr-defined]
+    assert fake.profileContainsUnsavedChanges is False
     assert built.calls == 1
 
 
@@ -360,6 +360,6 @@ def test_an_edit_no_hook_sees_is_still_caught_by_the_questions(
     assert profile.looks_unsaved() is False
     # ... but Save / Discard / Cancel compare exactly, and then the title
     # follows.
-    fake = type("B", (), {"profile": profile})()
-    assert Backend.klass.profileContainsUnsavedChanges.fget(fake) is True  # type: ignore[attr-defined]
+    fake = fake_backend(profile=profile)
+    assert fake.profileContainsUnsavedChanges is True
     assert profile.looks_unsaved() is True

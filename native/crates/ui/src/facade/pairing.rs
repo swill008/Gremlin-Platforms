@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// TEMP (TMP-37): removed at J3 (the switch); the hybrid's Python adapter, whole file
+// TEMP (TMP-50): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! J1-D1: `gremlin.pairing` over `core::pairing` (D-RUST-J-HANDOVER). The Python module keeps
 //! its public names. The rules are functions over one hooks object per call:
@@ -153,6 +153,14 @@ impl PairingPort for PyPairing {
     fn handled(&self) {
         handled(&self.hooks.raised);
     }
+
+    fn failed(&self) -> bool {
+        self.hooks
+            .raised
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .is_some()
+    }
 }
 
 fn port_of(hooks: Py<PyAny>) -> (PyPairing, Raised) {
@@ -207,7 +215,7 @@ fn pairing_labels_of(hooks: Py<PyAny>, refs: &str) -> PyResult<Vec<String>> {
     guarded("pairing", || {
         let (port, raised) = port_of(hooks);
         let rows = ref_rows(&parse_json(refs)?);
-        finish(&raised, Ok(pairing::labels_of(&port, &rows)))
+        finish(&raised, pairing::labels_of(&port, &rows))
     })
 }
 

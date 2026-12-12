@@ -17,10 +17,10 @@ import pytest
 
 import joystick_gremlin as jg
 from gremlin import audio_player, config, error, run_scope, user_script
-from gremlin.ui import backend, option, ui_scale_option, windows_scale_option
+from gremlin.ui import option, ui_scale_option, windows_scale_option
+from test.unit.backend_fakes import fake_backend
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
-_BACKEND = backend.Backend.klass
 
 
 # --- GL-040: a script's top-level code runs under a time limit -------------
@@ -367,15 +367,15 @@ def test_the_program_hands_the_settings_core_its_helpers() -> None:
 def test_the_process_monitor_runs_only_while_auto_load_is_on() -> None:
     calls: list[str] = []
     setting = [False]
-    fake = types.SimpleNamespace(
+    fake = fake_backend(
         config=types.SimpleNamespace(value=lambda *_k: setting[0]),
         process_monitor=types.SimpleNamespace(
             start=lambda: calls.append("start"), stop=lambda: calls.append("stop")
         ),
     )
-    _BACKEND._sync_process_monitor(fake)
+    fake._sync_process_monitor()
     setting[0] = True
-    _BACKEND._sync_process_monitor(fake)
+    fake._sync_process_monitor()
     assert calls == ["stop", "start"]
 
 
@@ -410,8 +410,8 @@ def test_opening_a_profile_never_writes_it(
     monkeypatch.setattr(
         profile.Profile, "to_xml", lambda self, path: written.append(path)
     )
-    fake = types.SimpleNamespace(profile=None)
-    _BACKEND._read_profile(fake, str(tmp_path / "p.xml"))
+    fake = fake_backend()
+    fake._read_profile(str(tmp_path / "p.xml"))
     assert written == []
 
 
@@ -443,19 +443,19 @@ def test_a_program_made_event_does_not_highlight_an_input(
 
     monkeypatch.setattr(shared_state, "suspend_input_highlighting", lambda: False)
     asked: list[object] = []
-    fake = types.SimpleNamespace(
+    fake = fake_backend(
         config=types.SimpleNamespace(value=lambda *_k: True),
-        joystick_change_monitor=types.SimpleNamespace(
+        change_monitor=types.SimpleNamespace(
             should_process=lambda e: asked.append(e) or True
         ),
-        ui_state=types.SimpleNamespace(currentRoom="work", currentTab="physical",
-                                       currentInput=None),
     )
+    fake.ui_state.setCurrentRoom("work")
+    fake.ui_state.setCurrentTab("physical")
     emitted: list[int] = []
     signal.setInputIndex.connect(emitted.append)
     try:
         event = types.SimpleNamespace(device_guid=uuid.uuid4(), synthetic=True)
-        _BACKEND._highlight_input(fake, event)
+        fake._highlight_input(event)
     finally:
         signal.setInputIndex.disconnect(emitted.append)
     assert asked == [] and emitted == []

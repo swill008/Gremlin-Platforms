@@ -28,8 +28,8 @@ from gremlin.signal import signal
 from gremlin.types import InputType
 from gremlin.ui import action_models, input_identifier
 from gremlin.ui.action_model import SequenceIndex
-from gremlin.ui.device import InputIdentifier
 from gremlin.ui.rust_action_editors import RustEditor
+from test.unit.frozen_input_identifier import InputIdentifier as FrozenIdentifier
 
 _FROZEN = (
     Path(__file__).resolve().parents[2]
@@ -37,8 +37,18 @@ _FROZEN = (
 )
 
 
-def _ident(guid: uuid.UUID, kind: InputType | None, input_id: int) -> InputIdentifier:
-    return InputIdentifier(guid, kind, input_id)
+class _Ident(tuple):  # noqa: SLOT001
+    """An identifier to set, made when it is set: a Rust identifier for the Rust
+    editor, the frozen Python one for the frozen model."""
+
+    def made(self, rust: bool) -> Any:  # noqa: ANN401
+        if rust:
+            return input_identifier.make(*self)
+        return FrozenIdentifier(*self)
+
+
+def _ident(guid: uuid.UUID, kind: InputType | None, input_id: int) -> Any:  # noqa: ANN401
+    return _Ident((guid, kind, input_id))
 
 
 _LD = dill.UUID_LogicalDevice
@@ -46,7 +56,10 @@ _LD = dill.UUID_LogicalDevice
 
 def _plain(value: Any) -> Any:  # noqa: ANN401
     """An identifier object as its three parts: it goes with its owner."""
-    if isinstance(value, InputIdentifier):
+    if isinstance(value, _Ident):
+        return tuple(value)
+    value = getattr(value, "qobject", value)
+    if isinstance(value, FrozenIdentifier) or input_identifier.is_identifier(value):
         return input_identifier.fields(value)
     return value
 
@@ -342,7 +355,11 @@ def test_the_rust_editor_reads_and_writes_as_the_python_model(
                     continue
                 # The data as each signal handler sees it.
                 try:
-                    setattr(model, prop, value)
+                    setattr(
+                        model,
+                        prop,
+                        value.made(rust) if isinstance(value, _Ident) else value,
+                    )
                 except Exception as e:  # noqa: BLE001 - Python raised it
                     values.append((prop, f"raised {type(e).__name__}", {}))
                     continue

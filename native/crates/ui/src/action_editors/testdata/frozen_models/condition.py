@@ -51,8 +51,8 @@ from gremlin.ui.action_model import (
     ActionModel,
     SequenceIndex,
 )
-from gremlin.ui.device import InputIdentifier
 from gremlin.ui.profile import HatDirectionModel
+from test.unit.frozen_input_identifier import InputIdentifier
 
 if TYPE_CHECKING:
     from gremlin.base_classes import AbstractActionData
@@ -435,7 +435,7 @@ class LogicalDeviceConditionModel(AbstractConditionModel):
         self._logical().set_logical_input(identifier.input_type, identifier.input_id)
 
     logicalInputIdentifier = QtCore.Property(
-        InputIdentifier,
+        QtCore.QObject,
         fget=_get_logical_input_identifier,
         fset=_set_logical_input_identifier,
         notify=logicalInputIdentifierChanged,

@@ -10,10 +10,9 @@
 //! `device_aliases` (`deviceNamesChanged`).
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use crate::error::Result;
-use crate::sync::lock;
 
 /// A call queued to run on the main thread or on its next turn.
 pub type Job = Box<dyn FnOnce() + Send>;
@@ -33,13 +32,14 @@ pub trait Turns: Send + Sync {
 
 /// What runs once when a notice starts: connects what may change the fact to [`Burst::ask`].
 /// A failure (the Python function raised) leaves the notice not started, so the next
-/// `watch` runs it again, as Python's `watch()` did.
-pub type Listen = Box<dyn FnOnce(&Arc<Burst>) -> Result<()> + Send>;
+/// `watch` runs it again, as Python's `watch()` did (what it did before failing is done
+/// again too).
+pub type Listen = Arc<dyn Fn(&Arc<Burst>) -> Result<()> + Send + Sync>;
 
 /// What the owner does once a notice has started (`listen`), and what it sends (`send`).
 pub struct Burst {
     send: Arc<dyn Fn() + Send + Sync>,
-    listen: Mutex<Option<Listen>>,
+    listen: Option<Listen>,
     turns: Arc<dyn Turns>,
     started: AtomicBool,
     pending: AtomicBool,
@@ -56,7 +56,7 @@ impl Burst {
     ) -> Arc<Self> {
         Arc::new(Self {
             send,
-            listen: Mutex::new(listen),
+            listen,
             turns,
             started: AtomicBool::new(false),
             pending: AtomicBool::new(false),
@@ -73,8 +73,7 @@ impl Burst {
             return Ok(false);
         }
         // Only the main thread gets here. `listen` runs without any lock (it may ask).
-        let listen = lock(&self.listen).take();
-        if let Some(listen) = listen {
+        if let Some(listen) = &self.listen {
             listen(self)?;
         }
         self.started.store(true, Ordering::SeqCst);

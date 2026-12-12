@@ -46,8 +46,8 @@ from gremlin.ui.action_model import (
     ActionModel,
     SequenceIndex,
 )
-from gremlin.ui.device import InputIdentifier
 from gremlin.ui.util import MacroRecorder
+from test.unit.frozen_input_identifier import InputIdentifier
 
 if TYPE_CHECKING:
     import gremlin.ui.type_aliases as ta
@@ -330,7 +330,7 @@ class LogicalDeviceActionModel(AbstractActionModel):
             self.changed.emit()
 
     logicalInputIdentifier = QtCore.Property(
-        InputIdentifier,
+        QtCore.QObject,
         fget=_get_logical_input_identifier,
         fset=_set_logical_input_identifier,
         notify=changed,

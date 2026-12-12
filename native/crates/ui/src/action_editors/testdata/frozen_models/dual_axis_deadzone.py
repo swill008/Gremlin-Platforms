@@ -20,8 +20,8 @@ from gremlin.ui.action_model import (
     ActionModel,
     SequenceIndex,
 )
-from gremlin.ui.device import InputIdentifier
 from gremlin.ui.profile import LabelValueSelectionModel
+from test.unit.frozen_input_identifier import InputIdentifier
 
 if TYPE_CHECKING:
     from gremlin.base_classes import AbstractActionData
@@ -129,14 +129,14 @@ class DualAxisDeadzoneModel(ActionModel):
         self.modelChanged.emit()
 
     axis1 = QtCore.Property(
-        InputIdentifier,
+        QtCore.QObject,
         fget=lambda c: DualAxisDeadzoneModel._get_axis(c, 1),
         fset=lambda c, x: DualAxisDeadzoneModel._set_axis(c, 1, x),
         notify=modelChanged,
     )
 
     axis2 = QtCore.Property(
-        InputIdentifier,
+        QtCore.QObject,
         fget=lambda c: DualAxisDeadzoneModel._get_axis(c, 2),
         fset=lambda c, x: DualAxisDeadzoneModel._set_axis(c, 2, x),
         notify=modelChanged,

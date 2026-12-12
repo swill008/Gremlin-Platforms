@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// TEMP (TMP-37): removed at J3 (the switch); the hybrid's Python adapter, whole file
+// TEMP (TMP-50): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! J1-D1: what the facades of `device_forget`, `device_aliases` and `pairing` share
 //! (D-RUST-J-HANDOVER): calling a method of the module's hooks object, the failure rules

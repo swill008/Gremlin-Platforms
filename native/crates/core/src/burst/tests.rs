@@ -5,10 +5,12 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
+use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
 
 use super::*;
+use crate::sync::lock;
 
 /// A fake main thread: `is_main` is true on the thread that made it (or on any thread when
 /// `everywhere`), jobs queue until [`FakeTurns::run`].
@@ -118,7 +120,7 @@ fn listen_runs_once_when_the_notice_starts() {
     let heard2 = Arc::clone(&heard);
     let burst = Burst::new(
         Arc::new(|| {}),
-        Some(Box::new(move |_| {
+        Some(Arc::new(move |_| {
             heard2.fetch_add(1, Ordering::SeqCst);
             Ok(())
         })),
@@ -252,5 +254,35 @@ fn race_workers_asking_while_the_main_thread_runs_the_loop_lose_no_burst() {
     assert!(
         !burst.pending.load(Ordering::SeqCst),
         "nothing is left pending"
+    );
+}
+
+#[test]
+fn a_start_that_failed_is_run_again_by_the_next_watch() {
+    let turns = FakeTurns::new(true);
+    let tries = Arc::new(AtomicUsize::new(0));
+    let tries2 = Arc::clone(&tries);
+    let burst = Burst::new(
+        Arc::new(|| {}),
+        Some(Arc::new(move |_| {
+            if tries2.fetch_add(1, Ordering::SeqCst) == 0 {
+                Err(crate::error::GremlinError::Gremlin(
+                    "hook raised".to_owned(),
+                ))
+            } else {
+                Ok(())
+            }
+        })),
+        turns.clone(),
+    );
+    assert!(burst.watch().is_err());
+    assert!(!burst.started());
+    assert!(burst.watch().unwrap());
+    assert!(burst.started());
+    assert!(burst.watch().unwrap());
+    assert_eq!(
+        tries.load(Ordering::SeqCst),
+        2,
+        "run again once, then not again"
     );
 }

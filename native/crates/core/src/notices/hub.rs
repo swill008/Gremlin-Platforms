@@ -202,4 +202,8 @@ impl NoticeHub for Hub {
             }
         }
     }
+
+    fn close(&self) {
+        Hub::close(self);
+    }
 }

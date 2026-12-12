@@ -20,7 +20,7 @@ from gremlin import (
 )
 from gremlin.ui import (
     backend,
-    device,
+    input_identifier,
 )
 
 LogicalActionCallableT = Callable[
@@ -28,7 +28,7 @@ LogicalActionCallableT = Callable[
     map_to_logical_device.MapToLogicalDeviceData,
 ]
 LogicalIdentifierCallableT = Callable[
-    [logical_device.LogicalDevice.Input.Identifier | str], device.InputIdentifier
+    [logical_device.LogicalDevice.Input.Identifier | str], object
 ]
 
 
@@ -84,11 +84,11 @@ def get_logical_input_identifier(
 
     def _create_or_get_identifier(
         identifier_or_label: logical_device.LogicalDevice.Input.Identifier | str,
-    ) -> device.InputIdentifier:
+    ) -> object:
         if identifier_or_label in identifier_for_label:
             return identifier_for_label[identifier_or_label]
         input_ = logical_device_for_test[identifier_or_label]
-        identifier_for_label[identifier_or_label] = device.InputIdentifier(
+        identifier_for_label[identifier_or_label] = input_identifier.make(
             dill.UUID_LogicalDevice, input_.type, input_.id
         )
         return identifier_for_label[identifier_or_label]

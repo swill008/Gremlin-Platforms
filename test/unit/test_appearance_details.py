@@ -323,7 +323,8 @@ def _page(s, out: pathlib.Path) -> None:  # noqa: ANN001
     LogicalDevice().reset()
     backend_cls, _ = s._fakes()
     engine.rootContext().setContextProperty("backend", backend_cls())
-    engine.rootContext().setContextProperty("uiState", UIState())
+    engine._ui_state = UIState()  # kept as long as the engine
+    engine.rootContext().setContextProperty("uiState", engine._ui_state.object)
     engine.rootContext().setContextProperty("signal", signal)
     engine.loadData(
         b"""

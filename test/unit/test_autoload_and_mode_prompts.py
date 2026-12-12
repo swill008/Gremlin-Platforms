@@ -24,7 +24,11 @@ from gremlin.ui import backend
 
 _KEY = ("profile", "automation", "entries-auto-loading")
 # Backend is a singleton wrapper; the method lives on the class inside it.
-_AUTOLOAD: Any = backend.Backend.klass._active_process_changed_cb
+def _AUTOLOAD(stub: Any, path: str) -> None:  # noqa: N802, ANN401
+    """The real Backend's auto-load for a program coming to the front."""
+    from test.unit.backend_fakes import call
+
+    call(stub, "_active_process_changed_cb", path)
 
 
 @pytest.fixture

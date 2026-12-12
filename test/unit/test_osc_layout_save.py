@@ -24,9 +24,9 @@ from gremlin.osc import OscDevice, OscRuntime
 from gremlin.profile import Profile
 from gremlin.types import InputType
 from gremlin.ui import osc_device_model
-from gremlin.ui.backend import Backend
 from test.unit._device_folders import module_path
 from test.unit._osc_page import close_osc_page
+from test.unit.backend_fakes import fake_backend
 
 
 @pytest.fixture
@@ -168,7 +168,7 @@ def test_discard_drops_unsaved_layout_changes(
     before = _doc(modules)
     _group_and_name(page)
     # The window's Discard (it uses nothing of the window itself).
-    Backend.klass.discardOscDevice(None)  # type: ignore[attr-defined]
+    fake_backend().discardOscDevice()
     # (Reading the file again may first copy the server settings into it.)
     after = _doc(modules)
     assert "layout" not in after and "claim" not in after

@@ -104,11 +104,12 @@ def player(monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
 def test_s51_a_new_playback_mode_applies_when_options_closes(
     player: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui import backend
+    from gremlin.ui import backend_host
+    from test.unit.backend_fakes import fake_backend
 
     emitted: list[int] = []
     monkeypatch.setattr(
-        backend,
+        backend_host,
         "signal",
         SimpleNamespace(configChanged=SimpleNamespace(emit=lambda: emitted.append(1))),
     )
@@ -119,7 +120,7 @@ def test_s51_a_new_playback_mode_applies_when_options_closes(
     # Options: Sequential -> Interrupt, then the window closes (DialogOptions
     # onClosing -> backend.emitConfigChanged), while the Run goes on.
     player.setting["mode"] = "Interrupt"
-    backend.Backend.klass.emitConfigChanged(mock.Mock())
+    fake_backend().emitConfigChanged()
     assert emitted == [1]
     player.player.enqueue("b.wav", 50)
     assert _wait_for(lambda: ("play", "b.wav") in player.log)
@@ -361,14 +362,7 @@ def _history_writer_ended() -> None:
     from gremlin import history
 
     history._settle()
-    with history._start_lock:
-        writer = history._writer
-        if writer is not None:
-            history._stop.set()
-            history._queue.put(lambda: None)  # wakes it to end now
-    if writer is not None:
-        writer.join(2.0)
-        assert not writer.is_alive(), "the History writer did not end"
+    assert history.stop_writer(2.0), "the History writer did not end"
 
 
 # --- S82: Ignore Windows display scaling is read by the next start ----------

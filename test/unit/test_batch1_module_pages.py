@@ -27,7 +27,7 @@ import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 import dill
-from gremlin import clock, device_initialization, history, history_modules
+from gremlin import clock, device_initialization, history
 from gremlin.config import Configuration
 from gremlin.modules import registry, store
 from test import fake_hardware
@@ -60,14 +60,13 @@ def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     folder."""
     modules = tmp_path / "modules"
     modules.mkdir()
-    _wait_for(lambda: history._writer is None)
+    _wait_for(lambda: not history.writer_running())
     monkeypatch.setattr(store, "folder", lambda: modules)
     monkeypatch.setattr(history, "folder", lambda: tmp_path / "history")
     monkeypatch.setattr(history, "_pruned", True)
-    monkeypatch.setattr(history_modules, "_last_pictures", {})
     registry._cache.clear()
     yield modules
-    _wait_for(lambda: history._writer is None)
+    _wait_for(lambda: not history.writer_running())
     registry._cache.clear()
 
 
@@ -217,7 +216,7 @@ def test_start_fresh_is_one_history_entry(folder: Path) -> None:
     model = rust_modules.ModuleListModel()
     copy = Path(model.startFresh("pJoy Pro", guid))
     assert copy.name.startswith("module.json.bad-") and not path.exists()
-    _wait_for(lambda: history._writer is None)
+    _wait_for(lambda: not history.writer_running())
     entries = [
         e for e in history.entries("modules")
         if (e.get("subject") or {}).get("fileName") == "pJoy Pro/module.json"

@@ -202,7 +202,7 @@ impl DeviceAliases {
                 send_hub.send(Notice::Plain(Topic::DeviceNamesChanged), Origin::Rust);
             });
             let listener = me.clone();
-            let listen: crate::burst::Listen = Box::new(move |_burst| match listener.upgrade() {
+            let listen: crate::burst::Listen = Arc::new(move |_burst| match listener.upgrade() {
                 Some(owner) => owner.listen_names(),
                 None => Ok(()),
             });

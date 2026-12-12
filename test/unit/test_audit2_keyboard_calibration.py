@@ -34,8 +34,8 @@ from gremlin import shared_state
 from gremlin.profile import Profile
 from gremlin.signal import signal
 from gremlin.types import Event, InputType
+from gremlin.ui import input_identifier
 from gremlin.ui.backend import UIState
-from gremlin.ui.device import InputIdentifier
 
 _APPS: list[QtCore.QCoreApplication] = []
 
@@ -60,7 +60,7 @@ def ui_state() -> Iterator[UIState]:
     state = UIState()
     state.setCurrentDevice(str(dill.UUID_Keyboard))
     yield state
-    shiboken6.delete(state)
+    shiboken6.delete(state.object)
 
 
 _A = (30, False)
@@ -140,18 +140,19 @@ def test_deleting_the_last_key_lets_the_editor_go_of_it(profile: Profile) -> Non
 def test_loading_another_profile_lets_go_of_the_key(
     profile: Profile, ui_state: UIState
 ) -> None:
-    key = InputIdentifier(dill.UUID_Keyboard, InputType.Keyboard, _A)
+    key = input_identifier.make(dill.UUID_Keyboard, InputType.Keyboard, _A)
     ui_state.setCurrentInput(key, 0)
-    stick = InputIdentifier(dill.UUID_LogicalDevice, InputType.JoystickButton, 1)
+    stick = input_identifier.make(dill.UUID_LogicalDevice, InputType.JoystickButton, 1)
     ui_state.setCurrentInput(stick, 3)
 
     shared_state.current_profile = Profile()
     signal.profileChanged.emit()
     # The old key was kept and re-created in the new profile by the editor.
-    assert not ui_state.currentInput.isValid
+    assert not input_identifier.is_valid(ui_state.currentInput)
     # Other devices' inputs are left as they were.
     ui_state.setCurrentDevice(str(dill.UUID_LogicalDevice))
-    assert ui_state.currentInput.input_id == 1 and ui_state.currentInputIndex == 3
+    assert input_identifier.input_id(ui_state.currentInput) == 1
+    assert ui_state.currentInputIndex == 3
 
 
 # --- Delete only for a key in the mode shown ------------------------------------

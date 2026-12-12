@@ -22,6 +22,8 @@ pub mod device_aliases; // J1-D1: gremlin.device_aliases over core::device_alias
 #[cfg(feature = "pyext")]
 pub mod device_forget; // J1-D1: gremlin.device_forget over core::device_forget
 #[cfg(feature = "pyext")]
+pub mod history; // J1-F2: gremlin.history over core::history
+#[cfg(feature = "pyext")]
 mod hooks; // J1-D1: what the three facades below share
 #[cfg(feature = "pyext")]
 pub mod log_file; // J1-F: the Python log handlers' file writer

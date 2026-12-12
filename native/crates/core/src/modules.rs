@@ -1192,6 +1192,16 @@ pub enum DeviceDir<'a> {
     New(String),
 }
 
+/// `store.dir_of_id`: the folder of the device with this id (or `name:<slug>` key); none
+/// when it has none. Never by name: twins share one (10 S41).
+pub fn dir_of_id<'a>(folders: &'a [FolderEntry], guid_or_key: &str) -> Option<&'a FolderEntry> {
+    let key = norm_id(guid_or_key);
+    if key.is_empty() {
+        return None;
+    }
+    folder_index(folders).get(&key).map(|&n| &folders[n])
+}
+
 /// `store.device_dir` (03 S1, S4, S130): the folder holding the device's id (its own, even
 /// when the id looks stale: an unplugged twin must find its own folder, 10 S41), else the
 /// folder of the id after the stale-id filter, else a folder named after it (its shown name
@@ -1961,6 +1971,32 @@ impl OutputModule {
             .into_iter()
             .filter(|&id| self.open_vjoy(id))
             .collect()
+    }
+
+    /// `output.reset_vjoy`: every vJoy device Gremlin holds is released at rest (the device
+    /// list does it when the vJoy devices themselves changed); keep-alives end. Xbox pads stay.
+    pub fn reset_vjoy(&self) {
+        let (timers, held) = {
+            let mut state = lock(&self.state);
+            let timers: Vec<ActionTimer> = std::mem::take(&mut state.keep_alive)
+                .into_values()
+                .map(|(_, t)| t)
+                .collect();
+            let held: Vec<u32> = std::mem::take(&mut state.held).into_iter().collect();
+            (timers, held)
+        };
+        for timer in timers {
+            timer.cancel();
+        }
+        for &id in &held {
+            self.vjoy.relinquish(id);
+        }
+        if !held.is_empty() {
+            // Releasing a device counts as a write (12 S42).
+            self.note_write(&mut lock(&self.state));
+        }
+        // Released at rest (06 S17): the rest counts as written (S86-S87).
+        self.tap.with(|tracer, _| tracer.rested(&held));
     }
 
     /// After Stop's steps (`output.reset_drivers`): keep-alives end, every held vJoy is
@@ -3037,6 +3073,22 @@ mod tests {
         assert!(lock(&r.devices.held).is_empty());
         assert!(r.pads.plugged().is_empty());
         assert!(!r.module.write_vjoy(1, VJoyWrite::Button(1, true)));
+    }
+
+    // output.reset_vjoy (the device list, when the vJoy devices changed): every held vJoy
+    // is released; the Xbox pads stay plugged in.
+    #[test]
+    fn reset_vjoy_releases_vjoy_only() {
+        let mut r = rig("reset-vjoy");
+        assert_eq!(r.module.run_started(r.scope.clone()), vec![1]);
+        assert!(r
+            .module
+            .write_xbox(1, XboxTarget::A, XboxValue::Button(true)));
+        r.module.reset_vjoy();
+        assert!(!r.module.vjoy_held(1));
+        assert!(lock(&r.devices.held).is_empty());
+        assert_eq!(r.pads.plugged(), vec![1]);
+        assert!(r.module.keep_alive_armed().is_empty());
     }
 
     // output._passes / S106: unclaimed outputs are blocked; a device with no claim is not

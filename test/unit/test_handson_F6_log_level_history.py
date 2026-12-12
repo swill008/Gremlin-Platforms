@@ -43,7 +43,7 @@ def store(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
 def _settle() -> list[dict]:
     # Bounded: the history writer finishes what is queued.
     deadline = clock.monotonic() + 5
-    while history._writer is not None and clock.monotonic() < deadline:
+    while history.writer_running() and clock.monotonic() < deadline:
         clock.sleep(0.02)
     return history.entries()
 

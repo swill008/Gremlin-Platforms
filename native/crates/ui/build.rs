@@ -100,6 +100,14 @@ const PYEXT_FILES: &[&str] = &[
     "src/input_listener_model.rs",
     // H26 (system tray)
     "src/system_tray_python.rs",
+    // H25 part b (the main window's models)
+    "src/input_identifier_model.rs",
+    "src/device_list_model.rs",
+    "src/ui_state_model.rs",
+    "src/device_model.rs",
+    "src/logical_selector_model.rs",
+    "src/axis_series_model.rs",
+    "src/backend_model.rs",
 ];
 
 /// C++ files of those models.
@@ -143,6 +151,15 @@ const PYEXT_CPP: &[&str] = &[
     // Screen 25
     "src/input_listener_model.cpp",
     "src/system_tray.cpp",
+    // H25 part b
+    "src/input_identifier.cpp",
+    "src/device_models.cpp",
+    "src/ui_state.cpp",
+    "src/device_model.cpp",
+    "src/logical_selector.cpp",
+    "src/registry.cpp",
+    "src/axis_series.cpp",
+    "src/backend.cpp",
 ];
 
 /// The `pyext` lists, or none without `pyext`.
@@ -170,7 +187,9 @@ fn main() {
         .files(files)
         // H16: the Debug view's QQuickTextDocument, the clipboard and the desktop services.
         .qt_module("Gui")
-        .qt_module("Quick");
+        // H25: the axes chart's QXYSeries::replace (DeviceAxisSeries).
+        .qt_module("Quick")
+        .qt_module("Charts");
         for file in cpp {
             builder = builder.cpp_file(file);
         }

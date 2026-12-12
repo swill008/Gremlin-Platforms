@@ -61,6 +61,7 @@ pub mod input_viewer_window; // H17: vJoy Viewer rules
 pub mod live_log_window; // H16: Live Log Reader rules (Config, Debug, Input Monitor tabs)
 #[cfg(feature = "qt_base")]
 pub mod main_thread_qt; // J1-B: the notice hub's way to the Qt main thread
+pub mod main_window; // H25: the main window's Python models (device.py, backend.py): rules
 pub mod module_window; // H22: Home status cards (ModuleListModel) rules
 pub mod notes;
 pub mod option_models;
@@ -249,6 +250,28 @@ mod tools_python;
 pub mod window_placement_model;
 #[cfg(feature = "pyext")]
 mod window_placement_python;
+
+// H25 part b (the main window's models)
+#[cfg(feature = "pyext")]
+pub mod axis_series_model;
+#[cfg(feature = "pyext")]
+pub mod backend_model;
+#[cfg(feature = "pyext")]
+pub mod backend_python;
+#[cfg(feature = "pyext")]
+pub mod device_list_model;
+#[cfg(feature = "pyext")]
+pub mod device_model;
+#[cfg(feature = "pyext")]
+pub mod device_models_python;
+#[cfg(feature = "pyext")]
+pub mod input_identifier_model;
+#[cfg(feature = "pyext")]
+pub mod input_identifier_python;
+#[cfg(feature = "pyext")]
+pub mod logical_selector_model;
+#[cfg(feature = "pyext")]
+pub mod ui_state_model;
 
 #[cfg(feature = "pyext")]
 mod python;

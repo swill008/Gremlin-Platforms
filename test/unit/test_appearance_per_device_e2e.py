@@ -326,7 +326,7 @@ def _part_keyboard(j: Journey) -> None:
     out = j.out
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("keyboard"))')
     j.wait_until(
-        lambda: j.backend.uiState.currentTab == "keyboard", "the Keyboard page"
+        lambda: j.backend.ui_state.currentTab == "keyboard", "the Keyboard page"
     )
     j.settle()
     page = j.ev("keyboardPane()")
