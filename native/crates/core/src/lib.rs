@@ -41,6 +41,7 @@ pub mod logical_rows; // J2-W7: the Logical Device rows' rules (LogicalRows)
 pub mod logical_store; // J1-E: Logical Device file owner
 pub mod module_file_io;
 pub mod module_folders;
+pub mod module_pictures; // J1-E: the pictures and staged edits of the module store
 pub mod module_store;
 pub mod modules;
 pub mod notices; // J0: the notice hub contract (replaces gremlin.signal)

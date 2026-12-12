@@ -1,0 +1,698 @@
+{
+ "layout": [
+  {
+   "path": "Broken/module.json",
+   "data": "7b6e6f74206a736f6e"
+  },
+  {
+   "path": "Gone stick/device.json",
+   "data": "7b0a202022666f726d6174223a20312c0a2020226964223a20223434343434343434343434343434343434343434343434343434343434343434222c0a2020226e616d65223a2022476f6e6520737469636b220a7d0a"
+  },
+  {
+   "path": "Gone stick/module.json",
+   "data": "7b0d0a2020226b696e64223a2022636f6e74726f6c2e6861726477617265222c0d0a202022646576696365223a2022476f6e6520737469636b220d0a7d"
+  },
+  {
+   "path": "Keyboard/device.json",
+   "data": "7b0a202022666f726d6174223a20312c0a2020226964223a20223646314432423631443541303131434642464337343434353533353430303030222c0a2020226e616d65223a20224b6579626f617264220a7d0a"
+  },
+  {
+   "path": "Keyboard/module.json",
+   "data": "7b0d0a2020226b696e64223a2022636f6e74726f6c2e6861726477617265222c0d0a202022646576696365223a20224b6579626f617264220d0a7d"
+  },
+  {
+   "path": "Left stick/device.json",
+   "data": "7b0a202022666f726d6174223a20312c0a2020226964223a20223937423737423430303744383131463038303238343434353533353430303030222c0a2020226e616d65223a20224c65667420737469636b220a7d0a"
+  },
+  {
+   "path": "Left stick/module.json",
+   "data": "7b0d0a2020226b696e64223a2022636f6e74726f6c2e6861726477617265222c0d0a202022646576696365223a20224c65667420737469636b222c0d0a202022636c61696d223a207b0d0a2020202022627574746f6e73223a205b0d0a202020202020312c0d0a202020202020320d0a202020205d2c0d0a202020202261786573223a205b0d0a202020202020330d0a202020205d2c0d0a202020202268617473223a205b5d0d0a20207d2c0d0a2020226e6f646573223a205b0d0a202020207b0d0a202020202020226964223a20226267222c0d0a202020202020226b696e64223a202264726177222c0d0a202020202020227368617065223a2022696d616765222c0d0a20202020202022706c616e65223a20226261636b67726f756e64222c0d0a20202020202022737263223a202270696374757265732f70686f746f2e6a7067220d0a202020207d2c0d0a202020207b0d0a202020202020226964223a20226667222c0d0a202020202020226b696e64223a2022696d616765222c0d0a20202020202022737263223a202270696374757265732f70686f746f2e6a7067220d0a202020207d0d0a20205d0d0a7d"
+  },
+  {
+   "path": "Left stick/pictures/photo.jpg",
+   "data": "6c6566742070686f746f"
+  },
+  {
+   "path": "Right stick/device.json",
+   "data": "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738313233343132333431323334313233343536373839304142222c0a2020226e616d65223a2022526967687420737469636b220a7d0a"
+  },
+  {
+   "path": "Right stick/module.json",
+   "data": "7b0d0a2020226b696e64223a2022636f6e74726f6c2e6861726477617265222c0d0a202022646576696365223a2022526967687420737469636b222c0d0a202022646972656374696f6e223a2022736f75726365220d0a7d"
+  },
+  {
+   "path": "Right stick/pictures/map.png",
+   "data": "7269676874206d6170"
+  },
+  {
+   "path": "Twin stick/device.json",
+   "data": "7b0a202022666f726d6174223a20312c0a2020226964223a20224141414141414141303030303030303030303030303030303030303030303031222c0a2020226e616d65223a20225477696e20737469636b220a7d0a"
+  },
+  {
+   "path": "Twin stick/module.json",
+   "data": "7b0d0a2020226b696e64223a2022636f6e74726f6c2e6861726477617265222c0d0a202022646576696365223a20225477696e20737469636b220d0a7d"
+  },
+  {
+   "path": "vJoy 1/device.json",
+   "data": "7b0a202022666f726d6174223a20312c0a2020226964223a20226e616d653a766a6f795f31222c0a2020226e616d65223a2022764a6f792031220a7d0a"
+  },
+  {
+   "path": "vJoy 1/module.json",
+   "data": "7b0d0a2020226b696e64223a2022636f6e74726f6c2e6861726477617265222c0d0a202022646576696365223a2022764a6f792031222c0d0a202022646972656374696f6e223a202264657374220d0a7d"
+  }
+ ],
+ "names": [
+  [
+   "Left stick",
+   "97b77b40-07d8-11f0-8028-444553540000"
+  ],
+  [
+   "Left stick",
+   ""
+  ],
+  [
+   "Right stick",
+   "12345678-1234-1234-1234-1234567890ab"
+  ],
+  [
+   "Twin stick",
+   "aaaaaaaa-0000-0000-0000-000000000001"
+  ],
+  [
+   "Twin stick",
+   "aaaaaaaa-0000-0000-0000-000000000002"
+  ],
+  [
+   "Twin stick",
+   ""
+  ],
+  [
+   "Gone stick",
+   "44444444-4444-4444-4444-444444444444"
+  ],
+  [
+   "Gone stick",
+   ""
+  ],
+  [
+   "Nobody",
+   ""
+  ],
+  [
+   "Nobody",
+   "55555555-5555-5555-5555-555555555555"
+  ],
+  [
+   "vJoy 1",
+   ""
+  ],
+  [
+   "Keyboard",
+   ""
+  ],
+  [
+   "Keyboard",
+   "6f1d2b61-d5a0-11cf-bfc7-444553540000"
+  ]
+ ],
+ "device_dir": [
+  "Left stick",
+  "Left stick",
+  "Right stick",
+  "Twin stick",
+  "Twin stick (2)",
+  "Twin stick",
+  "Gone stick",
+  "Gone stick",
+  "Nobody",
+  "Nobody",
+  "vJoy 1",
+  "Keyboard",
+  "Keyboard"
+ ],
+ "module_file": [
+  "Left stick/module.json",
+  "Left stick/module.json",
+  "Right stick/module.json",
+  "Twin stick/module.json",
+  "Twin stick (2)/module.json",
+  "Twin stick/module.json",
+  "Gone stick/module.json",
+  "Gone stick/module.json",
+  "Nobody/module.json",
+  "Nobody/module.json",
+  "vJoy 1/module.json",
+  "Keyboard/module.json",
+  "Keyboard/module.json"
+ ],
+ "id_key": [
+  "97B77B4007D811F08028444553540000",
+  "name:left_stick",
+  "123456781234123412341234567890AB",
+  "AAAAAAAA000000000000000000000001",
+  "AAAAAAAA000000000000000000000002",
+  "name:twin_stick",
+  "44444444444444444444444444444444",
+  "name:gone_stick",
+  "name:nobody",
+  "55555555555555555555555555555555",
+  "name:vjoy_1",
+  "6F1D2B61D5A011CFBFC7444553540000",
+  "6F1D2B61D5A011CFBFC7444553540000"
+ ],
+ "shown_name_of": [
+  "Left stick",
+  "Left stick",
+  "Right stick",
+  "Twin stick",
+  "Twin stick",
+  "Twin stick",
+  "Gone stick",
+  "Gone stick",
+  "Nobody",
+  "Nobody",
+  "vJoy 1",
+  "Keyboard",
+  "Keyboard"
+ ],
+ "dir_of_id": [
+  "Left stick",
+  "Right stick",
+  "Twin stick",
+  null,
+  "Gone stick",
+  "vJoy 1",
+  null
+ ],
+ "match_known_device": [
+  {
+   "name": "Left stick",
+   "guid": "97b77b40-07d8-11f0-8028-444553540000",
+   "connected": true,
+   "hasFile": true,
+   "fileName": "Left stick"
+  },
+  {
+   "name": "Left stick",
+   "guid": "97b77b40-07d8-11f0-8028-444553540000",
+   "connected": true,
+   "hasFile": true,
+   "fileName": "Left stick",
+   "label": "Left stick"
+  },
+  {
+   "name": "Right stick",
+   "guid": "12345678-1234-1234-1234-1234567890ab",
+   "connected": true,
+   "hasFile": true,
+   "fileName": "Right stick"
+  },
+  {
+   "name": "Twin stick",
+   "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "connected": true,
+   "hasFile": true,
+   "fileName": "Twin stick"
+  },
+  {
+   "name": "Twin stick",
+   "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+   "connected": true,
+   "hasFile": false,
+   "fileName": "Twin stick (2)"
+  },
+  {
+   "name": "Twin stick",
+   "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "connected": true,
+   "hasFile": true,
+   "fileName": "Twin stick",
+   "label": "Twin stick"
+  },
+  {
+   "name": "Gone stick",
+   "guid": "44444444-4444-4444-4444-444444444444",
+   "connected": false,
+   "hasFile": true,
+   "fileName": "Gone stick"
+  },
+  {
+   "name": "Gone stick",
+   "guid": "",
+   "connected": false,
+   "hasFile": true,
+   "fileName": "Gone stick",
+   "label": "Gone stick"
+  },
+  null,
+  null,
+  {
+   "name": "vJoy 1",
+   "guid": "",
+   "connected": false,
+   "hasFile": true,
+   "fileName": "vJoy 1",
+   "label": "vJoy 1"
+  },
+  {
+   "name": "Keyboard",
+   "guid": "",
+   "connected": false,
+   "hasFile": true,
+   "fileName": "Keyboard",
+   "label": "Keyboard"
+  },
+  {
+   "name": "Keyboard",
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "connected": false,
+   "hasFile": true,
+   "fileName": "Keyboard"
+  }
+ ],
+ "known_devices": [
+  {
+   "name": "Gone stick",
+   "guid": "",
+   "connected": false,
+   "hasFile": true,
+   "fileName": "Gone stick",
+   "label": "Gone stick"
+  },
+  {
+   "name": "Keyboard",
+   "guid": "",
+   "connected": false,
+   "hasFile": true,
+   "fileName": "Keyboard",
+   "label": "Keyboard"
+  },
+  {
+   "name": "Left stick",
+   "guid": "97b77b40-07d8-11f0-8028-444553540000",
+   "connected": true,
+   "hasFile": true,
+   "fileName": "Left stick",
+   "label": "Left stick"
+  },
+  {
+   "name": "Right stick",
+   "guid": "12345678-1234-1234-1234-1234567890ab",
+   "connected": true,
+   "hasFile": true,
+   "fileName": "Right stick",
+   "label": "Right stick"
+  },
+  {
+   "name": "Twin stick",
+   "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+   "connected": true,
+   "hasFile": true,
+   "fileName": "Twin stick",
+   "label": "Twin stick"
+  },
+  {
+   "name": "Twin stick",
+   "guid": "aaaaaaaa-0000-0000-0000-000000000002",
+   "connected": true,
+   "hasFile": false,
+   "fileName": "Twin stick (2)",
+   "label": "Twin stick"
+  },
+  {
+   "name": "vJoy 1",
+   "guid": "",
+   "connected": false,
+   "hasFile": true,
+   "fileName": "vJoy 1",
+   "label": "vJoy 1"
+  },
+  {
+   "name": "vJoy Device",
+   "guid": "33333333-3333-3333-3333-333333333333",
+   "connected": true,
+   "hasFile": false,
+   "fileName": "vJoy Device",
+   "label": "vJoy Device"
+  }
+ ],
+ "direction_for": [
+  "source",
+  "source",
+  "source",
+  "source",
+  "source",
+  "source",
+  "source",
+  "source",
+  "source",
+  "source",
+  "dest",
+  "source",
+  "source"
+ ],
+ "damage_of": [
+  "it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))",
+  ""
+ ],
+ "device_kind": [
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "vjoy",
+  "keyboard",
+  "keyboard"
+ ],
+ "can_copy": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  false
+ ],
+ "connected_input_ids": [
+  [
+   [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   [
+    1,
+    2,
+    3
+   ],
+   [
+    1
+   ]
+  ],
+  null,
+  [
+   [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    1
+   ]
+  ],
+  [
+   [
+    1,
+    2,
+    3,
+    4
+   ],
+   [
+    2,
+    4
+   ],
+   []
+  ],
+  [
+   [
+    1,
+    2,
+    3,
+    4
+   ],
+   [
+    1,
+    2
+   ],
+   []
+  ],
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
+ ],
+ "makes_device_photo": [
+  true,
+  false,
+  false,
+  true,
+  false
+ ],
+ "background_key": [
+  "00ea4d6f18c92b293eaf",
+  "",
+  "",
+  "",
+  ""
+ ],
+ "named_refs": [
+  [
+   "pictures/device-photo.png",
+   "pictures/photo.jpg"
+  ],
+  [
+   "pictures/photo.jpg"
+  ],
+  [
+   "pictures/photo.jpg"
+  ],
+  [
+   "pictures/photo.jpg"
+  ],
+  []
+ ],
+ "picture_path": [
+  "Left stick/pictures/photo.jpg",
+  "Left stick/pictures/photo.jpg",
+  "Left stick/pictures",
+  "Left stick/pictures/missing.png"
+ ],
+ "archive_stamp": "2026-07-MAR_04_05_06",
+ "copy_pictures": {
+  "moved": {
+   "pictures/photo.jpg": "pictures/photo.jpg"
+  }
+ },
+ "copy_pictures_again": {
+  "moved": {
+   "pictures/photo.jpg": "pictures/photo.jpg"
+  }
+ },
+ "copy_pictures_clash": {
+  "moved": {
+   "pictures/photo.jpg": "pictures/photo_1.jpg"
+  },
+  "tree": {
+   "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
+   "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+   "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+   "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+   "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+   "Right stick/module.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+   "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+   "Right stick/pictures/photo.jpg": "ccc54cc15249df3ec90bd48997e5dcada11e8fbf",
+   "Right stick/pictures/photo_1.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+   "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+   "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+  }
+ },
+ "replace_damaged": "ModuleFileDamaged: 'C:\\\\Users\\\\Stacie\\\\AppData\\\\Local\\\\Temp\\\\libstore-gen-07rx87st\\\\modules\\\\Broken\\\\module.json: it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))'",
+ "replace_force": "66156d30dc3e4f0fb52862f333ce422ea979d568",
+ "after_delete": {
+  "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+  "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+  "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+  "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+  "Right stick/module.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+  "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+  "Right stick/pictures/photo.jpg": "ccc54cc15249df3ec90bd48997e5dcada11e8fbf",
+  "Right stick/pictures/photo_1.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+  "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+  "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+ },
+ "new_folder": [
+  null,
+  "New stick",
+  "New stick"
+ ],
+ "new_folder_twin": [
+  "Twin stick (2)",
+  "Twin stick (2)"
+ ],
+ "tree_end": {
+  "Gone stick/module.json": "8bab7d37b53001e2e41336be24ba6ed6d32e3d72",
+  "Keyboard/module.json": "d9bd488250ee0231f95c7f84d72c24d48279e560",
+  "Left stick/module.json": "8d9999679ff586705bc8ccd665521b20d253f108",
+  "Left stick/pictures/photo.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+  "Right stick/module.json": "b941cda03f576ae61c99a05429fcab10b79e05c2",
+  "Right stick/pictures/map.png": "f37abea8a690fc26bab6bf1fc89f5f2f8d83be77",
+  "Right stick/pictures/photo.jpg": "ccc54cc15249df3ec90bd48997e5dcada11e8fbf",
+  "Right stick/pictures/photo_1.jpg": "a1dfededafb137d13d8ab9863f40843b1aa2e02b",
+  "Twin stick/module.json": "515e372d1e6a62263cc5a92094947ff04939ed43",
+  "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
+ },
+ "swap_refused_word": [
+  "the Keyboard",
+  "OSC",
+  "the Logical Device",
+  "the Xbox controller",
+  "vJoy"
+ ],
+ "e2e_swap": {
+  "ok": true,
+  "error": "",
+  "notes": [
+   "e2e: Swapped 8 input(s), 2 actions, and 0 user script variables."
+  ],
+  "autosaves": 2,
+  "left": {
+   "kind": "control.hardware",
+   "device": "Left stick",
+   "claim": {
+    "buttons": [],
+    "axes": [
+     3
+    ],
+    "hats": [],
+    "friendly": {}
+   },
+   "calibration": {}
+  }
+ },
+ "e2e_pictures": {
+  "swap": {
+   "left": [
+    "photo.jpg"
+   ],
+   "right": [
+    "map.png",
+    "photo.jpg"
+   ]
+  },
+  "restore": {
+   "left": [
+    "photo.jpg"
+   ],
+   "right": [
+    "map.png",
+    "photo.jpg"
+   ]
+  }
+ },
+ "e2e_keys": 2,
+ "e2e_restore": {
+  "ok": true,
+  "error": "",
+  "notes": [
+   "Saved Left stick\\module.json for Left stick.",
+   "The previous file was kept as Left stick\\imported\\module 2026-12-DEC_12_14_38.json.",
+   "Bindings copied into 1 profile."
+  ],
+  "warnings": [],
+  "left": {
+   "kind": "control.hardware",
+   "device": "Left stick",
+   "claim": {
+    "buttons": [
+     1,
+     2
+    ],
+    "axes": [
+     3
+    ],
+    "hats": [],
+    "friendly": {},
+    "keys": []
+   },
+   "calibration": {},
+   "direction": "source",
+   "boundName": "Left stick",
+   "boundGuidLocal": "97b77b40-07d8-11f0-8028-444553540000",
+   "nodes": [
+    {
+     "id": "bg",
+     "kind": "draw",
+     "shape": "image",
+     "plane": "background",
+     "src": "pictures/photo.jpg"
+    },
+    {
+     "id": "fg",
+     "kind": "image",
+     "src": "pictures/photo.jpg"
+    }
+   ]
+  }
+ },
+ "e2e_copy": {
+  "ok": true,
+  "error": "",
+  "notes": [
+   "Saved Right stick\\module.json for Right stick.",
+   "The previous file was kept as Right stick\\imported\\module 2026-12-DEC_12_14_38.json.",
+   "Left out controls Right stick doesn't have: Axis 3."
+  ],
+  "warnings": [],
+  "right": {
+   "kind": "control.hardware",
+   "device": "Right stick",
+   "direction": "source",
+   "claim": {
+    "friendly": {},
+    "buttons": [
+     1,
+     2
+    ],
+    "axes": [],
+    "hats": [],
+    "keys": []
+   },
+   "calibration": {},
+   "nodes": [
+    {
+     "id": "bg",
+     "kind": "draw",
+     "shape": "image",
+     "plane": "background",
+     "src": "pictures/photo.jpg"
+    },
+    {
+     "id": "fg",
+     "kind": "image",
+     "src": "pictures/photo.jpg"
+    }
+   ],
+   "boundName": "Right stick",
+   "boundGuidLocal": "12345678-1234-1234-1234-1234567890ab"
+  },
+  "pictures": [
+   "map.png",
+   "photo.jpg"
+  ]
+ }
+}

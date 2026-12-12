@@ -37,3 +37,8 @@ pub(crate) fn logged(line: &str) -> bool {
         .iter()
         .any(|l| l == line)
 }
+
+/// Every line logged so far, as `LEVEL: text`.
+pub(crate) fn lines() -> Vec<String> {
+    LINES.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}

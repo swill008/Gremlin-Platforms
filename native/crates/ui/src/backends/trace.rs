@@ -1,0 +1,304 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The Trace tab (01 S146-S150), Rust backend (J2-W5): [`RustTraceBackend`] is [`TraceEnv`]
+//! over the tracer (`core::trace::Tracer`: ticks, switches, the view, the file, Max size and
+//! Axis lines). Python: `rust_install._TraceBackend` over `gremlin.trace` and
+//! `gremlin.trace_targets`. Devices cross as `str(uuid)`.
+//!
+//! The one port is [`TraceTargets`]: the connected joystick devices and where each control
+//! goes in the open profile (`trace_targets`; their owners are the device list and the
+//! profile, J1 groups C and D).
+//!
+//! Differences from Python: none known. A saved text that is not a number reads as refused,
+//! as `_number` did (`python_float`).
+
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+
+use gremlin_core::clock::Clock;
+use gremlin_core::pyfloat::python_float;
+use gremlin_core::trace::{self as core_trace, DeviceKey, Kind, OscArea, Tracer};
+use gremlin_os_win::process_paths;
+
+use crate::trace_window::{Device, Line, Ticks, TraceEnv, FILE_NAME};
+
+/// The connected joystick devices and where their controls go (`gremlin.trace_targets`).
+pub trait TraceTargets: Send + Sync {
+    /// Per connected joystick device (not the keyboard), sorted by name as Python sorted.
+    fn connected_devices(&self) -> Vec<Device>;
+    /// `{(kind, index): "→ vJoy 3 X"}` for the device (`uid` is `str(uuid)`).
+    fn targets(&self, device: &str) -> HashMap<(String, i32), String>;
+}
+
+/// The Trace tab over the tracer.
+pub struct RustTraceBackend {
+    tracer: Tracer,
+    targets: Arc<dyn TraceTargets>,
+    clock: Arc<dyn Clock>,
+    offset: Arc<dyn Fn(i64) -> Option<i32> + Send + Sync>,
+}
+
+impl RustTraceBackend {
+    pub fn new(tracer: Tracer, targets: Arc<dyn TraceTargets>, clock: Arc<dyn Clock>) -> Self {
+        Self {
+            tracer,
+            targets,
+            clock,
+            offset: Arc::new(process_paths::local_offset),
+        }
+    }
+
+    /// The same backend reading the local zone from `offset` (tests).
+    pub fn with_offset(mut self, offset: Arc<dyn Fn(i64) -> Option<i32> + Send + Sync>) -> Self {
+        self.offset = offset;
+        self
+    }
+
+    fn older(&self) -> std::path::PathBuf {
+        let mut name = self.path().into_os_string();
+        name.push(".1");
+        name.into()
+    }
+
+    fn path(&self) -> std::path::PathBuf {
+        self.tracer
+            .file_path()
+            .unwrap_or_else(|| std::path::PathBuf::from(FILE_NAME))
+    }
+}
+
+/// `_key(device)`: the uuid text, or none when it is not one (Python read such a device as
+/// nothing ticked and ignored writes to it).
+fn key(device: &str) -> Option<DeviceKey> {
+    core_trace::parse_uuid(device)
+}
+
+fn kind_of(kind: &str) -> Option<Kind> {
+    match kind {
+        "axis" => Some(Kind::Axis),
+        "button" => Some(Kind::Button),
+        "hat" => Some(Kind::Hat),
+        _ => None,
+    }
+}
+
+fn secs(time: std::time::SystemTime) -> f64 {
+    match time.duration_since(std::time::UNIX_EPOCH) {
+        Ok(after) => after.as_secs_f64(),
+        Err(before) => -before.duration().as_secs_f64(),
+    }
+}
+
+impl TraceEnv for RustTraceBackend {
+    fn enabled(&self) -> bool {
+        self.tracer.enabled()
+    }
+
+    fn set_enabled(&self, on: bool) {
+        self.tracer.set_enabled(on);
+    }
+
+    fn since(&self) -> Option<f64> {
+        self.tracer.since().map(secs)
+    }
+
+    fn now(&self) -> f64 {
+        secs(self.clock.now())
+    }
+
+    fn local_hms(&self, t: f64) -> String {
+        let whole = t.floor();
+        process_paths::unix_to_local(whole as i64, 0, &*self.offset).map_or_else(String::new, |l| {
+            format!("{:02}:{:02}:{:02}", l.hour, l.minute, l.second)
+        })
+    }
+
+    fn notice(&self) -> String {
+        self.tracer.notice()
+    }
+
+    fn clear_notice(&self) {
+        self.tracer.clear_notice();
+    }
+
+    fn file_size(&self) -> u64 {
+        // `file_path().stat().st_size`, 0 when it can't be read.
+        std::fs::metadata(self.path()).map_or(0, |m| m.len())
+    }
+
+    fn file_path(&self) -> String {
+        self.path().display().to_string()
+    }
+
+    fn main_is_file(&self) -> bool {
+        self.path().is_file()
+    }
+
+    fn older_is_file(&self) -> bool {
+        self.older().is_file()
+    }
+
+    fn older_size(&self) -> Option<u64> {
+        std::fs::metadata(self.older()).ok().map(|m| m.len())
+    }
+
+    fn max_mb(&self) -> i64 {
+        i64::from(self.tracer.max_mb())
+    }
+
+    fn axis_rate(&self) -> f64 {
+        self.tracer.axis_rate()
+    }
+
+    fn version(&self) -> i64 {
+        i64::try_from(self.tracer.version()).unwrap_or(i64::MAX)
+    }
+
+    fn lines(&self) -> Vec<Line> {
+        self.tracer
+            .lines()
+            .into_iter()
+            .map(|l| (l.stamp, l.control, l.point, l.detail, l.warning))
+            .collect()
+    }
+
+    fn keep_on(&self) -> bool {
+        self.tracer.keep_on()
+    }
+
+    fn set_keep_on(&self, on: bool) {
+        self.tracer.set_keep_on(on);
+    }
+
+    fn connected_devices(&self) -> Vec<Device> {
+        self.targets.connected_devices()
+    }
+
+    fn targets(&self, device: &str) -> HashMap<(String, i32), String> {
+        self.targets.targets(device)
+    }
+
+    fn device_ticks(&self, device: &str) -> Ticks {
+        let Some(id) = key(device) else {
+            return Ticks::default();
+        };
+        let found = self.tracer.device_ticks(id);
+        let set = |from: &std::collections::BTreeSet<u32>| -> HashSet<i32> {
+            from.iter().filter_map(|n| i32::try_from(*n).ok()).collect()
+        };
+        Ticks {
+            all: found.all,
+            axis: set(&found.axis),
+            button: set(&found.button),
+            hat: set(&found.hat),
+        }
+    }
+
+    fn oos_ticked(&self, device: &str) -> bool {
+        key(device).is_some_and(|id| self.tracer.oos_ticked(id))
+    }
+
+    fn hidhide_ticked(&self) -> bool {
+        self.tracer.hidhide_ticked()
+    }
+
+    fn screen_saver_ticked(&self) -> bool {
+        self.tracer.screen_saver_ticked()
+    }
+
+    fn window_ticked(&self) -> bool {
+        self.tracer.window_ticked()
+    }
+
+    fn timing_ticked(&self) -> bool {
+        self.tracer.timing_ticked()
+    }
+
+    fn osc_ticked(&self) -> Vec<String> {
+        self.tracer
+            .osc_ticked()
+            .into_iter()
+            .map(|a| a.key().to_owned())
+            .collect()
+    }
+
+    fn set_device(&self, device: &str, on: bool) {
+        if let Some(id) = key(device) {
+            self.tracer.set_device(id, on);
+        }
+    }
+
+    fn set_tick(&self, device: &str, kind: &str, index: i32, on: bool) {
+        let (Some(id), Some(kind), Ok(index)) = (key(device), kind_of(kind), u32::try_from(index))
+        else {
+            return;
+        };
+        self.tracer.set_tick(id, kind, index, on);
+    }
+
+    fn set_oos(&self, device: &str, on: bool) {
+        if let Some(id) = key(device) {
+            self.tracer.set_oos(id, on);
+        }
+    }
+
+    fn set_hidhide(&self, on: bool) {
+        self.tracer.set_hidhide(on);
+    }
+
+    fn set_screen_saver(&self, on: bool) {
+        self.tracer.set_screen_saver(on);
+    }
+
+    fn set_window(&self, on: bool) {
+        self.tracer.set_window(on);
+    }
+
+    fn set_timing(&self, on: bool) {
+        self.tracer.set_timing(on);
+    }
+
+    fn set_osc(&self, area: &str, on: bool) {
+        if let Some(area) = OscArea::from_key(area) {
+            self.tracer.set_osc(area, on);
+        }
+    }
+
+    fn set_osc_all(&self, on: bool) {
+        self.tracer.set_osc_all(on);
+    }
+
+    fn clear_view(&self) {
+        self.tracer.clear_view();
+    }
+
+    fn clear_file(&self) -> String {
+        self.tracer.clear_file().err().unwrap_or_default()
+    }
+
+    fn set_max_mb(&self, text: &str) -> String {
+        match python_float(text) {
+            Some(number) if number.is_finite() => self.tracer.set_max_mb(number).to_owned(),
+            _ => self.tracer.set_max_mb(f64::NAN).to_owned(),
+        }
+    }
+
+    fn set_axis_rate(&self, text: &str) -> String {
+        match python_float(text) {
+            Some(number) if number.is_finite() => self.tracer.set_axis_rate(number).to_owned(),
+            _ => self.tracer.set_axis_rate(f64::NAN).to_owned(),
+        }
+    }
+}
+
+/// The program's wiring: the Trace tab and the red frame use this backend from now on, and
+/// the tracer's changes (on, off, the Window and Timing rows) tell them (`trace.on_change`).
+#[cfg(feature = "qt_base")]
+pub fn install(backend: Arc<RustTraceBackend>) {
+    let tracer = backend.tracer.clone();
+    crate::trace_model::set_backend(backend);
+    tracer.on_change(crate::debug_mode_model::trace_changed);
+}
+
+#[cfg(test)]
+mod tests;

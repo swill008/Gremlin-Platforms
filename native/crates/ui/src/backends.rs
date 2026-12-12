@@ -1,9 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J2: the Rust screen backends (claude/plans/rust-port-j0-contract.md section 6). One file
-//! per screen in `backends/`, each implementing that screen's backend trait over the J1
-//! owners and the notice hub. Qt-free and Python-free: they build and test with no feature;
-//! a screen's `install` function (the Qt side) is behind `qt_base`.
+//! J2: the Rust backends of the screens, one file per screen in `backends/`, each
+//! implementing that screen's trait over the J1 owners (`claude/plans/rust-port-j0-contract.md`
+//! section 6). Qt-free: a backend holds owners and ports, and the model's global
+//! `set_backend` takes it. Every owner it needs is a trait object, so the tests run over fakes.
+//!
+//! Where an owner the screen needs is not in the app context yet (the open profile, the
+//! module store's writers, the search index), the backend names it as a small port trait in
+//! its own file; the app implements the port when the owner lands, and the tests use fakes.
+//!
+//! Each backend that follows notices has a `follow(hub, sink)` function: the sink is the
+//! screen's model entry points (the Qt side implements it under `qt_base`), so the
+//! subscriptions are tested through the real hub without Qt.
+
+// J2-W1A: Search, Health, Xbox Setup, Auto Mapping Tool lists.
+pub mod auto_mapping;
+pub mod binding_edits; // the edits Search and Health share
+pub mod health;
+pub mod rows; // the rows Search and Health share
+pub mod search;
+pub mod xbox_setup;
 
 // J2-W1B: Options rows, Options window, Scripts.
 pub mod option;
@@ -17,6 +33,14 @@ pub mod osc_info; // J2-W2A
 pub mod osc_monitor; // J2-W2A
 pub mod osc_py; // J2-W2A: OSC values as Python's `str` / `repr` show them (shared by Monitor and card)
 pub mod osc_senders; // J2-W2A: `osc_option.add_sender` (shared by Monitor, later the Server section)
+
+// J2-W4A: Reset Devices, Drivers, HidHide, Update, What's New.
+pub mod drivers;
+pub mod hidhide;
+pub mod reset_devices;
+pub mod update;
+pub mod whats_new;
+
 #[cfg(test)]
 pub(crate) mod osc_support; // J2-W2A: fakes for the OSC backends' tests
 
@@ -27,5 +51,25 @@ pub mod osc_server; // J2-W3A
 #[cfg(test)]
 pub(crate) mod osc_test_files; // J2-W3A: OSC's file in memory, for the tests
 
+// J2-W5 (Live Log, Trace, Save Diagnostics, red debug mode, Screen Saver Mode): one block of its own.
+pub mod debug_mode; // J2-W5
+pub mod diagnostics; // J2-W5
+pub mod live_log; // J2-W5
+pub mod screen_saver;
+pub mod trace; // J2-W5 // J2-W5
+
+// J2-W6 (Modules, Xbox page, Device Map and photo maker, the pages' edit lock): one block.
+pub mod device_map_pairing; // J2-W6
+pub mod edit_lock; // J2-W6
+pub mod xbox_page; // J2-W6
+
+/// The clipboard (`search_model._set_clipboard`): text goes on it, on the GUI thread only.
+/// The app implements it over Qt's clipboard; Search and Health take it as a port.
+pub trait Clipboard: Send + Sync {
+    fn set_text(&self, text: &str);
+}
+
+// One copy of the fakes both waves' tests use: a main thread, a hub, a settings owner, a
+// recording History, an open profile, a search index, an event log.
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;

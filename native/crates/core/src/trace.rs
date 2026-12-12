@@ -461,7 +461,14 @@ impl State {
         let Some(state) = self.file.as_mut() else {
             return;
         };
-        let bytes = text.len() as u64 + 1;
+        // Python's rotation check adds the line's length in characters (and its newline) to
+        // the file's size; its text mode writes the newline as CR LF on Windows.
+        let bytes = text.chars().count() as u64 + 1;
+        let written = if cfg!(windows) {
+            format!("{text}\r\n")
+        } else {
+            format!("{text}\n")
+        };
         if state.file.is_none() {
             // Reopened (append) after a clear.
             if let Ok((file, size)) = open_append(&state.path) {
@@ -480,8 +487,8 @@ impl State {
             }
         }
         if let Some(file) = state.file.as_mut() {
-            if file.write_all(format!("{text}\n").as_bytes()).is_ok() {
-                state.size += bytes;
+            if file.write_all(written.as_bytes()).is_ok() {
+                state.size += written.len() as u64;
             }
         }
     }
@@ -2468,7 +2475,12 @@ mod tests {
         t.event("again");
         assert!(std::fs::read_to_string(&path)
             .unwrap()
-            .ends_with("EVENT  again\n"));
+            // Python's text mode wrote CR LF on Windows (J2-W5: the Trace tab's golden).
+            .ends_with(if cfg!(windows) {
+                "EVENT  again\r\n"
+            } else {
+                "EVENT  again\n"
+            }));
         let _ = std::fs::remove_dir_all(dir);
     }
 

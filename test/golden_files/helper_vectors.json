@@ -2377,7 +2377,8 @@
    "Device:\t\t\tx\nButtons:\t\t5\n",
    "Buttons: 4\nDevice: 3\nButtons: 9\nAxes: X - Z\nContinuous POVs: 2\n",
    "garbage\nDevice 1:\tStatus: OWNED\n  device   2 : status : busy extra\nDevice 3: Status: unknown\nDevice 4:\tStatus:\n",
-   ""
+   "",
+   "Device 1:\tStatus: FREE\nDevice 2:\tStatus: BUSY\nDevice 1:\tStatus: OWNED\nDevice 2:\tStatus: MISSING\nDevice 3:\tStatus: FREE\n"
   ],
   "reports": [
    [
@@ -2419,6 +2420,7 @@
     }
    ],
    [],
+   [],
    []
   ],
   "status": [
@@ -2439,7 +2441,21 @@
      "UNKNOWN"
     ]
    ],
-   []
+   [],
+   [
+    [
+     1,
+     "OWNED"
+    ],
+    [
+     2,
+     "MISSING"
+    ],
+    [
+     3,
+     "FREE"
+    ]
+   ]
   ],
   "status_list": [
    [],
@@ -2449,7 +2465,11 @@
     1,
     2
    ],
-   []
+   [],
+   [
+    1,
+    3
+   ]
   ],
   "describe": [
    [

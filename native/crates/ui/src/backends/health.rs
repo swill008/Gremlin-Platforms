@@ -1,0 +1,483 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! J2-W1A: the Health window's Rust backend (01 S197), the [`HealthBackend`] over the Search
+//! index, `gremlin_core::health`, the binding edits and the notice hub. It replaces
+//! `rust_install._HealthBackend` and the stateful half of `gremlin/health.py` (the one cached
+//! copy of the results, its listeners and its reset on an index or device change):
+//!
+//! - **rows**: the index's snapshot, each row with a handle ([`Snapshots`]);
+//! - **results** ([`HealthResults`]): the four rules over every row of the index, worked out
+//!   once per snapshot and kept until the index or a device changes; a row's findings are
+//!   looked up by its key, the counts are over the rows asked for;
+//! - **edits and Undo** ([`Edits`]): a change to several lines is one Undo step;
+//! - **follow**: the first window follows plugging in and out, every window follows the
+//!   index and Health's results; the last one to close lets go of the results.
+//!
+//! The rules themselves are `gremlin_core::health` (two row types: the index's rows reach it
+//! through [`health_row`]). The open profile is the [`EditHost`] port, the clipboard and the
+//! device-change events are small ports; the app implements them (groups D and C).
+
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Arc, Mutex};
+
+use gremlin_core::health::{self as core_health, Facts, Finding, Row, Target, CHECKS};
+use gremlin_core::notices::{Delivery, Handler, NoticeHub, SubscriptionId, Topic};
+use gremlin_core::references::Target as RefTarget;
+use gremlin_core::search_index::{Callback, Rows, SearchIndex, SearchRow};
+use gremlin_core::sync::lock;
+
+use crate::backends::binding_edits::{row_ref, EditHost, Edits};
+use crate::backends::rows::Snapshots;
+use crate::backends::Clipboard;
+use crate::health_window::{HealthBackend, HealthFinding};
+use crate::search_window::{input_type_name, EditFailure, UndoOutcome, WindowRow};
+
+/// What the rules ask of the program (`hardware.plugged_in`, the output layer, OSC ...): the
+/// app's `health::Facts`, shareable between threads.
+pub trait HealthFacts: Facts + Send + Sync {}
+impl<T: Facts + Send + Sync> HealthFacts for T {}
+
+/// Plugging in and out (`event_handler.EventListener().device_change_event`, group C).
+pub trait DeviceChanges: Send + Sync {
+    /// Calls `callback` whenever a device is plugged in or out (any thread). `Err` is the
+    /// reason it can't be followed (tests, early start): the window tries again next time.
+    fn follow(&self, callback: Callback) -> Result<(), String>;
+}
+
+/// What the window's model hears (the Qt side: `health_model::health_changed` and `notice`).
+pub trait HealthSink: Send + Sync {
+    /// Health's results changed (any thread): every open window shows them again.
+    fn health_changed(&self);
+    /// A profile, binding, action or mode notice (any thread): the open profile is read again
+    /// once 300 ms pass without another.
+    fn notice(&self);
+}
+
+// ---- the rows the rules read ---------------------------------------------------------------
+
+/// The index's row as the rules read it. The two row types differ in how they name the
+/// control (the rules compare them, they never show them) and in their targets: a mode or an
+/// action a row refers to has no place in `health::Target`, so it travels as a profile
+/// target holding its kind and name (the rules read a reference's target only to compare it,
+/// and only for the outputs a row sends to).
+pub fn health_row(row: &SearchRow) -> Row {
+    Row {
+        source: row.source.clone(),
+        source_name: row.source_name.clone(),
+        source_path: row.source_path.clone(),
+        device_guid: row.device_guid.clone(),
+        device_name: row.device_name.clone(),
+        mode: row.mode.clone(),
+        input_type: input_type_name(row.input_type)
+            .map_or_else(|| row.input_type.to_string(), str::to_owned),
+        input_id: row.input_id.to_string(),
+        binding_index: row.binding_index,
+        action_tag: row.action_tag.clone(),
+        path: row.path.clone(),
+        inherited_from: row.inherited_from.clone(),
+        targets: row.targets.clone(),
+        target_keys: row.target_keys.iter().map(health_target).collect(),
+        references: row
+            .references
+            .iter()
+            .map(|r| core_health::Reference {
+                role: r.role,
+                target: health_target(&r.target),
+                not_found: r.not_found,
+                why: r.why.clone(),
+            })
+            .collect(),
+    }
+}
+
+fn health_target(target: &RefTarget) -> Target {
+    match target {
+        RefTarget::Vjoy(device, input_type, control) => {
+            Target::Vjoy(*device, input_type.to_string(), *control)
+        }
+        RefTarget::Xbox(pad, control) => Target::Xbox(*pad, control.clone()),
+        RefTarget::Input(guid, input_type, id) => {
+            Target::Input(guid.clone(), input_type.to_string(), id.to_string())
+        }
+        RefTarget::OscOut(target, address) => Target::OscOut(target.clone(), address.clone()),
+        RefTarget::Mouse(control) => Target::Mouse(control.clone()),
+        RefTarget::Profile(path) => Target::Profile(path.clone()),
+        RefTarget::Mode(name) => Target::Profile(format!("mode\u{1}{name}")),
+        RefTarget::Action(tag) => Target::Profile(format!("action\u{1}{tag}")),
+    }
+}
+
+/// A row's key in the results (`health.row_key`).
+pub fn key_of(row: &SearchRow) -> String {
+    core_health::row_key(&health_row(row))
+}
+
+// ---- the results (gremlin/health.py's one cached copy) ---------------------------------------
+
+type Found = Arc<HashMap<String, Vec<Finding>>>;
+
+struct ResultsState {
+    /// The snapshot the results were worked out for.
+    rows: Option<Rows>,
+    found: Found,
+    /// Counts the resets: results worked out before one are not kept after it.
+    generation: u64,
+}
+
+/// Row key -> findings for every row of the index, cached until the index changes (or a
+/// device is plugged in or out), with the listeners that hear of a change.
+pub struct HealthResults {
+    index: Arc<SearchIndex>,
+    facts: Arc<dyn HealthFacts>,
+    state: Mutex<ResultsState>,
+    listeners: Mutex<Vec<Callback>>,
+}
+
+impl HealthResults {
+    /// Results over `index`; follows the index (`health.attach`).
+    pub fn new(index: Arc<SearchIndex>, facts: Arc<dyn HealthFacts>) -> Arc<Self> {
+        let results = Arc::new(Self {
+            index: Arc::clone(&index),
+            facts,
+            state: Mutex::new(ResultsState {
+                rows: None,
+                found: Arc::new(HashMap::new()),
+                generation: 0,
+            }),
+            listeners: Mutex::new(Vec::new()),
+        });
+        let weak = Arc::downgrade(&results);
+        index.add_listener(Arc::new(move || {
+            if let Some(results) = weak.upgrade() {
+                results.invalidate();
+            }
+        }));
+        results
+    }
+
+    /// Forgets the results (the device list changed, or anything else the rules read) and
+    /// tells the listeners; the next read works them out.
+    pub fn invalidate(&self) {
+        {
+            let mut state = lock(&self.state);
+            state.rows = None;
+            state.found = Arc::new(HashMap::new());
+            state.generation += 1;
+        }
+        self.notify();
+    }
+
+    /// `callback()` when the results may have changed; it may run on a program thread.
+    /// Adding the same callback again does nothing.
+    pub fn on_changed(&self, callback: &Callback) {
+        let mut listeners = lock(&self.listeners);
+        if !listeners.iter().any(|c| Arc::ptr_eq(c, callback)) {
+            listeners.push(Arc::clone(callback));
+        }
+    }
+
+    pub fn remove_listener(&self, callback: &Callback) {
+        lock(&self.listeners).retain(|c| !Arc::ptr_eq(c, callback));
+    }
+
+    fn notify(&self) {
+        let listeners: Vec<Callback> = lock(&self.listeners).clone();
+        for callback in listeners {
+            let called = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback()));
+            if called.is_err() {
+                log::error!(target: "system", "Health: change listener failed");
+            }
+        }
+    }
+
+    /// The four rules over the index's rows (`health.results()`).
+    pub fn results(&self) -> Found {
+        let snapshot = self.index.rows();
+        let generation = {
+            let state = lock(&self.state);
+            if state
+                .rows
+                .as_ref()
+                .is_some_and(|r| Arc::ptr_eq(r, &snapshot))
+            {
+                return Arc::clone(&state.found);
+            }
+            state.generation
+        };
+        let rows: Vec<Row> = snapshot.iter().map(|r| health_row(r)).collect();
+        let worked: HashMap<String, Vec<Finding>> =
+            core_health::compute(&rows, self.facts.as_ref())
+                .into_iter()
+                .map(|found| (found.key, found.findings))
+                .collect();
+        let worked = Arc::new(worked);
+        let mut state = lock(&self.state);
+        // A reset while the rules ran (a device came or went) means what they read may be
+        // old: the answer goes to this caller only, the next read works it out again.
+        // (`gremlin/health.py` kept it, and then served it until the next reset.)
+        if state.generation == generation {
+            state.rows = Some(snapshot);
+            state.found = Arc::clone(&worked);
+        }
+        worked
+    }
+
+    /// A row's findings, in `CHECKS` order (none: empty).
+    pub fn findings(&self, row: &SearchRow) -> Vec<Finding> {
+        self.results()
+            .get(&key_of(row))
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    /// Rows with each check among `rows` (`health.counts(rows)`).
+    pub fn counts(&self, rows: &[Arc<SearchRow>]) -> BTreeMap<&'static str, i64> {
+        let found = self.results();
+        let mut total: BTreeMap<&'static str, i64> = CHECKS.iter().map(|c| (*c, 0)).collect();
+        for row in rows {
+            for finding in found.get(&key_of(row)).into_iter().flatten() {
+                *total.entry(finding.check).or_default() += 1;
+            }
+        }
+        total
+    }
+}
+
+// ---- the backend ---------------------------------------------------------------------------------
+
+struct Following {
+    /// Windows that follow the results now.
+    windows: usize,
+    /// Plugging in and out is followed (once, from the first window).
+    watching: bool,
+}
+
+/// The Health window's backend.
+pub struct RustHealthBackend {
+    index: Arc<SearchIndex>,
+    results: Arc<HealthResults>,
+    host: Arc<dyn EditHost>,
+    edits: Edits,
+    snapshots: Snapshots,
+    clipboard: Arc<dyn Clipboard>,
+    devices: Arc<dyn DeviceChanges>,
+    /// Health's change listener: the same callback for every window (adding it twice
+    /// changes nothing).
+    changed: Callback,
+    following: Mutex<Following>,
+}
+
+impl RustHealthBackend {
+    pub fn new(
+        index: Arc<SearchIndex>,
+        results: Arc<HealthResults>,
+        host: Arc<dyn EditHost>,
+        clipboard: Arc<dyn Clipboard>,
+        devices: Arc<dyn DeviceChanges>,
+        sink: Arc<dyn HealthSink>,
+    ) -> Self {
+        Self {
+            index,
+            results,
+            edits: Edits::new(Arc::clone(&host), "Health"),
+            host,
+            snapshots: Snapshots::new(),
+            clipboard,
+            devices,
+            changed: Arc::new(move || sink.health_changed()),
+            following: Mutex::new(Following {
+                windows: 0,
+                watching: false,
+            }),
+        }
+    }
+
+    /// The program's row of a window row, or why the edit can't be made.
+    fn row_of(&self, row: &WindowRow) -> Option<Arc<SearchRow>> {
+        self.snapshots.row(row.handle).ok()
+    }
+}
+
+impl HealthBackend for RustHealthBackend {
+    fn rows(&self) -> Vec<Arc<WindowRow>> {
+        self.snapshots.rows(&self.index)
+    }
+
+    fn findings(&self, rows: &[Arc<WindowRow>]) -> Vec<Vec<HealthFinding>> {
+        rows.iter()
+            .map(|row| match self.row_of(row) {
+                Some(found) => self
+                    .results
+                    .findings(&found)
+                    .into_iter()
+                    .map(|f| HealthFinding {
+                        check: f.check.to_owned(),
+                        why: f.why,
+                        fix: f.fix.to_owned(),
+                    })
+                    .collect(),
+                None => {
+                    log::debug!(target: "system", "Health: no findings for a row");
+                    Vec::new()
+                }
+            })
+            .collect()
+    }
+
+    fn counts(&self, rows: &[Arc<WindowRow>]) -> Option<BTreeMap<String, i64>> {
+        let mut found = Vec::with_capacity(rows.len());
+        for row in rows {
+            let Some(own) = self.row_of(row) else {
+                log::debug!(target: "system", "Health: no counts");
+                return None;
+            };
+            found.push(own);
+        }
+        Some(
+            self.results
+                .counts(&found)
+                .into_iter()
+                .map(|(check, n)| (check.to_owned(), n))
+                .collect(),
+        )
+    }
+
+    fn set_clipboard(&self, text: &str) {
+        self.clipboard.set_text(text);
+    }
+
+    fn device_name(&self, guid: &str) -> Option<String> {
+        self.edits.device_name(guid)
+    }
+
+    fn describe(&self, row: &WindowRow) -> String {
+        match self.row_of(row) {
+            Some(found) => self.edits.describe(&row_ref(&found)),
+            None => {
+                log::error!(target: "system", "Health: describe raised: LookupError: the row is gone");
+                String::new()
+            }
+        }
+    }
+
+    fn remove_binding(&self, row: &WindowRow) -> Result<(), EditFailure> {
+        match self.row_of(row) {
+            Some(found) => self.edits.remove_binding(&row_ref(&found)),
+            None => Err(self.edits.row_gone()),
+        }
+    }
+
+    fn change_vjoy_target(
+        &self,
+        row: &WindowRow,
+        vjoy_id: i64,
+        kind: &str,
+        control: i64,
+    ) -> Result<(), EditFailure> {
+        match self.row_of(row) {
+            Some(found) => self
+                .edits
+                .change_vjoy_target(&row_ref(&found), vjoy_id, kind, control),
+            None => Err(self.edits.row_gone()),
+        }
+    }
+
+    fn finish_edits(&self) {
+        self.edits.finish();
+    }
+
+    fn can_undo(&self) -> bool {
+        self.edits.can_undo()
+    }
+
+    fn undo(&self) -> UndoOutcome {
+        self.edits.undo()
+    }
+
+    fn rebuild_open(&self) {
+        self.host
+            .with_profile(&mut |model, _| self.index.rebuild_open(model.as_deref()));
+    }
+
+    /// A window opens: follows device changes (once), reads the index again (the toolbar's
+    /// Health count builds it at start-up) and follows Health's results.
+    fn follow(&self) {
+        let watch = !lock(&self.following).watching;
+        if watch {
+            let results = Arc::downgrade(&self.results);
+            let callback: Callback = Arc::new(move || {
+                if let Some(results) = results.upgrade() {
+                    results.invalidate();
+                }
+            });
+            match self.devices.follow(callback) {
+                Ok(()) => lock(&self.following).watching = true,
+                Err(why) => {
+                    log::debug!(target: "system", "Health: device changes not followed: {why}");
+                }
+            }
+        }
+        self.rebuild_open();
+        // Setups saved since the index was built; the read runs on its own thread.
+        let _ = self.index.refresh_sources();
+        self.results.on_changed(&self.changed);
+        lock(&self.following).windows += 1;
+    }
+
+    /// A window closes: the last one stops following Health's results.
+    fn unfollow(&self) {
+        let last = {
+            let mut following = lock(&self.following);
+            following.windows = following.windows.saturating_sub(1);
+            following.windows == 0
+        };
+        if last {
+            self.results.remove_listener(&self.changed);
+        }
+    }
+}
+
+/// Subscribes the window's model to the four notices Python connected
+/// (`profileChanged`, `bindingsChanged`, `actionsChanged`, `modesChanged`: lambdas, called at
+/// once on the main thread). Returns the subscriptions.
+pub fn follow(hub: &dyn NoticeHub, sink: Arc<dyn HealthSink>) -> Vec<SubscriptionId> {
+    [
+        Topic::ProfileChanged,
+        Topic::BindingsChanged,
+        Topic::ActionsChanged,
+        Topic::ModesChanged,
+    ]
+    .into_iter()
+    .map(|topic| {
+        let sink = Arc::clone(&sink);
+        let handler: Handler = Arc::new(move |_| sink.notice());
+        hub.subscribe(topic, Delivery::Auto, handler)
+    })
+    .collect()
+}
+
+/// The Qt side of [`HealthSink`]: the model's entry points.
+#[cfg(feature = "qt_base")]
+pub struct QtHealthSink;
+
+#[cfg(feature = "qt_base")]
+impl HealthSink for QtHealthSink {
+    fn health_changed(&self) {
+        crate::health_model::health_changed();
+    }
+
+    fn notice(&self) {
+        crate::health_model::notice();
+    }
+}
+
+/// Installs the Rust backend as the window's (replaces any earlier one) and follows the hub
+/// for the model; the app calls it once at start-up, before any QML loads.
+#[cfg(feature = "qt_base")]
+pub fn install(backend: RustHealthBackend, hub: &dyn NoticeHub) -> Vec<SubscriptionId> {
+    crate::health_window::set_backend(Arc::new(backend));
+    follow(hub, Arc::new(QtHealthSink))
+}
+
+#[cfg(test)]
+mod tests;
