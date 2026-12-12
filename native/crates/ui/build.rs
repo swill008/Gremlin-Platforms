@@ -24,11 +24,15 @@ fn main() {
             "src/hidhide_model.rs",
             // H12 (History window)
             "src/history_model.rs",
+            // H23 (Device Mapping Editor)
+            "src/mapped_model.rs",
         ])
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
         // H7
         .cpp_file("src/options_window.cpp")
+        // H23
+        .cpp_file("src/device_map_live.cpp")
         .include_dir("include")
         .build();
 }

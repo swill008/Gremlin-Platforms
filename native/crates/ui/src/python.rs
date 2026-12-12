@@ -1672,6 +1672,210 @@ impl HistoryBackend for PyHistoryBackend {
     }
 }
 
+// ---- H23: Device Mapping Editor (kept apart from the other screens' blocks) -----------------
+
+/// Installs the Python side of the Device Mapping Editor's models: one object whose methods
+/// are the [`Pairing`](crate::device_map::chips::Pairing) trait's, one Python call each
+/// (`_DeviceMapBackend` in `gremlin/ui/rust_install.py`), and its `watch_bindings`, which a
+/// mapped-control model calls when it is made (as the Python model did).
+#[pyfunction]
+fn set_device_map_backend(backend: Py<PyAny>) {
+    let backend = std::sync::Arc::new(PyPairing { backend });
+    let watcher = backend.clone();
+    crate::mapped_model::set_watch(std::sync::Arc::new(move || {
+        watcher.run("watch_bindings", ());
+    }));
+    crate::mapped_model::set_pairing(backend);
+}
+
+/// Python's `signal.bindingsChanged`: every mapped-control model reads its rows again.
+#[pyfunction]
+fn mapped_bindings_changed() {
+    crate::mapped_model::bindings_changed();
+}
+
+/// [`Pairing`](crate::device_map::chips::Pairing) over one Python object. A raising method is
+/// logged and reads as "nothing there".
+struct PyPairing {
+    backend: Py<PyAny>,
+}
+
+/// One input of the open profile as the backend hands it: (input type value, `int(input_id)`
+/// or None, refs as (role, own, action tag, (target kind, n1, n2, n3, text)), each sequence's
+/// walked (tag, name) or None).
+type ItemTuple = (
+    Option<i64>,
+    Option<i64>,
+    Vec<(String, bool, String, (String, i64, i64, i64, String))>,
+    Vec<Option<Vec<(String, String)>>>,
+);
+
+type IdLists = (Vec<i64>, Vec<i64>, Vec<i64>);
+
+fn item_view(t: ItemTuple) -> crate::device_map::chips::ItemView {
+    use crate::device_map::chips::{ItemKind, ItemView};
+    use gremlin_core::references::{IdKey, Target};
+    use gremlin_core::usages::{Ref, Usage};
+    let kind = match t.0 {
+        Some(1) => ItemKind::Key,
+        Some(2) => ItemKind::Axis,
+        Some(3) => ItemKind::Button,
+        Some(4) => ItemKind::Hat,
+        _ => ItemKind::Mouse,
+    };
+    let refs =
+        t.2.into_iter()
+            .map(|(role, own, tag, (target, n1, n2, n3, text))| Ref {
+                target: match target.as_str() {
+                    "vjoy" => Target::Vjoy(n1, n2, n3),
+                    "xbox" => Target::Xbox(n1, text),
+                    _ => Target::Mode(String::new()),
+                },
+                usage: Usage {
+                    device_guid: String::new(),
+                    device_name: String::new(),
+                    mode: String::new(),
+                    input_type: 0,
+                    input_id: IdKey::Num(0),
+                    input_label: String::new(),
+                    binding_index: 0,
+                    role: if role == "sends-output" {
+                        "sends-output"
+                    } else {
+                        "other"
+                    },
+                    text: String::new(),
+                    path: Vec::new(),
+                    not_found: false,
+                    why: String::new(),
+                    action_tag: tag,
+                    own,
+                    texts: Vec::new(),
+                },
+            })
+            .collect();
+    ItemView {
+        kind,
+        input_id: t.1,
+        refs,
+        sequences: t.3,
+    }
+}
+
+impl PyPairing {
+    fn call<T>(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+        default: T,
+        extract: impl FnOnce(Bound<'_, PyAny>) -> PyResult<T>,
+    ) -> T {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(name, args)
+                .and_then(extract)
+                .unwrap_or_else(|e| {
+                    log::warn!("Device Mapping Editor: {name} failed: {e}");
+                    default
+                })
+        })
+    }
+
+    fn text(&self, name: &str, args: impl for<'py> pyo3::call::PyCallArgs<'py>) -> String {
+        self.call(name, args, String::new(), |v| v.extract())
+    }
+
+    fn json(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+    ) -> serde_json::Value {
+        serde_json::from_str(&self.text(name, args)).unwrap_or(serde_json::Value::Null)
+    }
+
+    fn run(&self, name: &str, args: impl for<'py> pyo3::call::PyCallArgs<'py>) {
+        self.call(name, args, (), |_| Ok(()));
+    }
+}
+
+impl crate::device_map::chips::Pairing for PyPairing {
+    fn items_for_guid(&self, guid: &str) -> Vec<crate::device_map::chips::ItemView> {
+        let items: Vec<ItemTuple> =
+            self.call("items_for_guid", (guid,), Vec::new(), |v| v.extract());
+        items.into_iter().map(item_view).collect()
+    }
+
+    fn vjoy_guid(&self, vjoy_id: i64) -> String {
+        self.text("vjoy_guid", (vjoy_id,))
+    }
+
+    fn device_name(&self, guid: &str) -> String {
+        self.text("device_name", (guid,))
+    }
+
+    fn vjoy_module_name(&self, vjoy_id: i64) -> String {
+        self.text("vjoy_module_name", (vjoy_id,))
+    }
+
+    fn vjoy_claim(&self, vjoy_id: i64) -> serde_json::Value {
+        match self.json("vjoy_claim", (vjoy_id,)) {
+            serde_json::Value::Null => serde_json::json!({}),
+            v => v,
+        }
+    }
+
+    fn gremlin_error(&self, text: &str) {
+        self.run("gremlin_error", (text,));
+    }
+
+    fn read_doc(&self, name: &str, guid: &str) -> serde_json::Map<String, serde_json::Value> {
+        match self.json("read_doc", (name, guid)) {
+            serde_json::Value::Object(map) => map,
+            _ => serde_json::Map::new(),
+        }
+    }
+
+    fn reported_ids(&self, guid: &str) -> IdLists {
+        self.call(
+            "reported_ids",
+            (guid,),
+            (Vec::new(), Vec::new(), Vec::new()),
+            |v| v.extract(),
+        )
+    }
+
+    fn connected_ids(
+        &self,
+        guid: &str,
+    ) -> Option<(
+        std::collections::BTreeSet<i64>,
+        std::collections::BTreeSet<i64>,
+        std::collections::BTreeSet<i64>,
+    )> {
+        let ids: Option<IdLists> = self.call("connected_ids", (guid,), None, |v| v.extract());
+        ids.map(|(b, a, h)| {
+            (
+                b.into_iter().collect(),
+                a.into_iter().collect(),
+                h.into_iter().collect(),
+            )
+        })
+    }
+
+    fn osc_names(&self, guid: &str) -> std::collections::BTreeMap<String, String> {
+        self.call("osc_names", (guid,), Default::default(), |v| v.extract())
+    }
+
+    fn module_stamp(&self, name: &str, guid: &str) -> Option<(i128, u64)> {
+        self.call("module_stamp", (name, guid), None, |v| v.extract())
+    }
+
+    fn profile_generation(&self) -> u64 {
+        self.call("profile_generation", (), 0, |v| v.extract())
+    }
+}
+
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
@@ -1719,5 +1923,8 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H12 (History window)
     m.add_function(wrap_pyfunction!(set_history_backend, m)?)?;
     m.add_function(wrap_pyfunction!(history_written, m)?)?;
+    // H23 (Device Mapping Editor)
+    m.add_function(wrap_pyfunction!(set_device_map_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(mapped_bindings_changed, m)?)?;
     Ok(())
 }

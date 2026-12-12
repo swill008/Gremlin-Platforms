@@ -327,3 +327,39 @@ def set_history_backend(backend: HistoryBackend) -> None:
 def history_written() -> None:
     """The History writer wrote an entry (any thread): every live HistoryModel
     reads again once 300 ms pass without another write."""
+
+# ---- H23: Device Mapping Editor ----------------------------------------------------
+
+class DeviceMapBackend:
+    """The object set_device_map_backend takes
+    (gremlin.ui.rust_install._DeviceMapBackend)."""
+
+    def watch_bindings(self) -> None:
+        """pairing.watch_bindings(): a mapped-control model was made."""
+    def items_for_guid(self, guid: str) -> list[tuple[object, ...]]:
+        """(input type value or None, int(input_id) or None, refs as (role, own,
+        action tag, (kind, n1, n2, n3, text)), each sequence's walked
+        (tag, name) or None) per input of the open profile."""
+    def vjoy_guid(self, vjoy_id: int) -> str: ...
+    def device_name(self, guid: str) -> str: ...
+    def vjoy_module_name(self, vjoy_id: int) -> str: ...
+    def vjoy_claim(self, vjoy_id: int) -> str:
+        """The claim dict as JSON."""
+    def gremlin_error(self, text: str) -> None:
+        """Makes GremlinError(text), which logs it."""
+    def read_doc(self, name: str, guid: str) -> str: ...
+    def reported_ids(self, guid: str) -> tuple[list[int], list[int], list[int]]: ...
+    def connected_ids(
+        self, guid: str
+    ) -> tuple[list[int], list[int], list[int]] | None: ...
+    def osc_names(self, guid: str) -> dict[str, str]: ...
+    def module_stamp(self, name: str, guid: str) -> tuple[int, int] | None: ...
+    def profile_generation(self) -> int: ...
+
+def set_device_map_backend(backend: DeviceMapBackend) -> None:
+    """Installs the Python side of the Device Mapping Editor's models; replaces
+    an earlier one. A call that raises is logged and reads as nothing."""
+
+def mapped_bindings_changed() -> None:
+    """signal.bindingsChanged: every live mapped-control model reads its rows
+    again, at once on the Qt thread."""

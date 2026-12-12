@@ -1,6 +1,9 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
 
+# Frozen copy of gremlin/ui/input_pairing.py as it was when it moved to Rust
+# (native/crates/ui/src/mapped_model.rs); gen_chips.py runs it for the golden file.
+
 from __future__ import annotations
 
 from PySide6 import QtCore

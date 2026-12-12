@@ -1,6 +1,6 @@
 # ruff: noqa: ANN001, ANN002, ANN201, ANN202, ANN205, E501, E731
 """Golden for device_map/chips.rs and device_map/delete.rs: runs the real gremlin/pairing.py
-(`_mapped_rows`, `_labels_of`), gremlin/ui/input_pairing.py (`destLabel`) and
+(`_mapped_rows`, `_labels_of`), gremlin/ui/input_pairing.py (`destLabel`, its frozen copy frozen_input_pairing.py) and
 gremlin/ui/hardware_profile.py (`_output_labels`, `_label_for`, `chips_for_guid`, `chips_key`,
 `deviceControls`, `_autosave`, `delete_module_file`, `delete_preview`, `delete_device`) over
 fake profile items, a fake store and a fake Device Library, described in plain data the Rust
@@ -24,7 +24,10 @@ import gremlin.pairing as pairing  # noqa: E402
 import gremlin.shared_state as shared_state  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 from gremlin.ui import hardware_profile as hp  # noqa: E402
-from gremlin.ui import input_pairing as ip  # noqa: E402
+
+# gremlin/ui/input_pairing.py moved to Rust (mapped_model.rs); its frozen copy is beside this.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import frozen_input_pairing as ip  # noqa: E402
 
 NS = types.SimpleNamespace
 G1 = "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9"

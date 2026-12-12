@@ -5,8 +5,8 @@
 """Feeds the Rust UI module's models (Rust port stage H): the What's New
 model, the Xbox Setup backend, the Options rows' backend, the Calibration
 window's backend, the Reset Devices window's backend, the Drivers window's
-backend, the HidHide window's backend, the History window's backend and the
-Update model.
+backend, the HidHide window's backend, the History window's backend, the
+Device Mapping Editor's backend and the Update model.
 UI code: it reads the option modules.
 The loader itself is gremlin/rust_ui.py (core)."""
 
@@ -1405,3 +1405,180 @@ def install_history(backend: object | None = None) -> None:
     if not _history_connected:
         history.add_written_listener(module.history_written)
         _history_connected = True
+
+
+# ---- H23: the Device Mapping Editor's models ----------------------------------------
+
+_device_map_hooked = False
+
+
+def _target_tuple(target: object) -> tuple[str, int, int, int, str]:
+    """A use's target as (kind, n1, n2, n3, text) for the Rust Pairing: a vJoy
+    ("vjoy", id, input type value, control), an Xbox ("xbox", pad, 0, 0, the
+    control's value text); anything else ("", 0, 0, 0, "")."""
+    try:
+        kind = target[0]  # type: ignore[index]
+        if kind == "vjoy":
+            kind_value = getattr(target[2], "value", target[2])  # type: ignore[index]
+            return (
+                "vjoy",
+                int(target[1]),  # type: ignore[index]
+                int(kind_value) if isinstance(kind_value, int) else 99,
+                int(target[3]),  # type: ignore[index]
+                "",
+            )
+        if kind == "xbox":
+            value = target[2]  # type: ignore[index]
+            text = str(getattr(value, "value", value) or "")
+            return ("xbox", int(target[1]), 0, 0, text)  # type: ignore[index]
+    except (TypeError, ValueError, IndexError):
+        pass
+    return ("", 0, 0, 0, "")
+
+
+class _DeviceMapBackend:
+    """What the Rust Device Mapping Editor models read live (the Pairing trait
+    in native/crates/ui/src/device_map/chips.rs): the open profile's inputs of
+    a device and their uses (gremlin.pairing, gremlin.usages), the device and
+    vJoy names, the output modules' claims (gremlin.modules.output), and the
+    module store reads the chips stand on."""
+
+    @staticmethod
+    def watch_bindings() -> None:
+        from gremlin import pairing
+
+        pairing.watch_bindings()
+
+    @staticmethod
+    def items_for_guid(guid: str) -> list:
+        from gremlin import pairing
+
+        out = []
+        for item in pairing.items_for_guid(guid):
+            kind = getattr(item, "input_type", None)
+            try:
+                input_id: int | None = int(item.input_id)
+            except Exception:  # noqa: BLE001 - Python skipped such an input
+                input_id = None
+            refs = [
+                (
+                    str(ref.usage.role),
+                    bool(ref.usage.own),
+                    str(ref.usage.action_tag or ""),
+                    _target_tuple(ref.target),
+                )
+                for ref in pairing.item_refs(item)
+            ]
+            seqs = []
+            for seq in getattr(item, "action_sequences", []) or []:
+                root = getattr(seq, "root_action", None)
+                if root is None:
+                    seqs.append(None)
+                    continue
+                seqs.append(
+                    [
+                        (
+                            str(getattr(action, "tag", "") or ""),
+                            str(getattr(action, "name", "") or ""),
+                        )
+                        for action in pairing.walk_actions(root)
+                    ]
+                )
+            value = getattr(kind, "value", None)
+            out.append(
+                (value if isinstance(value, int) else None, input_id, refs, seqs)
+            )
+        return out
+
+    @staticmethod
+    def vjoy_guid(vjoy_id: int) -> str:
+        from gremlin import pairing
+
+        return str(pairing._vjoy_guid(vjoy_id))
+
+    @staticmethod
+    def device_name(guid: str) -> str:
+        from gremlin import pairing
+
+        return str(pairing.device_name(guid))
+
+    @staticmethod
+    def vjoy_module_name(vjoy_id: int) -> str:
+        from gremlin.modules import output
+
+        return str(output.vjoy_module_name(vjoy_id) or "")
+
+    @staticmethod
+    def vjoy_claim(vjoy_id: int) -> str:
+        import json
+
+        from gremlin.modules import output
+
+        return json.dumps(output.vjoy_claim(vjoy_id) or {})
+
+    @staticmethod
+    def gremlin_error(text: str) -> None:
+        from gremlin.error import GremlinError
+
+        GremlinError(text)  # logs it as Python's XboxError did
+
+    @staticmethod
+    def read_doc(name: str, guid: str) -> str:
+        import json
+
+        from gremlin.modules import store
+
+        return json.dumps(store.read(name, guid))
+
+    @staticmethod
+    def reported_ids(guid: str) -> tuple:
+        from gremlin.ui import hardware_profile
+
+        return tuple(list(ids) for ids in hardware_profile._device_input_ids(guid))
+
+    @staticmethod
+    def connected_ids(guid: str) -> tuple | None:
+        from gremlin.modules import store
+
+        found = store.connected_input_ids(guid)
+        return None if found is None else tuple(sorted(ids) for ids in found)
+
+    @staticmethod
+    def osc_names(guid: str) -> dict:
+        from gremlin.ui import hardware_profile
+
+        return dict(hardware_profile._osc_names(guid))
+
+    @staticmethod
+    def module_stamp(name: str, guid: str) -> tuple | None:
+        from gremlin.modules import store
+
+        try:
+            stat = store.module_file(name, guid).stat()
+        except OSError:
+            return None
+        return (stat.st_mtime_ns, stat.st_size)
+
+    @staticmethod
+    def profile_generation() -> int:
+        from gremlin.ui import hardware_profile
+
+        return int(hardware_profile._profile_generation)
+
+
+def install_device_map(backend: object | None = None) -> None:
+    """Connects the Rust Device Mapping Editor models (MappedAxisModel,
+    MappedButtonModel, MappedHatModel) to the open profile and to "what drives
+    what changed" (signal.bindingsChanged, delivered at once as the Python
+    models' slots ran). The app does it at start-up, before any QML loads;
+    `backend` is for tests; installing again replaces the backend."""
+    from gremlin.signal import signal
+
+    module = rust_ui.load()
+    module.set_device_map_backend(
+        backend if backend is not None else _DeviceMapBackend()
+    )
+    global _device_map_hooked
+    if not _device_map_hooked:
+        signal.bindingsChanged.connect(module.mapped_bindings_changed)
+        _device_map_hooked = True

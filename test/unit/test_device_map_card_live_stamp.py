@@ -7,7 +7,8 @@ and its editor (VkbRigFace onLiveStampChanged, VkbRigEditor tick, find and
 hot pulse). It read `count` on the mapped models, which they don't have:
 the sum was NaN, so liveStamp stayed 0 and never told the face anything
 (audit 2026-10-12 BRIDGE item 1). The test runs the card's own liveStamp
-expression against the real mapped models."""
+expression against the real mapped models (the Rust ones since H23,
+Gremlin.Backend, mapped_model.rs, over the real Python backend)."""
 
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from pathlib import Path
 sys.path.append(".")
 
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtQml
 
 from gremlin.signal import signal
@@ -43,7 +45,7 @@ def _card_expression() -> str:
 def _harness() -> str:
     return f"""
 import QtQuick
-import SmallfixLiveStamp
+import Gremlin.Backend
 
 Item {{
     property int axisStamp: 0
@@ -60,15 +62,7 @@ Item {{
 
 
 def test_live_stamp_changes_on_live_input_and_binding_changes(qtbot: object) -> None:
-    from gremlin.ui.input_pairing import (
-        MappedAxisModel,
-        MappedButtonModel,
-        MappedHatModel,
-    )
-
-    for cls in (MappedButtonModel, MappedAxisModel, MappedHatModel):
-        uri, name = "SmallfixLiveStamp", cls.__name__
-        QtQml.qmlRegisterType(cls, uri, 1, 0, name)  # pyright: ignore
+    rust_device_map.install()
     engine = QtQml.QQmlEngine()
     warnings: list[str] = []
     engine.warnings.connect(lambda ws: warnings.extend(w.toString() for w in ws))
@@ -99,17 +93,18 @@ def test_live_stamp_changes_on_live_input_and_binding_changes(qtbot: object) -> 
 
 
 def test_mapped_model_stamp_goes_up_on_each_reload(qtbot: object) -> None:
-    from gremlin.ui.input_pairing import MappedButtonModel
-
-    model = MappedButtonModel()
+    rust_device_map.install()
+    made = rust_device_map.mapped("button")
+    model = made.m
     try:
         seen: list[int] = []
         model.stampChanged.connect(lambda: seen.append(model.property("stamp")))
         before = model.property("stamp")
         signal.bindingsChanged.emit()
         signal.bindingsChanged.emit()
+        # At once, as the Python model's connected slot ran.
         assert model.property("stamp") == before + 2
         assert seen == [before + 1, before + 2]
     finally:
-        model.deleteLater()
+        made.root.deleteLater()
         qtbot.wait(10)  # type: ignore[attr-defined]

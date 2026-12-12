@@ -1,0 +1,107 @@
+# -*- coding: utf-8; -*-
+# SPDX-License-Identifier: GPL-3.0-only
+
+"""Test helper: the Device Mapping Editor's Rust models (Gremlin.Backend,
+native/crates/ui sources mapped_model.rs and device_map/) made the way
+DeviceMapCard.qml makes them, over a fake of the Python backend
+(gremlin.ui.rust_install._DeviceMapBackend) or the real one.
+
+`mapped(kind)` makes a MappedAxisModel / MappedButtonModel / MappedHatModel in
+QML; `rows(model)` reads its rows through the item-model calls Python had."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+import shiboken6
+from PySide6 import QtCore
+
+ROLES = ("identifier", "label", "vjoyId", "vjoyInput", "vjoyLabel", "vjoyGuid")
+TYPES = {
+    "axis": "MappedAxisModel",
+    "button": "MappedButtonModel",
+    "hat": "MappedHatModel",
+}
+
+
+class FakeBackend:
+    """The _DeviceMapBackend methods over plain data: `items[guid]` is a list
+    of item tuples (type value, id, refs, seqs) as items_for_guid returns."""
+
+    def __init__(self) -> None:
+        self.items: dict[str, list] = {}
+        self.modules: dict[int, str] = {}
+        self.claims: dict[int, dict] = {}
+        self.vjoy_guids: dict[int, str] = {}
+        self.calls: list[str] = []
+        self.watched = 0
+        self.on_items: Any = None
+        self.errors: list[str] = []
+
+    def watch_bindings(self) -> None:
+        self.watched += 1
+
+    def items_for_guid(self, guid: str) -> list:
+        self.calls.append(guid)
+        if self.on_items is not None:
+            self.on_items(guid)
+        return list(self.items.get(guid, []))
+
+    def vjoy_guid(self, vjoy_id: int) -> str:
+        return self.vjoy_guids.get(vjoy_id, "")
+
+    def device_name(self, guid: str) -> str:
+        return guid
+
+    def vjoy_module_name(self, vjoy_id: int) -> str:
+        return self.modules.get(vjoy_id, "")
+
+    def vjoy_claim(self, vjoy_id: int) -> str:
+        import json
+
+        return json.dumps(self.claims.get(vjoy_id, {}))
+
+    def gremlin_error(self, text: str) -> None:
+        self.errors.append(text)
+
+
+def vjoy_ref(vjoy_id: int, type_value: int, control: int) -> tuple:
+    return (
+        "sends-output",
+        True,
+        "map-to-vjoy",
+        ("vjoy", vjoy_id, type_value, control, ""),
+    )
+
+
+def xbox_ref(pad: int, value: str) -> tuple:
+    return ("sends-output", True, "map-to-xbox", ("xbox", pad, 0, 0, value))
+
+
+def install(backend: object | None = None) -> None:
+    from gremlin import rust_ui
+    from gremlin.ui import rust_install
+
+    rust_ui.load()
+    rust_install.install_device_map(backend)
+
+
+def mapped(kind: str) -> rust_models.Made:
+    return rust_models.Made(TYPES[kind])
+
+
+def item_model(model: QtCore.QObject) -> QtCore.QAbstractListModel:
+    return shiboken6.wrapInstance(  # type: ignore[no-any-return]
+        shiboken6.getCppPointer(model)[0], QtCore.QAbstractListModel
+    )
+
+
+def rows(model: QtCore.QObject) -> list[dict]:
+    items = item_model(model)
+    names = {bytes(v).decode(): int(k) for k, v in items.roleNames().items()}
+    out = []
+    for r in range(items.rowCount()):
+        index = items.index(r, 0)
+        out.append({name: items.data(index, names[name]) for name in ROLES})
+    return out
