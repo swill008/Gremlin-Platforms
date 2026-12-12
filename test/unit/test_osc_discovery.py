@@ -287,3 +287,36 @@ def test_found_signal_arrives_on_main_thread(
         assert seen == [True]
     finally:
         signal.oscDevicesFound.disconnect(slot)
+
+
+def test_a_device_reported_while_the_browser_starts_is_kept(
+    fake: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """zeroconf's thread can report a device before ServiceBrowser() returns (the Rust
+    port, native/crates/os_win osc_discovery.rs, keeps it; the handler used to drop it
+    because _browser was still None)."""
+    name = "Early._osc._udp.local."
+
+    class EagerBrowser(FakeBrowser):
+        def __init__(
+            self, zc: FakeZeroconf, type_: str, handlers: list | None = None
+        ) -> None:
+            super().__init__(zc, type_, handlers)
+            zc.remote[name] = FakeInfo(
+                type_, name, addresses=[bytes([10, 0, 0, 7])], port=7
+            )
+            self.fire(name, "Added")
+
+    monkeypatch.setattr(
+        disc,
+        "_lib",
+        SimpleNamespace(
+            Zeroconf=FakeZeroconf, ServiceBrowser=EagerBrowser, ServiceInfo=FakeInfo
+        ),
+    )
+    disc.set_find(True)
+    settle()
+    assert disc.found() == [{"name": "Early", "host": "10.0.0.7", "port": 7}]
+    disc.set_find(False)
+    settle()
+    assert disc.found() == []

@@ -1,0 +1,1596 @@
+{
+ "pc": "TESTPC",
+ "addresses": [
+  {
+   "host": "",
+   "local": [
+    "192.168.1.5",
+    "127.0.0.1",
+    "0.0.0.0"
+   ],
+   "addresses": [
+    "192.168.1.5"
+   ]
+  },
+  {
+   "host": "0.0.0.0",
+   "local": [
+    "192.168.1.5",
+    "10.0.0.2",
+    "127.0.0.1",
+    "0.0.0.0"
+   ],
+   "addresses": [
+    "192.168.1.5",
+    "10.0.0.2"
+   ]
+  },
+  {
+   "host": "",
+   "local": [
+    "127.0.0.1",
+    "0.0.0.0"
+   ],
+   "addresses": [
+    "127.0.0.1"
+   ]
+  },
+  {
+   "host": "",
+   "local": [],
+   "addresses": [
+    "127.0.0.1"
+   ]
+  },
+  {
+   "host": "10.1.2.3",
+   "local": [
+    "192.168.1.5"
+   ],
+   "addresses": [
+    "10.1.2.3"
+   ]
+  },
+  {
+   "host": "127.0.0.1",
+   "local": [
+    "192.168.1.5"
+   ],
+   "addresses": [
+    "127.0.0.1"
+   ]
+  },
+  {
+   "host": "pc-name",
+   "local": [
+    "192.168.1.5"
+   ],
+   "addresses": []
+  },
+  {
+   "host": "01.2.3.4",
+   "local": [
+    "192.168.1.5"
+   ],
+   "addresses": []
+  },
+  {
+   "host": " 10.0.0.1",
+   "local": [
+    "192.168.1.5"
+   ],
+   "addresses": []
+  },
+  {
+   "host": "10.0.0.1 ",
+   "local": [
+    "192.168.1.5"
+   ],
+   "addresses": []
+  },
+  {
+   "host": "::1",
+   "local": [
+    "192.168.1.5"
+   ],
+   "addresses": []
+  },
+  {
+   "host": "999.1.1.1",
+   "local": [
+    "192.168.1.5"
+   ],
+   "addresses": []
+  },
+  {
+   "host": "",
+   "local": [
+    "not an ip",
+    "172.16.0.9"
+   ],
+   "addresses": [
+    "172.16.0.9"
+   ]
+  }
+ ],
+ "lookups": [
+  {
+   "name": "TouchOSC._osc._udp.local.",
+   "port": 9000,
+   "addresses": [
+    "10.0.0.7"
+   ],
+   "row": {
+    "name": "TouchOSC",
+    "host": "10.0.0.7",
+    "port": 9000
+   }
+  },
+  {
+   "name": "TouchOSC._osc._udp.local.",
+   "port": 9000,
+   "addresses": [
+    "fe80::1",
+    "10.0.0.7",
+    "10.0.0.3"
+   ],
+   "row": {
+    "name": "TouchOSC",
+    "host": "10.0.0.7",
+    "port": 9000
+   }
+  },
+  {
+   "name": "TouchOSC._osc._udp.local.",
+   "port": 0,
+   "addresses": [
+    "10.0.0.7"
+   ],
+   "row": null
+  },
+  {
+   "name": "TouchOSC._osc._udp.local.",
+   "port": 9000,
+   "addresses": [
+    "fe80::1"
+   ],
+   "row": null
+  },
+  {
+   "name": "TouchOSC._osc._udp.local.",
+   "port": 9000,
+   "addresses": [],
+   "row": null
+  },
+  {
+   "name": "a.b._osc._udp.local.",
+   "port": 9000,
+   "addresses": [
+    "10.0.0.7"
+   ],
+   "row": {
+    "name": "a.b",
+    "host": "10.0.0.7",
+    "port": 9000
+   }
+  },
+  {
+   "name": "plain.local.",
+   "port": 9000,
+   "addresses": [
+    "10.0.0.7"
+   ],
+   "row": {
+    "name": "plain.local.",
+    "host": "10.0.0.7",
+    "port": 9000
+   }
+  },
+  {
+   "name": "._osc._udp.local.",
+   "port": 9000,
+   "addresses": [
+    "10.0.0.7"
+   ],
+   "row": {
+    "name": "",
+    "host": "10.0.0.7",
+    "port": 9000
+   }
+  },
+  {
+   "name": "X (2)._osc._udp.local.",
+   "port": 65535,
+   "addresses": [
+    "10.0.0.7"
+   ],
+   "row": {
+    "name": "X (2)",
+    "host": "10.0.0.7",
+    "port": 65535
+   }
+  }
+ ],
+ "scenarios": [
+  {
+   "name": "both off",
+   "ops": [
+    {
+     "op": "announce",
+     "on": false,
+     "port": 8001
+    },
+    {
+     "op": "find",
+     "on": false
+    },
+    {
+     "op": "shutdown"
+    }
+   ],
+   "steps": [
+    {
+     "op": {
+      "op": "announce",
+      "on": false,
+      "port": 8001
+     },
+     "log": [],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "find",
+      "on": false
+     },
+     "log": [],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "shutdown"
+     },
+     "log": [],
+     "found": []
+    }
+   ]
+  },
+  {
+   "name": "announce follows the port",
+   "ops": [
+    {
+     "op": "announce",
+     "on": true,
+     "port": 8001
+    },
+    {
+     "op": "announce",
+     "on": true,
+     "port": 9000
+    },
+    {
+     "op": "announce",
+     "on": true,
+     "port": 9000,
+     "host": "10.0.0.9"
+    },
+    {
+     "op": "announce",
+     "on": true,
+     "port": 9000,
+     "host": "10.0.0.9"
+    },
+    {
+     "op": "announce",
+     "on": false,
+     "port": 9000
+    }
+   ],
+   "steps": [
+    {
+     "op": {
+      "op": "announce",
+      "on": true,
+      "port": 8001
+     },
+     "log": [
+      [
+       "open"
+      ],
+      [
+       "register",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       8001
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "announce",
+      "on": true,
+      "port": 9000
+     },
+     "log": [
+      [
+       "unregister",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       8001
+      ],
+      [
+       "register",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       9000
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "announce",
+      "on": true,
+      "port": 9000,
+      "host": "10.0.0.9"
+     },
+     "log": [
+      [
+       "unregister",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       9000
+      ],
+      [
+       "register",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       9000
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "announce",
+      "on": true,
+      "port": 9000,
+      "host": "10.0.0.9"
+     },
+     "log": [],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "announce",
+      "on": false,
+      "port": 9000
+     },
+     "log": [
+      [
+       "unregister",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       9000
+      ],
+      [
+       "close"
+      ]
+     ],
+     "found": []
+    }
+   ]
+  },
+  {
+   "name": "port zero is not announced",
+   "ops": [
+    {
+     "op": "announce",
+     "on": true,
+     "port": 0
+    },
+    {
+     "op": "announce",
+     "on": true,
+     "port": 5
+    }
+   ],
+   "steps": [
+    {
+     "op": {
+      "op": "announce",
+      "on": true,
+      "port": 0
+     },
+     "log": [
+      [
+       "open"
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "announce",
+      "on": true,
+      "port": 5
+     },
+     "log": [
+      [
+       "register",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       5
+      ]
+     ],
+     "found": []
+    }
+   ]
+  },
+  {
+   "name": "find lists devices",
+   "ops": [
+    {
+     "op": "find",
+     "on": true
+    },
+    {
+     "op": "fire",
+     "name": "TouchOSC on iPad._osc._udp.local.",
+     "state": "Added",
+     "remote": [
+      {
+       "name": "TouchOSC on iPad._osc._udp.local.",
+       "port": 9000,
+       "addresses": [
+        "10.0.0.7"
+       ]
+      }
+     ]
+    },
+    {
+     "op": "fire",
+     "name": "TouchOSC on iPad._osc._udp.local.",
+     "state": "Updated"
+    },
+    {
+     "op": "fire",
+     "name": "TouchOSC on iPad._osc._udp.local.",
+     "state": "Updated",
+     "remote": [
+      {
+       "name": "TouchOSC on iPad._osc._udp.local.",
+       "port": 9001,
+       "addresses": [
+        "10.0.0.7"
+       ]
+      }
+     ]
+    },
+    {
+     "op": "fire",
+     "name": "TouchOSC on iPad._osc._udp.local.",
+     "state": "Removed"
+    },
+    {
+     "op": "fire",
+     "name": "TouchOSC on iPad._osc._udp.local.",
+     "state": "Removed"
+    },
+    {
+     "op": "fire",
+     "name": "TouchOSC on iPad._osc._udp.local.",
+     "state": "Added"
+    },
+    {
+     "op": "fire",
+     "name": "TouchOSC on iPad._osc._udp.local.",
+     "state": "Added",
+     "remote": [
+      {
+       "name": "TouchOSC on iPad._osc._udp.local.",
+       "port": 9000,
+       "addresses": [
+        "10.0.0.7"
+       ]
+      }
+     ]
+    },
+    {
+     "op": "find",
+     "on": false
+    },
+    {
+     "op": "fire",
+     "name": "TouchOSC on iPad._osc._udp.local.",
+     "state": "Added"
+    }
+   ],
+   "steps": [
+    {
+     "op": {
+      "op": "find",
+      "on": true
+     },
+     "log": [
+      [
+       "open"
+      ],
+      [
+       "browse",
+       "_osc._udp.local."
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "TouchOSC on iPad._osc._udp.local.",
+      "state": "Added",
+      "remote": [
+       {
+        "name": "TouchOSC on iPad._osc._udp.local.",
+        "port": 9000,
+        "addresses": [
+         "10.0.0.7"
+        ]
+       }
+      ]
+     },
+     "log": [
+      [
+       "emit"
+      ]
+     ],
+     "found": [
+      {
+       "name": "TouchOSC on iPad",
+       "host": "10.0.0.7",
+       "port": 9000
+      }
+     ]
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "TouchOSC on iPad._osc._udp.local.",
+      "state": "Updated"
+     },
+     "log": [],
+     "found": [
+      {
+       "name": "TouchOSC on iPad",
+       "host": "10.0.0.7",
+       "port": 9000
+      }
+     ]
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "TouchOSC on iPad._osc._udp.local.",
+      "state": "Updated",
+      "remote": [
+       {
+        "name": "TouchOSC on iPad._osc._udp.local.",
+        "port": 9001,
+        "addresses": [
+         "10.0.0.7"
+        ]
+       }
+      ]
+     },
+     "log": [
+      [
+       "emit"
+      ]
+     ],
+     "found": [
+      {
+       "name": "TouchOSC on iPad",
+       "host": "10.0.0.7",
+       "port": 9001
+      }
+     ]
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "TouchOSC on iPad._osc._udp.local.",
+      "state": "Removed"
+     },
+     "log": [
+      [
+       "emit"
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "TouchOSC on iPad._osc._udp.local.",
+      "state": "Removed"
+     },
+     "log": [],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "TouchOSC on iPad._osc._udp.local.",
+      "state": "Added"
+     },
+     "log": [
+      [
+       "emit"
+      ]
+     ],
+     "found": [
+      {
+       "name": "TouchOSC on iPad",
+       "host": "10.0.0.7",
+       "port": 9001
+      }
+     ]
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "TouchOSC on iPad._osc._udp.local.",
+      "state": "Added",
+      "remote": [
+       {
+        "name": "TouchOSC on iPad._osc._udp.local.",
+        "port": 9000,
+        "addresses": [
+         "10.0.0.7"
+        ]
+       }
+      ]
+     },
+     "log": [
+      [
+       "emit"
+      ]
+     ],
+     "found": [
+      {
+       "name": "TouchOSC on iPad",
+       "host": "10.0.0.7",
+       "port": 9000
+      }
+     ]
+    },
+    {
+     "op": {
+      "op": "find",
+      "on": false
+     },
+     "log": [
+      [
+       "cancel"
+      ],
+      [
+       "emit"
+      ],
+      [
+       "close"
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "TouchOSC on iPad._osc._udp.local.",
+      "state": "Added"
+     },
+     "log": [],
+     "found": []
+    }
+   ]
+  },
+  {
+   "name": "rows are sorted by name and need a port and an IPv4 address",
+   "ops": [
+    {
+     "op": "find",
+     "on": true
+    },
+    {
+     "op": "fire",
+     "name": "b pad._osc._udp.local.",
+     "state": "Added",
+     "remote": [
+      {
+       "name": "b pad._osc._udp.local.",
+       "port": 2,
+       "addresses": [
+        "10.0.0.2"
+       ]
+      }
+     ]
+    },
+    {
+     "op": "fire",
+     "name": "A pad._osc._udp.local.",
+     "state": "Added",
+     "remote": [
+      {
+       "name": "A pad._osc._udp.local.",
+       "port": 1,
+       "addresses": [
+        "10.0.0.1"
+       ]
+      }
+     ]
+    },
+    {
+     "op": "fire",
+     "name": "Zed._osc._udp.local.",
+     "state": "Added",
+     "remote": [
+      {
+       "name": "Zed._osc._udp.local.",
+       "port": 3,
+       "addresses": [
+        "fe80::1",
+        "10.0.0.3",
+        "10.0.0.4"
+       ]
+      }
+     ]
+    },
+    {
+     "op": "fire",
+     "name": "NoPort._osc._udp.local.",
+     "state": "Added",
+     "remote": [
+      {
+       "name": "NoPort._osc._udp.local.",
+       "port": 0,
+       "addresses": [
+        "10.0.0.5"
+       ]
+      }
+     ]
+    },
+    {
+     "op": "fire",
+     "name": "OnlyV6._osc._udp.local.",
+     "state": "Added",
+     "remote": [
+      {
+       "name": "OnlyV6._osc._udp.local.",
+       "port": 4,
+       "addresses": [
+        "fe80::2"
+       ]
+      }
+     ]
+    },
+    {
+     "op": "fire",
+     "name": "Other.local.",
+     "state": "Added",
+     "remote": [
+      {
+       "name": "Other.local.",
+       "port": 5,
+       "addresses": [
+        "10.0.0.6"
+       ]
+      }
+     ]
+    },
+    {
+     "op": "fire",
+     "name": "ß._osc._udp.local.",
+     "state": "Added",
+     "remote": [
+      {
+       "name": "ß._osc._udp.local.",
+       "port": 6,
+       "addresses": [
+        "10.0.0.8"
+       ]
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "op": {
+      "op": "find",
+      "on": true
+     },
+     "log": [
+      [
+       "open"
+      ],
+      [
+       "browse",
+       "_osc._udp.local."
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "b pad._osc._udp.local.",
+      "state": "Added",
+      "remote": [
+       {
+        "name": "b pad._osc._udp.local.",
+        "port": 2,
+        "addresses": [
+         "10.0.0.2"
+        ]
+       }
+      ]
+     },
+     "log": [
+      [
+       "emit"
+      ]
+     ],
+     "found": [
+      {
+       "name": "b pad",
+       "host": "10.0.0.2",
+       "port": 2
+      }
+     ]
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "A pad._osc._udp.local.",
+      "state": "Added",
+      "remote": [
+       {
+        "name": "A pad._osc._udp.local.",
+        "port": 1,
+        "addresses": [
+         "10.0.0.1"
+        ]
+       }
+      ]
+     },
+     "log": [
+      [
+       "emit"
+      ]
+     ],
+     "found": [
+      {
+       "name": "A pad",
+       "host": "10.0.0.1",
+       "port": 1
+      },
+      {
+       "name": "b pad",
+       "host": "10.0.0.2",
+       "port": 2
+      }
+     ]
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "Zed._osc._udp.local.",
+      "state": "Added",
+      "remote": [
+       {
+        "name": "Zed._osc._udp.local.",
+        "port": 3,
+        "addresses": [
+         "fe80::1",
+         "10.0.0.3",
+         "10.0.0.4"
+        ]
+       }
+      ]
+     },
+     "log": [
+      [
+       "emit"
+      ]
+     ],
+     "found": [
+      {
+       "name": "A pad",
+       "host": "10.0.0.1",
+       "port": 1
+      },
+      {
+       "name": "b pad",
+       "host": "10.0.0.2",
+       "port": 2
+      },
+      {
+       "name": "Zed",
+       "host": "10.0.0.3",
+       "port": 3
+      }
+     ]
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "NoPort._osc._udp.local.",
+      "state": "Added",
+      "remote": [
+       {
+        "name": "NoPort._osc._udp.local.",
+        "port": 0,
+        "addresses": [
+         "10.0.0.5"
+        ]
+       }
+      ]
+     },
+     "log": [],
+     "found": [
+      {
+       "name": "A pad",
+       "host": "10.0.0.1",
+       "port": 1
+      },
+      {
+       "name": "b pad",
+       "host": "10.0.0.2",
+       "port": 2
+      },
+      {
+       "name": "Zed",
+       "host": "10.0.0.3",
+       "port": 3
+      }
+     ]
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "OnlyV6._osc._udp.local.",
+      "state": "Added",
+      "remote": [
+       {
+        "name": "OnlyV6._osc._udp.local.",
+        "port": 4,
+        "addresses": [
+         "fe80::2"
+        ]
+       }
+      ]
+     },
+     "log": [],
+     "found": [
+      {
+       "name": "A pad",
+       "host": "10.0.0.1",
+       "port": 1
+      },
+      {
+       "name": "b pad",
+       "host": "10.0.0.2",
+       "port": 2
+      },
+      {
+       "name": "Zed",
+       "host": "10.0.0.3",
+       "port": 3
+      }
+     ]
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "Other.local.",
+      "state": "Added",
+      "remote": [
+       {
+        "name": "Other.local.",
+        "port": 5,
+        "addresses": [
+         "10.0.0.6"
+        ]
+       }
+      ]
+     },
+     "log": [
+      [
+       "emit"
+      ]
+     ],
+     "found": [
+      {
+       "name": "A pad",
+       "host": "10.0.0.1",
+       "port": 1
+      },
+      {
+       "name": "b pad",
+       "host": "10.0.0.2",
+       "port": 2
+      },
+      {
+       "name": "Other.local.",
+       "host": "10.0.0.6",
+       "port": 5
+      },
+      {
+       "name": "Zed",
+       "host": "10.0.0.3",
+       "port": 3
+      }
+     ]
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "ß._osc._udp.local.",
+      "state": "Added",
+      "remote": [
+       {
+        "name": "ß._osc._udp.local.",
+        "port": 6,
+        "addresses": [
+         "10.0.0.8"
+        ]
+       }
+      ]
+     },
+     "log": [
+      [
+       "emit"
+      ]
+     ],
+     "found": [
+      {
+       "name": "A pad",
+       "host": "10.0.0.1",
+       "port": 1
+      },
+      {
+       "name": "b pad",
+       "host": "10.0.0.2",
+       "port": 2
+      },
+      {
+       "name": "Other.local.",
+       "host": "10.0.0.6",
+       "port": 5
+      },
+      {
+       "name": "Zed",
+       "host": "10.0.0.3",
+       "port": 3
+      },
+      {
+       "name": "ß",
+       "host": "10.0.0.8",
+       "port": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "own announcement is not listed",
+   "ops": [
+    {
+     "op": "announce",
+     "on": true,
+     "port": 8001
+    },
+    {
+     "op": "find",
+     "on": true
+    },
+    {
+     "op": "fire",
+     "name": "Gremlin-Platforms on TESTPC._osc._udp.local.",
+     "state": "Added",
+     "remote": [
+      {
+       "name": "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       "port": 8001,
+       "addresses": [
+        "192.168.1.5"
+       ]
+      }
+     ]
+    },
+    {
+     "op": "fire",
+     "name": "TouchOSC on iPad._osc._udp.local.",
+     "state": "Added",
+     "remote": [
+      {
+       "name": "TouchOSC on iPad._osc._udp.local.",
+       "port": 9000,
+       "addresses": [
+        "10.0.0.7"
+       ]
+      }
+     ]
+    },
+    {
+     "op": "announce",
+     "on": false,
+     "port": 8001
+    },
+    {
+     "op": "fire",
+     "name": "Gremlin-Platforms on TESTPC._osc._udp.local.",
+     "state": "Added"
+    }
+   ],
+   "steps": [
+    {
+     "op": {
+      "op": "announce",
+      "on": true,
+      "port": 8001
+     },
+     "log": [
+      [
+       "open"
+      ],
+      [
+       "register",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       8001
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "find",
+      "on": true
+     },
+     "log": [
+      [
+       "browse",
+       "_osc._udp.local."
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "Gremlin-Platforms on TESTPC._osc._udp.local.",
+      "state": "Added",
+      "remote": [
+       {
+        "name": "Gremlin-Platforms on TESTPC._osc._udp.local.",
+        "port": 8001,
+        "addresses": [
+         "192.168.1.5"
+        ]
+       }
+      ]
+     },
+     "log": [],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "TouchOSC on iPad._osc._udp.local.",
+      "state": "Added",
+      "remote": [
+       {
+        "name": "TouchOSC on iPad._osc._udp.local.",
+        "port": 9000,
+        "addresses": [
+         "10.0.0.7"
+        ]
+       }
+      ]
+     },
+     "log": [
+      [
+       "emit"
+      ]
+     ],
+     "found": [
+      {
+       "name": "TouchOSC on iPad",
+       "host": "10.0.0.7",
+       "port": 9000
+      }
+     ]
+    },
+    {
+     "op": {
+      "op": "announce",
+      "on": false,
+      "port": 8001
+     },
+     "log": [
+      [
+       "unregister",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       8001
+      ]
+     ],
+     "found": [
+      {
+       "name": "TouchOSC on iPad",
+       "host": "10.0.0.7",
+       "port": 9000
+      }
+     ]
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "Gremlin-Platforms on TESTPC._osc._udp.local.",
+      "state": "Added"
+     },
+     "log": [
+      [
+       "emit"
+      ]
+     ],
+     "found": [
+      {
+       "name": "Gremlin-Platforms on TESTPC",
+       "host": "192.168.1.5",
+       "port": 8001
+      },
+      {
+       "name": "TouchOSC on iPad",
+       "host": "10.0.0.7",
+       "port": 9000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "settings from the file",
+   "ops": [
+    {
+     "op": "settings",
+     "server": {
+      "announce": true,
+      "find_devices": true,
+      "port": 8123,
+      "host": ""
+     }
+    },
+    {
+     "op": "settings",
+     "server": {
+      "announce": false,
+      "find_devices": false,
+      "port": 8123,
+      "host": ""
+     }
+    },
+    {
+     "op": "settings",
+     "server": {
+      "announce": true,
+      "find_devices": false,
+      "port": 8124,
+      "host": "0.0.0.0"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "op": {
+      "op": "settings",
+      "server": {
+       "announce": true,
+       "find_devices": true,
+       "port": 8123,
+       "host": ""
+      }
+     },
+     "log": [
+      [
+       "open"
+      ],
+      [
+       "register",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       8123
+      ],
+      [
+       "browse",
+       "_osc._udp.local."
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "settings",
+      "server": {
+       "announce": false,
+       "find_devices": false,
+       "port": 8123,
+       "host": ""
+      }
+     },
+     "log": [
+      [
+       "unregister",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       8123
+      ],
+      [
+       "cancel"
+      ],
+      [
+       "close"
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "settings",
+      "server": {
+       "announce": true,
+       "find_devices": false,
+       "port": 8124,
+       "host": "0.0.0.0"
+      }
+     },
+     "log": [
+      [
+       "open"
+      ],
+      [
+       "register",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       8124
+      ]
+     ],
+     "found": []
+    }
+   ]
+  },
+  {
+   "name": "shutdown unregisters, closes and stays off",
+   "ops": [
+    {
+     "op": "announce",
+     "on": true,
+     "port": 8001
+    },
+    {
+     "op": "find",
+     "on": true
+    },
+    {
+     "op": "fire",
+     "name": "TouchOSC on iPad._osc._udp.local.",
+     "state": "Added",
+     "remote": [
+      {
+       "name": "TouchOSC on iPad._osc._udp.local.",
+       "port": 9000,
+       "addresses": [
+        "10.0.0.7"
+       ]
+      }
+     ]
+    },
+    {
+     "op": "shutdown"
+    },
+    {
+     "op": "announce",
+     "on": true,
+     "port": 8001
+    },
+    {
+     "op": "find",
+     "on": true
+    },
+    {
+     "op": "shutdown"
+    }
+   ],
+   "steps": [
+    {
+     "op": {
+      "op": "announce",
+      "on": true,
+      "port": 8001
+     },
+     "log": [
+      [
+       "open"
+      ],
+      [
+       "register",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       8001
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "find",
+      "on": true
+     },
+     "log": [
+      [
+       "browse",
+       "_osc._udp.local."
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "fire",
+      "name": "TouchOSC on iPad._osc._udp.local.",
+      "state": "Added",
+      "remote": [
+       {
+        "name": "TouchOSC on iPad._osc._udp.local.",
+        "port": 9000,
+        "addresses": [
+         "10.0.0.7"
+        ]
+       }
+      ]
+     },
+     "log": [
+      [
+       "emit"
+      ]
+     ],
+     "found": [
+      {
+       "name": "TouchOSC on iPad",
+       "host": "10.0.0.7",
+       "port": 9000
+      }
+     ]
+    },
+    {
+     "op": {
+      "op": "shutdown"
+     },
+     "log": [
+      [
+       "unregister",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       8001
+      ],
+      [
+       "cancel"
+      ],
+      [
+       "emit"
+      ],
+      [
+       "close"
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "announce",
+      "on": true,
+      "port": 8001
+     },
+     "log": [],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "find",
+      "on": true
+     },
+     "log": [],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "shutdown"
+     },
+     "log": [],
+     "found": []
+    }
+   ]
+  },
+  {
+   "name": "announce only then find only",
+   "ops": [
+    {
+     "op": "announce",
+     "on": true,
+     "port": 8001
+    },
+    {
+     "op": "find",
+     "on": true
+    },
+    {
+     "op": "announce",
+     "on": false,
+     "port": 8001
+    },
+    {
+     "op": "find",
+     "on": false
+    }
+   ],
+   "steps": [
+    {
+     "op": {
+      "op": "announce",
+      "on": true,
+      "port": 8001
+     },
+     "log": [
+      [
+       "open"
+      ],
+      [
+       "register",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       8001
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "find",
+      "on": true
+     },
+     "log": [
+      [
+       "browse",
+       "_osc._udp.local."
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "announce",
+      "on": false,
+      "port": 8001
+     },
+     "log": [
+      [
+       "unregister",
+       "Gremlin-Platforms on TESTPC._osc._udp.local.",
+       8001
+      ]
+     ],
+     "found": []
+    },
+    {
+     "op": {
+      "op": "find",
+      "on": false
+     },
+     "log": [
+      [
+       "cancel"
+      ],
+      [
+       "close"
+      ]
+     ],
+     "found": []
+    }
+   ]
+  }
+ ]
+}
