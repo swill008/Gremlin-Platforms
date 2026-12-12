@@ -1,0 +1,1849 @@
+{
+ "key": [
+  [
+   "",
+   ".",
+   ""
+  ],
+  [
+   " ",
+   ".",
+   ""
+  ],
+  [
+   ".",
+   ".",
+   "."
+  ],
+  [
+   "..",
+   "..",
+   ".."
+  ],
+  [
+   "a",
+   "a",
+   "a"
+  ],
+  [
+   "A",
+   "a",
+   "a"
+  ],
+  [
+   "C:\\Games\\Sim.exe",
+   "c:\\games\\sim.exe",
+   "sim.exe"
+  ],
+  [
+   "c:/games/SIM.exe",
+   "c:\\games\\sim.exe",
+   "sim.exe"
+  ],
+  [
+   "  C:\\Games\\Sim.exe  ",
+   "c:\\games\\sim.exe",
+   "sim.exe"
+  ],
+  [
+   "C:\\Games\\\\Sim.exe",
+   "c:\\games\\sim.exe",
+   "sim.exe"
+  ],
+  [
+   "C:\\Games\\.\\Sim.exe",
+   "c:\\games\\sim.exe",
+   "sim.exe"
+  ],
+  [
+   "C:\\Games\\x\\..\\Sim.exe",
+   "c:\\games\\sim.exe",
+   "sim.exe"
+  ],
+  [
+   "C:\\..\\Sim.exe",
+   "c:\\sim.exe",
+   "sim.exe"
+  ],
+  [
+   "C:\\Games\\..\\..\\Sim.exe",
+   "c:\\sim.exe",
+   "sim.exe"
+  ],
+  [
+   "C:Sim.exe",
+   "c:sim.exe",
+   "sim.exe"
+  ],
+  [
+   "C:",
+   "c:",
+   ""
+  ],
+  [
+   "C:\\\\",
+   "c:\\",
+   ""
+  ],
+  [
+   "C:/",
+   "c:\\",
+   ""
+  ],
+  [
+   "\\Games\\Sim.exe",
+   "\\games\\sim.exe",
+   "sim.exe"
+  ],
+  [
+   "\\\\",
+   "\\\\",
+   ""
+  ],
+  [
+   "\\\\server\\share",
+   "\\\\server\\share",
+   ""
+  ],
+  [
+   "\\\\server\\share\\dir\\Sim.exe",
+   "\\\\server\\share\\dir\\sim.exe",
+   "sim.exe"
+  ],
+  [
+   "\\\\?\\C:\\Games\\Sim.exe",
+   "\\\\?\\c:\\games\\sim.exe",
+   "sim.exe"
+  ],
+  [
+   "\\\\?\\UNC\\server\\share\\a\\..\\b",
+   "\\\\?\\unc\\server\\share\\b",
+   "b"
+  ],
+  [
+   "\\\\.\\pipe\\x",
+   "\\\\.\\pipe\\x",
+   "x"
+  ],
+  [
+   "..\\Games",
+   "..\\games",
+   "games"
+  ],
+  [
+   "..\\..\\a\\.\\b",
+   "..\\..\\a\\b",
+   "b"
+  ],
+  [
+   "a\\b\\c\\..\\..\\..\\..",
+   "..",
+   ".."
+  ],
+  [
+   "a\\..",
+   ".",
+   ".."
+  ],
+  [
+   "ÄÖÜ\\ß.EXE",
+   "äöü\\ß.exe",
+   "ss.exe"
+  ],
+  [
+   "Ǆ.exe",
+   "ǆ.exe",
+   "ǆ.exe"
+  ],
+  [
+   "İ.exe",
+   "İ.exe",
+   "i̇.exe"
+  ],
+  [
+   "Σ.exe",
+   "σ.exe",
+   "σ.exe"
+  ],
+  [
+   "C:\\ABC\\Σ",
+   "c:\\abc\\σ",
+   "σ"
+  ],
+  [
+   "tester\\Gremlin Input Tester.exe",
+   "tester\\gremlin input tester.exe",
+   "gremlin input tester.exe"
+  ],
+  [
+   "C:\\Tools\\Gremlin Input Tester.EXE",
+   "c:\\tools\\gremlin input tester.exe",
+   "gremlin input tester.exe"
+  ],
+  [
+   "C:\\a b\\c.exe\t",
+   "c:\\a b\\c.exe",
+   "c.exe"
+  ],
+  [
+   "x\u0000y",
+   "x\u0000y",
+   "x\u0000y"
+  ],
+  [
+   "C:\\Games\\Sim.exe.",
+   "c:\\games\\sim.exe.",
+   "sim.exe."
+  ],
+  [
+   "C:\\Games\\Sim.exe ",
+   "c:\\games\\sim.exe",
+   "sim.exe"
+  ],
+  [
+   " C:\\a ",
+   "c:\\a",
+   "a"
+  ]
+ ],
+ "game_path_problems": [
+  {
+   "games": [
+    {
+     "path": "C:\\Games\\Sim.exe"
+    },
+    {
+     "path": "D:\\Other\\Sim.EXE"
+    },
+    {
+     "path": ""
+    },
+    {}
+   ],
+   "images": [
+    "C:\\Games\\Sim.exe",
+    "E:\\Copy\\sim.exe",
+    "e:\\copy\\SIM.EXE",
+    "",
+    "C:\\x\\other.exe",
+    "D:\\Other\\Sim.exe",
+    "E:\\Copy\\Sim.exe"
+   ],
+   "result": [
+    "sim.exe is running from E:\\Copy\\sim.exe, which isn't on the list"
+   ]
+  },
+  {
+   "games": [
+    {
+     "path": "C:\\Games\\Sim.exe"
+    },
+    {
+     "path": "D:\\Other\\Sim.EXE"
+    },
+    {
+     "path": ""
+    },
+    {}
+   ],
+   "images": [
+    "C:\\Games\\Sim.exe"
+   ],
+   "result": []
+  },
+  {
+   "games": [
+    {
+     "path": "C:\\Games\\Sim.exe"
+    },
+    {
+     "path": "D:\\Other\\Sim.EXE"
+    },
+    {
+     "path": ""
+    },
+    {}
+   ],
+   "images": [
+    "C:\\a\\b.exe",
+    "C:\\A\\.\\B.exe",
+    "Z:\\b.exe"
+   ],
+   "result": []
+  },
+  {
+   "games": [
+    {
+     "path": "C:\\Games\\Sim.exe"
+    },
+    {
+     "path": "D:\\Other\\Sim.EXE"
+    },
+    {
+     "path": ""
+    },
+    {}
+   ],
+   "images": [],
+   "result": []
+  },
+  {
+   "games": [
+    {
+     "path": "C:\\Games\\Sim.exe"
+    }
+   ],
+   "images": [
+    "C:\\Games\\Sim.exe",
+    "E:\\Copy\\sim.exe",
+    "e:\\copy\\SIM.EXE",
+    "",
+    "C:\\x\\other.exe",
+    "D:\\Other\\Sim.exe",
+    "E:\\Copy\\Sim.exe"
+   ],
+   "result": [
+    "sim.exe is running from E:\\Copy\\sim.exe, which isn't on the list",
+    "Sim.exe is running from D:\\Other\\Sim.exe, which isn't on the list"
+   ]
+  },
+  {
+   "games": [
+    {
+     "path": "C:\\Games\\Sim.exe"
+    }
+   ],
+   "images": [
+    "C:\\Games\\Sim.exe"
+   ],
+   "result": []
+  },
+  {
+   "games": [
+    {
+     "path": "C:\\Games\\Sim.exe"
+    }
+   ],
+   "images": [
+    "C:\\a\\b.exe",
+    "C:\\A\\.\\B.exe",
+    "Z:\\b.exe"
+   ],
+   "result": []
+  },
+  {
+   "games": [
+    {
+     "path": "C:\\Games\\Sim.exe"
+    }
+   ],
+   "images": [],
+   "result": []
+  },
+  {
+   "games": [],
+   "images": [
+    "C:\\Games\\Sim.exe",
+    "E:\\Copy\\sim.exe",
+    "e:\\copy\\SIM.EXE",
+    "",
+    "C:\\x\\other.exe",
+    "D:\\Other\\Sim.exe",
+    "E:\\Copy\\Sim.exe"
+   ],
+   "result": []
+  },
+  {
+   "games": [],
+   "images": [
+    "C:\\Games\\Sim.exe"
+   ],
+   "result": []
+  },
+  {
+   "games": [],
+   "images": [
+    "C:\\a\\b.exe",
+    "C:\\A\\.\\B.exe",
+    "Z:\\b.exe"
+   ],
+   "result": []
+  },
+  {
+   "games": [],
+   "images": [],
+   "result": []
+  },
+  {
+   "games": [
+    {
+     "path": "C:\\a\\b.exe"
+    },
+    {
+     "path": "c:/A/B.exe"
+    }
+   ],
+   "images": [
+    "C:\\Games\\Sim.exe",
+    "E:\\Copy\\sim.exe",
+    "e:\\copy\\SIM.EXE",
+    "",
+    "C:\\x\\other.exe",
+    "D:\\Other\\Sim.exe",
+    "E:\\Copy\\Sim.exe"
+   ],
+   "result": []
+  },
+  {
+   "games": [
+    {
+     "path": "C:\\a\\b.exe"
+    },
+    {
+     "path": "c:/A/B.exe"
+    }
+   ],
+   "images": [
+    "C:\\Games\\Sim.exe"
+   ],
+   "result": []
+  },
+  {
+   "games": [
+    {
+     "path": "C:\\a\\b.exe"
+    },
+    {
+     "path": "c:/A/B.exe"
+    }
+   ],
+   "images": [
+    "C:\\a\\b.exe",
+    "C:\\A\\.\\B.exe",
+    "Z:\\b.exe"
+   ],
+   "result": [
+    "b.exe is running from Z:\\b.exe, which isn't on the list"
+   ]
+  },
+  {
+   "games": [
+    {
+     "path": "C:\\a\\b.exe"
+    },
+    {
+     "path": "c:/A/B.exe"
+    }
+   ],
+   "images": [],
+   "result": []
+  }
+ ],
+ "tester": [
+  {
+   "apps": [],
+   "current": "C:\\Tools\\Gremlin Input Tester.exe",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [],
+   "current": "",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [],
+   "current": "C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [],
+   "current": "E:\\x\\Gremlin Input Tester.exe",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "C:\\Tools\\Gremlin Input Tester.exe"
+   ],
+   "current": "C:\\Tools\\Gremlin Input Tester.exe",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "C:\\Tools\\Gremlin Input Tester.exe"
+   ],
+   "current": "",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "C:\\Tools\\Gremlin Input Tester.exe"
+   ],
+   "current": "C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "C:\\Tools\\Gremlin Input Tester.exe"
+   ],
+   "current": "E:\\x\\Gremlin Input Tester.exe",
+   "old": "C:\\Tools\\Gremlin Input Tester.exe",
+   "problem": "The Input Tester on the list is an old copy (C:\\Tools\\Gremlin Input Tester.exe); the current one is E:\\x\\Gremlin Input Tester.exe"
+  },
+  {
+   "apps": [
+    "D:\\old\\Gremlin Input Tester.exe"
+   ],
+   "current": "C:\\Tools\\Gremlin Input Tester.exe",
+   "old": "D:\\old\\Gremlin Input Tester.exe",
+   "problem": "The Input Tester on the list is an old copy (D:\\old\\Gremlin Input Tester.exe); the current one is C:\\Tools\\Gremlin Input Tester.exe"
+  },
+  {
+   "apps": [
+    "D:\\old\\Gremlin Input Tester.exe"
+   ],
+   "current": "",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "D:\\old\\Gremlin Input Tester.exe"
+   ],
+   "current": "C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe",
+   "old": "D:\\old\\Gremlin Input Tester.exe",
+   "problem": "The Input Tester on the list is an old copy (D:\\old\\Gremlin Input Tester.exe); the current one is C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe"
+  },
+  {
+   "apps": [
+    "D:\\old\\Gremlin Input Tester.exe"
+   ],
+   "current": "E:\\x\\Gremlin Input Tester.exe",
+   "old": "D:\\old\\Gremlin Input Tester.exe",
+   "problem": "The Input Tester on the list is an old copy (D:\\old\\Gremlin Input Tester.exe); the current one is E:\\x\\Gremlin Input Tester.exe"
+  },
+  {
+   "apps": [
+    "D:\\old\\Gremlin Input Tester.exe",
+    "C:\\Tools\\Gremlin Input Tester.exe"
+   ],
+   "current": "C:\\Tools\\Gremlin Input Tester.exe",
+   "old": "D:\\old\\Gremlin Input Tester.exe",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "D:\\old\\Gremlin Input Tester.exe",
+    "C:\\Tools\\Gremlin Input Tester.exe"
+   ],
+   "current": "",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "D:\\old\\Gremlin Input Tester.exe",
+    "C:\\Tools\\Gremlin Input Tester.exe"
+   ],
+   "current": "C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe",
+   "old": "D:\\old\\Gremlin Input Tester.exe",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "D:\\old\\Gremlin Input Tester.exe",
+    "C:\\Tools\\Gremlin Input Tester.exe"
+   ],
+   "current": "E:\\x\\Gremlin Input Tester.exe",
+   "old": "D:\\old\\Gremlin Input Tester.exe",
+   "problem": "The Input Tester on the list is an old copy (D:\\old\\Gremlin Input Tester.exe); the current one is E:\\x\\Gremlin Input Tester.exe"
+  },
+  {
+   "apps": [
+    "C:\\TOOLS\\GREMLIN INPUT TESTER.EXE",
+    "D:\\old\\Gremlin Input Tester.exe"
+   ],
+   "current": "C:\\Tools\\Gremlin Input Tester.exe",
+   "old": "D:\\old\\Gremlin Input Tester.exe",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "C:\\TOOLS\\GREMLIN INPUT TESTER.EXE",
+    "D:\\old\\Gremlin Input Tester.exe"
+   ],
+   "current": "",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "C:\\TOOLS\\GREMLIN INPUT TESTER.EXE",
+    "D:\\old\\Gremlin Input Tester.exe"
+   ],
+   "current": "C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe",
+   "old": "D:\\old\\Gremlin Input Tester.exe",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "C:\\TOOLS\\GREMLIN INPUT TESTER.EXE",
+    "D:\\old\\Gremlin Input Tester.exe"
+   ],
+   "current": "E:\\x\\Gremlin Input Tester.exe",
+   "old": "C:\\TOOLS\\GREMLIN INPUT TESTER.EXE",
+   "problem": "The Input Tester on the list is an old copy (C:\\TOOLS\\GREMLIN INPUT TESTER.EXE); the current one is E:\\x\\Gremlin Input Tester.exe"
+  },
+  {
+   "apps": [
+    "D:\\old\\gremlin input tester.EXE",
+    "E:\\x\\Gremlin Input Tester.exe"
+   ],
+   "current": "C:\\Tools\\Gremlin Input Tester.exe",
+   "old": "D:\\old\\gremlin input tester.EXE",
+   "problem": "The Input Tester on the list is an old copy (D:\\old\\gremlin input tester.EXE); the current one is C:\\Tools\\Gremlin Input Tester.exe"
+  },
+  {
+   "apps": [
+    "D:\\old\\gremlin input tester.EXE",
+    "E:\\x\\Gremlin Input Tester.exe"
+   ],
+   "current": "",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "D:\\old\\gremlin input tester.EXE",
+    "E:\\x\\Gremlin Input Tester.exe"
+   ],
+   "current": "C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe",
+   "old": "D:\\old\\gremlin input tester.EXE",
+   "problem": "The Input Tester on the list is an old copy (D:\\old\\gremlin input tester.EXE); the current one is C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe"
+  },
+  {
+   "apps": [
+    "D:\\old\\gremlin input tester.EXE",
+    "E:\\x\\Gremlin Input Tester.exe"
+   ],
+   "current": "E:\\x\\Gremlin Input Tester.exe",
+   "old": "D:\\old\\gremlin input tester.EXE",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "D:\\x\\Other.exe"
+   ],
+   "current": "C:\\Tools\\Gremlin Input Tester.exe",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "D:\\x\\Other.exe"
+   ],
+   "current": "",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "D:\\x\\Other.exe"
+   ],
+   "current": "C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "D:\\x\\Other.exe"
+   ],
+   "current": "E:\\x\\Gremlin Input Tester.exe",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "  c:/tools/gremlin input tester.exe "
+   ],
+   "current": "C:\\Tools\\Gremlin Input Tester.exe",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "  c:/tools/gremlin input tester.exe "
+   ],
+   "current": "",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "  c:/tools/gremlin input tester.exe "
+   ],
+   "current": "C:\\Tools\\..\\Tools\\Gremlin Input Tester.exe",
+   "old": "",
+   "problem": ""
+  },
+  {
+   "apps": [
+    "  c:/tools/gremlin input tester.exe "
+   ],
+   "current": "E:\\x\\Gremlin Input Tester.exe",
+   "old": "  c:/tools/gremlin input tester.exe ",
+   "problem": "The Input Tester on the list is an old copy (  c:/tools/gremlin input tester.exe ); the current one is E:\\x\\Gremlin Input Tester.exe"
+  }
+ ],
+ "started_before": [
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    "C:\\Games\\Sim.exe",
+    "C:\\Tools\\Gremlin Input Tester.exe",
+    "C:\\Games\\NoStart.exe",
+    ""
+   ],
+   "when": null,
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    "C:\\Games\\Sim.exe",
+    "C:\\Tools\\Gremlin Input Tester.exe",
+    "C:\\Games\\NoStart.exe",
+    ""
+   ],
+   "when": "2026-01-01T10:00:00",
+   "result": [
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ]
+   ]
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    "C:\\Games\\Sim.exe",
+    "C:\\Tools\\Gremlin Input Tester.exe",
+    "C:\\Games\\NoStart.exe",
+    ""
+   ],
+   "when": "2026-01-01T09:00:00",
+   "result": [
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ]
+   ]
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    "C:\\Games\\Sim.exe",
+    "C:\\Tools\\Gremlin Input Tester.exe",
+    "C:\\Games\\NoStart.exe",
+    ""
+   ],
+   "when": "2026-01-01T11:00:00",
+   "result": [
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ]
+   ]
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    "C:\\Games\\Sim.exe",
+    "C:\\Tools\\Gremlin Input Tester.exe",
+    "C:\\Games\\NoStart.exe",
+    ""
+   ],
+   "when": "2026-01-01T08:30:00.250000",
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    "C:\\Games\\Sim.exe",
+    "C:\\Tools\\Gremlin Input Tester.exe",
+    "C:\\Games\\NoStart.exe",
+    ""
+   ],
+   "when": "2026-01-02T00:00:00",
+   "result": [
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ]
+   ]
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    "C:\\Games\\Late.exe"
+   ],
+   "when": null,
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    "C:\\Games\\Late.exe"
+   ],
+   "when": "2026-01-01T10:00:00",
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    "C:\\Games\\Late.exe"
+   ],
+   "when": "2026-01-01T09:00:00",
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    "C:\\Games\\Late.exe"
+   ],
+   "when": "2026-01-01T11:00:00",
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    "C:\\Games\\Late.exe"
+   ],
+   "when": "2026-01-01T08:30:00.250000",
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    "C:\\Games\\Late.exe"
+   ],
+   "when": "2026-01-02T00:00:00",
+   "result": [
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ]
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [],
+   "when": null,
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [],
+   "when": "2026-01-01T10:00:00",
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [],
+   "when": "2026-01-01T09:00:00",
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [],
+   "when": "2026-01-01T11:00:00",
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [],
+   "when": "2026-01-01T08:30:00.250000",
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [],
+   "when": "2026-01-02T00:00:00",
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    ""
+   ],
+   "when": null,
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    ""
+   ],
+   "when": "2026-01-01T10:00:00",
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    ""
+   ],
+   "when": "2026-01-01T09:00:00",
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    ""
+   ],
+   "when": "2026-01-01T11:00:00",
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    ""
+   ],
+   "when": "2026-01-01T08:30:00.250000",
+   "result": []
+  },
+  {
+   "programs": [
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T10:00:00"
+    ],
+    [
+     "c:\\games\\SIM.exe",
+     "2026-01-01T09:00:00"
+    ],
+    [
+     "C:\\Games\\Sim.exe",
+     "2026-01-01T12:00:00"
+    ],
+    [
+     "C:\\Tools\\Gremlin Input Tester.exe",
+     "2026-01-01T08:30:00.250000"
+    ],
+    [
+     "C:\\Other\\x.exe",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\NoStart.exe",
+     null
+    ],
+    [
+     "",
+     "2026-01-01T07:00:00"
+    ],
+    [
+     "C:\\Games\\Late.exe",
+     "2026-01-01T11:00:00"
+    ]
+   ],
+   "listed": [
+    ""
+   ],
+   "when": "2026-01-02T00:00:00",
+   "result": []
+  }
+ ],
+ "stale_text": [
+  {
+   "path": "C:\\Games\\Sim.exe",
+   "start": "2026-01-01T08:05:00",
+   "change": "2026-01-01T13:07:00",
+   "text": "Sim.exe was started (08:05) before the last HidHide change (13:07): restart it so the change applies. HidHide only checks devices when a program opens them."
+  },
+  {
+   "path": "C:\\Games\\Sim.exe",
+   "start": "2026-03-04T23:59:59.999999",
+   "change": "2026-03-05T00:00:00",
+   "text": "Sim.exe was started (23:59) before the last HidHide change (00:00): restart it so the change applies. HidHide only checks devices when a program opens them."
+  },
+  {
+   "path": "C:\\Tools\\Gremlin Input Tester.exe",
+   "start": "2026-01-01T08:05:00",
+   "change": "2026-01-01T13:07:00",
+   "text": "Gremlin Input Tester was started (08:05) before the last HidHide change (13:07): restart it so the change applies. Restart Input Tester opens a new one; close the old window."
+  },
+  {
+   "path": "C:\\Tools\\Gremlin Input Tester.exe",
+   "start": "2026-03-04T23:59:59.999999",
+   "change": "2026-03-05T00:00:00",
+   "text": "Gremlin Input Tester was started (23:59) before the last HidHide change (00:00): restart it so the change applies. Restart Input Tester opens a new one; close the old window."
+  },
+  {
+   "path": "  C:\u0007\b.exe ",
+   "start": "2026-01-01T08:05:00",
+   "change": "2026-01-01T13:07:00",
+   "text": "\u0007\b.exe was started (08:05) before the last HidHide change (13:07): restart it so the change applies. HidHide only checks devices when a program opens them."
+  },
+  {
+   "path": "  C:\u0007\b.exe ",
+   "start": "2026-03-04T23:59:59.999999",
+   "change": "2026-03-05T00:00:00",
+   "text": "\u0007\b.exe was started (23:59) before the last HidHide change (00:00): restart it so the change applies. HidHide only checks devices when a program opens them."
+  },
+  {
+   "path": "gremlin input tester.EXE",
+   "start": "2026-01-01T08:05:00",
+   "change": "2026-01-01T13:07:00",
+   "text": "Gremlin Input Tester was started (08:05) before the last HidHide change (13:07): restart it so the change applies. Restart Input Tester opens a new one; close the old window."
+  },
+  {
+   "path": "gremlin input tester.EXE",
+   "start": "2026-03-04T23:59:59.999999",
+   "change": "2026-03-05T00:00:00",
+   "text": "Gremlin Input Tester was started (23:59) before the last HidHide change (00:00): restart it so the change applies. Restart Input Tester opens a new one; close the old window."
+  },
+  {
+   "path": "noext",
+   "start": "2026-01-01T08:05:00",
+   "change": "2026-01-01T13:07:00",
+   "text": "noext was started (08:05) before the last HidHide change (13:07): restart it so the change applies. HidHide only checks devices when a program opens them."
+  },
+  {
+   "path": "noext",
+   "start": "2026-03-04T23:59:59.999999",
+   "change": "2026-03-05T00:00:00",
+   "text": "noext was started (23:59) before the last HidHide change (00:00): restart it so the change applies. HidHide only checks devices when a program opens them."
+  }
+ ],
+ "filetime": [
+  [
+   0,
+   null
+  ],
+  [
+   -5,
+   null
+  ],
+  [
+   1,
+   "error:OSError"
+  ],
+  [
+   9,
+   "error:OSError"
+  ],
+  [
+   10,
+   "error:OSError"
+  ],
+  [
+   116444736000000000,
+   "1970-01-01T05:00:00"
+  ],
+  [
+   132000000000000000,
+   "2019-04-17T23:40:00"
+  ],
+  [
+   133500000000000000,
+   "2024-01-18T02:20:00"
+  ],
+  [
+   133500000000000009,
+   "2024-01-18T02:20:00"
+  ],
+  [
+   133500000012345670,
+   "2024-01-18T02:20:01.234567"
+  ],
+  [
+   160000000000000000,
+   "2108-01-09T09:26:40"
+  ],
+  [
+   2650467743990000000,
+   "error:OSError"
+  ],
+  [
+   3000000000000000000,
+   "error:OverflowError"
+  ]
+ ]
+}
