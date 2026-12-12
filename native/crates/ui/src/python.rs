@@ -1691,8 +1691,9 @@ fn set_osc_monitor_backend(backend: Py<PyAny>) {
 /// its JSON; every active `OscMonitorModel` takes it.
 #[pyfunction]
 fn osc_monitor_note(entry: &str) {
+    let json = entry;
     if let Some(entry) = OscEntry::from_json(entry) {
-        crate::osc_monitor_model::note(&entry);
+        crate::osc_monitor_model::note(&entry, json);
     }
 }
 

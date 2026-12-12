@@ -115,3 +115,19 @@ def test_the_rust_model_follows_the_python_model(scenario: dict) -> None:
         assert model.count == want["count"], at
         if kind in ("add_settings", "allow"):
             assert ret == want["ret"], at
+
+
+def test_a_message_reaches_the_model_in_the_call() -> None:
+    """Python's traffic listener ran the model's handler at once: so does the Rust
+    model, with no pass of the event loop between."""
+    from gremlin import rust_ui
+
+    model = rust_osc.OscMonitorModel(_Backend())
+    model.active = True
+    entry = {
+        "seq": 1, "time": 1.0, "utc_offset": 0, "direction": "in",
+        "address": "/now", "args": [["i", 1]], "peer": "h:1", "matched": [],
+    }
+    rust_ui.load().osc_monitor_note(json.dumps(entry))
+    assert model.rowCount() == 1
+    assert model.count == 1

@@ -37,7 +37,6 @@ class FakeRuntime(QtCore.QObject):
     def set(self, **info: Any) -> None:  # noqa: ANN401
         self.info = {"host": "0.0.0.0", "port": 9000, "reason": "", **info}
         self.listenChanged.emit()
-        rust_osc.pump()
 
 
 @pytest.fixture
@@ -153,3 +152,13 @@ def test_listening_change_keeps_the_message(
     assert s.text == "From 192.168.1.20: /a 1"
     rust_osc.pump(3300)  # the timer's turn
     assert s.text == "Listening on all addresses, port 9001"
+
+
+def test_runtime_signals_reach_the_card_in_the_call(
+    now: list[float], rt: FakeRuntime
+) -> None:
+    s = OscCardStatus(rt)
+    rt.set(state="listening", host="192.168.1.5", port=8000)
+    rt.incoming.emit("/a", (1,), ("1.2.3.4", 5))
+    # No pump: the Python model took the signals in the emit.
+    assert s.text == "From 1.2.3.4: /a 1"

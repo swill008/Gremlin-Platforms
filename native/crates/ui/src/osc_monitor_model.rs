@@ -25,6 +25,14 @@ pub mod qobject {
         type QString = cxx_qt_lib::QString;
         include!("cxx-qt-lib/qhash.h");
         type QHash_i32_QByteArray = cxx_qt_lib::QHash<cxx_qt_lib::QHashPair_i32_QByteArray>;
+        include!("gremlin_ui_osc.h");
+
+        /// Lists a model for direct delivery (`osc_live.cpp`).
+        #[cxx_name = "gremlin_ui_osc_monitor_register"]
+        fn osc_monitor_register(model: &OscMonitorModel);
+        /// Calls every listed model's `_onNote` now; false when this is not their thread.
+        #[cxx_name = "gremlin_ui_osc_monitor_deliver"]
+        fn osc_monitor_deliver(entry: &QString) -> bool;
     }
 
     #[auto_cxx_name]
@@ -68,6 +76,11 @@ pub mod qobject {
         fn set_filter_text(self: Pin<&mut OscMonitorModel>, text: &QString);
         fn set_show_outgoing(self: Pin<&mut OscMonitorModel>, on: bool);
         fn set_active(self: Pin<&mut OscMonitorModel>, on: bool);
+
+        /// A message from the traffic log (the entry's JSON); the Python listener's call.
+        #[qinvokable]
+        #[cxx_name = "_onNote"]
+        fn on_note(self: Pin<&mut OscMonitorModel>, entry: &QString);
 
         /// Lets go of the port when the panel goes away.
         #[qinvokable]
@@ -168,14 +181,43 @@ static LIVE: Mutex<Vec<cxx_qt::CxxQtThread<qobject::OscMonitorModel>>> = Mutex::
 
 impl cxx_qt::Initialize for qobject::OscMonitorModel {
     fn initialize(self: Pin<&mut Self>) {
+        qobject::osc_monitor_register(&self);
         let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
         live.push(self.qt_thread());
     }
 }
 
-/// The traffic log noted a message (the main thread): every active model takes it at the end
-/// of the current step.
-pub fn note(entry: &Entry) {
+thread_local! {
+    /// Models in the middle of a call into Python (they can't be entered again at once).
+    static IN_PYTHON: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// Marks the current thread as inside a call into Python until dropped.
+struct InPython;
+
+impl InPython {
+    fn enter() -> InPython {
+        IN_PYTHON.with(|n| n.set(n.get() + 1));
+        InPython
+    }
+}
+
+impl Drop for InPython {
+    fn drop(&mut self) {
+        IN_PYTHON.with(|n| n.set(n.get() - 1));
+    }
+}
+
+/// The traffic log noted a message (Python's listener): on the Qt thread every active model
+/// takes it in the call, as the Python model did; from another thread, or while a model is
+/// in the middle of a call into Python (it can't be entered twice), it is queued to every
+/// model and arrives at the end of the current step.
+pub fn note(entry: &Entry, json: &str) {
+    if IN_PYTHON.with(std::cell::Cell::get) == 0
+        && qobject::osc_monitor_deliver(&QString::from(json))
+    {
+        return;
+    }
     let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
     live.retain(|handle| {
         let entry = entry.clone();
@@ -284,6 +326,7 @@ impl qobject::OscMonitorModel {
 
     /// `_set_active`: on, the messages kept so far show and the port is held open.
     fn set_active(mut self: Pin<&mut Self>, on: bool) {
+        let _py = InPython::enter();
         let backend = win::monitor_backend();
         let changed = self.as_mut().rust_mut().st.set_active(on, || {
             backend.as_ref().map(|b| b.recent()).unwrap_or_default()
@@ -306,11 +349,19 @@ impl qobject::OscMonitorModel {
         self.active_changed();
     }
 
+    /// `_on_note`.
+    fn on_note(self: Pin<&mut Self>, entry: &QString) {
+        if let Some(entry) = Entry::from_json(&entry.to_string()) {
+            self.took(entry);
+        }
+    }
+
     fn release(self: Pin<&mut Self>) {
         self.set_active(false);
     }
 
     fn clear(mut self: Pin<&mut Self>) {
+        let _py = InPython::enter();
         if let Some(be) = win::monitor_backend() {
             be.clear();
         }
@@ -323,6 +374,7 @@ impl qobject::OscMonitorModel {
     }
 
     fn allow_sender(&self, host: &QString) -> QString {
+        let _py = InPython::enter();
         let why = win::monitor_backend().map(|b| b.allow_sender(&host.to_string()));
         QString::from(why.unwrap_or_default().as_str())
     }
@@ -334,6 +386,7 @@ impl qobject::OscMonitorModel {
         }
         let address = entry.address.clone();
         let Some(steps) = self.as_mut().rust_mut().st.note(entry) else {
+            let _py = InPython::enter();
             if let Some(be) = win::monitor_backend() {
                 be.paused_note(&address);
             }

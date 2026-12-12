@@ -32,6 +32,8 @@ fn main() {
         .cpp_file("src/whats_new_model.cpp")
         // H7
         .cpp_file("src/options_window.cpp")
+        // H15
+        .cpp_file("src/osc_live.cpp")
         .include_dir("include")
         .build();
 }

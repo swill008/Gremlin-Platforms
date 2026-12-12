@@ -17,6 +17,15 @@ pub mod qobject {
     unsafe extern "C++" {
         include!("cxx-qt-lib/qstring.h");
         type QString = cxx_qt_lib::QString;
+        include!("gremlin_ui_osc.h");
+
+        /// Lists a card for direct delivery (`osc_live.cpp`).
+        #[cxx_name = "gremlin_ui_osc_card_register"]
+        fn osc_card_register(model: &OscCardStatus);
+        /// Calls every listed card's `_onListen` (kind 0) or `_onMessage` (kind 1) now;
+        /// false when this is not their thread.
+        #[cxx_name = "gremlin_ui_osc_card_deliver"]
+        fn osc_card_deliver(kind: i32, text: &QString) -> bool;
     }
 
     #[auto_cxx_name]
@@ -29,6 +38,16 @@ pub mod qobject {
 
         #[qsignal]
         fn changed(self: Pin<&mut OscCardStatus>);
+
+        /// `_on_listen`: the runtime's listen state changed.
+        #[qinvokable]
+        #[cxx_name = "_onListen"]
+        fn on_listen(self: Pin<&mut OscCardStatus>);
+
+        /// `_on_message`: a message arrived (the line it shows).
+        #[qinvokable]
+        #[cxx_name = "_onMessage"]
+        fn on_message(self: Pin<&mut OscCardStatus>, text: &QString);
     }
 
     #[auto_cxx_name]
@@ -74,8 +93,39 @@ pub struct OscSettingsInfoRust;
 /// Handles to the cards that exist (a handle fails once its model is deleted).
 static LIVE: Mutex<Vec<cxx_qt::CxxQtThread<qobject::OscCardStatus>>> = Mutex::new(Vec::new());
 
-/// The runtime's listen state changed (main thread): every card reads it again.
+thread_local! {
+    /// Cards in the middle of a call into Python (they can't be entered again at once).
+    static IN_PYTHON: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// Marks the current thread as inside a call into Python until dropped.
+struct InPython;
+
+impl InPython {
+    fn enter() -> InPython {
+        IN_PYTHON.with(|n| n.set(n.get() + 1));
+        InPython
+    }
+}
+
+impl Drop for InPython {
+    fn drop(&mut self) {
+        IN_PYTHON.with(|n| n.set(n.get() - 1));
+    }
+}
+
+/// True when a card can take an event in the call (the Qt thread, not inside Python).
+fn direct(kind: i32, text: &str) -> bool {
+    IN_PYTHON.with(std::cell::Cell::get) == 0
+        && qobject::osc_card_deliver(kind, &QString::from(text))
+}
+
+/// The runtime's listen state changed (Python's signal handler): on the Qt thread every card
+/// reads it in the call; otherwise (or inside a call into Python) it is queued.
 pub fn listen_changed() {
+    if direct(0, "") {
+        return;
+    }
     let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
     live.retain(|handle| handle.queue(|model| model.on_listen()).is_ok());
 }
@@ -83,10 +133,13 @@ pub fn listen_changed() {
 /// A message arrived (main thread): `first` is its first value tagged (`""` for none).
 pub fn message(address: &str, first: &str, sender: Option<&str>) {
     let text = win::message_text(address, win::parse_first(first).as_ref(), sender);
+    if direct(1, &text) {
+        return;
+    }
     let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
     live.retain(|handle| {
         let text = text.clone();
-        handle.queue(move |model| model.on_message(text)).is_ok()
+        handle.queue(move |model| model.take_message(text)).is_ok()
     });
 }
 
@@ -101,6 +154,8 @@ impl cxx_qt::Initialize for qobject::OscCardStatus {
             let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
             live.push(self.qt_thread());
         }
+        qobject::osc_card_register(&self);
+        let _py = InPython::enter();
         // `_on_listen()` at the end of the constructor: no signal yet, nobody listens.
         let info = win::card_backend()
             .map(|b| b.listen_info())
@@ -187,6 +242,7 @@ impl qobject::OscCardStatus {
     }
 
     fn on_listen(mut self: Pin<&mut Self>) {
+        let _py = InPython::enter();
         let info = win::card_backend()
             .map(|b| b.listen_info())
             .unwrap_or_default();
@@ -195,7 +251,11 @@ impl qobject::OscCardStatus {
         self.shown(changed);
     }
 
-    fn on_message(mut self: Pin<&mut Self>, text: String) {
+    fn on_message(self: Pin<&mut Self>, text: &QString) {
+        self.take_message(text.to_string());
+    }
+
+    fn take_message(mut self: Pin<&mut Self>, text: String) {
         let (changed, effects) = self.as_mut().rust_mut().st.on_message(text, now());
         self.as_mut().effects(effects);
         self.shown(changed);
