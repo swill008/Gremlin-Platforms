@@ -115,12 +115,15 @@ generators working).
 | TMP-80 | J3 assembly hooks for what the Rust program does not have yet: the switch `GREMLIN_ASSEMBLY_KEEP_RUNNING=1` that keeps the program running when Main.qml cannot load (so the control API can be checked; without it the start fails as Python's does, 01 S15), and the loud TODO steps for the screens' backends, the Device Photo Maker, the tray and History at quit | `native/crates/app/src/shell/program.rs` | J3 (each piece when it lands; the switch when Main.qml loads) | open | J3-ASM. Blocker: Main.qml imports 20 Python QML types and the main window's pyext models (`claude/plans/rust-port-j3-assembly.md` section 2). Number to be renumbered by the lead at merge. |
 | TMP-81 | The window calls the Rust program cannot do yet (`window.open`, `window.close`, `window.press`, `window.type`, `window.screenshot` answer "not built"; `window.read` always gives the details) | `native/crates/app/src/shell/window_calls.rs` | J3 (the window plumbing's Qt half and the main window's command list in Rust) | open | J3-ASM; gap RUST-WINDOW-TOOLS. |
 | TMP-82 | Normal mode's runtime is not all real yet: the drivers, keys, mouse, keyboard hook, sound, speech, commands, OSC's port and OSC output are (`runtime/drivers.rs` `Live`, `runtime/hosts.rs` `LiveOsc`), but Screen Saver Mode is the test one (RUST-SSM-REST); a loud TODO line at normal start says so | `native/crates/app/src/shell/program.rs`, `native/crates/app/src/runtime/drivers.rs` | J3 (each of those over its real owner) | open | J3-ASM. Never started against real drivers, hooks or output in tests (`the_fakes_never_go_live`). |
+
+| TMP-62 | The `#![cfg_attr(not(test), allow(dead_code))]` at the top of `pack_owners.rs`: `AppPackOwners` (Export / Import Device's owners over the store, the profile owner and the disk) is built and tested but nothing builds it until `AppContext` exists | `native/crates/app/src/pack_owners.rs` | J3 (the switch) | open | J2-W8. Only the attribute goes; the code stays. |
+| TMP-63 | The `#[cfg_attr(not(test), allow(dead_code))]` on `mod layout_world` in `main.rs`: the layout pages' world (`AppLayoutWorld`, `LayoutWorld` over `ProfileHost`) is built and tested but nothing builds it until `AppContext` exists | `native/crates/app/src/main.rs` | J3 (the switch) | open | PG-P (fu21-pgP). Only the attribute goes; the code stays. Number to be renumbered by the lead at merge. |
 ## Summary
 
 | Removed at | Open | Removed | Kept |
 |---|---|---|---|
 | J2 screen backends (TMP-25, 26, 39) | 3 | 0 | 0 |
-| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 61) | 56 | 0 | 0 |
+| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 63) | 58 | 0 | 0 |
 | stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
 
 Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final

@@ -1,0 +1,2712 @@
+[
+ {
+  "before": "",
+  "after": "",
+  "rows": [],
+  "blocks": []
+ },
+ {
+  "before": "a",
+  "after": "",
+  "rows": [
+   {
+    "kind": "removed",
+    "before": "a",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": "",
+  "after": "a\nb",
+  "rows": [
+   {
+    "kind": "added",
+    "before": "",
+    "after": "a",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "b",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": "a\nb\nc",
+  "after": "a\nb\nc",
+  "rows": [
+   {
+    "kind": "same",
+    "before": "a",
+    "after": "a",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "b",
+    "after": "b",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "c",
+    "after": "c",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   }
+  ],
+  "blocks": []
+ },
+ {
+  "before": "a\nb\nc",
+  "after": "a\nx\nc",
+  "rows": [
+   {
+    "kind": "same",
+    "before": "a",
+    "after": "a",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "changed",
+    "before": "b",
+    "after": "x",
+    "beforeSpans": [
+     [
+      0,
+      1
+     ]
+    ],
+    "afterSpans": [
+     [
+      0,
+      1
+     ]
+    ],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "c",
+    "after": "c",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   }
+  ],
+  "blocks": [
+   1
+  ]
+ },
+ {
+  "before": "a\nb\nc\nd",
+  "after": "a\nc",
+  "rows": [
+   {
+    "kind": "same",
+    "before": "a",
+    "after": "a",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "b",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "c",
+    "after": "c",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "d",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   1,
+   3
+  ]
+ },
+ {
+  "before": "a\nc",
+  "after": "a\nb\nc\nd",
+  "rows": [
+   {
+    "kind": "same",
+    "before": "a",
+    "after": "a",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "b",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "c",
+    "after": "c",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "d",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   1,
+   3
+  ]
+ },
+ {
+  "before": "x\ny\nx\ny\nx",
+  "after": "y\nx\ny\nx\ny",
+  "rows": [
+   {
+    "kind": "added",
+    "before": "",
+    "after": "y",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "x",
+    "after": "x",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "y",
+    "after": "y",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "x",
+    "after": "x",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "y",
+    "after": "y",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "x",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   5
+  ]
+ },
+ {
+  "before": "a\r\nb\rc\u000bd\fe\u001cf gh",
+  "after": "a\nb\nc\nd\ne\nf\ng\nh\n\n",
+  "rows": [
+   {
+    "kind": "same",
+    "before": "a",
+    "after": "a",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "b",
+    "after": "b",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "c",
+    "after": "c",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "d",
+    "after": "d",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "e",
+    "after": "e",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "f",
+    "after": "f",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "g",
+    "after": "g",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "h",
+    "after": "h",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   8
+  ]
+ },
+ {
+  "before": "buttons (1, 2)",
+  "after": "buttons (1, 3, 4)",
+  "rows": [
+   {
+    "kind": "changed",
+    "before": "buttons (1, 2)",
+    "after": "buttons (1, 3, 4)",
+    "beforeSpans": [
+     [
+      12,
+      13
+     ]
+    ],
+    "afterSpans": [
+     [
+      12,
+      16
+     ]
+    ],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": "  lead  and   trail  ",
+  "after": "lead and trail",
+  "rows": [
+   {
+    "kind": "changed",
+    "before": "  lead  and   trail  ",
+    "after": "lead and trail",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": "café über 日本語 text",
+  "after": "cafe über 日本 text!",
+  "rows": [
+   {
+    "kind": "changed",
+    "before": "café über 日本語 text",
+    "after": "cafe über 日本 text!",
+    "beforeSpans": [
+     [
+      0,
+      4
+     ],
+     [
+      10,
+      13
+     ]
+    ],
+    "afterSpans": [
+     [
+      0,
+      4
+     ],
+     [
+      10,
+      12
+     ],
+     [
+      17,
+      18
+     ]
+    ],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": "a_b c-d",
+  "after": "a_b  c+d",
+  "rows": [
+   {
+    "kind": "changed",
+    "before": "a_b c-d",
+    "after": "a_b  c+d",
+    "beforeSpans": [
+     [
+      5,
+      6
+     ]
+    ],
+    "afterSpans": [
+     [
+      6,
+      7
+     ]
+    ],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": "one two three four five",
+  "after": "one 2 three 4 five",
+  "rows": [
+   {
+    "kind": "changed",
+    "before": "one two three four five",
+    "after": "one 2 three 4 five",
+    "beforeSpans": [
+     [
+      4,
+      7
+     ],
+     [
+      14,
+      18
+     ]
+    ],
+    "afterSpans": [
+     [
+      4,
+      5
+     ],
+     [
+      12,
+      13
+     ]
+    ],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": "same\n\n\nsame",
+  "after": "same\n\nsame",
+  "rows": [
+   {
+    "kind": "same",
+    "before": "same",
+    "after": "same",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "same",
+    "after": "same",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   }
+  ],
+  "blocks": [
+   2
+  ]
+ },
+ {
+  "before": "tab\tsep\there",
+  "after": "tab sep here",
+  "rows": [
+   {
+    "kind": "changed",
+    "before": "tab\tsep\there",
+    "after": "tab sep here",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa b",
+  "after": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa b",
+  "rows": [
+   {
+    "kind": "changed",
+    "before": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa b",
+    "after": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa b",
+    "beforeSpans": [
+     [
+      0,
+      40
+     ]
+    ],
+    "afterSpans": [
+     [
+      0,
+      41
+     ]
+    ],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": ",\nalphabeta  beta)",
+  "after": "alphabeta  beta)\nalpha\n,beta1\n,alphaébeta",
+  "rows": [
+   {
+    "kind": "removed",
+    "before": ",",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "alphabeta  beta)",
+    "after": "alphabeta  beta)",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "alpha",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": ",beta1",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": ",alphaébeta",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   2
+  ]
+ },
+ {
+  "before": "éalphaéé,\n\nalpha\nx(,x\nbetaé(  ",
+  "after": "éalphaéé,\nbetaé(  \nx(,x\nx(,x\nbetaé(  \nalpha",
+  "rows": [
+   {
+    "kind": "same",
+    "before": "éalphaéé,",
+    "after": "éalphaéé,",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "changed",
+    "before": "",
+    "after": "betaé(  ",
+    "beforeSpans": [],
+    "afterSpans": [
+     [
+      0,
+      6
+     ]
+    ],
+    "block": 0
+   },
+   {
+    "kind": "changed",
+    "before": "alpha",
+    "after": "x(,x",
+    "beforeSpans": [
+     [
+      0,
+      5
+     ]
+    ],
+    "afterSpans": [
+     [
+      0,
+      4
+     ]
+    ],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "x(,x",
+    "after": "x(,x",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "betaé(  ",
+    "after": "betaé(  ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "alpha",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   1,
+   5
+  ]
+ },
+ {
+  "before": "1x\n1betaé(  ",
+  "after": "1x\nbetabeta  ,\n)x ,alpha_",
+  "rows": [
+   {
+    "kind": "same",
+    "before": "1x",
+    "after": "1x",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "changed",
+    "before": "1betaé(  ",
+    "after": "betabeta  ,",
+    "beforeSpans": [
+     [
+      0,
+      7
+     ]
+    ],
+    "afterSpans": [
+     [
+      0,
+      8
+     ],
+     [
+      10,
+      11
+     ]
+    ],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": ")x ,alpha_",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   1
+  ]
+ },
+ {
+  "before": "é))-\né \n betabeta(\n-_beta\n\n-(_é_",
+  "after": "\né \né\né))-\né))-\né))-",
+  "rows": [
+   {
+    "kind": "added",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "é ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "é",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "é))-",
+    "after": "é))-",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "changed",
+    "before": "é ",
+    "after": "é))-",
+    "beforeSpans": [],
+    "afterSpans": [
+     [
+      1,
+      4
+     ]
+    ],
+    "block": 1
+   },
+   {
+    "kind": "changed",
+    "before": " betabeta(",
+    "after": "é))-",
+    "beforeSpans": [
+     [
+      1,
+      10
+     ]
+    ],
+    "afterSpans": [
+     [
+      0,
+      4
+     ]
+    ],
+    "block": 1
+   },
+   {
+    "kind": "removed",
+    "before": "-_beta",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "removed",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "removed",
+    "before": "-(_é_",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   4
+  ]
+ },
+ {
+  "before": "  (-\n)_,\nx\n\nx\n_",
+  "after": "x",
+  "rows": [
+   {
+    "kind": "removed",
+    "before": "  (-",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": ")_,",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "x",
+    "after": "x",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "removed",
+    "before": "x",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "removed",
+    "before": "_",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   3
+  ]
+ },
+ {
+  "before": "x((alpha\n,\n)éé)\n-\n  é__-alpha\n_  ,",
+  "after": "  é__-alpha\nx((alpha\n-",
+  "rows": [
+   {
+    "kind": "added",
+    "before": "",
+    "after": "  é__-alpha",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "x((alpha",
+    "after": "x((alpha",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": ",",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "removed",
+    "before": ")éé)",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "same",
+    "before": "-",
+    "after": "-",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "  é__-alpha",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 2
+   },
+   {
+    "kind": "removed",
+    "before": "_  ,",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 2
+   }
+  ],
+  "blocks": [
+   0,
+   2,
+   5
+  ]
+ },
+ {
+  "before": "",
+  "after": "",
+  "rows": [],
+  "blocks": []
+ },
+ {
+  "before": "",
+  "after": "  \néalpha\n\n",
+  "rows": [
+   {
+    "kind": "added",
+    "before": "",
+    "after": "  ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "éalpha",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": " (beta\nbeta\n)-( -",
+  "after": " (beta",
+  "rows": [
+   {
+    "kind": "same",
+    "before": " (beta",
+    "after": " (beta",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "beta",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": ")-( -",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   1
+  ]
+ },
+ {
+  "before": "alpha  (_\nbeta-(  )x\n1  \n  )_1\n11,-",
+  "after": "  )_1\n)-alpha\nbeta-(  )x\n-))\nalpha  (_\n1  ",
+  "rows": [
+   {
+    "kind": "added",
+    "before": "",
+    "after": "  )_1",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": ")-alpha",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "beta-(  )x",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "-))",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "alpha  (_",
+    "after": "alpha  (_",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "beta-(  )x",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "same",
+    "before": "1  ",
+    "after": "1  ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "  )_1",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 2
+   },
+   {
+    "kind": "removed",
+    "before": "11,-",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 2
+   }
+  ],
+  "blocks": [
+   0,
+   5,
+   7
+  ]
+ },
+ {
+  "before": "alpha _)\n_beta_beta,-\n1 x,_)\n",
+  "after": "alpha _)\nx\n1 x,_)\n_beta_beta,-\n\nalpha",
+  "rows": [
+   {
+    "kind": "same",
+    "before": "alpha _)",
+    "after": "alpha _)",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "x",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "1 x,_)",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "_beta_beta,-",
+    "after": "_beta_beta,-",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "changed",
+    "before": "1 x,_)",
+    "after": "",
+    "beforeSpans": [
+     [
+      0,
+      6
+     ]
+    ],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "alpha",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   1,
+   4
+  ]
+ },
+ {
+  "before": "_beta  -x\n11alpha\n1(\n1é)(\n,xalpha-\n _",
+  "after": "1é)(\nalpha xé\nxxx é-\n1é)(",
+  "rows": [
+   {
+    "kind": "removed",
+    "before": "_beta  -x",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "11alpha",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "1(",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "1é)(",
+    "after": "1é)(",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "changed",
+    "before": ",xalpha-",
+    "after": "alpha xé",
+    "beforeSpans": [
+     [
+      0,
+      8
+     ]
+    ],
+    "afterSpans": [
+     [
+      0,
+      8
+     ]
+    ],
+    "block": 1
+   },
+   {
+    "kind": "changed",
+    "before": " _",
+    "after": "xxx é-",
+    "beforeSpans": [
+     [
+      1,
+      2
+     ]
+    ],
+    "afterSpans": [
+     [
+      0,
+      3
+     ],
+     [
+      4,
+      6
+     ]
+    ],
+    "block": 1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "1é)(",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   4
+  ]
+ },
+ {
+  "before": "beta  alpha\n1\nalphabeta\n   alphabeta",
+  "after": "   alphabeta\n   alphabeta\n   alphabeta",
+  "rows": [
+   {
+    "kind": "removed",
+    "before": "beta  alpha",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "1",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "alphabeta",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "   alphabeta",
+    "after": "   alphabeta",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "   alphabeta",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "   alphabeta",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   4
+  ]
+ },
+ {
+  "before": "1 x,\n",
+  "after": ")beta_\n1 x,\nbetax-__)",
+  "rows": [
+   {
+    "kind": "added",
+    "before": "",
+    "after": ")beta_",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "1 x,",
+    "after": "1 x,",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "betax-__)",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   2
+  ]
+ },
+ {
+  "before": " \n-",
+  "after": "",
+  "rows": [
+   {
+    "kind": "removed",
+    "before": " ",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "-",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": "x_1\n-\n  ,)",
+  "after": "-\n-\n-",
+  "rows": [
+   {
+    "kind": "removed",
+    "before": "x_1",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "-",
+    "after": "-",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "changed",
+    "before": "  ,)",
+    "after": "-",
+    "beforeSpans": [
+     [
+      2,
+      4
+     ]
+    ],
+    "afterSpans": [
+     [
+      0,
+      1
+     ]
+    ],
+    "block": 1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "-",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   2
+  ]
+ },
+ {
+  "before": " -alpha\n)  é\n  beta\n",
+  "after": "beta\n -alpha\n)  é\n\n)  é\n -alpha",
+  "rows": [
+   {
+    "kind": "added",
+    "before": "",
+    "after": "beta",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": " -alpha",
+    "after": " -alpha",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": ")  é",
+    "after": ")  é",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "changed",
+    "before": "  beta",
+    "after": "",
+    "beforeSpans": [
+     [
+      2,
+      6
+     ]
+    ],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": ")  é",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": " -alpha",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   3
+  ]
+ },
+ {
+  "before": "\nalpha_\n",
+  "after": "\nalpha_\nalpha_\n\n\n",
+  "rows": [
+   {
+    "kind": "same",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "alpha_",
+    "after": "alpha_",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "alpha_",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   2
+  ]
+ },
+ {
+  "before": "(  1( \n_x()",
+  "after": "(  1( \n\n_x()\n  1   \n(  1( \n_x()",
+  "rows": [
+   {
+    "kind": "added",
+    "before": "",
+    "after": "(  1( ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "_x()",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "  1   ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "(  1( ",
+    "after": "(  1( ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "_x()",
+    "after": "_x()",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": ")",
+  "after": "--_x,)",
+  "rows": [
+   {
+    "kind": "changed",
+    "before": ")",
+    "after": "--_x,)",
+    "beforeSpans": [],
+    "afterSpans": [
+     [
+      0,
+      5
+     ]
+    ],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": "alpha\n\n-(,xalpha\n\n,  _(é\n-",
+  "after": "-(,xalpha\n",
+  "rows": [
+   {
+    "kind": "removed",
+    "before": "alpha",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "-(,xalpha",
+    "after": "-(,xalpha",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "removed",
+    "before": ",  _(é",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "removed",
+    "before": "-",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   3
+  ]
+ },
+ {
+  "before": "\n))\n)1alpha(",
+  "after": "))",
+  "rows": [
+   {
+    "kind": "removed",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "))",
+    "after": "))",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": ")1alpha(",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   2
+  ]
+ },
+ {
+  "before": "\n(  _\n1",
+  "after": "alphabeta(betax,\n\n\n1",
+  "rows": [
+   {
+    "kind": "added",
+    "before": "",
+    "after": "alphabeta(betax,",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "changed",
+    "before": "(  _",
+    "after": "",
+    "beforeSpans": [
+     [
+      0,
+      4
+     ]
+    ],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "same",
+    "before": "1",
+    "after": "1",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   }
+  ],
+  "blocks": [
+   0,
+   2
+  ]
+ },
+ {
+  "before": "-é",
+  "after": "-é\n-  x    \n_é-_-_\n\n",
+  "rows": [
+   {
+    "kind": "same",
+    "before": "-é",
+    "after": "-é",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "-  x    ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "_é-_-_",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   1
+  ]
+ },
+ {
+  "before": "beta,\n   alpha_alpha_\n_1 (\n\nbeta-  ",
+  "after": "beta-  \n   alpha_alpha_\nbeta-  \nbeta-  ",
+  "rows": [
+   {
+    "kind": "changed",
+    "before": "beta,",
+    "after": "beta-  ",
+    "beforeSpans": [
+     [
+      4,
+      5
+     ]
+    ],
+    "afterSpans": [
+     [
+      4,
+      5
+     ]
+    ],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "   alpha_alpha_",
+    "after": "   alpha_alpha_",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "_1 (",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "removed",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "same",
+    "before": "beta-  ",
+    "after": "beta-  ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "beta-  ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 2
+   }
+  ],
+  "blocks": [
+   0,
+   2,
+   5
+  ]
+ },
+ {
+  "before": "alphaé__1beta\nx)(_",
+  "after": "alphaé__1beta\nalphaé__1beta\nx)(_\nalphaé__1beta\nalphaé__1beta",
+  "rows": [
+   {
+    "kind": "added",
+    "before": "",
+    "after": "alphaé__1beta",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "alphaé__1beta",
+    "after": "alphaé__1beta",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "x)(_",
+    "after": "x)(_",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "alphaé__1beta",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "alphaé__1beta",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   3
+  ]
+ },
+ {
+  "before": " beta  \n(\n",
+  "after": "(\n(\n11beta",
+  "rows": [
+   {
+    "kind": "removed",
+    "before": " beta  ",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "(",
+    "after": "(",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "(",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "11beta",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   2
+  ]
+ },
+ {
+  "before": "  ()xé",
+  "after": "  (beta-)\n ,alpha\n  ()xé\n  ()xé\n,)\n)alpha)),beta",
+  "rows": [
+   {
+    "kind": "added",
+    "before": "",
+    "after": "  (beta-)",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": " ,alpha",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "  ()xé",
+    "after": "  ()xé",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "  ()xé",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": ",)",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": ")alpha)),beta",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   3
+  ]
+ },
+ {
+  "before": "\n(()beta,\nébeta)\n(alpha(\n",
+  "after": "",
+  "rows": [
+   {
+    "kind": "removed",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "(()beta,",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "ébeta)",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "(alpha(",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": "(_x1(\n  )1\n),alpha_,  \n1-betaalpha\n, éx_\n( alpha  xx",
+  "after": "  )1\n(_x1(\n, éx_",
+  "rows": [
+   {
+    "kind": "added",
+    "before": "",
+    "after": "  )1",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "(_x1(",
+    "after": "(_x1(",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "  )1",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "removed",
+    "before": "),alpha_,  ",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "removed",
+    "before": "1-betaalpha",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "same",
+    "before": ", éx_",
+    "after": ", éx_",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "( alpha  xx",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 2
+   }
+  ],
+  "blocks": [
+   0,
+   2,
+   6
+  ]
+ },
+ {
+  "before": "\n_\nbeta",
+  "after": "_",
+  "rows": [
+   {
+    "kind": "removed",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "_",
+    "after": "_",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "beta",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   2
+  ]
+ },
+ {
+  "before": ",x  \n1\n\n)\nbeta)1)\né1",
+  "after": "",
+  "rows": [
+   {
+    "kind": "removed",
+    "before": ",x  ",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "1",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": ")",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "beta)1)",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "é1",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": ",,,-  1\n()alpha\n(é)\n_\n  _1beta",
+  "after": "(é)\n ,(alphax",
+  "rows": [
+   {
+    "kind": "removed",
+    "before": ",,,-  1",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "()alpha",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "(é)",
+    "after": "(é)",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "changed",
+    "before": "_",
+    "after": " ,(alphax",
+    "beforeSpans": [
+     [
+      0,
+      1
+     ]
+    ],
+    "afterSpans": [
+     [
+      1,
+      9
+     ]
+    ],
+    "block": 1
+   },
+   {
+    "kind": "removed",
+    "before": "  _1beta",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   3
+  ]
+ },
+ {
+  "before": " é alphabeta\n    \nbeta",
+  "after": "x",
+  "rows": [
+   {
+    "kind": "changed",
+    "before": " é alphabeta",
+    "after": "x",
+    "beforeSpans": [
+     [
+      1,
+      12
+     ]
+    ],
+    "afterSpans": [
+     [
+      0,
+      1
+     ]
+    ],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "    ",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "beta",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   0
+  ]
+ },
+ {
+  "before": "-_ beta  \nalphaalphax1éalpha\n-(x_(\n_,-beta\n\n",
+  "after": "-_ beta  \nalphaalphax1éalpha",
+  "rows": [
+   {
+    "kind": "same",
+    "before": "-_ beta  ",
+    "after": "-_ beta  ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "alphaalphax1éalpha",
+    "after": "alphaalphax1éalpha",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "-(x_(",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "_,-beta",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "removed",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   2
+  ]
+ },
+ {
+  "before": "1   1  \nalpha",
+  "after": "1   1  \nalpha\n)1 ",
+  "rows": [
+   {
+    "kind": "same",
+    "before": "1   1  ",
+    "after": "1   1  ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "alpha",
+    "after": "alpha",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": ")1 ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   }
+  ],
+  "blocks": [
+   2
+  ]
+ },
+ {
+  "before": "-,\n_,\nalpha\n(-  beta1 \n(",
+  "after": "11 1((\nalpha\n-,\n(-  beta1 \n,\n_,",
+  "rows": [
+   {
+    "kind": "added",
+    "before": "",
+    "after": "11 1((",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "alpha",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "-,",
+    "after": "-,",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "(-  beta1 ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": ",",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "same",
+    "before": "_,",
+    "after": "_,",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "removed",
+    "before": "alpha",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 2
+   },
+   {
+    "kind": "removed",
+    "before": "(-  beta1 ",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 2
+   },
+   {
+    "kind": "removed",
+    "before": "(",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 2
+   }
+  ],
+  "blocks": [
+   0,
+   3,
+   6
+  ]
+ },
+ {
+  "before": "\n\n)\nx\n  - alpha(",
+  "after": ",)) x\n\n)\nx\n1,)(,beta",
+  "rows": [
+   {
+    "kind": "changed",
+    "before": "",
+    "after": ",)) x",
+    "beforeSpans": [],
+    "afterSpans": [
+     [
+      0,
+      5
+     ]
+    ],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": ")",
+    "after": ")",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "same",
+    "before": "x",
+    "after": "x",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "changed",
+    "before": "  - alpha(",
+    "after": "1,)(,beta",
+    "beforeSpans": [
+     [
+      2,
+      9
+     ]
+    ],
+    "afterSpans": [
+     [
+      0,
+      3
+     ],
+     [
+      4,
+      9
+     ]
+    ],
+    "block": 1
+   }
+  ],
+  "blocks": [
+   0,
+   4
+  ]
+ },
+ {
+  "before": "1)  \n1))\n alpha_,1\n_,alpha,alpha \n",
+  "after": "1))\n-\n_,alpha,alpha \n1))\n--)((\né_betaalpha1",
+  "rows": [
+   {
+    "kind": "removed",
+    "before": "1)  ",
+    "after": "",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": "1))",
+    "after": "1))",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "changed",
+    "before": " alpha_,1",
+    "after": "-",
+    "beforeSpans": [
+     [
+      1,
+      9
+     ]
+    ],
+    "afterSpans": [
+     [
+      0,
+      1
+     ]
+    ],
+    "block": 1
+   },
+   {
+    "kind": "same",
+    "before": "_,alpha,alpha ",
+    "after": "_,alpha,alpha ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "1))",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 2
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "--)((",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 2
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "é_betaalpha1",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 2
+   }
+  ],
+  "blocks": [
+   0,
+   2,
+   4
+  ]
+ },
+ {
+  "before": " ,(, \n \nalpha",
+  "after": " \n ,(, \nx1,\n ,(, \nbetabeta(\nalpha",
+  "rows": [
+   {
+    "kind": "added",
+    "before": "",
+    "after": " ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 0
+   },
+   {
+    "kind": "same",
+    "before": " ,(, ",
+    "after": " ,(, ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   },
+   {
+    "kind": "changed",
+    "before": " ",
+    "after": "x1,",
+    "beforeSpans": [],
+    "afterSpans": [
+     [
+      0,
+      3
+     ]
+    ],
+    "block": 1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": " ,(, ",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "added",
+    "before": "",
+    "after": "betabeta(",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": 1
+   },
+   {
+    "kind": "same",
+    "before": "alpha",
+    "after": "alpha",
+    "beforeSpans": [],
+    "afterSpans": [],
+    "block": -1
+   }
+  ],
+  "blocks": [
+   0,
+   2
+  ]
+ }
+]

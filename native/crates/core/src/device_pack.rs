@@ -644,7 +644,7 @@ fn plain_refs(doc: &Doc) -> Doc {
 }
 
 /// `store.normalize_layout`.
-pub(crate) fn normalize_layout(raw: &Value) -> Value {
+pub fn normalize_layout(raw: &Value) -> Value {
     let raw = raw.as_object().cloned().unwrap_or_default();
     let clean = |v: &Value| {
         py_str(&if truthy(v) {
@@ -1520,7 +1520,7 @@ fn roots_of<'a>(inputs: impl IntoIterator<Item = &'a Input>) -> Vec<String> {
 }
 
 /// `parse_guid(text)` as the model's normalised id (None: not a UUID).
-fn parse_guid(text: &str) -> Option<String> {
+pub fn parse_guid(text: &str) -> Option<String> {
     let n = normalize_uuid(text);
     let ok = n.len() == 36
         && n.bytes().enumerate().all(|(i, c)| {
@@ -1601,6 +1601,15 @@ fn vjoy_moves(
     moves
 }
 
+/// `This file can't be read (<str(OSError)>).`: a pack that could not be opened, as Python's
+/// `Path.read_bytes` words it (`[Errno 2] No such file or directory: 'path'`).
+pub fn read_failure(e: &std::io::Error, path: &str) -> String {
+    format!(
+        "This file can't be read ({}).",
+        crate::library::os_error_text(e, path, crate::library::OsStyle::Errno)
+    )
+}
+
 /// Who an import's writes name in History and the logs.
 pub const WHO: &str = "Export / Import Device";
 
@@ -1667,15 +1676,21 @@ impl<'a> PackImport<'a> {
     }
 
     fn load(&self, pack: &str) -> Result<Loaded, String> {
-        let bytes = std::fs::read(pack).map_err(|e| format!("This file can't be read ({e})."))?;
+        let bytes = std::fs::read(pack).map_err(|e| read_failure(&e, pack))?;
         read_zip(&bytes)
     }
 
     fn direction_for(&self, name: &str) -> &'static str {
+        self.direction_of(name, "")
+    }
+
+    /// `store.direction_for(name, guid)`: "dest" for an output device (or a file marked
+    /// dest), else "source".
+    pub fn direction_of(&self, name: &str, guid: &str) -> &'static str {
         if is_output_name(name) {
             return "dest";
         }
-        let path = self.store.module_file(name, "");
+        let path = self.store.module_file(name, guid);
         let doc = std::fs::read_to_string(&path)
             .ok()
             .and_then(|t| crate::pyjson::parse(&t).ok())
@@ -3301,7 +3316,7 @@ impl PackPort for PackImport<'_> {
             Err(e) => {
                 return ApplyAnswer {
                     ok: false,
-                    error: format!("This file can't be read ({e})."),
+                    error: read_failure(&e, pack),
                     report: String::new(),
                 }
             }
@@ -3325,7 +3340,7 @@ mod new_device;
 mod undo;
 pub(crate) mod xml_error;
 
-pub use describe::{driver_notes, needs};
+pub use describe::{driver_notes, history_module_text, needs};
 pub use export::{pack_mode_inputs, pack_modes, ExportInfo, ExportPlan, ExportWorld, PackExport};
 pub use new_device::{ImportDevice, ImportPieces, ModulePiece};
 pub use undo::{ImportUndo, LastImport, UndoOutcome};
