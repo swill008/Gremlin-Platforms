@@ -10,5 +10,12 @@ pub mod option;
 pub mod options_window;
 pub mod scripts;
 
+// J2-W4A: Reset Devices, Drivers, HidHide, Update, What's New.
+pub mod drivers;
+pub mod hidhide;
+pub mod reset_devices;
+pub mod update;
+pub mod whats_new;
+
 #[cfg(test)]
 mod test_support;

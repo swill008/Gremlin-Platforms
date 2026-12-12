@@ -20,7 +20,7 @@
 //!   imported) is [`SetupEnv::tester_link`].
 
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use gremlin_core::config::{Config, PropertyType, Value as ConfigValue};
 use gremlin_core::py_repr::{str_repr, value_str};
@@ -268,7 +268,7 @@ pub struct Setup<'a> {
     pub settings: &'a dyn Settings,
     pub driver: &'a dyn HidHide,
     pub env: &'a dyn SetupEnv,
-    settings_error: Mutex<String>,
+    settings_error: Arc<Mutex<String>>,
 }
 
 fn truthy(value: Option<&Value>) -> bool {
@@ -297,7 +297,23 @@ impl<'a> Setup<'a> {
             settings,
             driver,
             env,
-            settings_error: Mutex::new(String::new()),
+            settings_error: Arc::default(),
+        }
+    }
+
+    /// A setup that shares `error` (Python's module global) with other `Setup`s over the same
+    /// settings, so a caller that makes one per call keeps the last write failure.
+    pub fn sharing(
+        settings: &'a dyn Settings,
+        driver: &'a dyn HidHide,
+        env: &'a dyn SetupEnv,
+        error: Arc<Mutex<String>>,
+    ) -> Self {
+        Self {
+            settings,
+            driver,
+            env,
+            settings_error: error,
         }
     }
 

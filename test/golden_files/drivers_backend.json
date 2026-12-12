@@ -1,0 +1,455 @@
+{
+ "exe": "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+ "scenarios": [
+  {
+   "name": "two_free",
+   "script": {
+    "-t": [
+     0,
+     "\nDevice 1:\tStatus: FREE\nDevice 2:\tStatus: FREE\n"
+    ],
+    "-t 1": [
+     0,
+     "\n\n\n========================================================================\nDevice:\t\t\t1\nState:\t\t\tFREE\nButtons:\t\t128\nDescrete POVs:\t\t0\nContinous POVs:\t\t4\nAxes:\t\t\tX Y Z Rx Ry Rz Sl0 Sl1 - - - - - - - - \nFFB Effects:\t\tNone\n\n========================================================================\n"
+    ],
+    "-t 2": [
+     0,
+     "\n\n\n========================================================================\nDevice:\t\t\t2\nState:\t\t\tFREE\nButtons:\t\t32\nDescrete POVs:\t\t0\nContinous POVs:\t\t1\nAxes:\t\t\tX Y Z - - - - - - - - - - - - - \nFFB Effects:\t\tNone\n\n========================================================================\n"
+    ]
+   },
+   "vjoy_devices": {
+    "result": [
+     [
+      1,
+      [
+       "x",
+       "y",
+       "z",
+       "rx",
+       "ry",
+       "rz",
+       "sl0",
+       "sl1"
+      ],
+      128,
+      4
+     ],
+     [
+      2,
+      [
+       "x",
+       "y",
+       "z"
+      ],
+      32,
+      1
+     ]
+    ],
+    "error": null,
+    "commands": [
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t",
+      60.0
+     ],
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t 1",
+      60.0
+     ],
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t 2",
+      60.0
+     ]
+    ]
+   },
+   "busy_ids": {
+    "result": [],
+    "error": null,
+    "commands": [
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t",
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "mixed_states",
+   "script": {
+    "-t": [
+     0,
+     "\nDevice 1:\tStatus: FREE\nDevice 2:\tStatus: OWNED\nDevice 3:\tStatus: MISSING\nDevice 4:\tStatus: UNKNOWN\nDevice 5:\tStatus: BUSY\nDevice 6:\tStatus: busy\n"
+    ],
+    "-t 1": [
+     0,
+     "\n\n\n========================================================================\nDevice:\t\t\t1\nState:\t\t\tFREE\nButtons:\t\t128\nDescrete POVs:\t\t0\nContinous POVs:\t\t4\nAxes:\t\t\tX Y Z Rx Ry Rz Sl0 Sl1 - - - - - - - - \nFFB Effects:\t\tNone\n\n========================================================================\n"
+    ],
+    "-t 2": [
+     0,
+     "\n\n\n========================================================================\nDevice:\t\t\t2\nState:\t\t\tFREE\nButtons:\t\t8\nDescrete POVs:\t\t0\nContinous POVs:\t\t4\nAxes:\t\t\tX Y Z Rx Ry Rz Sl0 Sl1 - - - - - - - - \nFFB Effects:\t\tNone\n\n========================================================================\n"
+    ],
+    "-t 5": [
+     0,
+     "\n\n\n========================================================================\nDevice:\t\t\t5\nState:\t\t\tFREE\nButtons:\t\t128\nDescrete POVs:\t\t0\nContinous POVs:\t\t0\nAxes:\t\t\tX Y Z Rx Ry Rz Sl0 Sl1 - - - - - - - - \nFFB Effects:\t\tNone\n\n========================================================================\n"
+    ],
+    "-t 6": [
+     0,
+     "\n\n\n========================================================================\nDevice:\t\t\t6\nState:\t\t\tFREE\nButtons:\t\t128\nDescrete POVs:\t\t0\nContinous POVs:\t\t4\nAxes:\t\t\tX - Z - - - - - - - - - - - - - \nFFB Effects:\t\tNone\n\n========================================================================\n"
+    ]
+   },
+   "vjoy_devices": {
+    "result": [
+     [
+      1,
+      [
+       "x",
+       "y",
+       "z",
+       "rx",
+       "ry",
+       "rz",
+       "sl0",
+       "sl1"
+      ],
+      128,
+      4
+     ],
+     [
+      2,
+      [
+       "x",
+       "y",
+       "z",
+       "rx",
+       "ry",
+       "rz",
+       "sl0",
+       "sl1"
+      ],
+      8,
+      4
+     ],
+     [
+      5,
+      [
+       "x",
+       "y",
+       "z",
+       "rx",
+       "ry",
+       "rz",
+       "sl0",
+       "sl1"
+      ],
+      128,
+      0
+     ],
+     [
+      6,
+      [
+       "x",
+       "z"
+      ],
+      128,
+      4
+     ]
+    ],
+    "error": null,
+    "commands": [
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t",
+      60.0
+     ],
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t 1",
+      60.0
+     ],
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t 2",
+      60.0
+     ],
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t 5",
+      60.0
+     ],
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t 6",
+      60.0
+     ]
+    ]
+   },
+   "busy_ids": {
+    "result": [
+     2,
+     5,
+     6
+    ],
+    "error": null,
+    "commands": [
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t",
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "none",
+   "script": {
+    "-t": [
+     0,
+     ""
+    ]
+   },
+   "vjoy_devices": {
+    "result": [],
+    "error": null,
+    "commands": [
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t",
+      60.0
+     ]
+    ]
+   },
+   "busy_ids": {
+    "result": [],
+    "error": null,
+    "commands": [
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t",
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "runner_fails",
+   "script": {
+    "-t": [
+     -1,
+     "no answer after 60 s"
+    ]
+   },
+   "vjoy_devices": {
+    "result": [],
+    "error": null,
+    "commands": [
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t",
+      60.0
+     ]
+    ]
+   },
+   "busy_ids": {
+    "result": [],
+    "error": null,
+    "commands": [
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t",
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "report_missing",
+   "script": {
+    "-t": [
+     0,
+     "\nDevice 1:\tStatus: FREE\nDevice 2:\tStatus: FREE\n"
+    ],
+    "-t 1": [
+     0,
+     "\n\n\n========================================================================\nDevice:\t\t\t1\nState:\t\t\tFREE\nButtons:\t\t128\nDescrete POVs:\t\t0\nContinous POVs:\t\t4\nAxes:\t\t\tX Y Z Rx Ry Rz Sl0 Sl1 - - - - - - - - \nFFB Effects:\t\tNone\n\n========================================================================\n"
+    ],
+    "-t 2": [
+     -1,
+     "boom"
+    ]
+   },
+   "vjoy_devices": {
+    "result": [
+     [
+      1,
+      [
+       "x",
+       "y",
+       "z",
+       "rx",
+       "ry",
+       "rz",
+       "sl0",
+       "sl1"
+      ],
+      128,
+      4
+     ]
+    ],
+    "error": null,
+    "commands": [
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t",
+      60.0
+     ],
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t 1",
+      60.0
+     ],
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t 2",
+      60.0
+     ]
+    ]
+   },
+   "busy_ids": {
+    "result": [],
+    "error": null,
+    "commands": [
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t",
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "report_for_another_device",
+   "script": {
+    "-t": [
+     0,
+     "\nDevice 1:\tStatus: FREE\n"
+    ],
+    "-t 1": [
+     0,
+     "\n\n\n========================================================================\nDevice:\t\t\t2\nState:\t\t\tFREE\nButtons:\t\t128\nDescrete POVs:\t\t0\nContinous POVs:\t\t4\nAxes:\t\t\tX Y Z Rx Ry Rz Sl0 Sl1 - - - - - - - - \nFFB Effects:\t\tNone\n\n========================================================================\n"
+    ]
+   },
+   "vjoy_devices": {
+    "result": [],
+    "error": null,
+    "commands": [
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t",
+      60.0
+     ],
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t 1",
+      60.0
+     ]
+    ]
+   },
+   "busy_ids": {
+    "result": [],
+    "error": null,
+    "commands": [
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t",
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "duplicate_line_last_wins",
+   "script": {
+    "-t": [
+     0,
+     "\nDevice 1:\tStatus: FREE\nDevice 1:\tStatus: BUSY\nDevice 2:\tStatus: OWNED\nDevice 2:\tStatus: FREE\n"
+    ],
+    "-t 1": [
+     0,
+     "\n\n\n========================================================================\nDevice:\t\t\t1\nState:\t\t\tFREE\nButtons:\t\t128\nDescrete POVs:\t\t0\nContinous POVs:\t\t4\nAxes:\t\t\tX Y Z Rx Ry Rz Sl0 Sl1 - - - - - - - - \nFFB Effects:\t\tNone\n\n========================================================================\n"
+    ],
+    "-t 2": [
+     0,
+     "\n\n\n========================================================================\nDevice:\t\t\t2\nState:\t\t\tFREE\nButtons:\t\t128\nDescrete POVs:\t\t0\nContinous POVs:\t\t4\nAxes:\t\t\tX Y Z Rx Ry Rz Sl0 Sl1 - - - - - - - - \nFFB Effects:\t\tNone\n\n========================================================================\n"
+    ]
+   },
+   "vjoy_devices": {
+    "result": [
+     [
+      1,
+      [
+       "x",
+       "y",
+       "z",
+       "rx",
+       "ry",
+       "rz",
+       "sl0",
+       "sl1"
+      ],
+      128,
+      4
+     ],
+     [
+      2,
+      [
+       "x",
+       "y",
+       "z",
+       "rx",
+       "ry",
+       "rz",
+       "sl0",
+       "sl1"
+      ],
+      128,
+      4
+     ]
+    ],
+    "error": null,
+    "commands": [
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t",
+      60.0
+     ],
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t 1",
+      60.0
+     ],
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t 2",
+      60.0
+     ]
+    ]
+   },
+   "busy_ids": {
+    "result": [
+     1
+    ],
+    "error": null,
+    "commands": [
+     [
+      "C:\\Program Files\\vJoy\\x64\\vJoyConfig.exe",
+      "-t",
+      60.0
+     ]
+    ]
+   }
+  }
+ ]
+}
