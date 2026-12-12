@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-19): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! The Logical Device page over Python (05 S131, S142; screen 24 part 2b): the page's store,
 //! links and program questions are one Python object

@@ -52,6 +52,7 @@ def want(device_name: str, guid: str) -> None:
     """The running maker's request(); nothing without one. profilePhotoUrl
     calls it when the file is missing or stale (07 S127 fallback). The maker
     is Rust (device_photo_model.rs, H23)."""
+    # TEMP (TMP-6): removed at J3 (the switch); Python call into the Rust photo maker
     from gremlin import rust_ui
 
     rust_ui.load().device_photo_want(device_name, guid)

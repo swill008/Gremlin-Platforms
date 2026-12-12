@@ -24,6 +24,7 @@ const QT_CPP: &[&str] = &[
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).
 #[cfg(feature = "pyext")]
+// TEMP (TMP-27): removed at J3 (the switch); the pyext file lists
 const PYEXT_FILES: &[&str] = &[
     "src/option_models_model.rs",
     "src/update_model.rs",

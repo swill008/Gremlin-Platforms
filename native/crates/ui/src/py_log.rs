@@ -30,6 +30,7 @@ pub fn python_level(level: Level) -> u32 {
     }
 }
 
+// TEMP (TMP-22): removed at J3 (the switch); PyLogger, the Rust log into Python's logging
 #[cfg(feature = "pyext")]
 pub use forward::{emit, install};
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-8): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! The `gremlin_ui` Python extension module: the start-up guard, QML registration and the
 //! helpers Python needs to use Rust QObjects. Pointers cross as integers

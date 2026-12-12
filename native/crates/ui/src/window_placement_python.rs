@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-15): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! H25: the Python side of `WindowPlacement` (`gremlin_ui.set_window_placement_backend`). Kept
 //! apart from `python.rs`, which holds the other screens' blocks.

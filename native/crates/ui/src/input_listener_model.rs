@@ -85,6 +85,7 @@ use crate::control_layout_model::{strings_of, variant_of};
 use crate::input_listener::{Effect, Heard, ListenerRules};
 use crate::python::{is_guard, with_gil};
 
+// TEMP (TMP-25): removed at J2 screen 25 (Record Inputs backend); the Python relay factory (FACTORY, set_factory, relay)
 static FACTORY: RwLock<Option<Py<PyAny>>> = RwLock::new(None);
 
 /// Installs the factory that makes a model's relay: `factory(address: int) -> relay` (`address`

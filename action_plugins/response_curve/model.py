@@ -240,6 +240,7 @@ class _FeedHandler(QtCore.QObject):
             value = float(event.value)  # type: ignore[arg-type]
         except (TypeError, ValueError):
             return
+        # TEMP (TMP-6): removed at J3 (the switch); Python editor model over Rust
         rust_ui.load().rc_live_event(self._handle, value)
 
 

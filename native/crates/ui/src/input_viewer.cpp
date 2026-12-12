@@ -121,10 +121,6 @@ void gremlin_ui_viewer_notice(int32_t notice)
         call(claimeds(), "_deviceListChanged");
         call(states(), "_deviceListChanged");
         break;
-    case 4: // logicalDeviceModified
-        call(axes(), "_reloadSoon");
-        call(buttons(), "_reloadSoon");
-        break;
     default:
         break;
     }

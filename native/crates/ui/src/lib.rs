@@ -87,6 +87,7 @@ pub mod window_plumbing; // H26: window plumbing rules (title bars, ...)
 pub mod xbox_device_window; // H19: Xbox page rules
 pub mod xbox_setup;
 
+// TEMP (TMP-27): removed at J3 (the switch); the pyext gates (every cfg(feature = "pyext") here, in build.rs, binding_pages.rs and Cargo.toml)
 #[cfg(feature = "pyext")]
 pub mod option_models_model;
 

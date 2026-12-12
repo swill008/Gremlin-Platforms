@@ -30,6 +30,7 @@ assert QML_IMPORT_MAJOR_VERSION == 1
 
 # StatusCard (Home) makes the Rust OscCardStatus: Gremlin.Backend must be registered
 # wherever the Gremlin.Device names are (the app installs its backend at start-up).
+# TEMP (TMP-6): removed at J3 (the switch); hybrid module load
 rust_ui.load()
 
 

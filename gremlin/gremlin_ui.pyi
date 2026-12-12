@@ -1,6 +1,7 @@
 # -*- coding: utf-8; -*-
 
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-3): removed at J3 (the switch); hybrid-only, whole file
 
 """Typed interface of the Rust UI module gremlin/gremlin_ui.pyd
 (native/crates/ui/src/python.rs; built by tools/build_ui.py, loaded through
