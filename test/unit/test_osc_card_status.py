@@ -5,8 +5,11 @@
 """The Home OSC card's second line (D-09-OSC-CARD-LINE): "Listening on ...",
 the last message ("From <ip>: <address> <value>") until 3 s after the last
 one, at most 4 changes a second in a flood, and "Server not started:
-<reason>" in the warning colour. A stand-in OscRuntime and a stepped clock;
-the timers' slots are called directly instead of waiting."""
+<reason>" in the warning colour. The Rust OscCardStatus over a stand-in
+OscRuntime. The rules (every line, the 3 s and 250 ms timers stepped on a
+virtual clock) are proven against the old Python model in
+native/crates/ui/src/osc_monitor_window/tests.rs; this runs the Qt model:
+the runtime's signals reach it, its timers run in real time."""
 
 from __future__ import annotations
 
@@ -14,11 +17,9 @@ from typing import Any
 
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_osc  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
-
-from gremlin import clock
-from gremlin.ui import osc_card_status as ocs
-from gremlin.ui.osc_card_status import OscCardStatus
+from rust_osc import OscCardStatus  # pyright: ignore[reportMissingImports]  (test/)
 
 
 class FakeRuntime(QtCore.QObject):
@@ -40,11 +41,11 @@ class FakeRuntime(QtCore.QObject):
 
 
 @pytest.fixture
-def now(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+def now() -> list[float]:
+    """Kept so the tests read as before; the Rust model runs on its own clock."""
     qt_app.app()
-    t = [100.0]
-    monkeypatch.setattr(clock, "monotonic", lambda: t[0])
-    return t
+    return [0.0]
+
 
 
 @pytest.fixture
@@ -54,10 +55,11 @@ def rt() -> FakeRuntime:
 
 def _msg(rt: FakeRuntime, address: str, *values: object) -> None:
     rt.incoming.emit(address, values, ("192.168.1.20", 53000))
+    rust_osc.pump()
 
 
 def test_listening_lines(now: list[float], rt: FakeRuntime) -> None:
-    s = OscCardStatus(runtime=rt)
+    s = OscCardStatus(rt)
     assert (s.text, s.warn) == ("Listening on all addresses, port 9000", False)
     rt.set(state="listening", host="192.168.1.5", port=8000)
     assert (s.text, s.warn) == ("Listening on 192.168.1.5:8000", False)
@@ -66,7 +68,7 @@ def test_listening_lines(now: list[float], rt: FakeRuntime) -> None:
 def test_failed_is_a_warning_until_it_starts(
     now: list[float], rt: FakeRuntime
 ) -> None:
-    s = OscCardStatus(runtime=rt)
+    s = OscCardStatus(rt)
     for reason in (
         "port 9000 is in use",
         "10.0.0.9 is not an address of this PC",
@@ -79,7 +81,7 @@ def test_failed_is_a_warning_until_it_starts(
 
 
 def test_closed_lines(now: list[float], rt: FakeRuntime) -> None:
-    s = OscCardStatus(runtime=rt)
+    s = OscCardStatus(rt)
     rt.set(state="closed", reason="off")
     assert (s.text, s.warn) == (
         "Not listening (Listen for OSC messages is off)", False
@@ -91,23 +93,23 @@ def test_closed_lines(now: list[float], rt: FakeRuntime) -> None:
 def test_message_then_back_after_3s_from_last(
     now: list[float], rt: FakeRuntime
 ) -> None:
-    s = OscCardStatus(runtime=rt)
+    s = OscCardStatus(rt)
     _msg(rt, "/fader/1", 0.5, 3)
     assert s.text == "From 192.168.1.20: /fader/1 0.5"
-    assert s._back.isActive() and s._back.interval() == 3000
     _msg(rt, "/ping")  # no values: the address alone
-    now[0] += 1.0
+    rust_osc.pump(500)  # past the throttle window
     _msg(rt, "/b", "hello")
     assert s.text == "From 192.168.1.20: /b hello"
-    # The 3 s count starts again at every message (a single-shot restarted).
-    assert s._back.isActive() and s._back.remainingTime() > 2900
-    s._back_to_listening()  # the timer's slot
+    # The 3 s count starts again at every message (a single-shot restarted):
+    # 2.7 s after the last one the message is still there.
+    rust_osc.pump(2700)
+    assert s.text == "From 192.168.1.20: /b hello"
+    rust_osc.pump(700)
     assert s.text == "Listening on all addresses, port 9000"
-    assert not s._throttle.isActive()
 
 
 def test_long_value_is_cut(now: list[float], rt: FakeRuntime) -> None:
-    s = OscCardStatus(runtime=rt)
+    s = OscCardStatus(rt)
     _msg(rt, "/t", "x" * 100)
     assert s.text == "From 192.168.1.20: /t " + "x" * 40 + "…"
 
@@ -115,44 +117,49 @@ def test_long_value_is_cut(now: list[float], rt: FakeRuntime) -> None:
 def test_flood_is_throttled_to_250ms_showing_newest(
     now: list[float], rt: FakeRuntime
 ) -> None:
-    s = OscCardStatus(runtime=rt)
+    s = OscCardStatus(rt)
     seen: list[str] = []
     s.changed.connect(lambda: seen.append(s.text))
     _msg(rt, "/a", 1)
     for i in range(2, 50):
-        now[0] += 0.001
-        _msg(rt, "/a", i)
+        rt.incoming.emit("/a", (i,), ("192.168.1.20", 53000))
+    rust_osc.pump(100)
     # Only the first shows at once; the newest waits for the throttle.
     assert seen == ["From 192.168.1.20: /a 1"]
-    assert s._throttle.isActive() and s._throttle.remainingTime() <= 250
-    now[0] += 0.25
-    s._flush()  # the timer's slot
+    rust_osc.pump(400)
     assert seen[-1] == "From 192.168.1.20: /a 49"
     assert len(seen) == 2
     # After the throttle window a message shows at once again.
-    now[0] += 0.3
     _msg(rt, "/a", 50)
     assert seen[-1] == "From 192.168.1.20: /a 50"
 
 
 def test_failure_shows_over_a_message(now: list[float], rt: FakeRuntime) -> None:
-    s = OscCardStatus(runtime=rt)
+    s = OscCardStatus(rt)
     _msg(rt, "/a", 1)
     rt.set(state="failed", reason="port 9000 is in use")
     assert (s.text, s.warn) == ("Server not started: port 9000 is in use", True)
-    assert not s._back.isActive()
+    # The back-to-listening timer is stopped: the warning stays past 3 s.
+    rust_osc.pump(3300)
+    assert (s.text, s.warn) == ("Server not started: port 9000 is in use", True)
 
 
 def test_listening_change_keeps_the_message(
     now: list[float], rt: FakeRuntime
 ) -> None:
-    s = OscCardStatus(runtime=rt)
+    s = OscCardStatus(rt)
     _msg(rt, "/a", 1)
     rt.set(state="listening", port=9001)
     assert s.text == "From 192.168.1.20: /a 1"
-    s._back_to_listening()
+    rust_osc.pump(3300)  # the timer's turn
     assert s.text == "Listening on all addresses, port 9001"
 
 
-def test_constants() -> None:
-    assert ocs.BACK_MS == 3000 and ocs.THROTTLE_MS == 250
+def test_runtime_signals_reach_the_card_in_the_call(
+    now: list[float], rt: FakeRuntime
+) -> None:
+    s = OscCardStatus(rt)
+    rt.set(state="listening", host="192.168.1.5", port=8000)
+    rt.incoming.emit("/a", (1,), ("1.2.3.4", 5))
+    # No pump: the Python model took the signals in the emit.
+    assert s.text == "From 1.2.3.4: /a 1"

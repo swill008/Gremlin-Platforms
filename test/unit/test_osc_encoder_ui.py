@@ -92,11 +92,6 @@ def _smoke() -> None:
         def resumeInputHighlighting(self, who: str) -> None:
             pass
 
-    class OscSettingsInfo(QtCore.QObject):
-        @QtCore.Slot(result=str)
-        def summary(self) -> str:
-            return ""
-
     class OscBulkCapture(QtCore.QObject):
         @QtCore.Slot("QVariant", "QVariant")
         def start(self, model: object, settings: object) -> None:
@@ -122,15 +117,19 @@ def _smoke() -> None:
         QtCore.QUrl.fromLocalFile(str(_ROOT / "qml" / "Style.qml")),
         "Gremlin.Style", 1, 0, "Style",
     )
-    for cls in (OscDeviceManagementModel, OscSettingsInfo, OscBulkCapture):
+    for cls in (OscDeviceManagementModel, OscBulkCapture):
         QtQml.qmlRegisterType(cls, "Gremlin.Device", 1, 0, cls.__name__)
     # QML makes them with ModelFactory.create (Gremlin.UI), which looks the
     # name up in ta.QML_TYPES: the stand-ins go there.
     from gremlin.ui import model_factory  # noqa: F401  (the singleton)
     from gremlin.ui import type_aliases as ta
 
-    for cls in (OscDeviceManagementModel, OscSettingsInfo, OscBulkCapture):
+    for cls in (OscDeviceManagementModel, OscBulkCapture):
         ta.QML_TYPES[cls.__name__] = cls
+    # The Rust OscSettingsInfo (Gremlin.Backend) over OSC's file.
+    from gremlin.ui import rust_install
+
+    rust_install.install_osc_info()
     engine = QtQml.QQmlApplicationEngine()
     engine.addImportPath(str(_ROOT / "theme"))
     backend = FakeBackend()

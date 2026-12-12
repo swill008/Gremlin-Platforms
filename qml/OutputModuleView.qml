@@ -8,6 +8,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Dialogs
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
@@ -173,9 +174,8 @@ Item {
     readonly property bool metersOn: showMeters
     readonly property int btnCellH: buttonSize === "small" ? Style.dp(48) : (buttonSize === "large" ? Style.dp(68) : Style.dp(56))
 
-    // Made by ModelFactory, freed with this view (memory-qml-factory.md).
-    readonly property ModuleClaimedInputModel _claimed:
-        ModelFactory.create("ModuleClaimedInputModel", _root, {})
+    // The Rust ModuleClaimedInputModel (Gremlin.Backend); it lives as long as this view.
+    readonly property ModuleClaimedInputModel _claimed: ModuleClaimedInputModel {}
     Binding { target: _claimed; property: "guid"; value: _root.guid }
     Binding { target: _claimed; property: "deviceName"; value: _root.deviceName }
     Connections {
@@ -211,8 +211,8 @@ Item {
 
     ListModel { id: _copySources }
 
-    readonly property DeviceLiveState _live:
-        ModelFactory.create("DeviceLiveState", _root, { liveWhileActive: true })
+    // The Rust DeviceLiveState (Gremlin.Backend); it lives as long as this view.
+    readonly property DeviceLiveState _live: DeviceLiveState { liveWhileActive: true }
     Binding { target: _live; property: "guid"; value: _root.guid }
     Binding { target: _live; property: "deviceName"; value: _root.deviceName }
 

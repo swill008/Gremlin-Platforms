@@ -28,9 +28,10 @@ spec.loader.exec_module(fake_hardware)
 fake_hardware.install()
 from PySide6 import QtCore, QtGui, QtQml, QtQuick
 app = QtGui.QGuiApplication([sys.argv[0]])
-from gremlin.ui import backend, module_pairing, pair_live  # noqa
-from gremlin.ui import rust_install  # noqa
 from gremlin import rust_ui  # noqa
+from gremlin.ui import backend, module_pairing, rust_install  # noqa
+rust = rust_ui.load()
+rust.set_viewer_backend(rust_install._ViewerBackend())
 LONG = "OSC Button 30 with a very long user name"
 GUID = "{11111111-2222-3333-4444-555555555555}"
 

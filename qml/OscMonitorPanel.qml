@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
@@ -44,10 +45,9 @@ Rectangle {
 
     Label { id: _fontRef; visible: false }
 
-    // Made by ModelFactory (PYSIDE-1407); lives as long as this panel.
-    readonly property OscMonitorModel _model:
-        ModelFactory.create("OscMonitorModel", _root)
-    // Set by hand, not with Binding: release() turns active off from Python
+    // The Rust OscMonitorModel (Gremlin.Backend); lives as long as this panel.
+    readonly property OscMonitorModel _model: OscMonitorModel {}
+    // Set by hand, not with Binding: release() turns active off
     // as the panel goes.
     Component.onCompleted: _model.active = holdsPort
     onHoldsPortChanged: _model.active = holdsPort

@@ -45,6 +45,14 @@ fn main() {
             "src/xbox_device_model.rs",
             // H23B (Export / Import Device)
             "src/device_pack_model.rs",
+            // H15 (OSC Monitor, card line, Add window text)
+            "src/osc_monitor_model.rs",
+            "src/osc_card_model.rs",
+            "src/osc_server_model.rs",
+            "src/osc_companion_model.rs",
+            "src/osc_feedback_model.rs",
+            // H17 (vJoy Viewer)
+            "src/input_viewer_model.rs",
         ])
         // H16: the Debug view's QQuickTextDocument, the clipboard and the desktop services.
         .qt_module("Gui")
@@ -63,6 +71,10 @@ fn main() {
         .cpp_file("src/live_log.cpp")
         // H19
         .cpp_file("src/xbox_live.cpp")
+        // H15
+        .cpp_file("src/osc_live.cpp")
+        // H17
+        .cpp_file("src/input_viewer.cpp")
         .include_dir("include")
         .build();
 }

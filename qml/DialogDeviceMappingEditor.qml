@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.Menus
@@ -164,9 +165,9 @@ ApplicationWindow {
     property int gridSize: 8
     property bool saveOk: true
 
-    // Made by ModelFactory, freed with this window (memory-qml-factory.md).
-    readonly property ViewerDeviceModel _devices:
-        ModelFactory.create("ViewerDeviceModel", _editorWin, {})
+    // The Rust ViewerDeviceModel (Gremlin.Backend); it lives as long as this window.
+    // Made by ModelFactory, freed with this window (memory-qml-factory.md): the others.
+    readonly property ViewerDeviceModel _devices: ViewerDeviceModel {}
     readonly property HardwareProfile _hw:
         ModelFactory.create("HardwareProfile", _editorWin, {})
     readonly property ModuleFileWatch _fileWatch:

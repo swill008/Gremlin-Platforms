@@ -285,9 +285,6 @@ os._exit(0)
 
 _NAMES = [
     "WindowPlacement",
-    "PairLiveThrottle",
-    "ModulePairAxisModel",
-    "ModulePairButtonModel",
     "QTimer",
 ]
 
@@ -641,13 +638,10 @@ KEPT = []
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_teardown(item, nextitem):
     yield
-    from gremlin.ui.pair_live import PairLiveThrottle
+    import rust_viewer
 
     gc.collect()
-    alive = [
-        obj for obj in gc.get_objects()
-        if isinstance(obj, PairLiveThrottle) and shiboken6.isValid(obj)
-    ]
+    alive = [obj for obj in list(rust_viewer.ALIVE) if shiboken6.isValid(obj.m)]
     if alive:
         KEPT.append(item.nodeid)
 
@@ -658,7 +652,7 @@ def pytest_sessionfinish(session):
 
 
 def test_no_live_card_outlives_its_test(tmp_path: pathlib.Path) -> None:
-    """A test's PairLiveThrottle is deleted at its end: one left alive keeps
+    """A test's (Rust) PairLiveThrottle is deleted at its end: one left alive keeps
     answering bindings notices in later tests, where stand-in vJoy devices
     broke it (CI 38277644763, test_new_action_defaults)."""
     (tmp_path / "card_check.py").write_text(_CARD_PLUGIN, encoding="utf-8")

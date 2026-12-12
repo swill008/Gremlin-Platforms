@@ -15,6 +15,11 @@ use crate::calibration::{AxisInfo, CalibrationBackend, DeviceInfo, ModuleRow};
 use crate::drivers_window::{BackendError, DriversBackend, LaunchError, Process as DriversProcess}; // H8
 use crate::hidhide_window::{DillDevice, Game, HidHideBackend, Row, TesterRead}; // H9
 use crate::history_window::{HistoryBackend, Item as HistoryItem}; // H12
+use crate::input_viewer_window::{
+    claimed::DeviceShape,
+    live_state::{LiveDevice, StateEntry},
+    DeviceRow, Kind as ViewerKind, MappedRow, ViewerBackend, ViewerRow,
+}; // H17
 use crate::option_models::OptionBackend;
 use crate::options_window::{
     AutoLoad, DisplayGroup, EntryRole, GroupRow, Key, OptionsBackend as OptionsWindowBackend,
@@ -3431,6 +3436,952 @@ impl crate::device_pack_window::PackBackend for PyPackBackend {
     }
 }
 
+// ---- H15: OSC Monitor, Home OSC card line, Add window text (kept apart from the others) ----
+
+use crate::osc_monitor_window::{
+    CardBackend, Entry as OscEntry, InfoBackend, ListenInfo, MonitorBackend,
+    Settings as OscSettings,
+};
+
+/// Installs the Python side of the OSC Monitor (09 S138): one object with the methods
+/// `recent() -> json list of entries`, `listen(on)`, `hold_open(token)`, `release_open(token)`,
+/// `paused_note(address)`, `clear()` and `allow_sender(host) -> str`. Replaces an earlier one.
+#[pyfunction]
+fn set_osc_monitor_backend(backend: Py<PyAny>) {
+    crate::osc_monitor_window::set_monitor_backend(std::sync::Arc::new(PyOscBackend { backend }));
+}
+
+/// The OSC traffic log noted a message (the Python listener, on the main thread): `entry` is
+/// its JSON; every active `OscMonitorModel` takes it.
+#[pyfunction]
+fn osc_monitor_note(entry: &str) {
+    let json = entry;
+    if let Some(entry) = OscEntry::from_json(entry) {
+        crate::osc_monitor_model::note(&entry, json);
+    }
+}
+
+/// Installs the Python side of the Home OSC card line: an object with `listen_info() -> json`.
+#[pyfunction]
+fn set_osc_card_backend(backend: Py<PyAny>) {
+    crate::osc_monitor_window::set_card_backend(std::sync::Arc::new(PyOscBackend { backend }));
+}
+
+/// The OSC runtime's listen state changed (`listenChanged`, main thread).
+#[pyfunction]
+fn osc_card_listen_changed() {
+    crate::osc_card_model::listen_changed();
+}
+
+/// A message arrived (`incoming`, main thread): its address, the first value tagged
+/// (`osc_first_value_json`; "" for none) and the sender's host.
+#[pyfunction]
+fn osc_card_message(address: &str, first: &str, sender: Option<&str>) {
+    crate::osc_card_model::message(address, first, sender);
+}
+
+/// Installs the Python side of the OSC Add window's Listening text: an object with
+/// `settings() -> json`.
+#[pyfunction]
+fn set_osc_info_backend(backend: Py<PyAny>) {
+    crate::osc_monitor_window::set_info_backend(std::sync::Arc::new(PyOscBackend { backend }));
+}
+
+/// The OSC objects' Python side. A raising call is logged as `<slot> raised: <Type>:
+/// <message>` and reads as nothing (RUST-H8-SLOT-RAISE: the slot ends, the model keeps its
+/// state, like a PySide slot that raised).
+struct PyOscBackend {
+    backend: Py<PyAny>,
+}
+
+impl PyOscBackend {
+    fn call<T>(
+        &self,
+        name: &str,
+        default: T,
+        run: impl for<'py> FnOnce(&Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>>,
+        extract: impl FnOnce(Bound<'_, PyAny>) -> PyResult<T>,
+    ) -> T {
+        with_gil(|py| {
+            run(self.backend.bind(py))
+                .and_then(extract)
+                .unwrap_or_else(|e| {
+                    if is_guard(py, &e) {
+                        panic!("{}", e.value(py));
+                    }
+                    let kind = e
+                        .get_type(py)
+                        .name()
+                        .map_or_else(|_| "Exception".to_owned(), |n| n.to_string());
+                    log::error!("{name} raised: {kind}: {}", e.value(py));
+                    default
+                })
+        })
+    }
+}
+
+impl MonitorBackend for PyOscBackend {
+    fn recent(&self) -> Vec<OscEntry> {
+        let text: String = self.call(
+            "OscMonitorModel.active",
+            "[]".to_owned(),
+            |b| b.call_method0("recent"),
+            |v| v.extract(),
+        );
+        serde_json::from_str::<Vec<serde_json::Value>>(&text)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|v| OscEntry::from_json(&v.to_string()))
+            .collect()
+    }
+
+    fn listen(&self, on: bool) {
+        self.call(
+            "OscMonitorModel.active",
+            (),
+            |b| b.call_method1("listen", (on,)),
+            |_| Ok(()),
+        );
+    }
+
+    fn hold_open(&self, token: &str) {
+        self.call(
+            "OscMonitorModel.active",
+            (),
+            |b| b.call_method1("hold_open", (token,)),
+            |_| Ok(()),
+        );
+    }
+
+    fn release_open(&self, token: &str) {
+        self.call(
+            "OscMonitorModel.active",
+            (),
+            |b| b.call_method1("release_open", (token,)),
+            |_| Ok(()),
+        );
+    }
+
+    fn paused_note(&self, address: &str) {
+        self.call(
+            "OscMonitorModel._on_note",
+            (),
+            |b| b.call_method1("paused_note", (address,)),
+            |_| Ok(()),
+        );
+    }
+
+    fn clear(&self) {
+        self.call(
+            "OscMonitorModel.clear",
+            (),
+            |b| b.call_method0("clear"),
+            |_| Ok(()),
+        );
+    }
+
+    fn allow_sender(&self, host: &str) -> String {
+        self.call(
+            "OscMonitorModel.allowSender",
+            String::new(),
+            |b| b.call_method1("allow_sender", (host,)),
+            |v| v.extract(),
+        )
+    }
+}
+
+impl CardBackend for PyOscBackend {
+    fn listen_info(&self) -> ListenInfo {
+        let text: String = self.call(
+            "OscCardStatus._on_listen",
+            "{}".to_owned(),
+            |b| b.call_method0("listen_info"),
+            |v| v.extract(),
+        );
+        ListenInfo::from_json(&text)
+    }
+}
+
+impl InfoBackend for PyOscBackend {
+    fn settings(&self) -> OscSettings {
+        let text: String = self.call(
+            "OscSettingsInfo.summary",
+            "{}".to_owned(),
+            |b| b.call_method0("settings"),
+            |v| v.extract(),
+        );
+        OscSettings::from_json(&text)
+    }
+}
+
+// ---- H15: OSC Module Setup server section ----------------------------------------------
+
+/// Installs the Python side of OSC's Module Setup Server section: an object with the methods
+/// `read_server() -> json`, `read_targets() -> json`, `write_server(json) -> bool`,
+/// `write_targets(json) -> bool`, `new_id() -> str`, `add_sender(text) -> json`,
+/// `remove_sender(entry) -> json`, `apply_discovery(key, port, announce, find) -> bool`,
+/// `found() -> json`, `discovery_available() -> bool`, `pc_addresses() -> json` and
+/// `copy_text(text) -> bool`. Replaces an earlier one.
+#[pyfunction]
+fn set_osc_server_backend(backend: Py<PyAny>) {
+    crate::osc_server_window::set_backend(std::sync::Arc::new(PyOscBackend { backend }));
+}
+
+/// Python's `oscServerSettingsChanged` / `oscDeviceReloaded`: every `OscServerModel` reads OSC's
+/// file again at the end of the current step.
+#[pyfunction]
+fn osc_server_reload() {
+    crate::osc_server_model::reload_all();
+}
+
+/// Python's `oscDevicesFound`: every `OscServerModel` reads the found list again.
+#[pyfunction]
+fn osc_server_found() {
+    crate::osc_server_model::found_all();
+}
+
+/// JSON as Python wrote it: an int past 64 bits and `NaN` / `Infinity` are held as the core's
+/// wide values (`gremlin_core::pyjson`).
+fn json_map(text: &str) -> serde_json::Map<String, serde_json::Value> {
+    gremlin_core::pyjson::parse(text)
+        .ok()
+        .and_then(|v| v.as_object().cloned())
+        .unwrap_or_default()
+}
+
+fn json_maps(text: &str) -> Vec<serde_json::Map<String, serde_json::Value>> {
+    match gremlin_core::pyjson::parse(text) {
+        Ok(serde_json::Value::Array(items)) => items
+            .iter()
+            .filter_map(|v| v.as_object().cloned())
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// `json.dumps(value)`, held values written as Python writes them.
+fn json_text(value: &serde_json::Value) -> String {
+    gremlin_core::pyjson::dumps(value, &gremlin_core::pyjson::Style::DEFAULT)
+}
+
+fn json_maps_text(maps: &[serde_json::Map<String, serde_json::Value>]) -> String {
+    json_text(&serde_json::Value::Array(
+        maps.iter()
+            .cloned()
+            .map(serde_json::Value::Object)
+            .collect(),
+    ))
+}
+
+fn sender_result(text: &str) -> crate::osc_server_window::SenderResult {
+    let v = json_map(text);
+    crate::osc_server_window::SenderResult {
+        ok: v
+            .get("ok")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false),
+        why: v
+            .get("why")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+            .to_owned(),
+        error: v
+            .get("error")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false),
+    }
+}
+
+impl crate::osc_server_window::ServerBackend for PyOscBackend {
+    fn take_notices(&self) -> Vec<crate::osc_server_window::Notice> {
+        crate::osc_server_model::take_notices()
+    }
+
+    fn read_server(&self) -> serde_json::Map<String, serde_json::Value> {
+        let text: String = self.call(
+            "OscServerModel.reload",
+            "{}".to_owned(),
+            |b| b.call_method0("read_server"),
+            |v| v.extract(),
+        );
+        json_map(&text)
+    }
+
+    fn read_targets(&self) -> Vec<serde_json::Map<String, serde_json::Value>> {
+        let text: String = self.call(
+            "OscServerModel.reload",
+            "[]".to_owned(),
+            |b| b.call_method0("read_targets"),
+            |v| v.extract(),
+        );
+        json_maps(&text)
+    }
+
+    fn write_server(&self, settings: &serde_json::Map<String, serde_json::Value>) -> bool {
+        let text = json_text(&serde_json::Value::Object(settings.clone()));
+        self.call(
+            "OscServerModel.setValue",
+            false,
+            |b| b.call_method1("write_server", (text,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn write_targets(&self, targets: &[serde_json::Map<String, serde_json::Value>]) -> bool {
+        let text = json_maps_text(targets);
+        self.call(
+            "OscServerModel.addTarget",
+            false,
+            |b| b.call_method1("write_targets", (text,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn new_id(&self) -> String {
+        self.call(
+            "OscServerModel.addTarget",
+            String::new(),
+            |b| b.call_method0("new_id"),
+            |v| v.extract(),
+        )
+    }
+
+    fn add_sender(&self, text: &str) -> crate::osc_server_window::SenderResult {
+        let answer: String = self.call(
+            "OscServerModel.addSender",
+            "{}".to_owned(),
+            |b| b.call_method1("add_sender", (text,)),
+            |v| v.extract(),
+        );
+        sender_result(&answer)
+    }
+
+    fn remove_sender(&self, entry: &str) -> crate::osc_server_window::SenderResult {
+        let answer: String = self.call(
+            "OscServerModel.removeSender",
+            "{}".to_owned(),
+            |b| b.call_method1("remove_sender", (entry,)),
+            |v| v.extract(),
+        );
+        sender_result(&answer)
+    }
+
+    fn apply_discovery(&self, key: &str, port: &str, announce: bool, find: bool) -> bool {
+        self.call(
+            "OscServerModel.setValue",
+            false,
+            |b| b.call_method1("apply_discovery", (key, port, announce, find)),
+            |v| v.extract(),
+        )
+    }
+
+    fn found(&self) -> Vec<crate::osc_server_window::Found> {
+        let text: String = self.call(
+            "OscServerModel.refreshFound",
+            "[]".to_owned(),
+            |b| b.call_method0("found"),
+            |v| v.extract(),
+        );
+        json_maps(&text)
+            .iter()
+            .map(|d| crate::osc_server_window::Found {
+                name: d
+                    .get("name")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
+                host: d
+                    .get("host")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
+                port: d
+                    .get("port")
+                    .and_then(serde_json::Value::as_i64)
+                    .unwrap_or(0),
+            })
+            .collect()
+    }
+
+    fn discovery_available(&self) -> bool {
+        self.call(
+            "OscServerModel.discoveryAvailable",
+            false,
+            |b| b.call_method0("discovery_available"),
+            |v| v.extract(),
+        )
+    }
+
+    fn pc_addresses(&self) -> Vec<String> {
+        let text: String = self.call(
+            "OscServerModel.refreshPcAddresses",
+            "[]".to_owned(),
+            |b| b.call_method0("pc_addresses"),
+            |v| v.extract(),
+        );
+        serde_json::from_str(&text).unwrap_or_default()
+    }
+
+    fn copy_text(&self, text: &str) -> bool {
+        self.call(
+            "OscServerModel.copyText",
+            false,
+            |b| b.call_method1("copy_text", (text,)),
+            |v| v.extract(),
+        )
+    }
+}
+
+// ---- H15: OSC Companion setup check -----------------------------------------------------
+
+/// Installs the Python side of the Companion setup check: an object with `check() -> json
+/// list of lines` and `trace_lines(json)`. Replaces an earlier one.
+#[pyfunction]
+fn set_osc_companion_backend(backend: Py<PyAny>) {
+    crate::osc_companion_window::set_backend(std::sync::Arc::new(PyOscBackend { backend }));
+}
+
+impl crate::osc_companion_window::CompanionBackend for PyOscBackend {
+    fn check(&self) -> Vec<serde_json::Value> {
+        let text: String = self.call(
+            "OscCompanionCheck.run",
+            "[]".to_owned(),
+            |b| b.call_method0("check"),
+            |v| v.extract(),
+        );
+        serde_json::from_str(&text).unwrap_or_default()
+    }
+
+    fn trace_lines(&self, lines: &[serde_json::Value]) {
+        let text = serde_json::Value::Array(lines.to_vec()).to_string();
+        self.call(
+            "OscCompanionCheck.run",
+            (),
+            |b| b.call_method1("trace_lines", (text,)),
+            |_| Ok(()),
+        );
+    }
+}
+
+// ---- H15: OSC Module Setup Feedback section ---------------------------------------------
+
+/// Installs the Python side of OSC's Module Setup Feedback section: an object with
+/// `read_server()`, `read_feedback()`, `read_targets()` (JSON), `write_server(json) -> bool`,
+/// `write_feedback(json) -> bool`, `new_row() -> json`, `check_pattern(address) -> str`,
+/// `vjoy_ids() -> json`, `companion_target(targets json) -> str` ("" when the file can't be
+/// written), `logical_choices()`, `osc_choices()` and `action_choices()` (JSON lists).
+#[pyfunction]
+fn set_osc_feedback_backend(backend: Py<PyAny>) {
+    crate::osc_feedback_window::set_backend(std::sync::Arc::new(PyOscBackend { backend }));
+}
+
+/// Python's `oscFeedbackChanged`, `oscServerSettingsChanged` and `oscDeviceReloaded`: every
+/// `OscFeedbackModel` reads OSC's file again at the end of the current step.
+#[pyfunction]
+fn osc_feedback_reload() {
+    crate::osc_feedback_model::reload_all();
+}
+
+/// Python's `logicalDeviceModified`: every `OscFeedbackModel` announces `changed`.
+#[pyfunction]
+fn osc_feedback_logical() {
+    crate::osc_feedback_model::logical_all();
+}
+
+impl PyOscBackend {
+    fn text_call(&self, slot: &str, default: &str, method: &str) -> String {
+        self.call(
+            slot,
+            default.to_owned(),
+            |b| b.call_method0(method),
+            |v| v.extract(),
+        )
+    }
+}
+
+impl crate::osc_feedback_window::FeedbackBackend for PyOscBackend {
+    fn take_notices(&self) -> Vec<crate::osc_feedback_window::Notice> {
+        crate::osc_feedback_model::take_notices()
+    }
+
+    fn read_server(&self) -> serde_json::Map<String, serde_json::Value> {
+        json_map(&self.text_call("OscFeedbackModel.reload", "{}", "read_server"))
+    }
+
+    fn read_feedback(&self) -> Vec<serde_json::Map<String, serde_json::Value>> {
+        json_maps(&self.text_call("OscFeedbackModel.reload", "[]", "read_feedback"))
+    }
+
+    fn read_targets(&self) -> Vec<serde_json::Map<String, serde_json::Value>> {
+        json_maps(&self.text_call("OscFeedbackModel.reload", "[]", "read_targets"))
+    }
+
+    fn write_server(&self, settings: &serde_json::Map<String, serde_json::Value>) -> bool {
+        let text = json_text(&serde_json::Value::Object(settings.clone()));
+        self.call(
+            "OscFeedbackModel.setSetting",
+            false,
+            |b| b.call_method1("write_server", (text,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn write_feedback(&self, rows: &[serde_json::Map<String, serde_json::Value>]) -> bool {
+        let text = json_maps_text(rows);
+        self.call(
+            "OscFeedbackModel._write",
+            false,
+            |b| b.call_method1("write_feedback", (text,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn new_row(&self) -> serde_json::Map<String, serde_json::Value> {
+        json_map(&self.text_call("OscFeedbackModel.addRow", "{}", "new_row"))
+    }
+
+    fn check_pattern(&self, address: &str) -> String {
+        self.call(
+            "OscFeedbackModel.check_address",
+            String::new(),
+            |b| b.call_method1("check_pattern", (address,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn vjoy_ids(&self) -> Vec<i64> {
+        let text = self.text_call("OscFeedbackModel.vjoyChoices", "[]", "vjoy_ids");
+        let ids: Vec<i64> = serde_json::from_str(&text).unwrap_or_default();
+        if ids.is_empty() {
+            (1..=16).collect()
+        } else {
+            ids
+        }
+    }
+
+    fn companion_target(
+        &self,
+        targets: &[serde_json::Map<String, serde_json::Value>],
+    ) -> Option<String> {
+        let text = json_maps_text(targets);
+        let id: String = self.call(
+            "OscFeedbackModel.addTemplateRow",
+            String::new(),
+            |b| b.call_method1("companion_target", (text,)),
+            |v| v.extract(),
+        );
+        if id.is_empty() {
+            None
+        } else {
+            Some(id)
+        }
+    }
+
+    fn logical_choices(&self) -> Vec<serde_json::Value> {
+        serde_json::from_str(&self.text_call(
+            "OscFeedbackModel.logicalChoices",
+            "[]",
+            "logical_choices",
+        ))
+        .unwrap_or_default()
+    }
+
+    fn osc_choices(&self) -> Vec<serde_json::Value> {
+        serde_json::from_str(&self.text_call("OscFeedbackModel.oscChoices", "[]", "osc_choices"))
+            .unwrap_or_default()
+    }
+
+    fn action_choices(&self) -> Vec<serde_json::Value> {
+        serde_json::from_str(&self.text_call(
+            "OscFeedbackModel.actionChoices",
+            "[]",
+            "action_choices",
+        ))
+        .unwrap_or_default()
+    }
+}
+
+// ---- H17: the vJoy Viewer (kept apart from the other screens' blocks) -----------------------
+
+/// Installs the Python side of the vJoy Viewer (02 S122): one object with the methods
+/// `device_rows() -> list[(guid, name, device_name, pair_label, dest_empty)]`,
+/// `mapped_rows(guid, device_name, kind) -> list[(identifier, label, vjoy_id, vjoy_input,
+/// vjoy_label, vjoy_guid, dest_claimed)]` (kind "axis" or "button"), `hardware_key(guid) ->
+/// str | None`, `watched_vjoy(guid) -> list[(guid key, vjoy id)]`, `gremlin_running() -> bool`
+/// and `vjoy_state(vjoy_id) -> list[(kind, number, value)]`. Replaces an earlier one.
+#[pyfunction]
+fn set_viewer_backend(backend: Py<PyAny>) {
+    crate::input_viewer_window::set_backend(std::sync::Arc::new(PyViewerBackend { backend }));
+}
+
+/// Python's signal hub or the device list told the viewer's models something changed: 0
+/// bindingsChanged, 1 configChanged, 2 deviceNamesChanged, 3 a device change, 4
+/// logicalDeviceModified.
+#[pyfunction]
+fn viewer_notice(kind: i32) {
+    crate::input_viewer_model::notice(kind);
+}
+
+/// An input module event for the viewer's live cards (any thread): the event's device key
+/// (`guid_key`), "axis" / "button" / "hat" / other, its number (None when it is not one), an
+/// axis value, a button's state, the hat value as ("pair", a, b) / ("pair_bad", ..) /
+/// ("neutral", ..) / ("other", ..) and whether the connection is a queued one (Python's, when
+/// the input thread is not inline; otherwise the call is direct on the Qt thread).
+#[pyfunction]
+#[pyo3(signature = (device_key, kind, identifier, value, pressed, hat, hat_a, hat_b, queued = false))]
+#[allow(clippy::too_many_arguments)]
+fn viewer_event(
+    device_key: &str,
+    kind: &str,
+    identifier: Option<i64>,
+    value: Option<f64>,
+    pressed: Option<bool>,
+    hat: &str,
+    hat_a: f64,
+    hat_b: f64,
+    queued: bool,
+) {
+    crate::input_viewer_model::event(
+        device_key, kind, identifier, value, pressed, hat, hat_a, hat_b, queued,
+    );
+}
+
+/// An input module event for the live device states (any thread): the event's device key
+/// (`guid_key`), its device as UUID text ("" when it has none), "axis" / "button" / "hat" /
+/// other, its number as `int()` reads it (None when it is not one), the number as arithmetic
+/// reads it ("int", "float" with its value, or "error" with Python's `Type: message`), an
+/// axis value (None when none), a button's state, a hat's (x, y) and whether the connection
+/// is a queued one.
+#[pyfunction]
+#[pyo3(signature = (device_key, device_uuid, kind, identifier, number_kind, number, number_error, value, pressed, hat_x, hat_y, queued = false))]
+#[allow(clippy::too_many_arguments)]
+fn viewer_live_event(
+    device_key: &str,
+    device_uuid: &str,
+    kind: &str,
+    identifier: Option<i64>,
+    number_kind: &str,
+    number: f64,
+    number_error: &str,
+    value: Option<f64>,
+    pressed: bool,
+    hat_x: i64,
+    hat_y: i64,
+    queued: bool,
+) {
+    crate::input_viewer_model::live_event(
+        device_key,
+        device_uuid,
+        kind,
+        identifier,
+        (number_kind, number, number_error),
+        value,
+        pressed,
+        (hat_x, hat_y),
+        queued,
+    );
+}
+
+/// A Run started or stopped (`code_runner.run_control()`): every live device state asks
+/// again whether it is locked, queued when Python's connection was.
+#[pyfunction]
+#[pyo3(signature = (queued = false))]
+fn viewer_run_changed(queued: bool) {
+    crate::input_viewer_model::run_changed(queued);
+}
+
+/// [`ViewerBackend`] over one Python object. A raising call is logged and reads as nothing (the
+/// Python models let the exception go to Qt, which printed it and went on).
+struct PyViewerBackend {
+    backend: Py<PyAny>,
+}
+
+impl PyViewerBackend {
+    fn call<T>(
+        &self,
+        name: &str,
+        default: T,
+        run: impl for<'py> FnOnce(&Bound<'py, PyAny>, Python<'py>) -> PyResult<Bound<'py, PyAny>>,
+        extract: impl FnOnce(Bound<'_, PyAny>) -> PyResult<T>,
+    ) -> T {
+        with_gil(|py| {
+            // The claimed lists dropped since the last call: Python forgets their devices
+            // first (this call holds the GIL; a live list's entry is never touched).
+            let gone = crate::input_viewer_window::take_dropped();
+            if !gone.is_empty() {
+                if let Err(e) = self.backend.bind(py).call_method1("forget_owners", (gone,)) {
+                    log::error!("vJoy Viewer: forget_owners raised: {}", e.value(py));
+                }
+            }
+            run(self.backend.bind(py), py)
+                .and_then(extract)
+                .unwrap_or_else(|e| {
+                    if is_guard(py, &e) {
+                        panic!("{}", e.value(py));
+                    }
+                    log::error!("vJoy Viewer: {name} raised: {}", e.value(py));
+                    default
+                })
+        })
+    }
+}
+
+impl ViewerBackend for PyViewerBackend {
+    fn device_rows(&self) -> Vec<DeviceRow> {
+        self.call(
+            "device_rows",
+            Vec::new(),
+            |b, _| b.call_method0("device_rows"),
+            |v| {
+                v.extract::<Vec<(String, String, String, String, bool)>>()
+                    .map(|rows| {
+                        rows.into_iter()
+                            .map(
+                                |(guid, name, device_name, pair_label, dest_empty)| DeviceRow {
+                                    guid,
+                                    name,
+                                    device_name,
+                                    pair_label,
+                                    dest_empty,
+                                },
+                            )
+                            .collect()
+                    })
+            },
+        )
+    }
+
+    fn mapped_rows(&self, guid: &str, device_name: &str, kind: ViewerKind) -> Vec<MappedRow> {
+        let word = match kind {
+            ViewerKind::Axis => "axis",
+            ViewerKind::Button => "button",
+        };
+        self.call(
+            "mapped_rows",
+            Vec::new(),
+            |b, _| b.call_method1("mapped_rows", (guid, device_name, word)),
+            |v| {
+                v.extract::<Vec<(i64, String, i64, i64, String, String, bool)>>()
+                    .map(|rows| {
+                        rows.into_iter()
+                            .map(
+                                |(
+                                    identifier,
+                                    label,
+                                    vjoy_id,
+                                    vjoy_input,
+                                    vjoy_label,
+                                    vjoy_guid,
+                                    dest_claimed,
+                                )| MappedRow {
+                                    identifier,
+                                    label,
+                                    vjoy_id,
+                                    vjoy_input,
+                                    vjoy_label,
+                                    vjoy_guid,
+                                    dest_claimed,
+                                },
+                            )
+                            .collect()
+                    })
+            },
+        )
+    }
+
+    fn hardware_key(&self, guid: &str) -> Option<String> {
+        self.call(
+            "hardware_key",
+            None,
+            |b, _| b.call_method1("hardware_key", (guid,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn watched_vjoy(&self, guid: &str) -> Vec<(String, i64)> {
+        self.call(
+            "watched_vjoy",
+            Vec::new(),
+            |b, _| b.call_method1("watched_vjoy", (guid,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn gremlin_running(&self) -> bool {
+        self.call(
+            "gremlin_running",
+            false,
+            |b, _| b.call_method0("gremlin_running"),
+            |v| v.extract(),
+        )
+    }
+
+    fn vjoy_state(&self, vjoy_id: i64) -> Vec<(String, i64, f64)> {
+        self.call(
+            "vjoy_state",
+            Vec::new(),
+            |b, _| b.call_method1("vjoy_state", (vjoy_id,)),
+            |v| v.extract(),
+        )
+    }
+    fn viewer_device_rows(&self) -> Vec<ViewerRow> {
+        self.call(
+            "viewer_device_rows",
+            Vec::new(),
+            |b, _| b.call_method0("viewer_device_rows"),
+            |v| {
+                v.extract::<Vec<(String, String, String, bool)>>()
+                    .map(|rows| {
+                        rows.into_iter()
+                            .map(|(guid, name, pair_label, mapped)| ViewerRow {
+                                guid,
+                                name,
+                                pair_label,
+                                mapped,
+                            })
+                            .collect()
+                    })
+            },
+        )
+    }
+
+    fn plugged_in(&self, guid: &str, name: &str) -> bool {
+        self.call(
+            "plugged_in",
+            false,
+            |b, _| b.call_method1("plugged_in", (guid, name)),
+            |v| v.extract(),
+        )
+    }
+
+    fn read_device(&self, owner: u64, guid: &str) -> Option<DeviceShape> {
+        self.call(
+            "read_device",
+            None,
+            |b, _| b.call_method1("read_device", (owner, guid)),
+            |v| {
+                v.extract::<Option<(Vec<i64>, i64, i64, i64)>>()
+                    .map(|shape| {
+                        shape.map(
+                            |(axis_ids, axis_count, button_count, hat_count)| DeviceShape {
+                                axis_ids,
+                                axis_count,
+                                button_count,
+                                hat_count,
+                            },
+                        )
+                    })
+            },
+        )
+    }
+
+    fn claim_rows(
+        &self,
+        owner: u64,
+        device_name: &str,
+        guid: &str,
+    ) -> Option<Vec<(String, i64, String)>> {
+        self.call(
+            "claim_rows",
+            None,
+            |b, _| b.call_method1("claim_rows", (owner, device_name, guid)),
+            |v| v.extract(),
+        )
+    }
+
+    fn description(&self, owner: u64, guid: &str, kind: &str, hw_id: i64, mode: &str) -> String {
+        self.call(
+            "description",
+            String::new(),
+            |b, _| b.call_method1("description", (owner, guid, kind, hw_id, mode)),
+            |v| v.extract(),
+        )
+    }
+
+    fn live_device(&self, guid: &str, incoming: &str) -> Option<LiveDevice> {
+        self.call(
+            "live_device",
+            None,
+            |b, _| b.call_method1("live_device", (guid, incoming)),
+            |v| {
+                v.extract::<Option<(i64, Vec<i64>, Vec<(i64, i64)>, i64, i64, String)>>()
+                    .map(|dev| {
+                        dev.map(
+                            |(axis_count, axis_ids, lookup, button_count, hat_count, uuid)| {
+                                LiveDevice {
+                                    axis_count,
+                                    axis_ids,
+                                    lookup,
+                                    button_count,
+                                    hat_count,
+                                    uuid,
+                                }
+                            },
+                        )
+                    })
+            },
+        )
+    }
+
+    fn resolve_vjoy(&self, device_name: &str, guid: &str) -> i64 {
+        self.call(
+            "resolve_vjoy",
+            0,
+            |b, _| b.call_method1("resolve_vjoy", (device_name, guid)),
+            |v| v.extract(),
+        )
+    }
+
+    fn vjoy_held(&self, vjoy_id: i64) -> bool {
+        self.call(
+            "vjoy_held",
+            false,
+            |b, _| b.call_method1("vjoy_held", (vjoy_id,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn vjoy_hat_state(&self, vjoy_id: i64) -> Vec<StateEntry> {
+        self.call(
+            "vjoy_hat_state",
+            Vec::new(),
+            |b, _| b.call_method1("vjoy_hat_state", (vjoy_id,)),
+            |v| {
+                v.extract::<Vec<(String, i64, f64, i64, i64, bool)>>()
+                    .map(|rows| {
+                        rows.into_iter()
+                            .map(|(kind, id, value, hx, hy, present)| StateEntry {
+                                kind,
+                                id,
+                                value,
+                                hat: (hx, hy),
+                                present,
+                            })
+                            .collect()
+                    })
+            },
+        )
+    }
+
+    fn assert_main(&self, what: &str) -> Option<String> {
+        self.call(
+            "assert_main",
+            None,
+            |b, _| b.call_method1("assert_main", (what,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn runtime_active(&self) -> bool {
+        self.call(
+            "runtime_active",
+            false,
+            |b, _| b.call_method0("runtime_active"),
+            |v| v.extract(),
+        )
+    }
+}
+
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
@@ -3511,5 +4462,26 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(xbox_live_event, m)?)?;
     // H23B (Export / Import Device)
     m.add_function(wrap_pyfunction!(set_device_pack_backend, m)?)?;
+    // H15 (OSC Monitor, card line, Add window text)
+    m.add_function(wrap_pyfunction!(set_osc_monitor_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(osc_monitor_note, m)?)?;
+    m.add_function(wrap_pyfunction!(set_osc_card_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(osc_card_listen_changed, m)?)?;
+    m.add_function(wrap_pyfunction!(osc_card_message, m)?)?;
+    m.add_function(wrap_pyfunction!(set_osc_info_backend, m)?)?;
+    // H15 (OSC Module Setup server section)
+    m.add_function(wrap_pyfunction!(set_osc_server_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(osc_server_reload, m)?)?;
+    m.add_function(wrap_pyfunction!(osc_server_found, m)?)?;
+    m.add_function(wrap_pyfunction!(set_osc_companion_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(set_osc_feedback_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(osc_feedback_reload, m)?)?;
+    m.add_function(wrap_pyfunction!(osc_feedback_logical, m)?)?;
+    // H17 (vJoy Viewer)
+    m.add_function(wrap_pyfunction!(set_viewer_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(viewer_notice, m)?)?;
+    m.add_function(wrap_pyfunction!(viewer_event, m)?)?;
+    m.add_function(wrap_pyfunction!(viewer_live_event, m)?)?;
+    m.add_function(wrap_pyfunction!(viewer_run_changed, m)?)?;
     Ok(())
 }

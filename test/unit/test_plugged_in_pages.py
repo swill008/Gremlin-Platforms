@@ -10,10 +10,13 @@ from __future__ import annotations
 
 import uuid
 
+from rust_viewer import (
+    ViewerDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+)
+
 import dill
 from gremlin import device_initialization
 from gremlin.ui import module_model
-from gremlin.ui.viewer_devices import ViewerDeviceModel
 from test import fake_hardware
 
 _S46 = "Plug in pJoy Pro to change its setup. Nothing was saved."
