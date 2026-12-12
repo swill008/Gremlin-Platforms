@@ -6,7 +6,7 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 **Pre-port commit** (the last pure-Python commit, parent of the first rust-port commit 42047191): `23a1a322`. "Affects" says "main Python repo" when the faulty code is present at `23a1a322` and "hybrid-only" when it came from a port batch (new files such as `gremlin/test_api.py`, `gremlin/ui/rust_install.py`, `gremlin/ui/rust_action_editors.py`, the Rust `InputIdentifier`); hybrid-only entries need no action in the main repo.
 
-**Count (2026-12-12):** 47 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
+**Count (2026-12-12):** 48 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
 
 ## How to apply an entry in the main Python repository
 
@@ -44,6 +44,15 @@ Not every hunk applies without a hand edit: line numbers drift, and files that t
 - **Symptom / how to trigger:** reading `lastInContainer` on a root editor raises `AttributeError: 'NoneType' object has no attribute 'index'`.
 - **Cause:** `is_last_action_in_container` calls `get_child_actions(None, None)` for the root.
 - **Fix:** return True (or False) for the root without calling `get_child_actions`.
+- **Spec:** none
+
+## PY-FRIENDLY-NOT-OBJECT: a module file's non-object `claim.friendly` breaks the Keyboard and Device Bindings page load
+
+- **Status:** logged only, found by PG-K (fu21-pgK 55a43395, 2026-12-12); not fixed (decision 13). Text from the lead's report
+- **Affects:** main Python repo (`gremlin/modules/store.py` `friendly_name` at line 1034 and `friendly_name_for` at line 1153 at 23a1a322; the report says about line 1029)
+- **Symptom / how to trigger:** a module file with `"claim": {"friendly": ["x"]}` (or a string or a number) raises `AttributeError: 'list' object has no attribute 'get'` from `store.friendly_name` / `friendly_name_for`, which breaks the Keyboard and Device Bindings page load.
+- **Cause:** `(names or {}).get(...)` after only a truthiness check.
+- **Fix:** `names if isinstance(names, dict) else {}`. Test (fails on the old code): write that file, assert `friendly_name(...) == ""`. Rust pin: `a_friendly_that_is_not_an_object_reads_as_no_names_where_python_raised`.
 - **Spec:** none
 
 ## HELD-NORMALIZE-LAYOUT-NON-LIST: `store.normalize_layout` raises or splits on a damaged layout

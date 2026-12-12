@@ -213,6 +213,18 @@ fn py_truthy(v: &Value) -> bool {
     }
 }
 
+/// `dict(pairs)`: a key given twice keeps its first place and its last value.
+pub(crate) fn dedupe_pairs(pairs: &[(String, String)]) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for (k, v) in pairs {
+        match out.iter_mut().find(|(n, _)| n == k) {
+            Some(e) => e.1.clone_from(v),
+            None => out.push((k.clone(), v.clone())),
+        }
+    }
+    out
+}
+
 fn key_layout(layout: gremlin_core::held_layouts::Layout) -> KeyLayout {
     KeyLayout {
         groups: layout.groups,
@@ -283,14 +295,7 @@ impl<P: ProfileAccess + FollowsDevice> HardwareEnv for RustHardwareBackend<P> {
             order: layout.order.clone(),
             group_of: layout.group_of.clone(),
         };
-        // `dict(names)`: a key given twice keeps its first place and its last value.
-        let mut named: Vec<(String, String)> = Vec::new();
-        for (k, v) in names {
-            match named.iter_mut().find(|(n, _)| n == k) {
-                Some(e) => e.1.clone_from(v),
-                None => named.push((k.clone(), v.clone())),
-            }
-        }
+        let named = dedupe_pairs(names);
         self.held
             .set_pending_layout(guid, Some(&doc.to_value()), &named, device_name);
     }

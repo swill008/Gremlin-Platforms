@@ -380,6 +380,12 @@ impl HeldLayouts {
         held.unwrap_or_else(|| file_name(&*self.files, guid, device_name, key))
     }
 
+    /// `friendly_name`: the file's name of an input (`""` when none), what the unsaved names
+    /// are measured against.
+    pub fn friendly_name(&self, guid: &str, key: &str, device_name: &str) -> String {
+        file_name(&*self.files, guid, device_name, key)
+    }
+
     /// `has_pending`: any device has unsaved layout changes (the title's "*").
     pub fn has_pending(&self) -> bool {
         !self.lock().pending.is_empty()
