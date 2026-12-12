@@ -1,7 +1,7 @@
 # -*- coding: utf-8; -*-
 
 # SPDX-License-Identifier: GPL-3.0-only
-# TEMP (TMP-34): removed at J3 (the switch); facade over the Rust owner, goes with the Python sources
+# TEMP (TMP-34): removed at J3 (the switch)
 
 """The program's log file handlers (system.log, user.log, event.log). Python's
 `Formatter` still makes each line; the file itself (opening, the rotation at

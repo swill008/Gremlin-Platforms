@@ -84,12 +84,14 @@ generators working).
 | TMP-33 | Rust facades of the J1-F owners: settings, `logs.txt`, the log files | `native/crates/ui/src/facade/activity_log.rs`, `native/crates/ui/src/facade/config.rs`, `native/crates/ui/src/facade/log_file.rs` | J3 (the switch) | open | J1 group F. The owners (`core/src/config.rs`, `activity_log.rs`, `log_file.rs`) are permanent. Merged as 5s. |
 | TMP-34 | Python facades over those owners (the Python side of settings, the activity log and the log handlers) | `gremlin/activity_log.py`, `gremlin/config.py`, `gremlin/log_file.py` | J3 (the switch) | open | J1 group F; goes with the Python sources. |
 
+| TMP-35 | Rust facades of the J1-E store owners (OSC files, Logical Device file) and what they share (Python store hooks, `PySignals`) | `native/crates/ui/src/facade/logical_store.rs`, `native/crates/ui/src/facade/osc_files.rs`, `native/crates/ui/src/facade/py_bridge.rs` | J3 (the switch) | open | J1 group E. The owners (`core/src/logical_store.rs`, `osc_files.rs`, `module_store.rs`) are permanent. The facades keep `PySignals` (Python's `signal` as the notice hub): swapping it for the J1-B hub is not a straight swap, because the hub reaches Python only after `attach_hub()` and the facade tests run without it. |
+| TMP-36 | Python facades over the store owners | `gremlin/modules/store_bridge.py`, `gremlin/logical_device_file.py`, `gremlin/osc_device_file.py`, `gremlin/modules/store.py` | J3 (the switch) | open | J1 group E; goes with the Python sources. |
 ## Summary
 
 | Removed at | Open | Removed | Kept |
 |---|---|---|---|
 | J2 screen backends (TMP-25, 26) | 2 | 0 | 0 |
-| J3 (the switch) (TMP-1 to 24, 27 to 30, 33, 34) | 30 | 0 | 0 |
+| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 36) | 32 | 0 | 0 |
 | stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
 
 Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final

@@ -1,7 +1,7 @@
 # -*- coding: utf-8; -*-
 
 # SPDX-License-Identifier: GPL-3.0-only
-# TEMP (TMP-34): removed at J3 (the switch); facade over the Rust owner, goes with the Python sources
+# TEMP (TMP-34): removed at J3 (the switch)
 
 """The activity log: one line per read or save, buffered and appended to
 logs.txt in the logs folder. No UI imports; the Live Log Reader's Config tab
