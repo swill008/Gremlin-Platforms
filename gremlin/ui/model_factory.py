@@ -58,7 +58,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
     {
         # Stage 1 (claude/plans/memory-qml-factory.md section 3)
         "Device",
-        "HardwareLayoutModel",
         "InputTesterLink",
         "ModeHierarchyModel",
         "ModeListModel",
@@ -72,7 +71,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "DeviceMapSpaceKey",
         "DeviceNames",
         "DriverInputModel",
-        "EditLock",
         "FolderMemory",
         "HardwareProfile",
         "HistoryModel",

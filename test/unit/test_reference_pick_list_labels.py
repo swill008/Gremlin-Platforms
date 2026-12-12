@@ -130,9 +130,9 @@ def test_a_pane_draft_action_gets_its_label(profile: Profile) -> None:
 def test_one_natural_key_and_the_keyboard_page_order_is_unchanged() -> None:
     import gremlin.logical_device as logical_device
     from gremlin import common
-    from gremlin.ui import hardware_layout, keyboard_layout, osc_layout
+    from gremlin.ui import keyboard_layout, osc_layout
 
-    for module in (logical_device, hardware_layout, keyboard_layout, osc_layout):
+    for module in (logical_device, keyboard_layout, osc_layout):
         assert getattr(module, "natural_key", None) is common.natural_key
         assert not hasattr(module, "_natural_key")
 

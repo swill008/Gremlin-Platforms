@@ -35,6 +35,7 @@
 //! - Whether to split into one crate per URI is decided when PySide6 leaves (stage I/J).
 
 pub mod auto_mapping_tool_window; // H18: Auto Mapping Tool lists
+pub mod binding_pages; // H24: the binding pages' row models
 pub mod calibration; // H5: Calibration window rules
 pub mod device_library_ops; // H14: Device Library changes, plans and Undo steps
 pub mod device_library_window; // H14: Device Library window rules
@@ -165,6 +166,14 @@ pub mod osc_server_model;
 // H17 (vJoy Viewer)
 #[cfg(feature = "qt")]
 pub mod input_viewer_model;
+
+// H24 (binding pages)
+#[cfg(feature = "qt")]
+pub mod binding_catalog;
+#[cfg(feature = "qt")]
+pub mod control_layout_model; // H24 part A: the binding pages' base QObject
+#[cfg(feature = "qt")]
+pub mod hardware_layout_model; // H24 part D: the Device Bindings page's QObject
 
 #[cfg(feature = "qt")]
 mod python;

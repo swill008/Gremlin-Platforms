@@ -122,19 +122,24 @@ class _Random:
     # --- the page ------------------------------------------------------------
 
     def model(self) -> Any:  # noqa: ANN401
-        from gremlin.ui.hardware_layout import HardwareLayoutModel
+        from _harness import find_model
+
         from gremlin.ui.keyboard_layout import KeyboardLayoutModel
         from gremlin.ui.logical_layout import LogicalLayoutModel
         from gremlin.ui.osc_layout import OscLayoutModel
 
+        item = self.j.ev(PANE_FN[self.page])
+        if item is None:
+            return None
+        if self.page == "config":
+            # The Device Bindings page's model is Rust: found by its class name.
+            return find_model(item)
         cls = {
-            "config": HardwareLayoutModel,
             "logical": LogicalLayoutModel,
             "keyboard": KeyboardLayoutModel,
             "osc": OscLayoutModel,
         }[self.page]
-        item = self.j.ev(PANE_FN[self.page])
-        return None if item is None else item.findChild(cls)
+        return item.findChild(cls)
 
     def open_page(self, page: str) -> None:
         j = self.j

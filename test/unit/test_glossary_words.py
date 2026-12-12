@@ -201,7 +201,7 @@ def _catalog_strings() -> list[tuple[str, int, str]]:
     # header's "Empty" is the shared group text (control_layout.count_text).
     return [
         entry
-        for name in ("binding_summary.py", "ui/hardware_layout.py")
+        for name in ("binding_summary.py",)
         for entry in _python_strings(_ROOT / "gremlin" / name)
     ]
 

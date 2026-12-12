@@ -117,15 +117,47 @@ def _targets(
 # --- the edit lock (GL-171, GL-160, GL-169) ----------------------------------
 
 
+def _edit_lock() -> Any:  # noqa: ANN401
+    """The Rust EditLock (Gremlin.Backend) made by QML, as the pages make it."""
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+    from gremlin.ui import rust_install
+
+    rust_install.install_edit_lock()
+    made = rust_models.Made("EditLock")
+    _KEEP.append(made)
+    return made
+
+
 def test_the_lock_follows_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
     from gremlin.binding_summary import editing_locked
-    from gremlin.ui.binding_catalog import EditLock
 
-    lock = EditLock()
-    assert not editing_locked() and not lock.locked
+    lock = _edit_lock()
+    assert not editing_locked() and not lock.prop("locked")
     monkeypatch.setattr(run_scope, "_running", True)
-    assert editing_locked() and lock.locked
-    lock.deleteLater()
+    assert editing_locked() and lock.prop("locked")
+
+
+class _Owner(QtCore.QObject):
+    activityChanged = QtCore.Signal()  # noqa: N815
+
+
+def test_the_lock_hears_run_and_stop_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Python's EditLock connected Backend.instance.activityChanged to
+    # lockedChanged when made; the Rust one makes the same direct connection.
+    from gremlin.ui import backend
+
+    owner = _Owner()
+    monkeypatch.setattr(backend.Backend, "instance", owner, raising=False)
+    lock = _edit_lock()
+    heard: list[bool] = []
+    QtCore.QObject.connect(
+        lock.m, QtCore.SIGNAL("lockedChanged()"), lambda: heard.append(True)
+    )
+    owner.activityChanged.emit()
+    assert heard == [True]  # delivered during the emit, not queued
+    lock.run("m.refresh()")
+    assert heard == [True, True]
 
 
 def test_catalog_ok_is_refused_while_running(profile: Profile, running: None) -> None:

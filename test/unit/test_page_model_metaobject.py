@@ -34,7 +34,6 @@ from gremlin.logical_device import LogicalDevice
 from gremlin.osc import OscDevice, OscRuntime
 from gremlin.profile import Profile
 from gremlin.signal import signal
-from gremlin.ui.hardware_layout import HardwareLayoutModel
 from gremlin.ui.keyboard_layout import KeyboardLayoutModel
 from gremlin.ui.logical_layout import LogicalLayoutModel
 from gremlin.ui.osc_device_model import OscDeviceManagementModel
@@ -47,7 +46,6 @@ from test.unit.metaobject_helper import (
 )
 
 MODELS: dict[str, Callable[[QtCore.QObject], QtCore.QObject]] = {
-    "HardwareLayoutModel": HardwareLayoutModel,
     "KeyboardLayoutModel": KeyboardLayoutModel,
     "LogicalLayoutModel": LogicalLayoutModel,
     "OscLayoutModel": OscLayoutModel,

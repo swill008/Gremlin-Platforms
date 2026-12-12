@@ -166,7 +166,7 @@ def test_rows_follow_the_contract_signals(
 
 
 def test_configuration_rows_and_find_tick(cant: dict, module: Any) -> None:  # noqa: ANN401
-    from gremlin.ui.hardware_layout import HardwareLayoutModel
+    from test.unit.hardware_page_helper import HardwarePage
 
     saved = shared_state.current_profile
     profile = Profile()
@@ -177,7 +177,7 @@ def test_configuration_rows_and_find_tick(cant: dict, module: Any) -> None:  # n
         )
         for n, out in enumerate(outs):
             _bind(real, out, nested=n == 1)
-    model = HardwareLayoutModel()
+    model = HardwarePage()
     try:
         model.setDevice(GUID, NAME)
         _check(model, "parent:button:1", "parent:button:2")
@@ -290,8 +290,8 @@ def module(
 ) -> Iterator[pathlib.Path]:
     """The stick's input module (as test_hardware_layout's), buttons 1-3."""
     from gremlin import history_modules
-    from gremlin.modules import store
-    from gremlin.ui import hardware_layout
+    from gremlin.modules import hardware, store
+    from gremlin.ui import rust_install
 
     folder = tmp_path / "modules"
     folder.mkdir()
@@ -311,8 +311,10 @@ def module(
         },
         GUID,
     )
-    monkeypatch.setattr(hardware_layout.hardware, "device_info", lambda guid: _device())
-    monkeypatch.setattr(hardware_layout, "_mapping_for", lambda device: None)
+    monkeypatch.setattr(hardware, "device_info", lambda guid: _device())
+    monkeypatch.setattr(
+        rust_install._HardwareBackend, "mapping_name", lambda self, g, k, h: None
+    )
     monkeypatch.setattr(
         history_modules, "note_write", lambda path, text, old=None: None
     )

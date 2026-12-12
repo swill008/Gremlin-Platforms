@@ -178,10 +178,8 @@ if _startup_failure is None:
         import gremlin.ui.trace_model  # noqa: F401
         import gremlin.ui.input_tester_model  # noqa: F401  # Tools › Input Tester…
         import gremlin.ui.sensitivity_window  # noqa: F401
-        import gremlin.ui.binding_catalog  # noqa: F401  # Device-Configuration-Macro Change
         import gremlin.ui.search_model  # noqa: F401  # Search (D-01-SEARCH-INDEX)
         import gremlin.ui.keyboard_layout  # noqa: F401
-        import gremlin.ui.hardware_layout  # noqa: F401
         import gremlin.ui.logical_layout  # noqa: F401
         import gremlin.ui.osc_layout  # noqa: F401
         import gremlin.ui.module_pairing  # noqa: F401
@@ -1300,6 +1298,10 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         rust_install.install_hidhide()
         # Tools > History (08): the Rust HistoryModel works through Python's History.
         rust_install.install_history()
+        # The pages' edit lock (06 S13): the Rust EditLock reads editing_locked().
+        rust_install.install_edit_lock()
+        # The Device Bindings page (05 S121-S131): the Rust HardwareLayoutModel.
+        rust_install.install_hardware_layout(device_events=True)
         # Tools > Screen Saver Mode (12): the Rust ScreenSaverModeModel, through Python.
         rust_install.install_screen_saver()
         # Search (01 S157-S170): the Rust SearchModel works through Python's index.

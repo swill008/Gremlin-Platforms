@@ -1737,8 +1737,7 @@ ApplicationWindow {
 
     // The one locked-while-running rule (B5a, 06 S13): Run asks about
     // open action panes only when it starts a Run.
-    readonly property EditLock _editLock:
-        ModelFactory.create("EditLock", _root, {})
+    readonly property EditLock _editLock: EditLock {}
 
     // toggleRun(): Save / Discard / Cancel for an action pane with changes.
     DismissibleDialog {
