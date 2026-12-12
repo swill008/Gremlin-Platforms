@@ -227,21 +227,9 @@ def _device_names_state_kept() -> Iterator[None]:
     renamed "Old Name" to "pJoy Pro")."""
     from gremlin import device_aliases
 
-    kept = (
-        device_aliases._CACHE,  # noqa: SLF001
-        device_aliases._CACHE_RAW,  # noqa: SLF001
-        device_aliases._ANNOUNCED_RAW,  # noqa: SLF001
-        dict(device_aliases._SCAN_NAMES),  # noqa: SLF001
-    )
+    kept = device_aliases._snapshot()  # noqa: SLF001
     yield
-    (
-        device_aliases._CACHE,  # noqa: SLF001
-        device_aliases._CACHE_RAW,  # noqa: SLF001
-        device_aliases._ANNOUNCED_RAW,  # noqa: SLF001
-        scan,
-    ) = kept
-    device_aliases._SCAN_NAMES.clear()  # noqa: SLF001
-    device_aliases._SCAN_NAMES.update(scan)  # noqa: SLF001
+    device_aliases._restore(kept)  # noqa: SLF001
 
 
 @pytest.fixture(autouse=True)

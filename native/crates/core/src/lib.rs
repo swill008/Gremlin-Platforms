@@ -8,11 +8,14 @@ pub const NAME: &str = "gremlin_core";
 pub mod action_write;
 pub mod activity_log; // J1-F: logs.txt, the activity log
 pub mod binding_edit;
+pub mod burst; // J1-D1: BurstNotice (gremlin/notice.py)
 pub mod clock;
 pub mod config;
 pub mod control;
 pub mod data_folder;
 pub mod dest_text;
+pub mod device_aliases; // J1-D1: the names users give devices
+pub mod device_forget; // J1-D1: Remove from Library forgets a device's settings
 pub mod device_helper_protocol;
 pub mod device_pack;
 pub mod device_zip;
@@ -43,6 +46,7 @@ pub mod osc_files; // J1-E: OSC file owner (RUST-OSC-FILE-WRITERS)
 pub mod osc_rows;
 pub mod output;
 pub mod owners; // J0: the file owner traits (one writer per file)
+pub mod pairing; // J1-D1: what drives what, the bindings-changed notice
 pub mod profile_model;
 pub mod profile_xml;
 pub mod py_repr;

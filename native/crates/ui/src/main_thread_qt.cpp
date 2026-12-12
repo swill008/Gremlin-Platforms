@@ -6,6 +6,7 @@
 #include <QtCore/QCoreApplication>
 #include <QtCore/QMetaObject>
 #include <QtCore/QThread>
+#include <QtCore/QTimer>
 
 #include <memory>
 #include <utility>
@@ -26,5 +27,18 @@ bool gremlin_ui_post_to_main(rust::Box<MainJob> job)
     auto holder = std::make_shared<rust::Box<MainJob>>(std::move(job));
     QMetaObject::invokeMethod(
         app, [holder] { gremlin_ui_run_main_job(std::move(*holder)); }, Qt::QueuedConnection);
+    return true;
+}
+
+bool gremlin_ui_next_turn(rust::Box<MainJob> job)
+{
+    auto* app = QCoreApplication::instance();
+    if (app == nullptr) {
+        return false;
+    }
+    // A zero-length single-shot timer (gremlin.notice.NoticeTimer): it runs at the event
+    // loop's next turn, after the calls already posted, whatever is posted meanwhile.
+    auto holder = std::make_shared<rust::Box<MainJob>>(std::move(job));
+    QTimer::singleShot(0, app, [holder] { gremlin_ui_run_main_job(std::move(*holder)); });
     return true;
 }

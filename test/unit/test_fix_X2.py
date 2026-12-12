@@ -72,11 +72,11 @@ def scan(
         ("display", "hidhide", "module-links"),
     ]
     before = [cfg.value(*key) for key in keys]
-    device_aliases._CACHE = None
+    device_aliases._drop_cache()
     yield tmp_path
     for key, value in zip(keys, before):
         cfg.set(*key, value)
-    device_aliases._CACHE = None
+    device_aliases._drop_cache()
     # The real device list back for the next tests.
     monkeypatch.undo()
     di._joystick_devices.clear()
@@ -122,7 +122,7 @@ def test_aliases_of_forgotten_devices_go_others_stay(scan: pathlib.Path) -> None
     device_names.set_alias("keyboard", "Keys")  # not a device id
     di.joystick_devices_initialization()
 
-    device_aliases._CACHE = None
+    device_aliases._drop_cache()
     assert device_names._load() == {
         _STICK: "Main stick", _KEPT: "Spare twin", _BOUND: "Old one",
         "keyboard": "Keys",

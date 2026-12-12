@@ -26,6 +26,10 @@ mod ffi {
         /// Queues `job` to the main thread; false (dropped) without an application.
         #[cxx_name = "gremlin_ui_post_to_main"]
         fn post_to_main(job: Box<MainJob>) -> bool;
+        /// Runs `job` on the main thread at the loop's next turn (a zero-length timer);
+        /// false (dropped) without an application.
+        #[cxx_name = "gremlin_ui_next_turn"]
+        fn next_turn(job: Box<MainJob>) -> bool;
     }
 
     extern "Rust" {
@@ -49,6 +53,15 @@ fn run_main_job(job: Box<MainJob>) {
                 gremlin_core::log::panic_text(payload.as_ref())
             );
         }
+    }
+}
+
+/// Runs `job` on the main thread at the event loop's next turn (J1-D1: the burst notice's
+/// zero-length timer, `gremlin_core::burst::Turns::next_turn`). Called on the main thread.
+/// Without an application the job is dropped, not run.
+pub fn next_turn(job: Box<dyn FnOnce() + Send>) {
+    if !ffi::next_turn(Box::new(MainJob(Some(job)))) {
+        log::debug!("no Qt application: a next-turn job was dropped");
     }
 }
 

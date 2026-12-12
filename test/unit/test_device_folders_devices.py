@@ -58,13 +58,13 @@ def modules(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     ]
     before = [cfg.value(*key) for key in keys]
     cfg.set(*device_initialization.TWIN_SETTING, {})
-    device_aliases._CACHE = None
+    device_aliases._drop_cache()
     device_initialization._joystick_devices.clear()
     device_initialization.joystick_devices_initialization()
     yield folder
     for key, value in zip(keys, before):
         cfg.set(*key, value)
-    device_aliases._CACHE = None
+    device_aliases._drop_cache()
     device_initialization._joystick_devices.clear()
     device_initialization.joystick_devices_initialization()
 
