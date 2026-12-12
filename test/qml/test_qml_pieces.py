@@ -1,0 +1,209 @@
+# -*- coding: utf-8; -*-
+
+# SPDX-License-Identifier: GPL-3.0-only
+
+"""Runs the stand-alone QML piece tests (test/qml/*/tst_*.qml) with Qt Quick Test.
+
+The pieces (ConfirmDialog, RenameField, SearchBox, MessageLine, FloatSpinBox,
+tooltips, the leave-text filter, the shared pieces) are tested as QML, with
+Qt's own test framework, no Python (D-RUST-J-WINDOW-TOOLS item 2, 2026-12-12).
+The runner is test/qml/runner (QUICK_TEST_MAIN_WITH_SETUP): the platform is
+"offscreen" (set before Qt starts, and the runner refuses to run on another
+one), Gremlin.Style is the real qml/Style.qml, `backend.uiScale` is a stand-in
+of 100 and the leave-text filter is the program's own C++ file
+(native/crates/ui/src/leave_text.cpp). This file builds the runner with CMake
+and MSVC against the Qt the program is built against, then runs each tst_*.qml
+file in its own process and fails on any failed case, any Qt warning, or the
+log line "Overwriting binding".
+
+Folders: gremlin_style/ runs in the program's control style (GremlinStyle),
+basic_style/ in Qt's Basic style, as the PySide6 tests they replace did.
+
+Spec: none (test-only).
+"""
+
+from __future__ import annotations
+
+import os
+import pathlib
+import re
+import sys
+import time
+
+import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
+import pytest
+
+_ROOT = pathlib.Path(__file__).resolve().parents[2]
+_HERE = pathlib.Path(__file__).resolve().parent
+_BUILD = _ROOT / "build" / "qml_runner"
+_EXE = _BUILD / "gremlin_qml_tests.exe"
+
+# The cases each file must still hold (instance rows of data tests count one
+# each): the PySide6 tests they replaced had these. More is fine.
+_AT_LEAST = {
+    "gremlin_style/tst_confirm_dialog.qml": 2,
+    "gremlin_style/tst_float_spin_box_format.qml": 4,
+    "gremlin_style/tst_message_line.qml": 1,
+    "gremlin_style/tst_one_tooltip.qml": 1,
+    "gremlin_style/tst_search_box.qml": 1,
+    "gremlin_style/tst_shared_pieces.qml": 1,
+    "basic_style/tst_leave_text.qml": 14,
+    "basic_style/tst_rename_field.qml": 12,
+}
+
+_STYLE_ENV = {
+    "gremlin_style": {
+        "QT_QUICK_CONTROLS_STYLE": "GremlinStyle",
+        "QT_FILE_SELECTORS": "Universal",
+    },
+    "basic_style": {"QT_QUICK_CONTROLS_STYLE": "Basic"},
+}
+
+
+def _qt_dir() -> pathlib.Path:
+    """The Qt the program is built against (tools/qt_fetch.py's default
+    version, C:\\Qt\\<version>\\msvc2022_64), or GREMLIN_QT_DIR."""
+    named = os.environ.get("GREMLIN_QT_DIR")
+    if named:
+        return pathlib.Path(named)
+    fetch = (_ROOT / "tools" / "qt_fetch.py").read_text(encoding="utf-8")
+    found = re.search(r'"--version",\s*default="([\d.]+)"', fetch)
+    assert found, "tools/qt_fetch.py no longer names its default Qt version"
+    return pathlib.Path(rf"C:\Qt\{found.group(1)}\msvc2022_64")
+
+
+def _vcvars() -> pathlib.Path:
+    vswhere = (
+        pathlib.Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
+        / "Microsoft Visual Studio"
+        / "Installer"
+        / "vswhere.exe"
+    )
+    result = proc_tree.run(
+        [str(vswhere), "-latest", "-products", "*", "-property", "installationPath"],
+        text=True,
+        timeout=60,
+    )
+    root = result.stdout.strip()
+    assert root, "Visual Studio (Build Tools) with the C++ tools was not found"
+    return pathlib.Path(root) / "VC" / "Auxiliary" / "Build" / "vcvars64.bat"
+
+
+def _build(qt: pathlib.Path) -> None:
+    """CMake configure (once) and build (incremental) the runner, one process
+    at a time (a lock file: parts of a run may start together)."""
+    _BUILD.parent.mkdir(parents=True, exist_ok=True)
+    lock = _BUILD.parent / "qml_runner.lock"
+    deadline = time.monotonic() + 600
+    while True:
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            break
+        except FileExistsError:
+            # A lock older than 15 min is left over from a crashed run.
+            if time.time() - lock.stat().st_mtime > 900:
+                lock.unlink(missing_ok=True)
+                continue
+            assert time.monotonic() < deadline, "waited 10 min for the runner build"
+            time.sleep(1)
+    try:
+        script = _BUILD.parent / "qml_runner_build.bat"
+        script.write_text(
+            "@echo off\r\n"
+            f'call "{_vcvars()}" >nul || exit /b 1\r\n'
+            f'cmake -S "{_HERE / "runner"}" -B "{_BUILD}" -G Ninja '
+            f'-DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="{qt.as_posix()}" '
+            "|| exit /b 1\r\n"
+            f'cmake --build "{_BUILD}" || exit /b 1\r\n',
+            encoding="ascii",
+        )
+        result = proc_tree.run(
+            ["cmd", "/c", str(script)], text=True, timeout=600, cwd=str(_ROOT)
+        )
+        assert result.returncode == 0, (
+            "building the Qt Quick Test runner failed:\n"
+            + result.stdout[-3000:]
+            + result.stderr[-3000:]
+        )
+    finally:
+        os.close(fd)
+        lock.unlink(missing_ok=True)
+
+
+@pytest.fixture(scope="module")
+def runner() -> pathlib.Path:
+    if sys.platform != "win32":
+        pytest.skip("the QML piece tests run on Windows (MSVC, Qt msvc2022_64)")
+    qt = _qt_dir()
+    assert (qt / "bin" / "qmake.exe").is_file(), (
+        f"Qt not found at {qt}: python tools/qt_fetch.py installs it"
+    )
+    _build(qt)
+    assert _EXE.is_file()
+    return _EXE
+
+
+_FILES = sorted(p.relative_to(_HERE).as_posix() for p in _HERE.glob("*/tst_*.qml"))
+
+_TOTALS = re.compile(
+    r"^Totals: (\d+) passed, (\d+) failed, (\d+) skipped", re.MULTILINE
+)
+
+
+def test_every_qml_file_has_a_minimum() -> None:
+    """A new tst_*.qml file names how many cases it must hold."""
+    assert _FILES, "no tst_*.qml files found"
+    assert sorted(_AT_LEAST) == _FILES
+
+
+@pytest.mark.parametrize("name", _FILES)
+def test_qml_piece(name: str, runner: pathlib.Path, tmp_path: pathlib.Path) -> None:
+    style = name.split("/")[0]
+    qt = _qt_dir()
+    log = tmp_path / "result.txt"
+    env = {
+        **os.environ,
+        "PATH": str(qt / "bin") + os.pathsep + os.environ.get("PATH", ""),
+        # Never on screen, never the real clipboard or input: offscreen, set
+        # here and set and asserted again inside the runner.
+        "QT_QPA_PLATFORM": "offscreen",
+        "GREMLIN_ROOT": str(_ROOT),
+        "USERPROFILE": str(tmp_path),
+        # Prints "Overwriting binding" (a piece setting its own delay over a
+        # binding), which the tooltip test used to look for in the log.
+        "QT_LOGGING_RULES": "qt.qml.binding.removal.info=true",
+        **_STYLE_ENV[style],
+    }
+    result = proc_tree.run(
+        [
+            str(runner),
+            "-input",
+            str(_HERE / name),
+            "-import",
+            str(_ROOT / "theme"),
+            "-o",
+            f"{log},txt",
+        ],
+        text=True,
+        timeout=240,
+        cwd=str(tmp_path),
+        env=env,
+    )
+    text = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
+    shown = f"{text}\n--- stderr ---\n{result.stderr}\n--- stdout ---\n{result.stdout}"
+    totals = _TOTALS.search(text)
+    assert totals, (
+        f"{name}: the runner gave no result (exit {result.returncode})\n{shown}"
+    )
+    passed, failed = int(totals.group(1)), int(totals.group(2))
+    assert failed == 0 and result.returncode == 0, f"{name}: {shown}"
+    # A Qt warning (a QML file that did not load, a binding error) fails.
+    warnings = [ln for ln in text.splitlines() if ln.startswith(("QWARN", "QSYSTEM"))]
+    assert warnings == [], f"{name}: {warnings}\n{shown}"
+    assert "Overwriting binding" not in shown, shown
+    # initTestCase and cleanupTestCase are not cases.
+    cases = len(
+        re.findall(r"^PASS\s*: \S+::(?!initTestCase|cleanupTestCase)", text, re.M)
+    )
+    assert cases >= _AT_LEAST[name], f"{name}: {cases} cases, needs {_AT_LEAST[name]}"
+    assert passed >= cases

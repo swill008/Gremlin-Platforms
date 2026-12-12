@@ -146,6 +146,7 @@ const PYEXT_CPP: &[&str] = &[
     "src/placement.cpp",
     // H26
     "src/window_plumbing.cpp",
+    "src/leave_text.cpp",
     // Screen 25
     "src/input_listener_model.cpp",
     "src/system_tray.cpp",
