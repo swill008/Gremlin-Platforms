@@ -347,6 +347,25 @@ def history_written() -> None:
     """The History writer wrote an entry (any thread): every live HistoryModel
     reads again once 300 ms pass without another write."""
 
+# H24 (binding pages)
+def set_edit_lock_backend(
+    locked: Callable[[], bool], owner: Callable[[], int]
+) -> None:
+    """EditLock's Python side: editing_locked() and Backend.instance's address."""
+
+def new_control_layout_test_model(
+    backend: object, guid: str, groups: list[str], items_json: str
+) -> int:
+    """Test hook: a parentless ControlLayoutModel (the binding pages' base) over an
+    in-memory layout store, its profile questions and pane model answered by
+    backend (gremlin.ui.rust_install._LayoutProfileBackend); its QObject*
+    address."""
+
+def set_hardware_backend(factory: Callable[[], object]) -> None:
+    """The Device Bindings page's Python side: a callable that returns a new
+    backend (gremlin.ui.rust_install._HardwareBackend) for each
+    HardwareLayoutModel."""
+
 # ---- H14: Tools > Device Library ---------------------------------------------------
 
 class DeviceLibraryBackend:
@@ -830,3 +849,33 @@ def module_apply_view(doc: str, incoming: str, name: str) -> str:
 def modules_quiet() -> None:
     """Test seam: every module model made so far gets no more notices and its
     timers stop."""
+
+
+# H24 part C (the Keyboard page)
+def set_keyboard_backend(backend: object) -> None:
+    """The Keyboard page's Python side (rust_install._KeyboardBackend); replaces an
+    earlier one. A KeyboardLayoutModel made by QML uses it."""
+
+def keyboard_key(ident: int | None, pressed: bool, synthetic: bool) -> None:
+    """A key of the Keyboard module's claim (its key id) went down or up: every live
+    KeyboardLayoutModel counts it now. None: not a key, nothing happens."""
+
+def keyboard_pending() -> None:
+    """The unsaved Keyboard layout was discarded or replaced: every live model reads it
+    again."""
+
+def layout_notice(name: str, a: str, b: str) -> None:
+    """One of the program's change notices (_on_profile, _on_mode_renamed(a, b),
+    _on_mode_deleted(a), _on_cant_send; the Device Bindings page's own
+    _on_config_changed,
+    _on_devices_changed, _on_input_changed(index), _on_pending(what, device)) for every
+    live binding-page model, in creation order, now on the Qt thread, queued from any
+    other."""
+def logical_invoke(address: int, name: str, args: list[str]) -> bool:
+    """Calls the slot `name` (0 to 2 string arguments) of the Logical page model
+    at `address`."""
+
+def set_logical_layout_backend(factory: Callable[[int], object]) -> None:
+    """The Logical Device page model's Python side (H24 part b): `factory(address)`
+    makes the page backend of the new `LogicalLayoutModel` at `address`
+    (rust_install._LogicalPageBackend)."""

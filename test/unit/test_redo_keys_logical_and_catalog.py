@@ -72,13 +72,17 @@ def _keys(j: Journey, model: object, out: dict, after_key: object = None) -> Non
 
 
 def _logical(j: Journey) -> None:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    import pathlib
+    import sys
+
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+    import rust_layout  # pyright: ignore[reportMissingImports]
 
     state = j.backend.uiState
     state.setCurrentRoom("configuration")
     state.setCurrentTab("logical")
     model = j.wait_until(
-        lambda: j.win.findChild(LogicalLayoutModel), "the Logical page's model"
+        lambda: rust_layout.find_model(j.win), "the Logical page's model"
     )
     model.addGroup("Redo keys")
     _keys(j, model, j.out)

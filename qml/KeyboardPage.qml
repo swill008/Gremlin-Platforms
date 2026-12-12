@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
@@ -40,7 +41,7 @@ Item {
     function requestCloseDisplay() { _appear.requestCloseDisplay() }
 
     // The one edit lock (06 S13): nothing is edited while the profile runs.
-    readonly property EditLock _lock: ModelFactory.create("EditLock", _root, {})
+    readonly property EditLock _lock: EditLock {}
     readonly property bool editorLocked: _lock.locked
 
     readonly property bool _undoKeys: visible && !editorLocked && !actionOpen && !_listen.visible
@@ -72,16 +73,15 @@ Item {
     }
 
     function _keyAdded(inputs) {
-        var key = _layout.addKey(inputs, mode)
+        var key = _layout.addKey(_listener.keyCodes(inputs), mode)
         if (!key.length)
             return
         _tree.select(key, false)
         _pane.openAt(key, -1, _layout.selectionLabel)
     }
 
-    // Made by ModelFactory (PySide6 never frees QML-made Python objects,
-    // PYSIDE-1407); the page is the parent, so they go with it.
-    readonly property KeyboardLayoutModel _layout: ModelFactory.create("KeyboardLayoutModel", _root, {})
+    // The Rust model (Gremlin.Backend), made here; it goes with the page.
+    readonly property KeyboardLayoutModel _layout: KeyboardLayoutModel {}
     Connections {
         target: _layout
         function onPaneLost() { _pane.closeNow() }

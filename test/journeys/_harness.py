@@ -88,8 +88,14 @@ def run_journey(script: str | pathlib.Path, home: pathlib.Path, *args: str) -> d
         env["GREMLIN_TEST_HANG_LIMIT"] = str(JOURNEY_HANG_LIMIT)
     # Here, not at the top: the journey's own child imports this file
     # without test/ on its path.
+    import child_env  # pyright: ignore[reportMissingImports]  (test/)
     import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
     import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
+
+    # The journey's child imports the test helpers (rust_keyboard_layout,
+    # rust_models, ...): test/ goes first on its path.
+    test_dir = pathlib.Path(__file__).resolve().parents[1]
+    env["PYTHONPATH"] = child_env.python_path(test_dir)
 
     started = time.monotonic()
     result = proc_tree.run(
@@ -107,6 +113,92 @@ def run_journey(script: str | pathlib.Path, home: pathlib.Path, *args: str) -> d
     out["_seconds"] = round(time.monotonic() - started, 1)
     out["_stderr"] = result.stderr[-4000:]
     return out
+
+
+_META_KEPT: list[Any] = []
+
+
+def _text(name: Any) -> str:  # noqa: ANN401
+    return name if isinstance(name, str) else bytes(name).decode()
+
+
+class LayoutProxy:
+    """A page's Rust model as the journeys call it: a slot goes through a QML
+    expression (PySide6 cannot call a Rust slot that takes or returns an int
+    directly), a property reads through the meta-object, the rest is the
+    QObject's own."""
+
+    def __init__(self, model: Any) -> None:  # noqa: ANN401
+        object.__setattr__(self, "_model", model)
+        meta = model.metaObject()
+        # A QMetaObject wrapper that goes would delete the type's meta-object.
+        _META_KEPT.append(meta)
+        methods = {_text(meta.method(i).name()) for i in range(meta.methodCount())}
+        props = {_text(meta.property(i).name()) for i in range(meta.propertyCount())}
+        object.__setattr__(self, "_slots", methods - props)
+        object.__setattr__(self, "_props", props)
+
+    def __getattr__(self, name: str) -> Any:  # noqa: ANN401
+        model = object.__getattribute__(self, "_model")
+        if name == "_pane_shadow":
+            import shiboken6
+
+            from gremlin.ui import rust_install
+
+            found = rust_install.hardware_backends.get(
+                int(shiboken6.getCppPointer(model)[0])
+            )
+            return getattr(found, "pane_shadow", None)
+        if name in ("_rows", "_undo", "_redo", "_selected", "_mode"):
+            state = json.loads(self.layoutState())
+            key = name[1:]
+            return state["rows" if key == "rows" else key]
+        if name in self._props:
+            return model.property(name)
+        if name in self._slots and not hasattr(type(model), name):
+            from PySide6 import QtQml
+
+            def call(*args: object) -> Any:  # noqa: ANN401
+                _ = self
+                text = ", ".join(json.dumps(a) for a in args)
+                context = QtQml.QQmlEngine.contextForObject(model)
+                value, _ = QtQml.QQmlExpression(
+                    context, model, f"{name}({text})"
+                ).evaluate()
+                return value
+
+            return call
+        attr = getattr(model, name)
+        if not callable(attr):
+            return attr
+
+        def kept(*args: object, **kwargs: object) -> Any:  # noqa: ANN401
+            # The proxy (and the page it keeps) lives through the call.
+            _ = self
+            return attr(*args, **kwargs)
+
+        return kept
+
+
+def find_models(parent: Any) -> list[Any]:  # noqa: ANN401
+    """The Device Bindings models (Rust HardwareLayoutModel) under a QML item
+    or window, by class name."""
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+    found = []
+    for child in rust_models.find_page_models(parent, "HardwareLayoutModel"):
+        proxy = LayoutProxy(child)
+        # The page's wrapper stays as long as the model's (a wrapper that
+        # goes takes the page, and the model with it).
+        object.__setattr__(proxy, "_page", parent)
+        found.append(proxy)
+    return found
+
+
+def find_model(parent: Any) -> Any:  # noqa: ANN401
+    """The first Device Bindings model under `parent`, or None."""
+    found = find_models(parent)
+    return found[0] if found else None
 
 
 class JourneyIncomplete(Exception):
@@ -907,16 +999,20 @@ class Journey:
     def open_device_bindings(self, slug: str) -> Any:  # noqa: ANN401
         """Opens the Device Bindings page for a Home card, as a click on the
         card does; returns the page's own HardwareLayoutModel (05 S121)."""
-        from gremlin.ui.hardware_layout import HardwareLayoutModel
-
         self.ev(f"openDeviceBindingsForCard(_moduleModel.cardMap({json.dumps(slug)}))")
         page = self.wait_until(
             lambda: self.ev("deviceBindingsPane()"),
             f"the Device Bindings page of {slug}",
         )
         layout = self.wait_until(
-            lambda: page.findChild(HardwareLayoutModel), "the page's layout model"
+            lambda: find_model(page), "the page's layout model"
         )
+        self.wait_until(lambda: layout.property("parentCount") > 0, "the input rows")
+        # The page may be made again while the card's device settles: the model
+        # returned is the one that stays.
+        self.settle()
+        page = self.ev("deviceBindingsPane()")
+        layout = self.wait_until(lambda: find_model(page), "the page's layout model")
         self.wait_until(lambda: layout.property("parentCount") > 0, "the input rows")
         return layout
 

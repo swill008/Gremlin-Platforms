@@ -38,12 +38,19 @@ os._exit(0)
 EXPECTED = {
     "install_xbox_setup", "install_calibration", "install_reset_devices",
     "install_drivers", "install_hidhide", "install_history", "install_modules",
+    "install_edit_lock", "install_hardware_layout", "install_logical_layout",
     "install_screen_saver", "install_search", "install_health",
     "install_auto_mapping_tool", "install_scripts", "install_live_log",
     "install_xbox", "install_device_pack", "install_osc_monitor",
     "install_osc_card", "install_osc_info", "install_osc_server",
     "install_osc_companion", "install_osc_feedback", "install_viewer",
+    "install_keyboard",
 }
+
+# The app's one explicit install: it passes device_events=True (follows the
+# input listener's device changes, which tests must not start); the defaults
+# skip it once it has run.
+APP_EXPLICIT = {"install_hardware_layout"}
 
 
 def _run() -> dict[str, str]:
@@ -86,10 +93,13 @@ def test_app_start_up_installs_every_default_backend_once() -> None:
         and n.func.value.id == "rust_install"
     ]
     assert calls.count("install_defaults") == 1
-    assert not [c for c in calls if c in EXPECTED]
+    assert not [c for c in calls if c in EXPECTED - APP_EXPLICIT]
+    assert calls.count("install_hardware_layout") == 1
     assert text.index("self.cfg = Configuration()") < text.index(
         "rust_install.install_defaults()"
     ) < text.index("rust_install.new_update_model")
+    explicit = "rust_install.install_hardware_layout(device_events=True)"
+    assert text.index(explicit) < text.index("rust_install.install_defaults()")
     # The list install_defaults() walks is the whole set, in the app's order.
     assert set(rust_install._DEFAULT_ORDER) == EXPECTED
     assert len(rust_install._DEFAULT_ORDER) == len(EXPECTED)

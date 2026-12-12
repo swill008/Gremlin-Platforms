@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Profile
 import Gremlin.Style
@@ -16,7 +17,7 @@ Item {
 
     property InputItemModel inputItemModel
     // The one edit lock (06 S13): nothing is edited while the profile runs.
-    readonly property EditLock _lock: ModelFactory.create("EditLock", _root, {})
+    readonly property EditLock _lock: EditLock {}
     readonly property bool editorLocked: _lock.locked
     enabled: true
     opacity: editorLocked ? 0.55 : 1.0

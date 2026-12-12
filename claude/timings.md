@@ -2200,3 +2200,9 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | PREMERGE-24M: all three binding pages merged onto batch 5e, owner switches (worktree) | agent merge | 45 min | 18 min | 03:23-03:41 |
 | 2026-12-12 | ACT-B follow-up: Send OSC reads as Python; Merge Axis + Dual Axis Deadzone on Rust (worktree) | agent screen port | 45 min | ~29 min | 03:12-03:41 |
 | 2026-12-12 | AUDIT-INSTALL follow-up: app uses install_defaults(), kbdsave merged, map 03/05 | agent fix | 15 min | 5 min | 03:40-03:45 |
+| 2026-12-12 | lead: batch 5f commit 845301d4 | lead commit | 3 min | 2 min | 03:46-03:48 |
+| 2026-12-12 | H24-ACT-MODEL group A batch 2 committed (17 editors total), enum parity (worktree) | agent screen port (Opus) | 20-30 min (agent guess) | 77 min | 02:35-03:52 |
+| 2026-12-12 | ACT-C: Condition editor on Rust (10 objects), parity 24 runs, 8 test files converted (worktree) | agent screen port | 45 min | 43 min | 03:12-03:55 |
+| 2026-12-12 | PREMERGE-ACT: groups B+D combined, bridge regenerated idempotent (worktree) | agent merge | 30 min | 17 min | 03:43-04:00 |
+| 2026-12-12 | SPACEKEY: DeviceMapSpaceKey on Rust + C++ filter, golden 32 steps (worktree) | agent screen port | 30 min | 23 min | 03:37-04:00 |
+| 2026-12-12 | MERGE-24: binding pages merged into main on 5f; install_defaults 26; j11 5/5 | agent merge | 35 min | 15 min | 03:46-04:01 |

@@ -196,3 +196,5 @@ H24-LAYOUT-MODEL found the engine can't run under Qt as written (ControlLayout h
 - 03:32 queue for main: fu20-kbdsave (4f… store had_file fix + c209e43e test; Spec 05 S133). Map: 05 s10 SJ-01 regression line (KBD-SAVE report); 03 store.py entry + gap 31 wording 'had a file when the layout was held; a never-created file is made at Save (S133)'.
 - 03:39 ACT-D done (fu20-actD 5f07cb55). Map 05 s10 line: Macro editor deleted while recording kept the highlight hold (Python too); fixed in Rust, test_macro_rust_parity.py.
 - 03:42 queue for main (after AUDIT-INSTALL commit): fu20-m24main 55a0cf12 (binding pages on 5e; map lines in PREMERGE-24M report), then fu20-osclayout (built on h24H — merge after), fu19-h23 94efd786 (+ fu20-spacekey when done), fu20-actD 5f07cb55 and the other act groups when done.
+- 03:48 batch 5f committed locally 845301d4 (install_defaults one owner; store had_file fix). MERGE-24 merging fu20-m24main into main.
+- 04:01 fu20-spacekey done (on top of fu19-h23 94efd786): merge it instead of fu19-h23 into main (it contains h23). Map lines in SPACEKEY report (07, 09, 11, 14).
