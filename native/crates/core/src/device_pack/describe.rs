@@ -774,7 +774,7 @@ fn has_visible_background(doc: &Doc) -> bool {
 
 impl<'a> PackImport<'a> {
     /// `store.shown_photo_ref(doc, exists)`.
-    pub(super) fn shown_photo_ref(&self, doc: &Doc, exists: &dyn Fn(&str) -> bool) -> String {
+    pub fn shown_photo_ref(&self, doc: &Doc, exists: &dyn Fn(&str) -> bool) -> String {
         if self.store.makes_device_photo(doc) {
             let image = device_image_ref(doc);
             if !image.is_empty() && exists(&image) {

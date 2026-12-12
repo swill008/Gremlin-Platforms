@@ -110,12 +110,13 @@ generators working).
 | TMP-57 | Old PySide6 window tests kept for two cases the control API's window tools can't make yet: the shortcut hints beside the Help menu items and a link click in a topic's rich text, the Save dialog's start folder and the guide and glossary text | `test/unit/test_one_help_window.py`, `test/unit/one_help_window_smoke.py`, `test/unit/test_diagnostics_ui.py`, `test/unit/handson_D11_diagnostics_smoke.py` | J3 (the switch) | open | FAM-2, family L. Each file shrinks to those cases; goes when the tools exist or the cases are dropped with the Python UI. |
 | TMP-58 | Python tests of Export / Import Device cases the window tools cannot reach yet (file dialog filters, default name and last folder; a failed module write; the missing-driver message; Logical Device inputs created; the write-failure message colour; the hold of the background export and the photo's decoded size; two identical sticks) | `test/unit/test_b2_e2e.py`, `test/unit/b2_e2e_smoke.py`, `test/unit/test_b2_win.py`, `test/unit/b2_win_smoke.py`, `test/unit/test_device_pack_window.py`, `test/unit/device_pack_window_smoke.py`, `test/unit/test_handson_G3_pack_window.py`, `test/unit/handson_G3_pack_smoke.py` | J3 (the switch) | open | Family D (FAM-3). Number to be renumbered by the lead at merge. Goes when the tools named in the window-tests doc, family D, exist. The moved cases are in `test/parity_ui/test_device_pack_window.py`. |
 | TMP-59 | The `#![cfg_attr(not(test), allow(dead_code))]` at the top of `library_store.rs` and `library_store/pictures.rs`: the Library's store ports (`LibraryStore`: PackStore, PackWorld, StickPort, SwapStore, GmapEnv, LibraryEnv) are built and tested but nothing builds them until `AppContext` exists | `native/crates/app/src/library_store.rs` | J3 (the switch) | open | LIB-STORE (fu21-libstore). Only the attribute goes; the code stays. |
+| TMP-60 | The `#![cfg_attr(not(test), allow(dead_code))]` at the top of `pack_owners.rs`: `AppPackOwners` (Export / Import Device's owners over the store, the profile owner and the disk) is built and tested but nothing builds it until `AppContext` exists | `native/crates/app/src/pack_owners.rs` | J3 (the switch) | open | J2-W8. Only the attribute goes; the code stays. |
 ## Summary
 
 | Removed at | Open | Removed | Kept |
 |---|---|---|---|
 | J2 screen backends (TMP-25, 26, 39) | 3 | 0 | 0 |
-| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 59) | 54 | 0 | 0 |
+| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 60) | 55 | 0 | 0 |
 | stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
 
 Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final

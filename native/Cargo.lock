@@ -637,6 +637,7 @@ dependencies = [
  "gremlin_drivers",
  "gremlin_os_win",
  "gremlin_scripting",
+ "gremlin_ui",
  "gremlin_ui_shim",
  "log",
  "serde_json",

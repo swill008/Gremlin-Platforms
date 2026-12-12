@@ -1601,6 +1601,15 @@ fn vjoy_moves(
     moves
 }
 
+/// `This file can't be read (<str(OSError)>).`: a pack that could not be opened, as Python's
+/// `Path.read_bytes` words it (`[Errno 2] No such file or directory: 'path'`).
+pub fn read_failure(e: &std::io::Error, path: &str) -> String {
+    format!(
+        "This file can't be read ({}).",
+        crate::library::os_error_text(e, path, crate::library::OsStyle::Errno)
+    )
+}
+
 /// Who an import's writes name in History and the logs.
 pub const WHO: &str = "Export / Import Device";
 
@@ -1667,15 +1676,21 @@ impl<'a> PackImport<'a> {
     }
 
     fn load(&self, pack: &str) -> Result<Loaded, String> {
-        let bytes = std::fs::read(pack).map_err(|e| format!("This file can't be read ({e})."))?;
+        let bytes = std::fs::read(pack).map_err(|e| read_failure(&e, pack))?;
         read_zip(&bytes)
     }
 
     fn direction_for(&self, name: &str) -> &'static str {
+        self.direction_of(name, "")
+    }
+
+    /// `store.direction_for(name, guid)`: "dest" for an output device (or a file marked
+    /// dest), else "source".
+    pub fn direction_of(&self, name: &str, guid: &str) -> &'static str {
         if is_output_name(name) {
             return "dest";
         }
-        let path = self.store.module_file(name, "");
+        let path = self.store.module_file(name, guid);
         let doc = std::fs::read_to_string(&path)
             .ok()
             .and_then(|t| crate::pyjson::parse(&t).ok())
@@ -3301,7 +3316,7 @@ impl PackPort for PackImport<'_> {
             Err(e) => {
                 return ApplyAnswer {
                     ok: false,
-                    error: format!("This file can't be read ({e})."),
+                    error: read_failure(&e, pack),
                     report: String::new(),
                 }
             }

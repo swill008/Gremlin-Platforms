@@ -17,6 +17,7 @@
 pub mod auto_mapping;
 pub mod binding_edits; // the edits Search and Health share
 pub mod health;
+pub mod device_pack; // J2-W8
 pub mod history; // J2-W8
 pub mod rows; // the rows Search and Health share
 pub mod search;
