@@ -860,3 +860,64 @@ fn a_panicking_seam_in_a_job_is_logged_and_the_queue_goes_on() {
     assert_eq!(Journal::load(&e.journal_file).state(PAD), DISABLED);
     d.stop_helper();
 }
+
+// Quit while the helper starts (SSM-REAL race; PYBUG-SSM-STOP-WHILE-STARTING) ---------------
+
+/// `on_done`'s answer, once it came.
+type Answer = Arc<Mutex<Option<(bool, String)>>>;
+
+/// start_helper, with `on_done`'s answer kept for the test.
+fn start_async(e: &Env) -> (Answer, Arc<Event>) {
+    let got: Answer = Arc::default();
+    let done = Arc::new(Event::new());
+    let (g, d) = (got.clone(), done.clone());
+    e.disabler.start_helper(Box::new(move |ok, error| {
+        *lock(&g) = Some((ok, error.to_owned()));
+        d.set();
+    }));
+    (got, done)
+}
+
+#[test]
+fn quit_while_the_helper_waits_to_connect_ends_the_wait_and_keeps_no_helper() {
+    let e = Env::new();
+    e.windows.st().no_connect = true;
+    let (got, done) = start_async(&e);
+    // The helper was launched and the program waits for it to connect (Windows' prompt).
+    assert!(e.wait_for(|| e
+        .windows
+        .st()
+        .listener
+        .as_ref()
+        .is_some_and(|l| l.waiting.load(Ordering::SeqCst))));
+    e.disabler.stop_helper();
+    // One wait slice later the start ends: not the connect timeout's answer.
+    e.clock.step(Duration::from_secs_f64(0.25));
+    assert!(
+        done.wait_timeout(Duration::from_secs(10)),
+        "the start ended"
+    );
+    assert_eq!(lock(&got).clone(), Some((false, STOPPED_TEXT.to_owned())));
+    assert!(!e.disabler.helper_running());
+    let listener = e.windows.st().listener.clone().expect("listener");
+    assert!(listener.closed.load(Ordering::SeqCst));
+    assert!(!e.key_file.exists(), "the key file is removed");
+}
+
+#[test]
+fn a_helper_that_connects_after_quit_is_told_to_quit_and_not_kept() {
+    let e = Env::new();
+    // The connection comes 300 ms after the accept starts: stop_helper is first.
+    e.windows.st().accept_delay = Duration::from_millis(300);
+    let (got, done) = start_async(&e);
+    e.disabler.stop_helper();
+    assert!(
+        done.wait_timeout(Duration::from_secs(10)),
+        "the start ended"
+    );
+    assert_eq!(lock(&got).clone(), Some((false, STOPPED_TEXT.to_owned())));
+    assert!(!e.disabler.helper_running());
+    // Never pinged, never kept: the only request is "quit".
+    assert_eq!(e.windows.conn.ops(), vec!["quit".to_owned()]);
+    assert!(e.windows.conn.closed.load(Ordering::SeqCst));
+}

@@ -403,6 +403,9 @@ impl Runtime {
                 Arc::new(hooks),
             ))
         };
+        // Screen Saver Mode (12 S24): devices it disabled and didn't get back are enabled again
+        // before the window shows (async).
+        engine.screen_saver().recover_at_start();
         // Steps 37-38: the device list and the vJoy checks over the fakes.
         let env = device_env::AppDeviceEnv::new(
             Arc::clone(&config),
@@ -464,11 +467,13 @@ impl Runtime {
                 Ok(())
             }),
         );
-        let e = Arc::clone(&engine);
+        // Screen Saver Mode: started after the window (step 85), ended at S9; the helper at S11.
+        let ssm = Arc::clone(engine.screen_saver());
+        parts.insert(Step::ScreenSaverMode, crate::ssm::part(&ssm));
         parts.insert(
-            Step::ScreenSaverMode,
+            Step::DeviceHelper,
             StopPart::part(move |_| {
-                e.screen_saver_shutdown();
+                ssm.stop_helper();
                 Ok(())
             }),
         );
