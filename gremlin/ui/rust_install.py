@@ -9571,7 +9571,7 @@ def install_title_bars(app: QtCore.QObject) -> QtCore.QObject | None:
 
 # Unused QML memory (01 S199, D-01-RELEASE-UNUSED). A short while after a
 # main-window page unloads (PageLoader.qml) or a tool window closes (helpers.js
-# createComponent), and when the window hides to the tray (tray_memory), the
+# createComponent), and when the window hides to the tray (enter_tray), the
 # release runs the JavaScript collection, Python's, then the component cache
 # trim. A burst of unloads and closes runs it once, MEMORY_RELEASE_DELAY_MS
 # after the last one. The object and its timer are C++/Rust.
@@ -9637,3 +9637,51 @@ def memory_release_expose(engine: QtCore.QObject) -> QtCore.QObject:
     request() after a page unloads or a window closes; cancel(); pending().
     Main thread."""
     return rust_ui.wrap(_memory_release_ready().memory_release_expose(_address(engine)))
+
+
+# Memory while hidden to the tray (01 S87, S199). While Gremlin runs a
+# profile from the tray nobody sees its pages, so: the main window unloads
+# them (Main.qml enterTray: Home, the device pages, and Device Bindings
+# unless it holds unsaved edits), Qt drops the hidden window's graphics,
+# unused compiled QML and garbage (release_unused), and Windows is told it
+# may take back the memory pages nothing is using. Showing the window again
+# (leaveTray) loads the pages afresh. The profile keeps running throughout.
+# Whether to enter is the caller's choice (SystemTrayIcon._sync_tray).
+
+
+def _address_or_0(obj: QtCore.QObject | None) -> int:
+    return 0 if obj is None else _address(obj)
+
+
+def enter_tray(window: QtCore.QObject, engine: QtCore.QObject | None) -> bool:
+    """The window was hidden to the tray: unload its pages, then clean up
+    400 ms later. False when the window could not be told (its pages stay
+    loaded)."""
+    module = _memory_release_ready()
+    return bool(module.tray_enter_window(_address(window), _address_or_0(engine)))
+
+
+def leave_tray(window: QtCore.QObject) -> bool:
+    """The window is shown again: load its pages. False when the window
+    could not be told."""
+    return bool(rust_ui.load().tray_leave_window(_address(window)))
+
+
+def tray_release(window: QtCore.QObject, engine: QtCore.QObject | None) -> None:
+    """Drops what a hidden window does not need. Does nothing (a "release
+    skipped" note) once the window is visible again or the program is
+    closing."""
+    module = _memory_release_ready()
+    module.tray_release_now(_address(window), _address_or_0(engine))
+
+
+def trim_working_set() -> None:
+    """Lets Windows take back the memory pages nothing is using now; they
+    come back from memory as they are touched again."""
+    rust_ui.load().trim_working_set()
+
+
+def let_hidden_window_release_graphics(window: QtCore.QObject) -> None:
+    """A hidden main window lets go of its scene graph and graphics; they
+    are made again when it shows."""
+    rust_ui.load().release_hidden_graphics(_address(window))

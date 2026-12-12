@@ -483,7 +483,7 @@ def tray(monkeypatch: pytest.MonkeyPatch) -> Iterator[types.SimpleNamespace]:
     monkeypatch.setattr(system_tray.win32api, "GetModuleHandle", lambda _n: 3)
     monkeypatch.setattr(system_tray.win32api, "GetSystemMetrics", lambda _n: 16)
     trayed: list[str] = []
-    memory = system_tray.tray_memory
+    memory = system_tray.rust_install
     monkeypatch.setattr(memory, "let_hidden_window_release_graphics", lambda w: None)
     # enter_tray / leave_tray report whether they did the step (01 S174).
     monkeypatch.setattr(

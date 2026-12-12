@@ -993,3 +993,13 @@ def memory_release_expose(engine: int) -> int:
     """Sets the context property memoryRelease; its address."""
 def install_leave_text(app: int) -> int:
     """Installs the text box filter (01 S134) on the application; its address."""
+def tray_enter_window(window: int, engine: int) -> bool:
+    """Tells the window it is hidden to the tray; releases 400 ms later."""
+def tray_leave_window(window: int) -> bool:
+    """Tells the window it is shown again."""
+def tray_release_now(window: int, engine: int) -> None:
+    """Drops what the hidden window does not need, now."""
+def trim_working_set() -> None:
+    """Lets Windows take back unused memory pages."""
+def release_hidden_graphics(window: int) -> None:
+    """A hidden QQuickWindow lets go of its scene graph and graphics."""

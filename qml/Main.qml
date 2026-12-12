@@ -147,7 +147,7 @@ ApplicationWindow {
     // The commands that have a shortcut (main_commands.js).
     property var shortcutCommands: []
 
-    // Hidden to the tray (gremlin/ui/tray_memory.py): the pages are
+    // Hidden to the tray (rust_install.enter_tray, window_plumbing.cpp): the pages are
     // unloaded to give their memory back. The binding pages stay while they hold
     // unsaved display or Logical Device edits.
     property bool trayed: false

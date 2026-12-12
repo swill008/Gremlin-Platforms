@@ -42,6 +42,23 @@ uint64_t gremlin_ui_mr_of(uint64_t engine);
 // engine's waiting timer, runs the JavaScript garbage collection, then `collect` (Python's),
 // then the component cache trim, and is true.
 bool gremlin_ui_mr_release(uint64_t engine);
+// ---- Memory while hidden to the tray (01 S87, S199; was gremlin/ui/tray_memory.py) -------
+
+// The window was hidden to the tray: calls its `enterTray` (its pages unload), then
+// `delay_ms` later gm_tray_release. False (nothing queued) when the window could not be
+// told. `engine` may be 0.
+bool gremlin_ui_tray_enter(uint64_t window, uint64_t engine, int32_t delay_ms);
+// The window is shown again: calls its `leaveTray`. False when it could not be told.
+bool gremlin_ui_tray_leave(uint64_t window);
+// Drops what a hidden window does not need (release_unused, the window's graphics, the
+// working set); notes "tray: release skipped" instead while the window is visible or the
+// program closes.
+void gremlin_ui_tray_release(uint64_t window, uint64_t engine);
+// Lets Windows take back the process's unused memory pages (nothing off Windows).
+void gremlin_ui_trim_working_set();
+// A hidden QQuickWindow lets go of its scene graph and graphics.
+void gremlin_ui_release_hidden_graphics(uint64_t window);
+
 // ---- Leaving a text box (01 S134; was gremlin/ui/leave_text.py LeaveTextFilter) -----------
 
 // Installs the application-wide filter on the application at `app` (owned by it, as

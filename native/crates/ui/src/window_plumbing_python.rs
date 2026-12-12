@@ -48,6 +48,17 @@ pub mod ffi {
         /// The QObject address of a MemoryRelease's parent (its engine), 0 when none.
         #[cxx_name = "gremlin_ui_mr_engine"]
         fn mr_engine(release: &MemoryRelease) -> u64;
+        /// Tray memory (01 S87, S199): see the header.
+        #[cxx_name = "gremlin_ui_tray_enter"]
+        fn tray_enter(window: u64, engine: u64, delay_ms: i32) -> bool;
+        #[cxx_name = "gremlin_ui_tray_leave"]
+        fn tray_leave(window: u64) -> bool;
+        #[cxx_name = "gremlin_ui_tray_release"]
+        fn tray_release(window: u64, engine: u64);
+        #[cxx_name = "gremlin_ui_trim_working_set"]
+        fn trim_working_set();
+        #[cxx_name = "gremlin_ui_release_hidden_graphics"]
+        fn release_hidden_graphics(window: u64);
         /// Installs the application-wide text box filter (01 S134); its address.
         #[cxx_name = "gremlin_ui_leave_text_install"]
         fn leave_text_install(app: u64) -> u64;
@@ -83,6 +94,9 @@ pub mod ffi {
         /// Python's `gc.collect()`, between the JavaScript collection and the cache trim.
         #[cxx_name = "gremlin_ui_mr_py_collect"]
         fn py_collect();
+        /// A Window trace step for "Main window" (the backend's `note`).
+        #[cxx_name = "gremlin_ui_wp_note"]
+        fn wp_note(text: &QString);
     }
 }
 
@@ -145,6 +159,10 @@ fn mr_call(which: usize, text: Option<&str>) {
 
 fn py_collect() {
     mr_call(0, None);
+}
+
+fn wp_note(text: &QString) {
+    mr_call(1, Some(&String::from(text)));
 }
 
 /// `set_memory_release_backend(collect, note)`.
@@ -214,6 +232,41 @@ fn title_bars_last(bars: u64) -> String {
     String::from(&ffi::title_bars_last(bars))
 }
 
+// ---- Memory while hidden to the tray (01 S87, S199) ---------------------------------------
+
+/// Let the pages finish unloading before the clean-up (tray_memory._SETTLE_MS).
+pub const TRAY_SETTLE_MS: i32 = 400;
+
+/// `enter_tray(window, engine)`: tells the window, then releases TRAY_SETTLE_MS later.
+#[pyfunction]
+fn tray_enter_window(window: u64, engine: u64) -> bool {
+    ffi::tray_enter(window, engine, TRAY_SETTLE_MS)
+}
+
+/// `leave_tray(window)`.
+#[pyfunction]
+fn tray_leave_window(window: u64) -> bool {
+    ffi::tray_leave(window)
+}
+
+/// `release(window, engine)` now.
+#[pyfunction]
+fn tray_release_now(window: u64, engine: u64) {
+    ffi::tray_release(window, engine);
+}
+
+/// Lets Windows take back the memory pages nothing is using now.
+#[pyfunction]
+fn trim_working_set() {
+    ffi::trim_working_set();
+}
+
+/// A hidden main window lets go of its scene graph and graphics.
+#[pyfunction]
+fn release_hidden_graphics(window: u64) {
+    ffi::release_hidden_graphics(window);
+}
+
 // ---- Leaving a text box (01 S134) ---------------------------------------------------------
 
 /// Installs the text box filter on the application at `app`; its address.
@@ -233,5 +286,10 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(memory_release_of, m)?)?;
     m.add_function(wrap_pyfunction!(memory_release_expose, m)?)?;
     m.add_function(wrap_pyfunction!(install_leave_text, m)?)?;
+    m.add_function(wrap_pyfunction!(tray_enter_window, m)?)?;
+    m.add_function(wrap_pyfunction!(tray_leave_window, m)?)?;
+    m.add_function(wrap_pyfunction!(tray_release_now, m)?)?;
+    m.add_function(wrap_pyfunction!(trim_working_set, m)?)?;
+    m.add_function(wrap_pyfunction!(release_hidden_graphics, m)?)?;
     Ok(())
 }

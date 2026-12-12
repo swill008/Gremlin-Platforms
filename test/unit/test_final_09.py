@@ -333,7 +333,7 @@ def tray(
         monkeypatch.setattr(gui, name, fake)
     monkeypatch.setattr(system_tray.win32api, "GetModuleHandle", lambda _n: 3)
     monkeypatch.setattr(system_tray.win32api, "GetSystemMetrics", lambda _n: 16)
-    memory = system_tray.tray_memory
+    memory = system_tray.rust_install
     monkeypatch.setattr(memory, "let_hidden_window_release_graphics", lambda w: None)
     # They report whether they did the step (01 S174).
     monkeypatch.setattr(memory, "enter_tray", lambda w, e: True)

@@ -205,6 +205,80 @@ bool gremlin_ui_mr_release(uint64_t engine)
     return true;
 }
 
+// ---- Memory while hidden to the tray ----------------------------------------------------
+
+namespace {
+uint64_t address_of(const QObject* obj)
+{
+    return static_cast<uint64_t>(reinterpret_cast<uintptr_t>(obj));
+}
+
+void tray_note(const char* text)
+{
+    gremlin_ui_wp_note(QString::fromLatin1(text));
+}
+} // namespace
+
+bool gremlin_ui_tray_enter(uint64_t window, uint64_t engine, int32_t delay_ms)
+{
+    QObject* win = as_object(window);
+    if (win == nullptr || !QMetaObject::invokeMethod(win, "enterTray")) {
+        return false;
+    }
+    // Let the pages finish unloading before the clean-up. Python's timer held the window
+    // and engine wrappers; a window gone by then runs nothing here (Python raised).
+    QPointer<QObject> eng(as_object(engine));
+    const bool had_engine = engine != 0;
+    QTimer::singleShot(delay_ms, win, [win, eng, had_engine]() {
+        if (had_engine && eng.isNull()) {
+            return;
+        }
+        gremlin_ui_tray_release(address_of(win), address_of(eng.data()));
+    });
+    return true;
+}
+
+bool gremlin_ui_tray_leave(uint64_t window)
+{
+    QObject* win = as_object(window);
+    return win != nullptr && QMetaObject::invokeMethod(win, "leaveTray");
+}
+
+void gremlin_ui_tray_release(uint64_t window, uint64_t engine)
+{
+    auto* win = qobject_cast<QWindow*>(as_object(window));
+    if (win == nullptr) {
+        return;
+    }
+    if (win->isVisible() || QCoreApplication::closingDown()) {
+        tray_note("tray: release skipped");
+        return;
+    }
+    gremlin_ui_mr_release(engine);
+    if (auto* quick = qobject_cast<QQuickWindow*>(win)) {
+        quick->releaseResources();
+    }
+    gremlin_ui_trim_working_set();
+    tray_note("tray: release done");
+}
+
+void gremlin_ui_trim_working_set()
+{
+#ifdef Q_OS_WIN
+    // Python: SetProcessWorkingSetSize(GetCurrentProcess(), -1, -1); its result unused.
+    SetProcessWorkingSetSize(GetCurrentProcess(), static_cast<SIZE_T>(-1),
+                             static_cast<SIZE_T>(-1));
+#endif
+}
+
+void gremlin_ui_release_hidden_graphics(uint64_t window)
+{
+    if (auto* quick = qobject_cast<QQuickWindow*>(as_object(window))) {
+        quick->setPersistentSceneGraph(false);
+        quick->setPersistentGraphics(false);
+    }
+}
+
 // ---- Leaving a text box -----------------------------------------------------------------
 
 namespace {

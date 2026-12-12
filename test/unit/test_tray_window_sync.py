@@ -30,7 +30,7 @@ from types import SimpleNamespace
 from PySide6 import QtCore, QtGui, QtQml, QtTest
 
 app = QtGui.QGuiApplication([])
-from gremlin.ui import system_tray, tray_memory
+from gremlin.ui import system_tray
 try:
     from gremlin.ui import window_trace
 except ImportError:
