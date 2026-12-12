@@ -1,0 +1,705 @@
+{
+ "to_local_path": [
+  [
+   "file:///C:/Users/Zed/Desktop/a.zip",
+   "C:\\Users\\Zed\\Desktop\\a.zip"
+  ],
+  [
+   "C:\\Users\\Zed\\b.zip",
+   "C:\\Users\\Zed\\b.zip"
+  ],
+  [
+   "",
+   "."
+  ],
+  [
+   "  ",
+   "."
+  ],
+  [
+   "file:///C:/a%20b/c.zip",
+   "C:\\a b\\c.zip"
+  ],
+  [
+   "file://host/share/x.zip",
+   "\\\\host\\share\\x.zip"
+  ],
+  [
+   "relative/x",
+   "relative\\x"
+  ],
+  [
+   "/tmp/x.zip",
+   "\\tmp\\x.zip"
+  ],
+  [
+   "file:///",
+   "\\"
+  ],
+  [
+   "D:/x/../y.zip",
+   "D:\\x\\..\\y.zip"
+  ]
+ ],
+ "desktop": [
+  {
+   "qt": "C:/Users/Zed/Desktop",
+   "userprofile": "C:\\Users\\Zed",
+   "folder": "C:\\Users\\Zed\\Desktop",
+   "file": "C:\\Users\\Zed\\Desktop\\Gremlin-Platforms diagnostics 2023-11-15 0313.zip"
+  },
+  {
+   "qt": "D:/Elsewhere/Desk",
+   "userprofile": "C:\\Users\\Zed",
+   "folder": "D:\\Elsewhere\\Desk",
+   "file": "D:\\Elsewhere\\Desk\\Gremlin-Platforms diagnostics 2023-11-15 0313.zip"
+  },
+  {
+   "qt": "",
+   "userprofile": "C:\\Users\\Zed",
+   "folder": "C:\\Users\\Zed\\Desktop",
+   "file": "C:\\Users\\Zed\\Desktop\\Gremlin-Platforms diagnostics 2023-11-15 0313.zip"
+  },
+  {
+   "qt": "",
+   "userprofile": "E:\\Other Profile",
+   "folder": "E:\\Other Profile\\Desktop",
+   "file": "E:\\Other Profile\\Desktop\\Gremlin-Platforms diagnostics 2023-11-15 0313.zip"
+  }
+ ],
+ "cases": [
+  {
+   "label": "all",
+   "include": true,
+   "profile": {
+    "fpath": "C:\\p\\My Zed.xml",
+    "text": "<profile path='C:\\Users\\Zed\\p.xml'/>",
+    "fails": false
+   },
+   "collected": true,
+   "log": [],
+   "dest": [
+    {
+     "label": "ok",
+     "dest": "<ROOT>\\out\\all.zip",
+     "ok": true,
+     "message": "Diagnostics saved to <ROOT>\\out\\all.zip.",
+     "log": [],
+     "entries": [
+      {
+       "name": "README.txt",
+       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+       "method": 8
+      },
+      {
+       "name": "versions.json",
+       "text": "{\n  \"program\": \"x\"\n}",
+       "method": 8
+      },
+      {
+       "name": "devices.json",
+       "text": "{\n  \"devices\": [],\n  \"modules\": []\n}",
+       "method": 8
+      },
+      {
+       "name": "settings/configuration.json",
+       "text": "{\r\n    \"action\": {\r\n        \"change-mode\": {\r\n            \"resolution-mode\": {\r\n                \"data_type\": \"selection\",\r\n                \"expose\": true,\r\n                \"properties\": {\r\n                    \"valid_options\": [\r\n                        \"Oldest\",\r\n                        \"Newest\"\r\n                    ]\r\n                },\r\n                \"value\": \"Oldest\"\r\n            }\r\n        },\r\n        \"macro\": {\r\n            \"default-delay\": {\r\n                \"data_type\": \"float\",\r\n                \"expose\": true,\r\n                \"properties\": {\r\n                    \"max\": 10.0,\r\n                    \"min\": 0.0\r\n                },\r\n                \"value\": \"0.05\"\r\n            }\r\n        }\r\n    },\r\n    \"global\": {\r\n        \"vjoy\": {\r\n            \"keep-alive\": {\r\n                \"data_type\": \"bool\",\r\n                \"expose\": true,\r\n                \"properties\": {},\r\n                \"value\": \"False\"\r\n            }\r\n        }\r\n    }\r\n}",
+       "method": 8
+      },
+      {
+       "name": "logs/a.log",
+       "text": "first",
+       "method": 8
+      },
+      {
+       "name": "logs/system.log",
+       "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+       "method": 8
+      },
+      {
+       "name": "tester/tester.log",
+       "text": "tester C:\\Users\\<user>\\t",
+       "method": 8
+      },
+      {
+       "name": "window-state.txt",
+       "text": "windows: 2",
+       "method": 8
+      },
+      {
+       "name": "recent-window-events.txt",
+       "text": "ev1\nev2",
+       "method": 8
+      },
+      {
+       "name": "state.txt",
+       "text": "state line C:\\Users\\(user)\\x",
+       "method": 8
+      },
+      {
+       "name": "profile/My (user).xml",
+       "text": "<profile path='C:\\Users\\<user>\\p.xml'/>",
+       "method": 8
+      }
+     ],
+     "part_left": false
+    },
+    {
+     "label": "folder_missing",
+     "dest": "<ROOT>\\missing\\x.zip",
+     "ok": false,
+     "message": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist.",
+     "log": [
+      [
+       "WARNING",
+       "Diagnostics: <ROOT>\\missing\\x.zip not written: [Errno 2] No such file or directory: '<ROOT>\\\\missing\\\\x.zip.part'"
+      ]
+     ],
+     "entries": null,
+     "part_left": false
+    },
+    {
+     "label": "dest_is_folder",
+     "dest": "<ROOT>\\out\\all-isdir",
+     "ok": false,
+     "message": "Diagnostics not saved. all-isdir could not be written to <ROOT>\\out: a folder has that name.",
+     "log": [
+      [
+       "WARNING",
+       "Diagnostics: <ROOT>\\out\\all-isdir not written: [WinError 5] Access is denied: '<ROOT>\\\\out\\\\all-isdir.part' -> '<ROOT>\\\\out\\\\all-isdir'"
+      ]
+     ],
+     "entries": null,
+     "part_left": false
+    }
+   ],
+   "plan": {
+    "profile_name": "My Zed.xml",
+    "profile_text": "<profile path='C:\\Users\\Zed\\p.xml'/>",
+    "made": "2023-11-15T03:13:20",
+    "names": [
+     "Zed"
+    ],
+    "window_state": "windows: 2",
+    "recent_events": "ev1\nev2",
+    "state": "state line C:\\Users\\Zed\\x"
+   }
+  },
+  {
+   "label": "profile_left_out",
+   "include": false,
+   "profile": {
+    "fpath": "C:\\p\\My.xml",
+    "text": "<p/>",
+    "fails": false
+   },
+   "collected": true,
+   "log": [],
+   "dest": [
+    {
+     "label": "ok",
+     "dest": "<ROOT>\\out\\profile_left_out.zip",
+     "ok": true,
+     "message": "Diagnostics saved to <ROOT>\\out\\profile_left_out.zip.",
+     "log": [],
+     "entries": [
+      {
+       "name": "README.txt",
+       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile is not included.\n",
+       "method": 8
+      },
+      {
+       "name": "versions.json",
+       "text": "{\n  \"program\": \"x\"\n}",
+       "method": 8
+      },
+      {
+       "name": "devices.json",
+       "text": "{\n  \"devices\": [],\n  \"modules\": []\n}",
+       "method": 8
+      },
+      {
+       "name": "settings/configuration.json",
+       "text": "{\r\n    \"action\": {\r\n        \"change-mode\": {\r\n            \"resolution-mode\": {\r\n                \"data_type\": \"selection\",\r\n                \"expose\": true,\r\n                \"properties\": {\r\n                    \"valid_options\": [\r\n                        \"Oldest\",\r\n                        \"Newest\"\r\n                    ]\r\n                },\r\n                \"value\": \"Oldest\"\r\n            }\r\n        },\r\n        \"macro\": {\r\n            \"default-delay\": {\r\n                \"data_type\": \"float\",\r\n                \"expose\": true,\r\n                \"properties\": {\r\n                    \"max\": 10.0,\r\n                    \"min\": 0.0\r\n                },\r\n                \"value\": \"0.05\"\r\n            }\r\n        }\r\n    },\r\n    \"global\": {\r\n        \"vjoy\": {\r\n            \"keep-alive\": {\r\n                \"data_type\": \"bool\",\r\n                \"expose\": true,\r\n                \"properties\": {},\r\n                \"value\": \"False\"\r\n            }\r\n        }\r\n    }\r\n}",
+       "method": 8
+      },
+      {
+       "name": "logs/a.log",
+       "text": "first",
+       "method": 8
+      },
+      {
+       "name": "logs/system.log",
+       "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+       "method": 8
+      },
+      {
+       "name": "tester/tester.log",
+       "text": "tester C:\\Users\\<user>\\t",
+       "method": 8
+      },
+      {
+       "name": "window-state.txt",
+       "text": "windows: 2",
+       "method": 8
+      },
+      {
+       "name": "recent-window-events.txt",
+       "text": "ev1\nev2",
+       "method": 8
+      },
+      {
+       "name": "state.txt",
+       "text": "state line C:\\Users\\(user)\\x",
+       "method": 8
+      }
+     ],
+     "part_left": false
+    },
+    {
+     "label": "folder_missing",
+     "dest": "<ROOT>\\missing\\x.zip",
+     "ok": false,
+     "message": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist.",
+     "log": [
+      [
+       "WARNING",
+       "Diagnostics: <ROOT>\\missing\\x.zip not written: [Errno 2] No such file or directory: '<ROOT>\\\\missing\\\\x.zip.part'"
+      ]
+     ],
+     "entries": null,
+     "part_left": false
+    },
+    {
+     "label": "dest_is_folder",
+     "dest": "<ROOT>\\out\\profile_left_out-isdir",
+     "ok": false,
+     "message": "Diagnostics not saved. profile_left_out-isdir could not be written to <ROOT>\\out: a folder has that name.",
+     "log": [
+      [
+       "WARNING",
+       "Diagnostics: <ROOT>\\out\\profile_left_out-isdir not written: [WinError 5] Access is denied: '<ROOT>\\\\out\\\\profile_left_out-isdir.part' -> '<ROOT>\\\\out\\\\profile_left_out-isdir'"
+      ]
+     ],
+     "entries": null,
+     "part_left": false
+    }
+   ],
+   "plan": {
+    "profile_name": "",
+    "profile_text": null,
+    "made": "2023-11-15T03:13:20",
+    "names": [
+     "Zed"
+    ],
+    "window_state": "windows: 2",
+    "recent_events": "ev1\nev2",
+    "state": "state line C:\\Users\\Zed\\x"
+   }
+  },
+  {
+   "label": "untitled",
+   "include": true,
+   "profile": {
+    "fpath": "",
+    "text": "<p/>",
+    "fails": false
+   },
+   "collected": true,
+   "log": [],
+   "dest": [
+    {
+     "label": "ok",
+     "dest": "<ROOT>\\out\\untitled.zip",
+     "ok": true,
+     "message": "Diagnostics saved to <ROOT>\\out\\untitled.zip.",
+     "log": [],
+     "entries": [
+      {
+       "name": "README.txt",
+       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/Untitled.xml\n",
+       "method": 8
+      },
+      {
+       "name": "versions.json",
+       "text": "{\n  \"program\": \"x\"\n}",
+       "method": 8
+      },
+      {
+       "name": "devices.json",
+       "text": "{\n  \"devices\": [],\n  \"modules\": []\n}",
+       "method": 8
+      },
+      {
+       "name": "settings/configuration.json",
+       "text": "{\r\n    \"action\": {\r\n        \"change-mode\": {\r\n            \"resolution-mode\": {\r\n                \"data_type\": \"selection\",\r\n                \"expose\": true,\r\n                \"properties\": {\r\n                    \"valid_options\": [\r\n                        \"Oldest\",\r\n                        \"Newest\"\r\n                    ]\r\n                },\r\n                \"value\": \"Oldest\"\r\n            }\r\n        },\r\n        \"macro\": {\r\n            \"default-delay\": {\r\n                \"data_type\": \"float\",\r\n                \"expose\": true,\r\n                \"properties\": {\r\n                    \"max\": 10.0,\r\n                    \"min\": 0.0\r\n                },\r\n                \"value\": \"0.05\"\r\n            }\r\n        }\r\n    },\r\n    \"global\": {\r\n        \"vjoy\": {\r\n            \"keep-alive\": {\r\n                \"data_type\": \"bool\",\r\n                \"expose\": true,\r\n                \"properties\": {},\r\n                \"value\": \"False\"\r\n            }\r\n        }\r\n    }\r\n}",
+       "method": 8
+      },
+      {
+       "name": "logs/a.log",
+       "text": "first",
+       "method": 8
+      },
+      {
+       "name": "logs/system.log",
+       "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+       "method": 8
+      },
+      {
+       "name": "tester/tester.log",
+       "text": "tester C:\\Users\\<user>\\t",
+       "method": 8
+      },
+      {
+       "name": "window-state.txt",
+       "text": "windows: 2",
+       "method": 8
+      },
+      {
+       "name": "recent-window-events.txt",
+       "text": "ev1\nev2",
+       "method": 8
+      },
+      {
+       "name": "state.txt",
+       "text": "state line C:\\Users\\(user)\\x",
+       "method": 8
+      },
+      {
+       "name": "profile/Untitled.xml",
+       "text": "<p/>",
+       "method": 8
+      }
+     ],
+     "part_left": false
+    },
+    {
+     "label": "folder_missing",
+     "dest": "<ROOT>\\missing\\x.zip",
+     "ok": false,
+     "message": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist.",
+     "log": [
+      [
+       "WARNING",
+       "Diagnostics: <ROOT>\\missing\\x.zip not written: [Errno 2] No such file or directory: '<ROOT>\\\\missing\\\\x.zip.part'"
+      ]
+     ],
+     "entries": null,
+     "part_left": false
+    },
+    {
+     "label": "dest_is_folder",
+     "dest": "<ROOT>\\out\\untitled-isdir",
+     "ok": false,
+     "message": "Diagnostics not saved. untitled-isdir could not be written to <ROOT>\\out: a folder has that name.",
+     "log": [
+      [
+       "WARNING",
+       "Diagnostics: <ROOT>\\out\\untitled-isdir not written: [WinError 5] Access is denied: '<ROOT>\\\\out\\\\untitled-isdir.part' -> '<ROOT>\\\\out\\\\untitled-isdir'"
+      ]
+     ],
+     "entries": null,
+     "part_left": false
+    }
+   ],
+   "plan": {
+    "profile_name": "Untitled.xml",
+    "profile_text": "<p/>",
+    "made": "2023-11-15T03:13:20",
+    "names": [
+     "Zed"
+    ],
+    "window_state": "windows: 2",
+    "recent_events": "ev1\nev2",
+    "state": "state line C:\\Users\\Zed\\x"
+   }
+  },
+  {
+   "label": "no_profile_open",
+   "include": true,
+   "profile": null,
+   "collected": true,
+   "log": [],
+   "dest": [
+    {
+     "label": "ok",
+     "dest": "<ROOT>\\out\\no_profile_open.zip",
+     "ok": true,
+     "message": "Diagnostics saved to <ROOT>\\out\\no_profile_open.zip.",
+     "log": [],
+     "entries": [
+      {
+       "name": "README.txt",
+       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile is not included.\n",
+       "method": 8
+      },
+      {
+       "name": "versions.json",
+       "text": "{\n  \"program\": \"x\"\n}",
+       "method": 8
+      },
+      {
+       "name": "devices.json",
+       "text": "{\n  \"devices\": [],\n  \"modules\": []\n}",
+       "method": 8
+      },
+      {
+       "name": "settings/configuration.json",
+       "text": "{\r\n    \"action\": {\r\n        \"change-mode\": {\r\n            \"resolution-mode\": {\r\n                \"data_type\": \"selection\",\r\n                \"expose\": true,\r\n                \"properties\": {\r\n                    \"valid_options\": [\r\n                        \"Oldest\",\r\n                        \"Newest\"\r\n                    ]\r\n                },\r\n                \"value\": \"Oldest\"\r\n            }\r\n        },\r\n        \"macro\": {\r\n            \"default-delay\": {\r\n                \"data_type\": \"float\",\r\n                \"expose\": true,\r\n                \"properties\": {\r\n                    \"max\": 10.0,\r\n                    \"min\": 0.0\r\n                },\r\n                \"value\": \"0.05\"\r\n            }\r\n        }\r\n    },\r\n    \"global\": {\r\n        \"vjoy\": {\r\n            \"keep-alive\": {\r\n                \"data_type\": \"bool\",\r\n                \"expose\": true,\r\n                \"properties\": {},\r\n                \"value\": \"False\"\r\n            }\r\n        }\r\n    }\r\n}",
+       "method": 8
+      },
+      {
+       "name": "logs/a.log",
+       "text": "first",
+       "method": 8
+      },
+      {
+       "name": "logs/system.log",
+       "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+       "method": 8
+      },
+      {
+       "name": "tester/tester.log",
+       "text": "tester C:\\Users\\<user>\\t",
+       "method": 8
+      },
+      {
+       "name": "window-state.txt",
+       "text": "windows: 2",
+       "method": 8
+      },
+      {
+       "name": "recent-window-events.txt",
+       "text": "ev1\nev2",
+       "method": 8
+      },
+      {
+       "name": "state.txt",
+       "text": "state line C:\\Users\\(user)\\x",
+       "method": 8
+      }
+     ],
+     "part_left": false
+    },
+    {
+     "label": "folder_missing",
+     "dest": "<ROOT>\\missing\\x.zip",
+     "ok": false,
+     "message": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist.",
+     "log": [
+      [
+       "WARNING",
+       "Diagnostics: <ROOT>\\missing\\x.zip not written: [Errno 2] No such file or directory: '<ROOT>\\\\missing\\\\x.zip.part'"
+      ]
+     ],
+     "entries": null,
+     "part_left": false
+    },
+    {
+     "label": "dest_is_folder",
+     "dest": "<ROOT>\\out\\no_profile_open-isdir",
+     "ok": false,
+     "message": "Diagnostics not saved. no_profile_open-isdir could not be written to <ROOT>\\out: a folder has that name.",
+     "log": [
+      [
+       "WARNING",
+       "Diagnostics: <ROOT>\\out\\no_profile_open-isdir not written: [WinError 5] Access is denied: '<ROOT>\\\\out\\\\no_profile_open-isdir.part' -> '<ROOT>\\\\out\\\\no_profile_open-isdir'"
+      ]
+     ],
+     "entries": null,
+     "part_left": false
+    }
+   ],
+   "plan": {
+    "profile_name": "",
+    "profile_text": null,
+    "made": "2023-11-15T03:13:20",
+    "names": [
+     "Zed"
+    ],
+    "window_state": "windows: 2",
+    "recent_events": "ev1\nev2",
+    "state": "state line C:\\Users\\Zed\\x"
+   }
+  },
+  {
+   "label": "xml_fails_file_there",
+   "include": true,
+   "profile": {
+    "fpath": "<ROOT>\\Real.xml",
+    "text": null,
+    "fails": true
+   },
+   "collected": true,
+   "log": [
+    [
+     "ERROR",
+     "Diagnostics: profile text"
+    ]
+   ],
+   "dest": [
+    {
+     "label": "ok",
+     "dest": "<ROOT>\\out\\xml_fails_file_there.zip",
+     "ok": true,
+     "message": "Diagnostics saved to <ROOT>\\out\\xml_fails_file_there.zip.",
+     "log": [],
+     "entries": [
+      {
+       "name": "README.txt",
+       "text": "Gremlin-Platforms diagnostics\nMade: 2023-11-15T03:13:20\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/system.log\n  tester/tester.log\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/Real.xml\n",
+       "method": 8
+      },
+      {
+       "name": "versions.json",
+       "text": "{\n  \"program\": \"x\"\n}",
+       "method": 8
+      },
+      {
+       "name": "devices.json",
+       "text": "{\n  \"devices\": [],\n  \"modules\": []\n}",
+       "method": 8
+      },
+      {
+       "name": "settings/configuration.json",
+       "text": "{\r\n    \"action\": {\r\n        \"change-mode\": {\r\n            \"resolution-mode\": {\r\n                \"data_type\": \"selection\",\r\n                \"expose\": true,\r\n                \"properties\": {\r\n                    \"valid_options\": [\r\n                        \"Oldest\",\r\n                        \"Newest\"\r\n                    ]\r\n                },\r\n                \"value\": \"Oldest\"\r\n            }\r\n        },\r\n        \"macro\": {\r\n            \"default-delay\": {\r\n                \"data_type\": \"float\",\r\n                \"expose\": true,\r\n                \"properties\": {\r\n                    \"max\": 10.0,\r\n                    \"min\": 0.0\r\n                },\r\n                \"value\": \"0.05\"\r\n            }\r\n        }\r\n    },\r\n    \"global\": {\r\n        \"vjoy\": {\r\n            \"keep-alive\": {\r\n                \"data_type\": \"bool\",\r\n                \"expose\": true,\r\n                \"properties\": {},\r\n                \"value\": \"False\"\r\n            }\r\n        }\r\n    }\r\n}",
+       "method": 8
+      },
+      {
+       "name": "logs/a.log",
+       "text": "first",
+       "method": 8
+      },
+      {
+       "name": "logs/system.log",
+       "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+       "method": 8
+      },
+      {
+       "name": "tester/tester.log",
+       "text": "tester C:\\Users\\<user>\\t",
+       "method": 8
+      },
+      {
+       "name": "window-state.txt",
+       "text": "windows: 2",
+       "method": 8
+      },
+      {
+       "name": "recent-window-events.txt",
+       "text": "ev1\nev2",
+       "method": 8
+      },
+      {
+       "name": "state.txt",
+       "text": "state line C:\\Users\\(user)\\x",
+       "method": 8
+      },
+      {
+       "name": "profile/Real.xml",
+       "text": "<profile>ä</profile>",
+       "method": 8
+      }
+     ],
+     "part_left": false
+    },
+    {
+     "label": "folder_missing",
+     "dest": "<ROOT>\\missing\\x.zip",
+     "ok": false,
+     "message": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist.",
+     "log": [
+      [
+       "WARNING",
+       "Diagnostics: <ROOT>\\missing\\x.zip not written: [Errno 2] No such file or directory: '<ROOT>\\\\missing\\\\x.zip.part'"
+      ]
+     ],
+     "entries": null,
+     "part_left": false
+    },
+    {
+     "label": "dest_is_folder",
+     "dest": "<ROOT>\\out\\xml_fails_file_there-isdir",
+     "ok": false,
+     "message": "Diagnostics not saved. xml_fails_file_there-isdir could not be written to <ROOT>\\out: a folder has that name.",
+     "log": [
+      [
+       "WARNING",
+       "Diagnostics: <ROOT>\\out\\xml_fails_file_there-isdir not written: [WinError 5] Access is denied: '<ROOT>\\\\out\\\\xml_fails_file_there-isdir.part' -> '<ROOT>\\\\out\\\\xml_fails_file_there-isdir'"
+      ]
+     ],
+     "entries": null,
+     "part_left": false
+    }
+   ],
+   "plan": {
+    "profile_name": "Real.xml",
+    "profile_text": "<profile>ä</profile>",
+    "made": "2023-11-15T03:13:20",
+    "names": [
+     "Zed"
+    ],
+    "window_state": "windows: 2",
+    "recent_events": "ev1\nev2",
+    "state": "state line C:\\Users\\Zed\\x"
+   }
+  },
+  {
+   "label": "xml_fails_file_unreadable",
+   "include": true,
+   "profile": {
+    "fpath": "<ROOT>\\Bad.xml",
+    "text": null,
+    "fails": true
+   },
+   "collected": false,
+   "log": [
+    [
+     "ERROR",
+     "Diagnostics: profile text"
+    ],
+    [
+     "ERROR",
+     "Diagnostics: collect failed"
+    ]
+   ],
+   "dest": [
+    {
+     "label": "fine",
+     "dest": "<ROOT>\\out\\fine.zip",
+     "failure_text": "Diagnostics not saved. fine.zip could not be written to <ROOT>\\out: the zip could not be written there."
+    },
+    {
+     "label": "folder_missing",
+     "dest": "<ROOT>\\missing\\x.zip",
+     "failure_text": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist."
+    }
+   ]
+  }
+ ],
+ "files": {
+  "system.log": "line 1 C:\\Users\\Zed\\a\nline 2 äö\n",
+  "a.log": "first",
+  "tester.log": "tester C:\\Users\\Zed\\t",
+  "configuration.json": "{\r\n    \"action\": {\r\n        \"change-mode\": {\r\n            \"resolution-mode\": {\r\n                \"data_type\": \"selection\",\r\n                \"expose\": true,\r\n                \"properties\": {\r\n                    \"valid_options\": [\r\n                        \"Oldest\",\r\n                        \"Newest\"\r\n                    ]\r\n                },\r\n                \"value\": \"Oldest\"\r\n            }\r\n        },\r\n        \"macro\": {\r\n            \"default-delay\": {\r\n                \"data_type\": \"float\",\r\n                \"expose\": true,\r\n                \"properties\": {\r\n                    \"max\": 10.0,\r\n                    \"min\": 0.0\r\n                },\r\n                \"value\": \"0.05\"\r\n            }\r\n        }\r\n    },\r\n    \"global\": {\r\n        \"vjoy\": {\r\n            \"keep-alive\": {\r\n                \"data_type\": \"bool\",\r\n                \"expose\": true,\r\n                \"properties\": {},\r\n                \"value\": \"False\"\r\n            }\r\n        }\r\n    }\r\n}",
+  "Real.xml": "profile file",
+  "Bad.xml": "bad file"
+ },
+ "failure_text": [
+  {
+   "label": "folder_missing",
+   "dest": "<ROOT>\\missing\\x.zip",
+   "text": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist."
+  },
+  {
+   "label": "is_folder",
+   "dest": "<ROOT>\\out\\all-isdir",
+   "text": "Diagnostics not saved. all-isdir could not be written to <ROOT>\\out: a folder has that name."
+  },
+  {
+   "label": "fine",
+   "dest": "<ROOT>\\out\\fine2.zip",
+   "text": "Diagnostics not saved. fine2.zip could not be written to <ROOT>\\out: the zip could not be written there."
+  }
+ ]
+}

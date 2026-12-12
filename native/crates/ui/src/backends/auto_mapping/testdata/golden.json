@@ -1,0 +1,519 @@
+{
+  "empty": {
+    "modules": [],
+    "own": {},
+    "vjoy": [],
+    "inputs": [],
+    "outputs": []
+  },
+  "claims": {
+    "modules": [
+      {
+        "slug": "a",
+        "dir": "M/a",
+        "name": "Alpha",
+        "guid": "",
+        "claim": {},
+        "out": false
+      },
+      {
+        "slug": "b",
+        "dir": "M/b",
+        "name": "Beta",
+        "guid": "",
+        "claim": {
+          "keys": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "c",
+        "dir": "M/c",
+        "name": "Gamma",
+        "guid": "",
+        "claim": {
+          "hats": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "d",
+        "dir": "M/d",
+        "name": "Delta",
+        "guid": "",
+        "claim": {
+          "buttons": [
+            3
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "e",
+        "dir": "M/e",
+        "name": "Epsilon",
+        "guid": "",
+        "claim": {
+          "axes": [
+            2
+          ]
+        },
+        "out": false
+      }
+    ],
+    "own": {},
+    "vjoy": [],
+    "inputs": [
+      [
+        "Delta",
+        "d",
+        "",
+        0
+      ],
+      [
+        "Epsilon",
+        "e",
+        "",
+        0
+      ],
+      [
+        "Gamma",
+        "c",
+        "",
+        0
+      ]
+    ],
+    "outputs": []
+  },
+  "same_device": {
+    "modules": [
+      {
+        "slug": "a1",
+        "dir": "M/a1",
+        "name": "Warthog  Stick",
+        "guid": "{AB-CD}",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "a2",
+        "dir": "M/a2",
+        "name": "warthog stick",
+        "guid": "",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "b1",
+        "dir": "M/b1",
+        "name": "Pedals",
+        "guid": "{11-22}",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "b2",
+        "dir": "M/b2",
+        "name": "Rudder",
+        "guid": "11-22",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "b3",
+        "dir": "M/b3",
+        "name": "Rudder",
+        "guid": "{99}",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "c1",
+        "dir": "M/c1",
+        "name": "Throttle",
+        "guid": "",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "c2",
+        "dir": "M/c2",
+        "name": "Other",
+        "guid": "",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "d1",
+        "dir": "M/d1",
+        "name": "",
+        "guid": "{}",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "d2",
+        "dir": "M/d2",
+        "name": "",
+        "guid": "",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      }
+    ],
+    "own": {},
+    "vjoy": [],
+    "inputs": [
+      [
+        "",
+        "d1",
+        "",
+        0
+      ],
+      [
+        "",
+        "d2",
+        "",
+        0
+      ],
+      [
+        "Other",
+        "c2",
+        "",
+        0
+      ],
+      [
+        "Pedals",
+        "b1",
+        "11-22",
+        0
+      ],
+      [
+        "Throttle",
+        "c1",
+        "",
+        0
+      ],
+      [
+        "Warthog  Stick",
+        "a1",
+        "AB-CD",
+        0
+      ]
+    ],
+    "outputs": []
+  },
+  "own_folder": {
+    "modules": [
+      {
+        "slug": "old",
+        "dir": "M/old",
+        "name": "Stick",
+        "guid": "AA",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "own",
+        "dir": "M/own",
+        "name": "stick",
+        "guid": "AA",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "x1",
+        "dir": "M/x1",
+        "name": "Quad",
+        "guid": "",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "x2",
+        "dir": "M/x2",
+        "name": "QUAD",
+        "guid": "",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      }
+    ],
+    "own": {
+      "Stick|AA": "M/own",
+      "stick|AA": "M/own",
+      "Quad|": "M/none"
+    },
+    "vjoy": [],
+    "inputs": [
+      [
+        "Quad",
+        "x1",
+        "",
+        0
+      ],
+      [
+        "stick",
+        "own",
+        "AA",
+        0
+      ]
+    ],
+    "outputs": []
+  },
+  "sorted": {
+    "modules": [
+      {
+        "slug": "z",
+        "dir": "M/z",
+        "name": "zeta",
+        "guid": "",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "b",
+        "dir": "M/b",
+        "name": "Beta",
+        "guid": "",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "e",
+        "dir": "M/e",
+        "name": "Éclair",
+        "guid": "",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "a",
+        "dir": "M/a",
+        "name": "alpha",
+        "guid": "",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "n",
+        "dir": "M/n",
+        "name": "éclair 2",
+        "guid": "",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "s",
+        "dir": "M/s",
+        "name": "Straße",
+        "guid": "",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      },
+      {
+        "slug": "t",
+        "dir": "M/t",
+        "name": "STRASSE",
+        "guid": "",
+        "claim": {
+          "axes": [
+            1
+          ]
+        },
+        "out": false
+      }
+    ],
+    "own": {},
+    "vjoy": [],
+    "inputs": [
+      [
+        "alpha",
+        "a",
+        "",
+        0
+      ],
+      [
+        "Beta",
+        "b",
+        "",
+        0
+      ],
+      [
+        "Straße",
+        "s",
+        "",
+        0
+      ],
+      [
+        "zeta",
+        "z",
+        "",
+        0
+      ],
+      [
+        "Éclair",
+        "e",
+        "",
+        0
+      ],
+      [
+        "éclair 2",
+        "n",
+        "",
+        0
+      ]
+    ],
+    "outputs": []
+  },
+  "vjoy": {
+    "modules": [],
+    "own": {},
+    "vjoy": [
+      [
+        3,
+        {
+          "slug": "vjoy_3",
+          "dir": "M/vjoy_3",
+          "name": "vJoy Device 3",
+          "guid": "{CC}",
+          "claim": {
+            "axes": [
+              1
+            ]
+          },
+          "out": true
+        }
+      ],
+      [
+        1,
+        {
+          "slug": "vjoy_1",
+          "dir": "M/vjoy_1",
+          "name": "vJoy Device 1",
+          "guid": "",
+          "claim": {
+            "axes": [
+              1
+            ]
+          },
+          "out": true
+        }
+      ],
+      [
+        2,
+        {
+          "slug": "vjoy_2",
+          "dir": "M/vjoy_2",
+          "name": "vJoy Device 2",
+          "guid": " {BB} ",
+          "claim": {
+            "axes": [
+              1
+            ]
+          },
+          "out": true
+        }
+      ]
+    ],
+    "inputs": [],
+    "outputs": [
+      [
+        "vJoy Device 1",
+        "vjoy_1",
+        "",
+        1
+      ],
+      [
+        "vJoy Device 2",
+        "vjoy_2",
+        "BB",
+        2
+      ],
+      [
+        "vJoy Device 3",
+        "vjoy_3",
+        "CC",
+        3
+      ]
+    ]
+  }
+}

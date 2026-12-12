@@ -3010,6 +3010,9 @@ fn set_live_log_backends(
         "Diagnostics",
         diagnostics,
     ))));
+    // TEMP (TMP-61): removed at J3 (the switch); the hybrid lists the worker in Python's
+    // gremlin.threads, as threads.start did.
+    crate::diagnostics_model::set_worker_starter(Some(start_tracked));
     crate::debug_mode_model::set_backend(std::sync::Arc::new(PyDebugMode(part(
         "Debug mode",
         debug_mode,

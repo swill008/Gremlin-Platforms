@@ -17,7 +17,23 @@ function _applyProps(window, properties)
     }
 }
 
+// Opens (or raises) the tool window of a QML file. The window is made by
+// the main window's copy of this script (Main.qml makeToolWindow): each file
+// that imports it has its own copy, which goes with that file's window, and a
+// window made by it (its QML context, its closing handler below) would then
+// outlive the code it runs. A Help window opened from the Device Library or
+// the Device Mapping Editor and closed after it crashed the program.
 function createComponent(componentSpec, properties)
+{
+    let main = mainWindow()
+    if (main && typeof main.makeToolWindow === "function")
+        return main.makeToolWindow(componentSpec, properties)
+    return createHere(componentSpec, properties)
+}
+
+// createComponent in this copy of the script (Main.qml's, or where no main
+// window is registered).
+function createHere(componentSpec, properties)
 {
     let existing = _openWindows[componentSpec]
     if (existing) {

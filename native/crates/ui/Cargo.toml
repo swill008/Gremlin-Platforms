@@ -45,8 +45,11 @@ gremlin_core = { path = "../core" }
 gremlin_actions = { path = "../actions" }
 # H8: the Drivers window shares the driver job rules with Gremlin Device Helper.
 gremlin_helper = { path = "../helper" }
-# J2-W2A: the OSC Monitor and card backends follow the OSC manager's traffic and signals.
+# J1-F2: History's read cache asks which file an area file is (os.stat's st_ino).
+# J2-W4A: no longer optional: the Reset Devices, Update and HidHide backends use its owners.
 gremlin_os_win = { path = "../os_win" }
+# J2-W4A: the HidHide backend wraps the driver client and the saved setup.
+gremlin_drivers = { path = "../drivers" }
 thiserror.workspace = true
 serde_json.workspace = true
 fancy-regex.workspace = true
@@ -63,3 +66,9 @@ cxx-qt-build = { workspace = true, optional = true }
 sha2.workspace = true
 # H10: the Search golden file holds float scores that must read back exactly.
 serde_json = { workspace = true, features = ["float_roundtrip"] }
+# J2-W5: the Save Diagnostics backend test reads back the zip it wrote.
+zip.workspace = true
+# J2-W5: the Live Log backend test reads the files the golden recorded.
+base64.workspace = true
+# J2-W5: the Trace backend test gives the tracer a fixed zone.
+time.workspace = true

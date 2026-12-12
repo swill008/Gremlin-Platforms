@@ -1,0 +1,230 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! J2-W1A: the Xbox Setup window's Rust backend (06, D-XBOX-PADS), the [`PadBackend`] over
+//! the output module's Xbox pads. It replaces `rust_install._XboxSetup`'s three Python
+//! callables (`output.xbox_pad_count`, `output.set_xbox_pad_count`,
+//! `output.xbox_bindings_on_pads`), line by line:
+//!
+//! - the count is the highest pad that has its own Xbox output module, 1 when none
+//!   (`xbox_pad_count`);
+//! - turning pads 1 to `n` on makes the missing "Xbox 360 N" modules, deletes the Xbox
+//!   modules above `n` (bindings to them are kept), in one History step, then reads the
+//!   output modules again and sends `xboxPadsChanged` (`set_xbox_pad_count`);
+//! - the question before pads are turned off lists every Map to Xbox in the open profile
+//!   that sends to those pads (`xbox_bindings_on_pads`).
+//!
+//! What this file holds is the rule. The module files (made and deleted through the module
+//! store, group E) and the open profile (group D) are ports, [`XboxModules`] and
+//! [`PadUsages`]: the app implements them when those owners land; the tests use fakes.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use gremlin_core::modules::{is_gremlin_xbox_name, xbox_pad_of};
+use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
+use gremlin_core::owners::HistoryOwner;
+use gremlin_core::references::Target;
+use gremlin_core::usages::{Ref, Usage};
+
+use crate::xbox_device_window::TARGETS;
+use crate::xbox_setup::{PadBackend, MAX_PADS};
+
+/// Who the module changes are made as (`output.set_xbox_pad_count`'s default `who`).
+pub const WHO: &str = "Xbox Setup";
+
+/// The output modules and the module store, as Xbox Setup needs them (`gremlin.modules.output`,
+/// `registry`, `store`). The app implements it over the module store owner (group E).
+pub trait XboxModules: Send + Sync {
+    /// The Xbox output modules as the output layer last read them (`output.xbox_modules()`,
+    /// refreshed by its claim timer): (name, bound guid), the first of a pad winning.
+    fn xbox_outputs(&self) -> Vec<(String, String)>;
+    /// Reads every output module again now (`output.refresh`, which sends `cantSendChanged`).
+    fn refresh(&self);
+    /// `store.update(name, "", made, who)`: the module `name` as an output of the Xbox kind
+    /// (`kind` "control.hardware", `device` the name, `direction` "dest"), made when missing.
+    fn make_module(&self, name: &str, who: &str) -> Result<(), String>;
+    /// `store.delete(name, bound_guid, pictures=True, who=who)`: the error text, `None` when
+    /// it worked.
+    fn delete_module(&self, name: &str, bound_guid: &str, who: &str) -> Option<String>;
+}
+
+/// The open profile's uses (`usages.iter_usages(shared_state.current_profile)`), group D.
+pub trait PadUsages: Send + Sync {
+    /// Every use in the open profile, in the walk's order; none without a profile.
+    fn usages(&self) -> Vec<Ref>;
+    /// The use's device as the program names it (`output._usage_device_name`).
+    fn device_name(&self, usage: &Usage) -> String;
+}
+
+/// The pad's module name when it has none (`output.xbox_pad_name`).
+pub fn pad_name(pad: i32) -> String {
+    if pad == 1 {
+        "Xbox 360 Controller".to_owned()
+    } else {
+        format!("Xbox 360 {pad}")
+    }
+}
+
+/// The Xbox Setup backend.
+pub struct RustPadBackend {
+    modules: Arc<dyn XboxModules>,
+    usages: Arc<dyn PadUsages>,
+    history: Arc<dyn HistoryOwner>,
+    notices: Arc<dyn NoticeHub>,
+}
+
+impl RustPadBackend {
+    pub fn new(
+        modules: Arc<dyn XboxModules>,
+        usages: Arc<dyn PadUsages>,
+        history: Arc<dyn HistoryOwner>,
+        notices: Arc<dyn NoticeHub>,
+    ) -> Self {
+        Self {
+            modules,
+            usages,
+            history,
+            notices,
+        }
+    }
+
+    /// The Xbox output modules by pad (`output.xbox_modules()`: the first of a pad wins).
+    fn by_pad(&self) -> BTreeMap<i32, (String, String)> {
+        let mut found = BTreeMap::new();
+        for (name, guid) in self.modules.xbox_outputs() {
+            if is_gremlin_xbox_name(&name) {
+                let pad = i32::try_from(xbox_pad_of(&name)).unwrap_or(1);
+                found.entry(pad).or_insert((name, guid));
+            }
+        }
+        found
+    }
+
+    /// `output.xbox_pad_label`: the pad's module name, else its name to be.
+    fn pad_label(&self, pad: i32) -> String {
+        self.by_pad()
+            .get(&pad)
+            .map_or_else(|| pad_name(pad), |(name, _)| name.clone())
+    }
+
+    /// The steps of `set_xbox_pad_count` inside its History group. An error leaves the rest
+    /// undone, as the Python exception did.
+    fn make_and_delete(&self, count: i32) -> Result<(), String> {
+        let have = self.by_pad();
+        for pad in 2..=count {
+            if !have.contains_key(&pad) {
+                self.modules.make_module(&pad_name(pad), WHO)?;
+            }
+        }
+        // `registry.outputs()` read fresh: a module made above is within `count`.
+        for (name, guid) in self.modules.xbox_outputs() {
+            if is_gremlin_xbox_name(&name) && i32::try_from(xbox_pad_of(&name)).unwrap_or(1) > count
+            {
+                if let Some(error) = self.modules.delete_module(&name, &guid, WHO) {
+                    log::warn!(target: "system", "{name} not removed: {error}");
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+impl PadBackend for RustPadBackend {
+    fn pad_count(&self) -> i32 {
+        self.by_pad()
+            .keys()
+            .next_back()
+            .copied()
+            .unwrap_or(1)
+            .max(1)
+    }
+
+    fn set_pad_count(&self, n: i32) {
+        let count = n.clamp(1, MAX_PADS);
+        self.modules.refresh();
+        let token = self
+            .history
+            .begin_group(&format!("Xbox pads: {count}"), "modules", None);
+        let done = self.make_and_delete(count);
+        self.history.end_group(&token);
+        match done {
+            Ok(()) => {
+                self.modules.refresh();
+                self.notices
+                    .send(Notice::Plain(Topic::XboxPadsChanged), Origin::Rust);
+            }
+            Err(why) => {
+                log::error!("Xbox Setup: apply {n} failed: {why}");
+            }
+        }
+    }
+
+    fn bindings_on_pads(&self, pads: &[i32]) -> Vec<String> {
+        if pads.is_empty() {
+            return Vec::new();
+        }
+        let mut found = Vec::new();
+        for reference in self.usages.usages() {
+            let Target::Xbox(pad, value) = &reference.target else {
+                continue;
+            };
+            let Ok(pad) = i32::try_from(*pad) else {
+                continue;
+            };
+            if reference.usage.role != "sends-output" || !pads.contains(&pad) {
+                continue;
+            }
+            let control = TARGETS
+                .iter()
+                .find(|(v, _)| v == value)
+                .map_or(value.as_str(), |(_, label)| *label);
+            let usage = &reference.usage;
+            found.push(format!(
+                "{} · {} → {} · {} ({})",
+                self.usages.device_name(usage),
+                usage.input_label,
+                self.pad_label(pad),
+                control,
+                usage.mode
+            ));
+        }
+        found
+    }
+}
+
+/// What the window's model hears from the hub (the Qt side: `xbox_setup_model::pads_changed`).
+pub trait PadSink: Send + Sync {
+    /// The pad count may have changed: every live model reads it again.
+    fn pads_changed(&self);
+}
+
+/// Subscribes the model to `xboxPadsChanged` (Python: `signal.xboxPadsChanged.connect(
+/// xbox_pads_changed)`, a plain function slot: called at once on the main thread). Returns the
+/// subscription, for [`NoticeHub::unsubscribe`].
+pub fn follow(hub: &dyn NoticeHub, sink: Arc<dyn PadSink>) -> SubscriptionId {
+    let handler: Handler = Arc::new(move |_| sink.pads_changed());
+    hub.subscribe(Topic::XboxPadsChanged, Delivery::Auto, handler)
+}
+
+/// The Qt side of [`PadSink`]: the model's entry point.
+#[cfg(feature = "qt_base")]
+pub struct QtPadSink;
+
+#[cfg(feature = "qt_base")]
+impl PadSink for QtPadSink {
+    fn pads_changed(&self) {
+        crate::xbox_setup_model::pads_changed();
+    }
+}
+
+/// Installs the Rust backend as the window's (replaces any earlier one) and follows the hub
+/// for the model; the app calls it once at start-up, before any QML loads (`install_xbox_setup`
+/// in the Python program).
+#[cfg(feature = "qt_base")]
+pub fn install(backend: RustPadBackend, hub: &dyn NoticeHub) -> SubscriptionId {
+    crate::xbox_setup::set_backend(Arc::new(backend));
+    follow(hub, Arc::new(QtPadSink))
+}
+
+#[cfg(test)]
+mod tests;

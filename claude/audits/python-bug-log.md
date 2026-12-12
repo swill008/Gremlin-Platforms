@@ -6,7 +6,7 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 **Pre-port commit** (the last pure-Python commit, parent of the first rust-port commit 42047191): `23a1a322`. "Affects" says "main Python repo" when the faulty code is present at `23a1a322` and "hybrid-only" when it came from a port batch (new files such as `gremlin/test_api.py`, `gremlin/ui/rust_install.py`, `gremlin/ui/rust_action_editors.py`, the Rust `InputIdentifier`); hybrid-only entries need no action in the main repo.
 
-**Count (2026-12-12):** 30 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 6 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries and FAM3-SET-DRIVER-VJOY, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
+**Count (2026-12-12):** 37 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
 
 ## How to apply an entry in the main Python repository
 
@@ -18,6 +18,69 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 Not every hunk applies without a hand edit: line numbers drift, and files that the port split (the condition editor) or rewrote (`gremlin/history.py`) are described in the entry.
 
+
+## FEED-INPUT-MONITOR-TWO-CLOCK-READS: `input_monitor._entry` reads the clock twice
+
+- **Status:** logged only (found by the J2-W5 feed agent, 2026-12-12; fu21-feed); not fixed (decision 13). Text from the lead's report
+- **Affects:** main Python repo (`gremlin/input_monitor.py` line 103 at 23a1a322: `stamp = time.strftime("%H:%M:%S") + f".{int(time.time() * 1000) % 1000:03d}"`)
+- **Symptom / how to trigger:** near a second boundary an Input Monitor entry can show the old second with the new milliseconds (for example 12:00:00.002 for a moment that was 11:59:59.999 plus a little).
+- **Cause:** `_entry` reads the clock twice: `time.strftime('%H:%M:%S')` and `int(time.time()*1000) % 1000`.
+- **Fix:** take one `time.time()` and format both parts from it. Test: a clock that steps between the two reads (the entry's seconds and milliseconds must come from the same instant). The Rust `core::input_monitor` reads the clock once, which differs from Python on purpose.
+- **Spec:** none (not traced to a spec statement)
+
+## FAM4-IMAGE-KEY-NOT-REREAD: A hand-edited module.json that loses its deviceImage key is not re-read
+
+- **Status:** logged only, found by agent FAM-4 (fu21-fam4, 2026-12-12); not fixed (decision 13). Text from the lead's report, details not re-checked
+- **Affects:** main Python repo (the `deviceImage` key and `module_model.py` image code exist at 23a1a322: `gremlin/modules/store.py` DEVICE_IMAGE_KEY, `gremlin/ui/module_model.py`)
+- **Symptom / how to trigger:** Add Image on a Home card, delete the `deviceImage` key from the module file by hand while the program runs, then right-click the card: it still offers Change / Remove Image.
+- **Cause:** the card's state is cached, and the module-folder watcher does not re-read it.
+- **Fix:** none applied; the card should re-read the module file when the watcher reports a change, with a test first.
+- **Spec:** none (not traced to a spec statement)
+
+## FAM4-CHOOSE-IMAGE-STILL-LISTED: The Choose Image window is still listed about 2 s after test.answer_dialog answers it
+
+- **Status:** logged only, found by agent FAM-4 (fu21-fam4, 2026-12-12); not fixed (decision 13). Text from the lead's report, details not re-checked (seen once)
+- **Affects:** not checked against 23a1a322 (the `Choose Image` dialog exists there: `qml/StatusPage.qml`, `qml/DialogConfigureModule.qml`; `test.answer_dialog` is hybrid-only)
+- **Symptom / how to trigger:** after `test.answer_dialog` answers the Choose Image dialog, the window list still shows it for about two seconds.
+- **Cause:** not analysed.
+- **Fix:** none applied.
+- **Spec:** none (not traced to a spec statement)
+
+## FAM4-HANG-TOOL-DEVICE-PHOTO: The test hang tool ends a test that waits more than 5 s for a regenerated device photo
+
+- **Status:** logged only, found by agent FAM-4 (fu21-fam4, 2026-12-12); not fixed (decision 13). Text from the lead's report, details not re-checked
+- **Affects:** test tooling, main Python repo (`test/conftest.py` hang tool exists at 23a1a322)
+- **Symptom / how to trigger:** a test that waits longer than 5 s for a regenerated device photo is ended by the hang tool with "stuck inside C code".
+- **Cause:** the photo is regenerated in a way that blocks the thread for longer than the hang tool allows; not analysed further.
+- **Fix:** none applied.
+- **Spec:** none (not traced to a spec statement)
+
+## CRASH-EXIT-SEGFAULT: The process ends with a segfault at exit in test_macro_rust_parity
+
+- **Status:** open, found by agent CRASH (2026-12-12); not fixed (decision 13: no Python program changes on rust-port). Text from the lead's report, details not re-checked
+- **Affects:** hybrid-only (the Rust page wrapping exists only on rust-port)
+- **Symptom / how to trigger:** a process that runs test_macro_rust_parity ends with a segmentation fault at exit.
+- **Cause:** `rust_ui.wrap` calls `setParent` and `shiboken6.delete` on an object the Rust side owns.
+- **Fix:** none applied. Whoever fixes it writes the failing test first.
+- **Spec:** none (hybrid-only)
+
+## CRASH-CHARTS-QAPPLICATION: QtCharts needs a QApplication but a bare QCoreApplication exists at collection
+
+- **Status:** open, found by agent CRASH (2026-12-12); not fixed (decision 13: no Python program changes on rust-port). Text from the lead's report, details not re-checked
+- **Affects:** hybrid-only (test collection; a golden generator imported from native/ makes the app at import)
+- **Symptom / how to trigger:** a QML chart shown after a module created a bare QCoreApplication at collection ends the test part in an access violation; QtCharts needs a QApplication.
+- **Cause:** a module imported at collection makes the process's one application as a QCoreApplication; pytest-qt's qapp then hands that out.
+- **Fix:** none applied. Whoever fixes it writes the failing test first.
+- **Spec:** none (hybrid-only)
+
+## CRASH-GIL-AFTER-EXPORT: A GIL error follows Export
+
+- **Status:** open, found by agent CRASH (2026-12-12); not fixed (decision 13: no Python program changes on rust-port). Text from the lead's report, details not re-checked
+- **Affects:** hybrid-only (`native/crates/ui/src/module_python.rs`, `_PythonHardwareProfile.profilePhotoUrl`)
+- **Symptom / how to trigger:** after an Export the program reports a GIL error.
+- **Cause:** `module_python.rs` calls `_PythonHardwareProfile.profilePhotoUrl` without holding the GIL.
+- **Fix:** none applied. Whoever fixes it writes the failing test first.
+- **Spec:** none (hybrid-only)
 
 ## FAM3-SET-DRIVER-VJOY: `test.set_driver vjoy` does not reach `output.vjoy_driver_found`
 
