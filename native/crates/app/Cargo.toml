@@ -10,9 +10,11 @@ publish.workspace = true
 workspace = true
 
 [features]
-# The shell's Qt side (J1-A): the QApplication and Qt's message handler over ui_shim. Off by
-# default so the workspace builds and tests without Qt; the switch (J3) turns it on.
-qt = ["dep:gremlin_ui_shim", "gremlin_ui_shim/qt"]
+# The whole program's Qt side (J1-A shell, J3 assembly): the QApplication, Qt's message
+# handler, the QML engine, the screens' Rust backends and the window calls over ui_shim and
+# gremlin_ui (`qt_base`, no Python). Off by default so the workspace builds and tests without
+# Qt (and `--test-api` stays the headless engine CI's parity corpus runs); J3 turns it on.
+qt = ["dep:gremlin_ui_shim", "gremlin_ui_shim/qt", "dep:gremlin_ui", "gremlin_ui/qt_base"]
 
 [dependencies]
 gremlin_core = { path = "../core" }
@@ -23,3 +25,4 @@ gremlin_scripting = { path = "../scripting" }
 log.workspace = true
 serde_json.workspace = true
 gremlin_ui_shim = { path = "../ui_shim", optional = true }
+gremlin_ui = { path = "../ui", optional = true }

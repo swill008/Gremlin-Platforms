@@ -42,29 +42,45 @@ mod test_mode;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+#[cfg(not(feature = "qt"))]
 use std::sync::Arc;
+#[cfg(not(feature = "qt"))]
 use std::time::Duration;
 
 use ::log::LevelFilter;
+#[cfg(not(feature = "qt"))]
 use gremlin_core::clock::{Clock, SystemClock};
+#[cfg(not(feature = "qt"))]
 use gremlin_core::config::Config;
 use gremlin_core::log::{self, SystemLog};
+#[cfg(not(feature = "qt"))]
 use gremlin_core::notices::hub::Hub;
+#[cfg(not(feature = "qt"))]
 use gremlin_core::notices::NoticeHub;
+#[cfg(not(feature = "qt"))]
 use gremlin_core::sync::Event;
-use gremlin_core::{threads, Result};
+#[cfg(not(feature = "qt"))]
+use gremlin_core::threads;
+use gremlin_core::Result;
 
 /// Lines the system log keeps in memory.
 const LOG_CAPACITY: usize = 10_000;
 /// The user folder below `%USERPROFILE%` (`gremlin_ctl/client.py` USER_DATA_FOLDER).
 const USER_DATA_FOLDER: &str = "Gremlin Platforms";
+#[cfg(not(feature = "qt"))]
 /// The test guards' session limit in seconds (test/hang_trace): the program ends by then.
 const HANG_LIMIT_ENV: &str = "GREMLIN_TEST_HANG_LIMIT";
+#[cfg(not(feature = "qt"))]
 /// How long the main thread waits before it looks at the session limit again.
 const MAIN_SLICE: Duration = Duration::from_secs(1);
+#[cfg(not(feature = "qt"))]
 /// The bound on ending the threads at quit.
 const SHUTDOWN_LIMIT: Duration = Duration::from_secs(2);
 
+#[cfg_attr(
+    feature = "qt",
+    allow(dead_code, reason = "the headless test mode without Qt (TMP-38)")
+)]
 /// Text for the person who started the program when the log can't reach them.
 #[allow(
     clippy::print_stderr,
@@ -97,6 +113,24 @@ fn run(args: &[String], test_env: Option<&str>) -> ExitCode {
     if start(log_file.as_deref()).is_err() {
         return ExitCode::FAILURE;
     }
+    // J3: with the Qt side built, the whole program (test mode = the same program over fakes).
+    #[cfg(feature = "qt")]
+    {
+        let mode = if test {
+            context::Mode::Test
+        } else {
+            context::Mode::Normal
+        };
+        let _ = folder;
+        ExitCode::from(u8::try_from(shell::program::run(mode)).unwrap_or(1))
+    }
+    #[cfg(not(feature = "qt"))]
+    run_headless(test, folder)
+}
+
+/// Without the Qt side: test mode headless (what CI's parity corpus runs), else a refusal.
+#[cfg(not(feature = "qt"))]
+fn run_headless(test: bool, folder: Option<PathBuf>) -> ExitCode {
     if !test {
         tell("Gremlin-Platforms (Rust): only test mode is built so far; start it with --test-api.");
         return ExitCode::from(2);
@@ -120,6 +154,7 @@ fn run(args: &[String], test_env: Option<&str>) -> ExitCode {
 /// Test mode until the session limit (or for good without one), built through the runtime
 /// (D-RUST-J-TESTMODE): the device list, the event listener, the control API's switch (on in
 /// test mode, 13 S32), then at quit `shutdown_cleanup`'s steps and the threads.
+#[cfg(not(feature = "qt"))]
 fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
     let main_jobs = Arc::new(runtime::main_jobs::MainJobs::default());
     let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(
@@ -184,7 +219,8 @@ fn main() -> ExitCode {
     run(&args, env.as_deref())
 }
 
-#[cfg(test)]
+// The headless test mode's refusal (with the Qt side, main runs the whole program).
+#[cfg(all(test, not(feature = "qt")))]
 mod tests {
     use super::*;
 

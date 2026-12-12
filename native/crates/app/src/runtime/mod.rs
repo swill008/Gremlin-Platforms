@@ -42,6 +42,8 @@ use gremlin_core::store_host::StoreHost;
 use gremlin_core::sync::lock;
 use gremlin_core::Result;
 
+use gremlin_core::control::ControlApi;
+
 use crate::context::{AppContext, Mode};
 use crate::server::ControlSwitch;
 use crate::store_env::{AppStoreEnv, Devices, Refresh};
@@ -96,6 +98,10 @@ impl Step {
         Step::NoticeHub,
     ];
 
+    #[cfg_attr(
+        feature = "qt",
+        allow(dead_code, reason = "the headless test mode without Qt (TMP-38)")
+    )]
     /// `main()`'s steps after the window (83-87).
     pub(crate) const AFTER_WINDOW: [Step; 4] = [
         Step::OscDiscovery,
@@ -121,6 +127,10 @@ impl Step {
         }
     }
 
+    #[cfg_attr(
+        feature = "qt",
+        allow(dead_code, reason = "the headless test mode without Qt (TMP-38)")
+    )]
     /// The log line when its start fails (only the steps of [`Step::AFTER_WINDOW`]).
     pub(crate) fn start_failure(self) -> &'static str {
         match self {
@@ -243,6 +253,8 @@ pub(crate) struct Runtime {
     device_error: Option<String>,
     /// Test mode's engine (fakes, the test clock, the control calls).
     engine: Option<Arc<Engine>>,
+    /// The control API's calls (the shell adds the window calls, J3).
+    api: Option<Arc<ControlApi>>,
     /// Steps run so far, in order (what the order tests read).
     log: Arc<Mutex<Vec<String>>>,
 }
@@ -410,10 +422,11 @@ impl Runtime {
                 Ok(())
             }),
         );
+        let api = crate::test_mode::control_api(&engine);
         parts.insert(
             Step::ControlApi,
             ControlSwitch::new(
-                crate::test_mode::control_api(&engine),
+                Arc::clone(&api),
                 Arc::clone(&config),
                 Arc::clone(&notices),
                 options.user_folder.clone(),
@@ -440,6 +453,7 @@ impl Runtime {
             devices: Some(devices),
             device_error,
             engine: Some(engine),
+            api: Some(api),
             log: Arc::default(),
         })
     }
@@ -452,6 +466,7 @@ impl Runtime {
             devices: None,
             device_error: None,
             engine: None,
+            api: None,
             log: Arc::default(),
         }
     }
@@ -482,17 +497,55 @@ impl Runtime {
         self.engine.as_ref()
     }
 
+    /// The control API's calls (the shell adds the window calls before the pipe opens).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Qt shell's window calls")
+    )]
+    pub(crate) fn control_api(&self) -> Option<&Arc<ControlApi>> {
+        self.api.as_ref()
+    }
+
+    #[cfg_attr(
+        feature = "qt",
+        allow(dead_code, reason = "the headless test mode without Qt (TMP-38)")
+    )]
     /// The window is up: the vJoy notice (step 77), then steps 83-87 in order.
     pub(crate) fn after_window(&self) {
-        if let Some(devices) = &self.devices {
-            devices.announce_vjoy_problems();
-        }
+        self.announce_vjoy();
         for step in Step::AFTER_WINDOW {
             let Some(part) = self.parts.get(step) else {
                 continue;
             };
             lock(&self.log).push(format!("start {step:?}"));
             run_step(&self.log, step.start_failure(), || part.start());
+        }
+    }
+
+    /// The vJoy notice (step 77).
+    pub(crate) fn announce_vjoy(&self) {
+        if let Some(devices) = &self.devices {
+            devices.announce_vjoy_problems();
+        }
+    }
+
+    /// One of steps 83-87 on its own (the shell's order, `shell::startup::run`): its failure
+    /// (an error or a panic) comes back for the shell to log; a step not built does nothing.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Qt shell starts them")
+    )]
+    pub(crate) fn start_step(&self, step: Step) -> std::result::Result<(), String> {
+        let Some(part) = self.parts.get(step) else {
+            return Ok(());
+        };
+        lock(&self.log).push(format!("start {step:?}"));
+        match catch_unwind(AssertUnwindSafe(|| part.start())) {
+            Ok(result) => result,
+            Err(panic) => Err(format!(
+                "panic: {}",
+                gremlin_core::log::panic_text(panic.as_ref())
+            )),
         }
     }
 

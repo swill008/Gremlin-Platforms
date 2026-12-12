@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The main thread's job queue when there is no Qt event loop (test mode): Python's
-//! `threads.main_call` and Qt's queued calls. The loop in `main` runs the jobs. It is the
-//! notice hub's [`MainThread`] in test mode (the Qt GUI thread's twin is
+//! The main thread's job queue: Python's `threads.main_call` and Qt's queued calls. Without
+//! Qt (the headless test mode) the loop in `main` runs the jobs; with the Qt event loop (J3)
+//! a waker asks Qt's main thread to run them on its next turn ([`MainJobs::set_waker`]). It
+//! is the notice hub's [`MainThread`] without Qt (the Qt GUI thread's twin is
 //! `ui/src/main_thread_qt.rs`).
 
 use std::collections::VecDeque;
@@ -14,6 +15,8 @@ use gremlin_core::notices::MainThread;
 use gremlin_core::sync::{lock, Event as Signal};
 
 type Job = Box<dyn FnOnce() + Send>;
+/// What asks the main thread to run the queue (J3: a queued call into Qt's event loop).
+type Waker = Box<dyn Fn() + Send + Sync>;
 
 /// Jobs for the main thread, run in the order they were posted.
 pub struct MainJobs {
@@ -21,6 +24,8 @@ pub struct MainJobs {
     wake: Signal,
     /// The thread that made it: the main thread.
     main: ThreadId,
+    /// Called after each post when set (the Qt event loop runs the queue then).
+    waker: Mutex<Option<Waker>>,
 }
 
 impl Default for MainJobs {
@@ -30,6 +35,7 @@ impl Default for MainJobs {
             jobs: Mutex::default(),
             wake: Signal::new(),
             main: std::thread::current().id(),
+            waker: Mutex::default(),
         }
     }
 }
@@ -39,6 +45,19 @@ impl MainJobs {
     pub fn post(&self, job: Job) {
         lock(&self.jobs).push_back(job);
         self.wake.set();
+        if let Some(waker) = lock(&self.waker).as_ref() {
+            waker();
+        }
+    }
+
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Qt event loop (feature qt) wakes the queue")
+    )]
+    /// From now on each post also calls `waker`, which must make the main thread call
+    /// [`MainJobs::run_pending`] (the Qt event loop's queued call, J3).
+    pub fn set_waker(&self, waker: Waker) {
+        *lock(&self.waker) = Some(waker);
     }
 
     /// Runs the queued jobs, oldest first; how many ran. Main thread only.
@@ -57,6 +76,10 @@ impl MainJobs {
         ran
     }
 
+    #[cfg_attr(
+        feature = "qt",
+        allow(dead_code, reason = "the headless test mode without Qt (TMP-38)")
+    )]
     /// Waits (bounded) for a job to be posted.
     pub fn wait(&self, limit: Duration) {
         self.wake.wait_timeout(limit);
@@ -95,6 +118,21 @@ mod tests {
         .unwrap();
         assert_eq!(jobs.run_pending(), 3);
         assert_eq!(*lock(&seen), vec![0, 1, 2]);
+    }
+
+    #[test]
+    fn a_waker_is_called_after_each_post_with_the_job_queued() {
+        let jobs = Arc::new(MainJobs::default());
+        let woken = Arc::new(Mutex::new(Vec::new()));
+        let (j, w) = (Arc::downgrade(&jobs), Arc::clone(&woken));
+        jobs.set_waker(Box::new(move || {
+            let queued = j.upgrade().map_or(0, |j| lock(&j.jobs).len());
+            lock(&w).push(queued);
+        }));
+        jobs.post(Box::new(|| {}));
+        jobs.post(Box::new(|| {}));
+        assert_eq!(*lock(&woken), vec![1, 2]);
+        assert_eq!(jobs.run_pending(), 2);
     }
 
     #[test]

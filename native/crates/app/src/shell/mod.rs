@@ -24,7 +24,11 @@ pub(crate) mod quit;
 pub(crate) mod startup;
 
 #[cfg(feature = "qt")]
+pub(crate) mod program; // J3: the shell's Program over the real pieces
+#[cfg(feature = "qt")]
 pub(crate) mod qt_app;
+#[cfg(feature = "qt")]
+pub(crate) mod window_calls; // J3: the control API's window calls
 
 #[cfg(test)]
 mod tests;

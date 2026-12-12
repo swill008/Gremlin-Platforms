@@ -43,4 +43,19 @@ void message_handler_remove();
 // `qInfo()` with this text, through the installed handler.
 void qt_info(rust::Str text);
 
+// The QML engine (J3): a QQmlApplicationEngine with these import paths, `style_qml` as the
+// `Gremlin.Style` singleton ("" skips it) and `QDir` search paths given as "prefix=folder". Its
+// address, or 0 without an application.
+std::size_t engine_create(const rust::Vec<rust::String>& import_paths, rust::Str style_qml,
+                          const rust::Vec<rust::String>& search_paths);
+// Loads a QML file; the root objects it added (-1: no engine at that address). `errors` gets
+// the warnings the load gave, one per line.
+int engine_load(std::size_t engine, rust::Str qml_file, rust::String& errors);
+// A text context property (Python `setContextProperty(name, str)`).
+void engine_set_context_text(std::size_t engine, rust::Str name, rust::Str value);
+
+// `qputenv`: a variable Qt reads (the C library's environment, which a Rust `set_var` does
+// not reach on Windows), set before the application or the engine reads it.
+void env_set(rust::Str name, rust::Str value);
+
 }
