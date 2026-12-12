@@ -1,0 +1,2570 @@
+{
+ "start_one_stick_and_vjoy": {
+  "case": {
+   "name": "start_one_stick_and_vjoy",
+   "files": {},
+   "module_files": [],
+   "steps": [
+    {
+     "scan": [
+      {
+       "guid": "00000001-0000-0000-0000-000000000001",
+       "name": "Stick"
+      },
+      {
+       "guid": "00000002-0000-0000-0000-000000000002",
+       "name": "vJoy Device",
+       "vendor": 4660,
+       "product": 48813,
+       "axes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+       ],
+       "buttons": 32,
+       "hats": 4
+      }
+     ],
+     "vjoy": {
+      "1": [
+       8,
+       32,
+       4,
+       true
+      ]
+     }
+    },
+    {
+     "announce": true
+    },
+    {
+     "scan": [
+      {
+       "guid": "00000001-0000-0000-0000-000000000001",
+       "name": "Stick"
+      },
+      {
+       "guid": "00000002-0000-0000-0000-000000000002",
+       "name": "vJoy Device",
+       "vendor": 4660,
+       "product": 48813,
+       "axes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+       ],
+       "buttons": 32,
+       "hats": 4
+      }
+     ],
+     "vjoy": {
+      "1": [
+       8,
+       32,
+       4,
+       true
+      ]
+     }
+    }
+   ]
+  },
+  "steps": [
+   {
+    "step": "scan",
+    "joystick_devices": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ],
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "vJoy Device",
+      1,
+      true
+     ]
+    ],
+    "vjoy_devices": [
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "vJoy Device",
+      1,
+      true
+     ]
+    ],
+    "physical_devices": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "vJoy Device",
+      1,
+      true,
+      ""
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [],
+    "stored_twins": {},
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "2 joysticks detected"
+     ],
+     [
+      "DEBUG",
+      "Added: name=Stick guid=00000001-0000-0000-0000-000000000001"
+     ],
+     [
+      "DEBUG",
+      "Added: name=vJoy Device guid=00000002-0000-0000-0000-000000000002"
+     ],
+     [
+      "DEBUG",
+      "vJoy guid=00000002-0000-0000-0000-000000000002: (8, 32, 4)"
+     ],
+     [
+      "DEBUG",
+      "vjoy id 1: (8, 32, 4) - MATCH"
+     ]
+    ],
+    "trace": [],
+    "errors": [],
+    "vjoy_resets": 1,
+    "saved_twins": [],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "00000002-0000-0000-0000-000000000002"
+     ]
+    ],
+    "synced": [
+     [
+      "Stick",
+      "00000001-0000-0000-0000-000000000001"
+     ]
+    ]
+   },
+   {
+    "step": "announce",
+    "joystick_devices": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ],
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "vJoy Device",
+      1,
+      true
+     ]
+    ],
+    "vjoy_devices": [
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "vJoy Device",
+      1,
+      true
+     ]
+    ],
+    "physical_devices": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "vJoy Device",
+      1,
+      true,
+      ""
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [],
+    "stored_twins": {},
+    "log": [],
+    "trace": [],
+    "errors": [],
+    "vjoy_resets": 0,
+    "saved_twins": [],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [],
+    "synced": []
+   },
+   {
+    "step": "scan",
+    "joystick_devices": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ],
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "vJoy Device",
+      1,
+      true
+     ]
+    ],
+    "vjoy_devices": [
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "vJoy Device",
+      1,
+      true
+     ]
+    ],
+    "physical_devices": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "vJoy Device",
+      1,
+      true,
+      ""
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [],
+    "stored_twins": {},
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "2 joysticks detected"
+     ]
+    ],
+    "trace": [],
+    "errors": [],
+    "vjoy_resets": 0,
+    "saved_twins": [],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "00000002-0000-0000-0000-000000000002"
+     ]
+    ],
+    "synced": [
+     [
+      "Stick",
+      "00000001-0000-0000-0000-000000000001"
+     ]
+    ]
+   }
+  ]
+ },
+ "sorted_physical_by_name_vjoy_by_number": {
+  "case": {
+   "name": "sorted_physical_by_name_vjoy_by_number",
+   "files": {},
+   "module_files": [],
+   "steps": [
+    {
+     "scan": [
+      {
+       "guid": "00000006-0000-0000-0000-000000000006",
+       "name": "vJoy Device",
+       "vendor": 4660,
+       "product": 48813,
+       "axes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+       ],
+       "buttons": 64,
+       "hats": 0
+      },
+      {
+       "guid": "00000001-0000-0000-0000-000000000001",
+       "name": "Zeta"
+      },
+      {
+       "guid": "00000005-0000-0000-0000-000000000005",
+       "name": "vJoy Device",
+       "vendor": 4660,
+       "product": 48813,
+       "axes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+       ],
+       "buttons": 32,
+       "hats": 4
+      },
+      {
+       "guid": "00000002-0000-0000-0000-000000000002",
+       "name": "Alpha"
+      },
+      {
+       "guid": "00000003-0000-0000-0000-000000000003",
+       "name": "alpha"
+      }
+     ],
+     "vjoy": {
+      "1": [
+       8,
+       64,
+       0,
+       true
+      ],
+      "2": [
+       8,
+       32,
+       4,
+       true
+      ]
+     }
+    }
+   ]
+  },
+  "steps": [
+   {
+    "step": "scan",
+    "joystick_devices": [
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "Alpha",
+      -1,
+      false
+     ],
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Zeta",
+      -1,
+      false
+     ],
+     [
+      "00000003-0000-0000-0000-000000000003",
+      "alpha",
+      -1,
+      false
+     ],
+     [
+      "00000006-0000-0000-0000-000000000006",
+      "vJoy Device",
+      1,
+      true
+     ],
+     [
+      "00000005-0000-0000-0000-000000000005",
+      "vJoy Device",
+      2,
+      true
+     ]
+    ],
+    "vjoy_devices": [
+     [
+      "00000006-0000-0000-0000-000000000006",
+      "vJoy Device",
+      1,
+      true
+     ],
+     [
+      "00000005-0000-0000-0000-000000000005",
+      "vJoy Device",
+      2,
+      true
+     ]
+    ],
+    "physical_devices": [
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "Alpha",
+      -1,
+      false
+     ],
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Zeta",
+      -1,
+      false
+     ],
+     [
+      "00000003-0000-0000-0000-000000000003",
+      "alpha",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "Alpha",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Zeta",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "00000003-0000-0000-0000-000000000003",
+      "alpha",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "00000006-0000-0000-0000-000000000006",
+      "vJoy Device",
+      1,
+      true,
+      ""
+     ],
+     [
+      "00000005-0000-0000-0000-000000000005",
+      "vJoy Device",
+      2,
+      true,
+      ""
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [],
+    "stored_twins": {},
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "5 joysticks detected"
+     ],
+     [
+      "DEBUG",
+      "Added: name=vJoy Device guid=00000006-0000-0000-0000-000000000006"
+     ],
+     [
+      "DEBUG",
+      "Added: name=Zeta guid=00000001-0000-0000-0000-000000000001"
+     ],
+     [
+      "DEBUG",
+      "Added: name=vJoy Device guid=00000005-0000-0000-0000-000000000005"
+     ],
+     [
+      "DEBUG",
+      "Added: name=Alpha guid=00000002-0000-0000-0000-000000000002"
+     ],
+     [
+      "DEBUG",
+      "Added: name=alpha guid=00000003-0000-0000-0000-000000000003"
+     ],
+     [
+      "DEBUG",
+      "vJoy guid=00000006-0000-0000-0000-000000000006: (8, 64, 0)"
+     ],
+     [
+      "DEBUG",
+      "vJoy guid=00000005-0000-0000-0000-000000000005: (8, 32, 4)"
+     ],
+     [
+      "DEBUG",
+      "vjoy id 1: (8, 64, 0) - MATCH"
+     ],
+     [
+      "DEBUG",
+      "vjoy id 2: (8, 32, 4) - MATCH"
+     ]
+    ],
+    "trace": [],
+    "errors": [],
+    "vjoy_resets": 1,
+    "saved_twins": [],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "00000001-0000-0000-0000-000000000001",
+      "00000003-0000-0000-0000-000000000003",
+      "00000006-0000-0000-0000-000000000006",
+      "00000005-0000-0000-0000-000000000005"
+     ]
+    ],
+    "synced": [
+     [
+      "Alpha",
+      "00000002-0000-0000-0000-000000000002"
+     ],
+     [
+      "Zeta",
+      "00000001-0000-0000-0000-000000000001"
+     ],
+     [
+      "alpha",
+      "00000003-0000-0000-0000-000000000003"
+     ]
+    ]
+   }
+  ]
+ },
+ "twins_named_and_forgotten": {
+  "case": {
+   "name": "twins_named_and_forgotten",
+   "files": {
+    "T.16000M": "00000004-0000-0000-0000-000000000004"
+   },
+   "module_files": [],
+   "steps": [
+    {
+     "scan": [
+      {
+       "guid": "00000003-0000-0000-0000-000000000003",
+       "name": "T.16000M"
+      },
+      {
+       "guid": "00000004-0000-0000-0000-000000000004",
+       "name": "T.16000M"
+      },
+      {
+       "guid": "00000005-0000-0000-0000-000000000005",
+       "name": "T.16000M"
+      }
+     ],
+     "vjoy": {}
+    },
+    {
+     "scan": [
+      {
+       "guid": "00000003-0000-0000-0000-000000000003",
+       "name": "T.16000M"
+      },
+      {
+       "guid": "00000004-0000-0000-0000-000000000004",
+       "name": "T.16000M"
+      },
+      {
+       "guid": "00000005-0000-0000-0000-000000000005",
+       "name": "T.16000M"
+      }
+     ],
+     "vjoy": {}
+    },
+    {
+     "scan": [
+      {
+       "guid": "00000004-0000-0000-0000-000000000004",
+       "name": "T.16000M"
+      },
+      {
+       "guid": "00000005-0000-0000-0000-000000000005",
+       "name": "T.16000M"
+      }
+     ],
+     "vjoy": {}
+    }
+   ]
+  },
+  "steps": [
+   {
+    "step": "scan",
+    "joystick_devices": [
+     [
+      "00000004-0000-0000-0000-000000000004",
+      "T.16000M",
+      -1,
+      false
+     ],
+     [
+      "00000003-0000-0000-0000-000000000003",
+      "T.16000M (2)",
+      -1,
+      false
+     ],
+     [
+      "00000005-0000-0000-0000-000000000005",
+      "T.16000M (3)",
+      -1,
+      false
+     ]
+    ],
+    "vjoy_devices": [],
+    "physical_devices": [
+     [
+      "00000004-0000-0000-0000-000000000004",
+      "T.16000M",
+      -1,
+      false
+     ],
+     [
+      "00000003-0000-0000-0000-000000000003",
+      "T.16000M (2)",
+      -1,
+      false
+     ],
+     [
+      "00000005-0000-0000-0000-000000000005",
+      "T.16000M (3)",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000004-0000-0000-0000-000000000004",
+      "T.16000M",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "00000003-0000-0000-0000-000000000003",
+      "T.16000M (2)",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "00000005-0000-0000-0000-000000000005",
+      "T.16000M (3)",
+      -1,
+      false,
+      ""
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [],
+    "stored_twins": {
+     "00000003-0000-0000-0000-000000000003": "T.16000M (2)",
+     "00000005-0000-0000-0000-000000000005": "T.16000M (3)"
+    },
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "3 joysticks detected"
+     ],
+     [
+      "DEBUG",
+      "Added: name=T.16000M (2) guid=00000003-0000-0000-0000-000000000003"
+     ],
+     [
+      "DEBUG",
+      "Added: name=T.16000M guid=00000004-0000-0000-0000-000000000004"
+     ],
+     [
+      "DEBUG",
+      "Added: name=T.16000M (3) guid=00000005-0000-0000-0000-000000000005"
+     ]
+    ],
+    "trace": [],
+    "errors": [],
+    "vjoy_resets": 0,
+    "saved_twins": [
+     {
+      "00000003-0000-0000-0000-000000000003": "T.16000M (2)",
+      "00000005-0000-0000-0000-000000000005": "T.16000M (3)"
+     }
+    ],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [
+     [
+      "00000004-0000-0000-0000-000000000004",
+      "00000003-0000-0000-0000-000000000003",
+      "00000005-0000-0000-0000-000000000005"
+     ]
+    ],
+    "synced": [
+     [
+      "T.16000M",
+      "00000004-0000-0000-0000-000000000004"
+     ],
+     [
+      "T.16000M (2)",
+      "00000003-0000-0000-0000-000000000003"
+     ],
+     [
+      "T.16000M (3)",
+      "00000005-0000-0000-0000-000000000005"
+     ]
+    ]
+   },
+   {
+    "step": "scan",
+    "joystick_devices": [
+     [
+      "00000004-0000-0000-0000-000000000004",
+      "T.16000M",
+      -1,
+      false
+     ],
+     [
+      "00000003-0000-0000-0000-000000000003",
+      "T.16000M (2)",
+      -1,
+      false
+     ],
+     [
+      "00000005-0000-0000-0000-000000000005",
+      "T.16000M (3)",
+      -1,
+      false
+     ]
+    ],
+    "vjoy_devices": [],
+    "physical_devices": [
+     [
+      "00000004-0000-0000-0000-000000000004",
+      "T.16000M",
+      -1,
+      false
+     ],
+     [
+      "00000003-0000-0000-0000-000000000003",
+      "T.16000M (2)",
+      -1,
+      false
+     ],
+     [
+      "00000005-0000-0000-0000-000000000005",
+      "T.16000M (3)",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000004-0000-0000-0000-000000000004",
+      "T.16000M",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "00000003-0000-0000-0000-000000000003",
+      "T.16000M (2)",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "00000005-0000-0000-0000-000000000005",
+      "T.16000M (3)",
+      -1,
+      false,
+      ""
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [],
+    "stored_twins": {
+     "00000003-0000-0000-0000-000000000003": "T.16000M (2)",
+     "00000005-0000-0000-0000-000000000005": "T.16000M (3)"
+    },
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "3 joysticks detected"
+     ]
+    ],
+    "trace": [],
+    "errors": [],
+    "vjoy_resets": 0,
+    "saved_twins": [],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [
+     [
+      "00000004-0000-0000-0000-000000000004",
+      "00000003-0000-0000-0000-000000000003",
+      "00000005-0000-0000-0000-000000000005"
+     ]
+    ],
+    "synced": [
+     [
+      "T.16000M",
+      "00000004-0000-0000-0000-000000000004"
+     ],
+     [
+      "T.16000M (2)",
+      "00000003-0000-0000-0000-000000000003"
+     ],
+     [
+      "T.16000M (3)",
+      "00000005-0000-0000-0000-000000000005"
+     ]
+    ]
+   },
+   {
+    "step": "scan",
+    "joystick_devices": [
+     [
+      "00000004-0000-0000-0000-000000000004",
+      "T.16000M",
+      -1,
+      false
+     ],
+     [
+      "00000005-0000-0000-0000-000000000005",
+      "T.16000M (3)",
+      -1,
+      false
+     ]
+    ],
+    "vjoy_devices": [],
+    "physical_devices": [
+     [
+      "00000004-0000-0000-0000-000000000004",
+      "T.16000M",
+      -1,
+      false
+     ],
+     [
+      "00000005-0000-0000-0000-000000000005",
+      "T.16000M (3)",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000004-0000-0000-0000-000000000004",
+      "T.16000M",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "00000005-0000-0000-0000-000000000005",
+      "T.16000M (3)",
+      -1,
+      false,
+      ""
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [],
+    "stored_twins": {
+     "00000005-0000-0000-0000-000000000005": "T.16000M (3)"
+    },
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "2 joysticks detected"
+     ],
+     [
+      "DEBUG",
+      "Removed: name=T.16000M (2) guid=00000003-0000-0000-0000-000000000003"
+     ],
+     [
+      "INFO",
+      "Forgot twin name T.16000M (2)"
+     ]
+    ],
+    "trace": [],
+    "errors": [],
+    "vjoy_resets": 0,
+    "saved_twins": [
+     {
+      "00000005-0000-0000-0000-000000000005": "T.16000M (3)"
+     }
+    ],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [
+     [
+      "00000004-0000-0000-0000-000000000004",
+      "00000005-0000-0000-0000-000000000005"
+     ]
+    ],
+    "synced": [
+     [
+      "T.16000M",
+      "00000004-0000-0000-0000-000000000004"
+     ],
+     [
+      "T.16000M (3)",
+      "00000005-0000-0000-0000-000000000005"
+     ]
+    ]
+   }
+  ]
+ },
+ "stale_twin_name_dropped": {
+  "case": {
+   "name": "stale_twin_name_dropped",
+   "files": {},
+   "module_files": [
+    [
+     "Old Stick (2)",
+     "00000007-0000-0000-0000-000000000007"
+    ]
+   ],
+   "stored_twins": {
+    "00000007-0000-0000-0000-000000000007": "Old Stick (2)",
+    "00000008-0000-0000-0000-000000000008": "Gone (2)"
+   },
+   "steps": [
+    {
+     "scan": [
+      {
+       "guid": "00000007-0000-0000-0000-000000000007",
+       "name": "New Name"
+      }
+     ],
+     "vjoy": {}
+    }
+   ]
+  },
+  "steps": [
+   {
+    "step": "scan",
+    "joystick_devices": [
+     [
+      "00000007-0000-0000-0000-000000000007",
+      "New Name",
+      -1,
+      false
+     ]
+    ],
+    "vjoy_devices": [],
+    "physical_devices": [
+     [
+      "00000007-0000-0000-0000-000000000007",
+      "New Name",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000007-0000-0000-0000-000000000007",
+      "New Name",
+      -1,
+      false,
+      ""
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [],
+    "stored_twins": {},
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "1 joysticks detected"
+     ],
+     [
+      "DEBUG",
+      "Added: name=New Name guid=00000007-0000-0000-0000-000000000007"
+     ],
+     [
+      "INFO",
+      "Forgot twin name Gone (2)"
+     ]
+    ],
+    "trace": [],
+    "errors": [],
+    "vjoy_resets": 0,
+    "saved_twins": [
+     {
+      "00000008-0000-0000-0000-000000000008": "Gone (2)"
+     },
+     {}
+    ],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [
+     [
+      "00000007-0000-0000-0000-000000000007"
+     ]
+    ],
+    "synced": [
+     [
+      "New Name",
+      "00000007-0000-0000-0000-000000000007"
+     ]
+    ]
+   }
+  ]
+ },
+ "vjoy_problems": {
+  "case": {
+   "name": "vjoy_problems",
+   "files": {},
+   "module_files": [],
+   "steps": [
+    {
+     "scan": [
+      {
+       "guid": "00000001-0000-0000-0000-000000000001",
+       "name": "Stick"
+      },
+      {
+       "guid": "0000000b-0000-0000-0000-00000000000b",
+       "name": "vJoy Device",
+       "vendor": 4660,
+       "product": 48813,
+       "axes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+       ],
+       "buttons": 32,
+       "hats": 4
+      },
+      {
+       "guid": "0000000c-0000-0000-0000-00000000000c",
+       "name": "vJoy Device",
+       "vendor": 4660,
+       "product": 48813,
+       "axes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+       ],
+       "buttons": 16,
+       "hats": 0
+      },
+      {
+       "guid": "0000000d-0000-0000-0000-00000000000d",
+       "name": "vJoy Device",
+       "vendor": 4660,
+       "product": 48813,
+       "axes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+       ],
+       "buttons": 16,
+       "hats": 0
+      },
+      {
+       "guid": "0000000e-0000-0000-0000-00000000000e",
+       "name": "vJoy Device",
+       "vendor": 4660,
+       "product": 48813,
+       "axes": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "buttons": 8,
+       "hats": 1
+      }
+     ],
+     "vjoy": {
+      "1": [
+       8,
+       32,
+       4,
+       false
+      ],
+      "2": [
+       6,
+       16,
+       0,
+       true
+      ],
+      "3": [
+       6,
+       16,
+       0,
+       true
+      ],
+      "4": [
+       4,
+       8,
+       1,
+       true
+      ],
+      "5": [
+       4,
+       8,
+       1,
+       true
+      ],
+      "6": [
+       2,
+       2,
+       0,
+       true
+      ]
+     }
+    },
+    {
+     "announce": true
+    },
+    {
+     "scan": [
+      {
+       "guid": "00000001-0000-0000-0000-000000000001",
+       "name": "Stick"
+      },
+      {
+       "guid": "0000000b-0000-0000-0000-00000000000b",
+       "name": "vJoy Device",
+       "vendor": 4660,
+       "product": 48813,
+       "axes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+       ],
+       "buttons": 32,
+       "hats": 4
+      },
+      {
+       "guid": "0000000c-0000-0000-0000-00000000000c",
+       "name": "vJoy Device",
+       "vendor": 4660,
+       "product": 48813,
+       "axes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+       ],
+       "buttons": 16,
+       "hats": 0
+      },
+      {
+       "guid": "0000000d-0000-0000-0000-00000000000d",
+       "name": "vJoy Device",
+       "vendor": 4660,
+       "product": 48813,
+       "axes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+       ],
+       "buttons": 16,
+       "hats": 0
+      },
+      {
+       "guid": "0000000e-0000-0000-0000-00000000000e",
+       "name": "vJoy Device",
+       "vendor": 4660,
+       "product": 48813,
+       "axes": [
+        1,
+        2,
+        3,
+        4
+       ],
+       "buttons": 8,
+       "hats": 1
+      },
+      {
+       "guid": "00000002-0000-0000-0000-000000000002",
+       "name": "Pedals"
+      }
+     ],
+     "vjoy": {
+      "1": [
+       8,
+       32,
+       4,
+       false
+      ],
+      "2": [
+       6,
+       16,
+       0,
+       true
+      ],
+      "3": [
+       6,
+       16,
+       0,
+       true
+      ],
+      "4": [
+       4,
+       8,
+       1,
+       true
+      ],
+      "5": [
+       4,
+       8,
+       1,
+       true
+      ],
+      "6": [
+       2,
+       2,
+       0,
+       true
+      ]
+     }
+    },
+    {
+     "scan": [
+      {
+       "guid": "00000001-0000-0000-0000-000000000001",
+       "name": "Stick"
+      },
+      {
+       "guid": "0000000b-0000-0000-0000-00000000000b",
+       "name": "vJoy Device",
+       "vendor": 4660,
+       "product": 48813,
+       "axes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+       ],
+       "buttons": 32,
+       "hats": 4
+      }
+     ],
+     "vjoy": {
+      "1": [
+       8,
+       32,
+       4,
+       true
+      ]
+     }
+    },
+    {
+     "scan": [
+      {
+       "guid": "00000001-0000-0000-0000-000000000001",
+       "name": "Stick"
+      }
+     ],
+     "vjoy": {
+      "1": [
+       8,
+       32,
+       4,
+       true
+      ]
+     }
+    }
+   ]
+  },
+  "steps": [
+   {
+    "step": "scan",
+    "joystick_devices": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ]
+    ],
+    "vjoy_devices": [],
+    "physical_devices": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "0000000B-0000-0000-0000-00000000000B",
+      "vJoy Device",
+      -1,
+      true,
+      "left out (see message)"
+     ],
+     [
+      "0000000C-0000-0000-0000-00000000000C",
+      "vJoy Device",
+      -1,
+      true,
+      "left out (see message)"
+     ],
+     [
+      "0000000D-0000-0000-0000-00000000000D",
+      "vJoy Device",
+      -1,
+      true,
+      "left out (see message)"
+     ],
+     [
+      "0000000E-0000-0000-0000-00000000000E",
+      "vJoy Device",
+      -1,
+      true,
+      "left out (see message)"
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [
+     [
+      1,
+      "vJoy 1: its hats are set to discrete; Gremlin-Platforms needs continuous hats. Change them in Configure vJoy."
+     ],
+     [
+      6,
+      "vJoy 6 is set up, but Windows doesn't list it as a game controller. Turn it off and on in Configure vJoy, or restart the PC."
+     ],
+     [
+      2,
+      "vJoy 2 and vJoy 3 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ],
+     [
+      3,
+      "vJoy 2 and vJoy 3 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ],
+     [
+      4,
+      "vJoy 4 and vJoy 5 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ],
+     [
+      5,
+      "vJoy 4 and vJoy 5 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ]
+    ],
+    "stored_twins": {},
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "5 joysticks detected"
+     ],
+     [
+      "DEBUG",
+      "Added: name=Stick guid=00000001-0000-0000-0000-000000000001"
+     ],
+     [
+      "DEBUG",
+      "Added: name=vJoy Device guid=0000000B-0000-0000-0000-00000000000B"
+     ],
+     [
+      "DEBUG",
+      "Added: name=vJoy Device guid=0000000C-0000-0000-0000-00000000000C"
+     ],
+     [
+      "DEBUG",
+      "Added: name=vJoy Device guid=0000000D-0000-0000-0000-00000000000D"
+     ],
+     [
+      "DEBUG",
+      "Added: name=vJoy Device guid=0000000E-0000-0000-0000-00000000000E"
+     ],
+     [
+      "DEBUG",
+      "vJoy guid=0000000B-0000-0000-0000-00000000000B: (8, 32, 4)"
+     ],
+     [
+      "DEBUG",
+      "vJoy guid=0000000C-0000-0000-0000-00000000000C: (6, 16, 0)"
+     ],
+     [
+      "DEBUG",
+      "vJoy guid=0000000D-0000-0000-0000-00000000000D: (6, 16, 0)"
+     ],
+     [
+      "DEBUG",
+      "vJoy guid=0000000E-0000-0000-0000-00000000000E: (4, 8, 1)"
+     ],
+     [
+      "DEBUG",
+      "vjoy id 4: (4, 8, 1) - MATCH"
+     ],
+     [
+      "ERROR",
+      "vJoy left out: vJoy 1: its hats are set to discrete; Gremlin-Platforms needs continuous hats. Change them in Configure vJoy."
+     ],
+     [
+      "ERROR",
+      "vJoy left out: vJoy 6 is set up, but Windows doesn't list it as a game controller. Turn it off and on in Configure vJoy, or restart the PC."
+     ],
+     [
+      "ERROR",
+      "vJoy left out: vJoy 2 and vJoy 3 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ],
+     [
+      "ERROR",
+      "vJoy left out: vJoy 2 and vJoy 3 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ],
+     [
+      "ERROR",
+      "vJoy left out: vJoy 4 and vJoy 5 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ],
+     [
+      "ERROR",
+      "vJoy left out: vJoy 4 and vJoy 5 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ]
+    ],
+    "trace": [],
+    "errors": [],
+    "vjoy_resets": 1,
+    "saved_twins": [],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "0000000B-0000-0000-0000-00000000000B",
+      "0000000C-0000-0000-0000-00000000000C",
+      "0000000D-0000-0000-0000-00000000000D",
+      "0000000E-0000-0000-0000-00000000000E"
+     ]
+    ],
+    "synced": [
+     [
+      "Stick",
+      "00000001-0000-0000-0000-000000000001"
+     ]
+    ]
+   },
+   {
+    "step": "announce",
+    "joystick_devices": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ]
+    ],
+    "vjoy_devices": [],
+    "physical_devices": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "0000000B-0000-0000-0000-00000000000B",
+      "vJoy Device",
+      -1,
+      true,
+      "left out (see message)"
+     ],
+     [
+      "0000000C-0000-0000-0000-00000000000C",
+      "vJoy Device",
+      -1,
+      true,
+      "left out (see message)"
+     ],
+     [
+      "0000000D-0000-0000-0000-00000000000D",
+      "vJoy Device",
+      -1,
+      true,
+      "left out (see message)"
+     ],
+     [
+      "0000000E-0000-0000-0000-00000000000E",
+      "vJoy Device",
+      -1,
+      true,
+      "left out (see message)"
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [
+     [
+      1,
+      "vJoy 1: its hats are set to discrete; Gremlin-Platforms needs continuous hats. Change them in Configure vJoy."
+     ],
+     [
+      6,
+      "vJoy 6 is set up, but Windows doesn't list it as a game controller. Turn it off and on in Configure vJoy, or restart the PC."
+     ],
+     [
+      2,
+      "vJoy 2 and vJoy 3 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ],
+     [
+      3,
+      "vJoy 2 and vJoy 3 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ],
+     [
+      4,
+      "vJoy 4 and vJoy 5 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ],
+     [
+      5,
+      "vJoy 4 and vJoy 5 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ]
+    ],
+    "stored_twins": {},
+    "log": [],
+    "trace": [],
+    "errors": [
+     [
+      "Gremlin-Platforms is running without vJoy 1, vJoy 2, vJoy 3, vJoy 4, vJoy 5, vJoy 6.",
+      "vJoy 1: its hats are set to discrete; Gremlin-Platforms needs continuous hats. Change them in Configure vJoy.\n\nvJoy 6 is set up, but Windows doesn't list it as a game controller. Turn it off and on in Configure vJoy, or restart the PC.\n\nvJoy 2 and vJoy 3 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy.\n\nvJoy 4 and vJoy 5 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy.\n\nThen restart the program."
+     ]
+    ],
+    "vjoy_resets": 0,
+    "saved_twins": [],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [],
+    "synced": []
+   },
+   {
+    "step": "scan",
+    "joystick_devices": [
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "Pedals",
+      -1,
+      false
+     ],
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ]
+    ],
+    "vjoy_devices": [],
+    "physical_devices": [
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "Pedals",
+      -1,
+      false
+     ],
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "Pedals",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "0000000B-0000-0000-0000-00000000000B",
+      "vJoy Device",
+      -1,
+      true,
+      "left out (see message)"
+     ],
+     [
+      "0000000C-0000-0000-0000-00000000000C",
+      "vJoy Device",
+      -1,
+      true,
+      "left out (see message)"
+     ],
+     [
+      "0000000D-0000-0000-0000-00000000000D",
+      "vJoy Device",
+      -1,
+      true,
+      "left out (see message)"
+     ],
+     [
+      "0000000E-0000-0000-0000-00000000000E",
+      "vJoy Device",
+      -1,
+      true,
+      "left out (see message)"
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [
+     [
+      1,
+      "vJoy 1: its hats are set to discrete; Gremlin-Platforms needs continuous hats. Change them in Configure vJoy."
+     ],
+     [
+      6,
+      "vJoy 6 is set up, but Windows doesn't list it as a game controller. Turn it off and on in Configure vJoy, or restart the PC."
+     ],
+     [
+      2,
+      "vJoy 2 and vJoy 3 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ],
+     [
+      3,
+      "vJoy 2 and vJoy 3 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ],
+     [
+      4,
+      "vJoy 4 and vJoy 5 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ],
+     [
+      5,
+      "vJoy 4 and vJoy 5 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ]
+    ],
+    "stored_twins": {},
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "6 joysticks detected"
+     ],
+     [
+      "DEBUG",
+      "Added: name=Pedals guid=00000002-0000-0000-0000-000000000002"
+     ],
+     [
+      "DEBUG",
+      "vJoy guid=0000000B-0000-0000-0000-00000000000B: (8, 32, 4)"
+     ],
+     [
+      "DEBUG",
+      "vJoy guid=0000000C-0000-0000-0000-00000000000C: (6, 16, 0)"
+     ],
+     [
+      "DEBUG",
+      "vJoy guid=0000000D-0000-0000-0000-00000000000D: (6, 16, 0)"
+     ],
+     [
+      "DEBUG",
+      "vJoy guid=0000000E-0000-0000-0000-00000000000E: (4, 8, 1)"
+     ],
+     [
+      "DEBUG",
+      "vjoy id 4: (4, 8, 1) - MATCH"
+     ],
+     [
+      "ERROR",
+      "vJoy left out: vJoy 1: its hats are set to discrete; Gremlin-Platforms needs continuous hats. Change them in Configure vJoy."
+     ],
+     [
+      "ERROR",
+      "vJoy left out: vJoy 6 is set up, but Windows doesn't list it as a game controller. Turn it off and on in Configure vJoy, or restart the PC."
+     ],
+     [
+      "ERROR",
+      "vJoy left out: vJoy 2 and vJoy 3 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ],
+     [
+      "ERROR",
+      "vJoy left out: vJoy 2 and vJoy 3 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ],
+     [
+      "ERROR",
+      "vJoy left out: vJoy 4 and vJoy 5 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ],
+     [
+      "ERROR",
+      "vJoy left out: vJoy 4 and vJoy 5 have the same number of axes, buttons and hats, so they can't be told apart. Give one of them a different number in Configure vJoy."
+     ]
+    ],
+    "trace": [],
+    "errors": [],
+    "vjoy_resets": 0,
+    "saved_twins": [],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [
+     [
+      "00000002-0000-0000-0000-000000000002",
+      "00000001-0000-0000-0000-000000000001",
+      "0000000B-0000-0000-0000-00000000000B",
+      "0000000C-0000-0000-0000-00000000000C",
+      "0000000D-0000-0000-0000-00000000000D",
+      "0000000E-0000-0000-0000-00000000000E"
+     ]
+    ],
+    "synced": [
+     [
+      "Pedals",
+      "00000002-0000-0000-0000-000000000002"
+     ],
+     [
+      "Stick",
+      "00000001-0000-0000-0000-000000000001"
+     ]
+    ]
+   },
+   {
+    "step": "scan",
+    "joystick_devices": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ],
+     [
+      "0000000B-0000-0000-0000-00000000000B",
+      "vJoy Device",
+      1,
+      true
+     ]
+    ],
+    "vjoy_devices": [
+     [
+      "0000000B-0000-0000-0000-00000000000B",
+      "vJoy Device",
+      1,
+      true
+     ]
+    ],
+    "physical_devices": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "0000000B-0000-0000-0000-00000000000B",
+      "vJoy Device",
+      1,
+      true,
+      ""
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [],
+    "stored_twins": {},
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "2 joysticks detected"
+     ],
+     [
+      "DEBUG",
+      "Removed: name=Pedals guid=00000002-0000-0000-0000-000000000002"
+     ],
+     [
+      "DEBUG",
+      "Removed: name=vJoy Device guid=0000000C-0000-0000-0000-00000000000C"
+     ],
+     [
+      "DEBUG",
+      "Removed: name=vJoy Device guid=0000000D-0000-0000-0000-00000000000D"
+     ],
+     [
+      "DEBUG",
+      "Removed: name=vJoy Device guid=0000000E-0000-0000-0000-00000000000E"
+     ],
+     [
+      "DEBUG",
+      "vJoy guid=0000000B-0000-0000-0000-00000000000B: (8, 32, 4)"
+     ],
+     [
+      "DEBUG",
+      "vjoy id 1: (8, 32, 4) - MATCH"
+     ]
+    ],
+    "trace": [],
+    "errors": [],
+    "vjoy_resets": 1,
+    "saved_twins": [],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "0000000B-0000-0000-0000-00000000000B"
+     ]
+    ],
+    "synced": [
+     [
+      "Stick",
+      "00000001-0000-0000-0000-000000000001"
+     ]
+    ]
+   },
+   {
+    "step": "scan",
+    "joystick_devices": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ]
+    ],
+    "vjoy_devices": [],
+    "physical_devices": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000001-0000-0000-0000-000000000001",
+      "Stick",
+      -1,
+      false,
+      ""
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [
+     [
+      1,
+      "vJoy 1 is set up, but Windows doesn't list it as a game controller. Turn it off and on in Configure vJoy, or restart the PC."
+     ]
+    ],
+    "stored_twins": {},
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "1 joysticks detected"
+     ],
+     [
+      "DEBUG",
+      "Removed: name=vJoy Device guid=0000000B-0000-0000-0000-00000000000B"
+     ],
+     [
+      "ERROR",
+      "vJoy left out: vJoy 1 is set up, but Windows doesn't list it as a game controller. Turn it off and on in Configure vJoy, or restart the PC."
+     ]
+    ],
+    "trace": [],
+    "errors": [
+     [
+      "Gremlin-Platforms is running without vJoy 1.",
+      "vJoy 1 is set up, but Windows doesn't list it as a game controller. Turn it off and on in Configure vJoy, or restart the PC.\n\nThen restart the program."
+     ]
+    ],
+    "vjoy_resets": 1,
+    "saved_twins": [],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [
+     [
+      "00000001-0000-0000-0000-000000000001"
+     ]
+    ],
+    "synced": [
+     [
+      "Stick",
+      "00000001-0000-0000-0000-000000000001"
+     ]
+    ]
+   }
+  ]
+ },
+ "own_pad_and_layout_change": {
+  "case": {
+   "name": "own_pad_and_layout_change",
+   "files": {},
+   "module_files": [
+    [
+     "Pad",
+     "00000009-0000-0000-0000-000000000009"
+    ]
+   ],
+   "steps": [
+    {
+     "scan": [
+      {
+       "guid": "00000009-0000-0000-0000-000000000009",
+       "name": "Pad",
+       "axes": [
+        1,
+        2,
+        3,
+        4,
+        5
+       ],
+       "buttons": 10
+      },
+      {
+       "guid": "0000000a-0000-0000-0000-00000000000a",
+       "name": "Xbox 360 Controller",
+       "vendor": 1118,
+       "product": 654,
+       "own_pad": true
+      }
+     ],
+     "vjoy": {}
+    },
+    {
+     "scan": [
+      {
+       "guid": "00000009-0000-0000-0000-000000000009",
+       "name": "Pad",
+       "axes": [
+        1,
+        2,
+        4,
+        5,
+        6,
+        7
+       ],
+       "buttons": 16
+      },
+      {
+       "guid": "0000000a-0000-0000-0000-00000000000a",
+       "name": "Xbox 360 Controller",
+       "vendor": 1118,
+       "product": 654,
+       "own_pad": true
+      }
+     ],
+     "vjoy": {}
+    },
+    {
+     "scan": [
+      {
+       "guid": "00000009-0000-0000-0000-000000000009",
+       "name": "Pad",
+       "axes": [
+        1,
+        2,
+        4,
+        5,
+        6,
+        7
+       ],
+       "buttons": 16
+      }
+     ],
+     "vjoy": {}
+    }
+   ]
+  },
+  "steps": [
+   {
+    "step": "scan",
+    "joystick_devices": [
+     [
+      "00000009-0000-0000-0000-000000000009",
+      "Pad",
+      -1,
+      false
+     ]
+    ],
+    "vjoy_devices": [],
+    "physical_devices": [
+     [
+      "00000009-0000-0000-0000-000000000009",
+      "Pad",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000009-0000-0000-0000-000000000009",
+      "Pad",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "0000000A-0000-0000-0000-00000000000A",
+      "Xbox 360 Controller",
+      -1,
+      false,
+      "this program's Xbox pad"
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [],
+    "stored_twins": {},
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "2 joysticks detected"
+     ],
+     [
+      "DEBUG",
+      "Ignored ViGEm Xbox pad: name=Xbox 360 Controller guid=0000000A-0000-0000-0000-00000000000A"
+     ],
+     [
+      "DEBUG",
+      "Added: name=Pad guid=00000009-0000-0000-0000-000000000009"
+     ]
+    ],
+    "trace": [],
+    "errors": [],
+    "vjoy_resets": 0,
+    "saved_twins": [],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [
+     [
+      "00000009-0000-0000-0000-000000000009"
+     ]
+    ],
+    "synced": [
+     [
+      "Pad",
+      "00000009-0000-0000-0000-000000000009"
+     ]
+    ]
+   },
+   {
+    "step": "scan",
+    "joystick_devices": [
+     [
+      "00000009-0000-0000-0000-000000000009",
+      "Pad",
+      -1,
+      false
+     ]
+    ],
+    "vjoy_devices": [],
+    "physical_devices": [
+     [
+      "00000009-0000-0000-0000-000000000009",
+      "Pad",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000009-0000-0000-0000-000000000009",
+      "Pad",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "0000000A-0000-0000-0000-00000000000A",
+      "Xbox 360 Controller",
+      -1,
+      false,
+      "this program's Xbox pad"
+     ]
+    ],
+    "layout_changed": [
+     "00000009-0000-0000-0000-000000000009"
+    ],
+    "problems": [],
+    "stored_twins": {},
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "2 joysticks detected"
+     ],
+     [
+      "DEBUG",
+      "Ignored ViGEm Xbox pad: name=Xbox 360 Controller guid=0000000A-0000-0000-0000-00000000000A"
+     ],
+     [
+      "INFO",
+      "Pad changed layout: 5 axes, 10 buttons, 1 hats → 6 axes, 16 buttons, 1 hats, axes 1, 2, 3, 4, 5 → 1, 2, 4, 5, 6, 7, buttons 10 → 16"
+     ]
+    ],
+    "trace": [
+     "Pad changed layout: 5 axes, 10 buttons, 1 hats → 6 axes, 16 buttons, 1 hats, axes 1, 2, 3, 4, 5 → 1, 2, 4, 5, 6, 7, buttons 10 → 16"
+    ],
+    "errors": [],
+    "vjoy_resets": 0,
+    "saved_twins": [],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [
+     [
+      "00000009-0000-0000-0000-000000000009"
+     ]
+    ],
+    "synced": [
+     [
+      "Pad",
+      "00000009-0000-0000-0000-000000000009"
+     ]
+    ]
+   },
+   {
+    "step": "scan",
+    "joystick_devices": [
+     [
+      "00000009-0000-0000-0000-000000000009",
+      "Pad",
+      -1,
+      false
+     ]
+    ],
+    "vjoy_devices": [],
+    "physical_devices": [
+     [
+      "00000009-0000-0000-0000-000000000009",
+      "Pad",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "00000009-0000-0000-0000-000000000009",
+      "Pad",
+      -1,
+      false,
+      ""
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [],
+    "stored_twins": {},
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "1 joysticks detected"
+     ]
+    ],
+    "trace": [],
+    "errors": [],
+    "vjoy_resets": 0,
+    "saved_twins": [],
+    "forgot_devices": [],
+    "forgot_labels": [],
+    "followed": [
+     [
+      "00000009-0000-0000-0000-000000000009"
+     ]
+    ],
+    "synced": [
+     [
+      "Pad",
+      "00000009-0000-0000-0000-000000000009"
+     ]
+    ]
+   }
+  ]
+ },
+ "unplugged_without_module_file_is_forgotten": {
+  "case": {
+   "name": "unplugged_without_module_file_is_forgotten",
+   "files": {},
+   "module_files": [
+    [
+     "Kept",
+     "00000010-0000-0000-0000-000000000010"
+    ]
+   ],
+   "profile_names": {},
+   "steps": [
+    {
+     "scan": [
+      {
+       "guid": "0000000f-0000-0000-0000-00000000000f",
+       "name": "Brief"
+      },
+      {
+       "guid": "00000010-0000-0000-0000-000000000010",
+       "name": "Kept"
+      },
+      {
+       "guid": "00000011-0000-0000-0000-000000000011",
+       "name": "vJoy Device",
+       "vendor": 4660,
+       "product": 48813,
+       "axes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+       ],
+       "buttons": 32,
+       "hats": 4
+      }
+     ],
+     "vjoy": {
+      "1": [
+       8,
+       32,
+       4,
+       true
+      ]
+     }
+    },
+    {
+     "scan": [],
+     "vjoy": {
+      "1": [
+       8,
+       32,
+       4,
+       true
+      ]
+     }
+    }
+   ],
+   "forget_candidates": {
+    "devices": [
+     "0000000F-0000-0000-0000-00000000000F",
+     "00000010-0000-0000-0000-000000000010",
+     "00000011-0000-0000-0000-000000000011"
+    ],
+    "labels": [
+     "Brief",
+     "Kept",
+     "vJoy 1",
+     "vJoy 2"
+    ]
+   }
+  },
+  "steps": [
+   {
+    "step": "scan",
+    "joystick_devices": [
+     [
+      "0000000F-0000-0000-0000-00000000000F",
+      "Brief",
+      -1,
+      false
+     ],
+     [
+      "00000010-0000-0000-0000-000000000010",
+      "Kept",
+      -1,
+      false
+     ],
+     [
+      "00000011-0000-0000-0000-000000000011",
+      "vJoy Device",
+      1,
+      true
+     ]
+    ],
+    "vjoy_devices": [
+     [
+      "00000011-0000-0000-0000-000000000011",
+      "vJoy Device",
+      1,
+      true
+     ]
+    ],
+    "physical_devices": [
+     [
+      "0000000F-0000-0000-0000-00000000000F",
+      "Brief",
+      -1,
+      false
+     ],
+     [
+      "00000010-0000-0000-0000-000000000010",
+      "Kept",
+      -1,
+      false
+     ]
+    ],
+    "information": [
+     [
+      "0000000F-0000-0000-0000-00000000000F",
+      "Brief",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "00000010-0000-0000-0000-000000000010",
+      "Kept",
+      -1,
+      false,
+      ""
+     ],
+     [
+      "00000011-0000-0000-0000-000000000011",
+      "vJoy Device",
+      1,
+      true,
+      ""
+     ]
+    ],
+    "layout_changed": [],
+    "problems": [],
+    "stored_twins": {},
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "3 joysticks detected"
+     ],
+     [
+      "DEBUG",
+      "Added: name=Brief guid=0000000F-0000-0000-0000-00000000000F"
+     ],
+     [
+      "DEBUG",
+      "Added: name=Kept guid=00000010-0000-0000-0000-000000000010"
+     ],
+     [
+      "DEBUG",
+      "Added: name=vJoy Device guid=00000011-0000-0000-0000-000000000011"
+     ],
+     [
+      "DEBUG",
+      "vJoy guid=00000011-0000-0000-0000-000000000011: (8, 32, 4)"
+     ],
+     [
+      "DEBUG",
+      "vjoy id 1: (8, 32, 4) - MATCH"
+     ]
+    ],
+    "trace": [],
+    "errors": [],
+    "vjoy_resets": 1,
+    "saved_twins": [],
+    "forgot_devices": [],
+    "forgot_labels": [
+     "vJoy 2"
+    ],
+    "followed": [
+     [
+      "0000000F-0000-0000-0000-00000000000F",
+      "00000010-0000-0000-0000-000000000010",
+      "00000011-0000-0000-0000-000000000011"
+     ]
+    ],
+    "synced": [
+     [
+      "Brief",
+      "0000000F-0000-0000-0000-00000000000F"
+     ],
+     [
+      "Kept",
+      "00000010-0000-0000-0000-000000000010"
+     ]
+    ]
+   },
+   {
+    "step": "scan",
+    "joystick_devices": [],
+    "vjoy_devices": [],
+    "physical_devices": [],
+    "information": [],
+    "layout_changed": [],
+    "problems": [
+     [
+      1,
+      "vJoy 1 is set up, but Windows doesn't list it as a game controller. Turn it off and on in Configure vJoy, or restart the PC."
+     ]
+    ],
+    "stored_twins": {},
+    "log": [
+     [
+      "INFO",
+      "Initializing joystick devices"
+     ],
+     [
+      "DEBUG",
+      "0 joysticks detected"
+     ],
+     [
+      "DEBUG",
+      "Removed: name=Brief guid=0000000F-0000-0000-0000-00000000000F"
+     ],
+     [
+      "DEBUG",
+      "Removed: name=Kept guid=00000010-0000-0000-0000-000000000010"
+     ],
+     [
+      "DEBUG",
+      "Removed: name=vJoy Device guid=00000011-0000-0000-0000-000000000011"
+     ],
+     [
+      "ERROR",
+      "vJoy left out: vJoy 1 is set up, but Windows doesn't list it as a game controller. Turn it off and on in Configure vJoy, or restart the PC."
+     ]
+    ],
+    "trace": [],
+    "errors": [],
+    "vjoy_resets": 1,
+    "saved_twins": [],
+    "forgot_devices": [
+     "0000000F-0000-0000-0000-00000000000F",
+     "00000011-0000-0000-0000-000000000011"
+    ],
+    "forgot_labels": [
+     "Brief",
+     "vJoy 1",
+     "vJoy 2"
+    ],
+    "followed": [
+     []
+    ],
+    "synced": []
+   }
+  ]
+ }
+}

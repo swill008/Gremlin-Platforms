@@ -71,6 +71,11 @@ impl ModuleSources {
         }
     }
 
+    /// The devices the driver lists now (`dill`'s list as its device events left it).
+    pub fn devices(&self) -> Vec<DeviceSummary> {
+        lock(&self.devices).clone()
+    }
+
     /// Whether the driver lists the device now (`hardware.device_connected`: dill's
     /// `device_exists`); any spelling of the GUID matches.
     pub fn listed(&self, guid: &str) -> bool {
