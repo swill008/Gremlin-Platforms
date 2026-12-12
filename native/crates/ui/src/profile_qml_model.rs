@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The QML module `Gremlin.Profile` (Python `gremlin/ui/profile.py`,
-//! `gremlin/ui/action_model.py`): 13 Qt objects registered under their Python names by
+//! The QML module `Gremlin.Profile` (Python `gremlin/ui/profile.py`): 12 Qt objects registered under their Python names by
 //! [`register_types`] (`profile_qml.cpp`), thin shells over the rules in
 //! [`crate::profile_qml`]. The open profile and the program around it come through the
 //! installed [`ProfilePort`]; the program's notices reach the models through
@@ -408,48 +407,6 @@ pub mod qobject {
         fn on_profile_notice(self: Pin<&mut InputItemBindingModel>, name: &QString, index: i32);
     }
 
-    // ---- ActionModel ------------------------------------------------------------------
-    #[auto_cxx_name]
-    extern "RustQt" {
-        #[qobject]
-        #[qproperty(i32, input_type, READ = get_input_type, NOTIFY = action_changed)]
-        #[qproperty(QString, name, READ = get_text, NOTIFY = action_changed)]
-        #[qproperty(QString, qml_path, READ = get_text, NOTIFY = action_changed)]
-        #[qproperty(QString, icon, READ = get_text, CONSTANT)]
-        #[qproperty(QList_QVariant, user_feedback, READ = get_list, NOTIFY = action_changed)]
-        #[qproperty(QString, shared_with, READ = get_text, NOTIFY = action_changed)]
-        #[qproperty(bool, is_valid, READ = get_flag, NOTIFY = action_changed)]
-        #[qproperty(QString, id, READ = get_text, NOTIFY = action_changed)]
-        #[qproperty(i32, sequence_index, READ = get_input_type, NOTIFY = action_changed)]
-        #[qproperty(QString, root_action_id, READ = get_text, NOTIFY = action_changed)]
-        #[qproperty(bool, last_in_container, READ = get_flag, NOTIFY = action_changed)]
-        #[qproperty(bool, can_change_activation, READ = get_flag, CONSTANT)]
-        #[qproperty(QString, action_behavior, READ = get_text, NOTIFY = action_changed)]
-        #[qproperty(QStringList, compatible_actions, READ = get_names, NOTIFY = action_changed)]
-        #[qproperty(QString, action_label, READ = get_text, WRITE = set_text, NOTIFY = action_changed)]
-        #[qproperty(bool, activate_on_press, READ = get_flag, WRITE = set_flag, NOTIFY = action_changed)]
-        #[qproperty(bool, activate_on_release, READ = get_flag, WRITE = set_flag, NOTIFY = action_changed)]
-        type ActionModel = super::ActionModelRust;
-
-        #[qsignal]
-        fn action_changed(self: Pin<&mut ActionModel>);
-        fn get_input_type(self: &ActionModel) -> i32;
-        fn get_text(self: &ActionModel) -> QString;
-        fn set_text(self: Pin<&mut ActionModel>, value: &QString);
-        fn get_list(self: &ActionModel) -> QList_QVariant;
-        fn get_flag(self: &ActionModel) -> bool;
-        fn set_flag(self: Pin<&mut ActionModel>, value: bool);
-        fn get_names(self: &ActionModel) -> QStringList;
-        #[qinvokable]
-        fn get_actions(self: &ActionModel, selector: &QString) -> QList_QVariant;
-        #[qinvokable]
-        fn append_action(self: Pin<&mut ActionModel>, action_name: &QString, selector: &QString);
-        #[qinvokable]
-        fn drop_action(self: Pin<&mut ActionModel>, source: i32, target: i32, method: &QString);
-        #[qinvokable]
-        fn remove_action(self: Pin<&mut ActionModel>, index: i32);
-    }
-
     impl cxx_qt::Initialize for ModeListModel {}
     impl cxx_qt::Initialize for ModeHierarchyModel {}
     impl cxx_qt::Initialize for StartupModeModel {}
@@ -527,7 +484,7 @@ use std::sync::Arc;
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::{
     QByteArray, QHash, QHashPair_i32_QByteArray, QList, QMap, QMapPair_QString_QVariant,
-    QModelIndex, QString, QStringList, QVariant,
+    QModelIndex, QString, QVariant,
 };
 use gremlin_core::event::HatDirection;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, SubscriptionId, Topic};
@@ -632,7 +589,7 @@ fn take_init() -> Option<Init> {
 
 // ---- the program's entry points --------------------------------------------------------
 
-/// Registers the 13 types in `Gremlin.Profile` 1.0 (before the main window's QML loads).
+/// Registers the 12 types in `Gremlin.Profile` 1.0 (before the main window's QML loads).
 pub fn register_types() {
     qobject::profile_register_types();
 }
@@ -705,7 +662,7 @@ pub fn install_notices(hub: &Arc<dyn NoticeHub>) -> Vec<SubscriptionId> {
 /// root's `result`.
 #[cfg(test)]
 pub fn qml_check(qml: &str, objects: &[(&str, usize)]) -> String {
-    let mut names = QStringList::default();
+    let mut names = cxx_qt_lib::QStringList::default();
     let mut list = QList::<QVariant>::default();
     for (name, address) in objects {
         names.append(QString::from(*name));
@@ -714,7 +671,7 @@ pub fn qml_check(qml: &str, objects: &[(&str, usize)]) -> String {
     qobject::profile_qml_check(&QString::from(qml), &names, &list).to_string()
 }
 
-/// Makes any of the 13 types with no parent (tests; the program's own makers set what a
+/// Makes any of the 12 types with no parent (tests; the program's own makers set what a
 /// model starts from).
 #[cfg(test)]
 fn make_bare(name: &str) -> usize {
@@ -1675,69 +1632,4 @@ impl qobject::InputItemBindingModel {
         };
         replay(outs, |_| self.as_mut().user_feedback_changed());
     }
-}
-
-// ---- ActionModel --------------------------------------------------------------------------
-
-/// Rust state behind `ActionModel`: the abstract base of the action editors (Python
-/// `ActionModel`, never made itself: its `_qml_path_impl` raised). The Rust editors
-/// (`action_editor_models.rs`) each carry this surface themselves; this registration keeps
-/// the type name QML knows, with no action behind it.
-#[derive(Default)]
-pub struct ActionModelRust;
-
-impl qobject::ActionModel {
-    fn get_input_type(&self) -> i32 {
-        0
-    }
-
-    fn get_text(&self) -> QString {
-        QString::default()
-    }
-
-    fn set_text(self: Pin<&mut Self>, _value: &QString) {
-        missing_action("actionLabel");
-    }
-
-    fn get_list(&self) -> QList<QVariant> {
-        QList::default()
-    }
-
-    fn get_flag(&self) -> bool {
-        false
-    }
-
-    fn set_flag(self: Pin<&mut Self>, _value: bool) {
-        missing_action("activation");
-    }
-
-    fn get_names(&self) -> QStringList {
-        QStringList::default()
-    }
-
-    fn get_actions(&self, _selector: &QString) -> QList<QVariant> {
-        QList::default()
-    }
-
-    fn append_action(self: Pin<&mut Self>, _action_name: &QString, _selector: &QString) {
-        missing_action("appendAction");
-    }
-
-    fn drop_action(self: Pin<&mut Self>, _source: i32, _target: i32, _method: &QString) {
-        missing_action("dropAction");
-    }
-
-    fn remove_action(self: Pin<&mut Self>, _index: i32) {
-        missing_action("removeAction");
-    }
-}
-
-fn missing_action(slot: &str) {
-    raised(
-        slot,
-        &SlotError {
-            class: "MissingImplementationError",
-            text: "ActionModel._qml_path_impl not implemented in subclass".to_owned(),
-        },
-    );
 }

@@ -293,6 +293,8 @@ sub0 = outs.data(outs.index(0, 0), 0x0100 + 2)
 sstep("initial[0][1]=0.5", set_role(sub0, 1, "value", 0.5))
 sub0 = outs.data(outs.index(0, 0), 0x0100 + 2)
 sstep("initial[0][0]=-2", set_role(sub0, 0, "value", -2.0))
+# Switched on again, vJoy 1 keeps its first place in the saved list (Python's dict).
+sstep("vjoy[0].isInput=true", set_role(vmodes, 0, "isInput", True))
 p.modes.add_mode("Alpha")
 signal.modesChanged.emit()
 sstep("modesChanged", None)
@@ -427,6 +429,59 @@ bstep("hd.southwest=true", [hd.hatSouthWest, [d.name for d in hd.directions]])
 hd.hatSouthWest = True
 bstep("hd.southwest=true", [hd.hatSouthWest, [d.name for d in hd.directions]])
 result["bindings"] = {"steps": bsteps, "xml": p._xml_text()}
+
+# ---- a pane's copy (draft) ----------------------------------------------------
+p = load("actions_all.xml")
+item = p.get_input_item(STICK, InputType.JoystickButton, 9, "Default", True)
+item.add_item_binding()
+item.add_item_binding()
+item.add_item_binding()
+draft = p.library.draft(item)
+pane = ui.InputItemModel(draft.item, 0)
+watch_rows(pane)
+dsteps: list[dict[str, Any]] = []
+
+
+def droots() -> list[str]:
+    return [str(b.root_action.id) for b in draft.item.action_sequences]
+
+
+def dstep(call: str, value: Any = None) -> None:  # noqa: ANN401
+    dsteps.append({"call": call, "answer": value, "log": take(), "roots": droots()})
+
+
+r = droots()
+dstep("start", pane.rowCount())
+pane.dropAction(r[2], r[0], "before")
+dstep(f"drop|{r[2]}|{r[0]}|before")
+r = droots()
+pane.dropAction(r[0], r[2], "after")
+dstep(f"drop|{r[0]}|{r[2]}|after")
+axis = p.get_input_item(STICK, InputType.JoystickAxis, 1, "Default")
+adraft = p.library.draft(axis)
+abm = ui.InputItemBindingModel(adraft.item.action_sequences[0])
+abm.behavior = "button"
+take()
+avb = abm.virtualButton
+watch(avb, "lowerLimitChanged", "upperLimitChanged", "directionChanged")
+avb.lowerLimit = 0.5
+dstep("axis.lower=0.5", avb.lowerLimit)
+avb.direction = "above"
+dstep("axis.direction=above", avb.direction)
+hat = p.get_input_item(STICK, InputType.JoystickHat, 1, "Default")
+hdraft = p.library.draft(hat)
+hbm = ui.InputItemBindingModel(hdraft.item.action_sequences[0])
+hbm.behavior = "button"
+take()
+hvb = hbm.virtualButton
+watch(hvb, "hatDirectionChanged")
+hvb.hatWest = True
+dstep("hat.west=true", hvb.hatWest)
+p.library.commit(draft, item)
+p.library.commit(adraft, axis)
+p.library.commit(hdraft, hat)
+dstep("commit")
+result["drafts"] = {"steps": dsteps, "xml": p._xml_text()}
 
 OUT.write_text(
     json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"

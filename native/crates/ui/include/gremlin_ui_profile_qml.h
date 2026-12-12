@@ -10,7 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 
-// Registers the 13 types in `Gremlin.Profile` 1.0, once (every later call does nothing). They
+// Registers the 12 types in `Gremlin.Profile` 1.0, once (every later call does nothing). They
 // are made by the program or by ModelFactory, never by `TypeName {}` in QML (registered
 // uncreatable, as Python's ModelFactory did for its FACTORY_ONLY types).
 void gremlin_ui_profile_register_types();
@@ -21,7 +21,7 @@ void gremlin_ui_profile_register_types();
 // ModelFactory of Gremlin.UI.
 QObject* gremlin_ui_profile_make(const QString& name, const QObject& parent);
 
-// The same by address (0: none): any of the 13 types; the Rust side has set what it starts
+// The same by address (0: none): any of the 12 types; the Rust side has set what it starts
 // from first (src/profile_qml_model.rs, `Init`).
 std::size_t gremlin_ui_profile_make_at(const QString& name, std::size_t parent);
 

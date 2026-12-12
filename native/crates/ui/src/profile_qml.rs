@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules of the QML module `Gremlin.Profile` (`gremlin/ui/profile.py` and
-//! `gremlin/ui/action_model.py`), with no Qt: the mode lists and Manage Modes, the profile
+//! The rules of the QML module `Gremlin.Profile` (`gremlin/ui/profile.py`), with no Qt: the mode lists and Manage Modes, the profile
 //! settings and vJoy lists, the label/value lists, the virtual button and hat direction
 //! models, and an input's bindings. The Qt objects (`profile_qml_model.rs`, feature
 //! `qt_base`) are thin shells that call these rules and replay their [`Out`]s.
@@ -22,7 +21,7 @@ use std::sync::{Arc, Mutex};
 use gremlin_core::notices::Notice;
 use gremlin_core::profile_model::ProfileModel;
 
-pub mod bindings; // InputItemModel, InputItemBindingModel, ActionModel
+pub mod bindings; // InputItemModel, InputItemBindingModel
 pub mod buttons; // VirtualButtonModel, HatDirectionModel
 pub mod modes; // ModeListModel, ModeHierarchyModel, rename / delete / undo delete
 pub mod selection; // LabelValueSelectionModel
@@ -36,9 +35,10 @@ mod tests; // golden tests against the Python classes
 /// The QML module the types register in (Python's `QML_IMPORT_NAME`).
 pub const QML_URI: &str = "Gremlin.Profile";
 
-/// The type names registered in [`QML_URI`], as Python registered them.
-pub const TYPE_NAMES: [&str; 13] = [
-    "ActionModel",
+/// The type names registered in [`QML_URI`], as Python registered them. Python's
+/// `ActionModel` (the action editors' abstract base, `gremlin/ui/action_model.py`) is not
+/// one: no QML names it, and each Rust editor carries its surface itself.
+pub const TYPE_NAMES: [&str; 12] = [
     "HatDirectionModel",
     "InputItemBindingModel",
     "InputItemModel",
