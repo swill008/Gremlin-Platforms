@@ -437,7 +437,6 @@
  "test/unit/test_leaks.py": 15.75,
  "test/unit/test_leave_text_device_mapping_editor.py": 9.65,
  "test/unit/test_leave_text_rig.py": 8.2,
- "test/unit/test_leave_text_windows.py": 4.94,
  "test/unit/test_lib_builtin_actions.py": 23.41,
  "test/unit/test_lib_restore_builtin_e2e.py": 1.87,
  "test/unit/test_library_builtin_always_listed.py": 0.03,

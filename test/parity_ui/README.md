@@ -44,3 +44,8 @@ until the tool exists.
 | Here | From | Not moved (tool missing) |
 |---|---|---|
 | `test_history_clear.py` (5) | `test/unit/test_history_clear_ui.py` | colours (W3), same-row geometry (W3), Enter answers Cancel, Esc, Ctrl+F (W1), picking the cleared row (W2) |
+| `test_options_window.py` (10) | `test_option_models.py` (part), `test_options_search_model.py` (behaviour only), `test_leave_text_windows.py` (2 Options cases), `test_osc_options.py` (1) | UI scale slider (unlisted), models' hub / clamp / loggers, model-vs-QML search equality |
+| `test_leave_text.py` (5) | `test_leave_text_windows.py` (Device Library 3, Module Setup 2; the file is deleted) | none |
+
+The window tools (`window.key`, `window.click`, `window.read` details) are
+used through `window_tools.py`, which keeps each in the transcript.
