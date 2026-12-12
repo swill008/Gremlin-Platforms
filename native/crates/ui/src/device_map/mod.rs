@@ -6,6 +6,8 @@
 //! `grabWindow`, `QPrinter`, `QClipboard`, `QImage`, shiboken, event filters) stays in the
 //! model layer, which hands the plain values in and takes the decisions out.
 
+pub mod chips;
+pub mod delete;
 pub mod edit;
 pub mod hardware;
 pub mod labels;
