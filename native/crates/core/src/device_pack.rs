@@ -644,7 +644,7 @@ fn plain_refs(doc: &Doc) -> Doc {
 }
 
 /// `store.normalize_layout`.
-fn normalize_layout(raw: &Value) -> Value {
+pub(crate) fn normalize_layout(raw: &Value) -> Value {
     let raw = raw.as_object().cloned().unwrap_or_default();
     let clean = |v: &Value| {
         py_str(&if truthy(v) {

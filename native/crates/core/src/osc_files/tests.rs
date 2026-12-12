@@ -387,3 +387,20 @@ fn a_raising_id_hook_stops_the_cleaner_before_the_file_is_touched() {
     assert!(clean_targets(Some(&raw), &mut ids).is_err());
     assert_eq!(calls, 1);
 }
+
+#[test]
+fn a_failed_write_gives_the_store_s_python_text_and_nothing_after_it() {
+    use crate::error::GremlinError;
+    let python = "[Errno 13] Permission denied: 'C:/x/OSC/module.json.ab12cd34.tmp'";
+    let io = GremlinError::Io {
+        context: python.to_owned(),
+        source: std::io::Error::from(std::io::ErrorKind::PermissionDenied),
+    };
+    // `Display` adds the OS's words (`context: source`); Python printed only its own text.
+    assert_ne!(io.to_string(), python);
+    assert_eq!(store_failure_text(&io), python);
+    assert_eq!(
+        store_failure_text(&GremlinError::Gremlin("write failed".into())),
+        "write failed"
+    );
+}

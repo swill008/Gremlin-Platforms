@@ -7,7 +7,7 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::osc_files::{OscError, OscResult};
+use gremlin_core::osc_files::{self, OscError, OscResult};
 use gremlin_core::owners::{Doc, FileOwner, OscFilesOwner};
 use gremlin_core::sync::lock;
 use serde_json::Value;
@@ -24,6 +24,8 @@ pub struct Files {
     pub feedback: Mutex<Vec<Doc>>,
     pub inputs: Mutex<Vec<Doc>>,
     pub write_fails: Mutex<bool>,
+    /// The text of the failed write, as the store's error carries it.
+    pub write_text: Mutex<String>,
     pub read_fails: Mutex<Option<OscError>>,
     /// Ids `new_id` gives, front first (then "id").
     pub ids: Mutex<Vec<String>>,
@@ -47,6 +49,7 @@ impl Files {
             feedback: Mutex::new(docs(&value["feedback"])),
             inputs: Mutex::new(docs(&value["inputs"])),
             write_fails: Mutex::new(false),
+            write_text: Mutex::new("disk full".to_owned()),
             read_fails: Mutex::new(None),
             ids: Mutex::new(Vec::new()),
             writes: Mutex::new(Vec::new()),
@@ -62,7 +65,13 @@ impl Files {
 
     fn write_failure(&self, kind: &str, who: &str) -> OscResult<()> {
         if *lock(&self.write_fails) {
-            return Err(OscError::Hook("disk full".to_owned()));
+            // The store's error (Python's `OSError` text as its context), through the owner's
+            // own rule for what text a failed write gives.
+            let failed = gremlin_core::error::GremlinError::Io {
+                context: lock(&self.write_text).clone(),
+                source: std::io::Error::other("os error"),
+            };
+            return Err(OscError::Hook(osc_files::store_failure_text(&failed)));
         }
         lock(&self.writes).push((kind.to_owned(), who.to_owned()));
         Ok(())

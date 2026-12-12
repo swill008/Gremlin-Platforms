@@ -1,18 +1,1078 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC's input rows as the module file's `"inputs"` list loads them: the one owner of that
-//! load (`gremlin/osc_rows.py` `OscRows.load_dict` -> `create`, `check_settings`,
-//! `check_address`, `_lowest_free`). An entry that can't be read is skipped and handed back
-//! in [`Loaded::skipped`] with its place in the list, as Python keeps it in `unreadable` for
-//! Save to write back. Addresses fold with `core::pytext::casefold`, as Python's `casefold`.
+//! OSC's input rows, the one owner of the data (`gremlin/osc_rows.py`: `OscRows` and `OscRow`
+//! with `create`, `delete`, `set_label`, `update`, `to_dict`, `load_dict`, `set_layout`,
+//! `mark_dirty`, the uid and number rules, `check_settings` and `check_address`). The rows
+//! are pure data: no file, no notices; [`crate::osc_device::OscDevice`] holds them and says
+//! what changed. An entry the file's `"inputs"` list holds that can't be read is skipped,
+//! named in `load_warnings` and kept in `unreadable` with its place, for Save to write back.
+//! Addresses fold with `core::pytext::casefold`, as Python's `casefold`.
+//!
+//! A `GremlinError` Python makes is a [`RowError`]: it logs when it is made unless the
+//! thread is [`Quiet`] (the Python `quiet()`), and reads as `repr(value)` as Python's
+//! `str(error)` does. A load that fails for another reason (`AttributeError`, `ValueError`
+//! of `int(...)`) is a [`Fail::Python`] with Python's text.
 
-use serde_json::Value;
+use std::cell::Cell;
+use std::sync::Arc;
+
+use serde_json::{Map, Number, Value};
 
 use crate::event::InputType;
 use crate::osc;
-use crate::py_repr::value_str;
+use crate::py_repr::str_repr;
+use crate::pyfloat;
+use crate::pyjson;
+use crate::pytext;
 
-/// One loaded input: what the other systems look it up by.
+pub const MODES: [&str; 4] = ["button", "axis", "change", "encoder"];
+pub const ENC_FORMATS: [&str; 3] = ["auto", "direction", "signed"];
+pub const ENC_OUTPUTS: [&str; 3] = ["axis", "pulse_cw", "pulse_ccw"];
+pub const ENC_ACCELS: [&str; 4] = ["off", "low", "medium", "high"];
+pub const CMD_MODES: [&str; 2] = ["message", "data"];
+pub const MAX_DELAY_MS: i64 = 10_000;
+pub const MAX_ENC_STEP: f64 = 2.0;
+/// `SETTING_KEYS`: the per-input settings, in `_DEFAULTS` order.
+pub const SETTING_KEYS: [&str; 14] = [
+    "mode",
+    "cmd_mode",
+    "data",
+    "source",
+    "range_min",
+    "range_max",
+    "trigger",
+    "delay_ms",
+    "enc_format",
+    "enc_step",
+    "enc_output",
+    "invert",
+    "deadzone",
+    "enc_accel",
+];
+
+thread_local! {
+    static QUIET: Cell<u32> = const { Cell::new(0) };
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The error lines this thread logged (tests read them; the process logger is shared).
+    pub(crate) static LOGGED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// `gremlin.error.quiet()`: `GremlinError`s made on this thread while it lives are not logged
+/// (for callers that catch them and say why themselves).
+pub struct Quiet;
+
+impl Quiet {
+    pub fn enter() -> Self {
+        QUIET.with(|q| q.set(q.get() + 1));
+        Quiet
+    }
+}
+
+impl Drop for Quiet {
+    fn drop(&mut self) {
+        QUIET.with(|q| q.set(q.get().saturating_sub(1)));
+    }
+}
+
+/// A `GremlinError`: its `value` is the text it was made with; made, it logs (unless quiet).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RowError {
+    pub value: String,
+}
+
+impl RowError {
+    pub fn new(value: String) -> Self {
+        if QUIET.with(Cell::get) == 0 {
+            log::error!(target: "system", "{value}");
+            #[cfg(test)]
+            LOGGED.with(|l| l.borrow_mut().push(format!("ERROR: {value}")));
+        }
+        Self { value }
+    }
+}
+
+impl std::fmt::Display for RowError {
+    /// `GremlinError.__str__`: the `repr` of its value.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&str_repr(&self.value))
+    }
+}
+
+impl std::error::Error for RowError {}
+
+fn err<T>(text: String) -> Result<T, RowError> {
+    Err(RowError::new(text))
+}
+
+/// Why one entry could not be loaded.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Fail {
+    Gremlin(RowError),
+    /// Another Python exception the load catches (`AttributeError`, `TypeError`,
+    /// `ValueError`): its text.
+    Python(String),
+}
+
+impl std::fmt::Display for Fail {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Fail::Gremlin(e) => e.fmt(f),
+            Fail::Python(text) => f.write_str(text),
+        }
+    }
+}
+
+impl From<RowError> for Fail {
+    fn from(e: RowError) -> Self {
+        Fail::Gremlin(e)
+    }
+}
+
+/// The type of a kind as `str(InputType.X)` writes it.
+pub fn py_type_name(kind: InputType) -> &'static str {
+    match kind {
+        InputType::Keyboard => "InputType.Keyboard",
+        InputType::JoystickAxis => "InputType.JoystickAxis",
+        InputType::JoystickButton => "InputType.JoystickButton",
+        InputType::JoystickHat => "InputType.JoystickHat",
+        InputType::Mouse => "InputType.Mouse",
+        InputType::VirtualButton => "InputType.VirtualButton",
+        InputType::Invalid => "InputType.Invalid",
+    }
+}
+
+/// `InputType.to_enum(text)`: case-insensitive, the text exactly as it is (not trimmed).
+pub fn to_enum(text: &str) -> Option<InputType> {
+    let lower = pytext::lower(text);
+    [
+        InputType::JoystickAxis,
+        InputType::JoystickButton,
+        InputType::JoystickHat,
+        InputType::Keyboard,
+        InputType::Mouse,
+        InputType::VirtualButton,
+        InputType::Invalid,
+    ]
+    .into_iter()
+    .find(|t| t.name() == lower)
+}
+
+/// The kind an entry asks for: a real type, or something else a file held in "type" (named
+/// as Python's f-string writes it).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Kind {
+    Type(InputType),
+    Other(Value),
+}
+
+impl Kind {
+    fn shown(&self) -> String {
+        match self {
+            Kind::Type(t) => py_type_name(*t).to_owned(),
+            Kind::Other(v) => value_str(v),
+        }
+    }
+}
+
+/// One input: Python's `OscRow`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct OscRow {
+    /// The permanent id: text when made here; a file's `uid` is kept as it is, any truthy
+    /// value.
+    pub uid: Value,
+    /// The id was made here (the file gave none or a falsy one).
+    pub generated: bool,
+    pub input_type: InputType,
+    pub input_id: i64,
+    pub label: String,
+    pub mode: String,
+    pub cmd_mode: String,
+    pub data: Vec<String>,
+    pub source: i64,
+    pub range_min: f64,
+    pub range_max: f64,
+    pub trigger: Option<bool>,
+    pub delay_ms: Option<i64>,
+    pub enc_format: String,
+    pub enc_step: f64,
+    pub enc_output: String,
+    pub invert: bool,
+    pub deadzone: (f64, f64),
+    pub enc_accel: String,
+}
+
+impl OscRow {
+    /// The uid when it is text (what a lookup by a saved reference's uid compares).
+    pub fn uid_text(&self) -> Option<&str> {
+        self.uid.as_str()
+    }
+
+    /// `is_pattern`.
+    pub fn is_pattern(&self) -> bool {
+        osc::is_pattern(&self.label)
+    }
+
+    /// `match_key()`: two rows with the same key would answer the same messages.
+    pub fn match_key(&self) -> MatchKey {
+        match_key_of(&self.label, &self.cmd_mode, &self.data, self.source)
+    }
+
+    /// The settings as JSON, `to_dict`'s keys.
+    fn settings_json(&self) -> Map<String, Value> {
+        let float = |f: f64| Number::from_f64(f).map_or(Value::Null, Value::Number);
+        let mut m = Map::new();
+        m.insert("mode".into(), self.mode.clone().into());
+        m.insert("cmd_mode".into(), self.cmd_mode.clone().into());
+        m.insert(
+            "data".into(),
+            Value::Array(self.data.iter().cloned().map(Value::from).collect()),
+        );
+        m.insert("source".into(), self.source.into());
+        m.insert("range_min".into(), float(self.range_min));
+        m.insert("range_max".into(), float(self.range_max));
+        m.insert(
+            "trigger".into(),
+            self.trigger.map_or(Value::Null, Value::Bool),
+        );
+        m.insert(
+            "delay_ms".into(),
+            self.delay_ms.map_or(Value::Null, Value::from),
+        );
+        m.insert("enc_format".into(), self.enc_format.clone().into());
+        m.insert("enc_step".into(), float(self.enc_step));
+        m.insert("enc_output".into(), self.enc_output.clone().into());
+        m.insert("invert".into(), self.invert.into());
+        m.insert(
+            "deadzone".into(),
+            Value::Array(vec![float(self.deadzone.0), float(self.deadzone.1)]),
+        );
+        m.insert("enc_accel".into(), self.enc_accel.clone().into());
+        m
+    }
+
+    /// One row as the module file stores it.
+    pub fn to_json(&self) -> Value {
+        let mut m = Map::new();
+        m.insert("uid".into(), self.uid.clone());
+        m.insert("type".into(), self.input_type.name().into());
+        m.insert("id".into(), self.input_id.into());
+        m.insert("label".into(), self.label.clone().into());
+        m.extend(self.settings_json());
+        Value::Object(m)
+    }
+
+    /// Sets a checked setting (the value `check_settings` gave).
+    fn apply(&mut self, key: &str, v: &Value) {
+        let text = || v.as_str().unwrap_or_default().to_owned();
+        let num = || v.as_f64().unwrap_or_default();
+        match key {
+            "mode" => self.mode = text(),
+            "cmd_mode" => self.cmd_mode = text(),
+            "data" => {
+                self.data = v
+                    .as_array()
+                    .map(|a| a.iter().map(value_str).collect())
+                    .unwrap_or_default();
+            }
+            "source" => self.source = v.as_i64().unwrap_or_default(),
+            "range_min" => self.range_min = num(),
+            "range_max" => self.range_max = num(),
+            "trigger" => self.trigger = v.as_bool(),
+            "delay_ms" => self.delay_ms = v.as_i64(),
+            "enc_format" => self.enc_format = text(),
+            "enc_step" => self.enc_step = num(),
+            "enc_output" => self.enc_output = text(),
+            "invert" => self.invert = v.as_bool().unwrap_or_default(),
+            "deadzone" => {
+                if let Some([low, high]) = v.as_array().map(Vec::as_slice) {
+                    self.deadzone = (
+                        low.as_f64().unwrap_or_default(),
+                        high.as_f64().unwrap_or_default(),
+                    );
+                }
+            }
+            "enc_accel" => self.enc_accel = text(),
+            _ => {}
+        }
+    }
+
+    fn new(
+        uid: Value,
+        generated: bool,
+        input_type: InputType,
+        input_id: i64,
+        label: String,
+    ) -> Self {
+        Self {
+            uid,
+            generated,
+            input_type,
+            input_id,
+            label,
+            mode: "button".into(),
+            cmd_mode: "message".into(),
+            data: Vec::new(),
+            source: 0,
+            range_min: 0.0,
+            range_max: 1.0,
+            trigger: None,
+            delay_ms: None,
+            enc_format: "auto".into(),
+            enc_step: 0.05,
+            enc_output: "axis".into(),
+            invert: false,
+            deadzone: (0.0, 0.0),
+            enc_accel: "off".into(),
+        }
+    }
+}
+
+/// `_norm_value`: numbers compare as numbers, everything else as text.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Norm {
+    Num(f64),
+    Text(String),
+}
+
+/// `OscRow.match_key`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MatchKey {
+    address: String,
+    cmd_mode: String,
+    data: Vec<Norm>,
+    source: i64,
+}
+
+/// The match key of an address with these settings (what a row with them would have).
+pub fn match_key_of(label: &str, cmd_mode: &str, data: &[String], source: i64) -> MatchKey {
+    MatchKey {
+        address: pytext::casefold(label),
+        cmd_mode: cmd_mode.to_owned(),
+        data: if cmd_mode == "data" {
+            data.iter().map(|t| norm(t)).collect()
+        } else {
+            Vec::new()
+        },
+        source,
+    }
+}
+
+fn norm(text: &str) -> Norm {
+    match pyfloat::python_float(text) {
+        Some(n) if n.is_finite() => Norm::Num(n),
+        _ => Norm::Text(text.to_owned()),
+    }
+}
+
+/// Python truthiness of a JSON value.
+pub fn truthy(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
+        Value::String(s) => !s.is_empty(),
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(o) => !o.is_empty(),
+    }
+}
+
+/// Python `a == b` for parsed JSON values (a bool is the number 0 or 1; 1 == 1.0).
+pub fn py_eq(a: &Value, b: &Value) -> bool {
+    let number = |v: &Value| match v {
+        Value::Bool(x) => Some(f64::from(u8::from(*x))),
+        Value::Number(n) => n.as_f64(),
+        _ => None,
+    };
+    if let (Some(x), Some(y)) = (number(a), number(b)) {
+        return x == y;
+    }
+    match (a, b) {
+        (Value::Null, Value::Null) => true,
+        (Value::String(x), Value::String(y)) => x == y,
+        (Value::Array(x), Value::Array(y)) => {
+            x.len() == y.len() && x.iter().zip(y).all(|(p, q)| py_eq(p, q))
+        }
+        (Value::Object(x), Value::Object(y)) => {
+            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| py_eq(v, w)))
+        }
+        _ => false,
+    }
+}
+
+/// `repr(value)` of a parsed JSON value, a held NaN, infinity or big integer as the number
+/// Python made of it.
+pub fn value_repr(value: &Value) -> String {
+    match value {
+        Value::String(s) => match pyjson::held_literal(s) {
+            Some("NaN") => "nan".to_owned(),
+            Some("Infinity") => "inf".to_owned(),
+            Some("-Infinity") => "-inf".to_owned(),
+            Some(digits) => digits.to_owned(),
+            None => str_repr(s),
+        },
+        Value::Array(items) => {
+            let parts: Vec<String> = items.iter().map(value_repr).collect();
+            format!("[{}]", parts.join(", "))
+        }
+        Value::Object(map) => {
+            let parts: Vec<String> = map
+                .iter()
+                .map(|(k, v)| format!("{}: {}", str_repr(k), value_repr(v)))
+                .collect();
+            format!("{{{}}}", parts.join(", "))
+        }
+        other => crate::py_repr::value_repr(other),
+    }
+}
+
+/// `str(value)`: text as itself (a held number as its digits), the rest as `repr`.
+pub fn value_str(value: &Value) -> String {
+    match value {
+        Value::String(s) if pyjson::held_literal(s).is_none() => s.clone(),
+        other => value_repr(other),
+    }
+}
+
+/// `type(value).__name__` of a parsed JSON value.
+fn py_type_of(value: &Value) -> &'static str {
+    match value {
+        Value::Null => "NoneType",
+        Value::Bool(_) => "bool",
+        Value::Number(n) if n.is_f64() => "float",
+        Value::Number(_) => "int",
+        Value::String(s) if pyjson::non_finite_of(s).is_some() => "float",
+        Value::String(s) if pyjson::held_literal(s).is_some() => "int",
+        Value::String(_) => "str",
+        Value::Array(_) => "list",
+        Value::Object(_) => "dict",
+    }
+}
+
+/// Python `float(value)` of a JSON value (not a bool): numbers, numeric text, held values.
+pub fn float_of(value: &Value) -> Option<f64> {
+    match value {
+        Value::Number(n) => n.as_f64(),
+        Value::String(s) => {
+            if let Some(f) = pyjson::json_float(value) {
+                return Some(f);
+            }
+            if let Some(digits) = pyjson::held_literal(s) {
+                return digits.parse().ok();
+            }
+            pyfloat::python_float(s)
+        }
+        _ => None,
+    }
+}
+
+/// An `int` (not a bool) a JSON value holds, as `isinstance(value, int)` sees it.
+fn int_value(value: &Value) -> Option<i64> {
+    match value {
+        Value::Number(n) if !n.is_f64() => n.as_i64(),
+        _ => None,
+    }
+}
+
+/// `int(value)` of a file's id; Err: the exception's text (`ValueError`, `TypeError`,
+/// `OverflowError`: the load catches them all).
+pub fn py_int(value: &Value) -> Result<i64, String> {
+    const TOO_BIG: &str = "OSC id too large for this program";
+    match value {
+        Value::Bool(b) => Ok(i64::from(*b)),
+        Value::Number(n) if !n.is_f64() => n.as_i64().ok_or_else(|| TOO_BIG.to_owned()),
+        Value::Number(n) => float_to_int(n.as_f64().unwrap_or_default()),
+        Value::String(_) if pyjson::json_float(value).is_some() => {
+            float_to_int(pyjson::json_float(value).unwrap_or_default())
+        }
+        Value::String(s) if pyjson::held_literal(s).is_some() => Err(TOO_BIG.to_owned()),
+        Value::String(s) => pyfloat::python_int(s)
+            .ok_or_else(|| format!("invalid literal for int() with base 10: {}", str_repr(s))),
+        other => Err(format!(
+            "int() argument must be a string, a bytes-like object or a real number, not '{}'",
+            py_type_of(other)
+        )),
+    }
+}
+
+fn float_to_int(f: f64) -> Result<i64, String> {
+    if f.is_nan() {
+        return Err("cannot convert float NaN to integer".to_owned());
+    }
+    if f.is_infinite() {
+        return Err("cannot convert float infinity to integer".to_owned());
+    }
+    if f.abs() >= 9.0e18 {
+        return Err("OSC id too large for this program".to_owned());
+    }
+    Ok(f.trunc() as i64)
+}
+
+fn finite_number(f: f64) -> Value {
+    Number::from_f64(f).map_or(Value::Null, Value::Number)
+}
+
+/// `type_of_mode(mode, enc_output)`: an encoder's type follows its output: axis, or a
+/// button for pulses.
+pub fn type_of_mode(mode: &str, enc_output: &str) -> InputType {
+    if mode == "axis" || (mode == "encoder" && enc_output == "axis") {
+        InputType::JoystickAxis
+    } else {
+        InputType::JoystickButton
+    }
+}
+
+/// `type_of_mode` over what a file held (any value).
+fn type_of_mode_value(mode: &Value, enc_output: &Value) -> InputType {
+    let is = |v: &Value, t: &str| v.as_str() == Some(t);
+    if is(mode, "axis") || (is(mode, "encoder") && is(enc_output, "axis")) {
+        InputType::JoystickAxis
+    } else {
+        InputType::JoystickButton
+    }
+}
+
+/// `check_address(label)`: the address, trimmed; refused with the reason `osc_pattern.check`
+/// gives (and the text after it when there is one).
+pub fn check_address(label: &Value) -> Result<String, RowError> {
+    let text = match label {
+        Value::Null => String::new(),
+        other => value_str(other),
+    };
+    let text = pytext::strip(&text).to_owned();
+    let why = osc::check(&text, true);
+    if why.is_empty() {
+        return Ok(text);
+    }
+    if text.is_empty() {
+        err(why)
+    } else {
+        err(format!("{why} ({text})"))
+    }
+}
+
+/// `check_settings(settings)`: validated copies of the per-input settings given, in the order
+/// given; refuses unknown keys.
+pub fn check_settings(settings: &Map<String, Value>) -> Result<Map<String, Value>, RowError> {
+    let mut unknown: Vec<&str> = settings
+        .keys()
+        .map(String::as_str)
+        .filter(|k| !SETTING_KEYS.contains(k))
+        .collect();
+    if !unknown.is_empty() {
+        unknown.sort_unstable();
+        return err(format!(
+            "Unknown OSC input setting(s): {}",
+            unknown.join(", ")
+        ));
+    }
+    let mut out = Map::new();
+    for (key, raw) in settings {
+        let bad = |what: &str| -> Result<Value, RowError> {
+            err(format!("Invalid {what}: {}", value_repr(raw)))
+        };
+        let one_of = |allowed: &[&str], what: &str| -> Result<Value, RowError> {
+            if raw.as_str().is_some_and(|s| allowed.contains(&s)) {
+                Ok(raw.clone())
+            } else {
+                bad(what)
+            }
+        };
+        let value = match key.as_str() {
+            "mode" => one_of(&MODES, "OSC input mode")?,
+            "cmd_mode" => one_of(&CMD_MODES, "OSC command mode")?,
+            "data" => match raw {
+                Value::Null => Value::Array(Vec::new()),
+                Value::Array(items) => {
+                    Value::Array(items.iter().map(|v| Value::String(value_str(v))).collect())
+                }
+                _ => return err("OSC data must be a list of values".to_owned()),
+            },
+            "source" => match int_value(raw) {
+                Some(n) if n >= 0 => raw.clone(),
+                _ => bad("OSC value index")?,
+            },
+            "range_min" | "range_max" => {
+                let what = format!("OSC {key}");
+                if raw.is_boolean() {
+                    return err(format!("Invalid {what}: {}", value_repr(raw)));
+                }
+                match float_of(raw) {
+                    None => return err(format!("Invalid {what}: {}", value_repr(raw))),
+                    Some(f) if !f.is_finite() => {
+                        // The float, not the text it came from.
+                        return err(format!("Invalid {what}: {}", crate::py_repr::float_repr(f)));
+                    }
+                    Some(f) => finite_number(f),
+                }
+            }
+            "trigger" => {
+                if raw.is_null() || raw.is_boolean() {
+                    raw.clone()
+                } else {
+                    bad("OSC trigger")?
+                }
+            }
+            "delay_ms" => {
+                if raw.is_null() || int_value(raw).is_some_and(|n| (0..=MAX_DELAY_MS).contains(&n))
+                {
+                    raw.clone()
+                } else {
+                    bad("OSC delay")?
+                }
+            }
+            "enc_format" => one_of(&ENC_FORMATS, "OSC encoder format")?,
+            "enc_output" => one_of(&ENC_OUTPUTS, "OSC encoder output")?,
+            "enc_step" => {
+                if raw.is_boolean() {
+                    return err(format!("Invalid OSC encoder step: {}", value_repr(raw)));
+                }
+                let Some(f) = float_of(raw) else {
+                    return err(format!("Invalid OSC encoder step: {}", value_repr(raw)));
+                };
+                if !(f.is_finite() && 0.0 < f && f <= MAX_ENC_STEP) {
+                    return err(format!(
+                        "Invalid OSC encoder step: {}",
+                        crate::py_repr::float_repr(f)
+                    ));
+                }
+                finite_number(f)
+            }
+            "invert" => {
+                if raw.is_boolean() {
+                    raw.clone()
+                } else {
+                    bad("OSC invert")?
+                }
+            }
+            "deadzone" => deadzone(raw)?,
+            "enc_accel" => one_of(&ENC_ACCELS, "OSC encoder acceleration")?,
+            _ => raw.clone(),
+        };
+        out.insert(key.clone(), value);
+    }
+    Ok(out)
+}
+
+/// `_deadzone`: (low, high) with -1 < low <= 0 <= high < 1.
+fn deadzone(value: &Value) -> Result<Value, RowError> {
+    let bad = || RowError::new(format!("Invalid OSC deadzone: {}", value_repr(value)));
+    let Some([low, high]) = value.as_array().map(Vec::as_slice).and_then(|a| match a {
+        [x, y] => Some([x, y]),
+        _ => None,
+    }) else {
+        return Err(bad());
+    };
+    if low.is_boolean() || high.is_boolean() {
+        return Err(bad());
+    }
+    let (Some(l), Some(h)) = (float_of(low), float_of(high)) else {
+        return Err(bad());
+    };
+    if !(l.is_finite() && h.is_finite()) {
+        return Err(bad());
+    }
+    if !(-1.0 < l && l <= 0.0 && (0.0..1.0).contains(&h)) {
+        return Err(bad());
+    }
+    Ok(Value::Array(vec![finite_number(l), finite_number(h)]))
+}
+
+/// `_short(entry)`: an entry as text for a warning, cut short.
+fn short(entry: &Value) -> String {
+    let text = value_repr(entry);
+    if text.chars().count() <= 80 {
+        text
+    } else {
+        let cut: String = text.chars().take(77).collect();
+        format!("{cut}...")
+    }
+}
+
+/// Where fresh uids come from (`uuid.uuid4().hex`).
+pub type IdSource = Arc<dyn Fn() -> String + Send + Sync>;
+
+/// The OSC inputs: Python's `OscRows`.
+pub struct OscRows {
+    rows: Vec<OscRow>,
+    dirty: bool,
+    /// Counts the changes: a save that started at one revision cleans the rows only if no
+    /// edit came in while the file was written.
+    revision: u64,
+    ids: IdSource,
+    pub load_warnings: Vec<String>,
+    /// The file's entries `load_dict` couldn't read, as (place, entry): kept for Save, which
+    /// writes them back in their places.
+    pub unreadable: Vec<(usize, Value)>,
+    /// The OSC page's groups and order (the file's "layout") and your names ("osc:<uid>" ->
+    /// name; "" = remove it from the file), kept with the inputs so one Save writes them all.
+    pub layout: Map<String, Value>,
+    pub names: Map<String, Value>,
+    /// The names as OSC's file held them.
+    pub names_loaded: Map<String, Value>,
+}
+
+impl OscRows {
+    pub fn new(ids: IdSource) -> Self {
+        Self {
+            rows: Vec::new(),
+            dirty: false,
+            revision: 0,
+            ids,
+            load_warnings: Vec::new(),
+            unreadable: Vec::new(),
+            layout: Map::new(),
+            names: Map::new(),
+            names_loaded: Map::new(),
+        }
+    }
+
+    // -- state ---------------------------------------------------------------------
+
+    /// True when the rows changed since the last save or load.
+    pub fn dirty(&self) -> bool {
+        self.dirty
+    }
+
+    pub fn mark_saved(&mut self) {
+        self.dirty = false;
+    }
+
+    /// The revision (changes so far), to give `mark_saved_at`.
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    /// `mark_saved` for a save that began at `revision`: an edit made since stays to save.
+    pub fn mark_saved_at(&mut self, revision: u64) {
+        if self.revision == revision {
+            self.dirty = false;
+        }
+    }
+
+    /// `_changed`.
+    pub fn changed(&mut self) {
+        self.dirty = true;
+        self.revision += 1;
+    }
+
+    /// `mark_dirty`: something Save writes changed outside the rows' own edits.
+    pub fn mark_dirty(&mut self) {
+        self.changed();
+    }
+
+    /// `set_layout`: the page's groups, order and names; a change is an edit to save.
+    pub fn set_layout(&mut self, layout: Map<String, Value>, names: Map<String, Value>) {
+        if layout == self.layout && names == self.names {
+            return;
+        }
+        self.layout = layout;
+        self.names = names;
+        self.changed();
+    }
+
+    pub fn reset(&mut self) {
+        if !self.rows.is_empty() || !self.layout.is_empty() || !self.names.is_empty() {
+            self.changed();
+        }
+        self.rows.clear();
+        self.layout = Map::new();
+        self.names = Map::new();
+        self.names_loaded = Map::new();
+    }
+
+    // -- lookups -------------------------------------------------------------------
+
+    pub fn rows(&self) -> Vec<OscRow> {
+        self.rows.clone()
+    }
+
+    pub fn len(&self) -> usize {
+        self.rows.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty()
+    }
+
+    pub fn by_uid(&self, uid: &str) -> Option<&OscRow> {
+        self.rows.iter().find(|r| r.uid.as_str() == Some(uid))
+    }
+
+    fn position(&self, uid: &str) -> Option<usize> {
+        self.rows.iter().position(|r| r.uid.as_str() == Some(uid))
+    }
+
+    pub fn by_number(&self, input_type: InputType, input_id: i64) -> Option<&OscRow> {
+        self.rows
+            .iter()
+            .find(|r| r.input_type == input_type && r.input_id == input_id)
+    }
+
+    pub fn uid_of(&self, input_type: InputType, input_id: i64) -> Option<String> {
+        self.by_number(input_type, input_id)
+            .map(|r| value_str(&r.uid))
+    }
+
+    /// `identifier_of_uid`: the input's current type and number.
+    pub fn identifier_of_uid(&self, uid: &str) -> Option<(InputType, i64)> {
+        self.by_uid(uid).map(|r| (r.input_type, r.input_id))
+    }
+
+    // -- edits ---------------------------------------------------------------------
+
+    fn get(&self, uid: &str) -> Result<usize, RowError> {
+        self.position(uid)
+            .map_or_else(|| err(format!("No OSC input with id {uid}")), Ok)
+    }
+
+    fn lowest_free(&self, input_type: InputType, skip: Option<usize>) -> i64 {
+        let taken = |n: i64| {
+            self.rows
+                .iter()
+                .enumerate()
+                .any(|(i, r)| r.input_type == input_type && Some(i) != skip && r.input_id == n)
+        };
+        (1..).find(|n| !taken(*n)).unwrap_or(1)
+    }
+
+    fn check_unique(&self, candidate: &OscRow, skip: Option<usize>) -> Result<(), RowError> {
+        let key = candidate.match_key();
+        if self
+            .rows
+            .iter()
+            .enumerate()
+            .any(|(i, r)| Some(i) != skip && r.match_key() == key)
+        {
+            return err(format!("OSC address '{}' already exists", candidate.label));
+        }
+        Ok(())
+    }
+
+    /// `create(input_type, label, uid=..., input_id=..., **settings)`: adds an input. Its mode
+    /// follows the type unless given (axis mode needs an axis); `input_id` is kept when free,
+    /// else the lowest free.
+    pub fn create(
+        &mut self,
+        input_type: InputType,
+        label: &str,
+        uid: Option<&str>,
+        input_id: Option<i64>,
+        settings: &Map<String, Value>,
+    ) -> Result<OscRow, RowError> {
+        self.create_kind(
+            &Kind::Type(input_type),
+            &Value::String(label.to_owned()),
+            uid.map(|u| Value::String(u.to_owned())),
+            input_id,
+            settings,
+        )
+    }
+
+    /// `create` with what a file held: any kind, label and uid.
+    pub fn create_kind(
+        &mut self,
+        kind: &Kind,
+        label: &Value,
+        uid: Option<Value>,
+        input_id: Option<i64>,
+        settings: &Map<String, Value>,
+    ) -> Result<OscRow, RowError> {
+        let input_type = match kind {
+            Kind::Type(t @ (InputType::JoystickAxis | InputType::JoystickButton)) => *t,
+            other => {
+                return err(format!(
+                    "OSC inputs must be axis or button, got {}",
+                    other.shown()
+                ))
+            }
+        };
+        let address = check_address(label)?;
+        let mut row = OscRow::new(Value::Null, false, input_type, 0, address);
+        row.mode = if input_type == InputType::JoystickAxis {
+            "axis"
+        } else {
+            "button"
+        }
+        .into();
+        for (key, value) in check_settings(settings)? {
+            row.apply(&key, &value);
+        }
+        if type_of_mode(&row.mode, &row.enc_output) != input_type {
+            return err(format!(
+                "OSC mode {} doesn't fit {}",
+                row.mode,
+                py_type_name(input_type)
+            ));
+        }
+        if row.range_min == row.range_max {
+            return err("OSC range needs two different ends".to_owned());
+        }
+        if let Some(u) = uid.as_ref().filter(|u| truthy(u)) {
+            if self.rows.iter().any(|r| py_eq(&r.uid, u)) {
+                return err(format!("OSC input id {} already exists", value_str(u)));
+            }
+        }
+        row.input_id = match input_id {
+            Some(n) if self.by_number(input_type, n).is_none() => n,
+            _ => self.lowest_free(input_type, None),
+        };
+        match uid.filter(truthy) {
+            Some(u) => row.uid = u,
+            None => {
+                row.uid = Value::String((self.ids)());
+                row.generated = true;
+            }
+        }
+        self.check_unique(&row, None)?;
+        self.rows.push(row.clone());
+        self.changed();
+        Ok(row)
+    }
+
+    pub fn delete(&mut self, uid: &str) -> Result<(), RowError> {
+        let at = self.get(uid)?;
+        self.rows.remove(at);
+        self.changed();
+        Ok(())
+    }
+
+    pub fn set_label(&mut self, uid: &str, label: &str) -> Result<(), RowError> {
+        let at = self.get(uid)?;
+        let address = check_address(&Value::String(label.to_owned()))?;
+        if address == self.rows[at].label {
+            return Ok(());
+        }
+        let mut candidate = self.rows[at].clone();
+        candidate.label.clone_from(&address);
+        self.check_unique(&candidate, Some(at))?;
+        self.rows[at].label = address;
+        self.changed();
+        Ok(())
+    }
+
+    /// `update(uid, **settings)`: changes per-input settings. A mode change to or from axis
+    /// moves the input to the other type (lowest free number there; uid kept).
+    pub fn update(&mut self, uid: &str, settings: &Map<String, Value>) -> Result<OscRow, RowError> {
+        let at = self.get(uid)?;
+        let values = check_settings(settings)?;
+        let mut new = self.rows[at].clone();
+        for (key, value) in &values {
+            new.apply(key, value);
+        }
+        if new.range_min == new.range_max {
+            return err("OSC range needs two different ends".to_owned());
+        }
+        let new_type = type_of_mode(&new.mode, &new.enc_output);
+        if new_type != self.rows[at].input_type {
+            new.input_type = new_type;
+            new.input_id = self.lowest_free(new_type, Some(at));
+        }
+        self.check_unique(&new, Some(at))?;
+        if new == self.rows[at] {
+            return Ok(self.rows[at].clone());
+        }
+        self.rows[at] = new.clone();
+        self.changed();
+        Ok(new)
+    }
+
+    // -- file format ---------------------------------------------------------------
+
+    /// `to_dict()["inputs"]`: the rows as stored in OSC's module file.
+    pub fn to_dict(&self) -> Value {
+        let mut m = Map::new();
+        m.insert(
+            "inputs".into(),
+            Value::Array(self.rows.iter().map(OscRow::to_json).collect()),
+        );
+        Value::Object(m)
+    }
+
+    /// `load_dict(data, keep_unreadable=...)`: replaces the rows with a `to_dict()` layout,
+    /// then counts as saved. An entry that can't be read is skipped, named in
+    /// `load_warnings` and kept in `unreadable`, so the rows after it still load and Save
+    /// writes it back. `keep_unreadable`: the ones already held stay (the same file's rows
+    /// read again), else they are this layout's.
+    pub fn load_dict(&mut self, data: &Value, keep_unreadable: bool) {
+        let held = self.unreadable.clone();
+        self.rows.clear();
+        let mut skipped: Vec<(usize, Value)> = Vec::new();
+        let mut warnings: Vec<String> = Vec::new();
+        let entries = data
+            .get("inputs")
+            .filter(|v| truthy(v))
+            .cloned()
+            .unwrap_or_else(|| Value::Array(Vec::new()));
+        let entries = entries.as_array().cloned().unwrap_or_default();
+        for (index, entry) in entries.iter().enumerate() {
+            if let Err(fail) = self.load_entry(entry) {
+                skipped.push((index, entry.clone()));
+                warnings.push(format!(
+                    "OSC input {} skipped ({}): {fail}. It is kept in the file as it is.",
+                    index + 1,
+                    short(entry)
+                ));
+            }
+        }
+        self.unreadable = if keep_unreadable { held } else { skipped };
+        self.load_warnings = warnings;
+        self.mark_saved();
+    }
+
+    fn load_entry(&mut self, entry: &Value) -> Result<(), Fail> {
+        let Some(map) = entry.as_object() else {
+            return Err(Fail::Python(format!(
+                "'{}' object has no attribute 'get'",
+                py_type_of(entry)
+            )));
+        };
+        let mut kind = match map.get("type") {
+            None => Kind::Type(InputType::JoystickButton),
+            Some(Value::String(name)) if pyjson::non_finite_of(name).is_none() => {
+                match to_enum(name) {
+                    Some(t) => Kind::Type(t),
+                    None => {
+                        return Err(Fail::Gremlin(RowError::new(
+                            "Invalid type in lookup".to_owned(),
+                        )))
+                    }
+                }
+            }
+            Some(other) => Kind::Other(other.clone()),
+        };
+        let mut settings = Map::new();
+        for key in SETTING_KEYS {
+            if let Some(v) = map.get(key) {
+                settings.insert(key.to_owned(), v.clone());
+            }
+        }
+        if let Some(mode) = settings.get("mode") {
+            let enc_output = settings
+                .get("enc_output")
+                .cloned()
+                .unwrap_or_else(|| Value::from("axis"));
+            kind = Kind::Type(type_of_mode_value(mode, &enc_output));
+        }
+        let input_id = match map.get("id") {
+            None | Some(Value::Null) => None,
+            Some(v) => match py_int(v) {
+                Ok(n) => Some(n),
+                Err(text) => return Err(Fail::Python(text)),
+            },
+        };
+        let label = map.get("label").cloned().unwrap_or_else(|| Value::from(""));
+        let uid = map.get("uid").filter(|u| truthy(u)).cloned();
+        self.create_kind(&kind, &label, uid, input_id, &settings)
+            .map(|_| ())
+            .map_err(Fail::Gremlin)
+    }
+}
+
+/// What a load gives the other systems (health, usages, the app): the rows, and the entries
+/// it couldn't read.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OscInput {
     /// The permanent id as the file gave it (Python keeps any truthy value as it is, a
@@ -40,321 +1100,26 @@ pub struct Loaded {
     pub skipped: Vec<(usize, Value)>,
 }
 
-/// Python truthiness of a JSON value.
-fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
-}
-
-/// Python `a == b` for parsed JSON values (a bool is the number 0 or 1; 1 == 1.0).
-fn py_eq(a: &Value, b: &Value) -> bool {
-    let number = |v: &Value| match v {
-        Value::Bool(x) => Some(f64::from(u8::from(*x))),
-        Value::Number(n) => n.as_f64(),
-        _ => None,
-    };
-    if let (Some(x), Some(y)) = (number(a), number(b)) {
-        return x == y;
-    }
-    match (a, b) {
-        (Value::Null, Value::Null) => true,
-        (Value::String(x), Value::String(y)) => x == y,
-        (Value::Array(x), Value::Array(y)) => {
-            x.len() == y.len() && x.iter().zip(y).all(|(p, q)| py_eq(p, q))
-        }
-        (Value::Object(x), Value::Object(y)) => {
-            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| py_eq(v, w)))
-        }
-        _ => false,
-    }
-}
-
-/// `_norm_value`: numbers compare as numbers, everything else as text.
-#[derive(Clone, Debug, PartialEq)]
-enum Norm {
-    Num(f64),
-    Text(String),
-}
-
-/// `OscRow.match_key`: two rows with the same key answer the same messages.
-#[derive(Clone, Debug, PartialEq)]
-struct MatchKey {
-    address: String,
-    cmd_mode: String,
-    data: Vec<Norm>,
-    source: i64,
-}
-
-/// What `check_settings` keeps for the load (the rest is only validated).
-struct Settings {
-    mode: String,
-    cmd_mode: String,
-    data: Vec<String>,
-    source: i64,
-    range: (f64, f64),
-    enc_output: String,
-}
-
-const MODES: [&str; 4] = ["button", "axis", "change", "encoder"];
-const ENC_FORMATS: [&str; 3] = ["auto", "direction", "signed"];
-const ENC_OUTPUTS: [&str; 3] = ["axis", "pulse_cw", "pulse_ccw"];
-const ENC_ACCELS: [&str; 4] = ["off", "low", "medium", "high"];
-const CMD_MODES: [&str; 2] = ["message", "data"];
-const MAX_DELAY_MS: i64 = 10_000;
-const MAX_ENC_STEP: f64 = 2.0;
-
-/// Python `float(value)` for a JSON value (not a bool): numbers and numeric text.
-fn float_of(value: &Value) -> Option<f64> {
-    match value {
-        Value::Number(n) => n.as_f64(),
-        Value::String(s) => s.trim().parse().ok(),
-        _ => None,
-    }
-}
-
-/// Python `int(value)` for a JSON value (bools count as 0/1).
-fn int_of(value: &Value) -> Option<i64> {
-    match value {
-        Value::Bool(b) => Some(i64::from(*b)),
-        Value::Number(n) => n.as_i64().or_else(|| {
-            n.as_f64()
-                .filter(|f| f.is_finite() && f.abs() < 9.0e18)
-                // Truncates toward zero, as `int(1.9)`.
-                .map(|f| f.trunc() as i64)
-        }),
-        Value::String(s) => s.trim().parse().ok(),
-        _ => None,
-    }
-}
-
-fn one_of(value: &Value, allowed: &[&str]) -> Option<String> {
-    value
-        .as_str()
-        .filter(|s| allowed.contains(s))
-        .map(str::to_owned)
-}
-
-fn norm(text: &str) -> Norm {
-    match crate::pyfloat::python_float(text) {
-        Some(n) if n.is_finite() => Norm::Num(n),
-        _ => Norm::Text(text.to_owned()),
-    }
-}
-
-/// `_deadzone`: (low, high) with -1 < low <= 0 <= high < 1.
-fn deadzone_ok(value: &Value) -> bool {
-    let Some([low, high]) = value.as_array().map(Vec::as_slice).and_then(|a| match a {
-        [x, y] => Some([x, y]),
-        _ => None,
-    }) else {
-        return false;
-    };
-    if low.is_boolean() || high.is_boolean() {
-        return false;
-    }
-    match (float_of(low), float_of(high)) {
-        (Some(l), Some(h)) if l.is_finite() && h.is_finite() => {
-            -1.0 < l && l <= 0.0 && (0.0..1.0).contains(&h)
-        }
-        _ => false,
-    }
-}
-
-/// `type_of_mode`: an encoder's type follows its output; axis mode is an axis.
-fn type_of_mode(mode: &Value, enc_output: &Value) -> InputType {
-    let is = |value: &Value, text: &str| value.as_str() == Some(text);
-    if is(mode, "axis") || (is(mode, "encoder") && is(enc_output, "axis")) {
-        InputType::JoystickAxis
-    } else {
-        InputType::JoystickButton
-    }
-}
-
-/// `check_settings` over the settings an entry has, filled with the defaults. None: refused.
-fn check_settings(entry: &serde_json::Map<String, Value>, kind: InputType) -> Option<Settings> {
-    let get = |key: &str| entry.get(key);
-    let mut out = Settings {
-        mode: if kind == InputType::JoystickAxis {
-            "axis"
-        } else {
-            "button"
-        }
-        .to_owned(),
-        cmd_mode: "message".to_owned(),
-        data: Vec::new(),
-        source: 0,
-        range: (0.0, 1.0),
-        enc_output: "axis".to_owned(),
-    };
-    if let Some(v) = get("mode") {
-        out.mode = one_of(v, &MODES)?;
-    }
-    if let Some(v) = get("cmd_mode") {
-        out.cmd_mode = one_of(v, &CMD_MODES)?;
-    }
-    if let Some(v) = get("data") {
-        out.data = match v {
-            Value::Null => Vec::new(),
-            Value::Array(items) => items.iter().map(value_str).collect(),
-            _ => return None,
-        };
-    }
-    if let Some(v) = get("source") {
-        out.source = v.as_i64().filter(|n| *n >= 0)?;
-    }
-    for (key, slot) in [("range_min", 0), ("range_max", 1)] {
-        if let Some(v) = get(key) {
-            if v.is_boolean() {
-                return None;
-            }
-            let f = float_of(v).filter(|f| f.is_finite())?;
-            if slot == 0 {
-                out.range.0 = f;
-            } else {
-                out.range.1 = f;
-            }
-        }
-    }
-    if let Some(v) = get("trigger") {
-        if !(v.is_null() || v.is_boolean()) {
-            return None;
-        }
-    }
-    if let Some(v) = get("delay_ms") {
-        if !v.is_null() && !v.as_i64().is_some_and(|n| (0..=MAX_DELAY_MS).contains(&n)) {
-            return None;
-        }
-    }
-    if let Some(v) = get("enc_format") {
-        one_of(v, &ENC_FORMATS)?;
-    }
-    if let Some(v) = get("enc_output") {
-        out.enc_output = one_of(v, &ENC_OUTPUTS)?;
-    }
-    if let Some(v) = get("enc_step") {
-        if v.is_boolean() {
-            return None;
-        }
-        float_of(v).filter(|f| f.is_finite() && *f > 0.0 && *f <= MAX_ENC_STEP)?;
-    }
-    if let Some(v) = get("invert") {
-        v.as_bool()?;
-    }
-    if let Some(v) = get("deadzone") {
-        if !deadzone_ok(v) {
-            return None;
-        }
-    }
-    if let Some(v) = get("enc_accel") {
-        one_of(v, &ENC_ACCELS)?;
-    }
-    Some(out)
-}
-
-/// Loads the file's `"inputs"` entries like `OscRows.load_dict`: each entry added by
-/// `create` in order, one that can't be added skipped. A type follows the entry's `mode`; an
-/// id that is missing or taken becomes the lowest free number of its type.
+/// Loads the file's `"inputs"` entries like `OscRows.load_dict` (the same code: one owner).
 pub fn load_inputs(entries: &Value) -> Loaded {
-    let mut rows: Vec<(OscInput, MatchKey)> = Vec::new();
-    let mut skipped = Vec::new();
-    for (place, entry) in entries.as_array().into_iter().flatten().enumerate() {
-        match create(entry, &rows) {
-            Some(added) => rows.push(added),
-            None => skipped.push((place, entry.clone())),
-        }
-    }
+    let _quiet = Quiet::enter();
+    let mut rows = OscRows::new(Arc::new(String::new));
+    let mut data = Map::new();
+    data.insert("inputs".into(), entries.clone());
+    rows.load_dict(&Value::Object(data), false);
     Loaded {
-        rows: rows.into_iter().map(|(row, _)| row).collect(),
-        skipped,
+        rows: rows
+            .rows
+            .iter()
+            .map(|r| OscInput {
+                uid: (!r.generated).then(|| r.uid.clone()),
+                input_type: r.input_type,
+                id: r.input_id,
+                address: r.label.clone(),
+            })
+            .collect(),
+        skipped: rows.unreadable,
     }
-}
-
-fn create(entry: &Value, rows: &[(OscInput, MatchKey)]) -> Option<(OscInput, MatchKey)> {
-    let entry = entry.as_object()?;
-    // The type: by name (an unknown name is refused), or a non-text value that only a
-    // `mode` can replace.
-    let mut kind: Option<InputType> = match entry.get("type") {
-        None => Some(InputType::JoystickButton),
-        Some(Value::String(name)) => Some(InputType::from_name(name).ok()?),
-        Some(_) => None,
-    };
-    let has = |key: &str| entry.contains_key(key);
-    if has("mode") {
-        let wanted = type_of_mode(
-            &entry["mode"],
-            entry.get("enc_output").unwrap_or(&Value::from("axis")),
-        );
-        if kind != Some(wanted) {
-            kind = Some(wanted);
-        }
-    }
-    let raw_id = match entry.get("id") {
-        None | Some(Value::Null) => None,
-        Some(v) => Some(int_of(v)?),
-    };
-    // check_address: the text trimmed, refused with the reason osc.check gives.
-    let address = match entry.get("label") {
-        None => String::new(),
-        Some(Value::String(s)) => s.trim().to_owned(),
-        Some(Value::Null) => String::new(),
-        Some(_) => return None,
-    };
-    if !osc::check(&address, true).is_empty() {
-        return None;
-    }
-    let kind = kind.filter(|k| matches!(k, InputType::JoystickAxis | InputType::JoystickButton))?;
-    let settings = check_settings(entry, kind)?;
-    if type_of_mode(
-        &Value::from(settings.mode.clone()),
-        &Value::from(settings.enc_output.clone()),
-    ) != kind
-    {
-        return None;
-    }
-    if settings.range.0 == settings.range.1 {
-        return None;
-    }
-    // `uid or None`: any truthy value is kept as it is.
-    let uid = entry.get("uid").filter(|u| truthy(u)).cloned();
-    if uid.as_ref().is_some_and(|u| {
-        rows.iter()
-            .any(|(r, _)| r.uid.as_ref().is_some_and(|x| py_eq(x, u)))
-    }) {
-        return None;
-    }
-    let taken = |id: i64| rows.iter().any(|(r, _)| r.input_type == kind && r.id == id);
-    let id = match raw_id {
-        Some(id) if !taken(id) => id,
-        _ => (1..).find(|n| !taken(*n)).unwrap_or(1),
-    };
-    let key = MatchKey {
-        address: crate::pytext::casefold(&address),
-        cmd_mode: settings.cmd_mode.clone(),
-        data: if settings.cmd_mode == "data" {
-            settings.data.iter().map(|t| norm(t)).collect()
-        } else {
-            Vec::new()
-        },
-        source: settings.source,
-    };
-    if rows.iter().any(|(_, k)| *k == key) {
-        return None;
-    }
-    Some((
-        OscInput {
-            uid,
-            input_type: kind,
-            id,
-            address,
-        },
-        key,
-    ))
 }
 
 #[cfg(test)]
