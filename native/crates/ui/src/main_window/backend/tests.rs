@@ -1,0 +1,562 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The rules against the real Python `Backend` methods (golden.json, written by
+//! `testdata/gen_golden.py` over a stand-in `self`): the op list and each op's environment are
+//! in the file; the test replays them against a host that logs the same call texts, and
+//! compares the whole log (every call out, in order), the result or the exception, and the
+//! Backend's state after each op.
+
+use super::*;
+use crate::main_window::device::{DeviceFacts, DeviceInfo};
+use crate::main_window::ui_state::Handle;
+use serde_json::{json, Map};
+use std::collections::BTreeMap;
+
+fn golden() -> Value {
+    serde_json::from_str(include_str!("testdata/golden.json")).expect("golden.json")
+}
+
+const STICK: &str = "11111111-2222-3333-4444-555555555555";
+
+/// Python's `json.dumps` (", " and ": " separators).
+fn py_json(value: &Value) -> String {
+    match value {
+        Value::Array(items) => {
+            let parts: Vec<String> = items.iter().map(py_json).collect();
+            format!("[{}]", parts.join(", "))
+        }
+        Value::Object(map) => {
+            let parts: Vec<String> = map
+                .iter()
+                .map(|(k, v)| format!("{}: {}", serde_json::to_string(k).unwrap(), py_json(v)))
+                .collect();
+            format!("{{{}}}", parts.join(", "))
+        }
+        other => serde_json::to_string(other).unwrap(),
+    }
+}
+
+struct Host {
+    env: Value,
+    log: Vec<String>,
+    config: BTreeMap<String, Value>,
+    set_keys: Vec<String>,
+    exe: String,
+    /// The two JavaScript functions' specs, kept across ops (the model holds them).
+    bridge: (Option<Value>, Option<Value>),
+}
+
+impl Host {
+    fn flag(&self, key: &str) -> bool {
+        self.env[key].as_bool().unwrap_or(false)
+    }
+
+    fn note(&mut self, text: String) {
+        self.log.push(text);
+    }
+
+    fn spec(&self, which: &str) -> Value {
+        let spec = if which == "list" {
+            &self.bridge.0
+        } else {
+            &self.bridge.1
+        };
+        spec.clone().unwrap_or(Value::Null)
+    }
+
+    fn run_now(&mut self, command: &InputCommand) -> Result<(), PyError> {
+        match command {
+            InputCommand::Start { snapshot, mode } => {
+                self.note(format!("start:{snapshot}:{mode}"));
+                if self.flag("start_raises") {
+                    return Err(PyError::new("RuntimeError", "start failed"));
+                }
+            }
+            InputCommand::Stop => {
+                self.note("stop".to_owned());
+                if self.flag("stop_raises") {
+                    return Err(PyError::new("RuntimeError", "stop failed"));
+                }
+            }
+            InputCommand::SwitchMode(name) => self.note(format!("switch_mode:{name}")),
+        }
+        Ok(())
+    }
+}
+
+impl DeviceFacts for Host {
+    fn osc_label(&self, _t: InputType, _id: i64) -> Result<String, PyError> {
+        unreachable!("the highlight uses linear_index only")
+    }
+    fn shown_name(&self, _guid: &str) -> Result<String, PyError> {
+        unreachable!()
+    }
+    fn input_label(&self, _t: InputType, _id: &IdKey, _guid: &str) -> Result<String, PyError> {
+        unreachable!()
+    }
+    fn device_info(&self, guid: &str) -> Result<DeviceInfo, PyError> {
+        if guid_key(guid) == guid_key(STICK) {
+            return Ok(DeviceInfo {
+                axis_count: 3,
+                button_count: 5,
+                hat_count: 2,
+                axis_indices: vec![1, 2, 4],
+            });
+        }
+        Err(PyError::new("ValueError", "device not found"))
+    }
+    fn load_mapping(&self, _guid: &str) -> Result<(), PyError> {
+        unreachable!()
+    }
+}
+
+impl BackendHost for Host {
+    fn assert_main(&mut self, what: &str) {
+        self.note(format!("assert_main:{what}"));
+    }
+    fn hold_highlight(&mut self, holder: &str) {
+        self.note(format!("hold:{holder}"));
+    }
+    fn release_highlight(&mut self, holder: &str) {
+        self.note(format!("release:{holder}"));
+    }
+    fn suspend_highlight(&mut self) -> bool {
+        self.note("suspend_input_highlighting".to_owned());
+        self.flag("suspend_highlight")
+    }
+    fn profile_snapshot(&mut self) -> Result<String, PyError> {
+        self.note("profile_snapshot".to_owned());
+        if self.flag("snapshot_raises") {
+            return Err(PyError::new("RuntimeError", "snapshot failed"));
+        }
+        Ok("SNAP".to_owned())
+    }
+    fn input_is_running(&mut self) -> bool {
+        self.note("input_thread.is_running".to_owned());
+        self.flag("thread_running")
+    }
+    fn input_is_inline(&mut self) -> bool {
+        self.note("input_thread.is_inline".to_owned());
+        self.flag("thread_inline")
+    }
+    fn input_call(&mut self, command: &InputCommand) -> Result<(), PyError> {
+        let (name, args) = match command {
+            InputCommand::Start { snapshot, mode } => ("start", format!("{snapshot},{mode}")),
+            InputCommand::Stop => ("stop", String::new()),
+            InputCommand::SwitchMode(name) => ("_switch_mode", name.clone()),
+        };
+        self.note(format!("call:{name}:{args}"));
+        if self.flag("thread_inline") {
+            return self.run_now(command);
+        }
+        Ok(())
+    }
+    fn run_direct(&mut self, command: &InputCommand) -> Result<(), PyError> {
+        self.run_now(command)
+    }
+    fn runner_is_running(&mut self) -> bool {
+        self.note("runner.is_running".to_owned());
+        self.flag("runner_running")
+    }
+    fn emit(&mut self, name: &str, args: &[String]) {
+        let text = if name == "notify" {
+            format!("notify:{}:{}", args[0], args[1])
+        } else if name == "setInputIndex" {
+            format!("setInputIndex:{}", args[0])
+        } else if name.starts_with("ui:") {
+            name.to_owned()
+        } else {
+            let mut text = format!("emit:{name}");
+            for arg in args {
+                text.push(':');
+                text.push_str(arg);
+            }
+            text
+        };
+        self.note(text);
+    }
+    fn config_value(&mut self, key: &str) -> Value {
+        self.note(format!("config:{key}"));
+        self.config.get(key).cloned().unwrap_or(Value::Null)
+    }
+    fn config_set(&mut self, key: &str, value: &Value) {
+        self.note(format!("config_set:{key}:{}", py_json(value)));
+        self.config.insert(key.to_owned(), value.clone());
+        self.set_keys.push(key.to_owned());
+    }
+    fn devices_switching(&mut self) -> bool {
+        self.note("devices_switching".to_owned());
+        self.flag("devices_switching")
+    }
+    fn trace_screen_saver(&mut self, text: &str) {
+        self.note(format!("trace.screen_saver:{text}"));
+    }
+    fn same_path(&mut self, a: Option<&str>, b: Option<&str>) -> bool {
+        self.note(format!(
+            "same_path:{}:{}",
+            a.unwrap_or("None"),
+            b.unwrap_or("None")
+        ));
+        match (a, b) {
+            (Some(a), Some(b)) if !a.is_empty() && !b.is_empty() => {
+                a.to_lowercase() == b.to_lowercase()
+            }
+            _ => false,
+        }
+    }
+    fn executable(&self) -> String {
+        self.exe.clone()
+    }
+    fn profile_regex(&mut self, path: &str) -> Option<String> {
+        self.note(format!("get_profile_with_regex:{path}"));
+        self.env["regex"][path].as_str().map(str::to_owned)
+    }
+    fn isfile(&mut self, path: &str) -> bool {
+        self.note(format!("isfile:{path}"));
+        self.env["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|f| f.as_str() == Some(path))
+    }
+    fn mode_names(&mut self) -> Vec<String> {
+        self.note("mode_names".to_owned());
+        self.env["mode_names"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| m.as_str().unwrap().to_owned())
+            .collect()
+    }
+    fn profile_path(&self) -> Option<String> {
+        // `str(PurePath(text))`: an empty text is ".".
+        self.env["profile_path"].as_str().map(|p| {
+            if p.is_empty() {
+                ".".to_owned()
+            } else {
+                p.to_owned()
+            }
+        })
+    }
+    fn has_unsaved_changes(&mut self) -> bool {
+        self.note("has_unsaved_changes".to_owned());
+        self.flag("unsaved")
+    }
+    fn load_profile_slot(&mut self, path: &str) {
+        self.note(format!("loadProfile:{path}"));
+    }
+    fn should_process(&mut self) -> bool {
+        self.note("should_process".to_owned());
+        self.flag("should_process")
+    }
+    fn updated_recent_profiles(&mut self, recent: &[Value], path: &str, limit: i64) -> Vec<Value> {
+        self.note(format!(
+            "updated_recent_profiles:{}:{path}:{limit}",
+            py_json(&Value::Array(recent.to_vec()))
+        ));
+        let mut out = vec![Value::String(path.to_owned())];
+        out.extend(recent.iter().filter(|r| r.as_str() != Some(path)).cloned());
+        out.truncate(limit as usize);
+        out
+    }
+    fn js_callable(&mut self, which: &str) -> bool {
+        self.spec(which)["callable"].as_bool().unwrap_or(true)
+    }
+    fn js_call_list(&mut self) -> JsResult {
+        self.note("js:list:".to_owned());
+        let spec = self.spec("list");
+        js_result(&spec)
+    }
+    fn js_call_run(&mut self, command_id: &str) -> JsResult {
+        self.note(format!("js:run:{command_id}"));
+        let spec = self.spec("run");
+        js_result(&spec)
+    }
+}
+
+fn js_result(spec: &Value) -> JsResult {
+    JsResult {
+        is_error: spec["error"].as_bool().unwrap_or(false),
+        variant: spec.get("variant").cloned(),
+        text: spec["text"].as_str().unwrap_or("").to_owned(),
+        bool_value: spec["bool"].as_bool().unwrap_or(false),
+    }
+}
+
+fn error_json(error: &PyError) -> Value {
+    let mut out = Map::new();
+    out.insert("error".to_owned(), json!(error.class));
+    out.insert("message".to_owned(), json!(error.message));
+    if let Some(code) = &error.code {
+        out.insert("code".to_owned(), json!(code));
+    }
+    Value::Object(out)
+}
+
+fn rows_json(rows: Vec<CommandRow>) -> Value {
+    Value::Array(
+        rows.into_iter()
+            .map(|r| json!({ "id": r.id, "text": r.text, "group": r.group, "window": r.window }))
+            .collect(),
+    )
+}
+
+fn type_of(name: &str) -> InputType {
+    match name {
+        "axis" => InputType::JoystickAxis,
+        "button" => InputType::JoystickButton,
+        "hat" => InputType::JoystickHat,
+        "key" => InputType::Keyboard,
+        other => panic!("type {other}"),
+    }
+}
+
+fn event_of(spec: &Value) -> HighlightEvent {
+    let identifier = match &spec["identifier"] {
+        Value::Array(a) => IdKey::Key(a[0].as_i64().unwrap(), a[1].as_bool().unwrap()),
+        n => IdKey::Num(n.as_i64().unwrap()),
+    };
+    HighlightEvent {
+        device_guid: spec["guid"].as_str().unwrap().to_owned(),
+        event_type: type_of(spec["type"].as_str().unwrap()),
+        identifier,
+        synthetic: spec["synthetic"].as_bool().unwrap_or(false),
+    }
+}
+
+#[test]
+fn backend_matches_python_op_by_op() {
+    let golden = golden();
+    let defaults = golden["defaults"].clone();
+    let mut rules = BackendRules::new();
+    let mut persistent: BTreeMap<String, Value> = defaults["config"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    let mut bridge: (Option<Value>, Option<Value>) = (None, None);
+    let mut kept = 0u64;
+    for (n, step) in golden["steps"].as_array().unwrap().iter().enumerate() {
+        let name = step["op"].as_str().unwrap();
+        let args = step["args"].as_array().unwrap();
+        let at = format!("step {n} {name} {args:?} {}", step["env"]);
+        // The op's environment: the defaults, then its own keys.
+        let mut env = defaults.clone();
+        let mut config = persistent.clone();
+        for (key, value) in step["env"].as_object().unwrap() {
+            match key.as_str() {
+                "config" => {
+                    for (k, v) in value.as_object().unwrap() {
+                        config.insert(k.clone(), v.clone());
+                    }
+                }
+                "wanted" => rules.set_wanted_active(value.as_bool().unwrap()),
+                _ => env[key] = value.clone(),
+            }
+        }
+        let mut host = Host {
+            env,
+            log: Vec::new(),
+            config,
+            set_keys: Vec::new(),
+            exe: golden["exe"].as_str().unwrap().to_owned(),
+            bridge: bridge.clone(),
+        };
+        let mut result = Value::Null;
+        let mut error: Option<PyError> = None;
+        let keep =
+            |r: Result<Value, PyError>, result: &mut Value, error: &mut Option<PyError>| match r {
+                Ok(v) => *result = v,
+                Err(e) => *error = Some(e),
+            };
+        match name {
+            "activate" => {
+                let r = rules.activate_gremlin(&mut host, args[0].as_bool().unwrap());
+                keep(r.map(|()| Value::Null), &mut result, &mut error);
+            }
+            "toggle" => {
+                let r = rules.toggle_active_state(&mut host);
+                keep(r.map(|()| Value::Null), &mut result, &mut error);
+            }
+            "runStarted" => rules.on_run_started(
+                &mut host,
+                args[0].as_bool().unwrap(),
+                args[1].as_str().unwrap(),
+            ),
+            "runStopped" => rules.on_run_stopped(&mut host),
+            "deviceChange" => {
+                let r = rules.device_change(&mut host);
+                keep(r.map(|()| Value::Null), &mut result, &mut error);
+            }
+            "setConfig" => {
+                persistent.insert(args[0].as_str().unwrap().to_owned(), args[1].clone());
+                host.config
+                    .insert(args[0].as_str().unwrap().to_owned(), args[1].clone());
+            }
+            "modeChanged" => rules.on_mode_changed(&mut host, args[0].as_str()),
+            "selectMode" => {
+                let r = rules.select_mode(&mut host, args[0].as_str());
+                keep(r.map(|()| Value::Null), &mut result, &mut error);
+            }
+            "processChanged" => {
+                let r = rules.active_process_changed(&mut host, args[0].as_str().unwrap());
+                keep(r.map(|()| Value::Null), &mut result, &mut error);
+            }
+            "highlight" => rules.highlight_input(&mut host, &event_of(&args[0])),
+            "setRoom" => {
+                rules.ui_state.set_current_room(args[0].as_str().unwrap());
+                rules.flush_ui(&mut host);
+            }
+            "setTab" => {
+                rules.ui_state.set_current_tab(args[0].as_str().unwrap());
+                rules.flush_ui(&mut host);
+            }
+            "setDevice" => {
+                let guid = args[0].as_str().unwrap();
+                rules.ui_state.set_current_device(guid);
+                kept += 1;
+                let ident = InputIdentifier::new(
+                    Some(guid),
+                    Some(InputType::JoystickAxis),
+                    Some(IdKey::Num(1)),
+                );
+                rules
+                    .ui_state
+                    .set_current_input(Some((kept as Handle, ident)), 0);
+                rules.flush_ui(&mut host);
+            }
+            "setBridge" => {
+                bridge = (
+                    (!args[0].is_null()).then(|| args[0].clone()),
+                    (!args[1].is_null()).then(|| args[1].clone()),
+                );
+                host.bridge = bridge.clone();
+                rules.set_command_bridge(bridge.0.is_some(), bridge.1.is_some());
+            }
+            "commandList" | "apiCommands" => {
+                let r = rules.command_list(&mut host);
+                keep(r.map(rows_json), &mut result, &mut error);
+            }
+            "runCommand" => {
+                let r = rules.run_command_id(&mut host, args[0].as_str().unwrap());
+                keep(r.map(Value::Bool), &mut result, &mut error);
+            }
+            "apiRegister" => {
+                for (call, summary) in BackendRules::api_calls() {
+                    host.note(format!("register:{call}:True:{summary}"));
+                }
+            }
+            "apiRun" => {
+                let r = rules.api_command_run(&mut host, Some(&args[0]).filter(|a| !a.is_null()));
+                keep(r.map(|ran| json!({ "ran": ran })), &mut result, &mut error);
+            }
+            "windowTitle" => result = json!(rules.window_title(&host)),
+            "lastSaveProblem" => result = json!(rules.last_save_problem()),
+            "saveProblem" => result = json!(rules.save_problem()),
+            "setSave" => rules.set_save_texts(args[0].as_str().unwrap(), args[1].as_str().unwrap()),
+            "profilePath" => result = json!(rules.profile_path(&host)),
+            "isExpanded" => {
+                let r =
+                    rules.is_action_expanded(args[0].as_str().unwrap(), args[1].as_i64().unwrap());
+                keep(r.map(Value::Bool), &mut result, &mut error);
+            }
+            "setExpanded" => {
+                let truthy = py_truthy(&args[2]);
+                let r = rules.set_is_action_expanded(
+                    args[0].as_str().unwrap(),
+                    args[1].as_i64().unwrap(),
+                    truthy,
+                );
+                keep(r.map(|()| Value::Null), &mut result, &mut error);
+            }
+            "recordUse" => rules.record_profile_use(&mut host, args[0].as_str().unwrap()),
+            "forget" => rules.forget_profile(&mut host, args[0].as_str().unwrap()),
+            other => panic!("op {other}"),
+        }
+        assert_eq!(host.log, texts(&step["log"]), "{at}: calls out, in order");
+        assert_eq!(result, step["result"], "{at}: result");
+        match (&error, &step["error"]) {
+            (None, Value::Null) => {}
+            (Some(e), want) => assert_eq!(&error_json(e), want, "{at}: exception"),
+            (None, want) => panic!("{at}: Python raised {want}"),
+        }
+        for key in &host.set_keys {
+            persistent.insert(key.clone(), host.config[key].clone());
+        }
+        let state = &step["state"];
+        assert_eq!(
+            rules.starting(),
+            state["starting"].as_bool().unwrap(),
+            "{at}: starting"
+        );
+        assert_eq!(
+            rules.wanted_active(),
+            state["wanted_active"].as_bool().unwrap(),
+            "{at}: wanted"
+        );
+        assert_eq!(
+            rules.autoload_held(),
+            state["autoload_held"].as_str(),
+            "{at}: held"
+        );
+        assert_eq!(
+            json!(rules.autoload_missing()),
+            state["autoload_missing"],
+            "{at}: missing"
+        );
+        assert_eq!(
+            rules.load_problem(),
+            state["load_problem"].as_str().unwrap(),
+            "{at}"
+        );
+        assert_eq!(
+            rules.save_failure(),
+            state["save_failure"].as_str().unwrap(),
+            "{at}"
+        );
+        assert_eq!(
+            rules.ui_state.current_mode(),
+            state["ui_mode"].as_str().unwrap(),
+            "{at}"
+        );
+        assert_eq!(
+            rules.ui_state.current_device(),
+            state["ui_device"].as_str().unwrap(),
+            "{at}"
+        );
+        assert_eq!(
+            rules.ui_state.current_room(),
+            state["ui_room"].as_str().unwrap(),
+            "{at}"
+        );
+        assert_eq!(
+            rules.ui_state.current_tab(),
+            state["ui_tab"].as_str().unwrap(),
+            "{at}"
+        );
+        assert_eq!(
+            Value::Object(
+                persistent
+                    .iter()
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect()
+            ),
+            state["config"],
+            "{at}: config"
+        );
+        assert_eq!(
+            bridge.0.is_some(),
+            state["bridge"].as_bool().unwrap(),
+            "{at}: bridge"
+        );
+    }
+}
+
+fn texts(v: &Value) -> Vec<String> {
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t.as_str().unwrap().to_owned())
+        .collect()
+}

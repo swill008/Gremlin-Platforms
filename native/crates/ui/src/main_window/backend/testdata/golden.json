@@ -1,0 +1,5662 @@
+{
+ "exe": "C:\\prog\\gremlin.exe",
+ "defaults": {
+  "thread_running": false,
+  "thread_inline": false,
+  "runner_running": false,
+  "snapshot_raises": false,
+  "start_raises": false,
+  "stop_raises": false,
+  "mode_names": [
+   "Default",
+   "Alt"
+  ],
+  "devices_switching": false,
+  "config": {
+   "global.general.device-change-behavior": "Reload",
+   "profile.automation.enable-auto-loading": true,
+   "profile.automation.no-profile-action": "stop",
+   "profile.automation.default-profile": "",
+   "ui.general.input-highlighting": true,
+   "global.internal.last-profile": "",
+   "global.internal.recent-profiles": []
+  },
+  "regex": {},
+  "files": [],
+  "profile_path": null,
+  "unsaved": false,
+  "suspend_highlight": false,
+  "should_process": true,
+  "bridge": null,
+  "current_mode": "Default"
+ },
+ "steps": [
+  {
+   "op": "activate",
+   "args": [
+    true
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "start:SNAP:Default",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    false
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    true
+   ],
+   "env": {
+    "thread_running": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "call:start:SNAP,Default",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    false
+   ],
+   "env": {
+    "thread_running": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "call:stop:",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    true
+   ],
+   "env": {
+    "thread_inline": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "call:start:SNAP,Default",
+    "start:SNAP:Default",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    true
+   ],
+   "env": {
+    "thread_inline": true,
+    "runner_running": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "call:start:SNAP,Default",
+    "start:SNAP:Default",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "hold:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    false
+   ],
+   "env": {
+    "thread_inline": true,
+    "runner_running": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "call:stop:",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "hold:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    true
+   ],
+   "env": {
+    "snapshot_raises": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": {
+    "error": "RuntimeError",
+    "message": "snapshot failed"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    true
+   ],
+   "env": {
+    "thread_running": true,
+    "snapshot_raises": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": {
+    "error": "RuntimeError",
+    "message": "snapshot failed"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    true
+   ],
+   "env": {
+    "start_raises": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "start:SNAP:Default",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    true
+   ],
+   "env": {
+    "thread_running": true,
+    "start_raises": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "call:start:SNAP,Default",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    true
+   ],
+   "env": {
+    "thread_inline": true,
+    "start_raises": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "call:start:SNAP,Default",
+    "start:SNAP:Default",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    false
+   ],
+   "env": {
+    "stop_raises": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": {
+    "error": "RuntimeError",
+    "message": "stop failed"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    false
+   ],
+   "env": {
+    "thread_inline": true,
+    "stop_raises": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "call:stop:",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": {
+    "error": "RuntimeError",
+    "message": "stop failed"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "toggle",
+   "args": [],
+   "env": {},
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "start:SNAP:Default",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "runStarted",
+   "args": [
+    true,
+    ""
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._on_run_started",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "emit:runStartHandled:True:"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    true
+   ],
+   "env": {
+    "thread_running": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "call:start:SNAP,Default",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "runStarted",
+   "args": [
+    false,
+    "boom"
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._on_run_started",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "emit:runStartHandled:False:boom"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    true
+   ],
+   "env": {
+    "thread_running": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "call:start:SNAP,Default",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "runStarted",
+   "args": [
+    true,
+    ""
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._on_run_started",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "emit:runStartHandled:True:"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "runStopped",
+   "args": [],
+   "env": {
+    "runner_running": true
+   },
+   "log": [
+    "assert_main:Backend._on_run_stopped",
+    "runner.is_running",
+    "hold:run",
+    "emit:activityChanged",
+    "emit:runStopHandled"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    true
+   ],
+   "env": {
+    "thread_running": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "call:start:SNAP,Default",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "runStopped",
+   "args": [],
+   "env": {},
+   "log": [
+    "assert_main:Backend._on_run_stopped",
+    "emit:runStopHandled"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "runStopped",
+   "args": [],
+   "env": {},
+   "log": [
+    "assert_main:Backend._on_run_stopped",
+    "emit:runStopHandled"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "deviceChange",
+   "args": [],
+   "env": {},
+   "log": [
+    "devices_switching",
+    "config:global.general.device-change-behavior",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "start:SNAP:Default",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "deviceChange",
+   "args": [],
+   "env": {
+    "devices_switching": true
+   },
+   "log": [
+    "devices_switching",
+    "trace.screen_saver:device change: profile kept running (devices being switched by Screen Saver Mode)"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "setConfig",
+   "args": [
+    "global.general.device-change-behavior",
+    "Disable"
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Disable",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "deviceChange",
+   "args": [],
+   "env": {},
+   "log": [
+    "devices_switching",
+    "config:global.general.device-change-behavior",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Disable",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "setConfig",
+   "args": [
+    "global.general.device-change-behavior",
+    "Ignore"
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Ignore",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "deviceChange",
+   "args": [],
+   "env": {},
+   "log": [
+    "devices_switching",
+    "config:global.general.device-change-behavior"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Ignore",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "setConfig",
+   "args": [
+    "global.general.device-change-behavior",
+    "Reload"
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "activate",
+   "args": [
+    true
+   ],
+   "env": {
+    "thread_running": true
+   },
+   "log": [
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "call:start:SNAP,Default",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "deviceChange",
+   "args": [],
+   "env": {
+    "thread_running": true
+   },
+   "log": [
+    "devices_switching",
+    "config:global.general.device-change-behavior",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "call:stop:",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "emit:activityChanged",
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "call:start:SNAP,Default",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Reload",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "setConfig",
+   "args": [
+    "global.general.device-change-behavior",
+    "Other"
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "deviceChange",
+   "args": [],
+   "env": {},
+   "log": [
+    "devices_switching",
+    "config:global.general.device-change-behavior"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "modeChanged",
+   "args": [
+    "Alt"
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._on_mode_changed",
+    "ui:modeChanged",
+    "ui:inputChanged",
+    "emit:propertyChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "modeChanged",
+   "args": [
+    ""
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._on_mode_changed",
+    "ui:modeChanged",
+    "ui:inputChanged",
+    "emit:propertyChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "modeChanged",
+   "args": [
+    null
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._on_mode_changed",
+    "emit:propertyChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "selectMode",
+   "args": [
+    "Alt"
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend.selectMode",
+    "mode_names",
+    "ui:modeChanged",
+    "ui:inputChanged",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "switch_mode:Alt"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "selectMode",
+   "args": [
+    "Nope"
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend.selectMode",
+    "mode_names"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "selectMode",
+   "args": [
+    ""
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend.selectMode",
+    "mode_names"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "selectMode",
+   "args": [
+    null
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend.selectMode",
+    "mode_names"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "selectMode",
+   "args": [
+    "Default"
+   ],
+   "env": {
+    "thread_running": true
+   },
+   "log": [
+    "assert_main:Backend.selectMode",
+    "mode_names",
+    "ui:modeChanged",
+    "ui:inputChanged",
+    "input_thread.is_running",
+    "call:_switch_mode:Default"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Default",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "selectMode",
+   "args": [
+    "Alt"
+   ],
+   "env": {
+    "thread_inline": true
+   },
+   "log": [
+    "assert_main:Backend.selectMode",
+    "mode_names",
+    "ui:modeChanged",
+    "ui:inputChanged",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "call:_switch_mode:Alt",
+    "switch_mode:Alt"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "processChanged",
+   "args": [
+    "C:\\sim\\sim.exe"
+   ],
+   "env": {
+    "config": {
+     "profile.automation.enable-auto-loading": false
+    }
+   },
+   "log": [
+    "config:profile.automation.enable-auto-loading"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "processChanged",
+   "args": [
+    "C:\\prog\\gremlin.exe"
+   ],
+   "env": {},
+   "log": [
+    "config:profile.automation.enable-auto-loading",
+    "same_path:C:\\prog\\gremlin.exe:C:\\prog\\gremlin.exe"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": true,
+    "wanted_active": true,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "processChanged",
+   "args": [
+    "C:\\sim\\sim.exe"
+   ],
+   "env": {
+    "regex": {
+     "C:\\sim\\sim.exe": "C:\\games\\sim.xml"
+    },
+    "files": [
+     "C:\\games\\sim.xml"
+    ]
+   },
+   "log": [
+    "config:profile.automation.enable-auto-loading",
+    "same_path:C:\\sim\\sim.exe:C:\\prog\\gremlin.exe",
+    "get_profile_with_regex:C:\\sim\\sim.exe",
+    "isfile:C:\\games\\sim.xml",
+    "same_path:None:C:\\games\\sim.xml",
+    "has_unsaved_changes",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "loadProfile:C:\\games\\sim.xml",
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "start:SNAP:Alt",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "processChanged",
+   "args": [
+    "C:\\sim\\sim.exe"
+   ],
+   "env": {
+    "regex": {
+     "C:\\sim\\sim.exe": "C:\\games\\sim.xml"
+    },
+    "files": [
+     "C:\\games\\sim.xml"
+    ],
+    "profile_path": "C:\\games\\sim.xml"
+   },
+   "log": [
+    "config:profile.automation.enable-auto-loading",
+    "same_path:C:\\sim\\sim.exe:C:\\prog\\gremlin.exe",
+    "get_profile_with_regex:C:\\sim\\sim.exe",
+    "isfile:C:\\games\\sim.xml",
+    "same_path:C:\\games\\sim.xml:C:\\games\\sim.xml",
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "start:SNAP:Alt",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "processChanged",
+   "args": [
+    "C:\\sim\\sim.exe"
+   ],
+   "env": {
+    "regex": {
+     "C:\\sim\\sim.exe": "C:\\games\\sim.xml"
+    },
+    "files": []
+   },
+   "log": [
+    "config:profile.automation.enable-auto-loading",
+    "same_path:C:\\sim\\sim.exe:C:\\prog\\gremlin.exe",
+    "get_profile_with_regex:C:\\sim\\sim.exe",
+    "isfile:C:\\games\\sim.xml",
+    "notify:Auto-load:sim.xml was not loaded: the file is missing.",
+    "config:profile.automation.no-profile-action"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [
+     "C:\\games\\sim.xml"
+    ],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "processChanged",
+   "args": [
+    "C:\\sim\\sim.exe"
+   ],
+   "env": {
+    "regex": {
+     "C:\\sim\\sim.exe": "C:\\games\\sim.xml"
+    },
+    "files": []
+   },
+   "log": [
+    "config:profile.automation.enable-auto-loading",
+    "same_path:C:\\sim\\sim.exe:C:\\prog\\gremlin.exe",
+    "get_profile_with_regex:C:\\sim\\sim.exe",
+    "isfile:C:\\games\\sim.xml",
+    "config:profile.automation.no-profile-action"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [
+     "C:\\games\\sim.xml"
+    ],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "processChanged",
+   "args": [
+    "C:\\sim\\none.exe"
+   ],
+   "env": {
+    "wanted": true
+   },
+   "log": [
+    "config:profile.automation.enable-auto-loading",
+    "same_path:C:\\sim\\none.exe:C:\\prog\\gremlin.exe",
+    "get_profile_with_regex:C:\\sim\\none.exe",
+    "config:profile.automation.no-profile-action",
+    "config:profile.automation.no-profile-action",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [
+     "C:\\games\\sim.xml"
+    ],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "processChanged",
+   "args": [
+    "C:\\sim\\none.exe"
+   ],
+   "env": {
+    "config": {
+     "profile.automation.no-profile-action": "keep"
+    }
+   },
+   "log": [
+    "config:profile.automation.enable-auto-loading",
+    "same_path:C:\\sim\\none.exe:C:\\prog\\gremlin.exe",
+    "get_profile_with_regex:C:\\sim\\none.exe",
+    "config:profile.automation.no-profile-action"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [
+     "C:\\games\\sim.xml"
+    ],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "processChanged",
+   "args": [
+    "C:\\sim\\none.exe"
+   ],
+   "env": {
+    "config": {
+     "profile.automation.no-profile-action": "default",
+     "profile.automation.default-profile": "C:\\games\\default.xml"
+    },
+    "files": [
+     "C:\\games\\default.xml"
+    ]
+   },
+   "log": [
+    "config:profile.automation.enable-auto-loading",
+    "same_path:C:\\sim\\none.exe:C:\\prog\\gremlin.exe",
+    "get_profile_with_regex:C:\\sim\\none.exe",
+    "config:profile.automation.no-profile-action",
+    "config:profile.automation.default-profile",
+    "isfile:C:\\games\\default.xml",
+    "same_path:None:C:\\games\\default.xml",
+    "has_unsaved_changes",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "loadProfile:C:\\games\\default.xml",
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "start:SNAP:Alt",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [
+     "C:\\games\\sim.xml"
+    ],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "processChanged",
+   "args": [
+    "C:\\sim\\none.exe"
+   ],
+   "env": {
+    "config": {
+     "profile.automation.no-profile-action": "default",
+     "profile.automation.default-profile": "C:\\games\\default.xml"
+    },
+    "files": []
+   },
+   "log": [
+    "config:profile.automation.enable-auto-loading",
+    "same_path:C:\\sim\\none.exe:C:\\prog\\gremlin.exe",
+    "get_profile_with_regex:C:\\sim\\none.exe",
+    "config:profile.automation.no-profile-action",
+    "config:profile.automation.default-profile",
+    "isfile:C:\\games\\default.xml",
+    "notify:Auto-load:default.xml was not loaded: the file is missing."
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [
+     "C:\\games\\default.xml",
+     "C:\\games\\sim.xml"
+    ],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "processChanged",
+   "args": [
+    "C:\\sim\\none.exe"
+   ],
+   "env": {
+    "config": {
+     "profile.automation.no-profile-action": "default",
+     "profile.automation.default-profile": "."
+    }
+   },
+   "log": [
+    "config:profile.automation.enable-auto-loading",
+    "same_path:C:\\sim\\none.exe:C:\\prog\\gremlin.exe",
+    "get_profile_with_regex:C:\\sim\\none.exe",
+    "config:profile.automation.no-profile-action",
+    "config:profile.automation.default-profile"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [
+     "C:\\games\\default.xml",
+     "C:\\games\\sim.xml"
+    ],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "processChanged",
+   "args": [
+    "C:\\sim\\sim.exe"
+   ],
+   "env": {
+    "regex": {
+     "C:\\sim\\sim.exe": "C:\\games\\sim.xml"
+    },
+    "files": [
+     "C:\\games\\sim.xml"
+    ],
+    "profile_path": "C:\\games\\other.xml",
+    "unsaved": true
+   },
+   "log": [
+    "config:profile.automation.enable-auto-loading",
+    "same_path:C:\\sim\\sim.exe:C:\\prog\\gremlin.exe",
+    "get_profile_with_regex:C:\\sim\\sim.exe",
+    "isfile:C:\\games\\sim.xml",
+    "same_path:C:\\games\\other.xml:C:\\games\\sim.xml",
+    "has_unsaved_changes",
+    "notify:Auto-load Waited:sim.xml was not loaded because the open profile has unsaved changes. Save or discard them and auto-load switches next time."
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": "C:\\games\\sim.xml",
+    "autoload_missing": [
+     "C:\\games\\default.xml",
+     "C:\\games\\sim.xml"
+    ],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "processChanged",
+   "args": [
+    "C:\\sim\\sim.exe"
+   ],
+   "env": {
+    "regex": {
+     "C:\\sim\\sim.exe": "C:\\games\\sim.xml"
+    },
+    "files": [
+     "C:\\games\\sim.xml"
+    ],
+    "profile_path": "C:\\games\\other.xml",
+    "unsaved": true
+   },
+   "log": [
+    "config:profile.automation.enable-auto-loading",
+    "same_path:C:\\sim\\sim.exe:C:\\prog\\gremlin.exe",
+    "get_profile_with_regex:C:\\sim\\sim.exe",
+    "isfile:C:\\games\\sim.xml",
+    "same_path:C:\\games\\other.xml:C:\\games\\sim.xml",
+    "has_unsaved_changes"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": "C:\\games\\sim.xml",
+    "autoload_missing": [
+     "C:\\games\\default.xml",
+     "C:\\games\\sim.xml"
+    ],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "processChanged",
+   "args": [
+    "C:\\sim\\sim.exe"
+   ],
+   "env": {
+    "regex": {
+     "C:\\sim\\sim.exe": "C:\\games\\sim.xml"
+    },
+    "files": [
+     "C:\\games\\sim.xml"
+    ],
+    "profile_path": "C:\\games\\other.xml",
+    "unsaved": false
+   },
+   "log": [
+    "config:profile.automation.enable-auto-loading",
+    "same_path:C:\\sim\\sim.exe:C:\\prog\\gremlin.exe",
+    "get_profile_with_regex:C:\\sim\\sim.exe",
+    "isfile:C:\\games\\sim.xml",
+    "same_path:C:\\games\\other.xml:C:\\games\\sim.xml",
+    "has_unsaved_changes",
+    "assert_main:Backend.activate_gremlin",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "stop",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged",
+    "loadProfile:C:\\games\\sim.xml",
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "start:SNAP:Alt",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "processChanged",
+   "args": [
+    "C:\\sim\\sim.exe"
+   ],
+   "env": {
+    "regex": {
+     "C:\\sim\\sim.exe": "C:\\games\\sim.xml"
+    },
+    "files": [
+     "C:\\games\\sim.xml"
+    ],
+    "profile_path": "C:\\games\\sim.xml"
+   },
+   "log": [
+    "config:profile.automation.enable-auto-loading",
+    "same_path:C:\\sim\\sim.exe:C:\\prog\\gremlin.exe",
+    "get_profile_with_regex:C:\\sim\\sim.exe",
+    "isfile:C:\\games\\sim.xml",
+    "same_path:C:\\games\\sim.xml:C:\\games\\sim.xml",
+    "assert_main:Backend.activate_gremlin",
+    "hold:run",
+    "profile_snapshot",
+    "input_thread.is_running",
+    "input_thread.is_inline",
+    "start:SNAP:Alt",
+    "input_thread.is_running",
+    "runner.is_running",
+    "runner.is_running",
+    "release:run",
+    "emit:activityChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "highlight",
+   "args": [
+    {
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "type": "axis",
+     "identifier": 2
+    }
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._highlight_input",
+    "config:ui.general.input-highlighting",
+    "suspend_input_highlighting",
+    "should_process"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "highlight",
+   "args": [
+    {
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "type": "axis",
+     "identifier": 2
+    }
+   ],
+   "env": {
+    "config": {
+     "ui.general.input-highlighting": false
+    }
+   },
+   "log": [
+    "assert_main:Backend._highlight_input",
+    "config:ui.general.input-highlighting"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "highlight",
+   "args": [
+    {
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "type": "axis",
+     "identifier": 2
+    }
+   ],
+   "env": {
+    "suspend_highlight": true
+   },
+   "log": [
+    "assert_main:Backend._highlight_input",
+    "config:ui.general.input-highlighting",
+    "suspend_input_highlighting"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "highlight",
+   "args": [
+    {
+     "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+     "type": "axis",
+     "identifier": 2
+    }
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._highlight_input",
+    "config:ui.general.input-highlighting",
+    "suspend_input_highlighting"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "highlight",
+   "args": [
+    {
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "type": "axis",
+     "identifier": 2,
+     "synthetic": true
+    }
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._highlight_input",
+    "config:ui.general.input-highlighting",
+    "suspend_input_highlighting"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "highlight",
+   "args": [
+    {
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "type": "axis",
+     "identifier": 2
+    }
+   ],
+   "env": {
+    "should_process": false
+   },
+   "log": [
+    "assert_main:Backend._highlight_input",
+    "config:ui.general.input-highlighting",
+    "suspend_input_highlighting",
+    "should_process"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "status",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "setRoom",
+   "args": [
+    "devices"
+   ],
+   "env": {},
+   "log": [
+    "ui:roomChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "00000000-0000-0000-0000-000000000000",
+    "ui_room": "devices",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "setDevice",
+   "args": [
+    "11111111-2222-3333-4444-555555555555"
+   ],
+   "env": {},
+   "log": [
+    "ui:deviceChanged",
+    "ui:inputChanged",
+    "ui:inputChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "highlight",
+   "args": [
+    {
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "type": "axis",
+     "identifier": 2
+    }
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._highlight_input",
+    "config:ui.general.input-highlighting",
+    "suspend_input_highlighting",
+    "should_process",
+    "setInputIndex:1"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "highlight",
+   "args": [
+    {
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "type": "button",
+     "identifier": 3
+    }
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._highlight_input",
+    "config:ui.general.input-highlighting",
+    "suspend_input_highlighting",
+    "should_process",
+    "setInputIndex:5"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "highlight",
+   "args": [
+    {
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "type": "hat",
+     "identifier": 1
+    }
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._highlight_input",
+    "config:ui.general.input-highlighting",
+    "suspend_input_highlighting",
+    "should_process",
+    "setInputIndex:8"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "highlight",
+   "args": [
+    {
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "type": "axis",
+     "identifier": 9
+    }
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._highlight_input",
+    "config:ui.general.input-highlighting",
+    "suspend_input_highlighting",
+    "should_process"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "highlight",
+   "args": [
+    {
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "type": "key",
+     "identifier": [
+      30,
+      false
+     ]
+    }
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._highlight_input",
+    "config:ui.general.input-highlighting",
+    "suspend_input_highlighting",
+    "should_process"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "highlight",
+   "args": [
+    {
+     "guid": "22222222-2222-3333-4444-555555555555",
+     "type": "axis",
+     "identifier": 2
+    }
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._highlight_input",
+    "config:ui.general.input-highlighting",
+    "suspend_input_highlighting",
+    "should_process"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "physical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "setTab",
+   "args": [
+    "logical"
+   ],
+   "env": {},
+   "log": [
+    "ui:tabChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "highlight",
+   "args": [
+    {
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "type": "axis",
+     "identifier": 2
+    }
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend._highlight_input",
+    "config:ui.general.input-highlighting",
+    "suspend_input_highlighting",
+    "should_process"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "commandList",
+   "args": [],
+   "env": {},
+   "log": [
+    "assert_main:Backend.command_list"
+   ],
+   "result": null,
+   "error": {
+    "error": "CallError",
+    "message": "The menu commands aren't ready yet.",
+    "code": "not_ready"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "setBridge",
+   "args": [
+    {
+     "callable": true,
+     "variant": []
+    },
+    {
+     "callable": true,
+     "bool": true
+    }
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "commandList",
+   "args": [],
+   "env": {
+    "bridge": null
+   },
+   "log": [
+    "assert_main:Backend.command_list",
+    "js:list:"
+   ],
+   "result": [],
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "setBridge",
+   "args": [
+    {
+     "callable": false
+    },
+    {
+     "callable": true
+    }
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "commandList",
+   "args": [],
+   "env": {},
+   "log": [
+    "assert_main:Backend.command_list"
+   ],
+   "result": null,
+   "error": {
+    "error": "CallError",
+    "message": "The menu commands aren't ready yet.",
+    "code": "not_ready"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "setBridge",
+   "args": [
+    {
+     "callable": true,
+     "variant": "no list"
+    },
+    {
+     "callable": true
+    }
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "commandList",
+   "args": [],
+   "env": {},
+   "log": [
+    "assert_main:Backend.command_list",
+    "js:list:"
+   ],
+   "result": [],
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "setBridge",
+   "args": [
+    {
+     "callable": true,
+     "variant": [
+      {
+       "id": "file.open",
+       "text": "Open",
+       "group": "File",
+       "window": true
+      },
+      {
+       "id": "",
+       "text": "Skipped"
+      },
+      {
+       "text": "No id"
+      },
+      "not a dict",
+      {
+       "id": 7,
+       "text": null,
+       "group": 3,
+       "window": 0
+      },
+      {
+       "id": "a",
+       "window": "yes"
+      },
+      {
+       "id": [
+        "x"
+       ],
+       "text": 1.5,
+       "group": true
+      }
+     ]
+    },
+    {
+     "callable": true,
+     "bool": true
+    }
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "commandList",
+   "args": [],
+   "env": {},
+   "log": [
+    "assert_main:Backend.command_list",
+    "js:list:"
+   ],
+   "result": [
+    {
+     "id": "file.open",
+     "text": "Open",
+     "group": "File",
+     "window": true
+    },
+    {
+     "id": "7",
+     "text": "None",
+     "group": "3",
+     "window": false
+    },
+    {
+     "id": "a",
+     "text": "",
+     "group": "",
+     "window": true
+    },
+    {
+     "id": "['x']",
+     "text": "1.5",
+     "group": "True",
+     "window": false
+    }
+   ],
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "setBridge",
+   "args": [
+    {
+     "callable": true,
+     "error": true
+    },
+    {
+     "callable": true
+    }
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "commandList",
+   "args": [],
+   "env": {},
+   "log": [
+    "assert_main:Backend.command_list",
+    "js:list:"
+   ],
+   "result": [],
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "setBridge",
+   "args": [
+    {
+     "callable": true,
+     "variant": [
+      {
+       "id": "file.open",
+       "text": "Open",
+       "group": "File",
+       "window": true
+      },
+      {
+       "id": "",
+       "text": "Skipped"
+      },
+      {
+       "text": "No id"
+      },
+      "not a dict",
+      {
+       "id": 7,
+       "text": null,
+       "group": 3,
+       "window": 0
+      },
+      {
+       "id": "a",
+       "window": "yes"
+      },
+      {
+       "id": [
+        "x"
+       ],
+       "text": 1.5,
+       "group": true
+      }
+     ]
+    },
+    {
+     "callable": true,
+     "error": true,
+     "text": "TypeError: x is undefined."
+    }
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "runCommand",
+   "args": [
+    "file.open"
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend.run_command_id",
+    "js:run:file.open"
+   ],
+   "result": null,
+   "error": {
+    "error": "CallError",
+    "message": "The command 'file.open' failed: TypeError: x is undefined.",
+    "code": "failed"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "setBridge",
+   "args": [
+    {
+     "callable": true,
+     "variant": [
+      {
+       "id": "file.open",
+       "text": "Open",
+       "group": "File",
+       "window": true
+      },
+      {
+       "id": "",
+       "text": "Skipped"
+      },
+      {
+       "text": "No id"
+      },
+      "not a dict",
+      {
+       "id": 7,
+       "text": null,
+       "group": 3,
+       "window": 0
+      },
+      {
+       "id": "a",
+       "window": "yes"
+      },
+      {
+       "id": [
+        "x"
+       ],
+       "text": 1.5,
+       "group": true
+      }
+     ]
+    },
+    {
+     "callable": true,
+     "error": true,
+     "text": "  Something broke...  "
+    }
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "runCommand",
+   "args": [
+    "x"
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend.run_command_id",
+    "js:run:x"
+   ],
+   "result": null,
+   "error": {
+    "error": "CallError",
+    "message": "The command 'x' failed: Something broke.",
+    "code": "failed"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "setBridge",
+   "args": [
+    {
+     "callable": true,
+     "variant": [
+      {
+       "id": "file.open",
+       "text": "Open",
+       "group": "File",
+       "window": true
+      },
+      {
+       "id": "",
+       "text": "Skipped"
+      },
+      {
+       "text": "No id"
+      },
+      "not a dict",
+      {
+       "id": 7,
+       "text": null,
+       "group": 3,
+       "window": 0
+      },
+      {
+       "id": "a",
+       "window": "yes"
+      },
+      {
+       "id": [
+        "x"
+       ],
+       "text": 1.5,
+       "group": true
+      }
+     ]
+    },
+    {
+     "callable": true,
+     "bool": false
+    }
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "runCommand",
+   "args": [
+    "file.open"
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend.run_command_id",
+    "js:run:file.open"
+   ],
+   "result": false,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "setBridge",
+   "args": [
+    {
+     "callable": true,
+     "variant": [
+      {
+       "id": "file.open",
+       "text": "Open",
+       "group": "File",
+       "window": true
+      },
+      {
+       "id": "",
+       "text": "Skipped"
+      },
+      {
+       "text": "No id"
+      },
+      "not a dict",
+      {
+       "id": 7,
+       "text": null,
+       "group": 3,
+       "window": 0
+      },
+      {
+       "id": "a",
+       "window": "yes"
+      },
+      {
+       "id": [
+        "x"
+       ],
+       "text": 1.5,
+       "group": true
+      }
+     ]
+    },
+    {
+     "callable": true,
+     "bool": true
+    }
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "apiRegister",
+   "args": [],
+   "env": {},
+   "log": [
+    "register:commands:True:The main window's menu commands: id, text and group.",
+    "register:command.run:True:Runs a main window menu command by its id, as the menus do."
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "apiRun",
+   "args": [
+    {
+     "id": "file.open"
+    }
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend.command_list",
+    "js:list:",
+    "assert_main:Backend.run_command_id",
+    "js:run:file.open"
+   ],
+   "result": {
+    "ran": true
+   },
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "apiRun",
+   "args": [
+    {
+     "id": "  file.open "
+    }
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend.command_list",
+    "js:list:",
+    "assert_main:Backend.run_command_id",
+    "js:run:file.open"
+   ],
+   "result": {
+    "ran": true
+   },
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "apiRun",
+   "args": [
+    {
+     "id": "nope"
+    }
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend.command_list",
+    "js:list:"
+   ],
+   "result": null,
+   "error": {
+    "error": "CallError",
+    "message": "No command called 'nope'.",
+    "code": "not_found"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "apiRun",
+   "args": [
+    {
+     "id": ""
+    }
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": {
+    "error": "CallError",
+    "message": "command.run needs id.",
+    "code": "bad_args"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "apiRun",
+   "args": [
+    {}
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": {
+    "error": "CallError",
+    "message": "command.run needs id.",
+    "code": "bad_args"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "apiRun",
+   "args": [
+    null
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": {
+    "error": "CallError",
+    "message": "command.run needs id.",
+    "code": "bad_args"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "apiRun",
+   "args": [
+    {
+     "id": null
+    }
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": {
+    "error": "CallError",
+    "message": "command.run needs id.",
+    "code": "bad_args"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "apiCommands",
+   "args": [],
+   "env": {},
+   "log": [
+    "assert_main:Backend.command_list",
+    "js:list:"
+   ],
+   "result": [
+    {
+     "id": "file.open",
+     "text": "Open",
+     "group": "File",
+     "window": true
+    },
+    {
+     "id": "7",
+     "text": "None",
+     "group": "3",
+     "window": false
+    },
+    {
+     "id": "a",
+     "text": "",
+     "group": "",
+     "window": true
+    },
+    {
+     "id": "['x']",
+     "text": "1.5",
+     "group": "True",
+     "window": false
+    }
+   ],
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": true
+   }
+  },
+  {
+   "op": "setBridge",
+   "args": [
+    null,
+    null
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "apiRun",
+   "args": [
+    {
+     "id": "file.open"
+    }
+   ],
+   "env": {},
+   "log": [
+    "assert_main:Backend.command_list"
+   ],
+   "result": null,
+   "error": {
+    "error": "CallError",
+    "message": "The menu commands aren't ready yet.",
+    "code": "not_ready"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "apiCommands",
+   "args": [],
+   "env": {},
+   "log": [
+    "assert_main:Backend.command_list"
+   ],
+   "result": null,
+   "error": {
+    "error": "CallError",
+    "message": "The menu commands aren't ready yet.",
+    "code": "not_ready"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "windowTitle",
+   "args": [],
+   "env": {},
+   "log": [],
+   "result": "Untitled",
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "windowTitle",
+   "args": [],
+   "env": {
+    "profile_path": "C:\\profiles\\Flight.xml"
+   },
+   "log": [],
+   "result": "Flight.xml",
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "windowTitle",
+   "args": [],
+   "env": {
+    "profile_path": ""
+   },
+   "log": [],
+   "result": "",
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "lastSaveProblem",
+   "args": [],
+   "env": {},
+   "log": [],
+   "result": "",
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "setSave",
+   "args": [
+    "disk full",
+    ""
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "disk full",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "lastSaveProblem",
+   "args": [],
+   "env": {},
+   "log": [],
+   "result": "disk full",
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "disk full",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "saveProblem",
+   "args": [],
+   "env": {},
+   "log": [],
+   "result": "disk full",
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "",
+    "save_problem": "disk full",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "setSave",
+   "args": [
+    "",
+    "no file"
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "lastSaveProblem",
+   "args": [],
+   "env": {},
+   "log": [],
+   "result": "no file",
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "saveProblem",
+   "args": [],
+   "env": {},
+   "log": [],
+   "result": "",
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "profilePath",
+   "args": [],
+   "env": {},
+   "log": [],
+   "result": "",
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "profilePath",
+   "args": [],
+   "env": {
+    "profile_path": "C:\\profiles\\Flight.xml"
+   },
+   "log": [],
+   "result": "C:\\profiles\\Flight.xml",
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "isExpanded",
+   "args": [
+    "11111111-2222-3333-4444-555555555555",
+    0
+   ],
+   "env": {},
+   "log": [],
+   "result": true,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "setExpanded",
+   "args": [
+    "11111111-2222-3333-4444-555555555555",
+    0,
+    false
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "isExpanded",
+   "args": [
+    "11111111-2222-3333-4444-555555555555",
+    0
+   ],
+   "env": {},
+   "log": [],
+   "result": false,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "isExpanded",
+   "args": [
+    "{11111111-2222-3333-4444-555555555555}",
+    0
+   ],
+   "env": {},
+   "log": [],
+   "result": false,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "isExpanded",
+   "args": [
+    "11111111-2222-3333-4444-555555555555",
+    1
+   ],
+   "env": {},
+   "log": [],
+   "result": true,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "setExpanded",
+   "args": [
+    "11111111222233334444555555555555",
+    1,
+    5
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "isExpanded",
+   "args": [
+    "11111111-2222-3333-4444-555555555555",
+    1
+   ],
+   "env": {},
+   "log": [],
+   "result": true,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "isExpanded",
+   "args": [
+    "bad",
+    0
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": {
+    "error": "ValueError",
+    "message": "badly formed hexadecimal UUID string"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "setExpanded",
+   "args": [
+    "bad",
+    0,
+    true
+   ],
+   "env": {},
+   "log": [],
+   "result": null,
+   "error": {
+    "error": "ValueError",
+    "message": "badly formed hexadecimal UUID string"
+   },
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "recordUse",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {},
+   "log": [
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\a.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[]:C:\\p\\a.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\a.xml\"]",
+    "emit:recentProfilesChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml"
+     ]
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "recordUse",
+   "args": [
+    "C:\\p\\b.xml"
+   ],
+   "env": {},
+   "log": [
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\b.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[\"C:\\\\p\\\\a.xml\"]:C:\\p\\b.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\b.xml\", \"C:\\\\p\\\\a.xml\"]",
+    "emit:recentProfilesChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\b.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\b.xml",
+      "C:\\p\\a.xml"
+     ]
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "recordUse",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {},
+   "log": [
+    "config_set:global.internal.last-profile:\"C:\\\\p\\\\a.xml\"",
+    "config:global.internal.recent-profiles",
+    "updated_recent_profiles:[\"C:\\\\p\\\\b.xml\", \"C:\\\\p\\\\a.xml\"]:C:\\p\\a.xml:5",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\a.xml\", \"C:\\\\p\\\\b.xml\"]",
+    "emit:recentProfilesChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "C:\\p\\a.xml",
+     "global.internal.recent-profiles": [
+      "C:\\p\\a.xml",
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "forget",
+   "args": [
+    "C:\\p\\a.xml"
+   ],
+   "env": {},
+   "log": [
+    "config:global.internal.last-profile",
+    "same_path:C:\\p\\a.xml:C:\\p\\a.xml",
+    "config_set:global.internal.last-profile:\"\"",
+    "config:global.internal.recent-profiles",
+    "same_path:C:\\p\\a.xml:C:\\p\\a.xml",
+    "same_path:C:\\p\\b.xml:C:\\p\\a.xml",
+    "config_set:global.internal.recent-profiles:[\"C:\\\\p\\\\b.xml\"]",
+    "emit:recentProfilesChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": [
+      "C:\\p\\b.xml"
+     ]
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "forget",
+   "args": [
+    "C:\\P\\B.XML"
+   ],
+   "env": {},
+   "log": [
+    "config:global.internal.last-profile",
+    "same_path::C:\\P\\B.XML",
+    "config:global.internal.recent-profiles",
+    "same_path:C:\\p\\b.xml:C:\\P\\B.XML",
+    "config_set:global.internal.recent-profiles:[]",
+    "emit:recentProfilesChanged"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "forget",
+   "args": [
+    "C:\\p\\zzz.xml"
+   ],
+   "env": {},
+   "log": [
+    "config:global.internal.last-profile",
+    "same_path::C:\\p\\zzz.xml",
+    "config:global.internal.recent-profiles"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  },
+  {
+   "op": "forget",
+   "args": [
+    "C:\\p\\q.xml"
+   ],
+   "env": {
+    "config": {
+     "global.internal.last-profile": "C:\\p\\q.xml"
+    }
+   },
+   "log": [
+    "config:global.internal.last-profile",
+    "same_path:C:\\p\\q.xml:C:\\p\\q.xml",
+    "config_set:global.internal.last-profile:\"\"",
+    "config:global.internal.recent-profiles"
+   ],
+   "result": null,
+   "error": null,
+   "state": {
+    "starting": false,
+    "wanted_active": false,
+    "autoload_held": null,
+    "autoload_missing": [],
+    "load_problem": "",
+    "save_failure": "no file",
+    "save_problem": "",
+    "ui_mode": "Alt",
+    "ui_device": "11111111-2222-3333-4444-555555555555",
+    "ui_room": "devices",
+    "ui_tab": "logical",
+    "config": {
+     "global.general.device-change-behavior": "Other",
+     "profile.automation.enable-auto-loading": true,
+     "profile.automation.no-profile-action": "stop",
+     "profile.automation.default-profile": "",
+     "ui.general.input-highlighting": true,
+     "global.internal.last-profile": "",
+     "global.internal.recent-profiles": []
+    },
+    "bridge": false
+   }
+  }
+ ]
+}
