@@ -305,7 +305,7 @@ def run_scenario(name: str, spec: dict, seed: int, variant: int) -> dict:
     index = SequenceIndex(None, None, 0)
     model = model_mod.model(data, binding, index, index, parent)
     meta = model.metaObject()
-    for i in range(meta.methodOffset(), meta.methodCount()):
+    for i in range(QtCore.QObject.staticMetaObject.methodCount(), meta.methodCount()):
         m = meta.method(i)
         if m.methodType() == QtCore.QMetaMethod.MethodType.Signal:
             sig = bytes(m.name().data()).decode()
