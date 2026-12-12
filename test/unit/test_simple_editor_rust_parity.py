@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import uuid
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -20,17 +21,26 @@ from typing import Any
 import pytest
 from PySide6 import QtCore
 
+import dill
 from gremlin import edits, shared_state
 from gremlin.signal import signal
 from gremlin.types import InputType
 from gremlin.ui import action_models
 from gremlin.ui.action_model import SequenceIndex
+from gremlin.ui.device import InputIdentifier
 from gremlin.ui.rust_action_editors import RustEditor
 
 _FROZEN = (
     Path(__file__).resolve().parents[2]
     / "native/crates/ui/src/action_editors/testdata/frozen_models"
 )
+
+
+def _ident(guid: uuid.UUID, kind: InputType | None, input_id: int) -> InputIdentifier:
+    return InputIdentifier(guid, kind, input_id)
+
+
+_LD = dill.UUID_LogicalDevice
 
 # folder -> (input type, [(property, values to set in turn)]); a step
 # "call:<slot>" calls the slot with each argument tuple in turn (its value
@@ -116,6 +126,32 @@ CASES: dict[str, tuple[InputType, list[tuple[str, list[Any]]]]] = {
             ("buttonCount", [8, 8, 4]),
             ("call:buttonName", [(0,), (3,)]),
             ("call:actionsDroppedBy", [(4,), (8,)]),
+        ],
+    ),
+    "map_to_logical_device": (
+        InputType.JoystickAxis,
+        [
+            ("axisScaling", [0.5, 0.5, 2.0]),
+            # An enum kept by its stored text (AxisMode), with an invalid one.
+            ("axisMode", ["relative", "relative", "absolute", "nope"]),
+            ("buttonInverted", [True, True, False]),
+            # The target as an identifier object: the same one again changes
+            # nothing; another device's, one without a type, and none are the
+            # Python data side's.
+            (
+                "logicalInputIdentifier",
+                [
+                    _ident(_LD, InputType.JoystickAxis, 5),
+                    _ident(_LD, InputType.JoystickAxis, 5),
+                    _ident(_LD, InputType.JoystickButton, 2),
+                    _ident(uuid.UUID(int=7), InputType.JoystickButton, 2),
+                ],
+            ),
+            ("read:logicalInputType", [()]),
+            (
+                "logicalInputIdentifier",
+                [_ident(_LD, None, 3), None],
+            ),
         ],
     ),
     "chain": (
@@ -206,6 +242,10 @@ def _record(model: Any, seen: list[str]) -> None:  # noqa: ANN401
             continue
         name = bytes(m.name().data()).decode()
         getattr(model, name).connect(lambda *_a, n=name: seen.append(f"sig:{n}"))
+    # Map to Logical Device's picker, a Python object in both.
+    picker = getattr(model, "controlPicker", None)
+    if hasattr(picker, "changed"):
+        picker.changed.connect(lambda: seen.append("sig:picker.changed"))
 
 
 @pytest.fixture

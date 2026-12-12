@@ -84,6 +84,8 @@ def editor_of(qobject: QtCore.QObject | None) -> RustEditor | None:
     handed back), None for none."""
     if qobject is None:
         return None
+    if isinstance(qobject, RustEditor):
+        return qobject
     address = int(shiboken6.getCppPointer(qobject)[0])
     for rec in _records.values():
         if rec.qobject is not None and _address(rec.qobject) == address:
@@ -522,9 +524,10 @@ class RustEditor:
 
 def _view(value: object) -> object:
     """A property's value for Python code: a Rust sub-object (or a list of
-    them, Response Curve's dots) as an ObjectView."""
+    them, Response Curve's dots) as an ObjectView; an object Python made
+    (Map to Logical Device's picker and identifier) as itself."""
     if isinstance(value, QtCore.QObject):
-        return ObjectView(value)
+        return value if type(value) is not QtCore.QObject else ObjectView(value)
     if isinstance(value, list):
         return [ObjectView(v) if isinstance(v, QtCore.QObject) else v for v in value]
     return value

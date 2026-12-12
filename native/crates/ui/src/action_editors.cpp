@@ -100,6 +100,9 @@ std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handl
     if (tag == QStringLiteral("macro")) {
         return made<MacroModel>(handle, parent);
     }
+    if (tag == QStringLiteral("map-to-logical-device")) {
+        return made<MapToLogicalDeviceModel>(handle, parent);
+    }
     // END FACTORY
     return 0;
 }
@@ -121,8 +124,19 @@ std::size_t gremlin_ui_editor_variant_object(const QVariant& value)
 
 void gremlin_ui_editor_emit(std::size_t address, const QString& name)
 {
-    QMetaObject::invokeMethod(reinterpret_cast<QObject*>(address), name.toUtf8().constData(),
-                              Qt::DirectConnection);
+    auto* object = reinterpret_cast<QObject*>(address);
+    // "<child>.<signal>": a signal of the editor's child object of that name (Map to
+    // Logical Device's picker, made by Python).
+    const qsizetype dot = name.indexOf(QLatin1Char('.'));
+    if (dot > 0) {
+        auto* child = object->findChild<QObject*>(name.left(dot), Qt::FindDirectChildrenOnly);
+        if (child != nullptr) {
+            QMetaObject::invokeMethod(child, name.mid(dot + 1).toUtf8().constData(),
+                                      Qt::DirectConnection);
+        }
+        return;
+    }
+    QMetaObject::invokeMethod(object, name.toUtf8().constData(), Qt::DirectConnection);
 }
 
 void gremlin_ui_editor_emit_double(std::size_t address, const QString& name, double value)

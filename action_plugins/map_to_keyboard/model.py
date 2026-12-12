@@ -30,8 +30,9 @@ def _keys(rec: _Record) -> list[str]:
 
 
 def _key_of(code: list) -> keyboard.Key:
-    """The key of a recorded input's (scan code, extended flag)."""
-    return keyboard.key_from_code(code[0], code[1])
+    """The key of a recorded input's (scan code, extended flag; the flag may
+    be 0/1, as the listener's plain maps give it)."""
+    return keyboard.key_from_code(code[0], bool(code[1]))
 
 
 def _resolve(rec: _Record, codes: list) -> dict:

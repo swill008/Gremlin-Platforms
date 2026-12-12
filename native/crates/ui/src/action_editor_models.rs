@@ -3015,6 +3015,141 @@ pub mod qobject {
         #[cxx_name = "updateInputs"]
         fn update_inputs(self: Pin<&mut MapToMouseModel>, a0: &QList_QVariant);
         // END EDITOR MapToMouseModel
+        // BEGIN EDITOR MapToLogicalDeviceModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QVariant, logical_input_identifier, cxx_name = "logicalInputIdentifier", READ = logical_input_identifier_get, WRITE = logical_input_identifier_set, NOTIFY = logical_input_identifier_changed)]
+        #[qproperty(QString, logical_input_type, cxx_name = "logicalInputType", READ = logical_input_type_get, NOTIFY = logical_input_identifier_changed)]
+        #[qproperty(QString, axis_mode, cxx_name = "axisMode", READ = axis_mode_get, WRITE = axis_mode_set, NOTIFY = axis_mode_changed)]
+        #[qproperty(f64, axis_scaling, cxx_name = "axisScaling", READ = axis_scaling_get, WRITE = axis_scaling_set, NOTIFY = axis_scaling_changed)]
+        #[qproperty(bool, button_inverted, cxx_name = "buttonInverted", READ = button_inverted_get, WRITE = button_inverted_set, NOTIFY = button_inverted_changed)]
+        #[qproperty(QVariant, control_picker, cxx_name = "controlPicker", READ = control_picker_get, CONSTANT)]
+        // BEGIN BASE MapToLogicalDeviceModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type MapToLogicalDeviceModel = super::MapToLogicalDeviceModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut MapToLogicalDeviceModel>);
+
+        fn input_type_get(self: &MapToLogicalDeviceModel) -> i32;
+
+        fn name_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn qml_path_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn icon_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn user_feedback_get(self: &MapToLogicalDeviceModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn is_valid_get(self: &MapToLogicalDeviceModel) -> bool;
+
+        fn id_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn sequence_index_get(self: &MapToLogicalDeviceModel) -> i32;
+
+        fn root_action_id_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn last_in_container_get(self: &MapToLogicalDeviceModel) -> bool;
+
+        fn can_change_activation_get(self: &MapToLogicalDeviceModel) -> bool;
+
+        fn action_behavior_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn compatible_actions_get(self: &MapToLogicalDeviceModel) -> QStringList;
+
+        fn action_label_get(self: &MapToLogicalDeviceModel) -> QString;
+        fn action_label_set(self: Pin<&mut MapToLogicalDeviceModel>, value: &QString);
+
+        fn activate_on_press_get(self: &MapToLogicalDeviceModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut MapToLogicalDeviceModel>, value: bool);
+
+        fn activate_on_release_get(self: &MapToLogicalDeviceModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut MapToLogicalDeviceModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &MapToLogicalDeviceModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut MapToLogicalDeviceModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(
+            self: Pin<&mut MapToLogicalDeviceModel>,
+            source: i32,
+            target: i32,
+            method: &QString,
+        );
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut MapToLogicalDeviceModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut MapToLogicalDeviceModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut MapToLogicalDeviceModel>, handle: u64, address: usize);
+        // END BASE MapToLogicalDeviceModel
+
+        #[qsignal]
+        #[cxx_name = "logicalInputIdentifierChanged"]
+        fn logical_input_identifier_changed(self: Pin<&mut MapToLogicalDeviceModel>);
+
+        #[qsignal]
+        #[cxx_name = "axisModeChanged"]
+        fn axis_mode_changed(self: Pin<&mut MapToLogicalDeviceModel>);
+
+        #[qsignal]
+        #[cxx_name = "axisScalingChanged"]
+        fn axis_scaling_changed(self: Pin<&mut MapToLogicalDeviceModel>);
+
+        #[qsignal]
+        #[cxx_name = "buttonInvertedChanged"]
+        fn button_inverted_changed(self: Pin<&mut MapToLogicalDeviceModel>);
+
+        fn logical_input_identifier_get(self: &MapToLogicalDeviceModel) -> QVariant;
+        fn logical_input_identifier_set(self: Pin<&mut MapToLogicalDeviceModel>, value: &QVariant);
+
+        fn logical_input_type_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn axis_mode_get(self: &MapToLogicalDeviceModel) -> QString;
+        fn axis_mode_set(self: Pin<&mut MapToLogicalDeviceModel>, value: &QString);
+
+        fn axis_scaling_get(self: &MapToLogicalDeviceModel) -> f64;
+        fn axis_scaling_set(self: Pin<&mut MapToLogicalDeviceModel>, value: f64);
+
+        fn button_inverted_get(self: &MapToLogicalDeviceModel) -> bool;
+        fn button_inverted_set(self: Pin<&mut MapToLogicalDeviceModel>, value: bool);
+
+        fn control_picker_get(self: &MapToLogicalDeviceModel) -> QVariant;
+        // END EDITOR MapToLogicalDeviceModel
         // EDITORS END (gen_bridge.py)
     }
 
@@ -3554,6 +3689,11 @@ fn simple_run<T>(
             fields.push(prop.field);
         }
     }
+    for field in simple::rule_fields(name) {
+        if !fields.contains(field) {
+            fields.push(field);
+        }
+    }
     let state = host::try_call(handle, "simple_state", vec![json!(fields)]);
     let state = match state {
         Ok(state) => state,
@@ -3740,6 +3880,70 @@ fn py_setter(handle: Handle, address: usize, name: &str, value: Value, signal: &
             result: Ok(()),
         };
         host::finish(handle, name, outcome, &mut QtSink { address });
+    }
+}
+
+/// A QObject the editor's Python data side made (`register_tag` function `name`, which gives
+/// its address), as a `QVariant` holding its `QObject*`.
+// Used by the generated editors (gen_bridge.py OVERRIDES).
+#[allow(dead_code)]
+fn py_object(handle: Handle, name: &str, args: Vec<Value>) -> QVariant {
+    let address = host::call(handle, name, name, args)
+        .as_u64()
+        .and_then(|a| usize::try_from(a).ok())
+        .unwrap_or(0);
+    qobject::editor_object_variant(address)
+}
+
+/// Map to Logical Device's `logicalInputIdentifier = identifier`: an identifier on the
+/// Logical Device goes through the table's rule; any other (another device, no type) is
+/// the Python data side's `setIdentifier`, which compares and assigns as the old model did.
+/// Either way the program's notice, the picker, then the property's signal.
+// Used by the generated editors (gen_bridge.py OVERRIDES).
+#[allow(dead_code)]
+fn set_logical_identifier(handle: Handle, address: usize, value: &QVariant) {
+    let object = qobject::editor_variant_address(value);
+    let fields = host::call(
+        handle,
+        "identifierFields",
+        "identifierFields",
+        vec![json!(object)],
+    );
+    let Some([whole, kind, id]) = fields.as_array().map(Vec::as_slice) else {
+        // The read raised (logged by the call): the setter stops, as Python's did.
+        return;
+    };
+    if let (Value::Bool(true), Value::String(kind), Some(id)) = (whole, kind, id.as_i64()) {
+        simple_call(
+            handle,
+            address,
+            "map_to_logical_device",
+            "setLogicalInputIdentifier",
+            &[Val::S(kind.clone()), Val::I(id)],
+        );
+    } else if host::call(
+        handle,
+        "setIdentifier",
+        "setIdentifier",
+        vec![json!(object)],
+    )
+    .as_bool()
+        == Some(true)
+    {
+        let outcome: Outcome = Outcome {
+            effects: vec![
+                Effect::ActionsChanged,
+                Effect::Signal("picker.changed"),
+                Effect::Signal("logicalInputIdentifierChanged"),
+            ],
+            result: Ok(()),
+        };
+        host::finish(
+            handle,
+            "logicalInputIdentifier",
+            outcome,
+            &mut QtSink { address },
+        );
     }
 }
 
@@ -5202,6 +5406,73 @@ impl qobject::MapToMouseModel {
     }
 }
 // END IMPL MapToMouseModel
+// BEGIN IMPL MapToLogicalDeviceModel (gen_bridge.py)
+/// Rust state behind `MapToLogicalDeviceModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct MapToLogicalDeviceModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for MapToLogicalDeviceModelRust {}
+
+action_base!(MapToLogicalDeviceModel);
+
+impl qobject::MapToLogicalDeviceModel {
+    fn logical_input_identifier_get(&self) -> QVariant {
+        let (h, _a) = (self.handle(), self.rust().address);
+        py_object(h, "logicalInputIdentifier", Vec::new())
+    }
+    fn logical_input_identifier_set(self: Pin<&mut Self>, value: &QVariant) {
+        let (h, a) = (self.handle(), self.rust().address);
+        set_logical_identifier(h, a, value);
+    }
+    fn logical_input_type_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "map_to_logical_device", "logicalInputType"))
+    }
+    fn axis_mode_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "map_to_logical_device", "axisMode"))
+    }
+    fn axis_mode_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(
+            h,
+            a,
+            "map_to_logical_device",
+            "axisMode",
+            Val::S(value.to_string()),
+        );
+    }
+    fn axis_scaling_get(&self) -> f64 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_f64(simple_get(h, "map_to_logical_device", "axisScaling"))
+    }
+    fn axis_scaling_set(self: Pin<&mut Self>, value: f64) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_logical_device", "axisScaling", Val::F(value));
+    }
+    fn button_inverted_get(&self) -> bool {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_bool(simple_get(h, "map_to_logical_device", "buttonInverted"))
+    }
+    fn button_inverted_set(self: Pin<&mut Self>, value: bool) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(
+            h,
+            a,
+            "map_to_logical_device",
+            "buttonInverted",
+            Val::B(value),
+        );
+    }
+    fn control_picker_get(&self) -> QVariant {
+        let (h, _a) = (self.handle(), self.rust().address);
+        py_object(h, "controlPicker", Vec::new())
+    }
+}
+// END IMPL MapToLogicalDeviceModel
 // IMPLS END (gen_bridge.py)
 
 // ---- Macro ---------------------------------------------------------------------------------

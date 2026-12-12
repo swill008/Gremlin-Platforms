@@ -148,6 +148,7 @@ EDITORS: list[tuple[str, str, str]] = [
     ("MergeAxisModel", "merge_axis", "custom"),
     ("DualAxisDeadzoneModel", "dual_axis_deadzone", "custom"),
     ("MacroModel", "macro", "custom"),
+    ("MapToLogicalDeviceModel", "map_to_logical_device", "simple"),
 ]
 
 # Slots of a frozen model that are not QML-facing (their name starts with an underscore)
@@ -169,6 +170,17 @@ OVERRIDES: dict[tuple[str, str], str] = {
     ("MapToMouseModel", "updateInputs"): (
         'simple_call(h, a, "map_to_mouse", "updateInputs", &[py_val(h, "buttonNames",'
         " vec![json_of(&QVariant::from(a0))]).unwrap_or(Val::L(Vec::new()))])"
+    ),
+    # Map to Logical Device: the picker and the identifier are Python QObjects (the data
+    # side makes them and gives their addresses); the identifier's setter is below.
+    ("MapToLogicalDeviceModel", "controlPicker"): (
+        'py_object(h, "controlPicker", Vec::new())'
+    ),
+    ("MapToLogicalDeviceModel", "logicalInputIdentifier"): (
+        'py_object(h, "logicalInputIdentifier", Vec::new())'
+    ),
+    ("MapToLogicalDeviceModel", "set:logicalInputIdentifier"): (
+        "set_logical_identifier(h, a, value)"
     ),
     # A setter ("set:<property>"; the value is `value`) the table leaves to Python.
     ("HatButtonsModel", "set:buttonCount"): (
@@ -407,10 +419,9 @@ def impl_block(model: str, folder: str, members: Member) -> str:
             "    }",
         ]
         if writable:
-            _, make = SIMPLE_CONVERT[rust]
             arg = f"&{impl_type(rust)}" if by_ref else rust
             setter = OVERRIDES.get((model, f"set:{name}")) or (
-                f'simple_set(h, a, "{folder}", "{name}", {make})'
+                f'simple_set(h, a, "{folder}", "{name}", {SIMPLE_CONVERT[rust][1]})'
             )
             lines += [
                 f"    fn {snake(name)}_set(self: Pin<&mut Self>, value: {arg}) {{",
