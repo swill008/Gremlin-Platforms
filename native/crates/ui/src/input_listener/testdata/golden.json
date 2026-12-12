@@ -1,0 +1,2666 @@
+{
+ "esc": [
+  1,
+  0
+ ],
+ "scripts": {
+  "abort": {
+   "ops": [
+    {
+     "op": "types",
+     "v": [
+      "key"
+     ]
+    },
+    {
+     "op": "multiple",
+     "v": true
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       30,
+       0
+      ],
+      "p": true,
+      "t": "key"
+     },
+     "op": "key"
+    },
+    {
+     "op": "abort"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       30,
+       0
+      ],
+      "p": false,
+      "t": "key"
+     },
+     "op": "key"
+    },
+    {
+     "op": "abort"
+    }
+   ],
+   "records": [
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 1
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 1,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [
+      "Hold",
+      "Connect"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": true,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [
+      "Disconnect"
+     ],
+     "emitted": [
+      []
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "key",
+        "identifier": [
+         30,
+         0
+        ]
+       }
+      ]
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [
+      "Disconnect"
+     ],
+     "emitted": [
+      []
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    }
+   ]
+  },
+  "keys_esc_multiple_not_listened": {
+   "ops": [
+    {
+     "op": "types",
+     "v": [
+      "axis"
+     ]
+    },
+    {
+     "op": "multiple",
+     "v": true
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       1,
+       0
+      ],
+      "p": true,
+      "t": "key"
+     },
+     "op": "key"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       1,
+       0
+      ],
+      "p": false,
+      "t": "key"
+     },
+     "op": "key"
+    }
+   ],
+   "records": [
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 1
+     },
+     "types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 1,
+      "types": 0
+     },
+     "types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "Hold",
+      "Connect"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": true,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis"
+     ]
+    }
+   ]
+  },
+  "keys_multiple": {
+   "ops": [
+    {
+     "op": "types",
+     "v": [
+      "key"
+     ]
+    },
+    {
+     "op": "multiple",
+     "v": true
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       30,
+       0
+      ],
+      "p": true,
+      "t": "key"
+     },
+     "op": "key"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       31,
+       0
+      ],
+      "p": true,
+      "t": "key"
+     },
+     "op": "key"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       1,
+       0
+      ],
+      "p": true,
+      "t": "key"
+     },
+     "op": "key"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       30,
+       0
+      ],
+      "p": true,
+      "t": "key"
+     },
+     "op": "key"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       31,
+       0
+      ],
+      "p": false,
+      "t": "key"
+     },
+     "op": "key"
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       1,
+       0
+      ],
+      "p": false,
+      "t": "key"
+     },
+     "op": "key"
+    }
+   ],
+   "records": [
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 1
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 1,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [
+      "Hold",
+      "Connect"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": true,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 2,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 3,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 4,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "key",
+        "identifier": [
+         30,
+         0
+        ]
+       },
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "key",
+        "identifier": [
+         31,
+         0
+        ]
+       },
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "key",
+        "identifier": [
+         1,
+         0
+        ]
+       }
+      ]
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 4,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 4,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "key",
+        "identifier": [
+         30,
+         0
+        ]
+       },
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "key",
+        "identifier": [
+         31,
+         0
+        ]
+       },
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "key",
+        "identifier": [
+         1,
+         0
+        ]
+       }
+      ]
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 4,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    }
+   ]
+  },
+  "keys_not_listened": {
+   "ops": [
+    {
+     "op": "types",
+     "v": [
+      "button"
+     ]
+    },
+    {
+     "op": "multiple",
+     "v": false
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       1,
+       0
+      ],
+      "p": true,
+      "t": "key"
+     },
+     "op": "key"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       1,
+       0
+      ],
+      "p": false,
+      "t": "key"
+     },
+     "op": "key"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       30,
+       0
+      ],
+      "p": true,
+      "t": "key"
+     },
+     "op": "key"
+    }
+   ],
+   "records": [
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 1
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "Hold",
+      "Connect"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    }
+   ]
+  },
+  "keys_single": {
+   "ops": [
+    {
+     "op": "types",
+     "v": [
+      "key"
+     ]
+    },
+    {
+     "op": "multiple",
+     "v": false
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       30,
+       0
+      ],
+      "p": true,
+      "t": "key"
+     },
+     "op": "key"
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "op": "enable",
+     "v": false
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       1,
+       0
+      ],
+      "p": true,
+      "t": "key"
+     },
+     "op": "key"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       1,
+       0
+      ],
+      "p": false,
+      "t": "key"
+     },
+     "op": "key"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       30,
+       1
+      ],
+      "p": true,
+      "t": "key"
+     },
+     "op": "key"
+    }
+   ],
+   "records": [
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 1
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [
+      "Hold",
+      "Connect"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "key",
+        "identifier": [
+         30,
+         0
+        ]
+       }
+      ]
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect",
+      "Release"
+     ],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [
+      "Hold",
+      "Connect"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "key",
+        "identifier": [
+         1,
+         0
+        ]
+       }
+      ]
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "key",
+        "identifier": [
+         30,
+         1
+        ]
+       }
+      ]
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    }
+   ]
+  },
+  "late_input_after_stop": {
+   "ops": [
+    {
+     "op": "types",
+     "v": [
+      "button"
+     ]
+    },
+    {
+     "op": "multiple",
+     "v": false
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "op": "enable",
+     "v": false
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       4
+      ],
+      "p": true,
+      "t": "button"
+     },
+     "op": "button"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       4
+      ],
+      "p": true,
+      "t": "button"
+     },
+     "op": "button"
+    }
+   ],
+   "records": [
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 1
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "Hold",
+      "Connect"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect",
+      "Release"
+     ],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "button",
+        "identifier": [
+         4
+        ]
+       }
+      ]
+     ],
+     "enabled": false,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "button",
+        "identifier": [
+         4
+        ]
+       }
+      ]
+     ],
+     "enabled": false,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    }
+   ]
+  },
+  "mouse": {
+   "ops": [
+    {
+     "op": "types",
+     "v": [
+      "mouse"
+     ]
+    },
+    {
+     "op": "multiple",
+     "v": false
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       1
+      ],
+      "p": false,
+      "t": "mouse"
+     },
+     "op": "mouse"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       1
+      ],
+      "p": true,
+      "t": "mouse"
+     },
+     "op": "mouse"
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       10
+      ],
+      "p": true,
+      "t": "mouse"
+     },
+     "op": "mouse"
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "op": "multiple",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       2
+      ],
+      "p": true,
+      "t": "mouse"
+     },
+     "op": "mouse"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       11
+      ],
+      "p": true,
+      "t": "mouse"
+     },
+     "op": "mouse"
+    },
+    {
+     "op": "types",
+     "v": [
+      "key"
+     ]
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       2
+      ],
+      "p": true,
+      "t": "mouse"
+     },
+     "op": "mouse"
+    }
+   ],
+   "records": [
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 1
+     },
+     "types": [
+      "mouse"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "mouse"
+     ]
+    },
+    {
+     "calls": [
+      "Hold",
+      "Connect"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "mouse"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "mouse"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "mouse",
+        "identifier": [
+         1
+        ]
+       }
+      ]
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "mouse"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "mouse"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "mouse",
+        "identifier": [
+         10
+        ]
+       }
+      ]
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "mouse"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "mouse"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 1,
+      "types": 0
+     },
+     "types": [
+      "mouse"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 2,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "mouse"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "mouse",
+        "identifier": [
+         11
+        ]
+       }
+      ]
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "mouse"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 1
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "key"
+     ]
+    }
+   ]
+  },
+  "multiple_buttons": {
+   "ops": [
+    {
+     "op": "types",
+     "v": [
+      "button"
+     ]
+    },
+    {
+     "op": "multiple",
+     "v": true
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       3
+      ],
+      "p": true,
+      "t": "button"
+     },
+     "op": "button"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       5
+      ],
+      "p": true,
+      "t": "button"
+     },
+     "op": "button"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       3
+      ],
+      "p": true,
+      "t": "button"
+     },
+     "op": "button"
+    },
+    {
+     "e": {
+      "g": "99999999-2222-3333-4444-555555555555",
+      "id": [
+       5
+      ],
+      "p": true,
+      "t": "button"
+     },
+     "op": "button"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       3
+      ],
+      "p": false,
+      "t": "button"
+     },
+     "op": "button"
+    },
+    {
+     "op": "enable",
+     "v": false
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       9
+      ],
+      "p": false,
+      "t": "button"
+     },
+     "op": "button"
+    }
+   ],
+   "records": [
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 1
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 1,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "Hold",
+      "Connect"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": true,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 2,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 3,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 4,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "button",
+        "identifier": [
+         3
+        ]
+       },
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "button",
+        "identifier": [
+         5
+        ]
+       },
+       {
+        "deviceGuid": "99999999-2222-3333-4444-555555555555",
+        "eventType": "button",
+        "identifier": [
+         5
+        ]
+       }
+      ]
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 4,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect",
+      "Release"
+     ],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 4,
+     "multiple": true,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "Hold",
+      "Connect"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": true,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      []
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    }
+   ]
+  },
+  "single_button": {
+   "ops": [
+    {
+     "op": "types",
+     "v": [
+      "button"
+     ]
+    },
+    {
+     "op": "multiple",
+     "v": false
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       3
+      ],
+      "p": false,
+      "t": "button"
+     },
+     "op": "button"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       3
+      ],
+      "p": true,
+      "t": "button"
+     },
+     "op": "button"
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       5
+      ],
+      "p": true,
+      "t": "button"
+     },
+     "op": "button"
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       30,
+       0
+      ],
+      "p": true,
+      "t": "key"
+     },
+     "op": "button"
+    }
+   ],
+   "records": [
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 1
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "Hold",
+      "Connect"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "button",
+        "identifier": [
+         3
+        ]
+       }
+      ]
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "button",
+        "identifier": [
+         5
+        ]
+       }
+      ]
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "button"
+     ]
+    }
+   ]
+  },
+  "single_inputs": {
+   "ops": [
+    {
+     "op": "types",
+     "v": [
+      "axis",
+      "hat"
+     ]
+    },
+    {
+     "op": "multiple",
+     "v": false
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       1
+      ],
+      "t": "axis"
+     },
+     "op": "single"
+    },
+    {
+     "op": "enable",
+     "v": false
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "e": {
+      "g": "11111111-2222-3333-4444-555555555555",
+      "id": [
+       1
+      ],
+      "t": "hat"
+     },
+     "op": "single"
+    }
+   ],
+   "records": [
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 1
+     },
+     "types": [
+      "axis",
+      "hat"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis",
+      "hat"
+     ]
+    },
+    {
+     "calls": [
+      "Hold",
+      "Connect"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis",
+      "hat"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "axis",
+        "identifier": [
+         1
+        ]
+       }
+      ]
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis",
+      "hat"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect",
+      "Release"
+     ],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis",
+      "hat"
+     ]
+    },
+    {
+     "calls": [
+      "Hold",
+      "Connect"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis",
+      "hat"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect"
+     ],
+     "emitted": [
+      [
+       {
+        "deviceGuid": "11111111-2222-3333-4444-555555555555",
+        "eventType": "hat",
+        "identifier": [
+         1
+        ]
+       }
+      ]
+     ],
+     "enabled": true,
+     "error": null,
+     "inputs": 1,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis",
+      "hat"
+     ]
+    }
+   ]
+  },
+  "types": {
+   "ops": [
+    {
+     "op": "types",
+     "v": [
+      "key",
+      "axis"
+     ]
+    },
+    {
+     "op": "types",
+     "v": [
+      "axis",
+      "key"
+     ]
+    },
+    {
+     "op": "types",
+     "v": [
+      "KEY"
+     ]
+    },
+    {
+     "op": "types",
+     "v": [
+      "hat",
+      "button",
+      "axis",
+      "mouse"
+     ]
+    },
+    {
+     "op": "types",
+     "v": [
+      "nope"
+     ]
+    },
+    {
+     "op": "multiple",
+     "v": true
+    },
+    {
+     "op": "multiple",
+     "v": true
+    },
+    {
+     "op": "multiple",
+     "v": false
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "op": "enable",
+     "v": true
+    },
+    {
+     "op": "enable",
+     "v": false
+    },
+    {
+     "op": "enable",
+     "v": false
+    }
+   ],
+   "records": [
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 1
+     },
+     "types": [
+      "axis",
+      "key"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis",
+      "key"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 1
+     },
+     "types": [
+      "key"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 1
+     },
+     "types": [
+      "axis",
+      "button",
+      "hat",
+      "mouse"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": "GremlinError: 'Invalid type in lookup'",
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis",
+      "button",
+      "hat",
+      "mouse"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 1,
+      "types": 0
+     },
+     "types": [
+      "axis",
+      "button",
+      "hat",
+      "mouse"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": true,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis",
+      "button",
+      "hat",
+      "mouse"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 1,
+      "types": 0
+     },
+     "types": [
+      "axis",
+      "button",
+      "hat",
+      "mouse"
+     ]
+    },
+    {
+     "calls": [
+      "Hold",
+      "Connect"
+     ],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis",
+      "button",
+      "hat",
+      "mouse"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": true,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis",
+      "button",
+      "hat",
+      "mouse"
+     ]
+    },
+    {
+     "calls": [
+      "CancelAbort",
+      "Disconnect",
+      "Release"
+     ],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 1,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis",
+      "button",
+      "hat",
+      "mouse"
+     ]
+    },
+    {
+     "calls": [],
+     "emitted": [],
+     "enabled": false,
+     "error": null,
+     "inputs": 0,
+     "multiple": false,
+     "signals": {
+      "enabled": 0,
+      "multiple": 0,
+      "types": 0
+     },
+     "types": [
+      "axis",
+      "button",
+      "hat",
+      "mouse"
+     ]
+    }
+   ]
+  }
+ },
+ "wheels": [
+  10,
+  11
+ ]
+}

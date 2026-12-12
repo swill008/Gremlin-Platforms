@@ -26,6 +26,7 @@ import sys
 import threading
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
@@ -86,12 +87,17 @@ def test_a_settings_file_that_cannot_be_written_is_told_once(
     monkeypatch.setattr(module_file, "write_text", locked)
     monkeypatch.setattr(gremlin.config, "_write_failure_told", False)
     told: list[tuple[str, str]] = []
-    signal.showNotification.connect(lambda title, text: told.append((title, text)))
+    def tell(title: str, text: str) -> None:
+        told.append((title, text))
+
+    signal.showNotification.connect(tell)
     try:
         cfg.save_now()  # never raises: a quit or an install goes on
         cfg.save_now()
     finally:
-        signal.showNotification.disconnect()
+        # Its own slot only: a bare disconnect() also drops the notice
+        # hub's forwarder (J1-B).
+        signal.showNotification.disconnect(tell)
     assert told == [
         ("Settings Not Saved", "Settings could not be saved: Permission denied")
     ]
@@ -186,13 +192,18 @@ def test_a_missing_data_folder_uses_the_default_and_says_so_once(
     folders["data-folder"] = str(blocker / "data")  # like an unplugged drive
     assert Path(util.data_folder()) == tmp_path / "home"
     told: list[tuple[str, str]] = []
-    signal.showNotification.connect(lambda title, text: told.append((title, text)))
+    def tell(title: str, text: str) -> None:
+        told.append((title, text))
+
+    signal.showNotification.connect(tell)
     try:
         util.announce_folder_fallbacks()
         util.data_folder()
         util.announce_folder_fallbacks()  # once per session
     finally:
-        signal.showNotification.disconnect()
+        # Its own slot only: a bare disconnect() also drops the notice
+        # hub's forwarder (J1-B).
+        signal.showNotification.disconnect(tell)
     assert len(told) == 1
     title, text = told[0]
     assert title == "Folder Not Found"
@@ -388,72 +399,37 @@ def test_a_failure_while_the_modules_load_is_shown_and_logged(tmp_path: Path) ->
 # --- GL-111 / GL-112: the tray's close filter ------------------------------
 
 
-class _Close:
-    def __init__(self, spontaneous: bool) -> None:
-        self._spontaneous = spontaneous
-        self.ignored = False
+def _tray(monkeypatch: pytest.MonkeyPatch) -> Any:  # noqa: ANN401
+    """The tray (test/fake_tray.py) on a shown off-screen window, minimize
+    to tray on and the one-time notice already given."""
+    import fake_tray  # pyright: ignore[reportMissingImports]  (test/)
 
-    def type(self) -> object:
-        from PySide6 import QtCore
-
-        return QtCore.QEvent.Type.Close
-
-    def spontaneous(self) -> bool:
-        return self._spontaneous
-
-    def ignore(self) -> None:
-        self.ignored = True
-
-
-class _Window:
-    def __init__(self) -> None:
-        self.hidden = False
-
-    def hide(self) -> None:
-        self.hidden = True
-
-
-def _tray(monkeypatch: pytest.MonkeyPatch) -> tuple[object, _Window, list]:
-    from gremlin.ui import system_tray
-
-    saved: list[object] = []
-    monkeypatch.setattr(system_tray.window_placement, "save_window", saved.append)
-    cfg = gremlin.config.Configuration()
-    monkeypatch.setattr(
-        type(cfg), "value",
-        lambda self, *key: True if key[2] == "minimize-to-tray" else False,
-    )
-    monkeypatch.setattr(type(cfg), "exists", lambda self, *key: True)
-    tray = system_tray.SystemTrayIcon.__new__(system_tray.SystemTrayIcon)
-    window = _Window()
-    tray._window = window  # type: ignore[attr-defined]
-    tray._icon_present = True  # type: ignore[attr-defined]
-    tray._tell_once_still_running = lambda: None  # type: ignore[method-assign]
-    return tray, window, saved
+    t = fake_tray.make(monkeypatch, minimize_to_tray=True, notice_shown=True)
+    t.window.show()
+    return t
 
 
 def test_the_x_hides_to_the_tray_and_saves_the_window_place(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    tray, window, saved = _tray(monkeypatch)
-    event = _Close(spontaneous=True)
-    assert tray.eventFilter(window, event) is True  # type: ignore[attr-defined]
-    assert event.ignored and window.hidden
-    assert saved == [window]
+    t = _tray(monkeypatch)
+    try:
+        assert t.close(spontaneous=True) is True
+        assert not t.window.isVisible()
+        assert t.saved == [t.window]
+    finally:
+        t.release()
 
 
 def test_the_close_a_quit_makes_is_not_turned_into_a_hide(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from PySide6 import QtCore
-
-    tray, window, saved = _tray(monkeypatch)
-    event = _Close(spontaneous=False)
-    monkeypatch.setattr(
-        QtCore.QObject, "eventFilter", lambda self, watched, event: False
-    )
-    assert tray.eventFilter(window, event) is False  # type: ignore[attr-defined]
-    assert not event.ignored and not window.hidden and saved == []
+    t = _tray(monkeypatch)
+    try:
+        assert t.close(spontaneous=False) is False
+        assert t.window.isVisible() and t.saved == []
+    finally:
+        t.release()
 
 
 # --- Main window, off-screen: GL-098, GL-110, GL-157, GL-176 ---------------

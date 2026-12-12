@@ -3,77 +3,58 @@ answers it and then quits the way the tray's Exit (File > Exit) does."""
 
 from __future__ import annotations
 
-from unittest import mock
+from collections.abc import Iterator
 
+import fake_tray  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
-import win32gui
-from PySide6 import QtCore
-
-from gremlin.ui import system_tray
+from PySide6 import QtCore, QtGui, QtTest
 
 
 @pytest.fixture
-def app() -> QtCore.QCoreApplication:
-    return qt_app.app()
+def tray(monkeypatch: pytest.MonkeyPatch) -> Iterator[fake_tray.Tray]:
+    qt_app.app()
+    t = fake_tray.make(monkeypatch)
+    yield t
+    t.release()
 
 
-def _bare_tray() -> system_tray.SystemTrayIcon:
-    # No real tray icon, window or backend: only the parts the request uses.
-    tray = system_tray.SystemTrayIcon.__new__(system_tray.SystemTrayIcon)
-    QtCore.QObject.__init__(tray)
-    tray._hwnd = 0
-    tray._quit_request = 0
-    tray._taskbar_created = 0
-    return tray
+def test_the_tray_window_takes_the_registered_quit_request(
+    tray: fake_tray.Tray,
+) -> None:
+    consts = fake_tray.consts()
+    assert consts["QUIT_REQUEST_NAME"] == "GremlinPlatformsQuitRequest"
+    assert consts["QUIT_REQUEST_HANDLED"] == 1
+    # The native tray registers the name with RegisterWindowMessageW.
+    from pathlib import Path
 
-
-def _wndproc_map(tray: system_tray.SystemTrayIcon) -> dict:
-    seen: dict = {}
-
-    def register_class(wc: object) -> int:
-        seen.update(wc.lpfnWndProc)
-        return 1
-
-    with (
-        mock.patch.object(tray, "_create_icon", return_value=0),
-        mock.patch.object(tray, "_add_icon"),
-        mock.patch.object(win32gui, "RegisterClass", register_class),
-        mock.patch.object(win32gui, "CreateWindowEx", return_value=0),
-    ):
-        tray._create_resources()
-    return seen
-
-
-def test_the_tray_window_handles_the_registered_quit_request() -> None:
-    tray = _bare_tray()
-    handlers = _wndproc_map(tray)
-    request = win32gui.RegisterWindowMessage("GremlinPlatformsQuitRequest")
-    assert request in handlers
-    assert handlers[request] == tray._quit_request_cb
+    cpp = Path(__file__).resolve().parents[2] / "native/crates/ui/src/system_tray.cpp"
+    assert f'L"{consts["QUIT_REQUEST_NAME"]}"' in cpp.read_text(encoding="utf-8")
+    request = tray.state("quit_request")
+    assert request != 0
+    assert tray.message(request) is not None
 
 
 def test_the_request_is_answered_then_quits_from_the_event_loop(
-    app: QtCore.QCoreApplication,
+    tray: fake_tray.Tray,
 ) -> None:
-    tray = _bare_tray()
-    handlers = _wndproc_map(tray)
-    request = win32gui.RegisterWindowMessage("GremlinPlatformsQuitRequest")
-    with mock.patch.object(tray, "_quit_gremlin") as quit_gremlin:
-        # The installer waits on the answer: nothing quits inside it.
-        assert handlers[request](0, request, 0, 0) == 1
-        quit_gremlin.assert_not_called()
-        deadline = QtCore.QDeadlineTimer(2000)
-        while not quit_gremlin.called and not deadline.hasExpired():
-            app.processEvents()
-        quit_gremlin.assert_called_once_with()
+    quits: list[bool] = []
+    tray.backend.quitRequested.connect(lambda: quits.append(tray.window.isVisible()))
+    # The installer waits on the answer: nothing quits inside it.
+    assert tray.message(tray.state("quit_request")) == 1
+    assert quits == []
+    deadline = QtCore.QDeadlineTimer(2000)
+    while not quits and not deadline.hasExpired():
+        QtCore.QCoreApplication.processEvents()
+    # Shown first (the cause "quit" for the Window trace), then the same
+    # signal File > Exit's quitGremlin uses.
+    assert quits == [True]
 
 
-def test_the_quit_is_the_tray_exit_path() -> None:
-    # Shows the window, then the same signal File > Exit's quitGremlin uses.
-    tray = _bare_tray()
-    tray._backend = mock.Mock()
-    with mock.patch.object(tray, "restore_window") as restore:
-        tray._quit_gremlin()
-    restore.assert_called_once_with("quit")  # the cause for the Window trace
-    tray._backend.quitRequested.emit.assert_called_once_with()
+def test_the_quit_is_the_tray_exit_path(tray: fake_tray.Tray) -> None:
+    quits: list[QtGui.QWindow.Visibility] = []
+    tray.backend.quitRequested.connect(lambda: quits.append(tray.window.visibility()))
+    tray.command(fake_tray.consts()["ID_QUIT"])
+    assert quits == [QtGui.QWindow.Visibility.Windowed]
+    QtTest.QTest.qWait(20)
+    assert "tray: left (quit)" in tray.notes

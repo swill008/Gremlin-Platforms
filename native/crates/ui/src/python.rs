@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-8): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! The `gremlin_ui` Python extension module: the start-up guard, QML registration and the
 //! helpers Python needs to use Rust QObjects. Pointers cross as integers
@@ -221,6 +222,21 @@ fn qml_uri() -> &'static str {
 #[pyfunction]
 fn new_whats_new_model(current: &str, last_run: &str, notes_dir: &str) -> usize {
     crate::whats_new_model::new_address(current, last_run, notes_dir)
+}
+
+/// Installs the factory of the input listener's Python side (screen 25): `factory(address:
+/// int) -> relay` per new `InputListenerModel`, the relay a child of the model
+/// (`rust_install._ListenerRelay`). Replaces an earlier one.
+#[pyfunction]
+fn set_input_listener_backend(factory: Py<PyAny>) {
+    crate::input_listener_model::set_factory(factory);
+}
+
+/// A new parentless `InputListenerModel` (screen 25); returns its `QObject*` address (the
+/// caller owns it). Install the backend first.
+#[pyfunction]
+fn new_input_listener_model() -> usize {
+    crate::input_listener_model::new_address()
 }
 
 /// Installs the output module's side of Xbox Setup (06): `pad_count() -> int`,
@@ -5533,6 +5549,13 @@ impl crate::device_map::chips::Pairing for PyPairing {
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
+    // J1-F: the settings facade
+    crate::facade::config::register(m)?;
+    crate::facade::activity_log::register(m)?;
+    crate::facade::log_file::register(m)?;
+    // J1-E: the stores' facades
+    crate::facade::osc_files::register(m)?;
+    crate::facade::logical_store::register(m)?;
     // J1-F2: the History facade
     crate::facade::history::register(m)?;
     m.add_function(wrap_pyfunction!(emit_log, m)?)?;
@@ -5540,7 +5563,10 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(check_qt, m)?)?;
     m.add_function(wrap_pyfunction!(init_qml, m)?)?;
     m.add_function(wrap_pyfunction!(qml_uri, m)?)?;
+    crate::facade::notices::register(m)?; // J1-B
     m.add_function(wrap_pyfunction!(new_whats_new_model, m)?)?;
+    m.add_function(wrap_pyfunction!(set_input_listener_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(new_input_listener_model, m)?)?;
     m.add_function(wrap_pyfunction!(set_xbox_backend, m)?)?;
     m.add_function(wrap_pyfunction!(xbox_pads_changed, m)?)?;
     m.add_function(wrap_pyfunction!(set_option_backend, m)?)?;
@@ -5670,5 +5696,6 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::sensitivity_python::register(m)?;
     // H26: window plumbing
     crate::window_plumbing_python::register(m)?;
+    crate::system_tray_python::register(m)?;
     Ok(())
 }

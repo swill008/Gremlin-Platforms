@@ -40,3 +40,4 @@
 | `sensitivity-on-cards-and-disconnected-cards.md` | Plan 2026-12-11 (not approved, planning only): Sensitivity… from the input module card (whole controller) and disconnected device cards with a show/hide filter; open questions 1-6, effort |
 | `steam-controller-design.md` | Design 2026-11-06 (not approved): Steam Controller (2026) as an input device. **Dropped 2026-12-11, not built** (user: the Steam Controller "will be a dropped feature"); kept as a record only |
 | `rust-port-handover-2026-12-12-b.md` | Rust port handover from 2026-12-12 06:55 (running agents, branches, merge queue, rules learned); continues `rust-port-handover-2026-12-11.md` |
+| `rust-port-temporary-code.md` | Rust port temporary code (user rule 2026-12-12: no dead code in the final product): the `TEMP (TMP-n)` marker format, the tracker table of every bridge, adapter, hybrid test helper and frozen reference with where it is removed, and its guard test `test/unit/test_temporary_code.py` |

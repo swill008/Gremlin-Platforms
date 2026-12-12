@@ -1,5 +1,6 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-36): removed at J3 (the switch)
 
 """The module file store: the one owner of each device's folder and of
 every change to module files and their pictures (system-maps map 1, gap
@@ -820,15 +821,9 @@ def _reload_logical_device(path: Path) -> None:
     except Exception:  # noqa: BLE001 - the file is written; say it, go on
         syslog.exception("Logical Device: reload after %s failed", path)
         return
-    # Screens: the Logical page drops its Undo steps and redraws.
-    from gremlin.signal import signal
-
-    if warnings:
-        # AD1: the controls that couldn't be read are said, as at open.
-        signal.showNotification.emit("Logical Device", "\n".join(warnings))
-
-    signal.logicalDeviceReloaded.emit()
-    signal.logicalDeviceModified.emit()
+    # The controls that couldn't be read are said, as at open; the Logical page
+    # drops its Undo steps and redraws (the owner of the file says it).
+    logical_device_file.reloaded(warnings)
 
 
 def _reload_osc(path: Path) -> None:
@@ -848,23 +843,10 @@ def _reload_osc(path: Path) -> None:
     except Exception:  # noqa: BLE001 - the file is written; say it, go on
         syslog.exception("OSC: reload after %s failed", path)
         return
-    from gremlin.signal import signal
-
-    if warnings:
-        # The inputs that couldn't be read are said, as at open.
-        signal.showNotification.emit("OSC", "\n".join(warnings))
-
-    # Screens drop their Undo steps and redraw; the server applies the
-    # settings at once.
-    for name in (
-        "oscDeviceReloaded",
-        "oscDeviceModified",
-        "oscServerSettingsChanged",
-        "oscFeedbackChanged",
-    ):
-        sig = getattr(signal, name, None)
-        if sig is not None:
-            sig.emit()
+    # The inputs that couldn't be read are said, as at open; screens drop their
+    # Undo steps and redraw; the server applies the settings at once (the owner
+    # of OSC's file says it, then tells the engine).
+    osc_device_file.reloaded(warnings)
 
 
 def _reload_internal(path: Path) -> None:

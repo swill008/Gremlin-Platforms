@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import logging
+import os
 import sys
 import threading
 import time
@@ -243,3 +245,69 @@ def test_prune_while_writing_loses_no_new_entry(
     history.prune()
     written = _lines(store / "settings.jsonl")
     assert [e["title"] for e in written] == [f"New {i}" for i in range(100)]
+
+
+def test_an_edit_after_recording_never_reaches_the_entry(store: Path) -> None:
+    """Page 08 section 10 (J1-F2): an entry keeps what was recorded. The
+    Python writer of 4cb9187a wrote the objects as they were at write time,
+    so an edit made after record() (here inside a group, written when it
+    ends) leaked into the earlier entry."""
+    after = {"value": 1}
+    token = history.begin_group("Changed it", "settings")
+    history.record("settings", "Changed it", {}, None, after)
+    after["value"] = 2
+    history.end_group(token)
+    _wait_for_writer()
+    history.flush()
+    found = [e for e in history.entries("settings") if e["title"] == "Changed it"]
+    assert [e["after"] for e in found] == [{"value": 1}]
+
+
+def test_a_file_replaced_under_its_name_is_read_again(store: Path) -> None:
+    """The read cache tells a file replaced under its name by its file id,
+    as Python's st_ino: same size or more and the same last lines, but
+    another file, is read from its start."""
+    pad = "x" * 100
+
+    def line(eid: str, at: float) -> str:
+        return json.dumps({"id": eid, "at": at, "area": "settings", "pad": pad}) + "\n"
+
+    store.mkdir(parents=True, exist_ok=True)
+    path = store / "settings.jsonl"
+    path.write_text(line("a", 1.0) + line("b", 2.0), encoding="utf-8")
+    assert [e["id"] for e in history.entries("settings")] == ["b", "a"]
+    other = store / "settings.jsonl.new"
+    other.write_text(line("z", 1.0) + line("b", 2.0) + line("c", 3.0), encoding="utf-8")
+    other.replace(path)
+    assert [e["id"] for e in history.entries("settings")] == ["c", "b", "z"]
+
+
+def test_a_folder_that_cant_be_made_is_a_warning_when_written(
+    store: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """As Python's writer: the folder is asked for when the entry is
+    written; one that can't be made is a warning naming the area file, and
+    an "error" line in the activity log, never an error out of record()."""
+    from gremlin import activity_log
+
+    def no_folder() -> Path:
+        raise PermissionError("can't make the history folder")
+
+    monkeypatch.setattr(history, "folder", no_folder)
+    activity_log._buffer.clear()
+    with caplog.at_level(logging.WARNING, logger="system"):
+        history.record("settings", "Changed X", {}, 1, 2)
+        _wait_for_writer()
+        deadline = time.monotonic() + 5
+        wanted = (
+            "History: could not write settings.jsonl: can't make the history folder"
+        )
+        while time.monotonic() < deadline and wanted not in caplog.text:
+            time.sleep(0.02)
+    assert wanted in caplog.text
+    log = store.parent / "activity.txt"
+    activity_log._owner().write_to(str(log))
+    shown = os.path.normcase(os.path.abspath("settings.jsonl"))
+    assert log.read_text(encoding="utf-8").splitlines() == [
+        f"SAVE | History | record | {shown} | error"
+    ]

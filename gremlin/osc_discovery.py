@@ -70,6 +70,8 @@ _info: Any = None
 _info_key: tuple | None = None
 _browser: Any = None
 _found: dict[str, dict] = {}
+# _browser while ServiceBrowser() is being made (handlers may already be called).
+_STARTING: Any = object()
 
 
 def set_announce(on: bool, port: int, host: str = "") -> None:
@@ -218,7 +220,13 @@ def _apply(announce: bool, port: int, host: str, find: bool) -> None:
         _zc.register_service(info, allow_name_change=True)
         _info, _info_key = info, key
     if find and _browser is None:
-        _browser = _lib.ServiceBrowser(_zc, SERVICE_TYPE, handlers=[_on_change])
+        # Set first: zeroconf's thread may report a device before the constructor ends.
+        _browser = _STARTING
+        try:
+            _browser = _lib.ServiceBrowser(_zc, SERVICE_TYPE, handlers=[_on_change])
+        except BaseException:
+            _browser = None
+            raise
     if not find and _browser is not None:
         browser, _browser = _browser, None
         _quietly(browser.cancel, "stop finding")

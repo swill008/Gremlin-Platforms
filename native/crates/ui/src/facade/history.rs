@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-37): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! J1-F2: `gremlin.history` over `core::history::History::shared` (D-RUST-J-HANDOVER,
 //! claude/plans/rust-port-j0-contract.md section 4). One owner per process: its writer
@@ -12,8 +13,7 @@
 //! a profile runs (Clear History), the pictures a module file names (the store's device
 //! kinds). The functions that wait (reads, flush, close, Clear History) let the GIL go.
 //!
-//! TEMP (TMP-F2-1): removed at J3 (the switch): this facade and `gremlin/history.py`; the
-//! app holds the owner (`app/src/history_host.rs`) with its own host.
+//! At J3 the app holds the owner (`app/src/history_host.rs`) with its own host.
 
 use std::collections::HashMap;
 use std::io;
@@ -85,16 +85,28 @@ impl HistoryFiles for Folder {
     fn make_files_folder(&self) {
         self.0.make_files_folder();
     }
+    fn area_identity(&self, area: &str) -> Option<(u128, u64)> {
+        self.0.area_identity(area)
+    }
+}
+
+thread_local! {
+    /// Activity lines this thread added (a write on the caller's thread: Python then asks
+    /// for the log's write as its own `trace` did).
+    static TRACED_HERE: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// `os.path.normcase(os.path.abspath(path))` (Windows: full path, `/` as `\`, lower case).
+fn shown_path(path: &str) -> String {
+    let full = std::path::absolute(path).unwrap_or_else(|_| PathBuf::from(path));
+    full.display().to_string().replace('/', "\\").to_lowercase()
 }
 
 /// What the owner tells the rest of the program. The window's texts and Restore stay in
 /// `gremlin/history_restore.py` while the hybrid lives, so those host calls are never made
 /// here; each answers as an empty host would.
 #[derive(Default)]
-struct Host {
-    /// Writes for the activity log, taken by Python (`history_take_traces`).
-    traces: Mutex<Vec<(String, bool)>>,
-}
+struct Host;
 
 impl HistoryHost for Host {
     fn local_offset(&self, _at: f64) -> i64 {
@@ -140,8 +152,18 @@ impl HistoryHost for Host {
     fn write_profile_copy(&self, _path: &Path, _text: &str) -> io::Result<()> {
         Ok(())
     }
+    /// `trace("SAVE", "History", "record", path, ...)` into the one activity log, on the
+    /// thread that wrote (the writer's lines wait for the log's next write, as Python's did).
     fn traced(&self, path: &str, ok: bool) {
-        lock(&self.traces).push((path.to_owned(), ok));
+        let result = if ok { "ok" } else { "error" };
+        crate::facade::activity_log::shared().push(gremlin_core::activity_log::line(
+            "SAVE",
+            "History",
+            "record",
+            &shown_path(path),
+            result,
+        ));
+        TRACED_HERE.with(|n| n.set(n.get() + 1));
     }
 }
 
@@ -161,7 +183,6 @@ impl ModuleHistoryEnv for ModuleEnv {
 struct Owner {
     history: Arc<History>,
     folder: Arc<FolderFiles>,
-    host: Arc<Host>,
     modules: ModuleHistory,
     internal: Mutex<HashMap<String, String>>,
 }
@@ -170,11 +191,13 @@ static OWNER: OnceLock<Owner> = OnceLock::new();
 
 fn owner() -> &'static Owner {
     OWNER.get_or_init(|| {
-        let folder = Arc::new(FolderFiles::new(PathBuf::new()));
-        let host = Arc::new(Host::default());
+        let folder = Arc::new(
+            FolderFiles::new(PathBuf::new())
+                .with_identity(gremlin_os_win::file_identity::file_identity),
+        );
         let history = History::shared(
             Box::new(Folder(Arc::clone(&folder))),
-            Arc::clone(&host) as Arc<dyn HistoryHost>,
+            Arc::new(Host) as Arc<dyn HistoryHost>,
             Arc::new(SystemClock),
         );
         // No clean-up until Python hands the Options limits over (`_pruned`).
@@ -184,7 +207,6 @@ fn owner() -> &'static Owner {
         Owner {
             history,
             folder,
-            host,
             modules: ModuleHistory::new(Arc::new(ModuleEnv)),
             internal: Mutex::new(HashMap::new()),
         }
@@ -261,6 +283,13 @@ fn fail_of(e: Unwritable) -> Fail {
 #[pyfunction]
 fn history_use_folder(folder: &str) {
     owner().folder.set_folder(folder);
+}
+
+/// `history.folder()` raised: what is written fails with `error` (Python's `str(exc)`), at
+/// write time, as Python's writer did.
+#[pyfunction]
+fn history_folder_failed(error: &str) {
+    owner().folder.set_folder_error(error);
 }
 
 /// The built-in input devices' names (`device_class.INTERNAL_INPUTS`, lower-case id to
@@ -558,10 +587,10 @@ fn history_parsed_bytes() -> u64 {
     owner().history.parsed_bytes()
 }
 
-/// The writes made since the last call, for the activity log: (path, ok).
+/// How many activity lines this thread added since the last call (then none).
 #[pyfunction]
-fn history_take_traces() -> Vec<(String, bool)> {
-    std::mem::take(&mut *lock(&owner().host.traces))
+fn history_traced_here() -> u64 {
+    TRACED_HERE.with(|n| n.replace(0))
 }
 
 // ---- module files (history_modules) ---------------------------------------------------
@@ -788,7 +817,8 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(history_writer_running, m)?)?;
     m.add_function(wrap_pyfunction!(history_stop_writer, m)?)?;
     m.add_function(wrap_pyfunction!(history_parsed_bytes, m)?)?;
-    m.add_function(wrap_pyfunction!(history_take_traces, m)?)?;
+    m.add_function(wrap_pyfunction!(history_traced_here, m)?)?;
+    m.add_function(wrap_pyfunction!(history_folder_failed, m)?)?;
     m.add_function(wrap_pyfunction!(history_module_before_change, m)?)?;
     m.add_function(wrap_pyfunction!(history_module_knows, m)?)?;
     m.add_function(wrap_pyfunction!(history_module_keep, m)?)?;

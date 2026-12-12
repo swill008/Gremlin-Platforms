@@ -135,6 +135,7 @@ if _startup_failure is None:
         import gremlin.device_initialization
         import gremlin.error
         import gremlin.error_report
+        import gremlin.log_file  # noqa: F401  (system, user and event log files)
         import gremlin.event_handler
         import gremlin.gc_guard
         import gremlin.mode_manager
@@ -149,7 +150,6 @@ if _startup_failure is None:
         import gremlin.ui.backend
         import gremlin.ui.device_map_options
         import gremlin.ui.hardware_profile
-        import gremlin.ui.system_tray
         import gremlin.ui.option
         import gremlin.ui.osc_option  # noqa: F401
         import gremlin.ui.log_option  # noqa: F401
@@ -193,13 +193,16 @@ if _startup_failure is None:
 def configure_logger(config: dict[str, Any]) -> None:
     logger = logging.getLogger(config["name"])
     logger.setLevel(config["level"])
+    # The files are written by the Rust owner (gremlin.log_file, J1-F).
     if config["mode"] == "rotate":
-        handler = logging.handlers.RotatingFileHandler(
+        handler = gremlin.log_file.RotatingLogHandler(
             config["logfile"], maxBytes=1 * 1024 * 1024, backupCount=1,
             encoding="utf-8",
         )
     elif config["mode"] == "session":
-        handler = logging.FileHandler(config["logfile"], mode="w", encoding="utf-8")
+        handler = gremlin.log_file.SessionLogHandler(
+            config["logfile"], encoding="utf-8"
+        )
     else:
         raise gremlin.error.GremlinError(f"Invalid logging mode: {config['mode']}")
     handler.setLevel(config["level"])
@@ -425,6 +428,12 @@ def shutdown_cleanup() -> None:
         output.reset_drivers()
     except Exception:
         log.exception("Shutdown: vJoy / Xbox")
+    try:
+        # The Rust notice hub sends nothing more; notices still queued go,
+        # as Qt's posted calls go with the application (J1-B).
+        gremlin.signal.close_hub()
+    except Exception:
+        log.exception("Shutdown: notice hub")
 
 
 # Longest quitting waits for the Run's Stop on the input thread (01 S95).
@@ -1160,6 +1169,7 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         gremlin.device_initialization.announce_vjoy_problems()
 
         self.main_window = self.engine.rootObjects()[0]
+        # TEMP (TMP-7): removed at J3 (the switch); hybrid window-trace install
         from gremlin.ui import rust_install
 
         rust_install.window_trace_install(self.main_window, self.engine)
@@ -1168,8 +1178,9 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         self.tray_icon = None
         # No real tray icon during off-screen runs.
         if not running_offscreen():
-            self.tray_icon = gremlin.ui.system_tray.SystemTrayIcon(self.main_window)
-            self.aboutToQuit.connect(self.tray_icon.release_resources)
+            tray = rust_install.new_system_tray(self.main_window)
+            self.tray_icon = tray
+            self.aboutToQuit.connect(lambda: rust_install.release_system_tray(tray))
         self.syslog.info("Gremlin UI launching")
         self.aboutToQuit.connect(shutdown_cleanup)
 
@@ -1228,6 +1239,7 @@ class JoystickGremlinApp(QtWidgets.QApplication):
             self.syslog.error("Failed to load BootstrapIcons")
         # The Rust UI module (stage H) on PySide6's own Qt, registered before
         # any QML loads; the program refuses to start otherwise.
+        # TEMP (TMP-7): removed at J3 (the switch); hybrid module load and installs
         from gremlin import rust_ui
         from gremlin.ui import rust_install
 
@@ -1241,6 +1253,9 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         self.leave_text = rust_install.install_leave_text(self)
         # Title bars start with the program name and version (01 S57).
         self.title_bars = rust_install.install_title_bars(self)
+        # The Rust notice hub joins `signal` (J1-B, D-RUST-J-HANDOVER):
+        # each notice is forwarded once between Python and Rust.
+        gremlin.signal.attach_hub()
 
         self.engine = QtQml.QQmlApplicationEngine(parent=self)
         self.engine.addImportPath(gremlin.util.resource_path("theme"))
@@ -1432,6 +1447,7 @@ def main() -> int:
         from gremlin.ui import backend as ui_backend
         from gremlin.ui import rust_install as ui_rust
 
+        # TEMP (TMP-7): removed at J3 (the switch); hybrid control API window calls
         def menu_calls(api: object) -> None:
             backend = ui_backend.Backend.instance
             if backend is None:

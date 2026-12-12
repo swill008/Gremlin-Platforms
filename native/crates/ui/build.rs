@@ -10,14 +10,21 @@
 
 /// Bridge files of Qt models with no Python adapter (built with `qt_base`).
 #[cfg(feature = "qt_base")]
-const QT_FILES: &[&str] = &[];
+const QT_FILES: &[&str] = &[
+    // J1-B (the notice hub's way to the Qt main thread)
+    "src/main_thread_qt.rs",
+];
 
 /// C++ files of those models.
 #[cfg(feature = "qt_base")]
-const QT_CPP: &[&str] = &[];
+const QT_CPP: &[&str] = &[
+    // J1-B
+    "src/main_thread_qt.cpp",
+];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).
 #[cfg(feature = "pyext")]
+// TEMP (TMP-27): removed at J3 (the switch); the pyext file lists
 const PYEXT_FILES: &[&str] = &[
     "src/option_models_model.rs",
     "src/update_model.rs",
@@ -89,6 +96,10 @@ const PYEXT_FILES: &[&str] = &[
     "src/window_placement_model.rs",
     // H26 (window plumbing)
     "src/window_plumbing_python.rs",
+    // Screen 25 (the input listener)
+    "src/input_listener_model.rs",
+    // H26 (system tray)
+    "src/system_tray_python.rs",
 ];
 
 /// C++ files of those models.
@@ -129,6 +140,9 @@ const PYEXT_CPP: &[&str] = &[
     "src/placement.cpp",
     // H26
     "src/window_plumbing.cpp",
+    // Screen 25
+    "src/input_listener_model.cpp",
+    "src/system_tray.cpp",
 ];
 
 /// The `pyext` lists, or none without `pyext`.

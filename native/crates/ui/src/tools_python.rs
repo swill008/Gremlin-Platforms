@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-14): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! H25: the Python side of `Tools` (`gremlin_ui.set_tools_backend`). Kept apart from
 //! `python.rs`, which holds the other screens' blocks.

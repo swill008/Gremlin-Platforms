@@ -1,0 +1,3406 @@
+{
+ "user_names": [
+  {
+   "username": "Stacie",
+   "userprofile": "C:\\Users\\Stacie",
+   "names": [
+    "Stacie"
+   ]
+  },
+  {
+   "username": "Bob",
+   "userprofile": "C:\\Users\\Robert",
+   "names": [
+    "Robert",
+    "Bob"
+   ]
+  },
+  {
+   "username": "A",
+   "userprofile": "C:\\Users\\Bo",
+   "names": [
+    "Bo"
+   ]
+  },
+  {
+   "username": "",
+   "userprofile": "",
+   "names": []
+  },
+  {
+   "username": "Same",
+   "userprofile": "D:\\x\\Same\\",
+   "names": [
+    "Same"
+   ]
+  },
+  {
+   "username": "ab",
+   "userprofile": "C:\\",
+   "names": [
+    "ab"
+   ]
+  },
+  {
+   "username": "Zed",
+   "userprofile": "C:/Users/Zed/.",
+   "names": [
+    "Zed"
+   ]
+  },
+  {
+   "username": "Longer Name",
+   "userprofile": "C:\\Users\\Short",
+   "names": [
+    "Longer Name",
+    "Short"
+   ]
+  },
+  {
+   "username": "Ärger",
+   "userprofile": "C:\\Users\\ÄRGER",
+   "names": [
+    "Ärger",
+    "ÄRGER"
+   ]
+  },
+  {
+   "username": "x",
+   "userprofile": "\\\\server\\share\\Folder",
+   "names": [
+    "Folder"
+   ]
+  }
+ ],
+ "scrub": [
+  {
+   "names": [
+    "Stacie"
+   ],
+   "text": "C:\\Users\\Stacie\\AppData\\Local\\x.log",
+   "result": "C:\\Users\\<user>\\AppData\\Local\\x.log"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "text": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y",
+   "result": "C:\\Users\\<user>\\Documents and C:/Users/<user>/y"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "text": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end",
+   "result": "path 'C:\\Users\\<user>' and \"D:\\<user>\" end"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "text": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n",
+   "result": "C:\\Users\\<user>\nnext line C:\\Users\\<user>\r\n"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "text": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX",
+   "result": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "text": "Stacie without a path, Stacie\\x, /Stacie/",
+   "result": "Stacie without a path, Stacie\\x, /<user>/"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "text": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x",
+   "result": "(C:\\Users\\<user>) [C:\\Users\\<user>] <C:\\Users\\<user>> C:\\Users\\<user>;x C:\\Users\\<user>:x"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "text": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx",
+   "result": "C:\\Users\\<user> x C:\\Users\\<user>　x C:\\Users\\<user>\u000bx"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "text": "C:\\Users\\Bob\\Stacie\\Bob",
+   "result": "C:\\Users\\Bob\\<user>\\Bob"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "text": "\\Stacie\\Stacie\\Stacie",
+   "result": "\\<user>\\<user>\\<user>"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "text": "K\\Users\\ſ\\ users \\ı\\",
+   "result": "K\\Users\\ſ\\ users \\ı\\"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "text": "",
+   "result": ""
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "text": "C:\\Users\\Zed Stacie\\Zed",
+   "result": "C:\\Users\\Zed Stacie\\Zed"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "text": "\\Ärger\\äRGER\\",
+   "result": "\\Ärger\\äRGER\\"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "text": "C:\\Users\\Stacie\\AppData\\Local\\x.log",
+   "result": "C:\\Users\\<user>\\AppData\\Local\\x.log"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "text": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y",
+   "result": "C:\\Users\\<user>\\Documents and C:/Users/<user>/y"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "text": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end",
+   "result": "path 'C:\\Users\\<user>' and \"D:\\<user>\" end"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "text": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n",
+   "result": "C:\\Users\\<user>\nnext line C:\\Users\\<user>\r\n"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "text": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX",
+   "result": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "text": "Stacie without a path, Stacie\\x, /Stacie/",
+   "result": "Stacie without a path, Stacie\\x, /<user>/"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "text": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x",
+   "result": "(C:\\Users\\<user>) [C:\\Users\\<user>] <C:\\Users\\<user>> C:\\Users\\<user>;x C:\\Users\\<user>:x"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "text": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx",
+   "result": "C:\\Users\\<user> x C:\\Users\\<user>　x C:\\Users\\<user>\u000bx"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "text": "C:\\Users\\Bob\\Stacie\\Bob",
+   "result": "C:\\Users\\<user>\\<user>\\<user>"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "text": "\\Stacie\\Stacie\\Stacie",
+   "result": "\\<user>\\<user>\\<user>"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "text": "K\\Users\\ſ\\ users \\ı\\",
+   "result": "K\\Users\\ſ\\ users \\ı\\"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "text": "",
+   "result": ""
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "text": "C:\\Users\\Zed Stacie\\Zed",
+   "result": "C:\\Users\\Zed Stacie\\Zed"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "text": "\\Ärger\\äRGER\\",
+   "result": "\\Ärger\\äRGER\\"
+  },
+  {
+   "names": [
+    "Bob",
+    "Stacie"
+   ],
+   "text": "C:\\Users\\Stacie\\AppData\\Local\\x.log",
+   "result": "C:\\Users\\<user>\\AppData\\Local\\x.log"
+  },
+  {
+   "names": [
+    "Bob",
+    "Stacie"
+   ],
+   "text": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y",
+   "result": "C:\\Users\\<user>\\Documents and C:/Users/<user>/y"
+  },
+  {
+   "names": [
+    "Bob",
+    "Stacie"
+   ],
+   "text": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end",
+   "result": "path 'C:\\Users\\<user>' and \"D:\\<user>\" end"
+  },
+  {
+   "names": [
+    "Bob",
+    "Stacie"
+   ],
+   "text": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n",
+   "result": "C:\\Users\\<user>\nnext line C:\\Users\\<user>\r\n"
+  },
+  {
+   "names": [
+    "Bob",
+    "Stacie"
+   ],
+   "text": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX",
+   "result": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX"
+  },
+  {
+   "names": [
+    "Bob",
+    "Stacie"
+   ],
+   "text": "Stacie without a path, Stacie\\x, /Stacie/",
+   "result": "Stacie without a path, Stacie\\x, /<user>/"
+  },
+  {
+   "names": [
+    "Bob",
+    "Stacie"
+   ],
+   "text": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x",
+   "result": "(C:\\Users\\<user>) [C:\\Users\\<user>] <C:\\Users\\<user>> C:\\Users\\<user>;x C:\\Users\\<user>:x"
+  },
+  {
+   "names": [
+    "Bob",
+    "Stacie"
+   ],
+   "text": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx",
+   "result": "C:\\Users\\<user> x C:\\Users\\<user>　x C:\\Users\\<user>\u000bx"
+  },
+  {
+   "names": [
+    "Bob",
+    "Stacie"
+   ],
+   "text": "C:\\Users\\Bob\\Stacie\\Bob",
+   "result": "C:\\Users\\<user>\\<user>\\<user>"
+  },
+  {
+   "names": [
+    "Bob",
+    "Stacie"
+   ],
+   "text": "\\Stacie\\Stacie\\Stacie",
+   "result": "\\<user>\\<user>\\<user>"
+  },
+  {
+   "names": [
+    "Bob",
+    "Stacie"
+   ],
+   "text": "K\\Users\\ſ\\ users \\ı\\",
+   "result": "K\\Users\\ſ\\ users \\ı\\"
+  },
+  {
+   "names": [
+    "Bob",
+    "Stacie"
+   ],
+   "text": "",
+   "result": ""
+  },
+  {
+   "names": [
+    "Bob",
+    "Stacie"
+   ],
+   "text": "C:\\Users\\Zed Stacie\\Zed",
+   "result": "C:\\Users\\Zed Stacie\\Zed"
+  },
+  {
+   "names": [
+    "Bob",
+    "Stacie"
+   ],
+   "text": "\\Ärger\\äRGER\\",
+   "result": "\\Ärger\\äRGER\\"
+  },
+  {
+   "names": [
+    "Zed"
+   ],
+   "text": "C:\\Users\\Stacie\\AppData\\Local\\x.log",
+   "result": "C:\\Users\\Stacie\\AppData\\Local\\x.log"
+  },
+  {
+   "names": [
+    "Zed"
+   ],
+   "text": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y",
+   "result": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y"
+  },
+  {
+   "names": [
+    "Zed"
+   ],
+   "text": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end",
+   "result": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end"
+  },
+  {
+   "names": [
+    "Zed"
+   ],
+   "text": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n",
+   "result": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n"
+  },
+  {
+   "names": [
+    "Zed"
+   ],
+   "text": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX",
+   "result": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX"
+  },
+  {
+   "names": [
+    "Zed"
+   ],
+   "text": "Stacie without a path, Stacie\\x, /Stacie/",
+   "result": "Stacie without a path, Stacie\\x, /Stacie/"
+  },
+  {
+   "names": [
+    "Zed"
+   ],
+   "text": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x",
+   "result": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x"
+  },
+  {
+   "names": [
+    "Zed"
+   ],
+   "text": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx",
+   "result": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx"
+  },
+  {
+   "names": [
+    "Zed"
+   ],
+   "text": "C:\\Users\\Bob\\Stacie\\Bob",
+   "result": "C:\\Users\\Bob\\Stacie\\Bob"
+  },
+  {
+   "names": [
+    "Zed"
+   ],
+   "text": "\\Stacie\\Stacie\\Stacie",
+   "result": "\\Stacie\\Stacie\\Stacie"
+  },
+  {
+   "names": [
+    "Zed"
+   ],
+   "text": "K\\Users\\ſ\\ users \\ı\\",
+   "result": "K\\Users\\ſ\\ users \\ı\\"
+  },
+  {
+   "names": [
+    "Zed"
+   ],
+   "text": "",
+   "result": ""
+  },
+  {
+   "names": [
+    "Zed"
+   ],
+   "text": "C:\\Users\\Zed Stacie\\Zed",
+   "result": "C:\\Users\\<user> Stacie\\<user>"
+  },
+  {
+   "names": [
+    "Zed"
+   ],
+   "text": "\\Ärger\\äRGER\\",
+   "result": "\\Ärger\\äRGER\\"
+  },
+  {
+   "names": [],
+   "text": "C:\\Users\\Stacie\\AppData\\Local\\x.log",
+   "result": "C:\\Users\\Stacie\\AppData\\Local\\x.log"
+  },
+  {
+   "names": [],
+   "text": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y",
+   "result": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y"
+  },
+  {
+   "names": [],
+   "text": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end",
+   "result": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end"
+  },
+  {
+   "names": [],
+   "text": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n",
+   "result": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n"
+  },
+  {
+   "names": [],
+   "text": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX",
+   "result": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX"
+  },
+  {
+   "names": [],
+   "text": "Stacie without a path, Stacie\\x, /Stacie/",
+   "result": "Stacie without a path, Stacie\\x, /Stacie/"
+  },
+  {
+   "names": [],
+   "text": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x",
+   "result": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x"
+  },
+  {
+   "names": [],
+   "text": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx",
+   "result": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx"
+  },
+  {
+   "names": [],
+   "text": "C:\\Users\\Bob\\Stacie\\Bob",
+   "result": "C:\\Users\\Bob\\Stacie\\Bob"
+  },
+  {
+   "names": [],
+   "text": "\\Stacie\\Stacie\\Stacie",
+   "result": "\\Stacie\\Stacie\\Stacie"
+  },
+  {
+   "names": [],
+   "text": "K\\Users\\ſ\\ users \\ı\\",
+   "result": "K\\Users\\ſ\\ users \\ı\\"
+  },
+  {
+   "names": [],
+   "text": "",
+   "result": ""
+  },
+  {
+   "names": [],
+   "text": "C:\\Users\\Zed Stacie\\Zed",
+   "result": "C:\\Users\\Zed Stacie\\Zed"
+  },
+  {
+   "names": [],
+   "text": "\\Ärger\\äRGER\\",
+   "result": "\\Ärger\\äRGER\\"
+  },
+  {
+   "names": [
+    "Zed Stacie",
+    "Zed"
+   ],
+   "text": "C:\\Users\\Stacie\\AppData\\Local\\x.log",
+   "result": "C:\\Users\\Stacie\\AppData\\Local\\x.log"
+  },
+  {
+   "names": [
+    "Zed Stacie",
+    "Zed"
+   ],
+   "text": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y",
+   "result": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y"
+  },
+  {
+   "names": [
+    "Zed Stacie",
+    "Zed"
+   ],
+   "text": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end",
+   "result": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end"
+  },
+  {
+   "names": [
+    "Zed Stacie",
+    "Zed"
+   ],
+   "text": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n",
+   "result": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n"
+  },
+  {
+   "names": [
+    "Zed Stacie",
+    "Zed"
+   ],
+   "text": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX",
+   "result": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX"
+  },
+  {
+   "names": [
+    "Zed Stacie",
+    "Zed"
+   ],
+   "text": "Stacie without a path, Stacie\\x, /Stacie/",
+   "result": "Stacie without a path, Stacie\\x, /Stacie/"
+  },
+  {
+   "names": [
+    "Zed Stacie",
+    "Zed"
+   ],
+   "text": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x",
+   "result": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x"
+  },
+  {
+   "names": [
+    "Zed Stacie",
+    "Zed"
+   ],
+   "text": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx",
+   "result": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx"
+  },
+  {
+   "names": [
+    "Zed Stacie",
+    "Zed"
+   ],
+   "text": "C:\\Users\\Bob\\Stacie\\Bob",
+   "result": "C:\\Users\\Bob\\Stacie\\Bob"
+  },
+  {
+   "names": [
+    "Zed Stacie",
+    "Zed"
+   ],
+   "text": "\\Stacie\\Stacie\\Stacie",
+   "result": "\\Stacie\\Stacie\\Stacie"
+  },
+  {
+   "names": [
+    "Zed Stacie",
+    "Zed"
+   ],
+   "text": "K\\Users\\ſ\\ users \\ı\\",
+   "result": "K\\Users\\ſ\\ users \\ı\\"
+  },
+  {
+   "names": [
+    "Zed Stacie",
+    "Zed"
+   ],
+   "text": "",
+   "result": ""
+  },
+  {
+   "names": [
+    "Zed Stacie",
+    "Zed"
+   ],
+   "text": "C:\\Users\\Zed Stacie\\Zed",
+   "result": "C:\\Users\\<user>\\<user>"
+  },
+  {
+   "names": [
+    "Zed Stacie",
+    "Zed"
+   ],
+   "text": "\\Ärger\\äRGER\\",
+   "result": "\\Ärger\\äRGER\\"
+  },
+  {
+   "names": [
+    "Ärger"
+   ],
+   "text": "C:\\Users\\Stacie\\AppData\\Local\\x.log",
+   "result": "C:\\Users\\Stacie\\AppData\\Local\\x.log"
+  },
+  {
+   "names": [
+    "Ärger"
+   ],
+   "text": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y",
+   "result": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y"
+  },
+  {
+   "names": [
+    "Ärger"
+   ],
+   "text": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end",
+   "result": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end"
+  },
+  {
+   "names": [
+    "Ärger"
+   ],
+   "text": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n",
+   "result": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n"
+  },
+  {
+   "names": [
+    "Ärger"
+   ],
+   "text": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX",
+   "result": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX"
+  },
+  {
+   "names": [
+    "Ärger"
+   ],
+   "text": "Stacie without a path, Stacie\\x, /Stacie/",
+   "result": "Stacie without a path, Stacie\\x, /Stacie/"
+  },
+  {
+   "names": [
+    "Ärger"
+   ],
+   "text": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x",
+   "result": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x"
+  },
+  {
+   "names": [
+    "Ärger"
+   ],
+   "text": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx",
+   "result": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx"
+  },
+  {
+   "names": [
+    "Ärger"
+   ],
+   "text": "C:\\Users\\Bob\\Stacie\\Bob",
+   "result": "C:\\Users\\Bob\\Stacie\\Bob"
+  },
+  {
+   "names": [
+    "Ärger"
+   ],
+   "text": "\\Stacie\\Stacie\\Stacie",
+   "result": "\\Stacie\\Stacie\\Stacie"
+  },
+  {
+   "names": [
+    "Ärger"
+   ],
+   "text": "K\\Users\\ſ\\ users \\ı\\",
+   "result": "K\\Users\\ſ\\ users \\ı\\"
+  },
+  {
+   "names": [
+    "Ärger"
+   ],
+   "text": "",
+   "result": ""
+  },
+  {
+   "names": [
+    "Ärger"
+   ],
+   "text": "C:\\Users\\Zed Stacie\\Zed",
+   "result": "C:\\Users\\Zed Stacie\\Zed"
+  },
+  {
+   "names": [
+    "Ärger"
+   ],
+   "text": "\\Ärger\\äRGER\\",
+   "result": "\\<user>\\<user>\\"
+  },
+  {
+   "names": [
+    "s"
+   ],
+   "text": "C:\\Users\\Stacie\\AppData\\Local\\x.log",
+   "result": "C:\\Users\\Stacie\\AppData\\Local\\x.log"
+  },
+  {
+   "names": [
+    "s"
+   ],
+   "text": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y",
+   "result": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y"
+  },
+  {
+   "names": [
+    "s"
+   ],
+   "text": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end",
+   "result": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end"
+  },
+  {
+   "names": [
+    "s"
+   ],
+   "text": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n",
+   "result": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n"
+  },
+  {
+   "names": [
+    "s"
+   ],
+   "text": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX",
+   "result": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX"
+  },
+  {
+   "names": [
+    "s"
+   ],
+   "text": "Stacie without a path, Stacie\\x, /Stacie/",
+   "result": "Stacie without a path, Stacie\\x, /Stacie/"
+  },
+  {
+   "names": [
+    "s"
+   ],
+   "text": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x",
+   "result": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x"
+  },
+  {
+   "names": [
+    "s"
+   ],
+   "text": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx",
+   "result": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx"
+  },
+  {
+   "names": [
+    "s"
+   ],
+   "text": "C:\\Users\\Bob\\Stacie\\Bob",
+   "result": "C:\\Users\\Bob\\Stacie\\Bob"
+  },
+  {
+   "names": [
+    "s"
+   ],
+   "text": "\\Stacie\\Stacie\\Stacie",
+   "result": "\\Stacie\\Stacie\\Stacie"
+  },
+  {
+   "names": [
+    "s"
+   ],
+   "text": "K\\Users\\ſ\\ users \\ı\\",
+   "result": "K\\Users\\<user>\\ users \\ı\\"
+  },
+  {
+   "names": [
+    "s"
+   ],
+   "text": "",
+   "result": ""
+  },
+  {
+   "names": [
+    "s"
+   ],
+   "text": "C:\\Users\\Zed Stacie\\Zed",
+   "result": "C:\\Users\\Zed Stacie\\Zed"
+  },
+  {
+   "names": [
+    "s"
+   ],
+   "text": "\\Ärger\\äRGER\\",
+   "result": "\\Ärger\\äRGER\\"
+  },
+  {
+   "names": [
+    "ss"
+   ],
+   "text": "C:\\Users\\Stacie\\AppData\\Local\\x.log",
+   "result": "C:\\Users\\Stacie\\AppData\\Local\\x.log"
+  },
+  {
+   "names": [
+    "ss"
+   ],
+   "text": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y",
+   "result": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y"
+  },
+  {
+   "names": [
+    "ss"
+   ],
+   "text": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end",
+   "result": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end"
+  },
+  {
+   "names": [
+    "ss"
+   ],
+   "text": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n",
+   "result": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n"
+  },
+  {
+   "names": [
+    "ss"
+   ],
+   "text": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX",
+   "result": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX"
+  },
+  {
+   "names": [
+    "ss"
+   ],
+   "text": "Stacie without a path, Stacie\\x, /Stacie/",
+   "result": "Stacie without a path, Stacie\\x, /Stacie/"
+  },
+  {
+   "names": [
+    "ss"
+   ],
+   "text": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x",
+   "result": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x"
+  },
+  {
+   "names": [
+    "ss"
+   ],
+   "text": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx",
+   "result": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx"
+  },
+  {
+   "names": [
+    "ss"
+   ],
+   "text": "C:\\Users\\Bob\\Stacie\\Bob",
+   "result": "C:\\Users\\Bob\\Stacie\\Bob"
+  },
+  {
+   "names": [
+    "ss"
+   ],
+   "text": "\\Stacie\\Stacie\\Stacie",
+   "result": "\\Stacie\\Stacie\\Stacie"
+  },
+  {
+   "names": [
+    "ss"
+   ],
+   "text": "K\\Users\\ſ\\ users \\ı\\",
+   "result": "K\\Users\\ſ\\ users \\ı\\"
+  },
+  {
+   "names": [
+    "ss"
+   ],
+   "text": "",
+   "result": ""
+  },
+  {
+   "names": [
+    "ss"
+   ],
+   "text": "C:\\Users\\Zed Stacie\\Zed",
+   "result": "C:\\Users\\Zed Stacie\\Zed"
+  },
+  {
+   "names": [
+    "ss"
+   ],
+   "text": "\\Ärger\\äRGER\\",
+   "result": "\\Ärger\\äRGER\\"
+  },
+  {
+   "names": [
+    "us",
+    "ſers"
+   ],
+   "text": "C:\\Users\\Stacie\\AppData\\Local\\x.log",
+   "result": "C:\\Users\\Stacie\\AppData\\Local\\x.log"
+  },
+  {
+   "names": [
+    "us",
+    "ſers"
+   ],
+   "text": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y",
+   "result": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y"
+  },
+  {
+   "names": [
+    "us",
+    "ſers"
+   ],
+   "text": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end",
+   "result": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end"
+  },
+  {
+   "names": [
+    "us",
+    "ſers"
+   ],
+   "text": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n",
+   "result": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n"
+  },
+  {
+   "names": [
+    "us",
+    "ſers"
+   ],
+   "text": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX",
+   "result": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX"
+  },
+  {
+   "names": [
+    "us",
+    "ſers"
+   ],
+   "text": "Stacie without a path, Stacie\\x, /Stacie/",
+   "result": "Stacie without a path, Stacie\\x, /Stacie/"
+  },
+  {
+   "names": [
+    "us",
+    "ſers"
+   ],
+   "text": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x",
+   "result": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x"
+  },
+  {
+   "names": [
+    "us",
+    "ſers"
+   ],
+   "text": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx",
+   "result": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx"
+  },
+  {
+   "names": [
+    "us",
+    "ſers"
+   ],
+   "text": "C:\\Users\\Bob\\Stacie\\Bob",
+   "result": "C:\\Users\\Bob\\Stacie\\Bob"
+  },
+  {
+   "names": [
+    "us",
+    "ſers"
+   ],
+   "text": "\\Stacie\\Stacie\\Stacie",
+   "result": "\\Stacie\\Stacie\\Stacie"
+  },
+  {
+   "names": [
+    "us",
+    "ſers"
+   ],
+   "text": "K\\Users\\ſ\\ users \\ı\\",
+   "result": "K\\Users\\ſ\\ users \\ı\\"
+  },
+  {
+   "names": [
+    "us",
+    "ſers"
+   ],
+   "text": "",
+   "result": ""
+  },
+  {
+   "names": [
+    "us",
+    "ſers"
+   ],
+   "text": "C:\\Users\\Zed Stacie\\Zed",
+   "result": "C:\\Users\\Zed Stacie\\Zed"
+  },
+  {
+   "names": [
+    "us",
+    "ſers"
+   ],
+   "text": "\\Ärger\\äRGER\\",
+   "result": "\\Ärger\\äRGER\\"
+  },
+  {
+   "names": [
+    "Users"
+   ],
+   "text": "C:\\Users\\Stacie\\AppData\\Local\\x.log",
+   "result": "C:\\<user>\\Stacie\\AppData\\Local\\x.log"
+  },
+  {
+   "names": [
+    "Users"
+   ],
+   "text": "C:\\Users\\stacie\\Documents and C:/Users/STACIE/y",
+   "result": "C:\\<user>\\stacie\\Documents and C:/<user>/STACIE/y"
+  },
+  {
+   "names": [
+    "Users"
+   ],
+   "text": "path 'C:\\Users\\Stacie' and \"D:\\Stacie\" end",
+   "result": "path 'C:\\<user>\\Stacie' and \"D:\\Stacie\" end"
+  },
+  {
+   "names": [
+    "Users"
+   ],
+   "text": "C:\\Users\\Stacie\nnext line C:\\Users\\Stacie\r\n",
+   "result": "C:\\<user>\\Stacie\nnext line C:\\<user>\\Stacie\r\n"
+  },
+  {
+   "names": [
+    "Users"
+   ],
+   "text": "C:\\Users\\Stacie2\\x and \\Stacie_x and \\StacieX",
+   "result": "C:\\<user>\\Stacie2\\x and \\Stacie_x and \\StacieX"
+  },
+  {
+   "names": [
+    "Users"
+   ],
+   "text": "Stacie without a path, Stacie\\x, /Stacie/",
+   "result": "Stacie without a path, Stacie\\x, /Stacie/"
+  },
+  {
+   "names": [
+    "Users"
+   ],
+   "text": "(C:\\Users\\Stacie) [C:\\Users\\Stacie] <C:\\Users\\Stacie> C:\\Users\\Stacie;x C:\\Users\\Stacie:x",
+   "result": "(C:\\<user>\\Stacie) [C:\\<user>\\Stacie] <C:\\<user>\\Stacie> C:\\<user>\\Stacie;x C:\\<user>\\Stacie:x"
+  },
+  {
+   "names": [
+    "Users"
+   ],
+   "text": "C:\\Users\\Stacie x C:\\Users\\Stacie　x C:\\Users\\Stacie\u000bx",
+   "result": "C:\\<user>\\Stacie x C:\\<user>\\Stacie　x C:\\<user>\\Stacie\u000bx"
+  },
+  {
+   "names": [
+    "Users"
+   ],
+   "text": "C:\\Users\\Bob\\Stacie\\Bob",
+   "result": "C:\\<user>\\Bob\\Stacie\\Bob"
+  },
+  {
+   "names": [
+    "Users"
+   ],
+   "text": "\\Stacie\\Stacie\\Stacie",
+   "result": "\\Stacie\\Stacie\\Stacie"
+  },
+  {
+   "names": [
+    "Users"
+   ],
+   "text": "K\\Users\\ſ\\ users \\ı\\",
+   "result": "K\\<user>\\ſ\\ users \\ı\\"
+  },
+  {
+   "names": [
+    "Users"
+   ],
+   "text": "",
+   "result": ""
+  },
+  {
+   "names": [
+    "Users"
+   ],
+   "text": "C:\\Users\\Zed Stacie\\Zed",
+   "result": "C:\\<user>\\Zed Stacie\\Zed"
+  },
+  {
+   "names": [
+    "Users"
+   ],
+   "text": "\\Ärger\\äRGER\\",
+   "result": "\\Ärger\\äRGER\\"
+  }
+ ],
+ "scrub_name": [
+  {
+   "names": [
+    "Stacie"
+   ],
+   "name": "Stacie-trace.log",
+   "result": "(user)-trace.log"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "name": "trace_Stacie.log",
+   "result": "trace_(user).log"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "name": "StacieX.log",
+   "result": "StacieX.log"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "name": "xStacie.log",
+   "result": "xStacie.log"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "name": "stacie.log",
+   "result": "(user).log"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "name": "a Stacie b",
+   "result": "a (user) b"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "name": "Stacie",
+   "result": "(user)"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "name": "profile Stacie.xml",
+   "result": "profile (user).xml"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "name": "Stacie.Stacie",
+   "result": "(user).(user)"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "name": "STACIE_1.log",
+   "result": "(user)_1.log"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "name": "9Stacie.log",
+   "result": "9Stacie.log"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "name": "Stacieé.log",
+   "result": "Stacieé.log"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "name": "éStacie.log",
+   "result": "éStacie.log"
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "name": "",
+   "result": ""
+  },
+  {
+   "names": [
+    "Stacie"
+   ],
+   "name": "x",
+   "result": "x"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "name": "Stacie-trace.log",
+   "result": "(user)-trace.log"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "name": "trace_Stacie.log",
+   "result": "trace_(user).log"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "name": "StacieX.log",
+   "result": "StacieX.log"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "name": "xStacie.log",
+   "result": "xStacie.log"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "name": "stacie.log",
+   "result": "(user).log"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "name": "a Stacie b",
+   "result": "a (user) b"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "name": "Stacie",
+   "result": "(user)"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "name": "profile Stacie.xml",
+   "result": "profile (user).xml"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "name": "Stacie.Stacie",
+   "result": "(user).(user)"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "name": "STACIE_1.log",
+   "result": "(user)_1.log"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "name": "9Stacie.log",
+   "result": "9Stacie.log"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "name": "Stacieé.log",
+   "result": "Stacieé.log"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "name": "éStacie.log",
+   "result": "éStacie.log"
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "name": "",
+   "result": ""
+  },
+  {
+   "names": [
+    "Stacie",
+    "Bob"
+   ],
+   "name": "x",
+   "result": "x"
+  },
+  {
+   "names": [
+    "Bob"
+   ],
+   "name": "Stacie-trace.log",
+   "result": "Stacie-trace.log"
+  },
+  {
+   "names": [
+    "Bob"
+   ],
+   "name": "trace_Stacie.log",
+   "result": "trace_Stacie.log"
+  },
+  {
+   "names": [
+    "Bob"
+   ],
+   "name": "StacieX.log",
+   "result": "StacieX.log"
+  },
+  {
+   "names": [
+    "Bob"
+   ],
+   "name": "xStacie.log",
+   "result": "xStacie.log"
+  },
+  {
+   "names": [
+    "Bob"
+   ],
+   "name": "stacie.log",
+   "result": "stacie.log"
+  },
+  {
+   "names": [
+    "Bob"
+   ],
+   "name": "a Stacie b",
+   "result": "a Stacie b"
+  },
+  {
+   "names": [
+    "Bob"
+   ],
+   "name": "Stacie",
+   "result": "Stacie"
+  },
+  {
+   "names": [
+    "Bob"
+   ],
+   "name": "profile Stacie.xml",
+   "result": "profile Stacie.xml"
+  },
+  {
+   "names": [
+    "Bob"
+   ],
+   "name": "Stacie.Stacie",
+   "result": "Stacie.Stacie"
+  },
+  {
+   "names": [
+    "Bob"
+   ],
+   "name": "STACIE_1.log",
+   "result": "STACIE_1.log"
+  },
+  {
+   "names": [
+    "Bob"
+   ],
+   "name": "9Stacie.log",
+   "result": "9Stacie.log"
+  },
+  {
+   "names": [
+    "Bob"
+   ],
+   "name": "Stacieé.log",
+   "result": "Stacieé.log"
+  },
+  {
+   "names": [
+    "Bob"
+   ],
+   "name": "éStacie.log",
+   "result": "éStacie.log"
+  },
+  {
+   "names": [
+    "Bob"
+   ],
+   "name": "",
+   "result": ""
+  },
+  {
+   "names": [
+    "Bob"
+   ],
+   "name": "x",
+   "result": "x"
+  },
+  {
+   "names": [],
+   "name": "Stacie-trace.log",
+   "result": "Stacie-trace.log"
+  },
+  {
+   "names": [],
+   "name": "trace_Stacie.log",
+   "result": "trace_Stacie.log"
+  },
+  {
+   "names": [],
+   "name": "StacieX.log",
+   "result": "StacieX.log"
+  },
+  {
+   "names": [],
+   "name": "xStacie.log",
+   "result": "xStacie.log"
+  },
+  {
+   "names": [],
+   "name": "stacie.log",
+   "result": "stacie.log"
+  },
+  {
+   "names": [],
+   "name": "a Stacie b",
+   "result": "a Stacie b"
+  },
+  {
+   "names": [],
+   "name": "Stacie",
+   "result": "Stacie"
+  },
+  {
+   "names": [],
+   "name": "profile Stacie.xml",
+   "result": "profile Stacie.xml"
+  },
+  {
+   "names": [],
+   "name": "Stacie.Stacie",
+   "result": "Stacie.Stacie"
+  },
+  {
+   "names": [],
+   "name": "STACIE_1.log",
+   "result": "STACIE_1.log"
+  },
+  {
+   "names": [],
+   "name": "9Stacie.log",
+   "result": "9Stacie.log"
+  },
+  {
+   "names": [],
+   "name": "Stacieé.log",
+   "result": "Stacieé.log"
+  },
+  {
+   "names": [],
+   "name": "éStacie.log",
+   "result": "éStacie.log"
+  },
+  {
+   "names": [],
+   "name": "",
+   "result": ""
+  },
+  {
+   "names": [],
+   "name": "x",
+   "result": "x"
+  },
+  {
+   "names": [
+    "ac"
+   ],
+   "name": "Stacie-trace.log",
+   "result": "Stacie-trace.log"
+  },
+  {
+   "names": [
+    "ac"
+   ],
+   "name": "trace_Stacie.log",
+   "result": "trace_Stacie.log"
+  },
+  {
+   "names": [
+    "ac"
+   ],
+   "name": "StacieX.log",
+   "result": "StacieX.log"
+  },
+  {
+   "names": [
+    "ac"
+   ],
+   "name": "xStacie.log",
+   "result": "xStacie.log"
+  },
+  {
+   "names": [
+    "ac"
+   ],
+   "name": "stacie.log",
+   "result": "stacie.log"
+  },
+  {
+   "names": [
+    "ac"
+   ],
+   "name": "a Stacie b",
+   "result": "a Stacie b"
+  },
+  {
+   "names": [
+    "ac"
+   ],
+   "name": "Stacie",
+   "result": "Stacie"
+  },
+  {
+   "names": [
+    "ac"
+   ],
+   "name": "profile Stacie.xml",
+   "result": "profile Stacie.xml"
+  },
+  {
+   "names": [
+    "ac"
+   ],
+   "name": "Stacie.Stacie",
+   "result": "Stacie.Stacie"
+  },
+  {
+   "names": [
+    "ac"
+   ],
+   "name": "STACIE_1.log",
+   "result": "STACIE_1.log"
+  },
+  {
+   "names": [
+    "ac"
+   ],
+   "name": "9Stacie.log",
+   "result": "9Stacie.log"
+  },
+  {
+   "names": [
+    "ac"
+   ],
+   "name": "Stacieé.log",
+   "result": "Stacieé.log"
+  },
+  {
+   "names": [
+    "ac"
+   ],
+   "name": "éStacie.log",
+   "result": "éStacie.log"
+  },
+  {
+   "names": [
+    "ac"
+   ],
+   "name": "",
+   "result": ""
+  },
+  {
+   "names": [
+    "ac"
+   ],
+   "name": "x",
+   "result": "x"
+  },
+  {
+   "names": [
+    "ie"
+   ],
+   "name": "Stacie-trace.log",
+   "result": "Stacie-trace.log"
+  },
+  {
+   "names": [
+    "ie"
+   ],
+   "name": "trace_Stacie.log",
+   "result": "trace_Stacie.log"
+  },
+  {
+   "names": [
+    "ie"
+   ],
+   "name": "StacieX.log",
+   "result": "StacieX.log"
+  },
+  {
+   "names": [
+    "ie"
+   ],
+   "name": "xStacie.log",
+   "result": "xStacie.log"
+  },
+  {
+   "names": [
+    "ie"
+   ],
+   "name": "stacie.log",
+   "result": "stacie.log"
+  },
+  {
+   "names": [
+    "ie"
+   ],
+   "name": "a Stacie b",
+   "result": "a Stacie b"
+  },
+  {
+   "names": [
+    "ie"
+   ],
+   "name": "Stacie",
+   "result": "Stacie"
+  },
+  {
+   "names": [
+    "ie"
+   ],
+   "name": "profile Stacie.xml",
+   "result": "profile Stacie.xml"
+  },
+  {
+   "names": [
+    "ie"
+   ],
+   "name": "Stacie.Stacie",
+   "result": "Stacie.Stacie"
+  },
+  {
+   "names": [
+    "ie"
+   ],
+   "name": "STACIE_1.log",
+   "result": "STACIE_1.log"
+  },
+  {
+   "names": [
+    "ie"
+   ],
+   "name": "9Stacie.log",
+   "result": "9Stacie.log"
+  },
+  {
+   "names": [
+    "ie"
+   ],
+   "name": "Stacieé.log",
+   "result": "Stacieé.log"
+  },
+  {
+   "names": [
+    "ie"
+   ],
+   "name": "éStacie.log",
+   "result": "éStacie.log"
+  },
+  {
+   "names": [
+    "ie"
+   ],
+   "name": "",
+   "result": ""
+  },
+  {
+   "names": [
+    "ie"
+   ],
+   "name": "x",
+   "result": "x"
+  }
+ ],
+ "stamps": [
+  {
+   "epoch": 0.0,
+   "local": "1970-01-01T05:00:00",
+   "default_name": "Gremlin-Platforms diagnostics 1970-01-01 0500.zip",
+   "made": "1970-01-01T05:00:00"
+  },
+  {
+   "epoch": 86400.5,
+   "local": "1970-01-02T05:00:00.500000",
+   "default_name": "Gremlin-Platforms diagnostics 1970-01-02 0500.zip",
+   "made": "1970-01-02T05:00:00"
+  },
+  {
+   "epoch": 1700000000.25,
+   "local": "2023-11-15T03:13:20.250000",
+   "default_name": "Gremlin-Platforms diagnostics 2023-11-15 0313.zip",
+   "made": "2023-11-15T03:13:20"
+  },
+  {
+   "epoch": 1767225599.999,
+   "local": "2026-01-01T04:59:59.999000",
+   "default_name": "Gremlin-Platforms diagnostics 2026-01-01 0459.zip",
+   "made": "2026-01-01T04:59:59"
+  },
+  {
+   "epoch": 1780000000.0,
+   "local": "2026-05-29T01:26:40",
+   "default_name": "Gremlin-Platforms diagnostics 2026-05-29 0126.zip",
+   "made": "2026-05-29T01:26:40"
+  },
+  {
+   "epoch": 4102444799.0,
+   "local": "2100-01-01T04:59:59",
+   "default_name": "Gremlin-Platforms diagnostics 2100-01-01 0459.zip",
+   "made": "2100-01-01T04:59:59"
+  }
+ ],
+ "versions": [
+  {
+   "label": "all",
+   "opts": {},
+   "result": {
+    "program": "Gremlin-Platforms R2",
+    "version": "2.0.0-test",
+    "windows": "Windows-11-10.0.26200-SP0",
+    "python": "3.13.15",
+    "frozen": false,
+    "windowsBuild": "10.0.26200",
+    "windowsEdition": "Professional",
+    "pyside": "6.11.0",
+    "qt": "6.11.0"
+   },
+   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": false,\n  \"windowsBuild\": \"10.0.26200\",\n  \"windowsEdition\": \"Professional\",\n  \"pyside\": \"6.11.0\",\n  \"qt\": \"6.11.0\"\n}"
+  },
+  {
+   "label": "no_windows_version",
+   "opts": {
+    "winver": false
+   },
+   "result": {
+    "program": "Gremlin-Platforms R2",
+    "version": "2.0.0-test",
+    "windows": "Windows-11-10.0.26200-SP0",
+    "python": "3.13.15",
+    "frozen": false,
+    "pyside": "6.11.0",
+    "qt": "6.11.0"
+   },
+   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": false,\n  \"pyside\": \"6.11.0\",\n  \"qt\": \"6.11.0\"\n}"
+  },
+  {
+   "label": "no_edition",
+   "opts": {
+    "edition": false
+   },
+   "result": {
+    "program": "Gremlin-Platforms R2",
+    "version": "2.0.0-test",
+    "windows": "Windows-11-10.0.26200-SP0",
+    "python": "3.13.15",
+    "frozen": false,
+    "windowsBuild": "10.0.26200",
+    "pyside": "6.11.0",
+    "qt": "6.11.0"
+   },
+   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": false,\n  \"windowsBuild\": \"10.0.26200\",\n  \"pyside\": \"6.11.0\",\n  \"qt\": \"6.11.0\"\n}"
+  },
+  {
+   "label": "no_pyside",
+   "opts": {
+    "pyside": false
+   },
+   "result": {
+    "program": "Gremlin-Platforms R2",
+    "version": "2.0.0-test",
+    "windows": "Windows-11-10.0.26200-SP0",
+    "python": "3.13.15",
+    "frozen": false,
+    "windowsBuild": "10.0.26200",
+    "windowsEdition": "Professional"
+   },
+   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": false,\n  \"windowsBuild\": \"10.0.26200\",\n  \"windowsEdition\": \"Professional\"\n}"
+  },
+  {
+   "label": "no_qt",
+   "opts": {
+    "qt": false
+   },
+   "result": {
+    "program": "Gremlin-Platforms R2",
+    "version": "2.0.0-test",
+    "windows": "Windows-11-10.0.26200-SP0",
+    "python": "3.13.15",
+    "frozen": false,
+    "windowsBuild": "10.0.26200",
+    "windowsEdition": "Professional",
+    "pyside": "6.11.0"
+   },
+   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": false,\n  \"windowsBuild\": \"10.0.26200\",\n  \"windowsEdition\": \"Professional\",\n  \"pyside\": \"6.11.0\"\n}"
+  },
+  {
+   "label": "frozen",
+   "opts": {
+    "frozen": true
+   },
+   "result": {
+    "program": "Gremlin-Platforms R2",
+    "version": "2.0.0-test",
+    "windows": "Windows-11-10.0.26200-SP0",
+    "python": "3.13.15",
+    "frozen": true,
+    "windowsBuild": "10.0.26200",
+    "windowsEdition": "Professional",
+    "pyside": "6.11.0",
+    "qt": "6.11.0"
+   },
+   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"2.0.0-test\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": true,\n  \"windowsBuild\": \"10.0.26200\",\n  \"windowsEdition\": \"Professional\",\n  \"pyside\": \"6.11.0\",\n  \"qt\": \"6.11.0\"\n}"
+  },
+  {
+   "label": "non_ascii",
+   "opts": {
+    "program_version": "R2 ä 1.2.3"
+   },
+   "result": {
+    "program": "Gremlin-Platforms R2",
+    "version": "R2 ä 1.2.3",
+    "windows": "Windows-11-10.0.26200-SP0",
+    "python": "3.13.15",
+    "frozen": false,
+    "windowsBuild": "10.0.26200",
+    "windowsEdition": "Professional",
+    "pyside": "6.11.0",
+    "qt": "6.11.0"
+   },
+   "json": "{\n  \"program\": \"Gremlin-Platforms R2\",\n  \"version\": \"R2 \\u00e4 1.2.3\",\n  \"windows\": \"Windows-11-10.0.26200-SP0\",\n  \"python\": \"3.13.15\",\n  \"frozen\": false,\n  \"windowsBuild\": \"10.0.26200\",\n  \"windowsEdition\": \"Professional\",\n  \"pyside\": \"6.11.0\",\n  \"qt\": \"6.11.0\"\n}"
+  }
+ ],
+ "devices": [
+  {
+   "label": "ok",
+   "device_rows": [
+    [
+     "Stick ä",
+     "{AB-12}",
+     false,
+     1133,
+     49686,
+     6,
+     24,
+     1
+    ],
+    [
+     "vJoy Device",
+     " {cd-34} ",
+     true,
+     4660,
+     48813,
+     8,
+     32,
+     4
+    ],
+    [
+     "Odd",
+     null,
+     false,
+     1,
+     2,
+     0,
+     0,
+     0
+    ]
+   ],
+   "module_rows": [
+    [
+     "Stick module",
+     "{AB-12}",
+     false,
+     "stick-1",
+     "module.json"
+    ],
+    [
+     "Out module",
+     "{cd-34}",
+     true,
+     "out-1",
+     "module.json"
+    ],
+    [
+     "Unbound",
+     "",
+     false,
+     "u",
+     "module.json"
+    ],
+    [
+     "Gone",
+     "{ff-00}",
+     false,
+     "g",
+     "module.json"
+    ],
+    [
+     "Raises",
+     "{ee-00}",
+     false,
+     "r",
+     "module.json"
+    ]
+   ],
+   "device_fail": false,
+   "module_fail": false,
+   "result": {
+    "devices": [
+     {
+      "name": "Stick ä",
+      "id": "AB-12",
+      "kind": "Game controller",
+      "connected": true,
+      "vendorId": "046D",
+      "productId": "C216",
+      "axes": 6,
+      "buttons": 24,
+      "hats": 1
+     },
+     {
+      "name": "vJoy Device",
+      "id": "CD-34",
+      "kind": "vJoy device",
+      "connected": true,
+      "vendorId": "1234",
+      "productId": "BEAD",
+      "axes": 8,
+      "buttons": 32,
+      "hats": 4
+     },
+     {
+      "name": "Odd",
+      "id": "",
+      "kind": "Game controller",
+      "connected": true,
+      "vendorId": "0001",
+      "productId": "0002",
+      "axes": 0,
+      "buttons": 0,
+      "hats": 0
+     }
+    ],
+    "modules": [
+     {
+      "name": "Stick module",
+      "id": "AB-12",
+      "kind": "Input module",
+      "folder": "stick-1",
+      "file": "stick-1/module.json",
+      "connected": true
+     },
+     {
+      "name": "Out module",
+      "id": "CD-34",
+      "kind": "Output module",
+      "folder": "out-1",
+      "file": "out-1/module.json"
+     },
+     {
+      "name": "Unbound",
+      "id": "",
+      "kind": "Input module",
+      "folder": "u",
+      "file": "u/module.json",
+      "connected": false
+     },
+     {
+      "name": "Gone",
+      "id": "FF-00",
+      "kind": "Input module",
+      "folder": "g",
+      "file": "g/module.json",
+      "connected": false
+     },
+     {
+      "name": "Raises",
+      "id": "EE-00",
+      "kind": "Input module",
+      "folder": "r",
+      "file": "r/module.json",
+      "connected": false
+     }
+    ]
+   },
+   "json": "{\n  \"devices\": [\n    {\n      \"name\": \"Stick \\u00e4\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Game controller\",\n      \"connected\": true,\n      \"vendorId\": \"046D\",\n      \"productId\": \"C216\",\n      \"axes\": 6,\n      \"buttons\": 24,\n      \"hats\": 1\n    },\n    {\n      \"name\": \"vJoy Device\",\n      \"id\": \"CD-34\",\n      \"kind\": \"vJoy device\",\n      \"connected\": true,\n      \"vendorId\": \"1234\",\n      \"productId\": \"BEAD\",\n      \"axes\": 8,\n      \"buttons\": 32,\n      \"hats\": 4\n    },\n    {\n      \"name\": \"Odd\",\n      \"id\": \"\",\n      \"kind\": \"Game controller\",\n      \"connected\": true,\n      \"vendorId\": \"0001\",\n      \"productId\": \"0002\",\n      \"axes\": 0,\n      \"buttons\": 0,\n      \"hats\": 0\n    }\n  ],\n  \"modules\": [\n    {\n      \"name\": \"Stick module\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Input module\",\n      \"folder\": \"stick-1\",\n      \"file\": \"stick-1/module.json\",\n      \"connected\": true\n    },\n    {\n      \"name\": \"Out module\",\n      \"id\": \"CD-34\",\n      \"kind\": \"Output module\",\n      \"folder\": \"out-1\",\n      \"file\": \"out-1/module.json\"\n    },\n    {\n      \"name\": \"Unbound\",\n      \"id\": \"\",\n      \"kind\": \"Input module\",\n      \"folder\": \"u\",\n      \"file\": \"u/module.json\",\n      \"connected\": false\n    },\n    {\n      \"name\": \"Gone\",\n      \"id\": \"FF-00\",\n      \"kind\": \"Input module\",\n      \"folder\": \"g\",\n      \"file\": \"g/module.json\",\n      \"connected\": false\n    },\n    {\n      \"name\": \"Raises\",\n      \"id\": \"EE-00\",\n      \"kind\": \"Input module\",\n      \"folder\": \"r\",\n      \"file\": \"r/module.json\",\n      \"connected\": false\n    }\n  ]\n}"
+  },
+  {
+   "label": "devices_fail",
+   "device_rows": [
+    [
+     "Stick ä",
+     "{AB-12}",
+     false,
+     1133,
+     49686,
+     6,
+     24,
+     1
+    ],
+    [
+     "vJoy Device",
+     " {cd-34} ",
+     true,
+     4660,
+     48813,
+     8,
+     32,
+     4
+    ],
+    [
+     "Odd",
+     null,
+     false,
+     1,
+     2,
+     0,
+     0,
+     0
+    ]
+   ],
+   "module_rows": [
+    [
+     "Stick module",
+     "{AB-12}",
+     false,
+     "stick-1",
+     "module.json"
+    ],
+    [
+     "Out module",
+     "{cd-34}",
+     true,
+     "out-1",
+     "module.json"
+    ],
+    [
+     "Unbound",
+     "",
+     false,
+     "u",
+     "module.json"
+    ],
+    [
+     "Gone",
+     "{ff-00}",
+     false,
+     "g",
+     "module.json"
+    ],
+    [
+     "Raises",
+     "{ee-00}",
+     false,
+     "r",
+     "module.json"
+    ]
+   ],
+   "device_fail": true,
+   "module_fail": false,
+   "result": {
+    "devices": [],
+    "modules": [
+     {
+      "name": "Stick module",
+      "id": "AB-12",
+      "kind": "Input module",
+      "folder": "stick-1",
+      "file": "stick-1/module.json",
+      "connected": true
+     },
+     {
+      "name": "Out module",
+      "id": "CD-34",
+      "kind": "Output module",
+      "folder": "out-1",
+      "file": "out-1/module.json"
+     },
+     {
+      "name": "Unbound",
+      "id": "",
+      "kind": "Input module",
+      "folder": "u",
+      "file": "u/module.json",
+      "connected": false
+     },
+     {
+      "name": "Gone",
+      "id": "FF-00",
+      "kind": "Input module",
+      "folder": "g",
+      "file": "g/module.json",
+      "connected": false
+     },
+     {
+      "name": "Raises",
+      "id": "EE-00",
+      "kind": "Input module",
+      "folder": "r",
+      "file": "r/module.json",
+      "connected": false
+     }
+    ],
+    "devicesError": "RuntimeError: no devices"
+   },
+   "json": "{\n  \"devices\": [],\n  \"modules\": [\n    {\n      \"name\": \"Stick module\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Input module\",\n      \"folder\": \"stick-1\",\n      \"file\": \"stick-1/module.json\",\n      \"connected\": true\n    },\n    {\n      \"name\": \"Out module\",\n      \"id\": \"CD-34\",\n      \"kind\": \"Output module\",\n      \"folder\": \"out-1\",\n      \"file\": \"out-1/module.json\"\n    },\n    {\n      \"name\": \"Unbound\",\n      \"id\": \"\",\n      \"kind\": \"Input module\",\n      \"folder\": \"u\",\n      \"file\": \"u/module.json\",\n      \"connected\": false\n    },\n    {\n      \"name\": \"Gone\",\n      \"id\": \"FF-00\",\n      \"kind\": \"Input module\",\n      \"folder\": \"g\",\n      \"file\": \"g/module.json\",\n      \"connected\": false\n    },\n    {\n      \"name\": \"Raises\",\n      \"id\": \"EE-00\",\n      \"kind\": \"Input module\",\n      \"folder\": \"r\",\n      \"file\": \"r/module.json\",\n      \"connected\": false\n    }\n  ],\n  \"devicesError\": \"RuntimeError: no devices\"\n}"
+  },
+  {
+   "label": "modules_fail",
+   "device_rows": [
+    [
+     "Stick ä",
+     "{AB-12}",
+     false,
+     1133,
+     49686,
+     6,
+     24,
+     1
+    ],
+    [
+     "vJoy Device",
+     " {cd-34} ",
+     true,
+     4660,
+     48813,
+     8,
+     32,
+     4
+    ],
+    [
+     "Odd",
+     null,
+     false,
+     1,
+     2,
+     0,
+     0,
+     0
+    ]
+   ],
+   "module_rows": [
+    [
+     "Stick module",
+     "{AB-12}",
+     false,
+     "stick-1",
+     "module.json"
+    ],
+    [
+     "Out module",
+     "{cd-34}",
+     true,
+     "out-1",
+     "module.json"
+    ],
+    [
+     "Unbound",
+     "",
+     false,
+     "u",
+     "module.json"
+    ],
+    [
+     "Gone",
+     "{ff-00}",
+     false,
+     "g",
+     "module.json"
+    ],
+    [
+     "Raises",
+     "{ee-00}",
+     false,
+     "r",
+     "module.json"
+    ]
+   ],
+   "device_fail": false,
+   "module_fail": true,
+   "result": {
+    "devices": [
+     {
+      "name": "Stick ä",
+      "id": "AB-12",
+      "kind": "Game controller",
+      "connected": true,
+      "vendorId": "046D",
+      "productId": "C216",
+      "axes": 6,
+      "buttons": 24,
+      "hats": 1
+     },
+     {
+      "name": "vJoy Device",
+      "id": "CD-34",
+      "kind": "vJoy device",
+      "connected": true,
+      "vendorId": "1234",
+      "productId": "BEAD",
+      "axes": 8,
+      "buttons": 32,
+      "hats": 4
+     },
+     {
+      "name": "Odd",
+      "id": "",
+      "kind": "Game controller",
+      "connected": true,
+      "vendorId": "0001",
+      "productId": "0002",
+      "axes": 0,
+      "buttons": 0,
+      "hats": 0
+     }
+    ],
+    "modules": [],
+    "modulesError": "ValueError: no modules"
+   },
+   "json": "{\n  \"devices\": [\n    {\n      \"name\": \"Stick \\u00e4\",\n      \"id\": \"AB-12\",\n      \"kind\": \"Game controller\",\n      \"connected\": true,\n      \"vendorId\": \"046D\",\n      \"productId\": \"C216\",\n      \"axes\": 6,\n      \"buttons\": 24,\n      \"hats\": 1\n    },\n    {\n      \"name\": \"vJoy Device\",\n      \"id\": \"CD-34\",\n      \"kind\": \"vJoy device\",\n      \"connected\": true,\n      \"vendorId\": \"1234\",\n      \"productId\": \"BEAD\",\n      \"axes\": 8,\n      \"buttons\": 32,\n      \"hats\": 4\n    },\n    {\n      \"name\": \"Odd\",\n      \"id\": \"\",\n      \"kind\": \"Game controller\",\n      \"connected\": true,\n      \"vendorId\": \"0001\",\n      \"productId\": \"0002\",\n      \"axes\": 0,\n      \"buttons\": 0,\n      \"hats\": 0\n    }\n  ],\n  \"modules\": [],\n  \"modulesError\": \"ValueError: no modules\"\n}"
+  },
+  {
+   "label": "both_fail",
+   "device_rows": [
+    [
+     "Stick ä",
+     "{AB-12}",
+     false,
+     1133,
+     49686,
+     6,
+     24,
+     1
+    ],
+    [
+     "vJoy Device",
+     " {cd-34} ",
+     true,
+     4660,
+     48813,
+     8,
+     32,
+     4
+    ],
+    [
+     "Odd",
+     null,
+     false,
+     1,
+     2,
+     0,
+     0,
+     0
+    ]
+   ],
+   "module_rows": [
+    [
+     "Stick module",
+     "{AB-12}",
+     false,
+     "stick-1",
+     "module.json"
+    ],
+    [
+     "Out module",
+     "{cd-34}",
+     true,
+     "out-1",
+     "module.json"
+    ],
+    [
+     "Unbound",
+     "",
+     false,
+     "u",
+     "module.json"
+    ],
+    [
+     "Gone",
+     "{ff-00}",
+     false,
+     "g",
+     "module.json"
+    ],
+    [
+     "Raises",
+     "{ee-00}",
+     false,
+     "r",
+     "module.json"
+    ]
+   ],
+   "device_fail": true,
+   "module_fail": true,
+   "result": {
+    "devices": [],
+    "modules": [],
+    "devicesError": "RuntimeError: no devices",
+    "modulesError": "ValueError: no modules"
+   },
+   "json": "{\n  \"devices\": [],\n  \"modules\": [],\n  \"devicesError\": \"RuntimeError: no devices\",\n  \"modulesError\": \"ValueError: no modules\"\n}"
+  }
+ ],
+ "collect": [
+  {
+   "label": "all",
+   "include": true,
+   "spec": {},
+   "profile_file": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\diag-gen-vkvv3l50\\p\\Real.xml",
+   "plan": {
+    "logs": "C:\\data\\logs",
+    "settings": "C:\\data\\configuration.json",
+    "tester": "C:\\data\\tester",
+    "devices": {
+     "devices": [],
+     "modules": []
+    },
+    "versions": {
+     "program": "x"
+    },
+    "profile_name": "My.xml",
+    "profile_text": "<profile/>",
+    "names": [
+     "Zed"
+    ],
+    "made": "2023-11-15T03:13:20",
+    "window_state": "windows: 2",
+    "recent_events": "No recent window events.",
+    "state": "state line"
+   }
+  },
+  {
+   "label": "no_profile_asked",
+   "include": false,
+   "spec": {
+    "include": false
+   },
+   "profile_file": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\diag-gen-vkvv3l50\\p\\Real.xml",
+   "plan": {
+    "logs": "C:\\data\\logs",
+    "settings": "C:\\data\\configuration.json",
+    "tester": "C:\\data\\tester",
+    "devices": {
+     "devices": [],
+     "modules": []
+    },
+    "versions": {
+     "program": "x"
+    },
+    "profile_name": "",
+    "profile_text": null,
+    "names": [
+     "Zed"
+    ],
+    "made": "2023-11-15T03:13:20",
+    "window_state": "windows: 2",
+    "recent_events": "No recent window events.",
+    "state": "state line"
+   }
+  },
+  {
+   "label": "no_open_profile",
+   "include": true,
+   "spec": {
+    "profile": null
+   },
+   "profile_file": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\diag-gen-vkvv3l50\\p\\Real.xml",
+   "plan": {
+    "logs": "C:\\data\\logs",
+    "settings": "C:\\data\\configuration.json",
+    "tester": "C:\\data\\tester",
+    "devices": {
+     "devices": [],
+     "modules": []
+    },
+    "versions": {
+     "program": "x"
+    },
+    "profile_name": "",
+    "profile_text": null,
+    "names": [
+     "Zed"
+    ],
+    "made": "2023-11-15T03:13:20",
+    "window_state": "windows: 2",
+    "recent_events": "No recent window events.",
+    "state": "state line"
+   }
+  },
+  {
+   "label": "untitled",
+   "include": true,
+   "spec": {
+    "profile": {
+     "fpath": "",
+     "xml": "<p/>",
+     "xml_fails": false
+    }
+   },
+   "profile_file": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\diag-gen-vkvv3l50\\p\\Real.xml",
+   "plan": {
+    "logs": "C:\\data\\logs",
+    "settings": "C:\\data\\configuration.json",
+    "tester": "C:\\data\\tester",
+    "devices": {
+     "devices": [],
+     "modules": []
+    },
+    "versions": {
+     "program": "x"
+    },
+    "profile_name": "Untitled.xml",
+    "profile_text": "<p/>",
+    "names": [
+     "Zed"
+    ],
+    "made": "2023-11-15T03:13:20",
+    "window_state": "windows: 2",
+    "recent_events": "No recent window events.",
+    "state": "state line"
+   }
+  },
+  {
+   "label": "xml_fails_file_there",
+   "include": true,
+   "spec": {
+    "profile": {
+     "fpath": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\diag-gen-vkvv3l50\\p\\Real.xml",
+     "xml": "bad",
+     "xml_fails": true
+    }
+   },
+   "profile_file": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\diag-gen-vkvv3l50\\p\\Real.xml",
+   "plan": {
+    "logs": "C:\\data\\logs",
+    "settings": "C:\\data\\configuration.json",
+    "tester": "C:\\data\\tester",
+    "devices": {
+     "devices": [],
+     "modules": []
+    },
+    "versions": {
+     "program": "x"
+    },
+    "profile_name": "Real.xml",
+    "profile_text": "<profile>ä</profile>",
+    "names": [
+     "Zed"
+    ],
+    "made": "2023-11-15T03:13:20",
+    "window_state": "windows: 2",
+    "recent_events": "No recent window events.",
+    "state": "state line"
+   }
+  },
+  {
+   "label": "xml_fails_no_file",
+   "include": true,
+   "spec": {
+    "profile": {
+     "fpath": "C:\\no\\such.xml",
+     "xml": "bad",
+     "xml_fails": true
+    }
+   },
+   "profile_file": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\diag-gen-vkvv3l50\\p\\Real.xml",
+   "plan": {
+    "logs": "C:\\data\\logs",
+    "settings": "C:\\data\\configuration.json",
+    "tester": "C:\\data\\tester",
+    "devices": {
+     "devices": [],
+     "modules": []
+    },
+    "versions": {
+     "program": "x"
+    },
+    "profile_name": "such.xml",
+    "profile_text": null,
+    "names": [
+     "Zed"
+    ],
+    "made": "2023-11-15T03:13:20",
+    "window_state": "windows: 2",
+    "recent_events": "No recent window events.",
+    "state": "state line"
+   }
+  },
+  {
+   "label": "paths_fail",
+   "include": true,
+   "spec": {
+    "logs": "fail",
+    "settings": "fail",
+    "tester": "fail"
+   },
+   "profile_file": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\diag-gen-vkvv3l50\\p\\Real.xml",
+   "plan": {
+    "logs": null,
+    "settings": null,
+    "tester": null,
+    "devices": {
+     "devices": [],
+     "modules": []
+    },
+    "versions": {
+     "program": "x"
+    },
+    "profile_name": "My.xml",
+    "profile_text": "<profile/>",
+    "names": [
+     "Zed"
+    ],
+    "made": "2023-11-15T03:13:20",
+    "window_state": "windows: 2",
+    "recent_events": "No recent window events.",
+    "state": "state line"
+   }
+  },
+  {
+   "label": "state_fail",
+   "include": true,
+   "spec": {
+    "window": "fail",
+    "recent": "fail",
+    "snapshot": "fail"
+   },
+   "profile_file": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\diag-gen-vkvv3l50\\p\\Real.xml",
+   "plan": {
+    "logs": "C:\\data\\logs",
+    "settings": "C:\\data\\configuration.json",
+    "tester": "C:\\data\\tester",
+    "devices": {
+     "devices": [],
+     "modules": []
+    },
+    "versions": {
+     "program": "x"
+    },
+    "profile_name": "My.xml",
+    "profile_text": "<profile/>",
+    "names": [
+     "Zed"
+    ],
+    "made": "2023-11-15T03:13:20",
+    "window_state": "Window state not available: RuntimeError: cannot",
+    "recent_events": "No recent window events.",
+    "state": "State not available: RuntimeError: cannot"
+   }
+  },
+  {
+   "label": "empty_events",
+   "include": true,
+   "spec": {
+    "recent": []
+   },
+   "profile_file": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\diag-gen-vkvv3l50\\p\\Real.xml",
+   "plan": {
+    "logs": "C:\\data\\logs",
+    "settings": "C:\\data\\configuration.json",
+    "tester": "C:\\data\\tester",
+    "devices": {
+     "devices": [],
+     "modules": []
+    },
+    "versions": {
+     "program": "x"
+    },
+    "profile_name": "My.xml",
+    "profile_text": "<profile/>",
+    "names": [
+     "Zed"
+    ],
+    "made": "2023-11-15T03:13:20",
+    "window_state": "windows: 2",
+    "recent_events": "No recent window events.",
+    "state": "state line"
+   }
+  },
+  {
+   "label": "events",
+   "include": true,
+   "spec": {
+    "recent": [
+     "a",
+     "b"
+    ]
+   },
+   "profile_file": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\diag-gen-vkvv3l50\\p\\Real.xml",
+   "plan": {
+    "logs": "C:\\data\\logs",
+    "settings": "C:\\data\\configuration.json",
+    "tester": "C:\\data\\tester",
+    "devices": {
+     "devices": [],
+     "modules": []
+    },
+    "versions": {
+     "program": "x"
+    },
+    "profile_name": "My.xml",
+    "profile_text": "<profile/>",
+    "names": [
+     "Zed"
+    ],
+    "made": "2023-11-15T03:13:20",
+    "window_state": "windows: 2",
+    "recent_events": "a\nb",
+    "state": "state line"
+   }
+  }
+ ],
+ "write_zip": {
+  "default_plan": {
+   "logs": "<ROOT>\\logs",
+   "settings": "<ROOT>\\configuration.json",
+   "tester": "<ROOT>\\tester",
+   "devices": {
+    "devices": [],
+    "modules": []
+   },
+   "versions": {
+    "program": "P"
+   },
+   "profile_name": "My Zed.xml",
+   "profile_text": "<profile path='C:\\Users\\Zed\\p.xml'/>",
+   "names": [
+    "Zed"
+   ],
+   "made": "2026-01-02T03:04:05",
+   "window_state": "state C:\\Users\\Zed\\w",
+   "recent_events": "ev1\nev2",
+   "state": "Profile: C:\\Users\\Zed\\My Zed.xml\nline 2 Zed"
+  },
+  "files": {
+   "logs\\system.log": "bGluZSAxIEM6XFVzZXJzXFplZFxhCmxpbmUgMiDDpMO2Cg==",
+   "logs\\Zed-trace.log": "eHh4eHh4eHh4eEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4QzpcVXNlcnNcWmVkXHhDOlxVc2Vyc1xaZWRceEM6XFVzZXJzXFplZFx4",
+   "logs\\Big.log": "w6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpMOkw6TDpA==",
+   "logs\\bad.log": "b2sg//4gYmFkIOKCIGJ5dGVz",
+   "logs\\a.log": "Zmlyc3Q=",
+   "tester\\tester.log": "dGVzdGVyIEM6XFVzZXJzXFplZFx0",
+   "tester\\result.json": "eyJhIjogMX0=",
+   "tester\\other.txt": "bm90IGxpc3RlZA=="
+  },
+  "subdir_file": "logs/subdir/inner.log",
+  "settings": "eyJrIjogIkM6XFxVc2Vyc1xcWmVkXFx4In0=",
+  "max_log_bytes": 2048,
+  "cases": [
+   {
+    "label": "full",
+    "kw": {},
+    "entries": [
+     {
+      "name": "README.txt",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "method": 8
+     },
+     {
+      "name": "versions.json",
+      "text": "{\n  \"program\": \"P\"\n}",
+      "method": 8
+     },
+     {
+      "name": "devices.json",
+      "text": "{\n  \"devices\": [],\n  \"modules\": []\n}",
+      "method": 8
+     },
+     {
+      "name": "settings/configuration.json",
+      "text": "{\"k\": \"C:\\\\Users\\\\<user>\\\\x\"}",
+      "method": 8
+     },
+     {
+      "name": "logs/a.log",
+      "text": "first",
+      "method": 8
+     },
+     {
+      "name": "logs/bad.log",
+      "text": "ok �� bad � bytes",
+      "method": 8
+     },
+     {
+      "name": "logs/Big.log",
+      "text": "[only the last 2 KB of 5 KB]\nääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+      "method": 8
+     },
+     {
+      "name": "logs/system.log",
+      "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+      "method": 8
+     },
+     {
+      "name": "logs/(user)-trace.log",
+      "text": "[only the last 2 KB of 5 KB]\ned\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\x",
+      "method": 8
+     },
+     {
+      "name": "tester/tester.log",
+      "text": "tester C:\\Users\\<user>\\t",
+      "method": 8
+     },
+     {
+      "name": "tester/result.json",
+      "text": "{\"a\": 1}",
+      "method": 8
+     },
+     {
+      "name": "window-state.txt",
+      "text": "state C:\\Users\\<user>\\w",
+      "method": 8
+     },
+     {
+      "name": "recent-window-events.txt",
+      "text": "ev1\nev2",
+      "method": 8
+     },
+     {
+      "name": "state.txt",
+      "text": "Profile: C:\\Users\\(user)\\My (user).xml\nline 2 (user)",
+      "method": 8
+     },
+     {
+      "name": "profile/My (user).xml",
+      "text": "<profile path='C:\\Users\\<user>\\p.xml'/>",
+      "method": 8
+     }
+    ],
+    "part_left": false
+   },
+   {
+    "label": "no_profile",
+    "kw": {
+     "profile_text": null
+    },
+    "entries": [
+     {
+      "name": "README.txt",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n\nThe open profile is not included.\n",
+      "method": 8
+     },
+     {
+      "name": "versions.json",
+      "text": "{\n  \"program\": \"P\"\n}",
+      "method": 8
+     },
+     {
+      "name": "devices.json",
+      "text": "{\n  \"devices\": [],\n  \"modules\": []\n}",
+      "method": 8
+     },
+     {
+      "name": "settings/configuration.json",
+      "text": "{\"k\": \"C:\\\\Users\\\\<user>\\\\x\"}",
+      "method": 8
+     },
+     {
+      "name": "logs/a.log",
+      "text": "first",
+      "method": 8
+     },
+     {
+      "name": "logs/bad.log",
+      "text": "ok �� bad � bytes",
+      "method": 8
+     },
+     {
+      "name": "logs/Big.log",
+      "text": "[only the last 2 KB of 5 KB]\nääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+      "method": 8
+     },
+     {
+      "name": "logs/system.log",
+      "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+      "method": 8
+     },
+     {
+      "name": "logs/(user)-trace.log",
+      "text": "[only the last 2 KB of 5 KB]\ned\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\x",
+      "method": 8
+     },
+     {
+      "name": "tester/tester.log",
+      "text": "tester C:\\Users\\<user>\\t",
+      "method": 8
+     },
+     {
+      "name": "tester/result.json",
+      "text": "{\"a\": 1}",
+      "method": 8
+     },
+     {
+      "name": "window-state.txt",
+      "text": "state C:\\Users\\<user>\\w",
+      "method": 8
+     },
+     {
+      "name": "recent-window-events.txt",
+      "text": "ev1\nev2",
+      "method": 8
+     },
+     {
+      "name": "state.txt",
+      "text": "Profile: C:\\Users\\(user)\\My (user).xml\nline 2 (user)",
+      "method": 8
+     }
+    ],
+    "part_left": false
+   },
+   {
+    "label": "no_tester_no_logs",
+    "kw": {
+     "tester": null,
+     "logs": null
+    },
+    "entries": [
+     {
+      "name": "README.txt",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "method": 8
+     },
+     {
+      "name": "versions.json",
+      "text": "{\n  \"program\": \"P\"\n}",
+      "method": 8
+     },
+     {
+      "name": "devices.json",
+      "text": "{\n  \"devices\": [],\n  \"modules\": []\n}",
+      "method": 8
+     },
+     {
+      "name": "settings/configuration.json",
+      "text": "{\"k\": \"C:\\\\Users\\\\<user>\\\\x\"}",
+      "method": 8
+     },
+     {
+      "name": "window-state.txt",
+      "text": "state C:\\Users\\<user>\\w",
+      "method": 8
+     },
+     {
+      "name": "recent-window-events.txt",
+      "text": "ev1\nev2",
+      "method": 8
+     },
+     {
+      "name": "state.txt",
+      "text": "Profile: C:\\Users\\(user)\\My (user).xml\nline 2 (user)",
+      "method": 8
+     },
+     {
+      "name": "profile/My (user).xml",
+      "text": "<profile path='C:\\Users\\<user>\\p.xml'/>",
+      "method": 8
+     }
+    ],
+    "part_left": false
+   },
+   {
+    "label": "missing_settings",
+    "kw": {
+     "settings": "<ROOT>\\nothere.json"
+    },
+    "entries": [
+     {
+      "name": "README.txt",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/not-read.txt\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "method": 8
+     },
+     {
+      "name": "versions.json",
+      "text": "{\n  \"program\": \"P\"\n}",
+      "method": 8
+     },
+     {
+      "name": "devices.json",
+      "text": "{\n  \"devices\": [],\n  \"modules\": []\n}",
+      "method": 8
+     },
+     {
+      "name": "settings/not-read.txt",
+      "text": "<ROOT>\\nothere.json: The system cannot find the file specified",
+      "method": 8
+     },
+     {
+      "name": "logs/a.log",
+      "text": "first",
+      "method": 8
+     },
+     {
+      "name": "logs/bad.log",
+      "text": "ok �� bad � bytes",
+      "method": 8
+     },
+     {
+      "name": "logs/Big.log",
+      "text": "[only the last 2 KB of 5 KB]\nääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+      "method": 8
+     },
+     {
+      "name": "logs/system.log",
+      "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+      "method": 8
+     },
+     {
+      "name": "logs/(user)-trace.log",
+      "text": "[only the last 2 KB of 5 KB]\ned\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\x",
+      "method": 8
+     },
+     {
+      "name": "tester/tester.log",
+      "text": "tester C:\\Users\\<user>\\t",
+      "method": 8
+     },
+     {
+      "name": "tester/result.json",
+      "text": "{\"a\": 1}",
+      "method": 8
+     },
+     {
+      "name": "window-state.txt",
+      "text": "state C:\\Users\\<user>\\w",
+      "method": 8
+     },
+     {
+      "name": "recent-window-events.txt",
+      "text": "ev1\nev2",
+      "method": 8
+     },
+     {
+      "name": "state.txt",
+      "text": "Profile: C:\\Users\\(user)\\My (user).xml\nline 2 (user)",
+      "method": 8
+     },
+     {
+      "name": "profile/My (user).xml",
+      "text": "<profile path='C:\\Users\\<user>\\p.xml'/>",
+      "method": 8
+     }
+    ],
+    "part_left": false
+   },
+   {
+    "label": "no_settings",
+    "kw": {
+     "settings": null
+    },
+    "entries": [
+     {
+      "name": "README.txt",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "method": 8
+     },
+     {
+      "name": "versions.json",
+      "text": "{\n  \"program\": \"P\"\n}",
+      "method": 8
+     },
+     {
+      "name": "devices.json",
+      "text": "{\n  \"devices\": [],\n  \"modules\": []\n}",
+      "method": 8
+     },
+     {
+      "name": "logs/a.log",
+      "text": "first",
+      "method": 8
+     },
+     {
+      "name": "logs/bad.log",
+      "text": "ok �� bad � bytes",
+      "method": 8
+     },
+     {
+      "name": "logs/Big.log",
+      "text": "[only the last 2 KB of 5 KB]\nääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+      "method": 8
+     },
+     {
+      "name": "logs/system.log",
+      "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+      "method": 8
+     },
+     {
+      "name": "logs/(user)-trace.log",
+      "text": "[only the last 2 KB of 5 KB]\ned\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\x",
+      "method": 8
+     },
+     {
+      "name": "tester/tester.log",
+      "text": "tester C:\\Users\\<user>\\t",
+      "method": 8
+     },
+     {
+      "name": "tester/result.json",
+      "text": "{\"a\": 1}",
+      "method": 8
+     },
+     {
+      "name": "window-state.txt",
+      "text": "state C:\\Users\\<user>\\w",
+      "method": 8
+     },
+     {
+      "name": "recent-window-events.txt",
+      "text": "ev1\nev2",
+      "method": 8
+     },
+     {
+      "name": "state.txt",
+      "text": "Profile: C:\\Users\\(user)\\My (user).xml\nline 2 (user)",
+      "method": 8
+     },
+     {
+      "name": "profile/My (user).xml",
+      "text": "<profile path='C:\\Users\\<user>\\p.xml'/>",
+      "method": 8
+     }
+    ],
+    "part_left": false
+   },
+   {
+    "label": "missing_logs_dir",
+    "kw": {
+     "logs": "<ROOT>\\nologs"
+    },
+    "entries": [
+     {
+      "name": "README.txt",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/My (user).xml\n",
+      "method": 8
+     },
+     {
+      "name": "versions.json",
+      "text": "{\n  \"program\": \"P\"\n}",
+      "method": 8
+     },
+     {
+      "name": "devices.json",
+      "text": "{\n  \"devices\": [],\n  \"modules\": []\n}",
+      "method": 8
+     },
+     {
+      "name": "settings/configuration.json",
+      "text": "{\"k\": \"C:\\\\Users\\\\<user>\\\\x\"}",
+      "method": 8
+     },
+     {
+      "name": "tester/tester.log",
+      "text": "tester C:\\Users\\<user>\\t",
+      "method": 8
+     },
+     {
+      "name": "tester/result.json",
+      "text": "{\"a\": 1}",
+      "method": 8
+     },
+     {
+      "name": "window-state.txt",
+      "text": "state C:\\Users\\<user>\\w",
+      "method": 8
+     },
+     {
+      "name": "recent-window-events.txt",
+      "text": "ev1\nev2",
+      "method": 8
+     },
+     {
+      "name": "state.txt",
+      "text": "Profile: C:\\Users\\(user)\\My (user).xml\nline 2 (user)",
+      "method": 8
+     },
+     {
+      "name": "profile/My (user).xml",
+      "text": "<profile path='C:\\Users\\<user>\\p.xml'/>",
+      "method": 8
+     }
+    ],
+    "part_left": false
+   },
+   {
+    "label": "empty_texts",
+    "kw": {
+     "window_state": "",
+     "recent_events": "",
+     "state": "",
+     "profile_name": ""
+    },
+    "entries": [
+     {
+      "name": "README.txt",
+      "text": "Gremlin-Platforms diagnostics\nMade: 2026-01-02T03:04:05\n\nThe user's name in folder paths is replaced by <user> (in file names by (user)).\n\nContents:\n  versions.json\n  devices.json\n  settings/configuration.json\n  logs/a.log\n  logs/bad.log\n  logs/Big.log\n  logs/system.log\n  logs/(user)-trace.log\n  tester/tester.log\n  tester/result.json\n  window-state.txt\n  recent-window-events.txt\n  state.txt\n  profile/profile.xml\n",
+      "method": 8
+     },
+     {
+      "name": "versions.json",
+      "text": "{\n  \"program\": \"P\"\n}",
+      "method": 8
+     },
+     {
+      "name": "devices.json",
+      "text": "{\n  \"devices\": [],\n  \"modules\": []\n}",
+      "method": 8
+     },
+     {
+      "name": "settings/configuration.json",
+      "text": "{\"k\": \"C:\\\\Users\\\\<user>\\\\x\"}",
+      "method": 8
+     },
+     {
+      "name": "logs/a.log",
+      "text": "first",
+      "method": 8
+     },
+     {
+      "name": "logs/bad.log",
+      "text": "ok �� bad � bytes",
+      "method": 8
+     },
+     {
+      "name": "logs/Big.log",
+      "text": "[only the last 2 KB of 5 KB]\nääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+      "method": 8
+     },
+     {
+      "name": "logs/system.log",
+      "text": "line 1 C:\\Users\\<user>\\a\nline 2 äö\n",
+      "method": 8
+     },
+     {
+      "name": "logs/(user)-trace.log",
+      "text": "[only the last 2 KB of 5 KB]\ned\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\xC:\\Users\\<user>\\x",
+      "method": 8
+     },
+     {
+      "name": "tester/tester.log",
+      "text": "tester C:\\Users\\<user>\\t",
+      "method": 8
+     },
+     {
+      "name": "tester/result.json",
+      "text": "{\"a\": 1}",
+      "method": 8
+     },
+     {
+      "name": "window-state.txt",
+      "text": "Window state not available.",
+      "method": 8
+     },
+     {
+      "name": "recent-window-events.txt",
+      "text": "No recent window events.",
+      "method": 8
+     },
+     {
+      "name": "state.txt",
+      "text": "State not available.",
+      "method": 8
+     },
+     {
+      "name": "profile/profile.xml",
+      "text": "<profile path='C:\\Users\\<user>\\p.xml'/>",
+      "method": 8
+     }
+    ],
+    "part_left": false
+   }
+  ]
+ },
+ "save": [
+  {
+   "log": [],
+   "label": "ok",
+   "dest": "<ROOT>\\out\\saved.zip",
+   "ok": true,
+   "message": "Diagnostics saved to <ROOT>\\out\\saved.zip.",
+   "part_left": false
+  },
+  {
+   "log": [
+    [
+     "WARNING",
+     "Diagnostics: <ROOT>\\missing\\x.zip not written: [Errno 2] No such file or directory: '<ROOT>\\\\missing\\\\x.zip.part'"
+    ]
+   ],
+   "label": "folder_missing",
+   "dest": "<ROOT>\\missing\\x.zip",
+   "ok": false,
+   "message": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist.",
+   "part_left": false
+  },
+  {
+   "log": [
+    [
+     "WARNING",
+     "Diagnostics: <ROOT>\\out\\isdir not written: [WinError 5] Access is denied: '<ROOT>\\\\out\\\\isdir.part' -> '<ROOT>\\\\out\\\\isdir'"
+    ]
+   ],
+   "label": "dest_is_folder",
+   "dest": "<ROOT>\\out\\isdir",
+   "ok": false,
+   "message": "Diagnostics not saved. isdir could not be written to <ROOT>\\out: a folder has that name.",
+   "part_left": false
+  }
+ ],
+ "failure_text": [
+  {
+   "label": "none_folder_missing",
+   "dest": "<ROOT>\\missing\\x.zip",
+   "exc": null,
+   "text": "Diagnostics not saved. x.zip could not be written to <ROOT>\\missing: the folder does not exist."
+  },
+  {
+   "label": "none_is_folder",
+   "dest": "<ROOT>\\out\\isdir",
+   "exc": null,
+   "text": "Diagnostics not saved. isdir could not be written to <ROOT>\\out: a folder has that name."
+  },
+  {
+   "label": "none_fine",
+   "dest": "<ROOT>\\out\\fine.zip",
+   "exc": null,
+   "text": "Diagnostics not saved. fine.zip could not be written to <ROOT>\\out: the zip could not be written there."
+  },
+  {
+   "label": "oserror_disk_full",
+   "dest": "<ROOT>\\out\\fine.zip",
+   "exc": [
+    "OSError",
+    28,
+    "No space left on device",
+    "[Errno 28] No space left on device"
+   ],
+   "text": "Diagnostics not saved. fine.zip could not be written to <ROOT>\\out: No space left on device."
+  },
+  {
+   "label": "permission",
+   "dest": "<ROOT>\\out\\fine.zip",
+   "exc": [
+    "PermissionError",
+    13,
+    "Permission denied",
+    "[Errno 13] Permission denied"
+   ],
+   "text": "Diagnostics not saved. fine.zip could not be written to <ROOT>\\out: the zip could not be written there."
+  },
+  {
+   "label": "not_found",
+   "dest": "<ROOT>\\out\\fine.zip",
+   "exc": [
+    "FileNotFoundError",
+    2,
+    "No such file or directory",
+    "[Errno 2] No such file or directory"
+   ],
+   "text": "Diagnostics not saved. fine.zip could not be written to <ROOT>\\out: the zip could not be written there."
+  },
+  {
+   "label": "other_exception",
+   "dest": "<ROOT>\\out\\fine.zip",
+   "exc": [
+    "ValueError",
+    null,
+    "",
+    "x"
+   ],
+   "text": "Diagnostics not saved. fine.zip could not be written to <ROOT>\\out: the zip could not be written there."
+  },
+  {
+   "label": "oserror_no_text",
+   "dest": "<ROOT>\\out\\fine.zip",
+   "exc": [
+    "OSError",
+    null,
+    "None",
+    "plain"
+   ],
+   "text": "Diagnostics not saved. fine.zip could not be written to <ROOT>\\out: plain."
+  }
+ ]
+}

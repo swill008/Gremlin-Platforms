@@ -1,5 +1,6 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-38): removed at J3 (the switch)
 
 """The program's history: every saved change, kept in its own files.
 
@@ -23,7 +24,6 @@ module file's or a profile's save compared, pictures kept) without Python.
 This module is its facade: it passes what only Python knows on each call
 (the folder, clock.now(), made_by, the quit flag, the Options limits, whether
 a profile runs) and keeps the names the program calls.
-TEMP (TMP-F2-1): removed at J3 (the switch), with the facade in gremlin_ui.
 """
 
 from __future__ import annotations
@@ -134,11 +134,18 @@ def _rust() -> Any:  # noqa: ANN401
 _internal_given = False
 
 
-def _owner() -> Any:  # noqa: ANN401
-    """The owner, pointed at history.folder() (read on every call)."""
+def _owner(writing: bool = False) -> Any:  # noqa: ANN401
+    """The owner, pointed at history.folder() (read on every call). A folder
+    that can't be made raises, except when writing: then the write fails
+    with that error when it is written (a warning, as before)."""
     global _internal_given
     rust = _rust()
-    rust.history_use_folder(str(folder()))
+    try:
+        rust.history_use_folder(str(folder()))
+    except OSError as exc:
+        if not writing:
+            raise
+        rust.history_folder_failed(str(exc))
     if not _internal_given:
         rust.history_set_internal_inputs(_internal_inputs())
         _internal_given = True
@@ -161,7 +168,7 @@ def _internal_inputs() -> dict[str, str]:
 def _session() -> Any:  # noqa: ANN401
     """The owner, told the quit flag and (once) the session's clean-up."""
     global _pruned
-    rust = _owner()
+    rust = _owner(writing=True)
     cleanup = None
     if not _pruned:
         days, megabytes = _limits()
@@ -171,24 +178,22 @@ def _session() -> Any:  # noqa: ANN401
     return rust
 
 
-def _traced() -> None:
-    """The activity log's lines for what the writer wrote since the last call.
-    TEMP (TMP-F2-2): removed when the activity log's owner is in Rust (J1-F):
-    the writer then adds its lines itself."""
-    from gremlin.activity_log import trace
+def _logged(rust: Any) -> None:  # noqa: ANN401
+    """The activity lines this thread's writes added wait for the log's write,
+    as gremlin.activity_log.trace() asks for it on the same thread."""
+    if rust.history_traced_here():
+        from gremlin import activity_log, deferred_write
 
-    for path, ok in _rust().history_take_traces():
-        trace("SAVE", "History", "record", path, "ok" if ok else "error")
+        deferred_write.schedule("activity-log", activity_log._write_buffer, hold=True)
 
 
 def _queued() -> None:
-    """After a request is queued: the writer's activity lines are taken soon."""
-    try:
-        from gremlin import deferred_write
+    """After a request is queued: the writer's activity lines (added on its
+    thread) wait for the log's next write, a flush or quitting, as trace()
+    off the main thread did."""
+    from gremlin import activity_log, deferred_write
 
-        deferred_write.schedule("history-trace", _traced, 50, hold=True)
-    except Exception:  # noqa: BLE001 - the lines are taken at the next call
-        return
+    deferred_write.hold("activity-log", activity_log._write_buffer)
 
 
 def _dumps(value: Any) -> str:  # noqa: ANN401
@@ -226,13 +231,12 @@ def record(
     (profile, device, input, mode, file...). before/after: the content."""
     try:
         texts = (_dumps(subject), _dumps(before), _dumps(after))
-        rust = _session()
-    except (OSError, TypeError, ValueError) as exc:
+    except (TypeError, ValueError) as exc:
         return _unwritable_record(area, exc)
+    rust = _session()
     entry_id = rust.history_record(area, title, *texts, kind, clock.now(), _made_by())
     _queued()
-    if _closing:
-        _traced()
+    _logged(rust)
     return str(entry_id)
 
 
@@ -270,13 +274,13 @@ def write_now(
     """Writes an entry at once (inside a group being written: held by it)."""
     try:
         texts = (_dumps(subject), _dumps(before), _dumps(after))
-        rust = _owner()
-    except (OSError, TypeError, ValueError) as exc:
+    except (TypeError, ValueError) as exc:
         return _unwritable_record(area, exc)
+    rust = _owner(writing=True)
     entry_id = rust.history_write_now(
         area, title, *texts, kind, clock.now(), _made_by()
     )
-    _traced()
+    _logged(rust)
     return str(entry_id)
 
 
@@ -284,12 +288,12 @@ def _append(entry: dict) -> None:
     """Writes one whole entry now."""
     try:
         text = _dumps(entry)
-        rust = _owner()
-    except (OSError, TypeError, ValueError) as exc:
+    except (TypeError, ValueError) as exc:
         _unwritable_record(str(entry.get("area")), exc)
         return
+    rust = _owner(writing=True)
     rust.history_append(text)
-    _traced()
+    _logged(rust)
 
 
 # --- one action, one entry (10 S51, 08 S12a) -----------------------------------
@@ -395,23 +399,23 @@ def writer_running() -> bool:
 def stop_writer(timeout: float = 2.0) -> bool:
     """Ends the writer now (what is queued is written first); the next
     entry starts a new one. False when it did not end in time."""
-    stopped = bool(_rust().history_stop_writer(timeout))
-    _traced()
-    return stopped
+    return bool(_rust().history_stop_writer(timeout))
 
 
 def flush() -> None:
     """Writes every queued entry now, on this thread (at quit, in tests).
     Bounded: a writer stuck on one item never holds up quit (S24)."""
-    _rust().history_flush()
-    _traced()
+    rust = _rust()
+    rust.history_flush()
+    _logged(rust)
 
 
 def _settle() -> None:
     """Before reading: what is queued gets written (the writer is waited
     for, bounded; with no writer it is written here)."""
-    _rust().history_settle()
-    _traced()
+    rust = _rust()
+    rust.history_settle()
+    _logged(rust)
 
 
 def close() -> None:
@@ -421,8 +425,9 @@ def close() -> None:
     global _closing
     _closing = True
     try:
-        _rust().history_close()
-        _traced()
+        rust = _rust()
+        rust.history_close()
+        _logged(rust)
     except Exception:
         syslog.exception("History: could not write the last changes")
 
@@ -446,8 +451,9 @@ def _lines(area: str) -> list[dict]:
 
 def entries(area: str | None = None) -> list[dict]:
     """Every entry (of one area, or all), newest first."""
-    found = json.loads(_owner().history_entries(area))
-    _traced()
+    rust = _owner()
+    found = json.loads(rust.history_entries(area))
+    _logged(rust)
     return found
 
 
@@ -535,8 +541,9 @@ def add_cleared_listener(listener: Callable[[], None]) -> None:
 def summary() -> dict:
     """What Clear History would delete: {"entries", "bytes"} (every entry
     but the "History cleared" ones, and the kept copies)."""
-    count, size = _owner().history_summary()
-    _traced()
+    rust = _owner()
+    count, size = rust.history_summary()
+    _logged(rust)
     return {"entries": count, "bytes": size}
 
 
@@ -556,8 +563,9 @@ def clear_all() -> dict:
     what was deleted."""
     if _profile_running():
         return {"ok": False, "error": REFUSED_RUNNING, "entries": 0, "bytes": 0}
-    ok, error, count, size, failed = _owner().history_clear_all(False, clock.now())
-    _traced()
+    rust = _owner()
+    ok, error, count, size, failed = rust.history_clear_all(False, clock.now())
+    _logged(rust)
     if failed is not None:
         raise _unwritable(failed)
     for listener in list(_cleared_listeners):
@@ -579,8 +587,7 @@ def _enqueue(job: Callable[[Any], None]) -> None:
     rust = _session()
     job(rust)
     _queued()
-    if _closing:
-        _traced()
+    _logged(rust)
 
 
 def module_pictures_known(path: Path) -> bool:

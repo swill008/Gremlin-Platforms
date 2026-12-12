@@ -150,12 +150,15 @@ def test_unreadable_file_is_kept_aside_and_announced_once(
     assert not settings_file.exists()
 
     shown: list[tuple[str, str]] = []
-    signal.showNotification.connect(lambda t, m: shown.append((t, m)))
+    def show(title: str, text: str) -> None:
+        shown.append((title, text))
+
+    signal.showNotification.connect(show)
     try:
         gremlin.config.announce_damaged_settings()
         gremlin.config.announce_damaged_settings()
     finally:
-        signal.showNotification.disconnect()
+        signal.showNotification.disconnect(show)
     assert len(shown) == 1
     assert str(copies[0]) in shown[0][1]
 

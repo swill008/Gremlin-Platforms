@@ -167,6 +167,12 @@ pub trait HistoryFiles: Send + Sync {
     }
     /// `files_folder()`: the kept-files folder made (before a copy is kept).
     fn make_files_folder(&self) {}
+    /// Which file the area file is (`st_ino`, `st_dev`): a file replaced under its name is
+    /// read again from its start (`_lines`). `None`: not known (every read counts as the
+    /// same file, as before).
+    fn area_identity(&self, _area: &str) -> Option<(u128, u64)> {
+        None
+    }
 }
 
 mod files;
@@ -404,6 +410,8 @@ struct Queue {
 
 /// What `_lines` knows of one area's file: the entries read, up to `offset`.
 struct Read {
+    /// (`st_ino`, `st_dev`), then (`st_mtime_ns`, `st_size`): Python's `stat` tuple.
+    identity: Option<(u128, u64)>,
     stat: (u128, u64),
     offset: usize,
     tail: Vec<u8>,
@@ -1141,12 +1149,15 @@ impl History {
         let Some(now) = self.files.area_stat(area) else {
             return self.lines_fresh(area);
         };
+        let identity = self.files.area_identity(area);
         // By the file's full name, as Python's `_read` (the folder can change).
         let key = self.files.area_file(area);
         let mut reads = lock(&self.reads);
-        let known = reads.get(&key).map(|k| (k.stat, k.offset, k.tail.clone()));
-        if let Some((stat, ..)) = &known {
-            if *stat == now {
+        let known = reads
+            .get(&key)
+            .map(|k| (k.stat, k.offset, k.tail.clone(), k.identity));
+        if let Some((stat, _, _, id)) = &known {
+            if *stat == now && *id == identity {
                 return reads
                     .get(&key)
                     .map(|k| k.entries.clone())
@@ -1154,8 +1165,9 @@ impl History {
             }
         }
         let (mut start, mut found) = (0usize, Vec::new());
-        if let Some((_, offset, _)) = &known {
-            if now.1 as usize >= *offset {
+        // The same file (Python's `known["stat"][:2] == now[:2]`), grown or not shrunk.
+        if let Some((_, offset, _, id)) = &known {
+            if *id == identity && now.1 as usize >= *offset {
                 start = *offset;
                 found = reads
                     .get(&key)
@@ -1173,7 +1185,7 @@ impl History {
             let head = start - from;
             let same = known
                 .as_ref()
-                .is_some_and(|(_, _, tail)| data.len() >= head && data[..head] == tail[..]);
+                .is_some_and(|(_, _, tail, _)| data.len() >= head && data[..head] == tail[..]);
             if same {
                 data.drain(..head);
             } else {
@@ -1194,7 +1206,7 @@ impl History {
         let offset = start + whole;
         let mut tail = data[whole.saturating_sub(TAIL)..whole].to_vec();
         if start > 0 && tail.len() < TAIL {
-            if let Some((_, _, old)) = &known {
+            if let Some((_, _, old, _)) = &known {
                 let mut joined = old.clone();
                 joined.extend_from_slice(&tail);
                 tail = joined;
@@ -1206,6 +1218,7 @@ impl History {
         reads.insert(
             key,
             Read {
+                identity,
                 stat: now,
                 offset,
                 tail,

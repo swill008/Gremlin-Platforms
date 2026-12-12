@@ -1,0 +1,2676 @@
+{
+ "list": [
+  {
+   "rows": [
+    {
+     "hid_id": "HID\\VID_046D&PID_C216&IG_00\\7&1",
+     "usb_id": "USB\\VID_046D&PID_C216\\A1",
+     "bus_id": "USB\\ROOT_HUB30\\4&1",
+     "bus_desc": "USB Root Hub",
+     "name": "Logitech Pad",
+     "windows_name": "USB Input Device",
+     "vid": 1133,
+     "pid": 49686
+    },
+    {
+     "hid_id": "HID\\VID_046D&PID_C216&IG_01\\7&2",
+     "usb_id": "usb\\vid_046d&pid_c216\\a1",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "",
+     "windows_name": "",
+     "vid": 1133,
+     "pid": 49686
+    },
+    {
+     "hid_id": "HID\\VID_231D&PID_0200\\8&1",
+     "usb_id": "USB\\VID_231D&PID_0200\\B2",
+     "bus_id": "USB\\ROOT_HUB30\\4&1",
+     "bus_desc": "",
+     "name": "VKB Gladiator",
+     "windows_name": "VKBsim Gladiator",
+     "vid": 8989,
+     "pid": 512
+    },
+    {
+     "hid_id": "HID\\VID_1234&PID_BEAD\\9&1",
+     "usb_id": "USB\\VID_1234&PID_BEAD\\C3",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "vJoy Device",
+     "windows_name": "",
+     "vid": 4660,
+     "pid": 48813
+    },
+    {
+     "hid_id": "HID\\VIGEM\\1",
+     "usb_id": "USB\\VID_045E&PID_028E\\D4",
+     "bus_id": "ROOT\\ViGEmBus\\0000",
+     "bus_desc": "Virtual Gamepad Emulation Bus",
+     "name": "Xbox 360 Controller",
+     "windows_name": "",
+     "vid": 1118,
+     "pid": 654
+    },
+    {
+     "hid_id": "HID\\VID_045E&PID_028F\\1",
+     "usb_id": "USB\\VID_045E&PID_028F\\D5",
+     "bus_id": "x vigem y",
+     "bus_desc": "",
+     "name": "Via bus id",
+     "windows_name": "",
+     "vid": 1118,
+     "pid": 655
+    },
+    {
+     "hid_id": "HID\\BTH\\1",
+     "usb_id": "BTHENUM\\DEV_1",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "Bluetooth Pad",
+     "windows_name": "",
+     "vid": 1,
+     "pid": 2
+    },
+    {
+     "hid_id": "",
+     "usb_id": "",
+     "name": "Empty usb id"
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0001\\1",
+     "usb_id": "USB\\VID_3344&PID_0001\\E6",
+     "bus_id": null,
+     "bus_desc": null,
+     "name": null,
+     "windows_name": null,
+     "vid": null,
+     "pid": null
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0002\\1",
+     "usb_id": "USB\\VID_3344&PID_0002\\E7",
+     "name": "zeta pad",
+     "windows_name": "Zeta (Windows)",
+     "vid": 13124,
+     "pid": 2
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0003\\1",
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0003\\1",
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3
+    }
+   ],
+   "hidden": [],
+   "profile": [],
+   "aliases": null,
+   "devices": [
+    {
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0003\\1"
+     ],
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 3344 · PID 0003"
+    },
+    {
+     "usb_id": "USB\\VID_046D&PID_C216\\A1",
+     "hid_ids": [
+      "HID\\VID_046D&PID_C216&IG_00\\7&1",
+      "HID\\VID_046D&PID_C216&IG_01\\7&2"
+     ],
+     "name": "Logitech Pad",
+     "windows_name": "USB Input Device",
+     "vid": 1133,
+     "pid": 49686,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 046D · PID C216"
+    },
+    {
+     "usb_id": "USB\\VID_3344&PID_0001\\E6",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0001\\1"
+     ],
+     "name": "",
+     "windows_name": "",
+     "vid": 0,
+     "pid": 0,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 0000 · PID 0000"
+    },
+    {
+     "usb_id": "USB\\VID_231D&PID_0200\\B2",
+     "hid_ids": [
+      "HID\\VID_231D&PID_0200\\8&1"
+     ],
+     "name": "VKB Gladiator",
+     "windows_name": "VKBsim Gladiator",
+     "vid": 8989,
+     "pid": 512,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 231D · PID 0200"
+    },
+    {
+     "usb_id": "USB\\VID_3344&PID_0002\\E7",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0002\\1"
+     ],
+     "name": "zeta pad",
+     "windows_name": "Zeta (Windows)",
+     "vid": 13124,
+     "pid": 2,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 3344 · PID 0002"
+    }
+   ]
+  },
+  {
+   "rows": [
+    {
+     "hid_id": "HID\\VID_046D&PID_C216&IG_00\\7&1",
+     "usb_id": "USB\\VID_046D&PID_C216\\A1",
+     "bus_id": "USB\\ROOT_HUB30\\4&1",
+     "bus_desc": "USB Root Hub",
+     "name": "Logitech Pad",
+     "windows_name": "USB Input Device",
+     "vid": 1133,
+     "pid": 49686
+    },
+    {
+     "hid_id": "HID\\VID_046D&PID_C216&IG_01\\7&2",
+     "usb_id": "usb\\vid_046d&pid_c216\\a1",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "",
+     "windows_name": "",
+     "vid": 1133,
+     "pid": 49686
+    },
+    {
+     "hid_id": "HID\\VID_231D&PID_0200\\8&1",
+     "usb_id": "USB\\VID_231D&PID_0200\\B2",
+     "bus_id": "USB\\ROOT_HUB30\\4&1",
+     "bus_desc": "",
+     "name": "VKB Gladiator",
+     "windows_name": "VKBsim Gladiator",
+     "vid": 8989,
+     "pid": 512
+    },
+    {
+     "hid_id": "HID\\VID_1234&PID_BEAD\\9&1",
+     "usb_id": "USB\\VID_1234&PID_BEAD\\C3",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "vJoy Device",
+     "windows_name": "",
+     "vid": 4660,
+     "pid": 48813
+    },
+    {
+     "hid_id": "HID\\VIGEM\\1",
+     "usb_id": "USB\\VID_045E&PID_028E\\D4",
+     "bus_id": "ROOT\\ViGEmBus\\0000",
+     "bus_desc": "Virtual Gamepad Emulation Bus",
+     "name": "Xbox 360 Controller",
+     "windows_name": "",
+     "vid": 1118,
+     "pid": 654
+    },
+    {
+     "hid_id": "HID\\VID_045E&PID_028F\\1",
+     "usb_id": "USB\\VID_045E&PID_028F\\D5",
+     "bus_id": "x vigem y",
+     "bus_desc": "",
+     "name": "Via bus id",
+     "windows_name": "",
+     "vid": 1118,
+     "pid": 655
+    },
+    {
+     "hid_id": "HID\\BTH\\1",
+     "usb_id": "BTHENUM\\DEV_1",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "Bluetooth Pad",
+     "windows_name": "",
+     "vid": 1,
+     "pid": 2
+    },
+    {
+     "hid_id": "",
+     "usb_id": "",
+     "name": "Empty usb id"
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0001\\1",
+     "usb_id": "USB\\VID_3344&PID_0001\\E6",
+     "bus_id": null,
+     "bus_desc": null,
+     "name": null,
+     "windows_name": null,
+     "vid": null,
+     "pid": null
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0002\\1",
+     "usb_id": "USB\\VID_3344&PID_0002\\E7",
+     "name": "zeta pad",
+     "windows_name": "Zeta (Windows)",
+     "vid": 13124,
+     "pid": 2
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0003\\1",
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0003\\1",
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3
+    }
+   ],
+   "hidden": [
+    "hid\\vid_231d&pid_0200\\8&1",
+    ""
+   ],
+   "profile": [],
+   "aliases": {},
+   "devices": [
+    {
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0003\\1"
+     ],
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 3344 · PID 0003"
+    },
+    {
+     "usb_id": "USB\\VID_046D&PID_C216\\A1",
+     "hid_ids": [
+      "HID\\VID_046D&PID_C216&IG_00\\7&1",
+      "HID\\VID_046D&PID_C216&IG_01\\7&2"
+     ],
+     "name": "Logitech Pad",
+     "windows_name": "USB Input Device",
+     "vid": 1133,
+     "pid": 49686,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 046D · PID C216"
+    },
+    {
+     "usb_id": "USB\\VID_3344&PID_0001\\E6",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0001\\1"
+     ],
+     "name": "",
+     "windows_name": "",
+     "vid": 0,
+     "pid": 0,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 0000 · PID 0000"
+    },
+    {
+     "usb_id": "USB\\VID_231D&PID_0200\\B2",
+     "hid_ids": [
+      "HID\\VID_231D&PID_0200\\8&1"
+     ],
+     "name": "VKB Gladiator",
+     "windows_name": "VKBsim Gladiator",
+     "vid": 8989,
+     "pid": 512,
+     "plugged": true,
+     "hidden": true,
+     "in_profile": false,
+     "vid_pid_text": "VID 231D · PID 0200"
+    },
+    {
+     "usb_id": "USB\\VID_3344&PID_0002\\E7",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0002\\1"
+     ],
+     "name": "zeta pad",
+     "windows_name": "Zeta (Windows)",
+     "vid": 13124,
+     "pid": 2,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 3344 · PID 0002"
+    }
+   ]
+  },
+  {
+   "rows": [
+    {
+     "hid_id": "HID\\VID_046D&PID_C216&IG_00\\7&1",
+     "usb_id": "USB\\VID_046D&PID_C216\\A1",
+     "bus_id": "USB\\ROOT_HUB30\\4&1",
+     "bus_desc": "USB Root Hub",
+     "name": "Logitech Pad",
+     "windows_name": "USB Input Device",
+     "vid": 1133,
+     "pid": 49686
+    },
+    {
+     "hid_id": "HID\\VID_046D&PID_C216&IG_01\\7&2",
+     "usb_id": "usb\\vid_046d&pid_c216\\a1",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "",
+     "windows_name": "",
+     "vid": 1133,
+     "pid": 49686
+    },
+    {
+     "hid_id": "HID\\VID_231D&PID_0200\\8&1",
+     "usb_id": "USB\\VID_231D&PID_0200\\B2",
+     "bus_id": "USB\\ROOT_HUB30\\4&1",
+     "bus_desc": "",
+     "name": "VKB Gladiator",
+     "windows_name": "VKBsim Gladiator",
+     "vid": 8989,
+     "pid": 512
+    },
+    {
+     "hid_id": "HID\\VID_1234&PID_BEAD\\9&1",
+     "usb_id": "USB\\VID_1234&PID_BEAD\\C3",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "vJoy Device",
+     "windows_name": "",
+     "vid": 4660,
+     "pid": 48813
+    },
+    {
+     "hid_id": "HID\\VIGEM\\1",
+     "usb_id": "USB\\VID_045E&PID_028E\\D4",
+     "bus_id": "ROOT\\ViGEmBus\\0000",
+     "bus_desc": "Virtual Gamepad Emulation Bus",
+     "name": "Xbox 360 Controller",
+     "windows_name": "",
+     "vid": 1118,
+     "pid": 654
+    },
+    {
+     "hid_id": "HID\\VID_045E&PID_028F\\1",
+     "usb_id": "USB\\VID_045E&PID_028F\\D5",
+     "bus_id": "x vigem y",
+     "bus_desc": "",
+     "name": "Via bus id",
+     "windows_name": "",
+     "vid": 1118,
+     "pid": 655
+    },
+    {
+     "hid_id": "HID\\BTH\\1",
+     "usb_id": "BTHENUM\\DEV_1",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "Bluetooth Pad",
+     "windows_name": "",
+     "vid": 1,
+     "pid": 2
+    },
+    {
+     "hid_id": "",
+     "usb_id": "",
+     "name": "Empty usb id"
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0001\\1",
+     "usb_id": "USB\\VID_3344&PID_0001\\E6",
+     "bus_id": null,
+     "bus_desc": null,
+     "name": null,
+     "windows_name": null,
+     "vid": null,
+     "pid": null
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0002\\1",
+     "usb_id": "USB\\VID_3344&PID_0002\\E7",
+     "name": "zeta pad",
+     "windows_name": "Zeta (Windows)",
+     "vid": 13124,
+     "pid": 2
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0003\\1",
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0003\\1",
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3
+    }
+   ],
+   "hidden": [],
+   "profile": [
+    "VKB GLADIATOR",
+    ""
+   ],
+   "aliases": null,
+   "devices": [
+    {
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0003\\1"
+     ],
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 3344 · PID 0003"
+    },
+    {
+     "usb_id": "USB\\VID_046D&PID_C216\\A1",
+     "hid_ids": [
+      "HID\\VID_046D&PID_C216&IG_00\\7&1",
+      "HID\\VID_046D&PID_C216&IG_01\\7&2"
+     ],
+     "name": "Logitech Pad",
+     "windows_name": "USB Input Device",
+     "vid": 1133,
+     "pid": 49686,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 046D · PID C216"
+    },
+    {
+     "usb_id": "USB\\VID_3344&PID_0001\\E6",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0001\\1"
+     ],
+     "name": "",
+     "windows_name": "",
+     "vid": 0,
+     "pid": 0,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 0000 · PID 0000"
+    },
+    {
+     "usb_id": "USB\\VID_231D&PID_0200\\B2",
+     "hid_ids": [
+      "HID\\VID_231D&PID_0200\\8&1"
+     ],
+     "name": "VKB Gladiator",
+     "windows_name": "VKBsim Gladiator",
+     "vid": 8989,
+     "pid": 512,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": true,
+     "vid_pid_text": "VID 231D · PID 0200"
+    },
+    {
+     "usb_id": "USB\\VID_3344&PID_0002\\E7",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0002\\1"
+     ],
+     "name": "zeta pad",
+     "windows_name": "Zeta (Windows)",
+     "vid": 13124,
+     "pid": 2,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 3344 · PID 0002"
+    }
+   ]
+  },
+  {
+   "rows": [
+    {
+     "hid_id": "HID\\VID_046D&PID_C216&IG_00\\7&1",
+     "usb_id": "USB\\VID_046D&PID_C216\\A1",
+     "bus_id": "USB\\ROOT_HUB30\\4&1",
+     "bus_desc": "USB Root Hub",
+     "name": "Logitech Pad",
+     "windows_name": "USB Input Device",
+     "vid": 1133,
+     "pid": 49686
+    },
+    {
+     "hid_id": "HID\\VID_046D&PID_C216&IG_01\\7&2",
+     "usb_id": "usb\\vid_046d&pid_c216\\a1",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "",
+     "windows_name": "",
+     "vid": 1133,
+     "pid": 49686
+    },
+    {
+     "hid_id": "HID\\VID_231D&PID_0200\\8&1",
+     "usb_id": "USB\\VID_231D&PID_0200\\B2",
+     "bus_id": "USB\\ROOT_HUB30\\4&1",
+     "bus_desc": "",
+     "name": "VKB Gladiator",
+     "windows_name": "VKBsim Gladiator",
+     "vid": 8989,
+     "pid": 512
+    },
+    {
+     "hid_id": "HID\\VID_1234&PID_BEAD\\9&1",
+     "usb_id": "USB\\VID_1234&PID_BEAD\\C3",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "vJoy Device",
+     "windows_name": "",
+     "vid": 4660,
+     "pid": 48813
+    },
+    {
+     "hid_id": "HID\\VIGEM\\1",
+     "usb_id": "USB\\VID_045E&PID_028E\\D4",
+     "bus_id": "ROOT\\ViGEmBus\\0000",
+     "bus_desc": "Virtual Gamepad Emulation Bus",
+     "name": "Xbox 360 Controller",
+     "windows_name": "",
+     "vid": 1118,
+     "pid": 654
+    },
+    {
+     "hid_id": "HID\\VID_045E&PID_028F\\1",
+     "usb_id": "USB\\VID_045E&PID_028F\\D5",
+     "bus_id": "x vigem y",
+     "bus_desc": "",
+     "name": "Via bus id",
+     "windows_name": "",
+     "vid": 1118,
+     "pid": 655
+    },
+    {
+     "hid_id": "HID\\BTH\\1",
+     "usb_id": "BTHENUM\\DEV_1",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "Bluetooth Pad",
+     "windows_name": "",
+     "vid": 1,
+     "pid": 2
+    },
+    {
+     "hid_id": "",
+     "usb_id": "",
+     "name": "Empty usb id"
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0001\\1",
+     "usb_id": "USB\\VID_3344&PID_0001\\E6",
+     "bus_id": null,
+     "bus_desc": null,
+     "name": null,
+     "windows_name": null,
+     "vid": null,
+     "pid": null
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0002\\1",
+     "usb_id": "USB\\VID_3344&PID_0002\\E7",
+     "name": "zeta pad",
+     "windows_name": "Zeta (Windows)",
+     "vid": 13124,
+     "pid": 2
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0003\\1",
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0003\\1",
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3
+    }
+   ],
+   "hidden": [],
+   "profile": [
+    "zeta (windows)",
+    "alpha stick"
+   ],
+   "aliases": null,
+   "devices": [
+    {
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0003\\1"
+     ],
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": true,
+     "vid_pid_text": "VID 3344 · PID 0003"
+    },
+    {
+     "usb_id": "USB\\VID_046D&PID_C216\\A1",
+     "hid_ids": [
+      "HID\\VID_046D&PID_C216&IG_00\\7&1",
+      "HID\\VID_046D&PID_C216&IG_01\\7&2"
+     ],
+     "name": "Logitech Pad",
+     "windows_name": "USB Input Device",
+     "vid": 1133,
+     "pid": 49686,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 046D · PID C216"
+    },
+    {
+     "usb_id": "USB\\VID_3344&PID_0001\\E6",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0001\\1"
+     ],
+     "name": "",
+     "windows_name": "",
+     "vid": 0,
+     "pid": 0,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 0000 · PID 0000"
+    },
+    {
+     "usb_id": "USB\\VID_231D&PID_0200\\B2",
+     "hid_ids": [
+      "HID\\VID_231D&PID_0200\\8&1"
+     ],
+     "name": "VKB Gladiator",
+     "windows_name": "VKBsim Gladiator",
+     "vid": 8989,
+     "pid": 512,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 231D · PID 0200"
+    },
+    {
+     "usb_id": "USB\\VID_3344&PID_0002\\E7",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0002\\1"
+     ],
+     "name": "zeta pad",
+     "windows_name": "Zeta (Windows)",
+     "vid": 13124,
+     "pid": 2,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": true,
+     "vid_pid_text": "VID 3344 · PID 0002"
+    }
+   ]
+  },
+  {
+   "rows": [
+    {
+     "hid_id": "HID\\VID_046D&PID_C216&IG_00\\7&1",
+     "usb_id": "USB\\VID_046D&PID_C216\\A1",
+     "bus_id": "USB\\ROOT_HUB30\\4&1",
+     "bus_desc": "USB Root Hub",
+     "name": "Logitech Pad",
+     "windows_name": "USB Input Device",
+     "vid": 1133,
+     "pid": 49686
+    },
+    {
+     "hid_id": "HID\\VID_046D&PID_C216&IG_01\\7&2",
+     "usb_id": "usb\\vid_046d&pid_c216\\a1",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "",
+     "windows_name": "",
+     "vid": 1133,
+     "pid": 49686
+    },
+    {
+     "hid_id": "HID\\VID_231D&PID_0200\\8&1",
+     "usb_id": "USB\\VID_231D&PID_0200\\B2",
+     "bus_id": "USB\\ROOT_HUB30\\4&1",
+     "bus_desc": "",
+     "name": "VKB Gladiator",
+     "windows_name": "VKBsim Gladiator",
+     "vid": 8989,
+     "pid": 512
+    },
+    {
+     "hid_id": "HID\\VID_1234&PID_BEAD\\9&1",
+     "usb_id": "USB\\VID_1234&PID_BEAD\\C3",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "vJoy Device",
+     "windows_name": "",
+     "vid": 4660,
+     "pid": 48813
+    },
+    {
+     "hid_id": "HID\\VIGEM\\1",
+     "usb_id": "USB\\VID_045E&PID_028E\\D4",
+     "bus_id": "ROOT\\ViGEmBus\\0000",
+     "bus_desc": "Virtual Gamepad Emulation Bus",
+     "name": "Xbox 360 Controller",
+     "windows_name": "",
+     "vid": 1118,
+     "pid": 654
+    },
+    {
+     "hid_id": "HID\\VID_045E&PID_028F\\1",
+     "usb_id": "USB\\VID_045E&PID_028F\\D5",
+     "bus_id": "x vigem y",
+     "bus_desc": "",
+     "name": "Via bus id",
+     "windows_name": "",
+     "vid": 1118,
+     "pid": 655
+    },
+    {
+     "hid_id": "HID\\BTH\\1",
+     "usb_id": "BTHENUM\\DEV_1",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "Bluetooth Pad",
+     "windows_name": "",
+     "vid": 1,
+     "pid": 2
+    },
+    {
+     "hid_id": "",
+     "usb_id": "",
+     "name": "Empty usb id"
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0001\\1",
+     "usb_id": "USB\\VID_3344&PID_0001\\E6",
+     "bus_id": null,
+     "bus_desc": null,
+     "name": null,
+     "windows_name": null,
+     "vid": null,
+     "pid": null
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0002\\1",
+     "usb_id": "USB\\VID_3344&PID_0002\\E7",
+     "name": "zeta pad",
+     "windows_name": "Zeta (Windows)",
+     "vid": 13124,
+     "pid": 2
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0003\\1",
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0003\\1",
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3
+    }
+   ],
+   "hidden": [
+    "HID\\VID_046D&PID_C216&IG_01\\7&2"
+   ],
+   "profile": [
+    "nothing"
+   ],
+   "aliases": {
+    "usb\\vid_231d&pid_0200\\b2": "My Gladiator",
+    "x": ""
+   },
+   "devices": [
+    {
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0003\\1"
+     ],
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 3344 · PID 0003"
+    },
+    {
+     "usb_id": "USB\\VID_046D&PID_C216\\A1",
+     "hid_ids": [
+      "HID\\VID_046D&PID_C216&IG_00\\7&1",
+      "HID\\VID_046D&PID_C216&IG_01\\7&2"
+     ],
+     "name": "Logitech Pad",
+     "windows_name": "USB Input Device",
+     "vid": 1133,
+     "pid": 49686,
+     "plugged": true,
+     "hidden": true,
+     "in_profile": false,
+     "vid_pid_text": "VID 046D · PID C216"
+    },
+    {
+     "usb_id": "USB\\VID_231D&PID_0200\\B2",
+     "hid_ids": [
+      "HID\\VID_231D&PID_0200\\8&1"
+     ],
+     "name": "My Gladiator",
+     "windows_name": "VKBsim Gladiator",
+     "vid": 8989,
+     "pid": 512,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 231D · PID 0200"
+    },
+    {
+     "usb_id": "USB\\VID_3344&PID_0001\\E6",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0001\\1"
+     ],
+     "name": "",
+     "windows_name": "",
+     "vid": 0,
+     "pid": 0,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 0000 · PID 0000"
+    },
+    {
+     "usb_id": "USB\\VID_3344&PID_0002\\E7",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0002\\1"
+     ],
+     "name": "zeta pad",
+     "windows_name": "Zeta (Windows)",
+     "vid": 13124,
+     "pid": 2,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 3344 · PID 0002"
+    }
+   ]
+  },
+  {
+   "rows": [
+    {
+     "hid_id": "HID\\VID_046D&PID_C216&IG_00\\7&1",
+     "usb_id": "USB\\VID_046D&PID_C216\\A1",
+     "bus_id": "USB\\ROOT_HUB30\\4&1",
+     "bus_desc": "USB Root Hub",
+     "name": "Logitech Pad",
+     "windows_name": "USB Input Device",
+     "vid": 1133,
+     "pid": 49686
+    },
+    {
+     "hid_id": "HID\\VID_046D&PID_C216&IG_01\\7&2",
+     "usb_id": "usb\\vid_046d&pid_c216\\a1",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "",
+     "windows_name": "",
+     "vid": 1133,
+     "pid": 49686
+    },
+    {
+     "hid_id": "HID\\VID_231D&PID_0200\\8&1",
+     "usb_id": "USB\\VID_231D&PID_0200\\B2",
+     "bus_id": "USB\\ROOT_HUB30\\4&1",
+     "bus_desc": "",
+     "name": "VKB Gladiator",
+     "windows_name": "VKBsim Gladiator",
+     "vid": 8989,
+     "pid": 512
+    },
+    {
+     "hid_id": "HID\\VID_1234&PID_BEAD\\9&1",
+     "usb_id": "USB\\VID_1234&PID_BEAD\\C3",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "vJoy Device",
+     "windows_name": "",
+     "vid": 4660,
+     "pid": 48813
+    },
+    {
+     "hid_id": "HID\\VIGEM\\1",
+     "usb_id": "USB\\VID_045E&PID_028E\\D4",
+     "bus_id": "ROOT\\ViGEmBus\\0000",
+     "bus_desc": "Virtual Gamepad Emulation Bus",
+     "name": "Xbox 360 Controller",
+     "windows_name": "",
+     "vid": 1118,
+     "pid": 654
+    },
+    {
+     "hid_id": "HID\\VID_045E&PID_028F\\1",
+     "usb_id": "USB\\VID_045E&PID_028F\\D5",
+     "bus_id": "x vigem y",
+     "bus_desc": "",
+     "name": "Via bus id",
+     "windows_name": "",
+     "vid": 1118,
+     "pid": 655
+    },
+    {
+     "hid_id": "HID\\BTH\\1",
+     "usb_id": "BTHENUM\\DEV_1",
+     "bus_id": "",
+     "bus_desc": "",
+     "name": "Bluetooth Pad",
+     "windows_name": "",
+     "vid": 1,
+     "pid": 2
+    },
+    {
+     "hid_id": "",
+     "usb_id": "",
+     "name": "Empty usb id"
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0001\\1",
+     "usb_id": "USB\\VID_3344&PID_0001\\E6",
+     "bus_id": null,
+     "bus_desc": null,
+     "name": null,
+     "windows_name": null,
+     "vid": null,
+     "pid": null
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0002\\1",
+     "usb_id": "USB\\VID_3344&PID_0002\\E7",
+     "name": "zeta pad",
+     "windows_name": "Zeta (Windows)",
+     "vid": 13124,
+     "pid": 2
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0003\\1",
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3
+    },
+    {
+     "hid_id": "HID\\VID_3344&PID_0003\\1",
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "name": "Alpha Pad",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3
+    }
+   ],
+   "hidden": [],
+   "profile": [],
+   "aliases": {
+    "HID\\VID_3344&PID_0002\\1": "Renamed Zeta",
+    "USB\\VID_3344&PID_0003\\E8": "ÄArea"
+   },
+   "devices": [
+    {
+     "usb_id": "USB\\VID_046D&PID_C216\\A1",
+     "hid_ids": [
+      "HID\\VID_046D&PID_C216&IG_00\\7&1",
+      "HID\\VID_046D&PID_C216&IG_01\\7&2"
+     ],
+     "name": "Logitech Pad",
+     "windows_name": "USB Input Device",
+     "vid": 1133,
+     "pid": 49686,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 046D · PID C216"
+    },
+    {
+     "usb_id": "USB\\VID_3344&PID_0002\\E7",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0002\\1"
+     ],
+     "name": "Renamed Zeta",
+     "windows_name": "Zeta (Windows)",
+     "vid": 13124,
+     "pid": 2,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 3344 · PID 0002"
+    },
+    {
+     "usb_id": "USB\\VID_3344&PID_0001\\E6",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0001\\1"
+     ],
+     "name": "",
+     "windows_name": "",
+     "vid": 0,
+     "pid": 0,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 0000 · PID 0000"
+    },
+    {
+     "usb_id": "USB\\VID_231D&PID_0200\\B2",
+     "hid_ids": [
+      "HID\\VID_231D&PID_0200\\8&1"
+     ],
+     "name": "VKB Gladiator",
+     "windows_name": "VKBsim Gladiator",
+     "vid": 8989,
+     "pid": 512,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 231D · PID 0200"
+    },
+    {
+     "usb_id": "USB\\VID_3344&PID_0003\\E8",
+     "hid_ids": [
+      "HID\\VID_3344&PID_0003\\1"
+     ],
+     "name": "ÄArea",
+     "windows_name": "Alpha Stick",
+     "vid": 13124,
+     "pid": 3,
+     "plugged": true,
+     "hidden": false,
+     "in_profile": false,
+     "vid_pid_text": "VID 3344 · PID 0003"
+    }
+   ]
+  }
+ ],
+ "result_text": [
+  {
+   "outcome": "ok",
+   "code": 0,
+   "back_after": 2.44,
+   "detail": "",
+   "text": "reset ✓ · back after 2.4 s"
+  },
+  {
+   "outcome": "ok",
+   "code": 0,
+   "back_after": null,
+   "detail": "",
+   "text": "reset ✓ · not back after 10 s"
+  },
+  {
+   "outcome": "ok",
+   "code": 0,
+   "back_after": 0.0,
+   "detail": "",
+   "text": "reset ✓ · back after 0.0 s"
+  },
+  {
+   "outcome": "ok",
+   "code": 0,
+   "back_after": 9.96,
+   "detail": "",
+   "text": "reset ✓ · back after 10.0 s"
+  },
+  {
+   "outcome": "restart",
+   "code": 3010,
+   "back_after": null,
+   "detail": "",
+   "text": "needs a Windows restart, or unplug it and plug it back in"
+  },
+  {
+   "outcome": "not_found",
+   "code": null,
+   "back_after": null,
+   "detail": "",
+   "text": "not found"
+  },
+  {
+   "outcome": "declined",
+   "code": null,
+   "back_after": null,
+   "detail": "",
+   "text": "permission declined"
+  },
+  {
+   "outcome": "failed",
+   "code": null,
+   "back_after": null,
+   "detail": "",
+   "text": "failed: no result"
+  },
+  {
+   "outcome": "failed",
+   "code": null,
+   "back_after": null,
+   "detail": "timed out",
+   "text": "failed: timed out"
+  },
+  {
+   "outcome": "failed",
+   "code": 5,
+   "back_after": null,
+   "detail": "",
+   "text": "failed: 5 (0x00000005)"
+  },
+  {
+   "outcome": "failed",
+   "code": -2147024891,
+   "back_after": null,
+   "detail": "",
+   "text": "failed: -2147024891 (0x80070005)"
+  },
+  {
+   "outcome": "failed",
+   "code": 1,
+   "back_after": null,
+   "detail": "x",
+   "text": "failed: 1 (0x00000001)"
+  },
+  {
+   "outcome": "failed",
+   "code": 4294967295,
+   "back_after": null,
+   "detail": "",
+   "text": "failed: 4294967295 (0xFFFFFFFF)"
+  },
+  {
+   "outcome": "weird",
+   "code": null,
+   "back_after": null,
+   "detail": "",
+   "text": "failed: no result"
+  }
+ ],
+ "outcome_codes": [
+  [
+   null,
+   "failed"
+  ],
+  [
+   0,
+   "ok"
+  ],
+  [
+   3010,
+   "restart"
+  ],
+  [
+   1,
+   "failed"
+  ],
+  [
+   -1,
+   "failed"
+  ],
+  [
+   5,
+   "failed"
+  ]
+ ],
+ "reset": [
+  {
+   "name": "empty",
+   "items": [],
+   "present": {},
+   "absent_before": [],
+   "runner": [
+    "codes",
+    {}
+   ],
+   "sent": [],
+   "results": []
+  },
+  {
+   "name": "all_ok_now",
+   "items": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\VID_2&PID_2\\B"
+   ],
+   "present": {},
+   "absent_before": [],
+   "runner": [
+    "codes",
+    {
+     "USB\\VID_1&PID_1\\A": 0,
+     "USB\\VID_2&PID_2\\B": 0
+    }
+   ],
+   "sent": [
+    [
+     "USB\\VID_1&PID_1\\A",
+     "USB\\VID_2&PID_2\\B"
+    ]
+   ],
+   "results": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 0.0,
+     "detail": "",
+     "text": "reset ✓ · back after 0.0 s"
+    },
+    {
+     "usb_id": "USB\\VID_2&PID_2\\B",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 0.0,
+     "detail": "",
+     "text": "reset ✓ · back after 0.0 s"
+    }
+   ]
+  },
+  {
+   "name": "one_absent_before",
+   "items": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\VID_2&PID_2\\B"
+   ],
+   "present": {},
+   "absent_before": [
+    "USB\\VID_2&PID_2\\B"
+   ],
+   "runner": [
+    "codes",
+    {
+     "USB\\VID_1&PID_1\\A": 0
+    }
+   ],
+   "sent": [
+    [
+     "USB\\VID_1&PID_1\\A"
+    ]
+   ],
+   "results": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 0.0,
+     "detail": "",
+     "text": "reset ✓ · back after 0.0 s"
+    },
+    {
+     "usb_id": "USB\\VID_2&PID_2\\B",
+     "outcome": "not_found",
+     "code": null,
+     "back_after": null,
+     "detail": "",
+     "text": "not found"
+    }
+   ]
+  },
+  {
+   "name": "all_absent",
+   "items": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\VID_2&PID_2\\B"
+   ],
+   "present": {},
+   "absent_before": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\VID_2&PID_2\\B"
+   ],
+   "runner": [
+    "codes",
+    {}
+   ],
+   "sent": [],
+   "results": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "outcome": "not_found",
+     "code": null,
+     "back_after": null,
+     "detail": "",
+     "text": "not found"
+    },
+    {
+     "usb_id": "USB\\VID_2&PID_2\\B",
+     "outcome": "not_found",
+     "code": null,
+     "back_after": null,
+     "detail": "",
+     "text": "not found"
+    }
+   ]
+  },
+  {
+   "name": "restart_and_failed",
+   "items": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\VID_2&PID_2\\B",
+    "usb\\vid_3&pid_3\\c"
+   ],
+   "present": {},
+   "absent_before": [],
+   "runner": [
+    "codes",
+    {
+     "USB\\VID_1&PID_1\\A": 3010,
+     "USB\\VID_2&PID_2\\B": 5,
+     "USB\\VID_3&PID_3\\C": 0
+    }
+   ],
+   "sent": [
+    [
+     "USB\\VID_1&PID_1\\A",
+     "USB\\VID_2&PID_2\\B",
+     "usb\\vid_3&pid_3\\c"
+    ]
+   ],
+   "results": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "outcome": "restart",
+     "code": 3010,
+     "back_after": null,
+     "detail": "",
+     "text": "needs a Windows restart, or unplug it and plug it back in"
+    },
+    {
+     "usb_id": "USB\\VID_2&PID_2\\B",
+     "outcome": "failed",
+     "code": 5,
+     "back_after": null,
+     "detail": "",
+     "text": "failed: 5 (0x00000005)"
+    },
+    {
+     "usb_id": "usb\\vid_3&pid_3\\c",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 0.0,
+     "detail": "",
+     "text": "reset ✓ · back after 0.0 s"
+    }
+   ]
+  },
+  {
+   "name": "no_code_for_one",
+   "items": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\VID_2&PID_2\\B"
+   ],
+   "present": {},
+   "absent_before": [],
+   "runner": [
+    "codes",
+    {
+     "USB\\VID_1&PID_1\\A": 0
+    }
+   ],
+   "sent": [
+    [
+     "USB\\VID_1&PID_1\\A",
+     "USB\\VID_2&PID_2\\B"
+    ]
+   ],
+   "results": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 0.0,
+     "detail": "",
+     "text": "reset ✓ · back after 0.0 s"
+    },
+    {
+     "usb_id": "USB\\VID_2&PID_2\\B",
+     "outcome": "failed",
+     "code": null,
+     "back_after": null,
+     "detail": "",
+     "text": "failed: no result"
+    }
+   ]
+  },
+  {
+   "name": "cancelled",
+   "items": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\VID_2&PID_2\\B"
+   ],
+   "present": {},
+   "absent_before": [
+    "USB\\VID_2&PID_2\\B"
+   ],
+   "runner": [
+    "cancel"
+   ],
+   "sent": [
+    [
+     "USB\\VID_1&PID_1\\A"
+    ]
+   ],
+   "results": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "outcome": "declined",
+     "code": null,
+     "back_after": null,
+     "detail": "",
+     "text": "permission declined"
+    },
+    {
+     "usb_id": "USB\\VID_2&PID_2\\B",
+     "outcome": "not_found",
+     "code": null,
+     "back_after": null,
+     "detail": "",
+     "text": "not found"
+    }
+   ]
+  },
+  {
+   "name": "cancelled_all_present",
+   "items": [
+    "USB\\VID_1&PID_1\\A"
+   ],
+   "present": {},
+   "absent_before": [],
+   "runner": [
+    "cancel"
+   ],
+   "sent": [
+    [
+     "USB\\VID_1&PID_1\\A"
+    ]
+   ],
+   "results": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "outcome": "declined",
+     "code": null,
+     "back_after": null,
+     "detail": "",
+     "text": "permission declined"
+    }
+   ]
+  },
+  {
+   "name": "timed_out",
+   "items": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\VID_2&PID_2\\B"
+   ],
+   "present": {},
+   "absent_before": [
+    "USB\\VID_2&PID_2\\B"
+   ],
+   "runner": [
+    "timeout"
+   ],
+   "sent": [
+    [
+     "USB\\VID_1&PID_1\\A"
+    ]
+   ],
+   "results": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "outcome": "failed",
+     "code": null,
+     "back_after": null,
+     "detail": "timed out",
+     "text": "failed: timed out"
+    },
+    {
+     "usb_id": "USB\\VID_2&PID_2\\B",
+     "outcome": "not_found",
+     "code": null,
+     "back_after": null,
+     "detail": "",
+     "text": "not found"
+    }
+   ]
+  },
+  {
+   "name": "runner_none",
+   "items": [
+    "USB\\VID_1&PID_1\\A"
+   ],
+   "present": {},
+   "absent_before": [],
+   "runner": [
+    "none"
+   ],
+   "sent": [
+    [
+     "USB\\VID_1&PID_1\\A"
+    ]
+   ],
+   "results": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "outcome": "failed",
+     "code": null,
+     "back_after": null,
+     "detail": "",
+     "text": "failed: no result"
+    }
+   ]
+  },
+  {
+   "name": "back_after_a_gap",
+   "items": [
+    "USB\\VID_1&PID_1\\A"
+   ],
+   "present": {
+    "USB\\VID_1&PID_1\\A": [
+     [
+      0.75,
+      null
+     ]
+    ]
+   },
+   "absent_before": [],
+   "runner": [
+    "codes",
+    {
+     "USB\\VID_1&PID_1\\A": 0
+    }
+   ],
+   "sent": [
+    [
+     "USB\\VID_1&PID_1\\A"
+    ]
+   ],
+   "results": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 0.8000000000001819,
+     "detail": "",
+     "text": "reset ✓ · back after 0.8 s"
+    }
+   ]
+  },
+  {
+   "name": "back_late",
+   "items": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\VID_2&PID_2\\B"
+   ],
+   "present": {
+    "USB\\VID_1&PID_1\\A": [
+     [
+      3.5,
+      null
+     ]
+    ],
+    "USB\\VID_2&PID_2\\B": [
+     [
+      6.25,
+      null
+     ]
+    ]
+   },
+   "absent_before": [],
+   "runner": [
+    "codes",
+    {
+     "USB\\VID_1&PID_1\\A": 0,
+     "USB\\VID_2&PID_2\\B": 0
+    }
+   ],
+   "sent": [
+    [
+     "USB\\VID_1&PID_1\\A",
+     "USB\\VID_2&PID_2\\B"
+    ]
+   ],
+   "results": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 3.500000000000796,
+     "detail": "",
+     "text": "reset ✓ · back after 3.5 s"
+    },
+    {
+     "usb_id": "USB\\VID_2&PID_2\\B",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 6.3000000000014325,
+     "detail": "",
+     "text": "reset ✓ · back after 6.3 s"
+    }
+   ]
+  },
+  {
+   "name": "never_back",
+   "items": [
+    "USB\\VID_1&PID_1\\A"
+   ],
+   "present": {
+    "USB\\VID_1&PID_1\\A": []
+   },
+   "absent_before": [],
+   "runner": [
+    "codes",
+    {
+     "USB\\VID_1&PID_1\\A": 0
+    }
+   ],
+   "sent": [
+    [
+     "USB\\VID_1&PID_1\\A"
+    ]
+   ],
+   "results": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": null,
+     "detail": "",
+     "text": "reset ✓ · not back after 10 s"
+    }
+   ]
+  },
+  {
+   "name": "hid_ids_watched",
+   "items": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "hid_ids": [
+      "HID\\ONE",
+      "HID\\TWO"
+     ]
+    }
+   ],
+   "present": {
+    "HID\\TWO": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      2.0,
+      null
+     ]
+    ]
+   },
+   "absent_before": [],
+   "runner": [
+    "codes",
+    {
+     "USB\\VID_1&PID_1\\A": 0
+    }
+   ],
+   "sent": [
+    [
+     "USB\\VID_1&PID_1\\A"
+    ]
+   ],
+   "results": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 2.0000000000004547,
+     "detail": "",
+     "text": "reset ✓ · back after 2.0 s"
+    }
+   ]
+  },
+  {
+   "name": "hid_ids_never",
+   "items": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "hid_ids": [
+      "HID\\ONE"
+     ]
+    }
+   ],
+   "present": {
+    "HID\\ONE": [
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   },
+   "absent_before": [],
+   "runner": [
+    "codes",
+    {
+     "USB\\VID_1&PID_1\\A": 0
+    }
+   ],
+   "sent": [
+    [
+     "USB\\VID_1&PID_1\\A"
+    ]
+   ],
+   "results": [
+    {
+     "usb_id": "USB\\VID_1&PID_1\\A",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": null,
+     "detail": "",
+     "text": "reset ✓ · not back after 10 s"
+    }
+   ]
+  },
+  {
+   "name": "case_of_codes",
+   "items": [
+    "usb\\vid_3&pid_3\\c"
+   ],
+   "present": {},
+   "absent_before": [],
+   "runner": [
+    "codes",
+    {
+     "USB\\VID_3&PID_3\\C": 0
+    }
+   ],
+   "sent": [
+    [
+     "usb\\vid_3&pid_3\\c"
+    ]
+   ],
+   "results": [
+    {
+     "usb_id": "usb\\vid_3&pid_3\\c",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 0.0,
+     "detail": "",
+     "text": "reset ✓ · back after 0.0 s"
+    }
+   ]
+  }
+ ],
+ "batch_text": {
+  "ids": [
+   "USB\\VID_1&PID_1\\A",
+   "USB\\a\"b%c&d",
+   "USB\\äö\\1",
+   "USB\\x y\\2"
+  ],
+  "result_path": "C:\\Temp\\gremlin_reset_x\\result.txt",
+  "text": "@echo off\r\npnputil /restart-device \"USB\\VID_1&PID_1\\A\" >nul 2>&1\r\n>>\"C:\\Temp\\gremlin_reset_x\\result.txt\" echo 0^|%errorlevel%\r\npnputil /restart-device \"USB\\ab%%c&d\" >nul 2>&1\r\n>>\"C:\\Temp\\gremlin_reset_x\\result.txt\" echo 1^|%errorlevel%\r\npnputil /restart-device \"USB\\äö\\1\" >nul 2>&1\r\n>>\"C:\\Temp\\gremlin_reset_x\\result.txt\" echo 2^|%errorlevel%\r\npnputil /restart-device \"USB\\x y\\2\" >nul 2>&1\r\n>>\"C:\\Temp\\gremlin_reset_x\\result.txt\" echo 3^|%errorlevel%\r\n",
+  "other_command": "@echo off\r\npnputil /remove-device \"USB\\Q\" >nul 2>&1\r\n>>\"R.txt\" echo 0^|%errorlevel%\r\n"
+ },
+ "parse_results": [
+  {
+   "text": "0|0\n1|3010\n2|5\n3|-1\n",
+   "ids": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\a\"b%c&d",
+    "USB\\äö\\1",
+    "USB\\x y\\2"
+   ],
+   "result": {
+    "USB\\VID_1&PID_1\\A": 0,
+    "USB\\a\"b%c&d": 3010,
+    "USB\\äö\\1": 5,
+    "USB\\x y\\2": -1
+   }
+  },
+  {
+   "text": "",
+   "ids": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\a\"b%c&d",
+    "USB\\äö\\1",
+    "USB\\x y\\2"
+   ],
+   "result": {}
+  },
+  {
+   "text": "garbage\n9|1\n0|x\n0|7",
+   "ids": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\a\"b%c&d",
+    "USB\\äö\\1",
+    "USB\\x y\\2"
+   ],
+   "result": {
+    "USB\\VID_1&PID_1\\A": 7
+   }
+  },
+  {
+   "text": "  1| 4 \r\n0|0\r\n",
+   "ids": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\a\"b%c&d",
+    "USB\\äö\\1",
+    "USB\\x y\\2"
+   ],
+   "result": {
+    "USB\\a\"b%c&d": 4,
+    "USB\\VID_1&PID_1\\A": 0
+   }
+  },
+  {
+   "text": "0|0\n0|9\n",
+   "ids": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\a\"b%c&d",
+    "USB\\äö\\1",
+    "USB\\x y\\2"
+   ],
+   "result": {
+    "USB\\VID_1&PID_1\\A": 9
+   }
+  },
+  {
+   "text": "-1|3\n",
+   "ids": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\a\"b%c&d",
+    "USB\\äö\\1",
+    "USB\\x y\\2"
+   ],
+   "result": {
+    "USB\\x y\\2": 3
+   }
+  }
+ ],
+ "run_batch": [
+  {
+   "label": "results",
+   "ids": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\a\"b%c&d",
+    "USB\\äö\\1",
+    "USB\\x y\\2"
+   ],
+   "body": "0|0\n1|3010\n2|5\n3|-1\n",
+   "script": "@echo off\r\npnputil /restart-device \"USB\\VID_1&PID_1\\A\" >nul 2>&1\r\n>>\"<result>\" echo 0^|%errorlevel%\r\npnputil /restart-device \"USB\\ab%%c&d\" >nul 2>&1\r\n>>\"<result>\" echo 1^|%errorlevel%\r\npnputil /restart-device \"USB\\äö\\1\" >nul 2>&1\r\n>>\"<result>\" echo 2^|%errorlevel%\r\npnputil /restart-device \"USB\\x y\\2\" >nul 2>&1\r\n>>\"<result>\" echo 3^|%errorlevel%\r\n",
+   "script_name": "reset.cmd",
+   "folder_prefix": "gremlin_reset_",
+   "folder_name_length": 22,
+   "result": {
+    "USB\\VID_1&PID_1\\A": 0,
+    "USB\\a\"b%c&d": 3010,
+    "USB\\äö\\1": 5,
+    "USB\\x y\\2": -1
+   },
+   "folder_gone": true
+  },
+  {
+   "label": "nothing",
+   "ids": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\a\"b%c&d",
+    "USB\\äö\\1",
+    "USB\\x y\\2"
+   ],
+   "body": "",
+   "script": "@echo off\r\npnputil /restart-device \"USB\\VID_1&PID_1\\A\" >nul 2>&1\r\n>>\"<result>\" echo 0^|%errorlevel%\r\npnputil /restart-device \"USB\\ab%%c&d\" >nul 2>&1\r\n>>\"<result>\" echo 1^|%errorlevel%\r\npnputil /restart-device \"USB\\äö\\1\" >nul 2>&1\r\n>>\"<result>\" echo 2^|%errorlevel%\r\npnputil /restart-device \"USB\\x y\\2\" >nul 2>&1\r\n>>\"<result>\" echo 3^|%errorlevel%\r\n",
+   "script_name": "reset.cmd",
+   "folder_prefix": "gremlin_reset_",
+   "folder_name_length": 22,
+   "result": {},
+   "folder_gone": true
+  },
+  {
+   "label": "partial",
+   "ids": [
+    "USB\\VID_1&PID_1\\A",
+    "USB\\a\"b%c&d",
+    "USB\\äö\\1",
+    "USB\\x y\\2"
+   ],
+   "body": "1|0\n",
+   "script": "@echo off\r\npnputil /restart-device \"USB\\VID_1&PID_1\\A\" >nul 2>&1\r\n>>\"<result>\" echo 0^|%errorlevel%\r\npnputil /restart-device \"USB\\ab%%c&d\" >nul 2>&1\r\n>>\"<result>\" echo 1^|%errorlevel%\r\npnputil /restart-device \"USB\\äö\\1\" >nul 2>&1\r\n>>\"<result>\" echo 2^|%errorlevel%\r\npnputil /restart-device \"USB\\x y\\2\" >nul 2>&1\r\n>>\"<result>\" echo 3^|%errorlevel%\r\n",
+   "script_name": "reset.cmd",
+   "folder_prefix": "gremlin_reset_",
+   "folder_name_length": 22,
+   "result": {
+    "USB\\a\"b%c&d": 0
+   },
+   "folder_gone": true
+  }
+ ],
+ "running_listed_games": [
+  {
+   "games": [
+    "C:\\Games\\Sim.exe"
+   ],
+   "result": [
+    "Sim.exe",
+    "SIM.EXE"
+   ],
+   "asked": [
+    [
+     "sim.exe"
+    ]
+   ]
+  },
+  {
+   "games": [
+    {
+     "path": "C:\\Games\\Sim.exe"
+    },
+    {
+     "path": "C:\\games\\race.exe"
+    },
+    {
+     "path": ""
+    },
+    {}
+   ],
+   "result": [
+    "Sim.exe",
+    "SIM.EXE",
+    "Race.exe"
+   ],
+   "asked": [
+    [
+     "race.exe",
+     "sim.exe"
+    ]
+   ]
+  },
+  {
+   "games": [
+    "C:\\Games\\Sim.exe",
+    "c:/games/sim.exe"
+   ],
+   "result": [
+    "Sim.exe",
+    "SIM.EXE"
+   ],
+   "asked": [
+    [
+     "sim.exe"
+    ]
+   ]
+  },
+  {
+   "games": [
+    "E:\\nothing.exe"
+   ],
+   "result": [],
+   "asked": [
+    [
+     "nothing.exe"
+    ]
+   ]
+  },
+  {
+   "games": [],
+   "result": [],
+   "asked": []
+  },
+  {
+   "games": [
+    ""
+   ],
+   "result": [],
+   "asked": []
+  }
+ ],
+ "outcome_text": [
+  {
+   "text": "reset ok text",
+   "outcome": null,
+   "code": null,
+   "back_after": null,
+   "result": "reset ok text"
+  },
+  {
+   "text": "",
+   "outcome": "ok",
+   "code": null,
+   "back_after": 2.34,
+   "result": "reset ✓ · back after 2.3 s"
+  },
+  {
+   "text": null,
+   "outcome": "ok",
+   "code": null,
+   "back_after": null,
+   "result": "reset ✓ · not back after 10 s"
+  },
+  {
+   "text": null,
+   "outcome": "ok",
+   "code": null,
+   "back_after": 0.06,
+   "result": "reset ✓ · back after 0.1 s"
+  },
+  {
+   "text": null,
+   "outcome": "restart",
+   "code": null,
+   "back_after": null,
+   "result": "needs a Windows restart, or unplug it and plug it back in"
+  },
+  {
+   "text": null,
+   "outcome": "not_found",
+   "code": null,
+   "back_after": null,
+   "result": "not found"
+  },
+  {
+   "text": null,
+   "outcome": "declined",
+   "code": null,
+   "back_after": null,
+   "result": "permission declined"
+  },
+  {
+   "text": null,
+   "outcome": "failed",
+   "code": 5,
+   "back_after": null,
+   "result": "failed: 5"
+  },
+  {
+   "text": null,
+   "outcome": "failed",
+   "code": null,
+   "back_after": null,
+   "result": "failed: None"
+  },
+  {
+   "text": null,
+   "outcome": "",
+   "code": null,
+   "back_after": null,
+   "result": "failed: None"
+  },
+  {
+   "text": null,
+   "outcome": "other",
+   "code": null,
+   "back_after": null,
+   "result": "other"
+  },
+  {
+   "text": null,
+   "outcome": null,
+   "code": null,
+   "back_after": null,
+   "result": "failed: None"
+  },
+  {
+   "text": null,
+   "outcome": "ok",
+   "code": null,
+   "back_after": 1,
+   "result": "reset ✓ · back after 1.0 s"
+  },
+  {
+   "text": "reset ✓ · back after 1.3 s",
+   "outcome": "ok",
+   "code": 0,
+   "back_after": 1.26,
+   "result": "reset ✓ · back after 1.3 s"
+  },
+  {
+   "text": "failed: 7 (0x00000007)",
+   "outcome": "failed",
+   "code": 7,
+   "back_after": null,
+   "result": "failed: 7 (0x00000007)"
+  }
+ ],
+ "report": [
+  {
+   "tracing": false,
+   "ticked": false,
+   "tester_running": false,
+   "expected_exists": false,
+   "fail": null,
+   "with_devices": true,
+   "results": [
+    {
+     "usb_id": "USB\\A",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 2.5,
+     "detail": "",
+     "text": "reset ✓ · back after 2.5 s"
+    },
+    {
+     "usb_id": "USB\\B",
+     "outcome": "restart",
+     "code": 3010,
+     "back_after": null,
+     "detail": "",
+     "text": "needs a Windows restart, or unplug it and plug it back in"
+    },
+    {
+     "usb_id": "USB\\C",
+     "outcome": "failed",
+     "code": 5,
+     "back_after": null,
+     "detail": "",
+     "text": "failed: 5 (0x00000005)"
+    },
+    {
+     "usb_id": "USB\\D",
+     "outcome": "not_found",
+     "code": null,
+     "back_after": null,
+     "detail": "",
+     "text": "not found"
+    }
+   ],
+   "log": [
+    [
+     "INFO",
+     "Reset Devices: Pad A (USB\\A) → reset ✓ · back after 2.5 s"
+    ],
+    [
+     "INFO",
+     "Reset Devices: Win B (USB\\B) → needs a Windows restart, or unplug it and plug it back in"
+    ],
+    [
+     "INFO",
+     "Reset Devices: USB\\C (USB\\C) → failed: 5 (0x00000005)"
+    ],
+    [
+     "INFO",
+     "Reset Devices: USB\\D (USB\\D) → not found"
+    ]
+   ],
+   "trace": [],
+   "written": 0
+  },
+  {
+   "tracing": true,
+   "ticked": true,
+   "tester_running": true,
+   "expected_exists": false,
+   "fail": null,
+   "with_devices": true,
+   "results": [
+    {
+     "usb_id": "USB\\A",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 2.5,
+     "detail": "",
+     "text": "reset ✓ · back after 2.5 s"
+    },
+    {
+     "usb_id": "USB\\B",
+     "outcome": "restart",
+     "code": 3010,
+     "back_after": null,
+     "detail": "",
+     "text": "needs a Windows restart, or unplug it and plug it back in"
+    },
+    {
+     "usb_id": "USB\\C",
+     "outcome": "failed",
+     "code": 5,
+     "back_after": null,
+     "detail": "",
+     "text": "failed: 5 (0x00000005)"
+    },
+    {
+     "usb_id": "USB\\D",
+     "outcome": "not_found",
+     "code": null,
+     "back_after": null,
+     "detail": "",
+     "text": "not found"
+    }
+   ],
+   "log": [
+    [
+     "INFO",
+     "Reset Devices: Pad A (USB\\A) → reset ✓ · back after 2.5 s"
+    ],
+    [
+     "INFO",
+     "Reset Devices: Win B (USB\\B) → needs a Windows restart, or unplug it and plug it back in"
+    ],
+    [
+     "INFO",
+     "Reset Devices: USB\\C (USB\\C) → failed: 5 (0x00000005)"
+    ],
+    [
+     "INFO",
+     "Reset Devices: USB\\D (USB\\D) → not found"
+    ]
+   ],
+   "trace": [
+    [
+     "Reset Devices: Pad A (USB\\A) → reset ✓ · back after 2.5 s",
+     false
+    ],
+    [
+     "Reset Devices: Win B (USB\\B) → needs a Windows restart, or unplug it and plug it back in",
+     true
+    ],
+    [
+     "Reset Devices: USB\\C (USB\\C) → failed: 5 (0x00000005)",
+     true
+    ],
+    [
+     "Reset Devices: USB\\D (USB\\D) → not found",
+     true
+    ]
+   ],
+   "written": 1
+  },
+  {
+   "tracing": true,
+   "ticked": false,
+   "tester_running": false,
+   "expected_exists": true,
+   "fail": null,
+   "with_devices": true,
+   "results": [
+    {
+     "usb_id": "USB\\A",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 2.5,
+     "detail": "",
+     "text": "reset ✓ · back after 2.5 s"
+    },
+    {
+     "usb_id": "USB\\B",
+     "outcome": "restart",
+     "code": 3010,
+     "back_after": null,
+     "detail": "",
+     "text": "needs a Windows restart, or unplug it and plug it back in"
+    },
+    {
+     "usb_id": "USB\\C",
+     "outcome": "failed",
+     "code": 5,
+     "back_after": null,
+     "detail": "",
+     "text": "failed: 5 (0x00000005)"
+    },
+    {
+     "usb_id": "USB\\D",
+     "outcome": "not_found",
+     "code": null,
+     "back_after": null,
+     "detail": "",
+     "text": "not found"
+    }
+   ],
+   "log": [
+    [
+     "INFO",
+     "Reset Devices: Pad A (USB\\A) → reset ✓ · back after 2.5 s"
+    ],
+    [
+     "INFO",
+     "Reset Devices: Win B (USB\\B) → needs a Windows restart, or unplug it and plug it back in"
+    ],
+    [
+     "INFO",
+     "Reset Devices: USB\\C (USB\\C) → failed: 5 (0x00000005)"
+    ],
+    [
+     "INFO",
+     "Reset Devices: USB\\D (USB\\D) → not found"
+    ]
+   ],
+   "trace": [],
+   "written": 1
+  },
+  {
+   "tracing": false,
+   "ticked": true,
+   "tester_running": false,
+   "expected_exists": false,
+   "fail": null,
+   "with_devices": false,
+   "results": [
+    {
+     "usb_id": "USB\\A",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 2.5,
+     "detail": "",
+     "text": "reset ✓ · back after 2.5 s"
+    },
+    {
+     "usb_id": "USB\\B",
+     "outcome": "restart",
+     "code": 3010,
+     "back_after": null,
+     "detail": "",
+     "text": "needs a Windows restart, or unplug it and plug it back in"
+    },
+    {
+     "usb_id": "USB\\C",
+     "outcome": "failed",
+     "code": 5,
+     "back_after": null,
+     "detail": "",
+     "text": "failed: 5 (0x00000005)"
+    },
+    {
+     "usb_id": "USB\\D",
+     "outcome": "not_found",
+     "code": null,
+     "back_after": null,
+     "detail": "",
+     "text": "not found"
+    }
+   ],
+   "log": [
+    [
+     "INFO",
+     "Reset Devices: USB\\A (USB\\A) → reset ✓ · back after 2.5 s"
+    ],
+    [
+     "INFO",
+     "Reset Devices: USB\\B (USB\\B) → needs a Windows restart, or unplug it and plug it back in"
+    ],
+    [
+     "INFO",
+     "Reset Devices: USB\\C (USB\\C) → failed: 5 (0x00000005)"
+    ],
+    [
+     "INFO",
+     "Reset Devices: USB\\D (USB\\D) → not found"
+    ]
+   ],
+   "trace": [],
+   "written": 0
+  },
+  {
+   "tracing": true,
+   "ticked": true,
+   "tester_running": false,
+   "expected_exists": true,
+   "fail": null,
+   "with_devices": false,
+   "results": [],
+   "log": [],
+   "trace": [],
+   "written": 0
+  },
+  {
+   "tracing": false,
+   "ticked": false,
+   "tester_running": true,
+   "expected_exists": true,
+   "fail": "running",
+   "with_devices": true,
+   "results": [
+    {
+     "usb_id": "USB\\A",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 2.5,
+     "detail": "",
+     "text": "reset ✓ · back after 2.5 s"
+    }
+   ],
+   "log": [
+    [
+     "INFO",
+     "Reset Devices: Pad A (USB\\A) → reset ✓ · back after 2.5 s"
+    ],
+    [
+     "WARNING",
+     "Reset Devices: expected.json not updated"
+    ]
+   ],
+   "trace": [],
+   "written": 0
+  },
+  {
+   "tracing": false,
+   "ticked": false,
+   "tester_running": true,
+   "expected_exists": true,
+   "fail": "write",
+   "with_devices": true,
+   "results": [
+    {
+     "usb_id": "USB\\A",
+     "outcome": "ok",
+     "code": 0,
+     "back_after": 2.5,
+     "detail": "",
+     "text": "reset ✓ · back after 2.5 s"
+    }
+   ],
+   "log": [
+    [
+     "INFO",
+     "Reset Devices: Pad A (USB\\A) → reset ✓ · back after 2.5 s"
+    ],
+    [
+     "WARNING",
+     "Reset Devices: expected.json not updated"
+    ]
+   ],
+   "trace": [],
+   "written": 0
+  }
+ ],
+ "report_back": [
+  {
+   "usb_id": "USB\\A",
+   "name": "Pad A",
+   "windows_name": "",
+   "log": [
+    [
+     "INFO",
+     "Reset Devices: Pad A (USB\\A) → back ✓ (plugged back in)"
+    ]
+   ]
+  },
+  {
+   "usb_id": "USB\\B",
+   "name": "",
+   "windows_name": "Win B",
+   "log": [
+    [
+     "INFO",
+     "Reset Devices: Win B (USB\\B) → back ✓ (plugged back in)"
+    ]
+   ]
+  },
+  {
+   "usb_id": "USB\\C",
+   "name": "",
+   "windows_name": "",
+   "log": [
+    [
+     "INFO",
+     "Reset Devices: USB\\C (USB\\C) → back ✓ (plugged back in)"
+    ]
+   ]
+  },
+  {
+   "usb_id": "",
+   "name": "",
+   "windows_name": "",
+   "log": [
+    [
+     "INFO",
+     "Reset Devices:  () → back ✓ (plugged back in)"
+    ]
+   ]
+  }
+ ],
+ "rows_from_groups": {
+  "parents": {
+   "HID\\VID_046D&PID_C216&IG_00\\1": "USB\\VID_046D&PID_C216&MI_00\\A",
+   "HID\\VID_046D&PID_C216&IG_01\\2": "USB\\VID_046D&PID_C216&MI_00\\A",
+   "USB\\VID_046D&PID_C216&MI_00\\A": "USB\\VID_046D&PID_C216\\A",
+   "USB\\VID_046D&PID_C216\\A": "USB\\ROOT_HUB30\\4&1",
+   "HID\\VID_045E&PID_028E\\1": "USB\\VID_045E&PID_028E\\B",
+   "USB\\VID_045E&PID_028E\\B": "ROOT\\ViGEmBus\\0000",
+   "HID\\ORPHAN\\1": "",
+   "HID\\VID_1234&PID_BEAD\\1": "USB\\VID_1234&PID_BEAD\\C"
+  },
+  "descriptions": {
+   "USB\\VID_046D&PID_C216&MI_00\\A": "USB Composite Device",
+   "USB\\VID_046D&PID_C216\\A": "USB Input Device",
+   "USB\\ROOT_HUB30\\4&1": "USB Root Hub (USB 3.0)",
+   "ROOT\\ViGEmBus\\0000": "Virtual Gamepad Emulation Bus",
+   "USB\\VID_045E&PID_028E\\B": "Controller (XBOX 360 For Windows)",
+   "USB\\VID_1234&PID_BEAD\\C": "vJoy Device"
+  },
+  "groups": [
+   {
+    "instanceId": "HID\\VID_046D&PID_C216&IG_00\\1",
+    "instanceIds": [
+     "HID\\VID_046D&PID_C216&IG_00\\1",
+     "HID\\VID_046D&PID_C216&IG_01\\2"
+    ],
+    "gamingIds": [
+     "HID\\VID_046D&PID_C216&IG_00\\1"
+    ],
+    "name": "Logitech Pad"
+   },
+   {
+    "instanceId": "HID\\VID_045E&PID_028E\\1",
+    "instanceIds": [
+     "HID\\VID_045E&PID_028E\\1"
+    ],
+    "name": ""
+   },
+   {
+    "instanceId": "HID\\ORPHAN\\1",
+    "instanceIds": [
+     "HID\\ORPHAN\\1"
+    ],
+    "name": "Orphan"
+   },
+   {
+    "instanceId": "HID\\VID_1234&PID_BEAD\\1",
+    "instanceIds": [
+     "HID\\VID_1234&PID_BEAD\\1"
+    ],
+    "gamingIds": [],
+    "name": "vJoy"
+   },
+   {
+    "instanceId": "HID\\VID_1234&PID_BEAD\\1",
+    "instanceIds": [
+     "HID\\VID_1234&PID_BEAD\\1"
+    ],
+    "gamingIds": [
+     "HID\\VID_1234&PID_BEAD\\1"
+    ],
+    "name": null
+   }
+  ],
+  "rows": [
+   {
+    "hid_id": "HID\\VID_046D&PID_C216&IG_00\\1",
+    "usb_id": "USB\\VID_046D&PID_C216&MI_00\\A",
+    "bus_id": "USB\\VID_046D&PID_C216\\A USB\\ROOT_HUB30\\4&1",
+    "bus_desc": "USB Input Device USB Root Hub (USB 3.0)",
+    "name": "Logitech Pad",
+    "windows_name": "USB Composite Device",
+    "vid": 1133,
+    "pid": 49686
+   },
+   {
+    "hid_id": "HID\\VID_045E&PID_028E\\1",
+    "usb_id": "USB\\VID_045E&PID_028E\\B",
+    "bus_id": "ROOT\\ViGEmBus\\0000 ",
+    "bus_desc": "Virtual Gamepad Emulation Bus ",
+    "name": "",
+    "windows_name": "Controller (XBOX 360 For Windows)",
+    "vid": 1118,
+    "pid": 654
+   },
+   {
+    "hid_id": "HID\\VID_1234&PID_BEAD\\1",
+    "usb_id": "USB\\VID_1234&PID_BEAD\\C",
+    "bus_id": " ",
+    "bus_desc": " ",
+    "name": "",
+    "windows_name": "vJoy Device",
+    "vid": 4660,
+    "pid": 48813
+   }
+  ]
+ }
+}

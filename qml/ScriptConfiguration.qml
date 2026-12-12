@@ -133,7 +133,6 @@ ColumnLayout {
 
                     text: modelData.label
                     callback: (inputs) => { modelData.updateKeyboard(inputs) }
-                    plainEvents: true
                     multipleInputs: false
                     eventTypes: ["key"]
                 }
@@ -264,7 +263,6 @@ ColumnLayout {
 
                     text: modelData.label
                     callback: (inputs) => { modelData.updateJoystick(inputs) }
-                    plainEvents: true
                     multipleInputs: false
                     eventTypes: modelData.validTypes
                 }

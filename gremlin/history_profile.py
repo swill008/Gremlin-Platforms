@@ -1,5 +1,6 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-38): removed at J3 (the switch)
 
 """History of profile saves: what each save changed, input by input.
 

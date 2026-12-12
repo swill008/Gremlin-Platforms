@@ -184,3 +184,4 @@ For one screen (one agent, one file `ui/src/backends/<screen>.rs`):
 ## Change log
 
 - 2026-12-12 (lead, user rule: no difference from Python): notice hub rule added (section 4, rule 7): a subscriber removed before its `Queued` notice runs is still called if the job was posted before the unsubscribe, as PySide 6 does; J1-B implements it.
+- 2026-12-12 (lead, J1-E): `owners.rs` `OscFilesOwner` methods return `OscResult` (Result) instead of `bool`, so a failed write raises `OSError` as Python did and a raising hook stops the steps after it; the module store takes its History through `ModuleHistoryPort` (`core/src/module_store.rs`), implemented by `FolderModuleHistory` over `core::history`. `LogicalStoreOwner` (editing rows) moves with the Logical layout screen in J2 wave 3 (user, 2026-12-12).

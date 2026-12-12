@@ -55,6 +55,20 @@ the same commit (the tracker that held these until 2026-11-21 is archived).
 Before each release, list the open "One-time code" entries to the user. Pass
 this on to agents that write such code.
 
+## Temporary code has a removal plan (required, user 2026-12-12)
+
+"I dont want dead code in the final product." Any temporary code (a bridge,
+adapter, marker class, test shim, compatibility branch, hybrid-only path) gets,
+in the same commit: a comment `TEMP (TMP-n): removed at <stage or trigger>` where
+it lives, and an entry in `claude/plans/rust-port-temporary-code.md` (ref, what
+it is, files, when it goes, status). Code made unused by a change is deleted in
+that change, not left for later. Prefer designs that need no temporary code
+(e.g. build the Rust owner now, wire it when its partner lands); never describe
+a temporary adapter as "no throwaway code". `test/unit/test_temporary_code.py`
+fails on a TMP comment with no tracker entry, and at the J3 gate on any open
+item. Frozen test references are listed as "stays as a test reference until the
+user says so". Pass this section on to any agent you start.
+
 ## Working standard (required, user 2026-10-07)
 
 Every piece of work, not only big batches:

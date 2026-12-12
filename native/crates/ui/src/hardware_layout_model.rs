@@ -169,6 +169,7 @@ impl cxx_qt::Initialize for qobject::HardwareLayoutModel {
         let queue = EventQueue::new();
         let inputs: AnnouncedInputs = Rc::new(RefCell::new(VecDeque::new()));
         let host =
+            // TEMP (TMP-26): removed at J2 Hardware layout screen; Python layout profile adapter
             crate::python::with_gil(|py| Arc::new(PyLayoutProfile::new(backend.clone_ref(py), "")));
         let page = HardwarePage::new(PyHardwareBackend::new(
             backend,
