@@ -86,7 +86,7 @@ def test_the_scan_finds_the_registered_types() -> None:
     # count falls batch by batch; check the scan still finds types that stay in
     # Python until the last screens move.
     assert {"ActionModel", "UIState"} <= set(names), sorted(names)
-    assert len(names) > 30, sorted(names)
+    assert len(names) > 20, sorted(names)
 
 
 def test_no_qml_file_declares_a_registered_type() -> None:

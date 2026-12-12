@@ -177,7 +177,6 @@ if _startup_failure is None:
         import gremlin.ui.live_debug  # noqa: F401
         import gremlin.ui.trace_model  # noqa: F401
         import gremlin.ui.input_tester_model  # noqa: F401  # Tools › Input Tester…
-        import gremlin.ui.sensitivity_window  # noqa: F401
         import gremlin.ui.search_model  # noqa: F401  # Search (D-01-SEARCH-INDEX)
         import gremlin.ui.module_pairing  # noqa: F401
         import gremlin.ui.shell_option  # noqa: F401

@@ -5661,5 +5661,7 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
         crate::binding_pages::osc_python::set_osc_layout_backend,
         m
     )?)?;
+    // H21 part b (Sensitivity window)
+    crate::sensitivity_python::register(m)?;
     Ok(())
 }

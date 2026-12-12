@@ -2241,3 +2241,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | CRATES: mdns-sd, rodio, windows features (WinHTTP, SpeechSynthesis) + cargo deny ok (worktree) | Rust port agent | 5-10 min | 4 min | 06:12-06:16 |
 | 2026-12-12 | H26: tray_memory + window_trace on Rust/C++ (worktree) | agent screen port (Opus) | 40-60 min (guess) | 25 min | 05:51-06:16 |
 | 2026-12-12 | MERGE-ACTALL: remaining 9 action editors merged into main; map 05/14 | agent merge | 40 min | 10 min | 06:07-06:17 |
+| 2026-12-12 | lead: sccache download (sha256 checked) + setup + rules | lead tooling | 10 min (guess) | 4 min | 06:36-06:40 |
+| 2026-12-12 | H25-TOOLS: Tools + WindowPlacement on Rust (worktree) | agent screen port | 60 min | 95 min (freeze + base check) | 05:01-06:36 |
+| 2026-12-12 | MERGE-H21: Sensitivity window merged into main; map 01/05/14 | agent merge | 25 min | 19 min | 06:18-06:37 |

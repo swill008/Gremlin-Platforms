@@ -211,6 +211,12 @@ pub mod logical_layout_model; // H24 part b: the Logical Device page's QObject
 #[cfg(feature = "qt")]
 pub mod osc_layout_model; // OSC page: the page's QObject
 
+// H21 part b (Sensitivity window)
+#[cfg(feature = "qt")]
+pub mod sensitivity_model;
+#[cfg(feature = "qt")]
+mod sensitivity_python;
+
 #[cfg(feature = "qt")]
 mod python;
 

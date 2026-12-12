@@ -47,9 +47,9 @@ fake_hardware.install()
 
 from PySide6 import QtCore, QtGui, QtQml, QtQuick  # noqa: E402, F401
 
+import gremlin.ui.device  # noqa: E402, F401  (Gremlin.Device, imported by the QML)
 import gremlin.ui.model_factory  # noqa: E402, F401  (the singleton)
 import gremlin.ui.window_placement  # noqa: E402, F401  (Gremlin.UI)
-from gremlin.ui import type_aliases as ta  # noqa: E402
 
 SIZE = sys.argv[1] if len(sys.argv) > 1 else "1100x860"
 SCALE = {"scale": 200, "scale150": 150}.get(
@@ -339,10 +339,39 @@ class FakeCurveEditor(QtCore.QObject):
     )
 
 
+# The window makes the model itself (`SensitivityWindowModel {}`, import
+# Gremlin.Backend): the fake stands in under that name. The real-editor run
+# loads the Rust module too (the editor's types are in it), which owns the
+# Backend name, so there the fake has its own module (Gremlin.SensitivityFake)
+# and the window is loaded from a copy of its file that imports it instead.
+REAL_EDITOR = "real-editor" in sys.argv
 QtQml.qmlRegisterType(
-    FakeSensitivityModel, "Gremlin.Device", 1, 0, "SensitivityWindowModel"
+    FakeSensitivityModel,
+    "Gremlin.SensitivityFake" if REAL_EDITOR else "Gremlin.Backend",
+    1,
+    0,
+    "SensitivityWindowModel",
 )
-ta.QML_TYPES["SensitivityWindowModel"] = FakeSensitivityModel
+
+
+def _window_url() -> QtCore.QUrl:
+    import tempfile
+
+    text = (ROOT / "qml" / "SensitivityWindow.qml").read_text(encoding="utf-8")
+    base = (ROOT / "qml").as_uri()
+    nl = chr(10)
+    text = text.replace(
+        "import Gremlin.Backend" + nl, "import Gremlin.SensitivityFake" + nl, 1
+    )
+    text = text.replace('import "helpers.js"', f'import "{base}/helpers.js"', 1)
+    text = text.replace('import "confirm.js"', f'import "{base}/confirm.js"', 1)
+    text = text.replace(
+        "import Gremlin.UI" + nl, f'import Gremlin.UI{nl}import "{base}"{nl}', 1
+    )
+    folder = Path(tempfile.mkdtemp(prefix="sensitivity_fake_"))
+    path = folder / "SensitivityWindow.qml"
+    path.write_text(text, encoding="utf-8")
+    return QtCore.QUrl.fromLocalFile(str(path))
 
 
 class FakeBackend(QtCore.QObject):
@@ -498,7 +527,10 @@ if FIT_OPEN:
     _fit_open()
 
 component = QtQml.QQmlComponent(
-    engine, QtCore.QUrl.fromLocalFile(str(ROOT / "qml" / "SensitivityWindow.qml"))
+    engine,
+    _window_url()
+    if REAL_EDITOR
+    else QtCore.QUrl.fromLocalFile(str(ROOT / "qml" / "SensitivityWindow.qml")),
 )
 win = component.createWithInitialProperties(
     {

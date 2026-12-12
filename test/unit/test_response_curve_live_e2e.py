@@ -68,7 +68,9 @@ def action_editor(axis: int) -> Any:  # noqa: ANN401
     binding = item.action_sequences[0]
     model = InputItemBindingModel(binding)
     editors = [
-        m for m in model._action_models.values() if isinstance(m, RustEditor)
+        m
+        for m in model._action_models.values()
+        if isinstance(m, RustEditor) and m.action_data.tag == "response-curve"
     ]
     assert len(editors) == 1, "one Response Curve on the axis"
     editor: Any = editors[0]

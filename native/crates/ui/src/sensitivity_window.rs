@@ -223,6 +223,8 @@ pub struct Advanced {
     pub curve_kind: String,
     /// The profile's point list (Bezier: handles and knots flat).
     pub points: Vec<(f64, f64)>,
+    /// The curve's Symmetric flag (part of the data's XML, so of the fingerprint).
+    pub symmetric: bool,
     curve: Curve,
 }
 
@@ -235,12 +237,24 @@ impl Advanced {
         curve_kind: &str,
         points: Vec<(f64, f64)>,
     ) -> Option<Advanced> {
-        let curve = Curve::from_profile(curve_kind, &points, false).ok()?;
+        Self::with_symmetric(id, deadzone, curve_kind, points, false)
+    }
+
+    /// The same with the curve's Symmetric flag.
+    pub fn with_symmetric(
+        id: u64,
+        deadzone: [f64; 4],
+        curve_kind: &str,
+        points: Vec<(f64, f64)>,
+        symmetric: bool,
+    ) -> Option<Advanced> {
+        let curve = Curve::from_profile(curve_kind, &points, symmetric).ok()?;
         Some(Advanced {
             id,
             deadzone,
             curve_kind: curve_kind.to_owned(),
             points,
+            symmetric,
             curve,
         })
     }
@@ -258,8 +272,8 @@ impl Advanced {
     /// What tells two curves apart (Python: the data's XML).
     pub fn fingerprint(&self) -> String {
         format!(
-            "{}|{}|{:?}|{:?}",
-            self.id, self.curve_kind, self.deadzone, self.points
+            "{}|{}|{:?}|{:?}|{}",
+            self.id, self.curve_kind, self.deadzone, self.points, self.symmetric
         )
     }
 }
@@ -293,15 +307,40 @@ pub struct Signals {
 /// The faint other curve an Advanced editor shows: its points and colour.
 pub type ExtraCurve = (Vec<(f64, f64)>, &'static str);
 
+/// A slot's kept curves per Curve type as the Rust editor gives them (`rc_kept_curves`).
+pub type Kept = serde_json::Value;
+
+/// The precision button's test: its ident and how it works; true when it is on.
+pub type ButtonTest = Box<dyn Fn(&str, Works) -> bool>;
+
+/// Asks the slot's editor for its kept curves (None without an editor).
+pub type KeptSource = Box<dyn Fn(Slot) -> Option<Kept>>;
+
 /// What the Advanced editors need after a call (Python's `_set_advanced` / `_drop_editor`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum EditorEvent {
     /// A new editor on the slot's (new) Advanced curve.
     New(Slot),
     /// The slot's editor is dropped.
     Drop(Slot),
-    /// The editor's kept curves were saved for `restore_kept` after a restore.
-    RestoreKept(Slot),
+    /// The editor gets these kept curves back (`restoreKept`); None: nothing to give back.
+    RestoreKept(Slot, Option<Kept>),
+}
+
+/// One thing the Python model did, in the order it did it: a trace line, a signal or an
+/// editor change. The model replays these so a signal reaches its listeners at the same
+/// point in the call as Python's.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Ev {
+    Trace(String),
+    Changed,
+    Live,
+    History,
+    Editor(EditorEvent),
+    /// `runningChanged`.
+    Running,
+    /// The poll timer wanted on (true) or off (false): start or stop it.
+    Poll(bool),
 }
 
 /// What `commit_step` compares (`snapshot()["same"]`).
@@ -334,6 +373,7 @@ struct Snapshot {
     also: Vec<(String, bool)>,
     kind: [Kind; 2],
     advanced: [Option<Advanced>; 2],
+    kept: [Option<Kept>; 2],
     dirty: bool,
     same: Same,
 }
@@ -368,13 +408,16 @@ pub struct Rules {
     undo: Vec<Snapshot>,
     redo: Vec<Snapshot>,
     base: Option<Snapshot>,
-    button_test: Option<Box<dyn Fn(Works) -> bool>>,
+    button_test: Option<ButtonTest>,
     /// Signals emitted since the model last took them.
     pub signals: Signals,
     /// Trace lines ("Control style: one-end"), oldest first.
     pub trace: Vec<String>,
     /// Editor changes since the model last took them.
     pub editors: Vec<EditorEvent>,
+    /// Everything above in the order it happened (trace lines, signals, editor changes).
+    pub events: Vec<Ev>,
+    kept_source: Option<KeptSource>,
 }
 
 impl Default for Rules {
@@ -528,6 +571,8 @@ impl Rules {
             signals: Signals::default(),
             trace: Vec::new(),
             editors: Vec::new(),
+            events: Vec::new(),
+            kept_source: None,
         };
         rules.base = Some(rules.snapshot());
         rules
@@ -560,8 +605,17 @@ impl Rules {
         self.live = value;
     }
 
+    /// Where the kept curves of a slot's editor are read (`_kept_of`).
+    pub fn set_kept_source(&mut self, source: KeptSource) {
+        self.kept_source = Some(source);
+    }
+
+    fn kept_of(&self, slot: Slot) -> Option<Kept> {
+        self.kept_source.as_ref().and_then(|source| source(slot))
+    }
+
     /// The button's state (`_Button.test`); an unplugged stick reads off by returning false.
-    pub fn set_button_test(&mut self, test: Box<dyn Fn(Works) -> bool>) {
+    pub fn set_button_test(&mut self, test: ButtonTest) {
         self.button_test = Some(test);
     }
 
@@ -678,14 +732,27 @@ impl Rules {
 
     fn emit_changed(&mut self) {
         self.signals.changed += 1;
+        self.events.push(Ev::Changed);
     }
 
     fn emit_live(&mut self) {
         self.signals.live += 1;
+        self.events.push(Ev::Live);
+    }
+
+    fn emit_history(&mut self) {
+        self.signals.history += 1;
+        self.events.push(Ev::History);
+    }
+
+    fn editor_event(&mut self, event: EditorEvent) {
+        self.editors.push(event.clone());
+        self.events.push(Ev::Editor(event));
     }
 
     fn trace(&mut self, text: String) {
-        self.trace.push(text);
+        self.trace.push(text.clone());
+        self.events.push(Ev::Trace(text));
     }
 
     /// `_edit`: a Curvature set while Gentle at is None means it is not None.
@@ -891,6 +958,46 @@ impl Rules {
             tip += &format!("  \u{b7}  before {}", self.left_out.join(", "));
         }
         Ok(tip)
+    }
+
+    /// `_trace`: one more trace line, in its place among the events.
+    pub fn trace_line(&mut self, text: &str) {
+        self.trace(text.to_owned());
+    }
+
+    pub fn undo_depth(&self) -> usize {
+        self.undo.len()
+    }
+
+    pub fn redo_depth(&self) -> usize {
+        self.redo.len()
+    }
+
+    /// The pane keys a refused write waits on.
+    pub fn pane_held(&self) -> &[String] {
+        &self.pane_held
+    }
+
+    /// `_problem` read live: `item` and `pane` ask the page only where Python did (Run off:
+    /// the axis row; then the held panes).
+    pub fn problem_live(
+        &self,
+        item: &mut dyn FnMut() -> bool,
+        pane: &mut dyn FnMut(&[String]) -> bool,
+    ) -> &'static str {
+        if self.running {
+            return RUNNING;
+        }
+        if !item() {
+            return NO_AXIS;
+        }
+        if !self.pane_held.is_empty() && pane(&self.pane_held) {
+            return PANE_OPEN;
+        }
+        if self.precision_on && self.button.is_none() {
+            return NO_BUTTON;
+        }
+        ""
     }
 
     /// `_problem`: why Save is off, "" when it can run.
@@ -1120,12 +1227,12 @@ impl Rules {
         self.drop_editor(slot);
         self.seen[slot.index()] = Some(data.fingerprint());
         self.advanced[slot.index()] = Some(data);
-        self.editors.push(EditorEvent::New(slot));
+        self.editor_event(EditorEvent::New(slot));
     }
 
     fn drop_editor(&mut self, slot: Slot) {
         if self.advanced[slot.index()].is_some() {
-            self.editors.push(EditorEvent::Drop(slot));
+            self.editor_event(EditorEvent::Drop(slot));
         }
     }
 
@@ -1218,6 +1325,7 @@ impl Rules {
             also,
             kind: self.kind,
             advanced: self.advanced.clone(),
+            kept: [self.kept_of(Slot::Normal), self.kept_of(Slot::Precision)],
             dirty: self.dirty,
             same,
         }
@@ -1266,7 +1374,7 @@ impl Rules {
                 }
             }
             if self.advanced[i].is_some() {
-                self.editors.push(EditorEvent::RestoreKept(slot));
+                self.editor_event(EditorEvent::RestoreKept(slot, snap.kept[i].clone()));
             }
         }
         self.dirty = snap.dirty;
@@ -1280,7 +1388,7 @@ impl Rules {
         self.undo.clear();
         self.redo.clear();
         self.base = Some(self.snapshot());
-        self.signals.history += 1;
+        self.emit_history();
     }
 
     pub fn can_undo(&self) -> bool {
@@ -1310,7 +1418,7 @@ impl Rules {
         }
         self.redo.clear();
         self.base = Some(now);
-        self.signals.history += 1;
+        self.emit_history();
     }
 
     pub fn undo(&mut self) {
@@ -1324,7 +1432,7 @@ impl Rules {
         }
         self.base = Some(previous.clone());
         self.restore(&previous);
-        self.signals.history += 1;
+        self.emit_history();
     }
 
     pub fn redo(&mut self) {
@@ -1338,7 +1446,7 @@ impl Rules {
         }
         self.base = Some(next.clone());
         self.restore(&next);
-        self.signals.history += 1;
+        self.emit_history();
     }
 
     /// `copyCurve`.
@@ -1365,8 +1473,9 @@ impl Rules {
             let id = self.new_id();
             let mut copy = data;
             copy.id = id;
+            let kept = self.kept_of(from_slot);
             self.set_advanced(to_slot, copy);
-            self.editors.push(EditorEvent::RestoreKept(to_slot));
+            self.editor_event(EditorEvent::RestoreKept(to_slot, kept));
         }
         self.edit();
         self.commit_step();
@@ -1390,8 +1499,9 @@ impl Rules {
             Some(data) => {
                 let (kind, points) = linear_curve(&data.curve_kind);
                 if let Some(new) = Advanced::new(data.id, DEFAULT_DEADZONE, &kind, points) {
+                    let kept = self.kept_of(slot);
                     self.set_advanced(slot, new);
-                    self.editors.push(EditorEvent::RestoreKept(slot));
+                    self.editor_event(EditorEvent::RestoreKept(slot, kept));
                 }
             }
         }
@@ -1431,6 +1541,7 @@ impl Rules {
         let want = self.preview_wanted();
         let poll = want && (self.running || self.works == Works::Held);
         self.poll_active = poll;
+        self.events.push(Ev::Poll(poll));
         if !want {
             self.set_precision_live("");
         } else {
@@ -1461,7 +1572,15 @@ impl Rules {
         } else {
             Works::Held
         };
-        let on = self.button_test.as_ref().is_some_and(|test| test(works));
+        let ident = self
+            .button
+            .as_ref()
+            .map(|b| b.ident.clone())
+            .unwrap_or_default();
+        let on = self
+            .button_test
+            .as_ref()
+            .is_some_and(|test| test(&ident, works));
         self.set_precision_live(if on { "on" } else { "off" });
     }
 
@@ -1494,6 +1613,7 @@ impl Rules {
                     self.live = value;
                 }
             }
+            self.events.push(Ev::Running);
             self.emit_changed();
             self.emit_live();
         }

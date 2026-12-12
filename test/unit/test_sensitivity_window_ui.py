@@ -3,9 +3,10 @@
 
 """The Sensitivity window's screen (05 S155-S160) and the Device Bindings row
 menu's Sensitivity… (S126). The window runs off-screen in its own process
-(sensitivity_window_smoke.py) with a fake SensitivityWindowModel holding the
-contract's API, at the default size and at a small window with UI scale 200
-%. Layout (round 4, A28 / A20 / A27): rows on shared columns (Control style,
+(sensitivity_window_smoke.py) with a fake SensitivityWindowModel (registered
+under the Rust model's QML name) holding the contract's API, at the default
+size and at a small window with UI scale 200 %. Layout (round 4, A28 / A20 /
+A27): rows on shared columns (Control style,
 Precision mode, Normal/Precision, Curve), the chart with Stick and Output
 bars, the Stick-at table, the key, tooltips in place of grey notes, and each
 curve Basic or Advanced (Response Curve). Round 6: bars right of the chart,
@@ -531,9 +532,9 @@ def test_fits_a_small_window_at_double_scale(small: dict) -> None:
 
 
 def test_window_uses_only_the_real_models_names() -> None:
-    from gremlin.ui.sensitivity_window import SensitivityWindowModel
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 
-    meta = SensitivityWindowModel.staticMetaObject
+    meta = rust_models.Made("SensitivityWindowModel").m.metaObject()
     used = set(re.findall(r"_model\.(\w+)", _WINDOW))
     used |= set(re.findall(r'_root\._set\("(\w+)"', _WINDOW))
     # CurveRows writes "<which>Curvature" / "<which>Output".
@@ -548,15 +549,24 @@ def test_window_uses_only_the_real_models_names() -> None:
 
 
 def test_quick_pick_names_are_the_models() -> None:
-    from gremlin.ui.sensitivity_window import QUICK_PICKS
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 
     shown = re.search(
         r'model: \["Linear", "Gentle", "Very gentle", "Half speed"\]', _WINDOW
     )
     assert shown is not None
-    assert sorted(QUICK_PICKS) == sorted(
-        n.lower() for n in ("Linear", "Gentle", "Very gentle", "Half speed")
-    )
+    names = ("Linear", "Gentle", "Very gentle", "Half speed")
+    # Quick picks (S155): name -> (curvature, output range %), as the model has them.
+    picks = {"linear": (0, 100), "gentle": (40, 100), "very gentle": (80, 100),
+             "half speed": (0, 50)}  # fmt: skip
+    assert sorted(picks) == sorted(n.lower() for n in names)
+    made = rust_models.Made("SensitivityWindowModel")
+    for name in names:
+        made.run("m.normalCurvature = 7; m.normalOutput = 33")
+        made.run(f'm.quickPick("normal", "{name}")')
+        got = (made.m.property("normalCurvature"), made.m.property("normalOutput"))
+        assert got == picks[name.lower()], name
+        assert made.m.property("normalPick") == name
 
 
 # +-------------------------------------------------------------------------

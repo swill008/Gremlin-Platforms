@@ -77,7 +77,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "OutputModuleDevices",
         "OutputVJoyListModel",
         "ProfileSettingsModel",
-        "SensitivityWindowModel",
         "StartupModeModel",
         "VJoyInputOrOutputModel",
         "WindowPlacement",
