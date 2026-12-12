@@ -567,6 +567,23 @@ fn start_python(search_path: &[PathBuf]) -> Result<()> {
     Ok(())
 }
 
+/// The embedded interpreter's version as Python's `sys.version.split()[0]` ("3.13.1"), read
+/// without starting it (Save Diagnostics, D-J3-DIAG-VERSIONS).
+#[allow(
+    unsafe_code,
+    reason = "Py_GetVersion: a static text, documented as safe before Py_Initialize"
+)]
+pub fn python_version() -> String {
+    // SAFETY: `Py_GetVersion` takes nothing and returns a pointer to a static NUL-terminated
+    // text that lives for the whole process; it may be called before the interpreter starts.
+    let text = unsafe { std::ffi::CStr::from_ptr(pyo3::ffi::Py_GetVersion()) };
+    text.to_string_lossy()
+        .split_whitespace()
+        .next()
+        .unwrap_or_default()
+        .to_owned()
+}
+
 /// The start-up itself; runs on one thread at a time (`start_python`).
 fn start_interpreter(search_path: &[PathBuf]) -> Result<()> {
     Python::initialize();
@@ -1070,5 +1087,21 @@ mod start_tests {
         *lock(&GATE) = None;
         // Start-up ran once and finished: the package is there for both.
         assert!(ScriptHost::gremlin_names("types").is_ok());
+    }
+}
+
+#[cfg(test)]
+mod version_tests {
+    #[test]
+    fn the_embedded_version_reads_as_python_shows_it() {
+        let v = super::python_version();
+        let parts: Vec<&str> = v.split('.').collect();
+        assert!(parts.len() >= 2 && parts[0] == "3", "{v}");
+        assert!(
+            parts
+                .iter()
+                .all(|p| p.chars().next().is_some_and(|c| c.is_ascii_digit())),
+            "{v}"
+        );
     }
 }

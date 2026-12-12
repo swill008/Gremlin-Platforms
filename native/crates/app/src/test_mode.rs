@@ -743,6 +743,16 @@ impl Engine {
         self.fakes.is_some()
     }
 
+    /// The open profile's file and a copy of it (none before one is opened).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "Save Diagnostics (feature qt)")
+    )]
+    pub(crate) fn open_profile_with_path(&self) -> Option<(String, Profile)> {
+        let state = lock(&self.state);
+        state.profile.clone().map(|p| (state.path.clone(), p))
+    }
+
     /// A copy of the open profile (none before one is opened).
     #[cfg_attr(
         not(feature = "qt"),

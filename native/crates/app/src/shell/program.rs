@@ -293,6 +293,30 @@ impl AppProgram {
                 Arc::clone(&self.clock),
             )));
         }
+        // Save Diagnostics (01 S126-S132): the program's facts, this PC's names and Desktop.
+        if let (Some(engine), Some(devices), Some(folders)) =
+            (runtime.engine(), runtime.devices(), self.folders.as_ref())
+        {
+            let source = crate::diag_source::ProgramDiagSource {
+                logs: folders.logs_dir(),
+                settings: self.user_folder.join("configuration.json"),
+                tester: crate::diag_source::tester_dir(Path::new(&folders.data_folder())),
+                modules: self.user_folder.join("modules"),
+                devices: Arc::clone(devices),
+                engine: Arc::downgrade(engine),
+                window_state: crate::diag_source::no_window_state(),
+                version: self.version.clone(),
+            };
+            backends::diagnostics::install(Arc::new(
+                backends::diagnostics::RustDiagnosticsBackend::new(
+                    Arc::new(source),
+                    Arc::new(backends::diagnostics::SystemHost::new(Arc::new(
+                        app_shim::desktop_location,
+                    ))),
+                    Arc::clone(&self.clock),
+                ),
+            ));
+        }
         // Red debug mode (01 S125): the frame follows the Live feed, tracing and the level.
         if let Some(feed) = crate::logs::feed() {
             backends::debug_mode::install(Arc::new(
@@ -379,7 +403,6 @@ const NOT_INSTALLED: &[&str] = &[
     "History",
     "Configure Module",
     "Device Mapping Editor",
-    "Save Diagnostics",
     "tray",
 ];
 

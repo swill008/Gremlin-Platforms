@@ -110,6 +110,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 - Merge of rust-port (e07b504f) 15:21. Step 5a (logs over the Live feed, red debug mode) 15:21-15:35.
   Step 5b (Live Log, activity log, Input Monitor owner) 15:35-15:43. Step 5c (the monitor tap) 15:44-15:55.
   Step 5d (Trace tab) 15:57-16:02. Merges of fu21-wire2 (c6314c93) and fu21-ssmreal (658a6160) 16:03-16:15.
+  Step 5e (Save Diagnostics, D-J3-DIAG-VERSIONS) 16:14-16:30.
 
 ## 9. What is left (not window work; QML-PROFILE and MAIN-HOSTS own the main window)
 
@@ -134,7 +135,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 
 | Group | Backends | Owner | State |
 |---|---|---|---|
-| 1 | Live Log + Input Monitor, Trace tab, Save Diagnostics; the input path's Input Monitor tap; one program activity log | J3-ASM | Live Log, activity log, Input Monitor owner (5b), its tap (5c), Trace tab (5d) done; Save Diagnostics waits (MAIN-HOSTS' window state; versions decision) |
+| 1 | Live Log + Input Monitor, Trace tab, Save Diagnostics; the input path's Input Monitor tap; one program activity log | J3-ASM | Live Log, activity log, Input Monitor owner (5b), its tap (5c), Trace tab (5d), Save Diagnostics (5e; window state waits for MAIN-HOSTS, TMP-93) done |
 | 2 | Search, Health | WIRE-2 | installed (merged 3526dbaf; its TMP rows renumbered 90-92) |
 | 3 | Xbox page, Xbox Setup, Auto Mapping | Sonnet agent (slot pending) | open |
 | 4 | Reset Devices, Drivers, HidHide, Update | Sonnet agent (slot pending) | open |

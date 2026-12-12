@@ -67,6 +67,8 @@ pub mod app_shim {
         fn engine_set_context_text(engine: usize, name: &str, value: &str);
         /// `qputenv`: a variable Qt reads, in the C library's environment.
         fn env_set(name: &str, value: &str);
+        /// `QStandardPaths::writableLocation(DesktopLocation)`; "" when Qt knows none.
+        fn desktop_location() -> String;
     }
 }
 

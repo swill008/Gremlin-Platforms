@@ -58,4 +58,7 @@ void engine_set_context_text(std::size_t engine, rust::Str name, rust::Str value
 // not reach on Windows), set before the application or the engine reads it.
 void env_set(rust::Str name, rust::Str value);
 
+// `QStandardPaths::writableLocation(DesktopLocation)`; "" when Qt knows none.
+rust::String desktop_location();
+
 }

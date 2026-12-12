@@ -9,6 +9,7 @@
 #include <QtCore/QMetaObject>
 #include <QtCore/QObject>
 #include <QtCore/QDir>
+#include <QtCore/QStandardPaths>
 #include <QtCore/QString>
 #include <QtCore/QUrl>
 #include <QtGui/QFont>
@@ -223,6 +224,13 @@ void env_set(rust::Str name, rust::Str value)
 {
     const QByteArray key = text(name).toUtf8();
     qputenv(key.constData(), text(value).toUtf8());
+}
+
+rust::String desktop_location()
+{
+    const QByteArray path =
+        QStandardPaths::writableLocation(QStandardPaths::DesktopLocation).toUtf8();
+    return rust::String(path.constData(), static_cast<std::size_t>(path.size()));
 }
 
 }

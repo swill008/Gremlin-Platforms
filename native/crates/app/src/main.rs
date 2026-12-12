@@ -10,6 +10,8 @@
 mod activity; // J3: when the activity log's lines reach logs.txt
 mod axis_refresh;
 mod context; // J0: the app context (owners and their threads)
+#[cfg(feature = "qt")]
+mod diag_source; // J3: what Save Diagnostics reads from the program
 mod host;
 #[cfg_attr(
     not(test),
