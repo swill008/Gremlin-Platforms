@@ -742,6 +742,11 @@ impl Library {
         self
     }
 
+    /// Tests: times written in UTC, so a golden made on another zone's PC reads the same.
+    pub fn with_utc(self) -> Library {
+        self.with_offset(UtcOffset::UTC)
+    }
+
     /// Tests: where new keys come from (`prefix` is "set" or "dev").
     pub fn with_keys(mut self, keys: impl Fn(&str) -> String + Send + Sync + 'static) -> Library {
         self.new_key = Box::new(keys);
@@ -1697,6 +1702,136 @@ impl Library {
             device: device_key,
             paths: written.iter().map(|w| self.fs.display(w)).collect(),
             setups: rows,
+            ..LibResult::good()
+        }
+    }
+
+    /// `import_pack` (S35, S39), after the file was read: the pack `data` (named `file_name`,
+    /// `stem` without its extension) becomes a saved setup under the device it was made from
+    /// when that device is in the Library, otherwise under a new Not connected device named
+    /// after the pack. `setups[0]` is the new saved setup and `device` its device's key.
+    pub fn import_pack(&self, file_name: &str, stem: &str, data: &[u8]) -> LibResult {
+        // Not a zip at all: `zipfile.BadZipFile`'s own words, as `_read_pack` shows them.
+        if !data.starts_with(b"PK") {
+            return LibResult::bad(format!(
+                "{file_name} is not a device file (.gmap) it can read. It could not be read (File is not a zip file)."
+            ));
+        }
+        let pack = match crate::device_zip::read_back(data) {
+            Ok(pack) => pack,
+            // `_too_new` answers with its own text; any other is why it can't be read.
+            Err(why) if why.starts_with("This file was made by a newer") => {
+                return LibResult::bad(why)
+            }
+            Err(why) => {
+                return LibResult::bad(format!(
+                    "{file_name} is not a device file (.gmap) it can read. {why}"
+                ))
+            }
+        };
+        let head = &pack.gmap;
+        let said = |key: &str| head.get(key).and_then(Value::as_str).unwrap_or("");
+        let exported = clean(if said("device").is_empty() {
+            said("deviceName")
+        } else {
+            said("device")
+        });
+        let module_device = pack
+            .module
+            .as_ref()
+            .and_then(|m| m.get("device"))
+            .and_then(Value::as_str)
+            .map(clean)
+            .unwrap_or_default();
+        let made_from = {
+            let named = if exported.is_empty() {
+                &module_device
+            } else {
+                &exported
+            };
+            if named.is_empty() {
+                stem.to_owned()
+            } else {
+                named.clone()
+            }
+        };
+        let ident = said("id");
+        let guid = if ident.starts_with("name:") {
+            ""
+        } else {
+            ident
+        };
+        let author = clean(said("madeBy"));
+        let note = said("note").trim().to_owned();
+        let contents = crate::device_zip::contents(&pack);
+        let title = format!("Imported {file_name} into the Device Library");
+        let _guard = lock(&self.lock);
+        let mut doc = match self.load() {
+            Ok(d) => d,
+            Err(e) => return LibResult::bad(fail_text(&e)),
+        };
+        // The device it was made from: by its id; by its name only when the pack has no id,
+        // so a twin's pack never lands under the other twin (S35).
+        let want = stored_guid_key(guid);
+        let row = self.view(&doc).into_iter().find(|each| {
+            (!want.is_empty() && stored_guid_key(&each.guid) == want)
+                || (want.is_empty() && collapsed(&each.name) == collapsed(&made_from))
+        });
+        let at = match &row {
+            Some(row) => self.record(&mut doc, &row.name, &row.guid),
+            None => self.pack_record(&mut doc, &made_from),
+        };
+        let device_name = {
+            let name = st(&devices_of(&doc)[at], "name");
+            if name.is_empty() {
+                made_from.clone()
+            } else {
+                name
+            }
+        };
+        let dest = self.unique_pack(&device_name, stem);
+        let failed = self.write_pack(&dest, data, None);
+        if !failed.is_empty() {
+            return LibResult::bad(failed);
+        }
+        let created = self.iso();
+        let reason = if author.is_empty() {
+            "From a device file".to_owned()
+        } else {
+            format!("From {author}'s device file")
+        };
+        let profiles = if contents.modes.is_empty() {
+            json!([])
+        } else {
+            json!([{"name": "", "path": "", "modes": contents.modes, "actions": contents.actions}])
+        };
+        let setup = json!({
+            "key": (self.new_key)("set"),
+            "name": stem,
+            "description": note,
+            "created": created,
+            "origin": "pack",
+            "own": false,
+            "reason": reason,
+            "holds": contents.holds,
+            "profiles": profiles,
+            "vjoys": contents.vjoys,
+            "file": dest,
+            "history": [{"at": created, "text": format!("Imported from {file_name}")}],
+        });
+        setups_mut(&mut devices_mut(&mut doc)[at]).push(setup.clone());
+        if let Err(e) = self.save(&doc) {
+            self.remove_files(std::slice::from_ref(&dest));
+            return LibResult::bad(format!(
+                "The Device Library list could not be written ({}).",
+                fail_text(&e)
+            ));
+        }
+        let device_key = st(&devices_of(&doc)[at], "key");
+        LibResult {
+            titles: vec![title],
+            device: device_key.clone(),
+            setups: vec![setup_out(self.fs.as_ref(), &device_key, &setup)],
             ..LibResult::good()
         }
     }

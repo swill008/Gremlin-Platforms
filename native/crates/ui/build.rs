@@ -40,6 +40,8 @@ const QT_FILES: &[&str] = &[
     "src/hidhide_model.rs",
     "src/update_model.rs",
     "src/whats_new_model.rs",
+    // LIB-VIEW (Device Library window: a Rust backend, no Python adapter)
+    "src/device_library_model.rs",
     // J2-W5 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode, Screen Saver Mode)
     "src/debug_mode_model.rs",
     "src/diagnostics_model.rs",
@@ -68,6 +70,8 @@ const QT_CPP: &[&str] = &[
     // J2-W5
     "src/live_log.cpp",
     "src/screen_saver_live.cpp",
+    // LIB-VIEW
+    "src/device_library_model.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).
@@ -89,8 +93,6 @@ const PYEXT_FILES: &[&str] = &[
     "src/osc_layout_model.rs",
     "src/keyboard_layout_model.rs",
     "src/logical_layout_model.rs",
-    // H14 (Device Library window)
-    "src/device_library_model.rs",
     // H19 (Xbox page)
     "src/xbox_device_model.rs",
     // H23B (Export / Import Device)
@@ -133,8 +135,6 @@ const PYEXT_CPP: &[&str] = &[
     "src/binding_pages.cpp",
     "src/keyboard_layout_model.cpp",
     "src/logical_layout_model.cpp",
-    // H14
-    "src/device_library_model.cpp",
     // H19
     "src/xbox_live.cpp",
     // H17

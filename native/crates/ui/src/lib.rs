@@ -170,8 +170,8 @@ pub mod screen_saver_model; // H13; J2-W5: no Python adapter inside
 #[cfg(feature = "pyext")]
 pub mod space_key_model; // H23 (Space key filter)
 
-// H14 (Device Library window)
-#[cfg(feature = "pyext")]
+// H14 (Device Library window); LIB-VIEW: no Python adapter inside, `backends::device_library`
+#[cfg(feature = "qt_base")]
 pub mod device_library_model;
 // H18 (Auto Mapping Tool lists)
 #[cfg(feature = "qt_base")]

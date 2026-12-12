@@ -238,12 +238,7 @@ pub fn size_text(count: usize) -> String {
 }
 
 /// `write_failure.export_failure`: which file, which folder and why (07 Q19).
-pub fn export_failure(
-    port: &dyn ExportPort,
-    dest: &Path,
-    reason: &str,
-    fallback: &str,
-) -> String {
+pub fn export_failure(port: &dyn ExportPort, dest: &Path, reason: &str, fallback: &str) -> String {
     let why = if reason.is_empty() {
         port.write_problem(dest, fallback)
     } else {
@@ -342,13 +337,13 @@ impl LibraryBuild<'_> {
         if port.is_inside_modules(&dest) {
             return fail("A device file can't be saved inside the modules folder.");
         }
+        // The device's name (`found[0].get("name")`: the list's record, not the setup's).
         let name = self
             .lib
             .devices()
-            .iter()
-            .flat_map(|d| d.setups.iter())
-            .find(|s| s.key == key)
-            .map(|s| s.name.clone())
+            .into_iter()
+            .find(|d| d.setups.iter().any(|s| s.key == key))
+            .map(|d| d.name)
             .unwrap_or_default();
         let out = save_pack(port, &data, &name, &size_text(data.len()), &dest);
         if out.ok {
