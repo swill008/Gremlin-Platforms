@@ -3,7 +3,7 @@
 
 // The shared search box (01 S141, D-01-SEARCH-BOX): Ctrl+F in its window
 // goes to it, × clears it, Esc clears it and leaves the box (01 S134; the
-// leaving is done by gremlin.ui.leave_text), and a line under it says
+// leaving is done by the leave-text filter, window_plumbing.cpp), and a line under it says
 // "N found" or "Nothing matches". The caller does the searching: it reads
 // text and sets count (or countText for its own wording).
 

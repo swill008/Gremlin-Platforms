@@ -1229,15 +1229,6 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         self.setFont(font)
         if QtGui.QFontDatabase.addApplicationFont(":/BootstrapIcons") < 0:
             self.syslog.error("Failed to load BootstrapIcons")
-        # A text box is left by Esc or a click outside it (01 S134).
-        from gremlin.ui import leave_text
-
-        self.leave_text = leave_text.install(self)
-        # Title bars start with the program name and version (01 S57).
-        from gremlin.ui import window_titles
-
-        self.title_bars = window_titles.install(self)
-
         # The Rust UI module (stage H) on PySide6's own Qt, registered before
         # any QML loads; the program refuses to start otherwise.
         from gremlin import rust_ui
@@ -1249,6 +1240,10 @@ class JoystickGremlinApp(QtWidgets.QApplication):
             raise StartupError(
                 "The program's Rust UI module could not be loaded.", str(e)
             ) from e
+        # A text box is left by Esc or a click outside it (01 S134).
+        self.leave_text = rust_install.install_leave_text(self)
+        # Title bars start with the program name and version (01 S57).
+        self.title_bars = rust_install.install_title_bars(self)
 
         self.engine = QtQml.QQmlApplicationEngine(parent=self)
         self.engine.addImportPath(gremlin.util.resource_path("theme"))
@@ -1277,9 +1272,7 @@ class JoystickGremlinApp(QtWidgets.QApplication):
 
         window_trace.expose(self.engine)
         # Unused QML memory released after unloads and closes (01 S199).
-        from gremlin.ui import memory_release
-
-        memory_release.expose(self.engine)
+        rust_install.memory_release_expose(self.engine)
         # What's New (01 S183): made before UpdateModel, which records the
         # version that ran, so it can still see the previous one.
         self.whats_new = rust_install.new_whats_new_model(self)

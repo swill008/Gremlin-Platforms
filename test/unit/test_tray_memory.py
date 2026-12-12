@@ -28,25 +28,27 @@ _ROOT = pathlib.Path(__file__).resolve().parents[2]
 _SCRIPT = r"""
 import os, sys, time
 sys.path.insert(0, sys.argv[1])
-from PySide6 import QtGui, QtQml, QtTest
-from gremlin.ui import memory_release, tray_memory
+from PySide6 import QtCore, QtGui, QtQml, QtTest
+from gremlin.ui import rust_install, tray_memory
 
+app = QtGui.QGuiApplication([])
 released = []
 unused = []
-_unused = memory_release.release_unused
-def _unused_counted(engine):
-    unused.append(engine)
-    return _unused(engine)
-memory_release.release_unused = _unused_counted
+class _Counted:
+    # One collect() per release (01 S199): counts the releases.
+    def collect(self):
+        unused.append(True)
+    def note(self, text):
+        pass
+rust_install.install_memory_release(_Counted())
 _release = tray_memory.release
 def _counted(window, engine):
     released.append(window.isVisible())
     _release(window, engine)
 tray_memory.release = _counted
 
-app = QtGui.QGuiApplication([])
 engine = QtQml.QQmlApplicationEngine()
-memory_release.expose(engine)
+rust_install.memory_release_expose(engine)
 engine.loadData(b'''
 import QtQuick
 import QtQuick.Window
@@ -66,10 +68,12 @@ while not released and time.monotonic() < end:
     QtTest.QTest.qWait(20)
 print("cleaned-up", released == [False], flush=True)
 # Through the one release helper (01 S199), which drops a waiting release.
-print("one-helper", unused == [engine], flush=True)
-memory_release.of(engine).request()
-memory_release.release_unused(engine)
-print("waiting-dropped", not memory_release.of(engine).pending(), flush=True)
+print("one-helper", unused == [True], flush=True)
+waiting = rust_install.memory_release_of(engine)
+QtCore.QMetaObject.invokeMethod(waiting, "request")
+rust_install.release_unused(engine)
+pending = QtCore.QMetaObject.invokeMethod(waiting, "pending", QtCore.Q_RETURN_ARG(bool))
+print("waiting-dropped", not pending, flush=True)
 left_result = tray_memory.leave_tray(window)
 shown = window.property("trayed") is False and left_result is True
 print("shown-again", shown, flush=True)

@@ -77,7 +77,7 @@ def _smoke() -> None:
     from PySide6 import QtCore, QtGui, QtQml, QtQuick, QtTest
     from qt_wait import wait_until  # pyright: ignore[reportMissingImports]
 
-    import gremlin.ui.leave_text
+    from gremlin.ui import rust_install
 
     class FakeBackend(QtCore.QObject):
         uiScaleChanged = QtCore.Signal()
@@ -85,7 +85,7 @@ def _smoke() -> None:
 
     sys.stdout.reconfigure(encoding="utf-8")
     app = QtGui.QGuiApplication(sys.argv[:1])
-    keep = gremlin.ui.leave_text.install(app)  # noqa: F841
+    keep = rust_install.install_leave_text(app)  # noqa: F841
     QtQml.qmlRegisterSingletonType(
         QtCore.QUrl.fromLocalFile(str(_ROOT / "qml" / "Style.qml")),
         "Gremlin.Style",

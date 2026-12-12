@@ -42,9 +42,9 @@ um.startup = lambda *a, **k: None
 # --no-filter: the program without the leave-text owner (the proof that
 # the checks fail without it).
 if "--no-filter" in sys.argv:
-    import gremlin.ui.leave_text as _leave_text
+    from gremlin.ui import rust_install as _rust_install
 
-    _leave_text.install = lambda app: None  # type: ignore[assignment]
+    _rust_install.install_leave_text = lambda app: None  # type: ignore[assignment]
 
 import shiboken6  # noqa: E402
 from PySide6 import QtCore, QtGui, QtQml, QtQuick, QtTest  # noqa: E402

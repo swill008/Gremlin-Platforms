@@ -6,8 +6,8 @@
 While Gremlin runs a profile from the tray nobody sees its pages, so:
 the main window unloads them (Main.qml enterTray: Home, the device pages,
 and Device Bindings unless it holds unsaved edits), Qt drops the
-hidden window's graphics, unused compiled QML and garbage (memory_release,
-01 S199), and Windows is
+hidden window's graphics, unused compiled QML and garbage
+(rust_install.release_unused, 01 S199), and Windows is
 told it may take back the memory pages nothing is using. Showing the window
 again (leaveTray) loads the pages afresh. The profile keeps running
 throughout: none of this touches the input or output side.
@@ -22,7 +22,7 @@ import logging
 
 from PySide6 import QtCore, QtGui, QtQml
 
-from gremlin.ui import memory_release
+from gremlin.ui import rust_install
 
 # Let the pages finish unloading before the clean-up.
 _SETTLE_MS = 400
@@ -58,7 +58,7 @@ def release(window: QtGui.QWindow, engine: QtQml.QQmlEngine | None) -> None:
     if window.isVisible() or QtCore.QCoreApplication.closingDown():
         _note("tray: release skipped")
         return
-    memory_release.release_unused(engine)
+    rust_install.release_unused(engine)
     if isinstance(window, QtGui.QWindow) and hasattr(window, "releaseResources"):
         window.releaseResources()
     trim_working_set()

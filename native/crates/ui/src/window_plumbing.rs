@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! H26 (screen 26, window plumbing): the Qt-free rules of the program's window helpers that
+//! have no screen of their own (01, 13). Each submodule is one moved Python module's rules;
+//! the Qt parts (event filters, the native message filter, item walking, `grabWindow`) are in
+//! `src/window_plumbing.cpp`, reached from Python through `src/window_plumbing_python.rs`.
+
+pub mod titles; // gremlin/ui/window_titles.py (01 S57)
+
+#[cfg(test)]
+mod tests;

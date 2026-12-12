@@ -1,0 +1,429 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// H26 window plumbing: the Qt and native parts (see include/gremlin_ui_window_plumbing.h).
+#include "gremlin_ui_window_plumbing.h"
+#include "gremlin_ui/src/window_plumbing_python.cxxqt.h"
+
+#include <QtCore/QCoreApplication>
+#include <QtCore/QEvent>
+#include <QtCore/QObject>
+#include <QtCore/QPointer>
+#include <QtCore/QSet>
+#include <QtCore/QTimer>
+#include <QtGui/QGuiApplication>
+#include <QtGui/QKeyEvent>
+#include <QtGui/QMouseEvent>
+#include <QtGui/QWindow>
+#include <QtQuick/QQuickItem>
+#include <QtQuick/QQuickWindow>
+#include <QtQml/QQmlContext>
+#include <QtQml/QQmlEngine>
+
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
+namespace {
+
+QObject* as_object(uint64_t address)
+{
+    return reinterpret_cast<QObject*>(static_cast<uintptr_t>(address));
+}
+
+// ---- Title bars ---------------------------------------------------------------------------
+
+// Watches every window's title and writes the title bar's text (window_titles.TitleBars).
+class TitleBars : public QObject {
+public:
+    TitleBars(QObject* app, QString program, bool native)
+        : QObject(app), m_program(std::move(program)), m_native(native)
+    {
+    }
+
+    // Python: a Show event of a QWindow watches it; the event always goes on.
+    bool eventFilter(QObject* obj, QEvent* event) override
+    {
+        if (event->type() == QEvent::Show) {
+            if (auto* window = qobject_cast<QWindow*>(obj)) {
+                watch(window);
+            }
+        }
+        return false;
+    }
+
+    void watch(QWindow* window)
+    {
+        if (!m_seen.contains(window)) {
+            m_seen.insert(window);
+            QObject::connect(window, &QWindow::windowTitleChanged, this,
+                             [this, window](const QString&) { apply(window); });
+            QObject::connect(window, &QObject::destroyed, this,
+                             [this, window](QObject*) { m_seen.remove(window); });
+        }
+        apply(window);
+    }
+
+    void apply(QWindow* window)
+    {
+        const QString text = gremlin_ui_wp_format_title(window->title(), m_program);
+        m_last = text;
+        if (!m_native) {
+            return;
+        }
+#ifdef Q_OS_WIN
+        // Python: int(window.winId()) (which makes the native window), then
+        // SetWindowTextW when the handle is not 0; its result is not looked at.
+        const auto hwnd = reinterpret_cast<HWND>(window->winId());
+        if (hwnd != nullptr) {
+            SetWindowTextW(hwnd, reinterpret_cast<LPCWSTR>(text.utf16()));
+        }
+#endif
+    }
+
+    QString last() const { return m_last; }
+
+private:
+    QString m_program;
+    bool m_native;
+    QSet<QWindow*> m_seen;
+    QString m_last;
+};
+
+} // namespace
+
+uint64_t gremlin_ui_title_bars_new(uint64_t app, const QString& program, bool native,
+                                   bool watch_shown)
+{
+    QObject* owner = as_object(app);
+    auto* bars = new TitleBars(owner, program, native);
+    if (watch_shown && owner != nullptr) {
+        owner->installEventFilter(bars);
+    }
+    return static_cast<uint64_t>(reinterpret_cast<uintptr_t>(static_cast<QObject*>(bars)));
+}
+
+void gremlin_ui_title_bars_watch(uint64_t bars, uint64_t window)
+{
+    auto* self = dynamic_cast<TitleBars*>(as_object(bars));
+    auto* win = qobject_cast<QWindow*>(as_object(window));
+    if (self != nullptr && win != nullptr) {
+        self->watch(win);
+    }
+}
+
+QString gremlin_ui_title_bars_last(uint64_t bars)
+{
+    auto* self = dynamic_cast<TitleBars*>(as_object(bars));
+    return self != nullptr ? self->last() : QString();
+}
+
+// ---- Unused QML memory ------------------------------------------------------------------
+
+namespace {
+const char* const kReleaseName = "gremlinMemoryRelease";
+const char* const kReleaseTimer = "gremlinMemoryReleaseTimer";
+
+QTimer* release_timer(const MemoryRelease& release)
+{
+    const auto* self = static_cast<const QObject*>(&release);
+    return self->findChild<QTimer*>(QString::fromLatin1(kReleaseTimer),
+                                    Qt::FindDirectChildrenOnly);
+}
+} // namespace
+
+uint64_t gremlin_ui_mr_expose(uint64_t engine, int32_t delay_ms)
+{
+    // Python: of(engine) or MemoryRelease(engine).
+    if (const uint64_t found = gremlin_ui_mr_of(engine)) {
+        return found;
+    }
+    auto* self = new MemoryRelease();
+    self->setParent(as_object(engine));
+    self->setObjectName(QString::fromLatin1(kReleaseName));
+    auto* timer = new QTimer(self);
+    timer->setObjectName(QString::fromLatin1(kReleaseTimer));
+    timer->setSingleShot(true);
+    timer->setInterval(delay_ms);
+    QObject::connect(timer, &QTimer::timeout, self,
+                     [self]() { QMetaObject::invokeMethod(self, "_run", Qt::DirectConnection); });
+    return static_cast<uint64_t>(reinterpret_cast<uintptr_t>(static_cast<QObject*>(self)));
+}
+
+uint64_t gremlin_ui_mr_engine(const MemoryRelease& release)
+{
+    QObject* parent = static_cast<const QObject*>(&release)->parent();
+    return static_cast<uint64_t>(reinterpret_cast<uintptr_t>(parent));
+}
+
+void gremlin_ui_mr_start(const MemoryRelease& release)
+{
+    if (auto* timer = release_timer(release)) {
+        timer->start();
+    }
+}
+
+void gremlin_ui_mr_stop(const MemoryRelease& release)
+{
+    if (auto* timer = release_timer(release)) {
+        timer->stop();
+    }
+}
+
+bool gremlin_ui_mr_pending(const MemoryRelease& release)
+{
+    auto* timer = release_timer(release);
+    return timer != nullptr && timer->isActive();
+}
+
+uint64_t gremlin_ui_mr_of(uint64_t engine)
+{
+    QObject* owner = as_object(engine);
+    if (owner == nullptr) {
+        return 0;
+    }
+    // Python: engine.findChild(QObject, name) (recursive), a MemoryRelease only.
+    for (auto* found : owner->findChildren<QObject*>(QString::fromLatin1(kReleaseName))) {
+        if (qobject_cast<MemoryRelease*>(found) != nullptr) {
+            return static_cast<uint64_t>(reinterpret_cast<uintptr_t>(found));
+        }
+        break;
+    }
+    return 0;
+}
+
+bool gremlin_ui_mr_release(uint64_t engine)
+{
+    auto* qml = qobject_cast<QQmlEngine*>(as_object(engine));
+    if (qml == nullptr || QCoreApplication::closingDown()) {
+        return false;
+    }
+    if (const uint64_t waiting = gremlin_ui_mr_of(engine)) {
+        gremlin_ui_mr_stop(*reinterpret_cast<MemoryRelease*>(static_cast<uintptr_t>(waiting)));
+    }
+    qml->collectGarbage();
+    gremlin_ui_mr_py_collect();
+    qml->trimComponentCache();
+    return true;
+}
+
+// ---- Leaving a text box -----------------------------------------------------------------
+
+namespace {
+const char* const kOptOut = "leaveTextOnEscape";
+
+// The writable text box being typed in, if any.
+QQuickItem* lt_editor(QQuickWindow* window)
+{
+    QQuickItem* item = window->activeFocusItem();
+    if (item == nullptr
+        || !(item->inherits("QQuickTextInput") || item->inherits("QQuickTextEdit"))) {
+        return nullptr;
+    }
+    if (item->property("readOnly").toBool() || !item->isEnabled() || !item->isVisible()) {
+        return nullptr;
+    }
+    return item;
+}
+
+bool lt_is_within(QQuickItem* item, const QQuickItem* ancestor)
+{
+    while (item != nullptr) {
+        if (item == ancestor) {
+            return true;
+        }
+        item = item->parentItem();
+    }
+    return false;
+}
+
+// What counts as inside the box: the box, with its own scroll area (scroll bars) or its
+// spin box / combo box.
+QQuickItem* lt_area(QQuickItem* editor)
+{
+    QQuickItem* parent = editor->parentItem();
+    if (parent != nullptr
+        && (parent->inherits("QQuickSpinBox") || parent->inherits("QQuickComboBox"))) {
+        return parent;
+    }
+    // A TextArea alone in a Flickable or ScrollView: that is its scrolling.
+    if (parent != nullptr && editor->inherits("QQuickTextArea")) {
+        QQuickItem* flickable = parent->parentItem();
+        if (flickable != nullptr && flickable->inherits("QQuickFlickable")
+            && parent->childItems().size() == 1) {
+            QQuickItem* view = flickable->parentItem();
+            if (view != nullptr && view->inherits("QQuickScrollView")) {
+                return view;
+            }
+            return flickable;
+        }
+    }
+    return editor;
+}
+
+bool lt_contains(QQuickItem* item, const QPointF& scene_pos)
+{
+    return item->contains(item->mapFromScene(scene_pos));
+}
+
+// True when the press lands on an open popup or menu the box isn't in.
+bool lt_on_popup(QQuickWindow* window, QQuickItem* editor, const QPointF& scene_pos)
+{
+    QQuickItem* root = window->contentItem();
+    if (root == nullptr) {
+        return false;
+    }
+    for (QQuickItem* overlay : root->childItems()) {
+        if (!overlay->inherits("QQuickOverlay") || !overlay->isVisible()) {
+            continue;
+        }
+        for (QQuickItem* popup : overlay->childItems()) {
+            if (popup->inherits("QQuickPopupItem") && popup->isVisible()
+                && !lt_is_within(editor, popup) && lt_contains(popup, scene_pos)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// Python: `obj.property(name) is False`: only a bool false opts out (not a missing
+// property, not 0).
+bool lt_is_false(const QObject* obj)
+{
+    const QVariant value = obj->property(kOptOut);
+    return value.isValid() && value.metaType().id() == QMetaType::Bool && !value.toBool();
+}
+
+bool lt_escape_opted_out(QQuickWindow* window, QQuickItem* editor)
+{
+    if (lt_is_false(window)) {
+        return true;
+    }
+    for (QQuickItem* item = editor; item != nullptr; item = item->parentItem()) {
+        if (lt_is_false(item)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Takes the focus off the box; it saves as on any loss of focus.
+void lt_leave(QQuickWindow* window, QQuickItem* editor)
+{
+    editor->setFocus(false);
+    if (editor->hasActiveFocus()) {
+        if (QQuickItem* root = window->contentItem()) {
+            root->forceActiveFocus(Qt::OtherFocusReason);
+        }
+    }
+}
+
+bool lt_is_plain_escape(const QKeyEvent* event)
+{
+    const Qt::KeyboardModifiers modifiers = event->modifiers() & ~Qt::KeypadModifier;
+    return event->key() == Qt::Key_Escape && modifiers == Qt::NoModifier;
+}
+
+// Application-wide event filter (leave_text.LeaveTextFilter).
+class LeaveTextFilter : public QObject {
+public:
+    explicit LeaveTextFilter(QObject* app) : QObject(app) {}
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        const QEvent::Type kind = event->type();
+        if (kind == QEvent::MouseButtonPress) {
+            if (auto* window = qobject_cast<QQuickWindow*>(watched)) {
+                press(window, static_cast<QMouseEvent*>(event));
+            }
+            return false;
+        }
+        if (kind == QEvent::ShortcutOverride) {
+            return shortcut_override(watched, static_cast<QKeyEvent*>(event));
+        }
+        if (kind == QEvent::KeyPress) {
+            if (auto* window = qobject_cast<QQuickWindow*>(watched)) {
+                return escape(window, static_cast<QKeyEvent*>(event));
+            }
+        }
+        return false;
+    }
+
+private:
+    static void press(QQuickWindow* window, QMouseEvent* event)
+    {
+        QQuickItem* editor = lt_editor(window);
+        if (editor == nullptr) {
+            return;
+        }
+        const QPointF pos = event->scenePosition();
+        if (lt_contains(lt_area(editor), pos) || lt_on_popup(window, editor, pos)) {
+            return;
+        }
+        // Before the press is delivered: the box saves first, then the pressed control
+        // acts. The press itself is never taken.
+        lt_leave(window, editor);
+    }
+
+    // Esc in a text box is the box's key, not a window shortcut's.
+    static bool shortcut_override(QObject* watched, QKeyEvent* event)
+    {
+        auto* item = qobject_cast<QQuickItem*>(watched);
+        if (item == nullptr || !lt_is_plain_escape(event)) {
+            return false;
+        }
+        auto* window = qobject_cast<QQuickWindow*>(QGuiApplication::focusWindow());
+        if (window == nullptr) {
+            return false;
+        }
+        if (lt_editor(window) != item) {
+            return false;
+        }
+        if (lt_escape_opted_out(window, item)) {
+            return false;
+        }
+        event->accept();
+        return true;
+    }
+
+    static bool escape(QQuickWindow* window, QKeyEvent* event)
+    {
+        if (!lt_is_plain_escape(event)) {
+            return false;
+        }
+        QQuickItem* editor = lt_editor(window);
+        if (editor == nullptr || lt_escape_opted_out(window, editor)) {
+            return false;
+        }
+        // The box gets the Esc (its own Keys.onEscapePressed, e.g. a Rename cancel) and it
+        // goes no further: nothing around the box acts on it.
+        QPointer<QQuickItem> guard(editor);
+        QCoreApplication::sendEvent(editor, event);
+        if (guard.isNull()) {
+            // Python raised on the gone item here; PySide then let the event go on.
+            return false;
+        }
+        if (editor->hasActiveFocus()) {
+            lt_leave(window, editor);
+        }
+        return true;
+    }
+};
+} // namespace
+
+uint64_t gremlin_ui_leave_text_install(uint64_t app)
+{
+    QObject* owner = as_object(app);
+    auto* filter = new LeaveTextFilter(owner);
+    if (owner != nullptr) {
+        owner->installEventFilter(filter);
+    }
+    return static_cast<uint64_t>(reinterpret_cast<uintptr_t>(static_cast<QObject*>(filter)));
+}
+
+void gremlin_ui_set_context_property(uint64_t engine, const QString& name, uint64_t object)
+{
+    auto* qml = qobject_cast<QQmlEngine*>(as_object(engine));
+    if (qml != nullptr) {
+        qml->rootContext()->setContextProperty(name, as_object(object));
+    }
+}

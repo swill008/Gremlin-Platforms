@@ -69,7 +69,7 @@ _DEFAULT_ORDER = (
     "install_xbox", "install_device_pack", "install_osc_monitor",
     "install_osc_card", "install_osc_info", "install_osc_server",
     "install_osc_companion", "install_osc_feedback", "install_viewer",
-    "install_keyboard",
+    "install_keyboard", "install_memory_release",
 )
 
 
@@ -9502,3 +9502,138 @@ def hardware_profile(parent: QtCore.QObject | None = None) -> _PythonHardwarePro
     """A Rust HardwareProfile for Python code, with parent as its Qt parent."""
     install_device_map()
     return _PythonHardwareProfile(parent)
+
+
+# ---- H26: window plumbing (01, 13) ------------------------------------------------
+#
+# The window helpers with no screen of their own; their rules and Qt parts are
+# in native/crates/ui/src/window_plumbing*.
+
+
+def _address(obj: QtCore.QObject) -> int:
+    import shiboken6
+
+    return int(shiboken6.getCppPointer(obj)[0])
+
+
+def program_title() -> str:
+    """The program name and version: "Gremlin-Platforms R2 1.0.30" (01 S57)."""
+    from gremlin import util
+
+    return rust_ui.load().program_title(util.get_code_version())
+
+
+def format_title(title: str, program: str | None = None) -> str:
+    """The title bar text for a window titled `title`: the program first,
+    then the window's own title ("" or the program itself: the program)."""
+    return rust_ui.load().window_title(str(title or ""), program or program_title())
+
+
+def new_title_bars(
+    app: QtCore.QObject, native: bool = False, watch_shown: bool = True
+) -> QtCore.QObject:
+    """A title bar writer owned by `app` (01 S57). With `watch_shown` it
+    watches every window shown; with `native` it writes the bars Windows
+    draws, else it only keeps the last text (title_bars_last)."""
+    module = rust_ui.load()
+    address = module.new_title_bars(_address(app), program_title(), native, watch_shown)
+    return rust_ui.wrap(address)
+
+
+def title_bars_watch(bars: QtCore.QObject, window: QtCore.QObject) -> None:
+    """Watches `window` (a QWindow) and writes its bar now."""
+    rust_ui.load().title_bars_watch(_address(bars), _address(window))
+
+
+def title_bars_last(bars: QtCore.QObject) -> str:
+    """The last title bar text `bars` wrote."""
+    return rust_ui.load().title_bars_last(_address(bars))
+
+
+def install_leave_text(app: QtCore.QObject) -> QtCore.QObject:
+    """Leaving a text box (01 S134, D-01-LEAVE-TEXT): installs the
+    application-wide filter (C++, owned by `app`); keep the returned object.
+    A text box being typed in is left by Esc or by a press anywhere outside
+    it, and what was typed is kept. A box's own Esc handling runs first; a
+    window or item with ``leaveTextOnEscape: false`` keeps Esc doing nothing
+    there (a press outside still leaves the box)."""
+    return rust_ui.wrap(rust_ui.load().install_leave_text(_address(app)))
+
+
+def install_title_bars(app: QtCore.QObject) -> QtCore.QObject | None:
+    """Starts writing title bars (Windows only; nothing off-screen)."""
+    from PySide6 import QtGui
+
+    if QtGui.QGuiApplication.platformName() != "windows":
+        return None
+    return new_title_bars(app, native=True, watch_shown=True)
+
+
+# Unused QML memory (01 S199, D-01-RELEASE-UNUSED). A short while after a
+# main-window page unloads (PageLoader.qml) or a tool window closes (helpers.js
+# createComponent), and when the window hides to the tray (tray_memory), the
+# release runs the JavaScript collection, Python's, then the component cache
+# trim. A burst of unloads and closes runs it once, MEMORY_RELEASE_DELAY_MS
+# after the last one. The object and its timer are C++/Rust.
+
+# After the last unload or close; a page shown again within it is not rebuilt
+# from a trimmed cache (measured 2026-11-23, see the S199 row).
+MEMORY_RELEASE_DELAY_MS = 1500
+
+
+class _MemoryReleaseBackend:
+    """What the release needs from Python: its garbage collection and the
+    Window trace note."""
+
+    @staticmethod
+    def collect() -> None:
+        import gc
+
+        gc.collect()
+
+    @staticmethod
+    def note(text: str) -> None:
+        """A Window trace step; tracing can never break the release."""
+        with contextlib.suppress(Exception):
+            from gremlin import window_state
+
+            window_state.note("Main window", text)
+
+
+@_default_install
+def install_memory_release(backend: object | None = None) -> None:
+    """Connects the release to Python (gc.collect and the trace note); the
+    argument is for tests (a fake with collect() and note(text))."""
+    be = backend if backend is not None else _MemoryReleaseBackend()
+    rust_ui.load().set_memory_release_backend(
+        getattr(be, "collect"), getattr(be, "note")
+    )
+
+
+def _memory_release_ready() -> types.ModuleType:
+    if "install_memory_release" not in _installed:
+        install_memory_release()
+    return rust_ui.load()
+
+
+def release_unused(engine: QtCore.QObject | None) -> bool:
+    """JavaScript garbage collection, Python's, then the QML component cache
+    trim. Main thread. A release waiting on the timer is dropped: this one
+    covers it. False when there was nothing to do it on (no engine, or the
+    program is closing)."""
+    if engine is None:
+        return False
+    return bool(_memory_release_ready().memory_release_unused(_address(engine)))
+
+
+def memory_release_of(engine: QtCore.QObject) -> QtCore.QObject | None:
+    """The engine's MemoryRelease, None before memory_release_expose()."""
+    address = _memory_release_ready().memory_release_of(_address(engine))
+    return rust_ui.wrap(address) if address else None
+
+
+def memory_release_expose(engine: QtCore.QObject) -> QtCore.QObject:
+    """Sets the QML context property memoryRelease (before Main.qml loads):
+    request() after a page unloads or a window closes; cancel(); pending().
+    Main thread."""
+    return rust_ui.wrap(_memory_release_ready().memory_release_expose(_address(engine)))

@@ -23,7 +23,7 @@ from PySide6 import QtCore, QtGui, QtQml, QtQuick
 
 from gremlin import threads
 from gremlin.control_api import Arg, CallError
-from gremlin.ui import window_titles
+from gremlin.ui import rust_install
 
 
 class WindowError(CallError):
@@ -57,7 +57,7 @@ def _names(window: QtGui.QWindow) -> set[str]:
     """Every way a window may be named: its title, without the unsaved
     mark, and the title bar text."""
     title = window.title().strip()
-    names = {title, title.removeprefix("* ").strip(), window_titles.format_title(title)}
+    names = {title, title.removeprefix("* ").strip(), rust_install.format_title(title)}
     return {n.casefold() for n in names if n}
 
 

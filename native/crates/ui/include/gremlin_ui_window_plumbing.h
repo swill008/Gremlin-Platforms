@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// H26 window plumbing (screen 26): the Qt and native parts of the program's window helpers;
+// defined in src/window_plumbing.cpp, reached from Python through
+// src/window_plumbing_python.rs. Objects cross as addresses (shiboken6.getCppPointer).
+// Main (Qt) thread only.
+#pragma once
+
+#include <cstdint>
+
+#include <QtCore/QString>
+
+// ---- Title bars (01 S57; was gremlin/ui/window_titles.py TitleBars) ----------------------
+
+// A new TitleBars owned by the application `app` (a QObject child, as Python's was). With
+// `watch_shown` it is the application's event filter: every QWindow shown is watched. With
+// `native` the bar's text is written with SetWindowTextW (Windows only); without, it is only
+// kept (title_bars_last), which is what tests use. Returns its QObject address.
+uint64_t gremlin_ui_title_bars_new(uint64_t app, const QString& program, bool native,
+                                   bool watch_shown);
+// Watches `window` (a QWindow address) and writes its bar now.
+void gremlin_ui_title_bars_watch(uint64_t bars, uint64_t window);
+// The last text written ("" before any).
+QString gremlin_ui_title_bars_last(uint64_t bars);
+
+// ---- Unused QML memory (01 S199; was gremlin/ui/memory_release.py) ------------------------
+
+class MemoryRelease;
+
+// The engine's MemoryRelease; when it has none, a new one: a child of the QQmlEngine at
+// `engine` named "gremlinMemoryRelease", with one single-shot timer of `delay_ms` that calls
+// its `_run`. Its address.
+uint64_t gremlin_ui_mr_expose(uint64_t engine, int32_t delay_ms);
+// The address of its parent (the engine), 0 when none.
+uint64_t gremlin_ui_mr_engine(const MemoryRelease& release);
+// The timer: (re)start, stop, running.
+void gremlin_ui_mr_start(const MemoryRelease& release);
+void gremlin_ui_mr_stop(const MemoryRelease& release);
+bool gremlin_ui_mr_pending(const MemoryRelease& release);
+// The engine's MemoryRelease (its address), 0 before one was attached.
+uint64_t gremlin_ui_mr_of(uint64_t engine);
+// release_unused(engine): false with no engine or while the program closes; else stops the
+// engine's waiting timer, runs the JavaScript garbage collection, then `collect` (Python's),
+// then the component cache trim, and is true.
+bool gremlin_ui_mr_release(uint64_t engine);
+// ---- Leaving a text box (01 S134; was gremlin/ui/leave_text.py LeaveTextFilter) -----------
+
+// Installs the application-wide filter on the application at `app` (owned by it, as
+// Python's was); its QObject address. Esc or a press outside the text box being typed in
+// leaves it, keeping what was typed; see src/window_plumbing.cpp for the exact rules.
+uint64_t gremlin_ui_leave_text_install(uint64_t app);
+
+// Sets the engine's root context property `name` to the QObject at `object`.
+void gremlin_ui_set_context_property(uint64_t engine, const QString& name, uint64_t object);
