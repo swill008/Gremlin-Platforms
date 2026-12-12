@@ -89,8 +89,7 @@ impl PyOscBackend {
     }
 
     fn text(&self, name: &str) -> String {
-        self.profile
-            .call(name, (), String::new(), |v| v.extract())
+        self.profile.call(name, (), String::new(), |v| v.extract())
     }
 
     fn json_rows(&self, name: &str) -> Vec<Value> {
@@ -135,7 +134,8 @@ impl OscBackend for PyOscBackend {
         } else {
             "button"
         };
-        self.profile.call("uid_of", (word, id), None, |v| v.extract())
+        self.profile
+            .call("uid_of", (word, id), None, |v| v.extract())
     }
     fn layout(&self) -> (KeyLayout, Pairs) {
         let (groups, order, group_of, names): (Vec<String>, Vec<String>, Pairs, Pairs) = self
@@ -193,12 +193,13 @@ impl OscBackend for PyOscBackend {
         self.json_rows("read_targets")
     }
     fn clean_row(&self, row: &Value) -> Value {
-        parse(&self.profile.call(
-            "clean_row",
-            (row.to_string(),),
-            row.to_string(),
-            |v| v.extract(),
-        ))
+        parse(
+            &self
+                .profile
+                .call("clean_row", (row.to_string(),), row.to_string(), |v| {
+                    v.extract()
+                }),
+        )
     }
     fn new_id(&self) -> String {
         self.text("new_id")
@@ -219,8 +220,7 @@ impl OscBackend for PyOscBackend {
             .call("logical_names", (), Vec::new(), |v| v.extract())
     }
     fn vjoy_ids(&self) -> Vec<i64> {
-        self.profile
-            .call("vjoy_ids", (), vec![1], |v| v.extract())
+        self.profile.call("vjoy_ids", (), vec![1], |v| v.extract())
     }
     fn check_pattern(&self, address: &str) -> String {
         self.profile
@@ -261,9 +261,7 @@ impl OscBackend for PyOscBackend {
             .unwrap_or_default()
     }
     fn live(&self, uid: &str) -> Option<Value> {
-        let text: Option<String> = self
-            .profile
-            .call("live", (uid,), None, |v| v.extract());
+        let text: Option<String> = self.profile.call("live", (uid,), None, |v| v.extract());
         text.map(|t| parse(&t))
     }
     fn take_press(&self, uid: &str) -> bool {
@@ -309,12 +307,11 @@ impl OscBackend for PyOscBackend {
             .call("has_actions", (uid,), false, |v| v.extract())
     }
     fn settings_of(&self, uid: &str) -> Value {
-        parse(&self.profile.call(
-            "settings_of",
-            (uid,),
-            "{}".to_owned(),
-            |v| v.extract(),
-        ))
+        parse(
+            &self
+                .profile
+                .call("settings_of", (uid,), "{}".to_owned(), |v| v.extract()),
+        )
     }
     fn companion_text(&self, uid: &str) -> String {
         self.profile

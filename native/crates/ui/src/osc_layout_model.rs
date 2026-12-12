@@ -68,8 +68,12 @@ pub mod qobject {
         #[qinvokable]
         fn kind_of(self: Pin<&mut OscLayoutModel>, key: &QString) -> QString;
         #[qinvokable]
-        fn send_test(self: Pin<&mut OscLayoutModel>, key: &QString, kind: &QString, value: f64)
-            -> bool;
+        fn send_test(
+            self: Pin<&mut OscLayoutModel>,
+            key: &QString,
+            kind: &QString,
+            value: f64,
+        ) -> bool;
         #[qinvokable]
         fn change_address(
             self: Pin<&mut OscLayoutModel>,
@@ -77,8 +81,10 @@ pub mod qobject {
             address: &QString,
         ) -> QString;
         #[qinvokable]
-        fn edit_settings_for(self: Pin<&mut OscLayoutModel>, keys: &QStringList)
-            -> QMap_QString_QVariant;
+        fn edit_settings_for(
+            self: Pin<&mut OscLayoutModel>,
+            keys: &QStringList,
+        ) -> QMap_QString_QVariant;
         #[qinvokable]
         fn apply_settings(
             self: Pin<&mut OscLayoutModel>,
@@ -160,7 +166,6 @@ use std::sync::Arc;
 use cxx_qt::casting::Upcast;
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QList, QString, QVariant};
-use serde_json::{json, Value};
 
 use crate::binding_pages::control_layout::{ControlLayout, Res};
 use crate::binding_pages::osc_layout::{truthy, OscBackend, OscNotice, OscPage};
@@ -350,7 +355,9 @@ impl qobject::OscLayoutModel {
     fn copy_for_companion(self: Pin<&mut Self>, key: &QString) -> QString {
         let key = key.to_string();
         q(self
-            .step("copyForCompanion", Call::Slot, |e| e.copy_for_companion(&key))
+            .step("copyForCompanion", Call::Slot, |e| {
+                e.copy_for_companion(&key)
+            })
             .unwrap_or_default()
             .as_str())
     }
@@ -373,7 +380,7 @@ impl qobject::OscLayoutModel {
             .as_str())
     }
     fn is_feedback_key(&self, key: &QString) -> bool {
-        crate::binding_pages::osc_layout::feedback_id(&key.to_string()) != ""
+        !crate::binding_pages::osc_layout::feedback_id(&key.to_string()).is_empty()
     }
     fn add_feedback(self: Pin<&mut Self>, parent: &QString) -> QString {
         let parent = parent.to_string();
@@ -434,8 +441,10 @@ impl qobject::OscLayoutModel {
             match e.set_feedback_field(&name, &arg) {
                 Ok(why) => why,
                 Err(r) => {
-                    *queue_line.borrow_mut() =
-                        Some(format!("setFeedbackField raised: {}: {}", r.kind, r.message));
+                    *queue_line.borrow_mut() = Some(format!(
+                        "setFeedbackField raised: {}: {}",
+                        r.kind, r.message
+                    ));
                     String::new()
                 }
             }
@@ -517,9 +526,4 @@ fn notice_name(notice: &OscNotice) -> &'static str {
         OscNotice::FileRead => "_on_file_read",
         OscNotice::Live(_) => "_on_live",
     }
-}
-
-#[allow(dead_code)]
-fn unused() -> Value {
-    json!(null)
 }
