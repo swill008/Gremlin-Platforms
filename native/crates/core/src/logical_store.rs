@@ -171,6 +171,19 @@ impl LogicalFile {
     pub fn path(&self) -> OscResult<PathBuf> {
         self.hooks.path()
     }
+
+    /// `load()`'s read (`_read_raw`): why the file can't be read (`store.damage_of`), else
+    /// its layout with every control kept (`_clean(..., every_control=True)`); a missing file
+    /// is an empty layout. The rows' owner (`core::logical_device`) loads it.
+    pub fn read_layout_raw(&self) -> OscResult<Result<Doc, String>> {
+        let path = self.hooks.path()?;
+        let reason = crate::module_file_io::damage_reason(&path);
+        if !reason.is_empty() {
+            return Ok(Err(reason));
+        }
+        let doc = self.store.read_path(&path);
+        Ok(Ok(clean_layout(doc.get(KEY), true)))
+    }
 }
 
 impl FileOwner for LogicalFile {

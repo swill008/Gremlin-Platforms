@@ -1,0 +1,1822 @@
+{
+ "steps": [
+  {
+   "op": "setup",
+   "args": [],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "register_snapshot",
+     "Screen Saver Mode"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Loading configuration from C:\\Users\\Stacie\\AppData\\Local\\Temp\\ssm-gen-idgcs11g\\home\\Gremlin Platforms\\configuration.json."
+    ]
+   ]
+  },
+  {
+   "op": "value",
+   "args": [
+    "enabled"
+   ],
+   "setup": null,
+   "ret": "false",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "screen-saver-on"
+   ],
+   "setup": null,
+   "ret": "true",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "screen-saver-wait-s"
+   ],
+   "setup": null,
+   "ret": "0",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "power-off-on"
+   ],
+   "setup": null,
+   "ret": "true",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "power-off-wait-s"
+   ],
+   "setup": null,
+   "ret": "0",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "hold-fullscreen"
+   ],
+   "setup": null,
+   "ret": "true",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "hold-controller"
+   ],
+   "setup": null,
+   "ret": "true",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "controller-movement-pct"
+   ],
+   "setup": null,
+   "ret": "5",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "controller-hold-min"
+   ],
+   "setup": null,
+   "ret": "5",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "devices-wait-s"
+   ],
+   "setup": null,
+   "ret": "10",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "devices"
+   ],
+   "setup": null,
+   "ret": "[]",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "wake-pc"
+   ],
+   "setup": null,
+   "ret": "[]",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "set",
+   "args": [
+    "enabled",
+    true
+   ],
+   "setup": null,
+   "ret": "",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "enabled"
+   ],
+   "setup": null,
+   "ret": "true",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "set",
+   "args": [
+    "screen-saver-wait-s",
+    120
+   ],
+   "setup": null,
+   "ret": "",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "screen-saver-wait-s"
+   ],
+   "setup": null,
+   "ret": "120",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "set",
+   "args": [
+    "power-off-wait-s",
+    90000
+   ],
+   "setup": null,
+   "ret": "",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "power-off-wait-s"
+   ],
+   "setup": null,
+   "ret": "90000",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "set",
+   "args": [
+    "screen-saver-wait-s",
+    -5
+   ],
+   "setup": null,
+   "ret": "",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "screen-saver-wait-s"
+   ],
+   "setup": null,
+   "ret": "-5",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "set",
+   "args": [
+    "devices-wait-s",
+    30
+   ],
+   "setup": null,
+   "ret": "",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "devices-wait-s"
+   ],
+   "setup": null,
+   "ret": "30",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "set",
+   "args": [
+    "devices-wait-s",
+    0
+   ],
+   "setup": null,
+   "ret": "",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "devices-wait-s"
+   ],
+   "setup": null,
+   "ret": "0",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "set",
+   "args": [
+    "controller-movement-pct",
+    7
+   ],
+   "setup": null,
+   "ret": "",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "controller-movement-pct"
+   ],
+   "setup": null,
+   "ret": "7",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "set",
+   "args": [
+    "controller-hold-min",
+    61
+   ],
+   "setup": null,
+   "ret": "",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "controller-hold-min"
+   ],
+   "setup": null,
+   "ret": "61",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "set",
+   "args": [
+    "hold-fullscreen",
+    false
+   ],
+   "setup": null,
+   "ret": "",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "hold-fullscreen"
+   ],
+   "setup": null,
+   "ret": "false",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "set",
+   "args": [
+    "enabled",
+    "yes"
+   ],
+   "setup": null,
+   "ret": "GremlinError: \"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'str'>'\"",
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'str'>'"
+    ]
+   ]
+  },
+  {
+   "op": "value",
+   "args": [
+    "enabled"
+   ],
+   "setup": null,
+   "ret": "true",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "set",
+   "args": [
+    "no-such-setting",
+    1
+   ],
+   "setup": null,
+   "ret": "GremlinError: \"No parameter with key '('global', 'screen-saver-mode', 'no-such-setting')' exists.\"",
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "No parameter with key '('global', 'screen-saver-mode', 'no-such-setting')' exists."
+    ]
+   ]
+  },
+  {
+   "op": "value",
+   "args": [
+    "no-such-setting"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": "GremlinError: \"No parameter with key ('global', 'screen-saver-mode', 'no-such-setting') exists.\"",
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "No parameter with key ('global', 'screen-saver-mode', 'no-such-setting') exists."
+    ]
+   ]
+  },
+  {
+   "op": "set",
+   "args": [
+    "devices",
+    "not a list"
+   ],
+   "setup": null,
+   "ret": "GremlinError: \"Value has wrong data type, expted: 'PropertyType.List' got '<class 'str'>'\"",
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "Value has wrong data type, expted: 'PropertyType.List' got '<class 'str'>'"
+    ]
+   ]
+  },
+  {
+   "op": "value",
+   "args": [
+    "devices"
+   ],
+   "setup": null,
+   "ret": "[]",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "changed",
+   "args": [],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "set_wake_devices",
+     []
+    ],
+    [
+     "set_controller_ignored",
+     []
+    ],
+    [
+     "apply",
+     {
+      "enabled": true,
+      "screen_saver_on": true,
+      "screen_saver_wait_s": 0,
+      "power_off_on": true,
+      "power_off_wait_s": 86400,
+      "hold_fullscreen": false,
+      "hold_controller": true,
+      "controller_movement_pct": 7,
+      "controller_hold_s": 3600,
+      "devices_wait_s": 10
+     }
+    ],
+    [
+     "snapshot_changed",
+     "Screen Saver Mode"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "snapshot_changed",
+   "args": [],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "snapshot_changed",
+     "Screen Saver Mode"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "set_ignored_names",
+   "args": [
+    "programs",
+    [
+     "a.exe",
+     "b.exe"
+    ]
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "snapshot_changed",
+     "Screen Saver Mode"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "set_ignored_names",
+   "args": [
+    "system",
+    [
+     "Audio"
+    ]
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "snapshot_changed",
+     "Screen Saver Mode"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "save_devices",
+   "args": [
+    [
+     {
+      "key": "Stick|1",
+      "name": "Stick",
+      "instance_ids": [
+       "HID\\VID_044F&PID_0402\\7&1"
+      ],
+      "rate": 125.0,
+      "choice": "automatic",
+      "virtual": false,
+      "last_seen": "2026-01-02T03:04:05"
+     },
+     {
+      "key": "Pedals|2",
+      "name": "Pedals",
+      "instance_ids": [
+       "HID\\VID_044F&PID_0403\\7&2"
+      ],
+      "rate": 0,
+      "choice": "manual",
+      "virtual": false,
+      "last_seen": ""
+     },
+     {
+      "key": "vJoy|3",
+      "name": "vJoy Device",
+      "instance_ids": [
+       "ROOT\\HIDCLASS\\0000"
+      ],
+      "rate": 0,
+      "choice": "automatic",
+      "virtual": true,
+      "last_seen": ""
+     },
+     {
+      "nonsense": true
+     }
+    ]
+   ],
+   "setup": null,
+   "ret": true,
+   "error": null,
+   "calls": [
+    [
+     "set_controller_ignored",
+     [
+      "HID\\VID_044F&PID_0402\\7&1",
+      "HID\\VID_044F&PID_0403\\7&2",
+      "ROOT\\HIDCLASS\\0000"
+     ]
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "save_devices",
+   "args": [
+    "same"
+   ],
+   "setup": null,
+   "ret": true,
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "devices"
+   ],
+   "setup": null,
+   "ret": "[{\"key\": \"Stick|1\", \"name\": \"Stick\", \"instance_ids\": [\"HID\\\\VID_044F&PID_0402\\\\7&1\"], \"rate\": 125.0, \"choice\": \"automatic\", \"virtual\": false, \"last_seen\": \"2026-01-02T03:04:05\"}, {\"key\": \"Pedals|2\", \"name\": \"Pedals\", \"instance_ids\": [\"HID\\\\VID_044F&PID_0403\\\\7&2\"], \"rate\": 0.0, \"choice\": \"manual\", \"virtual\": false, \"last_seen\": \"\"}, {\"key\": \"vJoy|3\", \"name\": \"vJoy Device\", \"instance_ids\": [\"ROOT\\\\HIDCLASS\\\\0000\"], \"rate\": 0.0, \"choice\": \"manual\", \"virtual\": true, \"last_seen\": \"\"}]",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "save_wake",
+   "args": [
+    [
+     {
+      "id": "HID\\KBD1",
+      "name": "Keyboard",
+      "kinds": [
+       "keyboard"
+      ],
+      "ticked": true,
+      "how": "key"
+     },
+     {
+      "id": "HID\\MOU1",
+      "name": "Mouse",
+      "kinds": [
+       "mouse"
+      ],
+      "ticked": false,
+      "how": ""
+     },
+     {
+      "id": "",
+      "name": "no id",
+      "kinds": [],
+      "ticked": true,
+      "how": ""
+     }
+    ]
+   ],
+   "setup": null,
+   "ret": true,
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "save_wake",
+   "args": [
+    "bad json"
+   ],
+   "setup": null,
+   "ret": false,
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "Screen Saver Mode: the Wake PC list could not be saved"
+    ]
+   ]
+  },
+  {
+   "op": "changed",
+   "args": [
+    "with wake and devices"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "set_wake_devices",
+     [
+      "HID\\KBD1"
+     ]
+    ],
+    [
+     "set_controller_ignored",
+     [
+      "HID\\VID_044F&PID_0402\\7&1",
+      "HID\\VID_044F&PID_0403\\7&2",
+      "ROOT\\HIDCLASS\\0000"
+     ]
+    ],
+    [
+     "trace",
+     "device helper: starting"
+    ],
+    [
+     "start_helper"
+    ],
+    [
+     "snapshot_changed",
+     "Screen Saver Mode"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "value",
+   "args": [
+    "wake-pc"
+   ],
+   "setup": null,
+   "ret": "[{\"id\": \"HID\\\\KBD1\", \"name\": \"Keyboard\", \"kinds\": [\"keyboard\"], \"ticked\": true, \"how\": \"key\"}, {\"id\": \"HID\\\\MOU1\", \"name\": \"Mouse\", \"kinds\": [\"mouse\"], \"ticked\": false, \"how\": \"\"}, {\"id\": \"\", \"name\": \"no id\", \"kinds\": [], \"ticked\": true, \"how\": \"\"}]",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "trace",
+   "args": [
+    "a line"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "trace",
+     "a line"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "log",
+   "args": [
+    "warning",
+    "text warning"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "WARNING",
+     "text warning"
+    ]
+   ]
+  },
+  {
+   "op": "log",
+   "args": [
+    "info",
+    "text info"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "INFO",
+     "text info"
+    ]
+   ]
+  },
+  {
+   "op": "log",
+   "args": [
+    "error",
+    "text error"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "text error"
+    ]
+   ]
+  },
+  {
+   "op": "log",
+   "args": [
+    "nonsense",
+    "text nonsense"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "WARNING",
+     "text nonsense"
+    ]
+   ]
+  },
+  {
+   "op": "log_exception",
+   "args": [
+    "could not start",
+    "RuntimeError: no thread"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "could not start"
+    ]
+   ]
+  },
+  {
+   "op": "status",
+   "args": [
+    "default"
+   ],
+   "setup": null,
+   "ret": "{\"enabled\": false, \"listening\": false, \"idle_s\": 0.0, \"windows_idle_s\": 0.0, \"saver_wait_s\": 0, \"saver_windows_wait_s\": 0, \"saver_from_windows\": true, \"saver_fired\": false, \"saver_remaining_s\": 0.0, \"saver_problem\": \"\", \"off_wait_s\": 0, \"off_windows_wait_s\": 0, \"off_from_windows\": true, \"off_fired\": false, \"off_remaining_s\": 0.0, \"off_problem\": \"\", \"keeping_off\": false, \"wakes\": 0, \"wake_count\": 0, \"waiting_for_devices\": false, \"hold\": \"\", \"hold_program\": \"\", \"hold_device\": \"\", \"problem\": \"\", \"last_reset_by\": \"\", \"last_reset_kind\": \"\", \"last_reset_age_s\": 0.0, \"program_input_per_min\": 0}",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "status",
+   "args": [
+    "filled"
+   ],
+   "setup": null,
+   "ret": "{\"enabled\": true, \"listening\": true, \"idle_s\": 12.5, \"windows_idle_s\": 0.0, \"saver_wait_s\": 300, \"saver_windows_wait_s\": 0, \"saver_from_windows\": true, \"saver_fired\": true, \"saver_remaining_s\": 0.0, \"saver_problem\": \"\", \"off_wait_s\": 0, \"off_windows_wait_s\": 0, \"off_from_windows\": true, \"off_fired\": false, \"off_remaining_s\": 33.0, \"off_problem\": \"\", \"keeping_off\": false, \"wakes\": 0, \"wake_count\": 0, \"waiting_for_devices\": false, \"last_away\": {\"off_s\": 61.0, \"wakes\": 2, \"start\": 1.0, \"end\": 62.0, \"devices_off\": 1, \"devices_back\": 1}, \"hold\": \"fullscreen\", \"hold_program\": \"game.exe\", \"hold_device\": \"\", \"problem\": \"x\", \"last_reset_by\": \"\", \"last_reset_kind\": \"\", \"last_reset_age_s\": 0.0, \"program_input_per_min\": 4}",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "status",
+   "args": [
+    "raises"
+   ],
+   "setup": null,
+   "ret": "null",
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "Screen Saver Mode: status could not be read"
+    ]
+   ]
+  },
+  {
+   "op": "test_remaining",
+   "args": [
+    4
+   ],
+   "setup": null,
+   "ret": 4,
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "test_remaining",
+   "args": [
+    -2
+   ],
+   "setup": null,
+   "ret": 0,
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "test_remaining",
+   "args": [
+    "raises"
+   ],
+   "setup": null,
+   "ret": 0,
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "pending_device_names",
+   "args": [],
+   "setup": null,
+   "ret": [
+    "Stick",
+    "id2"
+   ],
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "trace_lines",
+   "args": [],
+   "setup": null,
+   "ret": [
+    "l1",
+    "l2"
+   ],
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "second_of_day",
+   "args": [
+    1700000000.5
+   ],
+   "setup": null,
+   "ret": 11600,
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "monotonic_is_float",
+   "args": [],
+   "setup": null,
+   "ret": true,
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "now_local_is_six_ints",
+   "args": [],
+   "setup": null,
+   "ret": true,
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "start_test",
+   "args": [],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "start_test",
+     5.0
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "cancel_test",
+   "args": [],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "cancel_test"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "start_test",
+   "args": [
+    "raises"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "Screen Saver Mode: Test now could not start"
+    ]
+   ]
+  },
+  {
+   "op": "cancel_test",
+   "args": [
+    "raises"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "Screen Saver Mode: the test could not be cancelled"
+    ]
+   ]
+  },
+  {
+   "op": "retry_devices",
+   "args": [],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "enable_pending"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "retry_devices",
+   "args": [
+    "raises"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "Screen Saver Mode: enabling the devices again failed"
+    ]
+   ]
+  },
+  {
+   "op": "helper_reports",
+   "args": [
+    "ok"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "trace",
+     "device helper started"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Screen Saver Mode: the device helper is running"
+    ]
+   ]
+  },
+  {
+   "op": "helper_message",
+   "args": [
+    "not running"
+   ],
+   "setup": null,
+   "ret": "Devices can't be disabled: the helper isn't running",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "helper_message",
+   "args": [
+    "status text"
+   ],
+   "setup": null,
+   "ret": "the helper was refused",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "helper_message",
+   "args": [
+    "running"
+   ],
+   "setup": null,
+   "ret": "",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "helper_message",
+   "args": [
+    "raises"
+   ],
+   "setup": null,
+   "ret": "Devices can't be disabled: the helper isn't running",
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "Screen Saver Mode: the helper's state could not be read"
+    ]
+   ]
+  },
+  {
+   "op": "ensure_helper",
+   "args": [
+    "starts"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "trace",
+     "device helper: starting"
+    ],
+    [
+     "start_helper"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "helper_message",
+   "args": [
+    "starting"
+   ],
+   "setup": null,
+   "ret": "",
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "ensure_helper",
+   "args": [
+    "already starting"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "helper_reports",
+   "args": [
+    "refused"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "trace",
+     "device helper not started: Windows said no"
+    ]
+   ],
+   "log": [
+    [
+     "WARNING",
+     "Screen Saver Mode: the device helper isn't running: Windows said no"
+    ]
+   ]
+  },
+  {
+   "op": "done_refused_then_ensure",
+   "args": [],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "try_again",
+   "args": [
+    "after a refusal"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "trace",
+     "Try again pressed"
+    ],
+    [
+     "trace",
+     "device helper: starting"
+    ],
+    [
+     "start_helper"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "helper_reports",
+   "args": [
+    "ok again"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "trace",
+     "device helper started"
+    ]
+   ],
+   "log": [
+    [
+     "INFO",
+     "Screen Saver Mode: the device helper is running"
+    ]
+   ]
+  },
+  {
+   "op": "ensure_helper",
+   "args": [
+    "running now"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "ensure_helper",
+   "args": [
+    "not wanted"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "wake_manager",
+   "args": [],
+   "setup": null,
+   "ret": true,
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "wake_tab",
+   "args": [
+    true
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "set_press_listener",
+     true
+    ],
+    [
+     "set_activity_listener",
+     true
+    ],
+    [
+     "start_detection"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "wake_tab",
+   "args": [
+    "no detection"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "set_press_listener",
+     true
+    ],
+    [
+     "set_activity_listener",
+     true
+    ],
+    [
+     "start_detection"
+    ]
+   ],
+   "log": [
+    [
+     "WARNING",
+     "Screen Saver Mode: key and button presses can't be detected for Wake PC"
+    ]
+   ]
+  },
+  {
+   "op": "wake_tab",
+   "args": [
+    false
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [
+    [
+     "set_press_listener",
+     false
+    ],
+    [
+     "set_activity_listener",
+     false
+    ],
+    [
+     "stop_detection"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "wake_tab",
+   "args": [
+    "raises"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "Screen Saver Mode: Wake PC detection failed"
+    ]
+   ]
+  },
+  {
+   "op": "scan_devices",
+   "args": [
+    "found"
+   ],
+   "setup": null,
+   "ret": [
+    "found",
+    "",
+    [
+     [
+      "Stick",
+      "HID\\A",
+      125.0
+     ],
+     [
+      "Pedals",
+      "HID\\B",
+      80.5
+     ]
+    ]
+   ],
+   "error": null,
+   "calls": [
+    [
+     "scan",
+     4.0
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "scan_devices",
+   "args": [
+    "none"
+   ],
+   "setup": null,
+   "ret": [
+    "found",
+    "",
+    []
+   ],
+   "error": null,
+   "calls": [
+    [
+     "scan",
+     4.0
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "scan_devices",
+   "args": [
+    "raises"
+   ],
+   "setup": null,
+   "ret": [
+    "message",
+    "The devices couldn't be checked: bus gone",
+    []
+   ],
+   "error": null,
+   "calls": [
+    [
+     "scan",
+     4.0
+    ]
+   ],
+   "log": [
+    [
+     "ERROR",
+     "Screen Saver Mode: Refresh Devices failed"
+    ]
+   ]
+  },
+  {
+   "op": "scan_devices",
+   "args": [
+    "stopped"
+   ],
+   "setup": null,
+   "ret": [
+    "stopped",
+    "",
+    []
+   ],
+   "error": null,
+   "calls": [
+    [
+     "scan",
+     4.0
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "input_devices",
+   "args": [
+    "two"
+   ],
+   "setup": null,
+   "ret": [
+    [
+     "HID\\KBD1",
+     "Keyboard",
+     [
+      "keyboard"
+     ]
+    ],
+    [
+     "",
+     "",
+     []
+    ]
+   ],
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "input_devices",
+   "args": [
+    "raises"
+   ],
+   "setup": null,
+   "ret": null,
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "Screen Saver Mode: keyboards and mice not read"
+    ]
+   ]
+  },
+  {
+   "op": "list_requests",
+   "args": [
+    "programs",
+    "ok"
+   ],
+   "setup": null,
+   "ret": [
+    "rows",
+    "",
+    [
+     [
+      "a.exe",
+      "C:\\a.exe",
+      [
+       "DISPLAY"
+      ],
+      false,
+      "PROCESS",
+      "",
+      true
+     ]
+    ]
+   ],
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "list_requests",
+   "args": [
+    "system",
+    "ok"
+   ],
+   "setup": null,
+   "ret": [
+    "rows",
+    "",
+    [
+     [
+      "Audio",
+      "",
+      [],
+      false,
+      "DRIVER",
+      "x",
+      false
+     ]
+    ]
+   ],
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "list_requests",
+   "args": [
+    "programs",
+    "refused"
+   ],
+   "setup": null,
+   "ret": [
+    "refused",
+    "denied",
+    []
+   ],
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "list_requests",
+   "args": [
+    "system",
+    "refused"
+   ],
+   "setup": null,
+   "ret": [
+    "refused",
+    "denied",
+    []
+   ],
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "list_requests",
+   "args": [
+    "programs",
+    "refused_no_text"
+   ],
+   "setup": null,
+   "ret": [
+    "refused",
+    "",
+    []
+   ],
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "list_requests",
+   "args": [
+    "system",
+    "refused_no_text"
+   ],
+   "setup": null,
+   "ret": [
+    "refused",
+    "",
+    []
+   ],
+   "error": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "list_requests",
+   "args": [
+    "programs",
+    "raises"
+   ],
+   "setup": null,
+   "ret": [
+    "message",
+    "The programs couldn't be listed: no powercfg",
+    []
+   ],
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "Screen Saver Mode: Refresh Programs failed"
+    ]
+   ]
+  },
+  {
+   "op": "list_requests",
+   "args": [
+    "system",
+    "raises"
+   ],
+   "setup": null,
+   "ret": [
+    "message",
+    "The system couldn't be listed: no powercfg",
+    []
+   ],
+   "error": null,
+   "calls": [],
+   "log": [
+    [
+     "ERROR",
+     "Screen Saver Mode: Refresh System failed"
+    ]
+   ]
+  },
+  {
+   "op": "set_ignored",
+   "args": [
+    "a.exe",
+    true,
+    "PROCESS",
+    "ok"
+   ],
+   "setup": null,
+   "ret": [
+    true,
+    ""
+   ],
+   "error": null,
+   "calls": [
+    [
+     "set_ignored",
+     "a.exe",
+     true,
+     "PROCESS"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "set_ignored",
+   "args": [
+    "a.exe",
+    true,
+    "PROCESS",
+    "refused"
+   ],
+   "setup": null,
+   "ret": [
+    false,
+    "no"
+   ],
+   "error": null,
+   "calls": [
+    [
+     "set_ignored",
+     "a.exe",
+     true,
+     "PROCESS"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "set_ignored",
+   "args": [
+    "a.exe",
+    true,
+    "PROCESS",
+    "raises"
+   ],
+   "setup": null,
+   "ret": [
+    false,
+    "x"
+   ],
+   "error": null,
+   "calls": [
+    [
+     "set_ignored",
+     "a.exe",
+     true,
+     "PROCESS"
+    ]
+   ],
+   "log": [
+    [
+     "ERROR",
+     "Screen Saver Mode: Ignore failed"
+    ]
+   ]
+  }
+ ],
+ "snapshots": [
+  {
+   "label": "saved",
+   "setup": {},
+   "lines": [
+    "Screen Saver Mode: on",
+    "Screen saver: on, wait Windows' wait",
+    "Power off displays: on, wait 24 h",
+    "Hold during full-screen programs: off",
+    "Hold now: fullscreen (game.exe)",
+    "Hold while a game controller is in use: on, movement 7%, hold 60 min",
+    "Wait for devices to switch off: 10 s",
+    "Devices: Stick, automatic",
+    "Devices: Pedals, manual",
+    "Devices: vJoy Device (virtual), manual",
+    "Wake PC ticked: Keyboard",
+    "Ignore Programs: a.exe, b.exe",
+    "Ignore System: Audio"
+   ]
+  },
+  {
+   "label": "off_waits",
+   "setup": {
+    "screen-saver-wait-s": 0,
+    "power-off-wait-s": 600,
+    "enabled": false
+   },
+   "lines": [
+    "Screen Saver Mode: off",
+    "Screen saver: on, wait Windows' wait",
+    "Power off displays: on, wait 10 min",
+    "Hold during full-screen programs: off",
+    "Hold now: fullscreen (game.exe)",
+    "Hold while a game controller is in use: on, movement 7%, hold 60 min",
+    "Wait for devices to switch off: 10 s",
+    "Devices: Stick, automatic",
+    "Devices: Pedals, manual",
+    "Devices: vJoy Device (virtual), manual",
+    "Wake PC ticked: Keyboard",
+    "Ignore Programs: a.exe, b.exe",
+    "Ignore System: Audio"
+   ]
+  }
+ ],
+ "wake": [
+  {
+   "id": "HID\\KBD1",
+   "name": "Keyboard",
+   "kinds": [
+    "keyboard"
+   ],
+   "ticked": true,
+   "how": "key"
+  },
+  {
+   "id": "HID\\MOU1",
+   "name": "Mouse",
+   "kinds": [
+    "mouse"
+   ],
+   "ticked": false,
+   "how": ""
+  },
+  {
+   "id": "",
+   "name": "no id",
+   "kinds": [],
+   "ticked": true,
+   "how": ""
+  }
+ ],
+ "devices": [
+  {
+   "key": "Stick|1",
+   "name": "Stick",
+   "instance_ids": [
+    "HID\\VID_044F&PID_0402\\7&1"
+   ],
+   "rate": 125.0,
+   "choice": "automatic",
+   "virtual": false,
+   "last_seen": "2026-01-02T03:04:05"
+  },
+  {
+   "key": "Pedals|2",
+   "name": "Pedals",
+   "instance_ids": [
+    "HID\\VID_044F&PID_0403\\7&2"
+   ],
+   "rate": 0,
+   "choice": "manual",
+   "virtual": false,
+   "last_seen": ""
+  },
+  {
+   "key": "vJoy|3",
+   "name": "vJoy Device",
+   "instance_ids": [
+    "ROOT\\HIDCLASS\\0000"
+   ],
+   "rate": 0,
+   "choice": "automatic",
+   "virtual": true,
+   "last_seen": ""
+  },
+  {
+   "nonsense": true
+  }
+ ]
+}

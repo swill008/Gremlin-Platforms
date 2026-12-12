@@ -14,7 +14,7 @@ workspace = true
 # handler, the QML engine, the screens' Rust backends and the window calls over ui_shim and
 # gremlin_ui (`qt_base`, no Python). Off by default so the workspace builds and tests without
 # Qt (and `--test-api` stays the headless engine CI's parity corpus runs); J3 turns it on.
-qt = ["dep:gremlin_ui_shim", "gremlin_ui_shim/qt", "dep:gremlin_ui", "gremlin_ui/qt_base"]
+qt = ["dep:gremlin_ui_shim", "gremlin_ui_shim/qt", "gremlin_ui/qt_base"]
 
 [dependencies]
 gremlin_core = { path = "../core" }
@@ -22,7 +22,8 @@ gremlin_os_win = { path = "../os_win" }
 gremlin_drivers = { path = "../drivers" }
 gremlin_actions = { path = "../actions" }
 gremlin_scripting = { path = "../scripting" }
+# J2-W8: the app implements the screens' port traits (the backends live in gremlin_ui).
+gremlin_ui = { path = "../ui" }
 log.workspace = true
 serde_json.workspace = true
 gremlin_ui_shim = { path = "../ui_shim", optional = true }
-gremlin_ui = { path = "../ui", optional = true }

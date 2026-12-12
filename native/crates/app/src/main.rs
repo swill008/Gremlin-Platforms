@@ -16,10 +16,12 @@ mod host;
 mod library_host; // J1-D2: the Device Library's owner
 #[cfg(feature = "qt")]
 mod main_window; // MAIN-HOSTS (J3): the main window's backend and uiState
+mod library_store; // J1-D2 follow-up: the Library's module-store ports
 mod module_sources;
 mod osc_feedback;
 mod osc_host;
 mod outputs;
+mod pack_owners; // J2-W8: the Export / Import Device window's owners
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")

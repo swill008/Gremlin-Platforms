@@ -95,14 +95,15 @@ pub mod xbox_setup;
 #[cfg(feature = "qt_base")]
 pub mod option_models_model;
 
-#[cfg(feature = "pyext")]
+// J2-W4A: the Update and What's New models have no Python adapter of their own.
+#[cfg(feature = "qt_base")]
 pub mod update_model;
 
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod whats_new_model;
 
-#[cfg(feature = "pyext")]
-pub mod xbox_setup_model;
+#[cfg(feature = "qt_base")]
+pub mod xbox_setup_model; // J2-W1A: Rust backend `backends::xbox_setup`, no Python adapter
 
 // H5 (Calibration window): block kept apart from the other screens' lines. J2-W2A: no
 // Python adapter inside the models.
@@ -112,26 +113,26 @@ pub mod axis_calibration_model;
 #[cfg(feature = "qt_base")]
 pub mod module_calibration_model;
 
-// H6 (Reset Devices window)
-#[cfg(feature = "pyext")]
+// H6 (Reset Devices window); J2-W4A: no Python adapter of its own.
+#[cfg(feature = "qt_base")]
 pub mod reset_devices_model;
 
 // H7 (Options window list models); J2-W1B: no Python adapter of its own.
 #[cfg(feature = "qt_base")]
 pub mod options_window_model;
 
-// H8 (Drivers window)
-#[cfg(feature = "pyext")]
+// H8 (Drivers window); J2-W4A: no Python adapter of its own.
+#[cfg(feature = "qt_base")]
 pub mod drivers_model;
 
-// H9 (HidHide window)
-#[cfg(feature = "pyext")]
+// H9 (HidHide window); J2-W4A: no Python adapter of its own.
+#[cfg(feature = "qt_base")]
 pub mod hidhide_model;
 // H11 (Health window)
 #[cfg(feature = "pyext")]
 mod action_editor_python;
-#[cfg(feature = "pyext")]
-pub mod health_model;
+#[cfg(feature = "qt_base")]
+pub mod health_model; // J2-W1A: Rust backend `backends::health`, no Python adapter
 #[cfg(feature = "pyext")]
 mod health_python;
 // H26: window plumbing (Python entry points, C++ bridge)
@@ -141,12 +142,12 @@ mod window_plumbing_python;
 #[cfg(feature = "pyext")]
 mod system_tray_python;
 // H10 (Search window)
-#[cfg(feature = "pyext")]
-pub mod search_model;
+#[cfg(feature = "qt_base")]
+pub mod search_model; // J2-W1A: Rust backend `backends::search`, no Python adapter
 #[cfg(feature = "pyext")]
 mod search_python;
-// H12 (History window)
-#[cfg(feature = "pyext")]
+// H12 (History window); J2-W8: Rust backend `backends::history`, no Python adapter inside
+#[cfg(feature = "qt_base")]
 pub mod history_model;
 // Screen 25 (the input listener)
 #[cfg(feature = "pyext")]
@@ -164,8 +165,8 @@ pub mod hardware_store;
 pub mod mapped_model;
 #[cfg(feature = "pyext")]
 pub mod qjson;
-#[cfg(feature = "pyext")]
-pub mod screen_saver_model; // H13
+#[cfg(feature = "qt_base")]
+pub mod screen_saver_model; // H13; J2-W5: no Python adapter inside
 #[cfg(feature = "pyext")]
 pub mod space_key_model; // H23 (Space key filter)
 
@@ -173,8 +174,8 @@ pub mod space_key_model; // H23 (Space key filter)
 #[cfg(feature = "pyext")]
 pub mod device_library_model;
 // H18 (Auto Mapping Tool lists)
-#[cfg(feature = "pyext")]
-pub mod auto_mapping_tool_modules;
+#[cfg(feature = "qt_base")]
+pub mod auto_mapping_tool_modules; // J2-W1A: Rust backend `backends::auto_mapping`
 
 // H20 (Scripts models)
 #[cfg(feature = "pyext")]
@@ -183,13 +184,14 @@ pub mod action_editor_models; // H24 part b: the action editor models
 pub mod scripts_model; // J2-W1B: no Python adapter of its own
 
 // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
-#[cfg(feature = "pyext")]
+// J2-W5: no Python adapter inside these four models (their backends are traits).
+#[cfg(feature = "qt_base")]
 pub mod debug_mode_model;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod diagnostics_model;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod live_debug_model;
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod trace_model;
 
 // H19 (Xbox page)

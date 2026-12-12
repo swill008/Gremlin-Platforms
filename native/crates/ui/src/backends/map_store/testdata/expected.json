@@ -1,0 +1,1626 @@
+[
+ {
+  "name": "paths_of_the_editors_store",
+  "setup": {
+   "Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "Stick A/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": []\n}\n",
+   "Stick B/device.json": "{\n  \"format\": 1,\n  \"id\": \"BBBBBBBB-0000-4000-8000-000000000002\",\n  \"name\": \"Stick B\"\n}\n",
+   "Stick B/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick B\",\n  \"boundGuidLocal\": \"BBBBBBBB-0000-4000-8000-000000000002\",\n  \"nodes\": []\n}\n",
+   "templates/My Tpl/template.json": "{}",
+   "cache/x/module.json": "{}",
+   "bare/device.json": "{\n  \"format\": 1,\n  \"id\": \"zz\",\n  \"name\": \"bare\"\n}\n"
+  },
+  "ops": [
+   [
+    "map",
+    "folder"
+   ],
+   [
+    "map",
+    "device_dir",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}"
+   ],
+   [
+    "map",
+    "device_dir",
+    "Stick New",
+    "{CCCCCCCC-0000-4000-8000-000000000003}"
+   ],
+   [
+    "map",
+    "module_file",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}"
+   ],
+   [
+    "map",
+    "module_file_in",
+    {
+     "p": "Stick B"
+    }
+   ],
+   [
+    "map",
+    "templates_dir"
+   ],
+   [
+    "map",
+    "template_dir",
+    "My Tpl"
+   ],
+   [
+    "map",
+    "template_dir",
+    "A: weird/name*?\""
+   ],
+   [
+    "map",
+    "template_dir",
+    "con"
+   ],
+   [
+    "map",
+    "recovery_path",
+    "Stick B",
+    "{BBBBBBBB-0000-4000-8000-000000000002}"
+   ],
+   [
+    "map",
+    "module_files"
+   ],
+   [
+    "map",
+    "edit_temp_dir",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    ""
+   ],
+   [
+    "map",
+    "edit_temp_dir",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    "Library"
+   ],
+   [
+    "map",
+    "staged_dir",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    ""
+   ],
+   [
+    "map",
+    "staged_dir",
+    "Stick B",
+    "{BBBBBBBB-0000-4000-8000-000000000002}",
+    "Library"
+   ]
+  ],
+  "results": [
+   "<root>",
+   "<root>/Stick A",
+   "<root>/Stick New",
+   "<root>/Stick A/module.json",
+   "<root>/Stick B/module.json",
+   "<root>/templates",
+   "<root>/templates/My Tpl",
+   "<root>/templates/A_ weird_name___",
+   "<root>/templates/con_",
+   "<root>/Stick B/recovery.json",
+   [
+    "<root>/Stick A/module.json",
+    "<root>/Stick B/module.json"
+   ],
+   "<root>/cache/edit/AAAAAAAA000040008000000000000001",
+   "<root>/cache/edit-Library/AAAAAAAA000040008000000000000001",
+   "<root>/cache/edit/AAAAAAAA000040008000000000000001/added",
+   "<root>/cache/edit-Library/BBBBBBBB000040008000000000000002/added"
+  ],
+  "events": [],
+  "tree": {
+   "modules": "<dir>",
+   "modules/bare": "<dir>",
+   "modules/bare/device.json": "{\n  \"format\": 1,\n  \"id\": \"zz\",\n  \"name\": \"bare\"\n}\n",
+   "modules/cache": "<dir>",
+   "modules/cache/x": "<dir>",
+   "modules/cache/x/module.json": "{}",
+   "modules/Stick A": "<dir>",
+   "modules/Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "modules/Stick A/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": []\n}\n",
+   "modules/Stick B": "<dir>",
+   "modules/Stick B/device.json": "{\n  \"format\": 1,\n  \"id\": \"BBBBBBBB-0000-4000-8000-000000000002\",\n  \"name\": \"Stick B\"\n}\n",
+   "modules/Stick B/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick B\",\n  \"boundGuidLocal\": \"BBBBBBBB-0000-4000-8000-000000000002\",\n  \"nodes\": []\n}\n",
+   "modules/templates": "<dir>",
+   "modules/templates/My Tpl": "<dir>",
+   "modules/templates/My Tpl/template.json": "{}"
+  }
+ },
+ {
+  "name": "ensure_device_dir_and_reads",
+  "setup": {
+   "Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "Stick A/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": []\n}\n",
+   "Stick C": "a file where the folder would go",
+   "bad/device.json": "{\n  \"format\": 1,\n  \"id\": \"bad-id\",\n  \"name\": \"bad\"\n}\n",
+   "bad/module.json": "{ not json",
+   "utf/device.json": "{\n  \"format\": 1,\n  \"id\": \"utf-id\",\n  \"name\": \"utf\"\n}\n",
+   "ext/n.txt": "x"
+  },
+  "ops": [
+   [
+    "map",
+    "ensure_device_dir",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}"
+   ],
+   [
+    "map",
+    "ensure_device_dir",
+    "Stick New",
+    "{CCCCCCCC-0000-4000-8000-000000000003}"
+   ],
+   [
+    "map",
+    "ensure_device_dir",
+    "Stick C",
+    "{DDDDDDDD-0000-4000-8000-000000000004}"
+   ],
+   [
+    "map",
+    "read_path",
+    {
+     "p": "Stick A/module.json"
+    }
+   ],
+   [
+    "map",
+    "read_path",
+    {
+     "p": "nothing/module.json"
+    }
+   ],
+   [
+    "map",
+    "read_path",
+    {
+     "p": "bad/module.json"
+    }
+   ],
+   [
+    "map",
+    "read_text",
+    {
+     "p": "Stick A/module.json"
+    }
+   ],
+   [
+    "map",
+    "read_text",
+    {
+     "p": "nothing/module.json"
+    }
+   ],
+   [
+    "map",
+    "write_text",
+    {
+     "p": "utf/module.json"
+    },
+    {
+     "hex": "fffe0041"
+    }
+   ],
+   [
+    "map",
+    "read_text",
+    {
+     "p": "utf/module.json"
+    }
+   ],
+   [
+    "map",
+    "damage_of",
+    {
+     "p": "Stick A/module.json"
+    }
+   ],
+   [
+    "map",
+    "damage_of",
+    {
+     "p": "bad/module.json"
+    }
+   ],
+   [
+    "map",
+    "damage_of",
+    {
+     "p": "nothing/module.json"
+    }
+   ],
+   [
+    "map",
+    "damage_of",
+    {
+     "p": "utf/module.json"
+    }
+   ],
+   [
+    "map",
+    "report_refused",
+    {
+     "p": "bad/module.json"
+    },
+    "it is not valid JSON"
+   ],
+   [
+    "map",
+    "trace",
+    "SAVE",
+    "Device Mapping Editor",
+    "save",
+    "somewhere/module.json",
+    "ok"
+   ],
+   [
+    "map",
+    "warn",
+    "a line for the system log"
+   ]
+  ],
+  "results": [
+   "",
+   "",
+   "[WinError 183] Cannot create a file when that file already exists: '<root>/Stick C'",
+   {
+    "kind": "control.hardware",
+    "device": "Stick A",
+    "boundGuidLocal": "AAAAAAAA-0000-4000-8000-000000000001",
+    "nodes": []
+   },
+   {},
+   {},
+   "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": []\n}\n",
+   null,
+   null,
+   null,
+   "",
+   "it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 3 (char 2))",
+   "",
+   "it can't be read ('utf-8' codec can't decode byte 0xff in position 0: invalid start byte)",
+   null,
+   null,
+   null
+  ],
+  "events": [
+   [
+    "dirs_changed"
+   ],
+   [
+    "log",
+    "WARNING",
+    "Skipped damaged file <root>/bad/module.json: Expecting property name enclosed in double quotes: line 1 column 3 (char 2)"
+   ],
+   [
+    "refused",
+    "<root>/bad/module.json",
+    "it is not valid JSON"
+   ],
+   [
+    "trace",
+    "SAVE",
+    "Device Mapping Editor",
+    "save",
+    "somewhere/module.json",
+    "ok"
+   ],
+   [
+    "log",
+    "WARNING",
+    "a line for the system log"
+   ]
+  ],
+  "tree": {
+   "ext": "<dir>",
+   "ext/n.txt": "x",
+   "modules": "<dir>",
+   "modules/bad": "<dir>",
+   "modules/bad/device.json": "{\n  \"format\": 1,\n  \"id\": \"bad-id\",\n  \"name\": \"bad\"\n}\n",
+   "modules/bad/module.json": "{ not json",
+   "modules/Stick A": "<dir>",
+   "modules/Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "modules/Stick A/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": []\n}\n",
+   "modules/Stick C": "sha1:e5231c9de432a223:32",
+   "modules/Stick New": "<dir>",
+   "modules/Stick New/device.json": "{\n  \"format\": 1,\n  \"id\": \"CCCCCCCC000040008000000000000003\",\n  \"name\": \"Stick New\"\n}\n",
+   "modules/utf": "<dir>",
+   "modules/utf/device.json": "{\n  \"format\": 1,\n  \"id\": \"utf-id\",\n  \"name\": \"utf\"\n}\n",
+   "modules/utf/module.json": "hex:fffe0041"
+  }
+ },
+ {
+  "name": "named_refs_and_image_names",
+  "setup": {
+   "Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "Stick A/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": []\n}\n"
+  },
+  "ops": [
+   [
+    "map",
+    "named_refs",
+    {
+     "doc": {
+      "device": "Stick A",
+      "nodes": [
+       {
+        "kind": "draw",
+        "shape": "image",
+        "src": "pictures/a.png",
+        "plane": "background",
+        "id": "pictures/a.png"
+       },
+       {
+        "kind": "draw",
+        "shape": "image",
+        "src": "pictures/b.png",
+        "plane": "foreground",
+        "id": "pictures/b.png"
+       },
+       {
+        "kind": "draw",
+        "shape": "rect"
+       }
+      ],
+      "deviceImage": "pictures/device-image.png"
+     }
+    }
+   ],
+   [
+    "map",
+    "named_refs",
+    {
+     "doc": {
+      "device": "vJoy 1",
+      "nodes": [
+       {
+        "kind": "draw",
+        "shape": "image",
+        "src": "pictures/a.png",
+        "plane": "background",
+        "id": "pictures/a.png"
+       }
+      ]
+     }
+    }
+   ],
+   [
+    "map",
+    "named_refs",
+    {
+     "doc": {}
+    }
+   ],
+   [
+    "map",
+    "device_image_name",
+    "C:/pics/Photo.PNG"
+   ],
+   [
+    "map",
+    "device_image_name",
+    "x.jpeg"
+   ],
+   [
+    "map",
+    "device_image_name",
+    "x.gif"
+   ],
+   [
+    "map",
+    "device_image_name",
+    "x"
+   ],
+   [
+    "map",
+    "device_image_name",
+    ""
+   ],
+   [
+    "map",
+    "device_image_name",
+    ".png"
+   ],
+   [
+    "map",
+    "device_image_name",
+    "a.b.WEBP"
+   ]
+  ],
+  "results": [
+   [
+    "pictures/a.png",
+    "pictures/b.png",
+    "pictures/device-image.png",
+    "pictures/device-photo.png"
+   ],
+   [
+    "pictures/a.png"
+   ],
+   [],
+   "device-image.png",
+   "device-image.jpeg",
+   "device-image.jpg",
+   "device-image.jpg",
+   "device-image.jpg",
+   "device-image.jpg",
+   "device-image.webp"
+  ],
+  "events": [],
+  "tree": {
+   "modules": "<dir>",
+   "modules/Stick A": "<dir>",
+   "modules/Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "modules/Stick A/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": []\n}\n"
+  }
+ },
+ {
+  "name": "pictures_staged_and_saved",
+  "setup": {
+   "Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "Stick A/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": [\n    {\n      \"kind\": \"draw\",\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\",\n      \"plane\": \"background\",\n      \"id\": \"pictures/a.png\"\n    }\n  ]\n}\n",
+   "Stick A/pictures/a.png": {
+    "hex": "89504e470d0a1a0a0000000d49484452000000040000000308020000003b9639910000002f49444154789c6360e7e21510169394915752d560e0e11712959096535451d7d2651014119792555056d3d4d1370200432f0403d2e5812f0000000049454e44ae426082"
+   },
+   "Stick A/pictures/unused.png": {
+    "hex": "89504e470d0a1a0a0000000d49484452000000040000000308020000003b9639910000002f49444154789c63e01314119792555056d3d4d16710169394915752d5d0d6333461909096535451d7d2353036b30400566104ff63be64230000000049454e44ae426082"
+   },
+   "ext/src.png": {
+    "hex": "89504e470d0a1a0a0000000d4948445200000006000000020802000000f43f3a090000002e49444154789c6310959096535451d7d2353036b3b4b17772f5609092555056d3d4d13732b5b0b6737471f7f20500746006e552bf202c0000000049454e44ae426082"
+   },
+   "ext/other/b.png": {
+    "hex": "89504e470d0a1a0a0000000d4948445200000008000000050802000000f7f33a020000006349444154789c6390915752d5d0d6333431b7b2757076f3f4f10f0a8d888e4b64505451d7d2353036b3b4b17772f5f0f60b0c098f8a4d484e6350d3d4d13732b5b0b6737471f7f20d080e8b8c894f4acdc866c0624a4a7a566e010316533273f28b4a01945a21fd7eaf83f80000000049454e44ae426082"
+   }
+  },
+  "ops": [
+   [
+    "map",
+    "begin_edit",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    ""
+   ],
+   [
+    "map",
+    "stage_picture",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    {
+     "hex": "89504e470d0a1a0a0000000d4948445200000006000000020802000000f43f3a090000002e49444154789c6310959096535451d7d2353036b3b4b17772f5609092555056d3d4d13732b5b0b6737471f7f20500746006e552bf202c0000000049454e44ae426082"
+    },
+    "My Pic.png",
+    ""
+   ],
+   [
+    "map",
+    "stage_picture",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    {
+     "p": "ext/src.png"
+    },
+    "from-disk.png",
+    ""
+   ],
+   [
+    "map",
+    "stage_picture",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    {
+     "p": "ext/none.png"
+    },
+    "missing.png",
+    ""
+   ],
+   [
+    "map",
+    "stage_picture",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    {
+     "hex": "89504e470d0a1a0a0000000d49484452000000040000000308020000003b9639910000002f49444154789c63e01314119792555056d3d4d16710169394915752d5d0d6333461909096535451d7d2353036b30400566104ff63be64230000000049454e44ae426082"
+    },
+    "device-photo.png",
+    ""
+   ],
+   [
+    "map",
+    "stage_copied",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    {
+     "p": "Stick A"
+    },
+    [
+     "pictures/a.png"
+    ],
+    ""
+   ],
+   [
+    "map",
+    "stage_copied",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    {
+     "p": "Stick A"
+    },
+    [
+     "pictures/none.png"
+    ],
+    ""
+   ],
+   [
+    "map",
+    "picture_size",
+    {
+     "p": "Stick A"
+    },
+    "pictures/a.png"
+   ],
+   [
+    "map",
+    "picture_size",
+    {
+     "p": "Stick A"
+    },
+    "pictures/none.png"
+   ],
+   [
+    "map",
+    "picture_size",
+    "",
+    "pictures/a.png"
+   ],
+   [
+    "map",
+    "commit_edit",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    {
+     "change": {
+      "nodes": [
+       {
+        "kind": "draw",
+        "shape": "image",
+        "src": "pictures/a.png",
+        "plane": "background",
+        "id": "pictures/a.png"
+       },
+       {
+        "kind": "draw",
+        "shape": "image",
+        "src": "pictures/My Pic.png",
+        "plane": "background",
+        "id": "pictures/My Pic.png"
+       }
+      ]
+     }
+    },
+    "",
+    "Device Mapping Editor"
+   ],
+   [
+    "map",
+    "put_picture_at",
+    {
+     "p": "Stick A/pictures/direct.png"
+    },
+    {
+     "p": "ext/other/b.png"
+    }
+   ],
+   [
+    "map",
+    "put_picture_at",
+    {
+     "p": "Stick A/pictures/direct2.png"
+    },
+    {
+     "p": "ext/none.png"
+    }
+   ],
+   [
+    "map",
+    "write_bytes",
+    {
+     "p": "Stick A/export.bin"
+    },
+    {
+     "hex": "89504e470d0a1a0a0000000d49484452000000040000000308020000003b9639910000002f49444154789c6360e7e21510169394915752d560e0e11712959096535451d7d2651014119792555056d3d4d1370200432f0403d2e5812f0000000049454e44ae426082"
+    }
+   ],
+   [
+    "map",
+    "write_bytes",
+    {
+     "p": "Stick A/deep/er/export.bin"
+    },
+    {
+     "hex": "89504e470d0a1a0a0000000d49484452000000040000000308020000003b9639910000002f49444154789c63e01314119792555056d3d4d16710169394915752d5d0d6333461909096535451d7d2353036b30400566104ff63be64230000000049454e44ae426082"
+    }
+   ],
+   [
+    "map",
+    "remove_unused_pictures",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}"
+   ],
+   [
+    "map",
+    "picture_size",
+    {
+     "p": "Stick A"
+    },
+    "pictures/My Pic.png"
+   ]
+  ],
+  "results": [
+   "",
+   [
+    true,
+    "pictures/My_Pic.png"
+   ],
+   [
+    true,
+    "pictures/from-disk.png"
+   ],
+   [
+    false,
+    "[Errno 2] No such file or directory: '<top>/ext/none.png'"
+   ],
+   [
+    true,
+    "pictures/device-photo_1.png"
+   ],
+   [
+    true,
+    {
+     "pictures/a.png": "pictures/a.png"
+    }
+   ],
+   [
+    true,
+    {}
+   ],
+   [
+    4,
+    3
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   "",
+   "",
+   "[Errno 2] No such file or directory: '<top>/ext/none.png'",
+   "",
+   "",
+   null,
+   [
+    0,
+    0
+   ]
+  ],
+  "events": [
+   [
+    "history",
+    "before_change",
+    "<root>/Stick A/module.json"
+   ],
+   [
+    "history",
+    "before_change",
+    "<root>/Stick A/module.json"
+   ],
+   [
+    "history",
+    "before_change",
+    "<root>/Stick A/module.json"
+   ],
+   [
+    "history",
+    "before_change",
+    "<root>/Stick A/module.json"
+   ],
+   [
+    "history",
+    "note_write",
+    "<root>/Stick A/module.json",
+    "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": [\n    {\n      \"kind\": \"draw\",\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\",\n      \"plane\": \"background\",\n      \"id\": \"pictures/a.png\"\n    },\n    {\n      \"kind\": \"draw\",\n      \"shape\": \"image\",\n      \"src\": \"pictures/My Pic.png\",\n      \"plane\": \"background\",\n      \"id\": \"pictures/My Pic.png\"\n    }\n  ]\n}\n",
+    "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": [\n    {\n      \"kind\": \"draw\",\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\",\n      \"plane\": \"background\",\n      \"id\": \"pictures/a.png\"\n    }\n  ]\n}\n"
+   ],
+   [
+    "saved"
+   ],
+   [
+    "trace",
+    "SAVE",
+    "Device Mapping Editor",
+    "update",
+    "<root>/Stick A/module.json",
+    "ok"
+   ],
+   [
+    "history",
+    "before_change",
+    "<root>/Stick A/module.json"
+   ],
+   [
+    "trace",
+    "SAVE",
+    "Module files",
+    "remove_unused_pictures",
+    "<root>/Stick A/pictures/device-photo_1.png",
+    "removed"
+   ],
+   [
+    "history",
+    "before_change",
+    "<root>/Stick A/module.json"
+   ],
+   [
+    "trace",
+    "SAVE",
+    "Module files",
+    "remove_unused_pictures",
+    "<root>/Stick A/pictures/from-disk.png",
+    "removed"
+   ],
+   [
+    "history",
+    "before_change",
+    "<root>/Stick A/module.json"
+   ],
+   [
+    "trace",
+    "SAVE",
+    "Module files",
+    "remove_unused_pictures",
+    "<root>/Stick A/pictures/My_Pic.png",
+    "removed"
+   ],
+   [
+    "history",
+    "before_change",
+    "<root>/Stick A/module.json"
+   ],
+   [
+    "trace",
+    "SAVE",
+    "Module files",
+    "remove_unused_pictures",
+    "<root>/Stick A/pictures/unused.png",
+    "removed"
+   ],
+   [
+    "history",
+    "before_change",
+    "<root>/Stick A/module.json"
+   ],
+   [
+    "history",
+    "before_change",
+    "<root>/Stick A/module.json"
+   ],
+   [
+    "trace",
+    "SAVE",
+    "Module files",
+    "remove_unused_pictures",
+    "<root>/Stick A/pictures/direct.png",
+    "removed"
+   ]
+  ],
+  "tree": {
+   "ext": "<dir>",
+   "ext/other": "<dir>",
+   "ext/other/b.png": "sha1:90b0a0a0bec3b3f4:156",
+   "ext/src.png": "sha1:3132c5283fc97d46:103",
+   "modules": "<dir>",
+   "modules/cache": "<dir>",
+   "modules/cache/edit": "<dir>",
+   "modules/Stick A": "<dir>",
+   "modules/Stick A/deep": "<dir>",
+   "modules/Stick A/deep/er": "<dir>",
+   "modules/Stick A/deep/er/export.bin": "sha1:f90c7940e407e796:104",
+   "modules/Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "modules/Stick A/export.bin": "sha1:9e1cafe7cdf6583d:104",
+   "modules/Stick A/module.json": "{\r\n  \"kind\": \"control.hardware\",\r\n  \"device\": \"Stick A\",\r\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\r\n  \"nodes\": [\r\n    {\r\n      \"kind\": \"draw\",\r\n      \"shape\": \"image\",\r\n      \"src\": \"pictures/a.png\",\r\n      \"plane\": \"background\",\r\n      \"id\": \"pictures/a.png\"\r\n    },\r\n    {\r\n      \"kind\": \"draw\",\r\n      \"shape\": \"image\",\r\n      \"src\": \"pictures/My Pic.png\",\r\n      \"plane\": \"background\",\r\n      \"id\": \"pictures/My Pic.png\"\r\n    }\r\n  ]\r\n}\r\n",
+   "modules/Stick A/pictures": "<dir>",
+   "modules/Stick A/pictures/a.png": "sha1:9e1cafe7cdf6583d:104"
+  }
+ },
+ {
+  "name": "an_edit_is_cancelled_and_one_is_recovered",
+  "setup": {
+   "Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "Stick A/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": []\n}\n",
+   "Stick A/pictures/a.png": {
+    "hex": "89504e470d0a1a0a0000000d49484452000000040000000308020000003b9639910000002f49444154789c6360e7e21510169394915752d560e0e11712959096535451d7d2651014119792555056d3d4d1370200432f0403d2e5812f0000000049454e44ae426082"
+   }
+  },
+  "ops": [
+   [
+    "map",
+    "begin_edit",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    "Library"
+   ],
+   [
+    "map",
+    "stage_picture",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    {
+     "hex": "89504e470d0a1a0a0000000d4948445200000006000000020802000000f43f3a090000002e49444154789c6310959096535451d7d2353036b3b4b17772f5609092555056d3d4d13732b5b0b6737471f7f20500746006e552bf202c0000000049454e44ae426082"
+    },
+    "gone.png",
+    "Library"
+   ],
+   [
+    "map",
+    "cancel_edit",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    "Library"
+   ],
+   [
+    "map",
+    "recover_edit",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    "Library"
+   ],
+   [
+    "map",
+    "begin_edit",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    ""
+   ],
+   [
+    "map",
+    "stage_picture",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    {
+     "hex": "89504e470d0a1a0a0000000d49484452000000040000000308020000003b9639910000002f49444154789c63e01314119792555056d3d4d16710169394915752d5d0d6333461909096535451d7d2353036b30400566104ff63be64230000000049454e44ae426082"
+    },
+    "kept.png",
+    ""
+   ],
+   [
+    "map",
+    "recover_edit",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    ""
+   ],
+   [
+    "map",
+    "commit_edit",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    {
+     "nochange": true
+    },
+    "",
+    "Device Mapping Editor"
+   ],
+   [
+    "map",
+    "recover_edit",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    ""
+   ]
+  ],
+  "results": [
+   "",
+   [
+    true,
+    "pictures/gone.png"
+   ],
+   null,
+   "",
+   "",
+   [
+    true,
+    "pictures/kept.png"
+   ],
+   "dropped",
+   "",
+   ""
+  ],
+  "events": [
+   [
+    "history",
+    "before_change",
+    "<root>/Stick A/module.json"
+   ],
+   [
+    "trace",
+    "SAVE",
+    "Module files",
+    "remove_unused_pictures",
+    "<root>/Stick A/pictures/a.png",
+    "removed"
+   ]
+  ],
+  "tree": {
+   "modules": "<dir>",
+   "modules/cache": "<dir>",
+   "modules/cache/edit": "<dir>",
+   "modules/cache/edit-Library": "<dir>",
+   "modules/Stick A": "<dir>",
+   "modules/Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "modules/Stick A/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": []\n}\n",
+   "modules/Stick A/pictures": "<dir>"
+  }
+ },
+ {
+  "name": "a_damaged_module_file_refuses_the_save",
+  "setup": {
+   "Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "Stick A/module.json": "{ not json",
+   "Stick A/pictures/a.png": {
+    "hex": "89504e470d0a1a0a0000000d49484452000000040000000308020000003b9639910000002f49444154789c6360e7e21510169394915752d560e0e11712959096535451d7d2651014119792555056d3d4d1370200432f0403d2e5812f0000000049454e44ae426082"
+   }
+  },
+  "ops": [
+   [
+    "map",
+    "update_path",
+    {
+     "p": "Stick A/module.json"
+    },
+    {
+     "change": {
+      "x": 1
+     }
+    },
+    "Device Mapping Editor"
+   ],
+   [
+    "map",
+    "commit_edit",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}",
+    {
+     "change": {
+      "x": 1
+     }
+    },
+    "",
+    "Device Mapping Editor"
+   ],
+   [
+    "map",
+    "damage_of",
+    {
+     "p": "Stick A/module.json"
+    }
+   ]
+  ],
+  "results": [
+   [
+    true,
+    false
+   ],
+   "The module file is damaged, so the change was not saved.",
+   "it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 3 (char 2))"
+  ],
+  "events": [
+   [
+    "trace",
+    "READ",
+    "Device Mapping Editor",
+    "update",
+    "<root>/Stick A/module.json",
+    "damaged"
+   ],
+   [
+    "refused",
+    "<root>/Stick A/module.json",
+    "it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 3 (char 2))"
+   ],
+   [
+    "log",
+    "WARNING",
+    "Skipped damaged file <root>/Stick A/module.json: Expecting property name enclosed in double quotes: line 1 column 3 (char 2)"
+   ],
+   [
+    "trace",
+    "READ",
+    "Device Mapping Editor",
+    "update",
+    "<root>/Stick A/module.json",
+    "damaged"
+   ],
+   [
+    "refused",
+    "<root>/Stick A/module.json",
+    "it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 3 (char 2))"
+   ]
+  ],
+  "tree": {
+   "modules": "<dir>",
+   "modules/cache": "<dir>",
+   "modules/cache/edit": "<dir>",
+   "modules/cache/edit/AAAAAAAA000040008000000000000001": "<dir>",
+   "modules/cache/edit/AAAAAAAA000040008000000000000001/added": "<dir>",
+   "modules/cache/edit/AAAAAAAA000040008000000000000001/start": "<dir>",
+   "modules/cache/edit/AAAAAAAA000040008000000000000001/start/module.json": "{ not json",
+   "modules/cache/edit/AAAAAAAA000040008000000000000001/state.json": "{\"phase\": \"editing\"}\n",
+   "modules/Stick A": "<dir>",
+   "modules/Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "modules/Stick A/module.json": "{ not json",
+   "modules/Stick A/pictures": "<dir>",
+   "modules/Stick A/pictures/a.png": "sha1:9e1cafe7cdf6583d:104"
+  }
+ },
+ {
+  "name": "update_path_writes_what_changed",
+  "setup": {
+   "Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "Stick A/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": []\n}\n"
+  },
+  "ops": [
+   [
+    "map",
+    "update_path",
+    {
+     "p": "Stick A/module.json"
+    },
+    {
+     "change": {
+      "note": "hello"
+     }
+    },
+    "Device Mapping Editor"
+   ],
+   [
+    "map",
+    "update_path",
+    {
+     "p": "Stick A/module.json"
+    },
+    {
+     "nochange": true
+    },
+    "Device Mapping Editor"
+   ],
+   [
+    "map",
+    "update_path",
+    {
+     "p": "Stick A/module.json"
+    },
+    {
+     "change": {
+      "note": "again"
+     }
+    },
+    "Template"
+   ],
+   [
+    "map",
+    "read_path",
+    {
+     "p": "Stick A/module.json"
+    }
+   ],
+   [
+    "map",
+    "update_path",
+    {
+     "p": "Stick New/module.json"
+    },
+    {
+     "change": {
+      "a": 1
+     }
+    },
+    "Template"
+   ]
+  ],
+  "results": [
+   [
+    true,
+    true
+   ],
+   [
+    true,
+    false
+   ],
+   [
+    true,
+    true
+   ],
+   {
+    "kind": "control.hardware",
+    "device": "Stick A",
+    "boundGuidLocal": "AAAAAAAA-0000-4000-8000-000000000001",
+    "nodes": [],
+    "note": "again"
+   },
+   [
+    true,
+    true
+   ]
+  ],
+  "events": [
+   [
+    "history",
+    "before_change",
+    "<root>/Stick A/module.json"
+   ],
+   [
+    "history",
+    "note_write",
+    "<root>/Stick A/module.json",
+    "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": [],\n  \"note\": \"hello\"\n}\n",
+    "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": []\n}\n"
+   ],
+   [
+    "saved"
+   ],
+   [
+    "trace",
+    "SAVE",
+    "Device Mapping Editor",
+    "update",
+    "<root>/Stick A/module.json",
+    "ok"
+   ],
+   [
+    "history",
+    "before_change",
+    "<root>/Stick A/module.json"
+   ],
+   [
+    "history",
+    "note_write",
+    "<root>/Stick A/module.json",
+    "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": [],\n  \"note\": \"again\"\n}\n",
+    "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": [],\n  \"note\": \"hello\"\n}\n"
+   ],
+   [
+    "saved"
+   ],
+   [
+    "trace",
+    "SAVE",
+    "Template",
+    "update",
+    "<root>/Stick A/module.json",
+    "ok"
+   ],
+   [
+    "history",
+    "before_change",
+    "<root>/Stick New/module.json"
+   ],
+   [
+    "history",
+    "note_write",
+    "<root>/Stick New/module.json",
+    "{\n  \"a\": 1\n}\n",
+    null
+   ],
+   [
+    "dirs_changed"
+   ],
+   [
+    "saved"
+   ],
+   [
+    "trace",
+    "SAVE",
+    "Template",
+    "update",
+    "<root>/Stick New/module.json",
+    "ok"
+   ]
+  ],
+  "tree": {
+   "modules": "<dir>",
+   "modules/Stick A": "<dir>",
+   "modules/Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "modules/Stick A/module.json": "{\r\n  \"kind\": \"control.hardware\",\r\n  \"device\": \"Stick A\",\r\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\r\n  \"nodes\": [],\r\n  \"note\": \"again\"\r\n}\r\n",
+   "modules/Stick New": "<dir>",
+   "modules/Stick New/device.json": "{\n  \"format\": 1,\n  \"id\": \"\",\n  \"name\": \"Stick New\"\n}\n",
+   "modules/Stick New/module.json": "{\r\n  \"a\": 1\r\n}\r\n"
+  }
+ },
+ {
+  "name": "the_photo_makers_store",
+  "setup": {
+   "Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "Stick A/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": [\n    {\n      \"kind\": \"draw\",\n      \"shape\": \"image\",\n      \"src\": \"pictures/bg.png\",\n      \"plane\": \"background\",\n      \"id\": \"pictures/bg.png\"\n    }\n  ]\n}\n",
+   "Stick A/pictures/bg.png": {
+    "hex": "89504e470d0a1a0a0000000d4948445200000008000000050802000000f7f33a020000006349444154789c6390915752d5d0d6333431b7b2757076f3f4f10f0a8d888e4b64505451d7d2353036b3b4b17772f5f0f60b0c098f8a4d484e6350d3d4d13732b5b0b6737471f7f20d080e8b8c894f4acdc866c0624a4a7a566e010316533273f28b4a01945a21fd7eaf83f80000000049454e44ae426082"
+   },
+   "Stick B/device.json": "{\n  \"format\": 1,\n  \"id\": \"BBBBBBBB-0000-4000-8000-000000000002\",\n  \"name\": \"Stick B\"\n}\n",
+   "Stick B/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick B\",\n  \"boundGuidLocal\": \"BBBBBBBB-0000-4000-8000-000000000002\",\n  \"nodes\": []\n}\n",
+   "work/black.png": {
+    "hex": "89504e470d0a1a0a0000000d4948445200000005000000040802000000c95162170000004049444154789c63f00d080e8b8c894f4acdc8ce2b2c2967080a8d888e4b4c49cfca2d282eabac61088f8a4d484ecbccc92f2aada8ae6b644028adaa6d686e0300f30e18bb0af506f70000000049454e44ae426082"
+   },
+   "work/white.png": {
+    "hex": "89504e470d0a1a0a0000000d4948445200000005000000040802000000c95162170000004049444154789c6308098f8a4d484ecbccc92f2aada8ae63888c894f4acdc8ce2b2c29afaa6d6866884b4c49cfca2d282eabaca96f6aed6040286d6c69efea0500279d1a5fe0596eab0000000049454e44ae426082"
+   },
+   "work/white-small.png": {
+    "hex": "89504e470d0a1a0a0000000d4948445200000003000000030802000000d94a22e80000002649444154789c6308098f8a4d484ecbcc61888c894f4acdc8ce2b64884b4c49cfca2d282e03009a470aa84f741e610000000049454e44ae426082"
+   }
+  },
+  "ops": [
+   [
+    "photo",
+    "device_dir",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}"
+   ],
+   [
+    "photo",
+    "device_dir",
+    "Stick New",
+    "{CCCCCCCC-0000-4000-8000-000000000003}"
+   ],
+   [
+    "photo",
+    "device_dirs"
+   ],
+   [
+    "photo",
+    "read_doc",
+    {
+     "p": "Stick A"
+    }
+   ],
+   [
+    "photo",
+    "read_doc",
+    {
+     "p": "Stick B"
+    }
+   ],
+   [
+    "photo",
+    "read_doc",
+    {
+     "p": "No Folder"
+    }
+   ],
+   [
+    "photo",
+    "background_key",
+    "@doc:Stick A",
+    {
+     "p": "Stick A"
+    }
+   ],
+   [
+    "photo",
+    "device_photo_key",
+    {
+     "p": "Stick A"
+    }
+   ],
+   [
+    "photo",
+    "device_photo_exists",
+    {
+     "p": "Stick A"
+    }
+   ],
+   [
+    "photo",
+    "temp_dir"
+   ],
+   [
+    "photo",
+    "local_file_url",
+    {
+     "p": "Stick A/pictures/my photo.png"
+    }
+   ],
+   [
+    "photo",
+    "local_file_url",
+    {
+     "p": "work/a#b%c.png"
+    }
+   ],
+   [
+    "photo",
+    "notify_module_files"
+   ],
+   [
+    "photo",
+    "log_exception",
+    "Device photo failed"
+   ],
+   [
+    "photo",
+    "warn",
+    "a warning"
+   ],
+   [
+    "photo",
+    "write_device_photo_current",
+    {
+     "p": "Stick A"
+    }
+   ],
+   [
+    "photo",
+    "device_photo_key",
+    {
+     "p": "Stick A"
+    }
+   ],
+   [
+    "photo",
+    "device_photo_exists",
+    {
+     "p": "Stick A"
+    }
+   ],
+   [
+    "photo",
+    "write_device_photo",
+    {
+     "p": "Stick B"
+    },
+    {
+     "hex": "89504e470d0a1a0a0000000d49484452000000040000000308020000003b9639910000002f49444154789c6360e7e21510169394915752d560e0e11712959096535451d7d2651014119792555056d3d4d1370200432f0403d2e5812f0000000049454e44ae426082"
+    }
+   ],
+   [
+    "photo",
+    "remove_device_photo",
+    {
+     "p": "Stick A"
+    }
+   ],
+   [
+    "photo",
+    "remove_device_photo",
+    {
+     "p": "Stick A"
+    }
+   ],
+   [
+    "photo",
+    "device_photo_exists",
+    {
+     "p": "Stick A"
+    }
+   ],
+   [
+    "photo",
+    "start_delay_ms"
+   ],
+   [
+    "photo",
+    "job_timeout_ms"
+   ],
+   [
+    "photo",
+    "token_shape"
+   ]
+  ],
+  "results": [
+   [
+    true,
+    "<root>/Stick A"
+   ],
+   [
+    true,
+    "<root>/Stick New"
+   ],
+   [
+    "<root>/Stick A",
+    "<root>/Stick B"
+   ],
+   {
+    "kind": "control.hardware",
+    "device": "Stick A",
+    "boundGuidLocal": "AAAAAAAA-0000-4000-8000-000000000001",
+    "nodes": [
+     {
+      "kind": "draw",
+      "shape": "image",
+      "src": "pictures/bg.png",
+      "plane": "background",
+      "id": "pictures/bg.png"
+     }
+    ]
+   },
+   {
+    "kind": "control.hardware",
+    "device": "Stick B",
+    "boundGuidLocal": "BBBBBBBB-0000-4000-8000-000000000002",
+    "nodes": []
+   },
+   {},
+   "645eab9ca855361ec2d3",
+   "",
+   false,
+   "<root>/cache/device-photo",
+   "file:///<root>/Stick A/pictures/my photo.png",
+   "file:///<top>/work/a%23b%25c.png",
+   null,
+   null,
+   null,
+   {
+    "sha1": "e7364971059c274a",
+    "len": 148
+   },
+   "645eab9ca855361ec2d3",
+   true,
+   "",
+   "",
+   "",
+   false,
+   2000,
+   10000,
+   [
+    32,
+    true
+   ]
+  ],
+  "events": [
+   [
+    "notify_module_files"
+   ],
+   [
+    "log",
+    "ERROR",
+    "Device photo failed"
+   ],
+   [
+    "log",
+    "WARNING",
+    "a warning"
+   ],
+   [
+    "trace",
+    "SAVE",
+    "Module files",
+    "write_device_photo",
+    "<root>/Stick A/pictures/device-photo.png",
+    "written"
+   ],
+   [
+    "trace",
+    "SAVE",
+    "Module files",
+    "write_device_photo",
+    "<root>/Stick B/pictures/device-photo.png",
+    "written"
+   ],
+   [
+    "trace",
+    "SAVE",
+    "Module files",
+    "remove_device_photo",
+    "<root>/Stick A/pictures/device-photo.png",
+    "removed"
+   ]
+  ],
+  "tree": {
+   "modules": "<dir>",
+   "modules/Stick A": "<dir>",
+   "modules/Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "modules/Stick A/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": [\n    {\n      \"kind\": \"draw\",\n      \"shape\": \"image\",\n      \"src\": \"pictures/bg.png\",\n      \"plane\": \"background\",\n      \"id\": \"pictures/bg.png\"\n    }\n  ]\n}\n",
+   "modules/Stick A/pictures": "<dir>",
+   "modules/Stick A/pictures/bg.png": "sha1:90b0a0a0bec3b3f4:156",
+   "modules/Stick B": "<dir>",
+   "modules/Stick B/device.json": "{\n  \"format\": 1,\n  \"id\": \"BBBBBBBB-0000-4000-8000-000000000002\",\n  \"name\": \"Stick B\"\n}\n",
+   "modules/Stick B/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick B\",\n  \"boundGuidLocal\": \"BBBBBBBB-0000-4000-8000-000000000002\",\n  \"nodes\": []\n}\n",
+   "modules/Stick B/pictures": "<dir>",
+   "modules/Stick B/pictures/device-photo.png": "sha1:9e1cafe7cdf6583d:104",
+   "work": "<dir>",
+   "work/black.png": "sha1:98e14bfc964eb651:121",
+   "work/white-small.png": "sha1:672d18f169f9990a:95",
+   "work/white.png": "sha1:42be90156da2530f:121"
+  }
+ },
+ {
+  "name": "the_photo_from_two_renders",
+  "setup": {
+   "work/black.png": {
+    "hex": "89504e470d0a1a0a0000000d4948445200000005000000040802000000c95162170000004049444154789c63f00d080e8b8c894f4acdc8ce2b2c2967080a8d888e4b4c49cfca2d282eabac61088f8a4d484ecbccc92f2aada8ae6b644028adaa6d686e0300f30e18bb0af506f70000000049454e44ae426082"
+   },
+   "work/white.png": {
+    "hex": "89504e470d0a1a0a0000000d4948445200000005000000040802000000c95162170000004049444154789c6308098f8a4d484ecbccc92f2aada8ae63888c894f4acdc8ce2b2c29afaa6d6866884b4c49cfca2d282eabaca96f6aed6040286d6c69efea0500279d1a5fe0596eab0000000049454e44ae426082"
+   },
+   "work/white-small.png": {
+    "hex": "89504e470d0a1a0a0000000d4948445200000003000000030802000000d94a22e80000002649444154789c6308098f8a4d484ecbcc61888c894f4acdc8ce2b64884b4c49cfca2d282e03009a470aa84f741e610000000049454e44ae426082"
+   },
+   "work/broken.png": "not a picture"
+  },
+  "ops": [
+   [
+    "photo",
+    "with_key",
+    {
+     "p": "work/black.png"
+    },
+    {
+     "p": "work/white.png"
+    },
+    "key-123"
+   ],
+   [
+    "photo",
+    "with_key",
+    {
+     "p": "work/black.png"
+    },
+    {
+     "p": "work/white-small.png"
+    },
+    "key-123"
+   ],
+   [
+    "photo",
+    "with_key",
+    {
+     "p": "work/black.png"
+    },
+    {
+     "p": "work/none.png"
+    },
+    "key-123"
+   ],
+   [
+    "photo",
+    "with_key",
+    {
+     "p": "work/broken.png"
+    },
+    {
+     "p": "work/white.png"
+    },
+    "key-123"
+   ]
+  ],
+  "results": [
+   {
+    "sha1": "c5a7085ef08baf5a",
+    "len": 171
+   },
+   null,
+   null,
+   null
+  ],
+  "events": [],
+  "tree": {
+   "modules": "<dir>",
+   "work": "<dir>",
+   "work/black.png": "sha1:98e14bfc964eb651:121",
+   "work/broken.png": "sha1:fc065e97f7ad1a6d:13",
+   "work/white-small.png": "sha1:672d18f169f9990a:95",
+   "work/white.png": "sha1:42be90156da2530f:121"
+  }
+ }
+]

@@ -70,13 +70,17 @@ gremlin.util.userprofile_path = Mock(return_value=tempfile.mkdtemp())
 import fake_input  # noqa: E402  # pyright: ignore[reportMissingImports]
 import isolation  # noqa: E402  # pyright: ignore[reportMissingImports]
 
-import gremlin.ui.backend  # noqa: E402
+# Tests never hook the keyboard and mouse of the PC they run on, and never
+# send keys or mouse input to it (test/fake_input.py). Off before the imports
+# below: a module that installs a Rust page at import (TMP-6, hardware_profile's
+# install_viewer) makes the first EventListener, which starts the hooks.
 import gremlin.windows_event_hook  # noqa: E402
+
+gremlin.windows_event_hook.enabled = False
+
+import gremlin.ui.backend  # noqa: E402
 import joystick_gremlin  # noqa: E402
 
-# Tests never hook the keyboard and mouse of the PC they run on, and never
-# send keys or mouse input to it (test/fake_input.py).
-gremlin.windows_event_hook.enabled = False
 fake_input.install()
 
 # Hang tracing for the programs tests start (test/hang_trace/sitecustomize.py):

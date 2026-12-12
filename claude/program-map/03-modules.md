@@ -84,6 +84,8 @@ Every device has a module file that says which of its controls the program may u
 - Plugged in by id (S90a): `test_plugged_in.py` (13 on 2026-12-11; was 18: `plugged_in` itself, `test_delete_text_*`, `test_delete_result_*`), `test_plugged_in_pages.py` (7: Device Mapping Editor cover, Module Setup Save refused for a no-id card and the unplugged twin, Home cards from the live list by id), `test_id_not_name_lookups.py` (5: Auto Mapping Tool source id, Device Pack export by id / shared name refused), `test_library_plugged_in.py` (4, page 10).
 - Batch W + T (2026-11-19, Timing probes, 01 S179): `gremlin/modules/runtime.py` calls `trace_timing.dispatch(event)` at the start of `_on_hid`, which sets the end of the **queue wait**, reported as two hops, **waited behind earlier events** and **hand-over** (S179; a wait over 50 ms writes one TIMING stall line per episode). One bool check when off (the file is 216 lines).
 - QML factory, stage 2 (2026-11-23, PYSIDE-WRAPPERS, gap on page 01; plan `claude/plans/memory-qml-factory.md`, answers 1a-8a and "Contract change for stage 2"; built, commit a4845a3e): these files make their Python objects through `ModelFactory.create("Type", parent, {constants})` (`gremlin/ui/model_factory.py`, page 09) instead of declaring `TypeName {}`, so each object is freed with its QML parent and leaves no Python shell; changing values reach the object by `Binding`, or by `Component.onCompleted` plus a change handler where the Python object sends its own change signal. No behaviour change. `DialogConfigureModule.qml` (`DriverInputModel`, `HardwareProfile`); `StatusCard.qml` (`OscCardStatus`); `StatusPage.qml` (`DriversModel`).
+- MOD-PICS (2026-12-12, fu21-modpics): `native/crates/core/src/module_pictures.rs` (+ `module_pictures/probe.rs`, `module_pictures/tests.rs`, `module_pictures/testdata/expected.json`), `test/golden_files/make_module_pictures_expected.py` + `module_pictures_expected.json`: the Rust owner of the store's pictures and staged edits (`store.py` put_picture, find_picture, picture_size, device_dirs, background_key, device_photo_key, write_device_photo, stage_picture, stage_copied, begin_edit, commit_edit, cancel_edit, recover_edit, remove_unused_pictures and the helpers they use).
+- MOD-PICS-W9B (2026-12-12, J2-W9B): `module_pictures.rs` gained the trait methods `folder`, `device_dir`, `edit_temp_dir`, `staged_dir`, `put_picture_at`, `named_refs`, `remove_device_photo`, `module_files` (implemented by `StoreHost` in `store_host.rs`), `PictureWorld::module_files` and the free functions `device_image_name`, `read_text` (the Device Mapping Editor's and the photo maker's stores call them; tests `backends::map_store::tests` in the ui crate).
 
 ## 3. What it owns
 
@@ -117,6 +119,7 @@ Every device has a module file that says which of its controls the program may u
 - `AxisCalibration` (now `AxisCalibrationRust`, H5, 2026-12-11): per-axis limits, capture state, Undo/Redo (100 steps, merged within 1 s).
 
 **Who else may change them**: the Device Mapping Editor, Device Pack and History Restore write module files directly (see system-maps map 1, part B). Nothing else writes the Home settings or the binding store.
+- MOD-PICS: the module store's pictures, the edit temporary folders (`cache/edit[-owner]/<id key>/{state.json,start,added}`) and the device's background picture file are written only through `core::module_pictures` (`PictureWorld`, over `ModuleStore`'s atomic write and History port; `StoreHost` serialises the edit functions with one lock).
 
 ## 4. Entry points
 
@@ -541,6 +544,8 @@ Line numbers in 7.1-7.12 are from the 6 Oct mapping and have moved since (audit 
 
 ## 10. Known gaps
 
+- J2W6 (2026-12-12, Rust backends; open): the Modules page's backend (`ModulesBackend`: cards, images and their Undo, the module file watch, Configure Module) is not built: its images, `old_card_key`, `has_image` and `saveClaim` stand on `store.py`'s picture half, which core does not have yet (J2W6-STORE-PICTURES, page 14).
+
 **Where code differs from the spec or a rule**
 1. ~~A stale id is not filtered in `saveClaim`, `startFresh`, `_load_module_doc`, `_module_damage`, `_source_claim` (module_model.py:2245, 1451, 379, 491, 1505), but is filtered for Delete, Device Pack and Output View (`guid_for_module`, hardware_profile.py:956). Save and Start Fresh can reach a different file from Delete.~~ [S9; system-maps map 1] Closed 2026-12-11 (gap audit): all five now reach the file through the store's one lookup, `store.device_dir`, which filters a stale id first (`_lookup_guid` -> `guid_filter`, `gremlin/modules/store.py:141-161, 450-459, 476-493`); `saveClaim` uses `store.ensure_device_dir(name, self._guid)` (`module_model.py:3079`), `startFresh` uses `store.move_aside(device_name, guid)` (`module_model.py:2247`); [test: test_batch1_module_pages.py::test_a_stale_id_does_not_send_start_fresh_to_another_devices_file, test_module_lookup_device_first.py::test_stale_id_does_not_pull_in_another_devices_folder].
 2. ~~Name-only lookups: `module_exists`, `_refresh_inplace`, module_pairing, module_inputs (`claimedCount` removed 2026-10-12) (see 7.6). Twin naming makes a wrong file unlikely; SUSPECTED, no test.~~ [S6, S77] (2026-10-09: the plugged-in check itself now goes by id everywhere through `hardware.plugged_in`, S90a; these file lookups are still by name.) Closed 2026-12-11 (gap audit): every one passes the device's id now: `module_exists(device_name, guid)` -> `store.exists(device_name, guid)` (`module_model.py:722-724`), `_refresh_inplace` calls `module_exists(name, row.guid)` (`module_model.py:2098`), module_pairing `store.read(device_name, guid)` (`module_pairing.py:30-32`), module_inputs `store.read(self._device_name, self._guid)` (`module_inputs.py:139`).
@@ -617,9 +622,11 @@ Line numbers in 7.1-7.12 are from the 6 Oct mapping and have moved since (audit 
 - ~~The one Module Setup import Undo record is program-wide (`_import_undo`), not tied to a device or window.~~ Owned 2026-10-11: `store._import_undo`, tied to the device and window.
 
 - J1-D2 (2026-12-12, for page 10's RUST-LIBRARY-PROFILE-OPS): the Device Library's Copy, Restore and Swap need the module store's folder rules in Rust (`store.module_file`, `id_key`, `dir_of_id`, the device folder for a name and id, pictures) to implement their store ports; no Rust owner has them yet (`core::module_store` writes files, it doesn't find them).
+- MOD-PICS-LEFT (2026-12-12, open): Rust has no owner yet for `store.set_device_photo`, `set_device_image`, `remove_device_image`, `copy_pictures` by name (the function exists in `PictureWorld`, no trait method) and `shown_photo_ref`; the screens that call them (J2) ask when they move. J2W6-STORE-PICTURES (opened on fu21-j2w6): closed by this owner once that branch merges (trait `ModulePicturesOwner`, implemented by `StoreHost`).
 
 ## 11. Size and test coverage
 - J1-E finish (2026-12-12): `rs:core::module_folders::tests::*` (15 golden cases of `store.ensure_device_dir`, `rename_device_dir`, `sync_dir_name`, `delete` from 4cb9187a's Python), `rs:core::store_host::tests::*` (races), `rs:app::store_env::tests::*`.
+- Section 11 (tests, FAM-4 2026-12-12, spec: none): `test/parity_ui/test_device_image.py` 10 and `test_home_cards.py` 2 (helpers `card_helpers.py`) run the Device Image (Home card menu, Home Undo / Redo, Module Setup Save / Cancel) and the cards' red line and Export / Import Device items on the hybrid program today and the Rust program after J3; see the window-tests plan, family C (first half). Old files shrunk: `test_device_image_e2e.py` (2 left), `test_device_image_setup.py` (model cases), `test_b2_card.py` (1: source scan); TEMP TMP-71.
 - ~~OT-2b map photo convert on disk~~ (removed 2026-12-11, D-RUST-OT-REMOVED): `test_planes_convert_files.py` (10 tests) deleted with the code.
 - Home card count line (2026-10-12, D-03-CARD-COUNTS-HIDDEN, S73): `test_home_card_counts.py` (1) through `home_cards_smoke.py` "counts" mode; StatusCard.qml `_noCounts` hides `cardCounts` on the Keyboard, OSC and Logical Device cards.
 - Output View header (2026-10-12, D-01-OUTPUT-VIEW-NOTE-REMOVED): `test_osc_full_name_line.py::test_output_views_show_driven_by_and_no_view_only_line` (Xbox and vJoy Output Views show Driven by and no "View only" line).
@@ -657,6 +664,7 @@ Line numbers in 7.1-7.12 are from the 6 Oct mapping and have moved since (audit 
 - Auto Mapping Tool "Also claim" on a damaged or read-only output file.
 - `output.py` and `registry` from several threads at once.
 - QML-level journeys (card menu -> window -> save -> card refresh) are mostly checked off-screen by hand, not by tests.
+- MOD-PICS: `rs:core::module_pictures::tests::*` 8: the 27 golden cases of `make_module_pictures_expected.py` (results, events in order, files as SHA-1; made by Python on real PNGs), the header reader, the free-name numbering, a failed picture write keeps the edit, and the races: a commit while a reader reads, two staged edits on one device, a recovery after a crash in the middle of a Save, an unused-picture clean-up while a picture is staged.
 
 ## 12. Review (user, 2026-10-06)
 
