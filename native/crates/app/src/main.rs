@@ -32,6 +32,8 @@ mod outputs;
 mod profile_host; // J1-D2: the open profile's owner
 mod runtime; // J1 group C
 mod scripts;
+#[cfg(feature = "qt")]
+mod search_health; // J3 WIRE-2: Search's and Health's program side
 mod server;
 // TEMP (TMP-52): removed at J3 (main wires the shell)
 #[allow(

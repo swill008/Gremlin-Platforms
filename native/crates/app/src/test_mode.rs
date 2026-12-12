@@ -349,6 +349,7 @@ impl HotPlugSink for EngineHotPlug {
         if let Some(engine) = self.0.upgrade() {
             engine.modules.on_device_change();
             engine.output.notify_cant_send();
+            engine.tell_device_listeners();
         }
     }
 }
@@ -379,6 +380,9 @@ impl MonitorNames for EngineNames {
         Some(key.name().to_owned())
     }
 }
+
+/// A listener of `device_change_event` (any thread).
+pub(crate) type DeviceListener = Arc<dyn Fn() + Send + Sync>;
 
 /// Starts the low-level keyboard hook (normal mode, Python `KeyboardHook`): every key it hears
 /// goes where the fake send function's keys go (`heard`: the hook queue, drained on the input
@@ -455,6 +459,8 @@ pub struct Engine {
     main: Arc<MainJobs>,
     /// The event listener's hot-plug (`runtime::devices`), once the runtime made it.
     hot_plug: Mutex<Option<Arc<HotPlug>>>,
+    /// `device_change_event`'s listeners besides the engine's own (Health follows it).
+    device_listeners: Mutex<Vec<DeviceListener>>,
     /// OSC's inputs and what they do (`OscRuntime._apply`); no port opens in test mode.
     osc: Arc<AppOscHost>,
     osc_manager: OscManager,
@@ -682,6 +688,7 @@ impl Engine {
             spoken_on,
             main,
             hot_plug: Mutex::new(None),
+            device_listeners: Mutex::new(Vec::new()),
             feedback,
             osc,
             osc_manager,
@@ -1590,6 +1597,43 @@ impl Engine {
         Arc::new(EngineHotPlug(Arc::downgrade(self)))
     }
 
+    /// Whether a Run is going (`binding_summary.editing_locked`).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "Search and Health (feature qt)")
+    )]
+    pub(crate) fn run_active(&self) -> bool {
+        lock(&self.state).running
+    }
+
+    /// `device_change_event.connect(listener)`: called, on the hot-plug's thread, whenever a
+    /// device update changed the list (Health's results follow it).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "Search and Health (feature qt)")
+    )]
+    pub(crate) fn follow_device_changes(&self, listener: DeviceListener) {
+        lock(&self.device_listeners).push(listener);
+    }
+
+    /// The listeners, called with no lock held.
+    fn tell_device_listeners(&self) {
+        let listeners: Vec<DeviceListener> = lock(&self.device_listeners).clone();
+        for listener in listeners {
+            listener();
+        }
+    }
+
+    /// What Search and Health ask the running program (the permanent form of
+    /// `health_facts`): read live, each time.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "Search and Health (feature qt)")
+    )]
+    pub(crate) fn program_facts(self: &Arc<Self>) -> Arc<EngineFacts> {
+        Arc::new(EngineFacts(Arc::downgrade(self)))
+    }
+
     /// The event listener's hot-plug: the driver's device events reach it.
     pub(crate) fn set_hot_plug(&self, hot_plug: Arc<HotPlug>) {
         *lock(&self.hot_plug) = Some(hot_plug);
@@ -1809,7 +1853,7 @@ fn read_osc_doc(modules_folder: &Path) -> Option<Value> {
 
 /// The macro delay of Options > Action > Macro > Default delay (`profile.options_macro_delay`:
 /// `float(Configuration().value(...))`, 0.05 when it can't be read).
-fn macro_delay(config: &Config) -> f64 {
+pub(crate) fn macro_delay(config: &Config) -> f64 {
     use gremlin_core::config::Value as Setting;
     const FALLBACK: f64 = 0.05;
     match config.value("action", "macro", "default-delay") {
@@ -1935,6 +1979,113 @@ impl Facts for TestFacts<'_> {
             )
             .map(|key| key.name().to_owned())
             .unwrap_or_default()
+    }
+}
+
+impl gremlin_core::usages::UsageFacts for TestFacts<'_> {
+    fn vjoy_module_name(&self, vjoy_id: u32) -> String {
+        self.engine.output.vjoy_module_name(vjoy_id)
+    }
+}
+
+/// The program's facts for Search and Health: [`TestFacts`] over the engine, made afresh for
+/// each question, so what a window shows is what the program is now. With the engine gone
+/// (quitting) every answer is "nothing".
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "Search and Health (feature qt)")
+)]
+pub(crate) struct EngineFacts(Weak<Engine>);
+
+impl EngineFacts {
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "Search and Health (feature qt)")
+    )]
+    fn ask<T>(&self, none: T, f: impl FnOnce(&TestFacts<'_>) -> T) -> T {
+        match self.0.upgrade() {
+            Some(engine) => f(&engine.health_facts()),
+            None => none,
+        }
+    }
+}
+
+impl Facts for EngineFacts {
+    fn plugged(&self, guid: &str, name: &str) -> bool {
+        self.ask(false, |f| f.plugged(guid, name))
+    }
+
+    /// The driver's name for a connected device ("" when it isn't); the user's names
+    /// (aliases) are the Search labels' business, not a fact.
+    fn device_name(&self, guid: &str) -> String {
+        let wanted = norm(guid);
+        self.0
+            .upgrade()
+            .and_then(|engine| {
+                engine
+                    .source
+                    .devices()
+                    .iter()
+                    .find(|d| norm(&guid_text(&d.device_guid)) == wanted)
+                    .map(device_name)
+            })
+            .unwrap_or_default()
+    }
+
+    fn vjoy_off(&self, vjoy_id: u32) -> bool {
+        self.ask(true, |f| f.vjoy_off(vjoy_id))
+    }
+
+    fn vjoy_claim(&self, vjoy_id: u32) -> Claim {
+        self.ask(Claim::default(), |f| f.vjoy_claim(vjoy_id))
+    }
+
+    fn vjoy_driver_ids(&self, vjoy_id: u32, kind: Kind) -> BTreeSet<u32> {
+        self.ask(BTreeSet::new(), |f| f.vjoy_driver_ids(vjoy_id, kind))
+    }
+
+    fn xbox_pad_count(&self) -> u32 {
+        self.ask(1, |f| f.xbox_pad_count())
+    }
+
+    fn xbox_pad_label(&self, pad: u32) -> String {
+        self.ask(String::new(), |f| f.xbox_pad_label(pad))
+    }
+
+    fn xbox_available(&self) -> bool {
+        self.ask(false, |f| f.xbox_available())
+    }
+
+    fn osc_target_ids(&self) -> Vec<String> {
+        self.ask(Vec::new(), |f| f.osc_target_ids())
+    }
+
+    fn osc_output_enabled(&self) -> bool {
+        self.ask(true, |f| f.osc_output_enabled())
+    }
+
+    fn osc_input(&self, uid: &str) -> Option<(InputType, i64)> {
+        self.ask(None, |f| f.osc_input(uid))
+    }
+
+    fn file_accessible(&self, path: &str) -> bool {
+        !path.is_empty() && Path::new(path).is_file() && fs::File::open(path).is_ok()
+    }
+
+    fn logical(&self) -> LogicalDevice {
+        self.ask(LogicalDevice::default(), |f| f.logical())
+    }
+
+    fn key_name(&self, scan_code: u32, extended: bool) -> String {
+        self.ask(String::new(), |f| f.key_name(scan_code, extended))
+    }
+}
+
+impl gremlin_core::usages::UsageFacts for EngineFacts {
+    fn vjoy_module_name(&self, vjoy_id: u32) -> String {
+        self.ask(String::new(), |f| {
+            gremlin_core::usages::UsageFacts::vjoy_module_name(f, vjoy_id)
+        })
     }
 }
 
