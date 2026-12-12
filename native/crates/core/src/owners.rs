@@ -46,6 +46,16 @@ pub trait ConfigOwner: FileOwner {
     fn exists(&self, section: &str, group: &str, name: &str) -> bool;
     /// `Configuration().data_type(section, group, name)`.
     fn data_type(&self, section: &str, group: &str, name: &str) -> Result<PropertyType>;
+    /// `Configuration().sections()`: sorted names of the sections with exposed settings.
+    fn sections(&self) -> Vec<String>;
+    /// `Configuration().groups(section)`: sorted names of the groups with exposed settings.
+    fn groups(&self, section: &str) -> Vec<String>;
+    /// `Configuration().entries(section, group)`: sorted names of the exposed settings.
+    fn entries(&self, section: &str, group: &str) -> Vec<String>;
+    /// `Configuration().description(section, group, name)`.
+    fn description(&self, section: &str, group: &str, name: &str) -> Result<String>;
+    /// `Configuration().properties(section, group, name)`.
+    fn properties(&self, section: &str, group: &str, name: &str) -> Result<Doc>;
 }
 
 impl FileOwner for Config {
@@ -77,6 +87,26 @@ impl ConfigOwner for Config {
 
     fn data_type(&self, section: &str, group: &str, name: &str) -> Result<PropertyType> {
         Config::data_type(self, section, group, name)
+    }
+
+    fn sections(&self) -> Vec<String> {
+        Config::sections(self, true)
+    }
+
+    fn groups(&self, section: &str) -> Vec<String> {
+        Config::groups(self, section, true)
+    }
+
+    fn entries(&self, section: &str, group: &str) -> Vec<String> {
+        Config::entries(self, section, group, true)
+    }
+
+    fn description(&self, section: &str, group: &str, name: &str) -> Result<String> {
+        Config::description(self, section, group, name)
+    }
+
+    fn properties(&self, section: &str, group: &str, name: &str) -> Result<Doc> {
+        Config::properties(self, section, group, name)
     }
 }
 

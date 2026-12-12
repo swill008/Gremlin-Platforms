@@ -13,6 +13,10 @@
 const QT_FILES: &[&str] = &[
     // J1-B (the notice hub's way to the Qt main thread)
     "src/main_thread_qt.rs",
+    // J2-W1B (Options rows, Options window, Scripts)
+    "src/option_models_model.rs",
+    "src/options_window_model.rs",
+    "src/scripts_model.rs",
 ];
 
 /// C++ files of those models.
@@ -20,13 +24,15 @@ const QT_FILES: &[&str] = &[
 const QT_CPP: &[&str] = &[
     // J1-B
     "src/main_thread_qt.cpp",
+    // J2-W1B
+    "src/options_window.cpp",
+    "src/scripts.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).
 #[cfg(feature = "pyext")]
 // TEMP (TMP-27): removed at J3 (the switch); the pyext file lists
 const PYEXT_FILES: &[&str] = &[
-    "src/option_models_model.rs",
     "src/update_model.rs",
     "src/whats_new_model.rs",
     "src/xbox_setup_model.rs",
@@ -35,8 +41,6 @@ const PYEXT_FILES: &[&str] = &[
     "src/module_calibration_model.rs",
     // H6 (Reset Devices window)
     "src/reset_devices_model.rs",
-    // H7 (Options window list models)
-    "src/options_window_model.rs",
     // H8 (Drivers window)
     "src/drivers_model.rs",
     // H9 (HidHide window)
@@ -68,8 +72,6 @@ const PYEXT_FILES: &[&str] = &[
     "src/health_model.rs",
     // H18 (Auto Mapping Tool lists)
     "src/auto_mapping_tool_modules.rs",
-    // H20 (Scripts models)
-    "src/scripts_model.rs",
     // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
     "src/debug_mode_model.rs",
     "src/diagnostics_model.rs",
@@ -115,8 +117,6 @@ const PYEXT_FILES: &[&str] = &[
 const PYEXT_CPP: &[&str] = &[
     "src/update_model.cpp",
     "src/whats_new_model.cpp",
-    // H7
-    "src/options_window.cpp",
     // H23
     "src/device_map_live.cpp",
     "src/space_key.cpp",
@@ -130,8 +130,6 @@ const PYEXT_CPP: &[&str] = &[
     "src/device_library_model.cpp",
     // H13 (direct delivery of the program's events to the Screen Saver Mode models)
     "src/screen_saver_live.cpp",
-    // H20
-    "src/scripts.cpp",
     // H16
     "src/live_log.cpp",
     // H19

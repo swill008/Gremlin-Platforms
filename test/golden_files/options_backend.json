@@ -1,0 +1,5735 @@
+{
+ "registrations": [
+  {
+   "key": [
+    "action",
+    "change-mode",
+    "resolution-mode"
+   ],
+   "type": "selection",
+   "value": "Oldest",
+   "description": "Defines which mode is switched to in the case that a cyclical mode traversal is detected. \"Oldest\" switches to the oldest mode in the cycle while \"newest\" finds the most recent common mode and switches to that one.",
+   "properties": {
+    "valid_options": [
+     "Oldest",
+     "Newest"
+    ]
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "action",
+    "general",
+    "action-priorities"
+   ],
+   "type": "list",
+   "value": [],
+   "description": "Priority order of the actions",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "action",
+    "macro",
+    "default-delay"
+   ],
+   "type": "float",
+   "value": 0.05,
+   "description": "The time (in seconds) macros wait between actions when no pauses are present. Used by every profile that does not set its own delay (Profile settings).",
+   "properties": {
+    "min": 0.0,
+    "max": 10.0
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "action",
+    "play-sound",
+    "playback-mode"
+   ],
+   "type": "selection",
+   "value": "Sequential",
+   "description": "When playing sound files wait for the previous sound to finish (Sequential) or interrupt current playback (Interrupt), or play sounds in parallel (Overlap).",
+   "properties": {
+    "valid_options": [
+     "Sequential",
+     "Interrupt",
+     "Overlap"
+    ]
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "action",
+    "text-to-speech",
+    "voice"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Name of the TTS voice to use for all Text to Speech actions.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "auto-mapping-tool",
+    "mapper",
+    "overwrite-used-inputs"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Last Auto Mapping Tool overwrite-used-inputs value.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "auto-mapping-tool",
+    "mapper",
+    "remember-overwrite"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "Remember the Auto Mapping Tool overwrite-used-inputs checkbox.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "debug",
+    "trace",
+    "axis-rate"
+   ],
+   "type": "float",
+   "value": 10.0,
+   "description": "Trace: axis lines per second.",
+   "properties": {
+    "min": 0.1,
+    "max": 50.0
+   },
+   "expose": false
+  },
+  {
+   "key": [
+    "debug",
+    "trace",
+    "hidhide"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Trace: HidHide row ticked (on or empty).",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "debug",
+    "trace",
+    "max-mb"
+   ],
+   "type": "int",
+   "value": 5,
+   "description": "Trace: trace.log max size in MB.",
+   "properties": {
+    "min": 1,
+    "max": 1000
+   },
+   "expose": false
+  },
+  {
+   "key": [
+    "debug",
+    "trace",
+    "osc"
+   ],
+   "type": "string",
+   "value": "[]",
+   "description": "Trace: ticked OSC areas.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "debug",
+    "trace",
+    "out-of-step"
+   ],
+   "type": "string",
+   "value": "[]",
+   "description": "Trace: devices with the out-of-step check.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "debug",
+    "trace",
+    "screen-saver-mode"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Trace: Screen Saver Mode row ticked (on or empty).",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "debug",
+    "trace",
+    "ticks"
+   ],
+   "type": "string",
+   "value": "{}",
+   "description": "Trace: ticked controls per device.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "debug",
+    "trace",
+    "timing"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Trace: Timing row ticked (on or empty).",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "debug",
+    "trace",
+    "window"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Trace: Window row ticked (on or empty).",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "colours",
+    "01-recent-colours"
+   ],
+   "type": "int",
+   "value": 10,
+   "description": "How many recent colors the color picker keeps.",
+   "properties": {
+    "min": 4,
+    "max": 30
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "colours",
+    "02-print-area-color"
+   ],
+   "type": "string",
+   "value": "#EF4444",
+   "description": "The print area's frame, label and rubber band (View > Print Area Color...), as #RRGGBB.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "editing",
+    "01-undo-steps"
+   ],
+   "type": "int",
+   "value": 80,
+   "description": "How many steps Undo can go back while editing a map.",
+   "properties": {
+    "min": 20,
+    "max": 500
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "editing",
+    "02-rotate-snap"
+   ],
+   "type": "int",
+   "value": 15,
+   "description": "Degrees per step when Shift is held while turning an item or drawing a line.",
+   "properties": {
+    "min": 1,
+    "max": 90
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "editing",
+    "03-press-to-find"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "While editing, pressing a button or hat on the device selects its chip and scrolls to it. A control not on the map is shown in the pool.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "editing",
+    "04-find-axes"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Press to find also reacts to an axis pushed past halfway.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "editing",
+    "05-mirror-pictures"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Mirror Layout and Copy Device Map from Device also mirror pictures. Off, pictures only move, so text in them still reads.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "editing",
+    "06-chip-only"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader → Add Leader, Hotspot → Hide Hotspot).",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "internal",
+    "favourites"
+   ],
+   "type": "list",
+   "value": [],
+   "description": "Device Mapping Editor: the right-click menu's favourite command ids.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "internal",
+    "styles"
+   ],
+   "type": "list",
+   "value": [],
+   "description": "Saved Device Map styles: [{name, kind, fields}].",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "labels",
+    "01-chip-text"
+   ],
+   "type": "selection",
+   "value": "Name",
+   "description": "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View > Labels mode. Name and action: both.",
+   "properties": {
+    "valid_options": [
+     "Name",
+     "Action",
+     "Name and action"
+    ]
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "labels",
+    "02-description-first"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "When a control has a Description action, show its text instead of the text made from its other actions.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "labels",
+    "03-several-actions"
+   ],
+   "type": "selection",
+   "value": "First",
+   "description": "A control with several actions shows the first one's text, or all of them joined with +.",
+   "properties": {
+    "valid_options": [
+     "First",
+     "All"
+    ]
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "labels",
+    "04-unbound"
+   ],
+   "type": "selection",
+   "value": "Name",
+   "description": "What a chip shows in Action mode when its control does nothing in that mode: its name, nothing, or a dash.",
+   "properties": {
+    "valid_options": [
+     "Name",
+     "Blank",
+     "Dash"
+    ]
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "panels",
+    "options-groups-width"
+   ],
+   "type": "int",
+   "value": 0,
+   "description": "Device Map Options: the group list's width (0 = fit the names).",
+   "properties": {
+    "min": 0,
+    "max": 2000
+   },
+   "expose": false
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "panels",
+    "print-area-shown"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Device Mapping Editor: the print area's frame is shown (View > Show Print Area).",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "panels",
+    "props-shown"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "Device Mapping Editor: Properties shows under Layers (View > Properties).",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "panels",
+    "props-split"
+   ],
+   "type": "float",
+   "value": 0.6,
+   "description": "Device Mapping Editor: the Layers panel's share above the Properties panel.",
+   "properties": {
+    "min": 0.2,
+    "max": 0.8
+   },
+   "expose": false
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "panels",
+    "side-panels"
+   ],
+   "type": "dict",
+   "value": {},
+   "description": "Device Mapping Editor side panels: {id: {width, pinned, open}}.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "plane-view",
+    "bm-bg-hidden"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "The Background row's eye: the background is hidden on screen.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "plane-view",
+    "bm-bg-hint-seen"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Background mode's first-time line has been shown.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "plane-view",
+    "bm-bg-opacity"
+   ],
+   "type": "float",
+   "value": 1.0,
+   "description": "The Background row's Opacity: how strongly the background shows on screen.",
+   "properties": {
+    "min": 0.0,
+    "max": 1.0
+   },
+   "expose": false
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "plane-view",
+    "bm-fg-faint"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "Background mode shows the foreground faintly (the banner's Show foreground faintly tick).",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "recovery",
+    "01-recovery-copies"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "While you edit a map, keep a recovery copy of unsaved changes. After a crash, opening the device offers to restore them.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "recovery",
+    "02-recovery-seconds"
+   ],
+   "type": "int",
+   "value": 60,
+   "description": "Seconds between recovery copies.",
+   "properties": {
+    "min": 10,
+    "max": 600
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "right-click",
+    "01-favourites-shown"
+   ],
+   "type": "int",
+   "value": 5,
+   "description": "How many favourites the top of the right-click menu shows (0 turns them off). Add one with the ☆ on any command's row; remove it with its ×.",
+   "properties": {
+    "min": 0,
+    "max": 15
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "view",
+    "01-zoom-speed"
+   ],
+   "type": "int",
+   "value": 100,
+   "description": "How fast the mouse wheel zooms the map, in percent of the usual speed.",
+   "properties": {
+    "min": 25,
+    "max": 300
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "view",
+    "02-rulers"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View > Rulers.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "devices",
+    "display",
+    "aliases"
+   ],
+   "type": "list",
+   "value": [],
+   "description": "Friendly display names for devices and inputs.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "hidhide",
+    "cloak"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Hardware Hide enforcement: on or off.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "hidhide",
+    "games"
+   ],
+   "type": "string",
+   "value": "[]",
+   "description": "Hardware Hide game whitelist (name + exe path).",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "hidhide",
+    "gaming-only"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Limit the HidHide device list to game controllers.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "hidhide",
+    "hidden-devices"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Hardware Hide device instance ids that stay hidden.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "hidhide",
+    "list-mode"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Hardware Hide program list mode: allow or block.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "hidhide",
+    "managed"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Set after the user saves HidHide Enabled. Empty means leave the driver alone.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "hidhide",
+    "module-links"
+   ],
+   "type": "string",
+   "value": "{}",
+   "description": "Hardware Hide device to input or output module.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "hidhide",
+    "photos"
+   ],
+   "type": "string",
+   "value": "{}",
+   "description": "Hardware Hide device photos keyed by instance id.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "hidhide",
+    "split-ratio"
+   ],
+   "type": "int",
+   "value": 600,
+   "description": "Hardware Hide device list share of the splitter, in thousandths.",
+   "properties": {
+    "min": 150,
+    "max": 850
+   },
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "hidhide",
+    "window-height"
+   ],
+   "type": "int",
+   "value": 640,
+   "description": "Hardware Hide window height.",
+   "properties": {
+    "min": 360,
+    "max": 8000
+   },
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "hidhide",
+    "window-width"
+   ],
+   "type": "int",
+   "value": 720,
+   "description": "Hardware Hide window width.",
+   "properties": {
+    "min": 480,
+    "max": 8000
+   },
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "status",
+    "card-order"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Status card order (comma separated slugs).",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "status",
+    "card-sizes"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Status card sizes (slug=WxH).",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "status",
+    "card-stacks"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Status card stacks (slug+slug|slug).",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "status",
+    "compact-view"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Status compact cards: text only, no photo.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "display",
+    "status",
+    "hidden-slugs"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Ignored Status card slugs (comma separated).",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "status",
+    "kept-stubs"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Devices kept visible as stubs after Delete Device.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "status",
+    "show-stubs"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "Show a card for each device without a module.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "display",
+    "status",
+    "split-mode"
+   ],
+   "type": "string",
+   "value": "none",
+   "description": "Status split: none, vertical, or horizontal.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "display",
+    "status",
+    "split-ratio"
+   ],
+   "type": "float",
+   "value": 0.5,
+   "description": "Status splitter position (0.2–0.8).",
+   "properties": {
+    "min": 0.2,
+    "max": 0.8
+   },
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "control",
+    "allow-other-programs"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Lets the gremlin-ctl command line and other programs on this PC read and control Gremlin-Platforms.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "data-folder"
+   ],
+   "type": "path",
+   "value": "<PROFILE>\\Gremlin Platforms",
+   "description": "Root folder for user files. Takes effect on the next start.",
+   "properties": {
+    "is_folder": true,
+    "allow_reset": true,
+    "default_path": "<PROFILE>\\Gremlin Platforms"
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "device-library-folder"
+   ],
+   "type": "path",
+   "value": "<PROFILE>\\Gremlin Platforms\\device library",
+   "description": "The Device Library: saved setups and autosaves.",
+   "properties": {
+    "is_folder": true,
+    "allow_reset": true,
+    "default_path": "<PROFILE>\\Gremlin Platforms\\device library"
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "export-folder"
+   ],
+   "type": "path",
+   "value": "<PROFILE>\\Gremlin Platforms\\export",
+   "description": "Device packs saved from the program.",
+   "properties": {
+    "is_folder": true,
+    "allow_reset": true,
+    "default_path": "<PROFILE>\\Gremlin Platforms\\export"
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "history-folder"
+   ],
+   "type": "path",
+   "value": "<PROFILE>\\Gremlin Platforms\\history",
+   "description": "The history of every saved change. Changes saved before the folder is moved stay in the old folder.",
+   "properties": {
+    "is_folder": true,
+    "allow_reset": true,
+    "default_path": "<PROFILE>\\Gremlin Platforms\\history"
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "logs-folder"
+   ],
+   "type": "path",
+   "value": "<PROFILE>\\Gremlin Platforms\\logs",
+   "description": "Live log and the diagnostic logs. Takes effect on the next start.",
+   "properties": {
+    "is_folder": true,
+    "allow_reset": true,
+    "default_path": "<PROFILE>\\Gremlin Platforms\\logs"
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "modules-folder"
+   ],
+   "type": "path",
+   "value": "<PROFILE>\\Gremlin Platforms\\modules",
+   "description": "Device files, pictures, and imported copies.",
+   "properties": {
+    "is_folder": true,
+    "allow_reset": true,
+    "default_path": "<PROFILE>\\Gremlin Platforms\\modules"
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "profiles-folder"
+   ],
+   "type": "path",
+   "value": "<PROFILE>\\Gremlin Platforms\\profiles",
+   "description": "Folder the profile dialogs open in.",
+   "properties": {
+    "is_folder": true,
+    "allow_reset": true,
+    "default_path": "<PROFILE>\\Gremlin Platforms\\profiles"
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "scripts-folder"
+   ],
+   "type": "path",
+   "value": "<PROFILE>\\Gremlin Platforms\\scripts",
+   "description": "User scripts.",
+   "properties": {
+    "is_folder": true,
+    "allow_reset": true,
+    "default_path": "<PROFILE>\\Gremlin Platforms\\scripts"
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "check-for-updates"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "Check online for a new version when the program starts.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "device-change-behavior"
+   ],
+   "type": "selection",
+   "value": "Reload",
+   "description": "What a running profile does when a controller is plugged in or removed: Stop stops it, Ignore does nothing, Reload stops it and runs it again.",
+   "properties": {
+    "valid_options": [
+     "Disable",
+     "Ignore",
+     "Reload"
+    ]
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "hidhide-on-start"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Turn HidHide on when the program starts.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "log-level"
+   ],
+   "type": "string",
+   "value": "Warning",
+   "description": "Diagnostic log level written to the user-profile log files.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "log-when-not-responding"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "When the program stops responding for 5 seconds, write where it is stuck to the log.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "minimize-to-tray"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Minimizing or closing the window hides it to the system tray, and the profile keeps running. Exit from File > Exit or the tray icon's menu.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "refresh-axis-on-activation"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "Use known physical device state to perform actions using these values when the profile starts running.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "refresh-axis-on-mode-change"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "Force an update of all axes by emitting axis events upon a mode change.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "start-with-windows"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Gremlin-Platforms opens minimized when you sign in to Windows; Run is not started.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "history",
+    "keep-days"
+   ],
+   "type": "int",
+   "value": 90,
+   "description": "Days the history keeps each saved change (Tools > History). Checked at start.",
+   "properties": {
+    "min": 1,
+    "max": 3650
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "history",
+    "max-megabytes"
+   ],
+   "type": "int",
+   "value": 20,
+   "description": "Largest size of each history file, in MB. The oldest changes go first. Checked at start.",
+   "properties": {
+    "min": 1,
+    "max": 500
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "action-pane-width"
+   ],
+   "type": "int",
+   "value": 560,
+   "description": "Saved main window placement.",
+   "properties": {
+    "min": -100000,
+    "max": 100000
+   },
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "close-pane-after-ok"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Saved main window placement.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "device-map-options-group"
+   ],
+   "type": "string",
+   "value": "labels",
+   "description": "Device Mapping Editor: the Options pane's group last shown.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "device-map-picture-folder"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Folder Choose Photo and Import Picture last took a picture from.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "device-map-recent-colours"
+   ],
+   "type": "list",
+   "value": [],
+   "description": "Colors last applied in the Device Mapping Editor, newest first.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "display-panels"
+   ],
+   "type": "string",
+   "value": "{}",
+   "description": "Saved main window placement.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "last-folders"
+   ],
+   "type": "dict",
+   "value": {},
+   "description": "The last folder used for each kind of file, by kind.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "last-mode-per-profile"
+   ],
+   "type": "dict",
+   "value": {},
+   "description": "Last active mode for each profile path",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "last-profile"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Most recently used profile",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "last-run-version"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Version that ran last, to say so once after an update.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "list-appearance"
+   ],
+   "type": "string",
+   "value": "{}",
+   "description": "Saved main window placement.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "live-log-file"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Live Log Reader: the last file chosen.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "live-log-level"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Live Log Reader: the last level chosen.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "live-log-tab"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Live Log Reader: the last tab chosen.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "live-start-empty"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Live Log Reader: Live starts with an empty view.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "own-xbox-pads"
+   ],
+   "type": "list",
+   "value": [],
+   "description": "The devices that are virtual Xbox pads made by Gremlin-Platforms",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "pane-splits"
+   ],
+   "type": "string",
+   "value": "{}",
+   "description": "Saved main window placement.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "recent-profiles"
+   ],
+   "type": "list",
+   "value": [],
+   "description": "List of recently opened profiles",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "skipped-update-version"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Release the user chose to skip in the Update dialog.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "tool-rows"
+   ],
+   "type": "string",
+   "value": "{}",
+   "description": "Saved main window placement.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "tool-windows"
+   ],
+   "type": "string",
+   "value": "{}",
+   "description": "Saved main window placement.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "tray-notice-shown"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "The one-time notice that closing kept the program in the tray was shown.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "twin-device-names"
+   ],
+   "type": "dict",
+   "value": {},
+   "description": "Names given to identical devices, by device id",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "update-feed-url"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Release feed used instead of GitHub (testing only).",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "update-pending-setup"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Installer the in-app update ran (its log is beside it).",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "update-pending-version"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "Version the in-app update was installing (checked on the next start).",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "window-height"
+   ],
+   "type": "int",
+   "value": 900,
+   "description": "Saved main window placement.",
+   "properties": {
+    "min": -100000,
+    "max": 100000
+   },
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "window-maximized"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Saved main window placement.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "window-width"
+   ],
+   "type": "int",
+   "value": 1400,
+   "description": "Saved main window placement.",
+   "properties": {
+    "min": -100000,
+    "max": 100000
+   },
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "window-x"
+   ],
+   "type": "int",
+   "value": 0,
+   "description": "Saved main window placement.",
+   "properties": {
+    "min": -100000,
+    "max": 100000
+   },
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "internal",
+    "window-y"
+   ],
+   "type": "int",
+   "value": 0,
+   "description": "Saved main window placement.",
+   "properties": {
+    "min": -100000,
+    "max": 100000
+   },
+   "expose": false
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "controller-hold-min"
+   ],
+   "type": "int",
+   "value": 5,
+   "description": "Screen Saver Mode: how many minutes the hold lasts after the last game controller button press or movement.",
+   "properties": {
+    "min": 1,
+    "max": 60
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "controller-movement-pct"
+   ],
+   "type": "int",
+   "value": 5,
+   "description": "Screen Saver Mode: how far an axis must move within 1 second, in percent of its range, to count as game controller use.",
+   "properties": {
+    "min": 1,
+    "max": 50
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "devices"
+   ],
+   "type": "list",
+   "value": [],
+   "description": "Screen Saver Mode: the devices Refresh Devices found; the Automatic ones are disabled while the displays are off.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "devices-wait-s"
+   ],
+   "type": "int",
+   "value": 10,
+   "description": "Screen Saver Mode: at most how many seconds the displays wait for the devices to switch off before they power off.",
+   "properties": {
+    "min": 1,
+    "max": 60
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "enabled"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Screen Saver Mode: keep the program's own idle time from the keyboard and mouse only, and start the screen saver and power off the displays when their waits run out.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "hold-controller"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "Screen Saver Mode: hold off while a game controller is in use.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "hold-fullscreen"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "Screen Saver Mode: hold off during full-screen programs.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "power-off-on"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "Screen Saver Mode: power off the displays.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "power-off-wait-s"
+   ],
+   "type": "int",
+   "value": 0,
+   "description": "Screen Saver Mode's power off wait in seconds; 0 uses Windows' display-off time.",
+   "properties": {
+    "min": 0,
+    "max": 86400
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "screen-saver-on"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "Screen Saver Mode: start the screen saver chosen in Windows.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "screen-saver-wait-s"
+   ],
+   "type": "int",
+   "value": 0,
+   "description": "Screen Saver Mode's screen saver wait in seconds; 0 uses Windows' screen saver wait.",
+   "properties": {
+    "min": 0,
+    "max": 86400
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "wake-pc"
+   ],
+   "type": "list",
+   "value": [],
+   "description": "Screen Saver Mode: the keyboards and mice on the Wake PC tab; only the ticked ones' input counts.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "vjoy",
+    "keep-alive"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "For older vJoy versions that stop responding when idle. Each reset counts as input, so Windows turns the displays on about once a minute.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "profile",
+    "automation",
+    "default-profile"
+   ],
+   "type": "path",
+   "value": "",
+   "description": "The profile loaded when a program with no profile comes to the front, with Load the default profile chosen.",
+   "properties": {
+    "is_folder": false
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "profile",
+    "automation",
+    "enable-auto-loading"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Load and run a profile when its program comes to the front.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "profile",
+    "automation",
+    "entries-auto-loading"
+   ],
+   "type": "list",
+   "value": [],
+   "description": "List of executable and profile combinations for automatic loading.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "profile",
+    "automation",
+    "no-profile-action"
+   ],
+   "type": "selection",
+   "value": "stop",
+   "description": "What happens when a program with no profile comes to the front: stop the profile, keep it running or load the default profile.",
+   "properties": {
+    "valid_options": [
+     "stop",
+     "keep",
+     "default"
+    ]
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "dark-mode"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "Use the dark mode UI.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "disable-windows-scaling"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Ignore Windows display scaling and use the UI scale slider instead. Takes effect on the next start.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "display-mode"
+   ],
+   "type": "selection",
+   "value": "Numerical and Label",
+   "description": "Defines how input name is displayed.",
+   "properties": {
+    "valid_options": [
+     "Numerical",
+     "Numerical and Label",
+     "Label"
+    ]
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "input-highlight-speed"
+   ],
+   "type": "string",
+   "value": "Slow",
+   "description": "How quickly the UI jumps to an input that was used.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "input-highlighting"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "Select the input in the UI by using an input on the physical device. Selects only inputs if the active tab matches the device.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "ui-scale"
+   ],
+   "type": "int",
+   "value": 100,
+   "description": "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
+   "properties": {
+    "min": 70,
+    "max": 200
+   },
+   "expose": true
+  }
+ ],
+ "rows": [
+  {
+   "key": [
+    "action",
+    "general",
+    "action-list"
+   ],
+   "description": "Choose which actions the Add Action menu offers. Drag one by its handle to change its place among its kind.",
+   "qml": "file:///qml:OptionActionSequenceOrdering.qml"
+  },
+  {
+   "key": [
+    "action",
+    "text-to-speech",
+    "voice-selection"
+   ],
+   "description": "Voices available for use with Text to Speech actions.",
+   "qml": "file:///qml:OptionTTSVoiceSelection.qml"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "library",
+    "saved-styles-and-templates"
+   ],
+   "description": "Styles saved from the Device Mapping Editor's right-click menus, and layout templates (File > Templates). Rename or delete them here.",
+   "qml": "file:///qml:OptionDeviceMapLibrary.qml"
+  },
+  {
+   "key": [
+    "display",
+    "status",
+    "reset-card-sizes"
+   ],
+   "description": "Restore every Home card to its default size. Stacks, order, and hidden cards stay as they are. Right-click a card for Reset Size, or Reset Card Layout (size and stacking).",
+   "qml": "file:///qml:OptionStatusCards.qml"
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "debug"
+   ],
+   "description": "Write diagnostic logs to the logs folder (Options → Folders).",
+   "qml": "file:///qml:OptionLogLevel.qml"
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "hidhide-start"
+   ],
+   "description": "To turn HidHide on each time the program starts, use Automatically Start in Tools → Device Setup → HidHide.",
+   "qml": ""
+  },
+  {
+   "key": [
+    "osc",
+    "connection",
+    "module-setup"
+   ],
+   "description": "OSC settings are in OSC › Module Setup.",
+   "qml": "file:///qml:OptionOscModuleSetup.qml"
+  },
+  {
+   "key": [
+    "profile",
+    "automation",
+    "auto-loading"
+   ],
+   "description": "Each program and the profile it loads. A program's path can be typed by hand, or written as a regular expression to match several.",
+   "qml": "file:///qml:OptionProfileAutoLoading.qml"
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "disable-windows-scaling"
+   ],
+   "description": "Ignore Windows display scaling and use the UI scale slider instead. Takes effect on the next start.",
+   "qml": "file:///qml:OptionWindowsScale.qml"
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "ui-scale"
+   ],
+   "description": "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
+   "qml": "file:///qml:OptionUiScale.qml"
+  }
+ ],
+ "sections": [
+  [
+   "General",
+   [
+    [
+     "Startup and Tray",
+     [
+      [
+       "global",
+       "general",
+       "check-for-updates"
+      ],
+      [
+       "global",
+       "general",
+       "minimize-to-tray"
+      ],
+      [
+       "global",
+       "general",
+       "start-with-windows"
+      ],
+      [
+       "global",
+       "general",
+       "hidhide-start"
+      ]
+     ]
+    ],
+    [
+     "Devices",
+     [
+      [
+       "global",
+       "general",
+       "device-change-behavior"
+      ],
+      [
+       "global",
+       "general",
+       "refresh-axis-on-activation"
+      ],
+      [
+       "global",
+       "general",
+       "refresh-axis-on-mode-change"
+      ]
+     ]
+    ],
+    [
+     "vJoy",
+     [
+      [
+       "global",
+       "vjoy",
+       "keep-alive"
+      ]
+     ]
+    ],
+    [
+     "Control",
+     [
+      [
+       "global",
+       "control",
+       "allow-other-programs"
+      ]
+     ]
+    ],
+    [
+     "Diagnostics",
+     [
+      [
+       "global",
+       "general",
+       "debug"
+      ],
+      [
+       "global",
+       "general",
+       "log-when-not-responding"
+      ]
+     ]
+    ],
+    [
+     "History",
+     [
+      [
+       "global",
+       "history",
+       "keep-days"
+      ],
+      [
+       "global",
+       "history",
+       "max-megabytes"
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Interface",
+   [
+    [
+     "Display",
+     [
+      [
+       "ui",
+       "general",
+       "dark-mode"
+      ],
+      [
+       "ui",
+       "general",
+       "ui-scale"
+      ],
+      [
+       "ui",
+       "general",
+       "disable-windows-scaling"
+      ]
+     ]
+    ],
+    [
+     "Inputs",
+     [
+      [
+       "ui",
+       "general",
+       "display-mode"
+      ],
+      [
+       "ui",
+       "general",
+       "input-highlighting"
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Actions",
+   [
+    [
+     "Add Action Menu",
+     [
+      [
+       "action",
+       "general",
+       "action-list"
+      ]
+     ]
+    ],
+    [
+     "Macro",
+     [
+      [
+       "action",
+       "macro",
+       "default-delay"
+      ]
+     ]
+    ],
+    [
+     "Change Mode",
+     [
+      [
+       "action",
+       "change-mode",
+       "resolution-mode"
+      ]
+     ]
+    ],
+    [
+     "Play Sound",
+     [
+      [
+       "action",
+       "play-sound",
+       "playback-mode"
+      ]
+     ]
+    ],
+    [
+     "Text to Speech",
+     [
+      [
+       "action",
+       "text-to-speech",
+       "voice-selection"
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Profiles",
+   [
+    [
+     "Auto-load",
+     [
+      [
+       "profile",
+       "automation",
+       "enable-auto-loading"
+      ],
+      [
+       "profile",
+       "automation",
+       "auto-loading"
+      ],
+      [
+       "profile",
+       "automation",
+       "no-profile-action"
+      ],
+      [
+       "profile",
+       "automation",
+       "default-profile"
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Home",
+   [
+    [
+     "Cards",
+     [
+      [
+       "display",
+       "status",
+       "compact-view"
+      ],
+      [
+       "display",
+       "status",
+       "show-stubs"
+      ],
+      [
+       "display",
+       "status",
+       "reset-card-sizes"
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "OSC",
+   [
+    [
+     "",
+     [
+      [
+       "osc",
+       "connection",
+       "module-setup"
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Folders",
+   [
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "data-folder"
+      ]
+     ]
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "profiles-folder"
+      ]
+     ]
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "modules-folder"
+      ]
+     ]
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "scripts-folder"
+      ]
+     ]
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "export-folder"
+      ]
+     ]
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "logs-folder"
+      ]
+     ]
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "history-folder"
+      ]
+     ]
+    ]
+   ]
+  ]
+ ],
+ "group_rows": [
+  {
+   "section": "",
+   "groups": [
+    [
+     "Startup and Tray",
+     [
+      [
+       "global",
+       "general",
+       "check-for-updates"
+      ],
+      [
+       "global",
+       "general",
+       "minimize-to-tray"
+      ],
+      [
+       "global",
+       "general",
+       "start-with-windows"
+      ],
+      [
+       "global",
+       "general",
+       "hidhide-start"
+      ]
+     ]
+    ],
+    [
+     "Devices",
+     [
+      [
+       "global",
+       "general",
+       "device-change-behavior"
+      ],
+      [
+       "global",
+       "general",
+       "refresh-axis-on-activation"
+      ],
+      [
+       "global",
+       "general",
+       "refresh-axis-on-mode-change"
+      ]
+     ]
+    ],
+    [
+     "vJoy",
+     [
+      [
+       "global",
+       "vjoy",
+       "keep-alive"
+      ]
+     ]
+    ],
+    [
+     "Control",
+     [
+      [
+       "global",
+       "control",
+       "allow-other-programs"
+      ]
+     ]
+    ],
+    [
+     "Diagnostics",
+     [
+      [
+       "global",
+       "general",
+       "debug"
+      ],
+      [
+       "global",
+       "general",
+       "log-when-not-responding"
+      ]
+     ]
+    ],
+    [
+     "History",
+     [
+      [
+       "global",
+       "history",
+       "keep-days"
+      ],
+      [
+       "global",
+       "history",
+       "max-megabytes"
+      ]
+     ]
+    ]
+   ],
+   "out": [
+    [
+     "Startup and Tray",
+     [
+      [
+       "global",
+       "general",
+       "check-for-updates"
+      ],
+      [
+       "global",
+       "general",
+       "minimize-to-tray"
+      ],
+      [
+       "global",
+       "general",
+       "start-with-windows"
+      ],
+      [
+       "global",
+       "general",
+       "hidhide-start"
+      ]
+     ],
+     "Startup and Tray"
+    ],
+    [
+     "Devices",
+     [
+      [
+       "global",
+       "general",
+       "device-change-behavior"
+      ],
+      [
+       "global",
+       "general",
+       "refresh-axis-on-activation"
+      ],
+      [
+       "global",
+       "general",
+       "refresh-axis-on-mode-change"
+      ]
+     ],
+     "Devices"
+    ],
+    [
+     "vJoy",
+     [
+      [
+       "global",
+       "vjoy",
+       "keep-alive"
+      ]
+     ],
+     "vJoy"
+    ],
+    [
+     "Control",
+     [
+      [
+       "global",
+       "control",
+       "allow-other-programs"
+      ]
+     ],
+     "Control"
+    ],
+    [
+     "Diagnostics",
+     [
+      [
+       "global",
+       "general",
+       "debug"
+      ],
+      [
+       "global",
+       "general",
+       "log-when-not-responding"
+      ]
+     ],
+     "Diagnostics"
+    ],
+    [
+     "History",
+     [
+      [
+       "global",
+       "history",
+       "keep-days"
+      ],
+      [
+       "global",
+       "history",
+       "max-megabytes"
+      ]
+     ],
+     "History"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "groups": [
+    [
+     "Display",
+     [
+      [
+       "ui",
+       "general",
+       "dark-mode"
+      ],
+      [
+       "ui",
+       "general",
+       "ui-scale"
+      ],
+      [
+       "ui",
+       "general",
+       "disable-windows-scaling"
+      ]
+     ]
+    ],
+    [
+     "Inputs",
+     [
+      [
+       "ui",
+       "general",
+       "display-mode"
+      ],
+      [
+       "ui",
+       "general",
+       "input-highlighting"
+      ]
+     ]
+    ]
+   ],
+   "out": [
+    [
+     "Display",
+     [
+      [
+       "ui",
+       "general",
+       "dark-mode"
+      ],
+      [
+       "ui",
+       "general",
+       "ui-scale"
+      ],
+      [
+       "ui",
+       "general",
+       "disable-windows-scaling"
+      ]
+     ],
+     "Display"
+    ],
+    [
+     "Inputs",
+     [
+      [
+       "ui",
+       "general",
+       "display-mode"
+      ],
+      [
+       "ui",
+       "general",
+       "input-highlighting"
+      ]
+     ],
+     "Inputs"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "groups": [
+    [
+     "Add Action Menu",
+     [
+      [
+       "action",
+       "general",
+       "action-list"
+      ]
+     ]
+    ],
+    [
+     "Macro",
+     [
+      [
+       "action",
+       "macro",
+       "default-delay"
+      ]
+     ]
+    ],
+    [
+     "Change Mode",
+     [
+      [
+       "action",
+       "change-mode",
+       "resolution-mode"
+      ]
+     ]
+    ],
+    [
+     "Play Sound",
+     [
+      [
+       "action",
+       "play-sound",
+       "playback-mode"
+      ]
+     ]
+    ],
+    [
+     "Text to Speech",
+     [
+      [
+       "action",
+       "text-to-speech",
+       "voice-selection"
+      ]
+     ]
+    ]
+   ],
+   "out": [
+    [
+     "Add Action Menu",
+     [
+      [
+       "action",
+       "general",
+       "action-list"
+      ]
+     ],
+     "Add Action Menu"
+    ],
+    [
+     "Macro",
+     [
+      [
+       "action",
+       "macro",
+       "default-delay"
+      ]
+     ],
+     "Macro"
+    ],
+    [
+     "Change Mode",
+     [
+      [
+       "action",
+       "change-mode",
+       "resolution-mode"
+      ]
+     ],
+     "Change Mode"
+    ],
+    [
+     "Play Sound",
+     [
+      [
+       "action",
+       "play-sound",
+       "playback-mode"
+      ]
+     ],
+     "Play Sound"
+    ],
+    [
+     "Text to Speech",
+     [
+      [
+       "action",
+       "text-to-speech",
+       "voice-selection"
+      ]
+     ],
+     "Text to Speech"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "groups": [
+    [
+     "Auto-load",
+     [
+      [
+       "profile",
+       "automation",
+       "enable-auto-loading"
+      ],
+      [
+       "profile",
+       "automation",
+       "auto-loading"
+      ],
+      [
+       "profile",
+       "automation",
+       "no-profile-action"
+      ],
+      [
+       "profile",
+       "automation",
+       "default-profile"
+      ]
+     ]
+    ]
+   ],
+   "out": [
+    [
+     "Auto-load",
+     [
+      [
+       "profile",
+       "automation",
+       "enable-auto-loading"
+      ],
+      [
+       "profile",
+       "automation",
+       "auto-loading"
+      ],
+      [
+       "profile",
+       "automation",
+       "no-profile-action"
+      ],
+      [
+       "profile",
+       "automation",
+       "default-profile"
+      ]
+     ],
+     "Auto-load"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "groups": [
+    [
+     "Cards",
+     [
+      [
+       "display",
+       "status",
+       "compact-view"
+      ],
+      [
+       "display",
+       "status",
+       "show-stubs"
+      ],
+      [
+       "display",
+       "status",
+       "reset-card-sizes"
+      ]
+     ]
+    ]
+   ],
+   "out": [
+    [
+     "Cards",
+     [
+      [
+       "display",
+       "status",
+       "compact-view"
+      ],
+      [
+       "display",
+       "status",
+       "show-stubs"
+      ],
+      [
+       "display",
+       "status",
+       "reset-card-sizes"
+      ]
+     ],
+     "Cards"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "groups": [
+    [
+     "",
+     [
+      [
+       "osc",
+       "connection",
+       "module-setup"
+      ]
+     ]
+    ]
+   ],
+   "out": [
+    [
+     "",
+     [
+      [
+       "osc",
+       "connection",
+       "module-setup"
+      ]
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "groups": [
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "data-folder"
+      ]
+     ]
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "profiles-folder"
+      ]
+     ]
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "modules-folder"
+      ]
+     ]
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "scripts-folder"
+      ]
+     ]
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "export-folder"
+      ]
+     ]
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "logs-folder"
+      ]
+     ]
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "history-folder"
+      ]
+     ]
+    ]
+   ],
+   "out": [
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "data-folder"
+      ]
+     ],
+     ""
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "profiles-folder"
+      ]
+     ],
+     ""
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "modules-folder"
+      ]
+     ],
+     ""
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "scripts-folder"
+      ]
+     ],
+     ""
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "export-folder"
+      ]
+     ],
+     ""
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "logs-folder"
+      ]
+     ],
+     ""
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
+       "history-folder"
+      ]
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "section": "action",
+   "groups": null,
+   "out": [
+    [
+     "general",
+     null,
+     "general"
+    ],
+    [
+     "change-mode",
+     null,
+     "change-mode"
+    ],
+    [
+     "macro",
+     null,
+     "macro"
+    ],
+    [
+     "play-sound",
+     null,
+     "play-sound"
+    ],
+    [
+     "text-to-speech",
+     null,
+     "text-to-speech"
+    ]
+   ]
+  },
+  {
+   "section": "device-mapping-editor",
+   "groups": null,
+   "out": [
+    [
+     "labels",
+     null,
+     "labels"
+    ],
+    [
+     "editing",
+     null,
+     "editing"
+    ],
+    [
+     "right-click menu",
+     null,
+     "right-click"
+    ],
+    [
+     "recovery copies",
+     null,
+     "recovery"
+    ],
+    [
+     "view",
+     null,
+     "view"
+    ],
+    [
+     "colors",
+     null,
+     "colours"
+    ],
+    [
+     "library",
+     null,
+     "library"
+    ]
+   ]
+  },
+  {
+   "section": "display",
+   "groups": null,
+   "out": [
+    [
+     "status",
+     null,
+     "status"
+    ]
+   ]
+  },
+  {
+   "section": "global",
+   "groups": null,
+   "out": [
+    [
+     "general",
+     null,
+     "general"
+    ],
+    [
+     "files",
+     null,
+     "files"
+    ],
+    [
+     "control",
+     null,
+     "control"
+    ],
+    [
+     "history",
+     null,
+     "history"
+    ],
+    [
+     "screen-saver-mode",
+     null,
+     "screen-saver-mode"
+    ],
+    [
+     "vjoy",
+     null,
+     "vjoy"
+    ]
+   ]
+  },
+  {
+   "section": "osc",
+   "groups": null,
+   "out": [
+    [
+     "connection",
+     null,
+     "connection"
+    ]
+   ]
+  },
+  {
+   "section": "profile",
+   "groups": null,
+   "out": [
+    [
+     "automation",
+     null,
+     "automation"
+    ]
+   ]
+  },
+  {
+   "section": "ui",
+   "groups": null,
+   "out": [
+    [
+     "general",
+     null,
+     "general"
+    ]
+   ]
+  }
+ ],
+ "entry_keys": [
+  {
+   "section": "",
+   "group": "Startup and Tray",
+   "keys": [
+    [
+     "global",
+     "general",
+     "check-for-updates"
+    ],
+    [
+     "global",
+     "general",
+     "minimize-to-tray"
+    ],
+    [
+     "global",
+     "general",
+     "start-with-windows"
+    ],
+    [
+     "global",
+     "general",
+     "hidhide-start"
+    ]
+   ],
+   "out": [
+    [
+     "global",
+     "general",
+     "check-for-updates"
+    ],
+    [
+     "global",
+     "general",
+     "minimize-to-tray"
+    ],
+    [
+     "global",
+     "general",
+     "start-with-windows"
+    ],
+    [
+     "global",
+     "general",
+     "hidhide-start"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "Devices",
+   "keys": [
+    [
+     "global",
+     "general",
+     "device-change-behavior"
+    ],
+    [
+     "global",
+     "general",
+     "refresh-axis-on-activation"
+    ],
+    [
+     "global",
+     "general",
+     "refresh-axis-on-mode-change"
+    ]
+   ],
+   "out": [
+    [
+     "global",
+     "general",
+     "device-change-behavior"
+    ],
+    [
+     "global",
+     "general",
+     "refresh-axis-on-activation"
+    ],
+    [
+     "global",
+     "general",
+     "refresh-axis-on-mode-change"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "vJoy",
+   "keys": [
+    [
+     "global",
+     "vjoy",
+     "keep-alive"
+    ]
+   ],
+   "out": [
+    [
+     "global",
+     "vjoy",
+     "keep-alive"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "Control",
+   "keys": [
+    [
+     "global",
+     "control",
+     "allow-other-programs"
+    ]
+   ],
+   "out": [
+    [
+     "global",
+     "control",
+     "allow-other-programs"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "Diagnostics",
+   "keys": [
+    [
+     "global",
+     "general",
+     "debug"
+    ],
+    [
+     "global",
+     "general",
+     "log-when-not-responding"
+    ]
+   ],
+   "out": [
+    [
+     "global",
+     "general",
+     "debug"
+    ],
+    [
+     "global",
+     "general",
+     "log-when-not-responding"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "History",
+   "keys": [
+    [
+     "global",
+     "history",
+     "keep-days"
+    ],
+    [
+     "global",
+     "history",
+     "max-megabytes"
+    ]
+   ],
+   "out": [
+    [
+     "global",
+     "history",
+     "keep-days"
+    ],
+    [
+     "global",
+     "history",
+     "max-megabytes"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "Display",
+   "keys": [
+    [
+     "ui",
+     "general",
+     "dark-mode"
+    ],
+    [
+     "ui",
+     "general",
+     "ui-scale"
+    ],
+    [
+     "ui",
+     "general",
+     "disable-windows-scaling"
+    ]
+   ],
+   "out": [
+    [
+     "ui",
+     "general",
+     "dark-mode"
+    ],
+    [
+     "ui",
+     "general",
+     "ui-scale"
+    ],
+    [
+     "ui",
+     "general",
+     "disable-windows-scaling"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "Inputs",
+   "keys": [
+    [
+     "ui",
+     "general",
+     "display-mode"
+    ],
+    [
+     "ui",
+     "general",
+     "input-highlighting"
+    ]
+   ],
+   "out": [
+    [
+     "ui",
+     "general",
+     "display-mode"
+    ],
+    [
+     "ui",
+     "general",
+     "input-highlighting"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "Add Action Menu",
+   "keys": [
+    [
+     "action",
+     "general",
+     "action-list"
+    ]
+   ],
+   "out": [
+    [
+     "action",
+     "general",
+     "action-list"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "Macro",
+   "keys": [
+    [
+     "action",
+     "macro",
+     "default-delay"
+    ]
+   ],
+   "out": [
+    [
+     "action",
+     "macro",
+     "default-delay"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "Change Mode",
+   "keys": [
+    [
+     "action",
+     "change-mode",
+     "resolution-mode"
+    ]
+   ],
+   "out": [
+    [
+     "action",
+     "change-mode",
+     "resolution-mode"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "Play Sound",
+   "keys": [
+    [
+     "action",
+     "play-sound",
+     "playback-mode"
+    ]
+   ],
+   "out": [
+    [
+     "action",
+     "play-sound",
+     "playback-mode"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "Text to Speech",
+   "keys": [
+    [
+     "action",
+     "text-to-speech",
+     "voice-selection"
+    ]
+   ],
+   "out": [
+    [
+     "action",
+     "text-to-speech",
+     "voice-selection"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "Auto-load",
+   "keys": [
+    [
+     "profile",
+     "automation",
+     "enable-auto-loading"
+    ],
+    [
+     "profile",
+     "automation",
+     "auto-loading"
+    ],
+    [
+     "profile",
+     "automation",
+     "no-profile-action"
+    ],
+    [
+     "profile",
+     "automation",
+     "default-profile"
+    ]
+   ],
+   "out": [
+    [
+     "profile",
+     "automation",
+     "enable-auto-loading"
+    ],
+    [
+     "profile",
+     "automation",
+     "auto-loading"
+    ],
+    [
+     "profile",
+     "automation",
+     "no-profile-action"
+    ],
+    [
+     "profile",
+     "automation",
+     "default-profile"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "Cards",
+   "keys": [
+    [
+     "display",
+     "status",
+     "compact-view"
+    ],
+    [
+     "display",
+     "status",
+     "show-stubs"
+    ],
+    [
+     "display",
+     "status",
+     "reset-card-sizes"
+    ]
+   ],
+   "out": [
+    [
+     "display",
+     "status",
+     "compact-view"
+    ],
+    [
+     "display",
+     "status",
+     "show-stubs"
+    ],
+    [
+     "display",
+     "status",
+     "reset-card-sizes"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "",
+   "keys": [
+    [
+     "osc",
+     "connection",
+     "module-setup"
+    ]
+   ],
+   "out": [
+    [
+     "osc",
+     "connection",
+     "module-setup"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "",
+   "keys": [
+    [
+     "global",
+     "files",
+     "data-folder"
+    ]
+   ],
+   "out": [
+    [
+     "global",
+     "files",
+     "data-folder"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "",
+   "keys": [
+    [
+     "global",
+     "files",
+     "profiles-folder"
+    ]
+   ],
+   "out": [
+    [
+     "global",
+     "files",
+     "profiles-folder"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "",
+   "keys": [
+    [
+     "global",
+     "files",
+     "modules-folder"
+    ]
+   ],
+   "out": [
+    [
+     "global",
+     "files",
+     "modules-folder"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "",
+   "keys": [
+    [
+     "global",
+     "files",
+     "scripts-folder"
+    ]
+   ],
+   "out": [
+    [
+     "global",
+     "files",
+     "scripts-folder"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "",
+   "keys": [
+    [
+     "global",
+     "files",
+     "export-folder"
+    ]
+   ],
+   "out": [
+    [
+     "global",
+     "files",
+     "export-folder"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "",
+   "keys": [
+    [
+     "global",
+     "files",
+     "logs-folder"
+    ]
+   ],
+   "out": [
+    [
+     "global",
+     "files",
+     "logs-folder"
+    ]
+   ]
+  },
+  {
+   "section": "",
+   "group": "",
+   "keys": [
+    [
+     "global",
+     "files",
+     "history-folder"
+    ]
+   ],
+   "out": [
+    [
+     "global",
+     "files",
+     "history-folder"
+    ]
+   ]
+  },
+  {
+   "section": "action",
+   "group": "general",
+   "keys": null,
+   "out": [
+    [
+     "action",
+     "general",
+     "action-list"
+    ]
+   ]
+  },
+  {
+   "section": "action",
+   "group": "change-mode",
+   "keys": null,
+   "out": [
+    [
+     "action",
+     "change-mode",
+     "resolution-mode"
+    ]
+   ]
+  },
+  {
+   "section": "action",
+   "group": "macro",
+   "keys": null,
+   "out": [
+    [
+     "action",
+     "macro",
+     "default-delay"
+    ]
+   ]
+  },
+  {
+   "section": "action",
+   "group": "play-sound",
+   "keys": null,
+   "out": [
+    [
+     "action",
+     "play-sound",
+     "playback-mode"
+    ]
+   ]
+  },
+  {
+   "section": "action",
+   "group": "text-to-speech",
+   "keys": null,
+   "out": [
+    [
+     "action",
+     "text-to-speech",
+     "voice-selection"
+    ]
+   ]
+  },
+  {
+   "section": "device-mapping-editor",
+   "group": "labels",
+   "keys": null,
+   "out": [
+    [
+     "device-mapping-editor",
+     "labels",
+     "01-chip-text"
+    ],
+    [
+     "device-mapping-editor",
+     "labels",
+     "02-description-first"
+    ],
+    [
+     "device-mapping-editor",
+     "labels",
+     "03-several-actions"
+    ],
+    [
+     "device-mapping-editor",
+     "labels",
+     "04-unbound"
+    ]
+   ]
+  },
+  {
+   "section": "device-mapping-editor",
+   "group": "editing",
+   "keys": null,
+   "out": [
+    [
+     "device-mapping-editor",
+     "editing",
+     "01-undo-steps"
+    ],
+    [
+     "device-mapping-editor",
+     "editing",
+     "02-rotate-snap"
+    ],
+    [
+     "device-mapping-editor",
+     "editing",
+     "03-press-to-find"
+    ],
+    [
+     "device-mapping-editor",
+     "editing",
+     "04-find-axes"
+    ],
+    [
+     "device-mapping-editor",
+     "editing",
+     "05-mirror-pictures"
+    ],
+    [
+     "device-mapping-editor",
+     "editing",
+     "06-chip-only"
+    ]
+   ]
+  },
+  {
+   "section": "device-mapping-editor",
+   "group": "right-click",
+   "keys": null,
+   "out": [
+    [
+     "device-mapping-editor",
+     "right-click",
+     "01-favourites-shown"
+    ]
+   ]
+  },
+  {
+   "section": "device-mapping-editor",
+   "group": "recovery",
+   "keys": null,
+   "out": [
+    [
+     "device-mapping-editor",
+     "recovery",
+     "01-recovery-copies"
+    ],
+    [
+     "device-mapping-editor",
+     "recovery",
+     "02-recovery-seconds"
+    ]
+   ]
+  },
+  {
+   "section": "device-mapping-editor",
+   "group": "view",
+   "keys": null,
+   "out": [
+    [
+     "device-mapping-editor",
+     "view",
+     "01-zoom-speed"
+    ],
+    [
+     "device-mapping-editor",
+     "view",
+     "02-rulers"
+    ]
+   ]
+  },
+  {
+   "section": "device-mapping-editor",
+   "group": "colours",
+   "keys": null,
+   "out": [
+    [
+     "device-mapping-editor",
+     "colours",
+     "01-recent-colours"
+    ],
+    [
+     "device-mapping-editor",
+     "colours",
+     "02-print-area-color"
+    ]
+   ]
+  },
+  {
+   "section": "device-mapping-editor",
+   "group": "library",
+   "keys": null,
+   "out": [
+    [
+     "device-mapping-editor",
+     "library",
+     "saved-styles-and-templates"
+    ]
+   ]
+  },
+  {
+   "section": "display",
+   "group": "status",
+   "keys": null,
+   "out": [
+    [
+     "display",
+     "status",
+     "compact-view"
+    ],
+    [
+     "display",
+     "status",
+     "reset-card-sizes"
+    ],
+    [
+     "display",
+     "status",
+     "show-stubs"
+    ]
+   ]
+  },
+  {
+   "section": "global",
+   "group": "general",
+   "keys": null,
+   "out": [
+    [
+     "global",
+     "general",
+     "check-for-updates"
+    ],
+    [
+     "global",
+     "general",
+     "debug"
+    ],
+    [
+     "global",
+     "general",
+     "device-change-behavior"
+    ],
+    [
+     "global",
+     "general",
+     "hidhide-start"
+    ],
+    [
+     "global",
+     "general",
+     "log-when-not-responding"
+    ],
+    [
+     "global",
+     "general",
+     "minimize-to-tray"
+    ],
+    [
+     "global",
+     "general",
+     "refresh-axis-on-activation"
+    ],
+    [
+     "global",
+     "general",
+     "refresh-axis-on-mode-change"
+    ],
+    [
+     "global",
+     "general",
+     "start-with-windows"
+    ]
+   ]
+  },
+  {
+   "section": "global",
+   "group": "files",
+   "keys": null,
+   "out": [
+    [
+     "global",
+     "files",
+     "data-folder"
+    ],
+    [
+     "global",
+     "files",
+     "export-folder"
+    ],
+    [
+     "global",
+     "files",
+     "history-folder"
+    ],
+    [
+     "global",
+     "files",
+     "logs-folder"
+    ],
+    [
+     "global",
+     "files",
+     "modules-folder"
+    ],
+    [
+     "global",
+     "files",
+     "profiles-folder"
+    ],
+    [
+     "global",
+     "files",
+     "scripts-folder"
+    ]
+   ]
+  },
+  {
+   "section": "global",
+   "group": "control",
+   "keys": null,
+   "out": [
+    [
+     "global",
+     "control",
+     "allow-other-programs"
+    ]
+   ]
+  },
+  {
+   "section": "global",
+   "group": "history",
+   "keys": null,
+   "out": [
+    [
+     "global",
+     "history",
+     "keep-days"
+    ],
+    [
+     "global",
+     "history",
+     "max-megabytes"
+    ]
+   ]
+  },
+  {
+   "section": "global",
+   "group": "screen-saver-mode",
+   "keys": null,
+   "out": []
+  },
+  {
+   "section": "global",
+   "group": "vjoy",
+   "keys": null,
+   "out": [
+    [
+     "global",
+     "vjoy",
+     "keep-alive"
+    ]
+   ]
+  },
+  {
+   "section": "osc",
+   "group": "connection",
+   "keys": null,
+   "out": [
+    [
+     "osc",
+     "connection",
+     "module-setup"
+    ]
+   ]
+  },
+  {
+   "section": "profile",
+   "group": "automation",
+   "keys": null,
+   "out": [
+    [
+     "profile",
+     "automation",
+     "auto-loading"
+    ],
+    [
+     "profile",
+     "automation",
+     "default-profile"
+    ],
+    [
+     "profile",
+     "automation",
+     "enable-auto-loading"
+    ],
+    [
+     "profile",
+     "automation",
+     "no-profile-action"
+    ]
+   ]
+  },
+  {
+   "section": "ui",
+   "group": "general",
+   "keys": null,
+   "out": [
+    [
+     "ui",
+     "general",
+     "dark-mode"
+    ],
+    [
+     "ui",
+     "general",
+     "disable-windows-scaling"
+    ],
+    [
+     "ui",
+     "general",
+     "display-mode"
+    ],
+    [
+     "ui",
+     "general",
+     "input-highlighting"
+    ],
+    [
+     "ui",
+     "general",
+     "ui-scale"
+    ]
+   ]
+  }
+ ],
+ "entry_values": [
+  {
+   "key": [
+    "action",
+    "change-mode",
+    "resolution-mode"
+   ],
+   "roles": {
+    "name": "Mode cycle resolution",
+    "enabled": true,
+    "description": "Defines which mode is switched to in the case that a cyclical mode traversal is detected. \"Oldest\" switches to the oldest mode in the cycle while \"newest\" finds the most recent common mode and switches to that one.",
+    "value": "Oldest",
+    "data_type": "selection",
+    "properties": {
+     "valid_options": [
+      "Oldest",
+      "Newest"
+     ]
+    }
+   },
+   "description": "Defines which mode is switched to in the case that a cyclical mode traversal is detected. \"Oldest\" switches to the oldest mode in the cycle while \"newest\" finds the most recent common mode and switches to that one.",
+   "full_title": "Mode cycle resolution",
+   "title": "Mode cycle resolution"
+  },
+  {
+   "key": [
+    "action",
+    "general",
+    "action-list"
+   ],
+   "roles": {
+    "name": "Actions offered",
+    "enabled": true,
+    "description": "Choose which actions the Add Action menu offers. Drag one by its handle to change its place among its kind.",
+    "value": "file:///qml:OptionActionSequenceOrdering.qml",
+    "data_type": "meta_option",
+    "properties": null
+   },
+   "description": "Choose which actions the Add Action menu offers. Drag one by its handle to change its place among its kind.",
+   "full_title": "Actions offered",
+   "title": "Actions offered"
+  },
+  {
+   "key": [
+    "action",
+    "general",
+    "action-priorities"
+   ],
+   "roles": {
+    "name": "Actions offered",
+    "enabled": true,
+    "description": "Priority order of the actions",
+    "value": [],
+    "data_type": "list",
+    "properties": {}
+   },
+   "description": "Priority order of the actions",
+   "full_title": "Actions offered",
+   "title": "Actions offered"
+  },
+  {
+   "key": [
+    "action",
+    "macro",
+    "default-delay"
+   ],
+   "roles": {
+    "name": "Default delay",
+    "enabled": true,
+    "description": "The time (in seconds) macros wait between actions when no pauses are present. Used by every profile that does not set its own delay (Profile settings).",
+    "value": 0.05,
+    "data_type": "float",
+    "properties": {
+     "min": 0.0,
+     "max": 10.0
+    }
+   },
+   "description": "The time (in seconds) macros wait between actions when no pauses are present. Used by every profile that does not set its own delay (Profile settings).",
+   "full_title": "Default delay",
+   "title": "Default delay"
+  },
+  {
+   "key": [
+    "action",
+    "play-sound",
+    "playback-mode"
+   ],
+   "roles": {
+    "name": "Playback mode",
+    "enabled": true,
+    "description": "When playing sound files wait for the previous sound to finish (Sequential) or interrupt current playback (Interrupt), or play sounds in parallel (Overlap).",
+    "value": "Sequential",
+    "data_type": "selection",
+    "properties": {
+     "valid_options": [
+      "Sequential",
+      "Interrupt",
+      "Overlap"
+     ]
+    }
+   },
+   "description": "When playing sound files wait for the previous sound to finish (Sequential) or interrupt current playback (Interrupt), or play sounds in parallel (Overlap).",
+   "full_title": "Playback mode",
+   "title": "Playback mode"
+  },
+  {
+   "key": [
+    "action",
+    "text-to-speech",
+    "voice-selection"
+   ],
+   "roles": {
+    "name": "Voice selection",
+    "enabled": true,
+    "description": "Voices available for use with Text to Speech actions.",
+    "value": "file:///qml:OptionTTSVoiceSelection.qml",
+    "data_type": "meta_option",
+    "properties": null
+   },
+   "description": "Voices available for use with Text to Speech actions.",
+   "full_title": "Voice selection",
+   "title": "Voice selection"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "colours",
+    "01-recent-colours"
+   ],
+   "roles": {
+    "name": "Recent colors",
+    "enabled": true,
+    "description": "How many recent colors the color picker keeps.",
+    "value": 10,
+    "data_type": "int",
+    "properties": {
+     "min": 4,
+     "max": 30
+    }
+   },
+   "description": "How many recent colors the color picker keeps.",
+   "full_title": "Recent colors",
+   "title": "Recent colors"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "colours",
+    "02-print-area-color"
+   ],
+   "roles": {
+    "name": "Print area color",
+    "enabled": true,
+    "description": "The print area's frame, label and rubber band (View > Print Area Color...), as #RRGGBB.",
+    "value": "#EF4444",
+    "data_type": "string",
+    "properties": {}
+   },
+   "description": "The print area's frame, label and rubber band (View > Print Area Color...), as #RRGGBB.",
+   "full_title": "Print area color",
+   "title": "Print area color"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "editing",
+    "01-undo-steps"
+   ],
+   "roles": {
+    "name": "Undo steps",
+    "enabled": true,
+    "description": "How many steps Undo can go back while editing a map.",
+    "value": 80,
+    "data_type": "int",
+    "properties": {
+     "min": 20,
+     "max": 500
+    }
+   },
+   "description": "How many steps Undo can go back while editing a map.",
+   "full_title": "Undo steps",
+   "title": "Undo steps"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "editing",
+    "02-rotate-snap"
+   ],
+   "roles": {
+    "name": "Rotate snap",
+    "enabled": true,
+    "description": "Degrees per step when Shift is held while turning an item or drawing a line.",
+    "value": 15,
+    "data_type": "int",
+    "properties": {
+     "min": 1,
+     "max": 90
+    }
+   },
+   "description": "Degrees per step when Shift is held while turning an item or drawing a line.",
+   "full_title": "Rotate snap",
+   "title": "Rotate snap"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "editing",
+    "03-press-to-find"
+   ],
+   "roles": {
+    "name": "Press to find",
+    "enabled": true,
+    "description": "While editing, pressing a button or hat on the device selects its chip and scrolls to it. A control not on the map is shown in the pool.",
+    "value": true,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "While editing, pressing a button or hat on the device selects its chip and scrolls to it. A control not on the map is shown in the pool.",
+   "full_title": "Press to find",
+   "title": "Press to find"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "editing",
+    "04-find-axes"
+   ],
+   "roles": {
+    "name": "Find axes",
+    "enabled": true,
+    "description": "Press to find also reacts to an axis pushed past halfway.",
+    "value": false,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Press to find also reacts to an axis pushed past halfway.",
+   "full_title": "Find axes",
+   "title": "Find axes"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "editing",
+    "05-mirror-pictures"
+   ],
+   "roles": {
+    "name": "Mirror pictures",
+    "enabled": true,
+    "description": "Mirror Layout and Copy Device Map from Device also mirror pictures. Off, pictures only move, so text in them still reads.",
+    "value": false,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Mirror Layout and Copy Device Map from Device also mirror pictures. Off, pictures only move, so text in them still reads.",
+   "full_title": "Mirror pictures",
+   "title": "Mirror pictures"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "editing",
+    "06-chip-only"
+   ],
+   "roles": {
+    "name": "Chip only",
+    "enabled": true,
+    "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader → Add Leader, Hotspot → Hide Hotspot).",
+    "value": false,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader → Add Leader, Hotspot → Hide Hotspot).",
+   "full_title": "Chip only",
+   "title": "Chip only"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "labels",
+    "01-chip-text"
+   ],
+   "roles": {
+    "name": "Chip text",
+    "enabled": true,
+    "description": "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View > Labels mode. Name and action: both.",
+    "value": "Name",
+    "data_type": "selection",
+    "properties": {
+     "valid_options": [
+      "Name",
+      "Action",
+      "Name and action"
+     ]
+    }
+   },
+   "description": "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View > Labels mode. Name and action: both.",
+   "full_title": "Chip text",
+   "title": "Chip text"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "labels",
+    "02-description-first"
+   ],
+   "roles": {
+    "name": "Description first",
+    "enabled": true,
+    "description": "When a control has a Description action, show its text instead of the text made from its other actions.",
+    "value": true,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "When a control has a Description action, show its text instead of the text made from its other actions.",
+   "full_title": "Description first",
+   "title": "Description first"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "labels",
+    "03-several-actions"
+   ],
+   "roles": {
+    "name": "Several actions",
+    "enabled": true,
+    "description": "A control with several actions shows the first one's text, or all of them joined with +.",
+    "value": "First",
+    "data_type": "selection",
+    "properties": {
+     "valid_options": [
+      "First",
+      "All"
+     ]
+    }
+   },
+   "description": "A control with several actions shows the first one's text, or all of them joined with +.",
+   "full_title": "Several actions",
+   "title": "Several actions"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "labels",
+    "04-unbound"
+   ],
+   "roles": {
+    "name": "No actions",
+    "enabled": true,
+    "description": "What a chip shows in Action mode when its control does nothing in that mode: its name, nothing, or a dash.",
+    "value": "Name",
+    "data_type": "selection",
+    "properties": {
+     "valid_options": [
+      "Name",
+      "Blank",
+      "Dash"
+     ]
+    }
+   },
+   "description": "What a chip shows in Action mode when its control does nothing in that mode: its name, nothing, or a dash.",
+   "full_title": "No actions",
+   "title": "No actions"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "library",
+    "saved-styles-and-templates"
+   ],
+   "roles": {
+    "name": "Saved styles and templates",
+    "enabled": true,
+    "description": "Styles saved from the Device Mapping Editor's right-click menus, and layout templates (File > Templates). Rename or delete them here.",
+    "value": "file:///qml:OptionDeviceMapLibrary.qml",
+    "data_type": "meta_option",
+    "properties": null
+   },
+   "description": "Styles saved from the Device Mapping Editor's right-click menus, and layout templates (File > Templates). Rename or delete them here.",
+   "full_title": "Saved styles and templates",
+   "title": "Saved styles and templates"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "recovery",
+    "01-recovery-copies"
+   ],
+   "roles": {
+    "name": "Keep recovery copies",
+    "enabled": true,
+    "description": "While you edit a map, keep a recovery copy of unsaved changes. After a crash, opening the device offers to restore them.",
+    "value": true,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "While you edit a map, keep a recovery copy of unsaved changes. After a crash, opening the device offers to restore them.",
+   "full_title": "Keep recovery copies",
+   "title": "Keep recovery copies"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "recovery",
+    "02-recovery-seconds"
+   ],
+   "roles": {
+    "name": "Seconds between recovery copies",
+    "enabled": true,
+    "description": "Seconds between recovery copies.",
+    "value": 60,
+    "data_type": "int",
+    "properties": {
+     "min": 10,
+     "max": 600
+    }
+   },
+   "description": "Seconds between recovery copies.",
+   "full_title": "Seconds between recovery copies",
+   "title": "Seconds between recovery copies"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "right-click",
+    "01-favourites-shown"
+   ],
+   "roles": {
+    "name": "Favourites shown",
+    "enabled": true,
+    "description": "How many favourites the top of the right-click menu shows (0 turns them off). Add one with the ☆ on any command's row; remove it with its ×.",
+    "value": 5,
+    "data_type": "int",
+    "properties": {
+     "min": 0,
+     "max": 15
+    }
+   },
+   "description": "How many favourites the top of the right-click menu shows (0 turns them off). Add one with the ☆ on any command's row; remove it with its ×.",
+   "full_title": "Favourites shown",
+   "title": "Favourites shown"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "view",
+    "01-zoom-speed"
+   ],
+   "roles": {
+    "name": "Zoom speed",
+    "enabled": true,
+    "description": "How fast the mouse wheel zooms the map, in percent of the usual speed.",
+    "value": 100,
+    "data_type": "int",
+    "properties": {
+     "min": 25,
+     "max": 300
+    }
+   },
+   "description": "How fast the mouse wheel zooms the map, in percent of the usual speed.",
+   "full_title": "Zoom speed",
+   "title": "Zoom speed"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "view",
+    "02-rulers"
+   ],
+   "roles": {
+    "name": "Rulers",
+    "enabled": true,
+    "description": "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View > Rulers.",
+    "value": false,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View > Rulers.",
+   "full_title": "Rulers",
+   "title": "Rulers"
+  },
+  {
+   "key": [
+    "display",
+    "status",
+    "compact-view"
+   ],
+   "roles": {
+    "name": "Compact view",
+    "enabled": true,
+    "description": "Status compact cards: text only, no photo.",
+    "value": false,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Status compact cards: text only, no photo.",
+   "full_title": "Compact view",
+   "title": "Compact view"
+  },
+  {
+   "key": [
+    "display",
+    "status",
+    "reset-card-sizes"
+   ],
+   "roles": {
+    "name": "Reset card sizes",
+    "enabled": true,
+    "description": "Restore every Home card to its default size. Stacks, order, and hidden cards stay as they are. Right-click a card for Reset Size, or Reset Card Layout (size and stacking).",
+    "value": "file:///qml:OptionStatusCards.qml",
+    "data_type": "meta_option",
+    "properties": null
+   },
+   "description": "Restore every Home card to its default size. Stacks, order, and hidden cards stay as they are. Right-click a card for Reset Size, or Reset Card Layout (size and stacking).",
+   "full_title": "Reset card sizes",
+   "title": "Reset card sizes"
+  },
+  {
+   "key": [
+    "display",
+    "status",
+    "show-stubs"
+   ],
+   "roles": {
+    "name": "Show devices without a module",
+    "enabled": true,
+    "description": "Show a card for each device without a module.",
+    "value": true,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Show a card for each device without a module.",
+   "full_title": "Show devices without a module",
+   "title": "Show devices without a module"
+  },
+  {
+   "key": [
+    "global",
+    "control",
+    "allow-other-programs"
+   ],
+   "roles": {
+    "name": "Allow other programs",
+    "enabled": true,
+    "description": "Lets the gremlin-ctl command line and other programs on this PC read and control Gremlin-Platforms.",
+    "value": false,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Lets the gremlin-ctl command line and other programs on this PC read and control Gremlin-Platforms.",
+   "full_title": "Allow control from other programs",
+   "title": "Allow other programs"
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "data-folder"
+   ],
+   "roles": {
+    "name": "Data folder",
+    "enabled": true,
+    "description": "Root folder for user files. Takes effect on the next start.",
+    "value": "<PROFILE>\\Gremlin Platforms",
+    "data_type": "path",
+    "properties": {
+     "is_folder": true,
+     "allow_reset": true,
+     "default_path": "<PROFILE>\\Gremlin Platforms"
+    }
+   },
+   "description": "Root folder for user files. Takes effect on the next start.",
+   "full_title": "Data folder",
+   "title": "Data folder"
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "device-library-folder"
+   ],
+   "roles": {
+    "name": "Device library folder",
+    "enabled": true,
+    "description": "The Device Library: saved setups and autosaves.",
+    "value": "<PROFILE>\\Gremlin Platforms\\device library",
+    "data_type": "path",
+    "properties": {
+     "is_folder": true,
+     "allow_reset": true,
+     "default_path": "<PROFILE>\\Gremlin Platforms\\device library"
+    }
+   },
+   "description": "The Device Library: saved setups and autosaves.",
+   "full_title": "Device library folder",
+   "title": "Device library folder"
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "export-folder"
+   ],
+   "roles": {
+    "name": "Export folder",
+    "enabled": true,
+    "description": "Device packs saved from the program.",
+    "value": "<PROFILE>\\Gremlin Platforms\\export",
+    "data_type": "path",
+    "properties": {
+     "is_folder": true,
+     "allow_reset": true,
+     "default_path": "<PROFILE>\\Gremlin Platforms\\export"
+    }
+   },
+   "description": "Device packs saved from the program.",
+   "full_title": "Export folder",
+   "title": "Export folder"
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "history-folder"
+   ],
+   "roles": {
+    "name": "History folder",
+    "enabled": true,
+    "description": "The history of every saved change. Changes saved before the folder is moved stay in the old folder.",
+    "value": "<PROFILE>\\Gremlin Platforms\\history",
+    "data_type": "path",
+    "properties": {
+     "is_folder": true,
+     "allow_reset": true,
+     "default_path": "<PROFILE>\\Gremlin Platforms\\history"
+    }
+   },
+   "description": "The history of every saved change. Changes saved before the folder is moved stay in the old folder.",
+   "full_title": "History folder",
+   "title": "History folder"
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "logs-folder"
+   ],
+   "roles": {
+    "name": "Logs folder",
+    "enabled": true,
+    "description": "Live log and the diagnostic logs. Takes effect on the next start.",
+    "value": "<PROFILE>\\Gremlin Platforms\\logs",
+    "data_type": "path",
+    "properties": {
+     "is_folder": true,
+     "allow_reset": true,
+     "default_path": "<PROFILE>\\Gremlin Platforms\\logs"
+    }
+   },
+   "description": "Live log and the diagnostic logs. Takes effect on the next start.",
+   "full_title": "Logs folder",
+   "title": "Logs folder"
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "modules-folder"
+   ],
+   "roles": {
+    "name": "Modules folder",
+    "enabled": true,
+    "description": "Device files, pictures, and imported copies.",
+    "value": "<PROFILE>\\Gremlin Platforms\\modules",
+    "data_type": "path",
+    "properties": {
+     "is_folder": true,
+     "allow_reset": true,
+     "default_path": "<PROFILE>\\Gremlin Platforms\\modules"
+    }
+   },
+   "description": "Device files, pictures, and imported copies.",
+   "full_title": "Modules folder",
+   "title": "Modules folder"
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "profiles-folder"
+   ],
+   "roles": {
+    "name": "Profiles folder",
+    "enabled": true,
+    "description": "Folder the profile dialogs open in.",
+    "value": "<PROFILE>\\Gremlin Platforms\\profiles",
+    "data_type": "path",
+    "properties": {
+     "is_folder": true,
+     "allow_reset": true,
+     "default_path": "<PROFILE>\\Gremlin Platforms\\profiles"
+    }
+   },
+   "description": "Folder the profile dialogs open in.",
+   "full_title": "Profiles folder",
+   "title": "Profiles folder"
+  },
+  {
+   "key": [
+    "global",
+    "files",
+    "scripts-folder"
+   ],
+   "roles": {
+    "name": "Scripts folder",
+    "enabled": true,
+    "description": "User scripts.",
+    "value": "<PROFILE>\\Gremlin Platforms\\scripts",
+    "data_type": "path",
+    "properties": {
+     "is_folder": true,
+     "allow_reset": true,
+     "default_path": "<PROFILE>\\Gremlin Platforms\\scripts"
+    }
+   },
+   "description": "User scripts.",
+   "full_title": "Scripts folder",
+   "title": "Scripts folder"
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "check-for-updates"
+   ],
+   "roles": {
+    "name": "Check for updates",
+    "enabled": true,
+    "description": "Check online for a new version when the program starts.",
+    "value": true,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Check online for a new version when the program starts.",
+   "full_title": "Check for updates",
+   "title": "Check for updates"
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "debug"
+   ],
+   "roles": {
+    "name": "Diagnostic logs",
+    "enabled": true,
+    "description": "Write diagnostic logs to the logs folder (Options → Folders).",
+    "value": "file:///qml:OptionLogLevel.qml",
+    "data_type": "meta_option",
+    "properties": null
+   },
+   "description": "Write diagnostic logs to the logs folder (Options → Folders).",
+   "full_title": "Diagnostic logs",
+   "title": "Diagnostic logs"
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "device-change-behavior"
+   ],
+   "roles": {
+    "name": "Device change behavior",
+    "enabled": true,
+    "description": "What a running profile does when a controller is plugged in or removed: Stop stops it, Ignore does nothing, Reload stops it and runs it again.",
+    "value": "Reload",
+    "data_type": "selection",
+    "properties": {
+     "valid_options": [
+      "Stop",
+      "Ignore",
+      "Reload"
+     ]
+    }
+   },
+   "description": "What a running profile does when a controller is plugged in or removed: Stop stops it, Ignore does nothing, Reload stops it and runs it again.",
+   "full_title": "Device change behavior",
+   "title": "Device change behavior"
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "hidhide-on-start"
+   ],
+   "roles": {
+    "name": "HidHide Automatically Start",
+    "enabled": true,
+    "description": "Turn HidHide on when the program starts.",
+    "value": false,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Turn HidHide on when the program starts.",
+   "full_title": "HidHide Automatically Start",
+   "title": "HidHide Automatically Start"
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "hidhide-start"
+   ],
+   "roles": {
+    "name": "HidHide",
+    "enabled": true,
+    "description": "To turn HidHide on each time the program starts, use Automatically Start in Tools → Device Setup → HidHide.",
+    "value": "",
+    "data_type": "meta_option",
+    "properties": null
+   },
+   "description": "To turn HidHide on each time the program starts, use Automatically Start in Tools → Device Setup → HidHide.",
+   "full_title": "HidHide",
+   "title": "HidHide"
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "log-when-not-responding"
+   ],
+   "roles": {
+    "name": "Log When Not Responding",
+    "enabled": true,
+    "description": "When the program stops responding for 5 seconds, write where it is stuck to the log.",
+    "value": false,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "When the program stops responding for 5 seconds, write where it is stuck to the log.",
+   "full_title": "Log When Not Responding",
+   "title": "Log When Not Responding"
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "minimize-to-tray"
+   ],
+   "roles": {
+    "name": "Minimize to tray",
+    "enabled": true,
+    "description": "Minimizing or closing the window hides it to the system tray, and the profile keeps running. Exit from File > Exit or the tray icon's menu.",
+    "value": false,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Minimizing or closing the window hides it to the system tray, and the profile keeps running. Exit from File > Exit or the tray icon's menu.",
+   "full_title": "Minimize to tray",
+   "title": "Minimize to tray"
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "refresh-axis-on-activation"
+   ],
+   "roles": {
+    "name": "Refresh axes when Run starts",
+    "enabled": true,
+    "description": "Use known physical device state to perform actions using these values when the profile starts running.",
+    "value": true,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Use known physical device state to perform actions using these values when the profile starts running.",
+   "full_title": "Refresh axes when Run starts",
+   "title": "Refresh axes when Run starts"
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "refresh-axis-on-mode-change"
+   ],
+   "roles": {
+    "name": "Refresh axis on mode change",
+    "enabled": true,
+    "description": "Force an update of all axes by emitting axis events upon a mode change.",
+    "value": true,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Force an update of all axes by emitting axis events upon a mode change.",
+   "full_title": "Refresh axis on mode change",
+   "title": "Refresh axis on mode change"
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "start-with-windows"
+   ],
+   "roles": {
+    "name": "Start Gremlin-Platforms when Windows starts",
+    "enabled": true,
+    "description": "Gremlin-Platforms opens minimized when you sign in to Windows; Run is not started.",
+    "value": false,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Gremlin-Platforms opens minimized when you sign in to Windows; Run is not started.",
+   "full_title": "Start Gremlin-Platforms when Windows starts",
+   "title": "Start Gremlin-Platforms when Windows starts"
+  },
+  {
+   "key": [
+    "global",
+    "history",
+    "keep-days"
+   ],
+   "roles": {
+    "name": "Days to keep changes",
+    "enabled": true,
+    "description": "Days the history keeps each saved change (Tools > History). Checked at start.",
+    "value": 90,
+    "data_type": "int",
+    "properties": {
+     "min": 1,
+     "max": 3650
+    }
+   },
+   "description": "Days the history keeps each saved change (Tools > History). Checked at start.",
+   "full_title": "Days to keep changes",
+   "title": "Days to keep changes"
+  },
+  {
+   "key": [
+    "global",
+    "history",
+    "max-megabytes"
+   ],
+   "roles": {
+    "name": "Largest history file (MB)",
+    "enabled": true,
+    "description": "Largest size of each history file, in MB. The oldest changes go first. Checked at start.",
+    "value": 20,
+    "data_type": "int",
+    "properties": {
+     "min": 1,
+     "max": 500
+    }
+   },
+   "description": "Largest size of each history file, in MB. The oldest changes go first. Checked at start.",
+   "full_title": "Largest history file (MB)",
+   "title": "Largest history file (MB)"
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "controller-hold-min"
+   ],
+   "roles": {
+    "name": "Controller hold min",
+    "enabled": true,
+    "description": "Screen Saver Mode: how many minutes the hold lasts after the last game controller button press or movement.",
+    "value": 5,
+    "data_type": "int",
+    "properties": {
+     "min": 1,
+     "max": 60
+    }
+   },
+   "description": "Screen Saver Mode: how many minutes the hold lasts after the last game controller button press or movement.",
+   "full_title": "Hold for",
+   "title": "Controller hold min"
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "controller-movement-pct"
+   ],
+   "roles": {
+    "name": "Controller movement pct",
+    "enabled": true,
+    "description": "Screen Saver Mode: how far an axis must move within 1 second, in percent of its range, to count as game controller use.",
+    "value": 5,
+    "data_type": "int",
+    "properties": {
+     "min": 1,
+     "max": 50
+    }
+   },
+   "description": "Screen Saver Mode: how far an axis must move within 1 second, in percent of its range, to count as game controller use.",
+   "full_title": "Movement needed",
+   "title": "Controller movement pct"
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "devices"
+   ],
+   "roles": {
+    "name": "Devices",
+    "enabled": true,
+    "description": "Screen Saver Mode: the devices Refresh Devices found; the Automatic ones are disabled while the displays are off.",
+    "value": [],
+    "data_type": "list",
+    "properties": {}
+   },
+   "description": "Screen Saver Mode: the devices Refresh Devices found; the Automatic ones are disabled while the displays are off.",
+   "full_title": "Saved Devices list",
+   "title": "Devices"
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "devices-wait-s"
+   ],
+   "roles": {
+    "name": "Devices wait s",
+    "enabled": true,
+    "description": "Screen Saver Mode: at most how many seconds the displays wait for the devices to switch off before they power off.",
+    "value": 10,
+    "data_type": "int",
+    "properties": {
+     "min": 1,
+     "max": 60
+    }
+   },
+   "description": "Screen Saver Mode: at most how many seconds the displays wait for the devices to switch off before they power off.",
+   "full_title": "Devices wait s",
+   "title": "Devices wait s"
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "enabled"
+   ],
+   "roles": {
+    "name": "Enabled",
+    "enabled": true,
+    "description": "Screen Saver Mode: keep the program's own idle time from the keyboard and mouse only, and start the screen saver and power off the displays when their waits run out.",
+    "value": false,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Screen Saver Mode: keep the program's own idle time from the keyboard and mouse only, and start the screen saver and power off the displays when their waits run out.",
+   "full_title": "Screen Saver Mode",
+   "title": "Enabled"
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "hold-controller"
+   ],
+   "roles": {
+    "name": "Hold controller",
+    "enabled": true,
+    "description": "Screen Saver Mode: hold off while a game controller is in use.",
+    "value": true,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Screen Saver Mode: hold off while a game controller is in use.",
+   "full_title": "Hold off while a game controller is in use",
+   "title": "Hold controller"
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "hold-fullscreen"
+   ],
+   "roles": {
+    "name": "Hold fullscreen",
+    "enabled": true,
+    "description": "Screen Saver Mode: hold off during full-screen programs.",
+    "value": true,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Screen Saver Mode: hold off during full-screen programs.",
+   "full_title": "Hold off during full-screen programs",
+   "title": "Hold fullscreen"
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "power-off-on"
+   ],
+   "roles": {
+    "name": "Power off on",
+    "enabled": true,
+    "description": "Screen Saver Mode: power off the displays.",
+    "value": true,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Screen Saver Mode: power off the displays.",
+   "full_title": "Power off displays",
+   "title": "Power off on"
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "power-off-wait-s"
+   ],
+   "roles": {
+    "name": "Power off wait s",
+    "enabled": true,
+    "description": "Screen Saver Mode's power off wait in seconds; 0 uses Windows' display-off time.",
+    "value": 0,
+    "data_type": "int",
+    "properties": {
+     "min": 0,
+     "max": 86400
+    }
+   },
+   "description": "Screen Saver Mode's power off wait in seconds; 0 uses Windows' display-off time.",
+   "full_title": "Power off wait",
+   "title": "Power off wait s"
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "screen-saver-on"
+   ],
+   "roles": {
+    "name": "Screen saver on",
+    "enabled": true,
+    "description": "Screen Saver Mode: start the screen saver chosen in Windows.",
+    "value": true,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Screen Saver Mode: start the screen saver chosen in Windows.",
+   "full_title": "Screen saver",
+   "title": "Screen saver on"
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "screen-saver-wait-s"
+   ],
+   "roles": {
+    "name": "Screen saver wait s",
+    "enabled": true,
+    "description": "Screen Saver Mode's screen saver wait in seconds; 0 uses Windows' screen saver wait.",
+    "value": 0,
+    "data_type": "int",
+    "properties": {
+     "min": 0,
+     "max": 86400
+    }
+   },
+   "description": "Screen Saver Mode's screen saver wait in seconds; 0 uses Windows' screen saver wait.",
+   "full_title": "Screen saver wait",
+   "title": "Screen saver wait s"
+  },
+  {
+   "key": [
+    "global",
+    "screen-saver-mode",
+    "wake-pc"
+   ],
+   "roles": {
+    "name": "Wake pc",
+    "enabled": true,
+    "description": "Screen Saver Mode: the keyboards and mice on the Wake PC tab; only the ticked ones' input counts.",
+    "value": [],
+    "data_type": "list",
+    "properties": {}
+   },
+   "description": "Screen Saver Mode: the keyboards and mice on the Wake PC tab; only the ticked ones' input counts.",
+   "full_title": "Wake PC list",
+   "title": "Wake pc"
+  },
+  {
+   "key": [
+    "global",
+    "vjoy",
+    "keep-alive"
+   ],
+   "roles": {
+    "name": "Keep alive",
+    "enabled": true,
+    "description": "For older vJoy versions that stop responding when idle. Each reset counts as input, so Windows turns the displays on about once a minute.",
+    "value": false,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "For older vJoy versions that stop responding when idle. Each reset counts as input, so Windows turns the displays on about once a minute.",
+   "full_title": "Keep vJoy devices awake",
+   "title": "Keep alive"
+  },
+  {
+   "key": [
+    "nope",
+    "none",
+    "missing"
+   ],
+   "roles": {
+    "name": "Missing",
+    "enabled": true,
+    "description": null,
+    "value": null,
+    "data_type": null,
+    "properties": null
+   },
+   "description": "",
+   "full_title": "Missing",
+   "title": "Missing"
+  },
+  {
+   "key": [
+    "osc",
+    "connection",
+    "module-setup"
+   ],
+   "roles": {
+    "name": "Module setup",
+    "enabled": true,
+    "description": "OSC settings are in OSC › Module Setup.",
+    "value": "file:///qml:OptionOscModuleSetup.qml",
+    "data_type": "meta_option",
+    "properties": null
+   },
+   "description": "OSC settings are in OSC › Module Setup.",
+   "full_title": "Module setup",
+   "title": "Module setup"
+  },
+  {
+   "key": [
+    "profile",
+    "automation",
+    "auto-loading"
+   ],
+   "roles": {
+    "name": "Programs and their profiles",
+    "enabled": true,
+    "description": "Each program and the profile it loads. A program's path can be typed by hand, or written as a regular expression to match several.",
+    "value": "file:///qml:OptionProfileAutoLoading.qml",
+    "data_type": "meta_option",
+    "properties": null
+   },
+   "description": "Each program and the profile it loads. A program's path can be typed by hand, or written as a regular expression to match several.",
+   "full_title": "Programs and their profiles",
+   "title": "Programs and their profiles"
+  },
+  {
+   "key": [
+    "profile",
+    "automation",
+    "default-profile"
+   ],
+   "roles": {
+    "name": "Default profile",
+    "enabled": false,
+    "description": "The profile loaded when a program with no profile comes to the front, with Load the default profile chosen.",
+    "value": "",
+    "data_type": "path",
+    "properties": {
+     "is_folder": false,
+     "picker_kind": "profile"
+    }
+   },
+   "description": "The profile loaded when a program with no profile comes to the front, with Load the default profile chosen.",
+   "full_title": "Default profile",
+   "title": "Default profile"
+  },
+  {
+   "key": [
+    "profile",
+    "automation",
+    "enable-auto-loading"
+   ],
+   "roles": {
+    "name": "Load profiles automatically",
+    "enabled": true,
+    "description": "Load and run a profile when its program comes to the front.",
+    "value": false,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Load and run a profile when its program comes to the front.",
+   "full_title": "Load profiles automatically",
+   "title": "Load profiles automatically"
+  },
+  {
+   "key": [
+    "profile",
+    "automation",
+    "no-profile-action"
+   ],
+   "roles": {
+    "name": "When a program with no profile comes to the front",
+    "enabled": true,
+    "description": "What happens when a program with no profile comes to the front: stop the profile, keep it running or load the default profile.",
+    "value": "Stop the profile",
+    "data_type": "selection",
+    "properties": {
+     "valid_options": [
+      "Stop the profile",
+      "Keep running",
+      "Load the default profile"
+     ]
+    }
+   },
+   "description": "What happens when a program with no profile comes to the front: stop the profile, keep it running or load the default profile.",
+   "full_title": "When a program with no profile comes to the front",
+   "title": "When a program with no profile comes to the front"
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "dark-mode"
+   ],
+   "roles": {
+    "name": "Dark mode",
+    "enabled": true,
+    "description": "Use the dark mode UI.",
+    "value": true,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Use the dark mode UI.",
+   "full_title": "Dark mode",
+   "title": "Dark mode"
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "disable-windows-scaling"
+   ],
+   "roles": {
+    "name": "Ignore Windows display scaling",
+    "enabled": true,
+    "description": "Ignore Windows display scaling and use the UI scale slider instead. Takes effect on the next start.",
+    "value": "file:///qml:OptionWindowsScale.qml",
+    "data_type": "meta_option",
+    "properties": null
+   },
+   "description": "Ignore Windows display scaling and use the UI scale slider instead. Takes effect on the next start.",
+   "full_title": "Ignore Windows display scaling",
+   "title": "Ignore Windows display scaling"
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "display-mode"
+   ],
+   "roles": {
+    "name": "Input names",
+    "enabled": true,
+    "description": "Defines how input name is displayed.",
+    "value": "Numerical and Label",
+    "data_type": "selection",
+    "properties": {
+     "valid_options": [
+      "Numerical",
+      "Numerical and Label",
+      "Label"
+     ]
+    }
+   },
+   "description": "Defines how input name is displayed.",
+   "full_title": "Input names",
+   "title": "Input names"
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "input-highlighting"
+   ],
+   "roles": {
+    "name": "Input highlighting",
+    "enabled": true,
+    "description": "Select the input in the UI by using an input on the physical device. Selects only inputs if the active tab matches the device.",
+    "value": true,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Select the input in the UI by using an input on the physical device. Selects only inputs if the active tab matches the device.",
+   "full_title": "Input highlighting",
+   "title": "Input highlighting"
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "ui-scale"
+   ],
+   "roles": {
+    "name": "UI scale",
+    "enabled": true,
+    "description": "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
+    "value": "file:///qml:OptionUiScale.qml",
+    "data_type": "meta_option",
+    "properties": null
+   },
+   "description": "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
+   "full_title": "UI scale",
+   "title": "UI scale"
+  }
+ ],
+ "depends_on": [
+  {
+   "key": [
+    "profile",
+    "automation",
+    "default-profile"
+   ],
+   "changed": [
+    "profile",
+    "automation",
+    "default-profile"
+   ],
+   "out": false
+  },
+  {
+   "key": [
+    "profile",
+    "automation",
+    "default-profile"
+   ],
+   "changed": [
+    "profile",
+    "automation",
+    "no-profile-action"
+   ],
+   "out": true
+  },
+  {
+   "key": [
+    "profile",
+    "automation",
+    "default-profile"
+   ],
+   "changed": [
+    "ui",
+    "general",
+    "ui-scale"
+   ],
+   "out": false
+  },
+  {
+   "key": [
+    "profile",
+    "automation",
+    "no-profile-action"
+   ],
+   "changed": [
+    "profile",
+    "automation",
+    "default-profile"
+   ],
+   "out": false
+  },
+  {
+   "key": [
+    "profile",
+    "automation",
+    "no-profile-action"
+   ],
+   "changed": [
+    "profile",
+    "automation",
+    "no-profile-action"
+   ],
+   "out": false
+  },
+  {
+   "key": [
+    "profile",
+    "automation",
+    "no-profile-action"
+   ],
+   "changed": [
+    "ui",
+    "general",
+    "ui-scale"
+   ],
+   "out": false
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "ui-scale"
+   ],
+   "changed": [
+    "profile",
+    "automation",
+    "default-profile"
+   ],
+   "out": false
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "ui-scale"
+   ],
+   "changed": [
+    "profile",
+    "automation",
+    "no-profile-action"
+   ],
+   "out": false
+  },
+  {
+   "key": [
+    "ui",
+    "general",
+    "ui-scale"
+   ],
+   "changed": [
+    "ui",
+    "general",
+    "ui-scale"
+   ],
+   "out": false
+  }
+ ],
+ "search_text": [
+  {
+   "in": "  Hello World ",
+   "out": "hello world"
+  },
+  {
+   "in": " Tab\t",
+   "out": "tab"
+  },
+  {
+   "in": "ÄÖ ß",
+   "out": "äö ß"
+  },
+  {
+   "in": "",
+   "out": ""
+  },
+  {
+   "in": " 　 ",
+   "out": ""
+  }
+ ],
+ "titles": [
+  {
+   "name": "duration",
+   "key": "action/tempo/duration",
+   "out": "Tempo duration"
+  },
+  {
+   "name": "duration",
+   "key": "action/double-tap/duration",
+   "out": "Double Tap duration"
+  },
+  {
+   "name": "duration",
+   "key": "action/smart-toggle/duration",
+   "out": "Smart Toggle duration"
+  },
+  {
+   "name": "duration",
+   "key": "",
+   "out": "Duration"
+  },
+  {
+   "name": "ui-scale",
+   "key": "ui/general/ui-scale",
+   "out": "UI scale"
+  },
+  {
+   "name": "01-chip-text",
+   "key": "",
+   "out": "Chip text"
+  },
+  {
+   "name": "some_odd--name",
+   "key": "",
+   "out": "Some odd name"
+  },
+  {
+   "name": "threshold",
+   "key": "action/axis-delta/threshold",
+   "out": "Threshold"
+  },
+  {
+   "name": "enabled",
+   "key": "global/screen-saver-mode/enabled",
+   "out": "Screen Saver Mode"
+  },
+  {
+   "name": "hidhide-start",
+   "key": "global/general/hidhide-start",
+   "out": "HidHide"
+  },
+  {
+   "name": "zoom-speed",
+   "key": "",
+   "out": "Zoom speed"
+  },
+  {
+   "name": "",
+   "key": "",
+   "out": ""
+  }
+ ],
+ "priorities": [],
+ "auto_loading": [],
+ "saved_voice": ""
+}
