@@ -6,6 +6,7 @@
 //! `src/window_plumbing.cpp`, reached from Python through `src/window_plumbing_python.rs`.
 
 pub mod titles; // gremlin/ui/window_titles.py (01 S57)
+pub mod trace; // gremlin/ui/window_trace.py (01 S175-S178)
 
 #[cfg(test)]
 mod tests;

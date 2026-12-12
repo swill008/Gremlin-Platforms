@@ -1003,3 +1003,17 @@ def trim_working_set() -> None:
     """Lets Windows take back unused memory pages."""
 def release_hidden_graphics(window: int) -> None:
     """A hidden QQuickWindow lets go of its scene graph and graphics."""
+def set_window_trace_backend(backend: object) -> None:
+    """The window trace's Python side (rust_install._WindowTraceBackend)."""
+def window_trace_bridge() -> int:
+    """The one WindowTrace's address."""
+def window_trace_attach(window: int, engine: int) -> None:
+    """Connects the main window's taps."""
+def window_trace_state_text() -> str:
+    """The Save Window State block."""
+def window_trace_save_state() -> None:
+    """Debug > Save Window State."""
+def window_trace_poke(what: str, value: float) -> None:
+    """Tests: trayed_at, active_line_at, or active_changed (runs one)."""
+def window_trace_reset() -> None:
+    """Tests: forget the attached window's state."""

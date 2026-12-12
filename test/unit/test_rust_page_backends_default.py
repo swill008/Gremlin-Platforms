@@ -45,7 +45,7 @@ EXPECTED = {
     "install_xbox", "install_device_pack", "install_osc_monitor",
     "install_osc_card", "install_osc_info", "install_osc_server",
     "install_osc_companion", "install_osc_feedback", "install_viewer",
-    "install_keyboard", "install_memory_release",
+    "install_keyboard", "install_memory_release", "install_window_trace",
 }
 
 # The app's one explicit install: it passes device_events=True (follows the

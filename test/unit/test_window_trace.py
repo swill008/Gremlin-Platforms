@@ -6,8 +6,8 @@
 
 One off-screen process runs a window built like Main.qml (a `trayed` flag
 and the real qml/PageLoader.qml for Home and Device Bindings) with the real
-window_trace taps, Tracing on and the Window row ticked, under a temporary
-user profile. Its results are shared by the tests below.
+window trace taps (C++/Rust since H26), Tracing on and the Window row
+ticked, under a temporary user profile. Its results are shared by the tests below.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from PySide6 import QtCore, QtGui, QtQml, QtTest
 app = QtGui.QGuiApplication([])
 from gremlin import trace
 from gremlin import window_state
-from gremlin.ui import window_trace
+from gremlin.ui import rust_install
 
 def wait(ms):
     QtTest.QTest.qWait(ms)
@@ -49,7 +49,7 @@ trace.set_enabled(True)
 trace.set_window(True)
 
 engine = QtQml.QQmlApplicationEngine()
-window_trace.expose(engine)
+rust_install.window_trace_expose(engine)
 qml_dir = os.path.join(sys.argv[1], "qml")
 engine.loadData(b'''
 import QtQuick
@@ -73,7 +73,7 @@ Window {
 window = engine.rootObjects()[0]
 window.show()
 wait(100)
-window_trace.install(window, engine)
+rust_install.window_trace_install(window, engine)
 out = {"startup": window_lines()}
 
 # Hidden to the tray, then shown again.
@@ -88,14 +88,15 @@ out["recent"] = trace.recent_lines()
 
 # The tray and the page disagree: shown, page trayed, tray says not.
 window_state.set_tray_state_reader(lambda: False)
-window_trace.bridge()._trayed_at = -1e9
+module = rust_install.rust_ui.load()
+module.window_trace_poke("trayed_at", -1e9)
 seen = len(trace.recent_lines())
 window.setProperty("trayed", True)
 wait(50)
-out["state_differ"] = window_trace.state_text()
+out["state_differ"] = rust_install.window_trace_state_text()
 window.setProperty("trayed", False)
 wait(50)
-out["state_same"] = window_trace.state_text()
+out["state_same"] = rust_install.window_trace_state_text()
 out["recent_visible"] = trace.recent_lines()[seen:]
 
 # Save Window State with the default system.log level (Warning).
@@ -106,7 +107,7 @@ class Grab(logging.Handler):
 syslog = logging.getLogger("system")
 syslog.setLevel(logging.WARNING)
 syslog.addHandler(Grab(level=logging.WARNING))
-window_trace.save_state()
+rust_install.window_trace_save_state()
 out["saved"] = records[:]
 records.clear()
 window_state.warn("test warning")
@@ -117,7 +118,7 @@ before = len(window_lines())
 for i in range(20):
     window.setX(50 + i)
     wait(5)
-wait(window_trace.SETTLE_MS + 400)
+wait(rust_install.WINDOW_TRACE_SETTLE_MS + 400)
 out["moves"] = [d for (_c, d) in window_lines()[before:] if d.startswith("moved to")]
 
 # Screens added and removed (Qt's own signals).
@@ -127,16 +128,28 @@ app.screenRemoved.emit(screen)
 out["screens"] = [d for (_c, d) in window_lines() if d.startswith("screen ")]
 
 # Active: rate limited to one line a second.
-bridge = window_trace.bridge()
-bridge._active_line_at = -1e9
+module.window_trace_poke("active_line_at", -1e9)
 before = len(window_lines())
 for _ in range(6):
-    bridge._active_changed()
+    module.window_trace_poke("active_changed", 0)
 quick = [d for (_c, d) in window_lines()[before:] if "active" in d]
-wait(int(window_trace.ACTIVE_GAP_S * 1000) + 300)
+wait(int(rust_install.WINDOW_TRACE_ACTIVE_GAP_S * 1000) + 300)
 out["active"] = {"quick": quick,
                  "after": [d for (_c, d) in window_lines()[before:] if "active" in d]}
 out["last_known"] = window_state.last_known()
+# Race: the window goes away while a move settles and an active line
+# waits; nothing is written and nothing breaks.
+from gremlin import clock
+module.window_trace_poke("active_line_at", clock.monotonic())
+module.window_trace_poke("active_changed", 0)
+window.setX(7)
+import shiboken6
+before = len(window_lines())
+shiboken6.delete(window)
+wait(int(rust_install.WINDOW_TRACE_ACTIVE_GAP_S * 1000) + 700)
+gone = window_lines()[before:]
+out["gone"] = [d for (_c, d) in gone if d.startswith(("moved", "active", "inactive"))]
+out["state_gone"] = rust_install.window_trace_state_text().splitlines()[1]
 print("RESULT " + json.dumps(out, default=str), flush=True)
 os._exit(0)
 """
@@ -236,3 +249,9 @@ def test_last_known_is_plain_values() -> None:
     assert known["visible"] is True
     assert known["tray_says_trayed"] is False
     assert known["pages"]["Home"] == "loaded"
+
+
+def test_a_closed_window_stops_the_taps_quietly() -> None:
+    out = _run()
+    assert out["gone"] == []
+    assert out["state_gone"] == "  window: not known (window trace not installed)"

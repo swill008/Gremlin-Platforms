@@ -221,6 +221,6 @@ def test_release_unused_does_nothing_without_an_engine() -> None:
 def test_main_window_exposes_it_before_main_qml() -> None:
     # Next to windowTrace, which is set before Main.qml loads.
     text = (_ROOT / "joystick_gremlin.py").read_text(encoding="utf-8")
-    trace = text.index("window_trace.expose(self.engine)")
+    trace = text.index("rust_install.window_trace_expose(self.engine)")
     expose = text.index("rust_install.memory_release_expose(self.engine)")
     assert 0 < expose - trace < 400

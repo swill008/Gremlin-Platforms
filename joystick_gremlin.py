@@ -1163,9 +1163,9 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         gremlin.device_initialization.announce_vjoy_problems()
 
         self.main_window = self.engine.rootObjects()[0]
-        from gremlin.ui import window_trace
+        from gremlin.ui import rust_install
 
-        window_trace.install(self.main_window, self.engine)
+        rust_install.window_trace_install(self.main_window, self.engine)
         # Red debug mode: a frame on every window while debugging.
         gremlin.ui.debug_mode.install(self)
         self.tray_icon = None
@@ -1268,9 +1268,7 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         self.engine.rootContext().setContextProperty("uiState", self.backend.ui_state)
         self.engine.rootContext().setContextProperty("signal", gremlin.signal.signal)
         # Window tracing (01 S176, S178): windowTrace before Main.qml loads.
-        from gremlin.ui import window_trace
-
-        window_trace.expose(self.engine)
+        rust_install.window_trace_expose(self.engine)
         # Unused QML memory released after unloads and closes (01 S199).
         rust_install.memory_release_expose(self.engine)
         # What's New (01 S183): made before UpdateModel, which records the

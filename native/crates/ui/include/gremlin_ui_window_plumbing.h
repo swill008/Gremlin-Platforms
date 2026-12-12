@@ -59,6 +59,24 @@ void gremlin_ui_trim_working_set();
 // A hidden QQuickWindow lets go of its scene graph and graphics.
 void gremlin_ui_release_hidden_graphics(uint64_t window);
 
+// ---- Window tracing (01 S175-S178; was gremlin/ui/window_trace.py WindowTrace) ------------
+
+class WindowTrace;
+
+// The one WindowTrace (made on first use, parentless, with its settle and active timers).
+uint64_t gremlin_ui_wt_bridge();
+// Connects the main window's taps (window and application signals, the page's `trayed`
+// notify) to the bridge's slots; the window and engine are kept as guarded pointers.
+void gremlin_ui_wt_attach(uint64_t window, uint64_t engine);
+// The main window's state now as JSON (WindowRead's fields), "null" when not attached or
+// gone.
+QString gremlin_ui_wt_read();
+// `uiState.currentRoom` and `currentTab` as a JSON pair of texts, "null" when unreadable.
+QString gremlin_ui_wt_ui_state();
+// Timer 0 (settle, 500 ms) or 1 (active gap): start (`ms` < 0: its own interval) / running.
+void gremlin_ui_wt_timer_start(int32_t which, int32_t ms);
+bool gremlin_ui_wt_timer_active(int32_t which);
+
 // ---- Leaving a text box (01 S134; was gremlin/ui/leave_text.py LeaveTextFilter) -----------
 
 // Installs the application-wide filter on the application at `app` (owned by it, as

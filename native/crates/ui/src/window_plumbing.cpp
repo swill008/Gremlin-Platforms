@@ -15,8 +15,13 @@
 #include <QtGui/QWindow>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
+#include <QtCore/QJsonArray>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
+#include <QtGui/QScreen>
 #include <QtQml/QQmlContext>
 #include <QtQml/QQmlEngine>
+#include <QtQml/QQmlProperty>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -277,6 +282,185 @@ void gremlin_ui_release_hidden_graphics(uint64_t window)
         quick->setPersistentSceneGraph(false);
         quick->setPersistentGraphics(false);
     }
+}
+
+// ---- Window tracing ---------------------------------------------------------------------
+
+namespace {
+QPointer<QObject> g_trace;
+QPointer<QWindow> g_trace_window;
+QPointer<QQmlEngine> g_trace_engine;
+const char* const kSettleTimer = "gremlinTraceSettle";
+const char* const kActiveTimer = "gremlinTraceActive";
+constexpr int kSettleMs = 500;
+
+QTimer* trace_timer(int which)
+{
+    if (g_trace.isNull()) {
+        return nullptr;
+    }
+    return g_trace->findChild<QTimer*>(
+        QString::fromLatin1(which == 0 ? kSettleTimer : kActiveTimer),
+        Qt::FindDirectChildrenOnly);
+}
+
+QString screen_name(QScreen* screen)
+{
+    return screen != nullptr ? screen->name() : QString();
+}
+
+void call(const char* slot)
+{
+    if (!g_trace.isNull()) {
+        QMetaObject::invokeMethod(g_trace.data(), slot, Qt::DirectConnection);
+    }
+}
+} // namespace
+
+uint64_t gremlin_ui_wt_bridge()
+{
+    if (g_trace.isNull()) {
+        auto* made = new WindowTrace();
+        g_trace = made;
+        auto* settle = new QTimer(made);
+        settle->setObjectName(QString::fromLatin1(kSettleTimer));
+        settle->setSingleShot(true);
+        settle->setInterval(kSettleMs);
+        QObject::connect(settle, &QTimer::timeout, made, []() { call("_moved"); });
+        auto* active = new QTimer(made);
+        active->setObjectName(QString::fromLatin1(kActiveTimer));
+        active->setSingleShot(true);
+        QObject::connect(active, &QTimer::timeout, made, []() { call("_activeLine"); });
+    }
+    return address_of(g_trace.data());
+}
+
+void gremlin_ui_wt_attach(uint64_t window, uint64_t engine)
+{
+    auto* win = qobject_cast<QWindow*>(as_object(window));
+    QObject* bridge = as_object(gremlin_ui_wt_bridge());
+    if (win == nullptr) {
+        return;
+    }
+    g_trace_window = win;
+    g_trace_engine = qobject_cast<QQmlEngine*>(as_object(engine));
+    QMetaObject::invokeMethod(bridge, "_attached", Qt::DirectConnection,
+                              Q_ARG(QString, screen_name(win->screen())),
+                              Q_ARG(bool, win->screen() != nullptr),
+                              Q_ARG(int, static_cast<int>(win->windowStates().toInt())));
+    QObject::connect(win, &QWindow::visibilityChanged, bridge,
+                     [bridge](QWindow::Visibility v) {
+                         QMetaObject::invokeMethod(bridge, "_visibility", Qt::DirectConnection,
+                                                   Q_ARG(int, static_cast<int>(v)));
+                     });
+    QObject::connect(win, &QWindow::windowStateChanged, bridge,
+                     [bridge](Qt::WindowState s) {
+                         QMetaObject::invokeMethod(bridge, "_windowState",
+                                                   Qt::DirectConnection,
+                                                   Q_ARG(int, static_cast<int>(s)));
+                     });
+    auto settle = [](int) { gremlin_ui_wt_timer_start(0, -1); };
+    QObject::connect(win, &QWindow::xChanged, bridge, settle);
+    QObject::connect(win, &QWindow::yChanged, bridge, settle);
+    QObject::connect(win, &QWindow::widthChanged, bridge, settle);
+    QObject::connect(win, &QWindow::heightChanged, bridge, settle);
+    QObject::connect(win, &QWindow::screenChanged, bridge, [bridge](QScreen* screen) {
+        QMetaObject::invokeMethod(bridge, "_screenChanged", Qt::DirectConnection,
+                                  Q_ARG(QString, screen_name(screen)),
+                                  Q_ARG(bool, screen != nullptr));
+    });
+    QObject::connect(win, &QWindow::activeChanged, bridge, []() { call("_activeChanged"); });
+    if (auto* app = qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
+        QObject::connect(app, &QGuiApplication::screenAdded, bridge, [bridge](QScreen* s) {
+            const QRect g = s->geometry();
+            QMetaObject::invokeMethod(bridge, "_screenAdded", Qt::DirectConnection,
+                                      Q_ARG(QString, s->name()), Q_ARG(int, g.width()),
+                                      Q_ARG(int, g.height()), Q_ARG(int, g.x()),
+                                      Q_ARG(int, g.y()));
+        });
+        QObject::connect(app, &QGuiApplication::screenRemoved, bridge, [bridge](QScreen* s) {
+            QMetaObject::invokeMethod(bridge, "_screenRemoved", Qt::DirectConnection,
+                                      Q_ARG(QString, s->name()));
+        });
+        QObject::connect(app, &QGuiApplication::primaryScreenChanged, bridge,
+                         [bridge](QScreen* s) {
+                             QMetaObject::invokeMethod(bridge, "_primaryChanged",
+                                                       Qt::DirectConnection,
+                                                       Q_ARG(QString, screen_name(s)),
+                                                       Q_ARG(bool, s != nullptr));
+                         });
+    }
+    QQmlProperty prop(win, QStringLiteral("trayed"));
+    if (prop.isValid() && prop.hasNotifySignal()) {
+        prop.connectNotifySignal(bridge,
+                                 bridge->metaObject()->indexOfMethod("_trayedChanged()"));
+    }
+    QMetaObject::invokeMethod(bridge, "_rememberAll", Qt::DirectConnection);
+}
+
+QString gremlin_ui_wt_read()
+{
+    QWindow* win = g_trace_window.data();
+    if (win == nullptr) {
+        return QStringLiteral("null");
+    }
+    QJsonObject o;
+    o.insert(QStringLiteral("visible"), win->isVisible());
+    o.insert(QStringLiteral("visibility"), static_cast<int>(win->visibility()));
+    o.insert(QStringLiteral("state"), static_cast<int>(win->windowStates().toInt()));
+    o.insert(QStringLiteral("x"), win->x());
+    o.insert(QStringLiteral("y"), win->y());
+    o.insert(QStringLiteral("w"), win->width());
+    o.insert(QStringLiteral("h"), win->height());
+    if (QScreen* s = win->screen()) {
+        o.insert(QStringLiteral("screen"),
+                 QJsonArray{s->name(), s->devicePixelRatio()});
+    } else {
+        o.insert(QStringLiteral("screen"), QJsonValue());
+    }
+    o.insert(QStringLiteral("active"), win->isActive());
+    // Python: QQmlProperty.read(window, "trayed"); None when it has none, else bool().
+    const QVariant trayed = QQmlProperty::read(win, QStringLiteral("trayed"));
+    o.insert(QStringLiteral("trayed"),
+             trayed.isValid() ? QJsonValue(trayed.toBool()) : QJsonValue());
+    return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact));
+}
+
+QString gremlin_ui_wt_ui_state()
+{
+    QQmlEngine* engine = g_trace_engine.data();
+    if (engine == nullptr) {
+        return QStringLiteral("null");
+    }
+    const QVariant ui = engine->rootContext()->contextProperty(QStringLiteral("uiState"));
+    QObject* obj = ui.value<QObject*>();
+    if (obj == nullptr) {
+        return QStringLiteral("null");
+    }
+    // Python: str(ui.property(name)); a missing property reads None.
+    auto text = [obj](const char* name) {
+        const QVariant v = obj->property(name);
+        return v.isValid() ? v.toString() : QStringLiteral("None");
+    };
+    const QJsonArray pair{text("currentRoom"), text("currentTab")};
+    return QString::fromUtf8(QJsonDocument(pair).toJson(QJsonDocument::Compact));
+}
+
+void gremlin_ui_wt_timer_start(int32_t which, int32_t ms)
+{
+    if (QTimer* timer = trace_timer(which)) {
+        if (ms < 0) {
+            timer->start();
+        } else {
+            timer->start(ms);
+        }
+    }
+}
+
+bool gremlin_ui_wt_timer_active(int32_t which)
+{
+    QTimer* timer = trace_timer(which);
+    return timer != nullptr && timer->isActive();
 }
 
 // ---- Leaving a text box -----------------------------------------------------------------

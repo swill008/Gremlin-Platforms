@@ -49,8 +49,158 @@ def titles() -> dict:
     return {"program": wt.PROGRAM, "format": rows}
 
 
+class _Screen:
+    def __init__(self, name: str, ratio: float) -> None:
+        self._n, self._r = name, ratio
+
+    def name(self) -> str:
+        return self._n
+
+    def devicePixelRatio(self) -> float:  # noqa: N802
+        return self._r
+
+
+class _Window:
+    """A stand-in with the window calls the trace reads."""
+
+    def __init__(self, read: dict) -> None:
+        self.r = read
+
+    def isVisible(self) -> bool:  # noqa: N802
+        return self.r["visible"]
+
+    def visibility(self):  # noqa: ANN202
+        from PySide6 import QtGui
+
+        return QtGui.QWindow.Visibility(self.r["visibility"])
+
+    def windowState(self):  # noqa: ANN202, N802
+        from PySide6 import QtCore
+
+        return QtCore.Qt.WindowState(self.r["state"])
+
+    def x(self) -> int:
+        return self.r["x"]
+
+    def y(self) -> int:
+        return self.r["y"]
+
+    def width(self) -> int:
+        return self.r["w"]
+
+    def height(self) -> int:
+        return self.r["h"]
+
+    def screen(self):  # noqa: ANN202
+        s = self.r["screen"]
+        return None if s is None else _Screen(*s)
+
+    def isActive(self) -> bool:  # noqa: N802
+        return self.r["active"]
+
+
+WINDOWS = [
+    {"visible": True, "visibility": 2, "state": 0, "x": 40, "y": -7, "w": 300,
+     "h": 200, "screen": ["DISPLAY1", 1.25], "active": True, "trayed": False},
+    {"visible": False, "visibility": 0, "state": 1, "x": 0, "y": 0, "w": 1,
+     "h": 1, "screen": None, "active": False, "trayed": True},
+    {"visible": True, "visibility": 4, "state": 2, "x": -30000, "y": 5, "w": 800,
+     "h": 600, "screen": [r"\.\DISPLAY2", 1.125], "active": False,
+     "trayed": None},
+    {"visible": True, "visibility": 5, "state": 6, "x": 1, "y": 2, "w": 3,
+     "h": 4, "screen": ["X", 2.675], "active": True, "trayed": True},
+]
+
+
+def trace_rules() -> dict:
+    from PySide6 import QtCore, QtGui
+
+    QtGui.QGuiApplication.instance() or QtGui.QGuiApplication(["gen"])
+    wt = _frozen("frozen_window_trace")
+    ws = wt.window_state
+    out: dict = {}
+    out["states"] = [[f, wt._state_name(f)] for f in range(16)]
+    out["visibility"] = [[int(k.value), v] for k, v in wt._VISIBILITY.items()]
+    ratios = [1.0, 1.25, 1.5, 1.005, 1.125, 2.675, 0.995, 0.125, 0.135, 3.0]
+    out["screens"] = [[r, wt._screen_text(_Screen("S", r))] for r in ratios]
+    out["screen_none"] = wt._screen_text(None)
+    out["place"] = wt._screen_place(
+        type("G", (), {"name": lambda s: "D", "geometry": lambda s: QtCore.QRect(
+            -1920, 0, 1920, 1080)})())
+    # The state block over fake windows and stores.
+    blocks = []
+    trayed_box: list = [None]
+    wt._page_trayed = lambda w: trayed_box[0]
+    for i, read in enumerate(WINDOWS + [None]):
+        for tray in (None, True, False):
+            b = wt.WindowTrace()
+            b._window = None if read is None else _Window(read)
+            b._engine = None
+            b._remember_all = lambda: None
+            wt._bridge = b
+            trayed_box[0] = None if read is None else read["trayed"]
+            ws.tray_says = lambda t=tray: t
+            pages = {"Home": "loaded", "Device Bindings": "unloaded",
+                     "OSC": "failed to load", "Keyboard": "loaded"}
+            if i == 1:
+                pages = {}
+            last = {} if i % 2 else {"displays": "off", "displays_at": "01:02:03",
+                                       "power": "resumed", "power_at": "04:05:06"}
+            ws.snapshot = lambda p=pages, k=last: (dict(p), dict(k))
+            recent = [] if i == 2 else ["12:00:00 Main window  hidden", "x  y"]
+            wt.trace.recent_lines = lambda r=recent: list(r)
+            wt._screen_saver_text = lambda: "on, keeping displays off no"
+            blocks.append({"window": read, "tray": tray, "pages": list(pages.items()),
+                           "last": last, "recent": recent,
+                           "recent_max": wt.trace.RECENT_MAX,
+                           "text": wt.state_text()})
+    out["blocks"] = blocks
+    # The active gate: changes at given times, the timer as a stand-in.
+    gates = []
+    for script in ([0.0, 0.1, 0.2, 0.3, 0.4, 0.5, "fire@1.0"],
+                   [5.0, 5.5, "fire@6.0", 6.2, 7.3],
+                   [0.0, "fire@0.5", 0.9995, 2.0, 2.0005, 2.0015]):
+        notes: list = []
+        ws.note = lambda c, t, ring=True, n=notes: n.append([c, t, ring])
+        ws.remember = lambda **k: None
+        now = [0.0]
+        wt.clock.monotonic = lambda: now[0]
+
+        class _Timer:
+            def __init__(self) -> None:
+                self.on = False
+                self.starts: list = []
+
+            def isActive(self) -> bool:  # noqa: N802
+                return self.on
+
+            def start(self, ms: int) -> None:
+                self.on = True
+                self.starts.append(ms)
+
+        b = wt.WindowTrace()
+        timer = _Timer()
+        b._active_timer = timer
+        b._window = _Window(dict(WINDOWS[0]))
+        steps = []
+        for step in script:
+            if isinstance(step, str):
+                now[0] = float(step.split("@")[1])
+                timer.on = False
+                b._active_line()
+                steps.append(["fire", now[0]])
+            else:
+                now[0] = step
+                b._active_changed()
+                steps.append(["change", step])
+        gates.append({"steps": steps, "notes": notes, "starts": timer.starts,
+                      "active": True})
+    out["gates"] = gates
+    return out
+
+
 def main() -> None:
-    golden = {"titles": titles()}
+    golden = {"titles": titles(), "trace": trace_rules()}
     text = json.dumps(golden, indent=1, ensure_ascii=False) + "\n"
     OUT.write_text(text, encoding="utf-8")
 

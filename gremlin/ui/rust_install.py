@@ -27,7 +27,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-from PySide6 import QtCore
+from PySide6 import QtCore, QtQml
 
 from gremlin import rust_ui
 
@@ -69,7 +69,7 @@ _DEFAULT_ORDER = (
     "install_xbox", "install_device_pack", "install_osc_monitor",
     "install_osc_card", "install_osc_info", "install_osc_server",
     "install_osc_companion", "install_osc_feedback", "install_viewer",
-    "install_keyboard", "install_memory_release",
+    "install_keyboard", "install_memory_release", "install_window_trace",
 )
 
 
@@ -9685,3 +9685,181 @@ def let_hidden_window_release_graphics(window: QtCore.QObject) -> None:
     """A hidden main window lets go of its scene graph and graphics; they
     are made again when it shows."""
     rust_ui.load().release_hidden_graphics(_address(window))
+
+
+# Window tracing (01 S175-S178, D-01-WINDOW-TRACE). What the main window, the
+# tray and the pages do: shown, hidden, moved, screens, active, page loads.
+# Every line goes to the recent events (trace.recent, always, memory only)
+# and, while Tracing is on and the Window row is ticked, to the Trace tab as a
+# WINDOW line. Save Window State writes the window's state to system.log at
+# Warning. The taps are C++ (main thread); the texts and the active gate are
+# Rust; the plain store stays gremlin.window_state (any thread).
+
+WINDOW_TRACE_SETTLE_MS = 500
+WINDOW_TRACE_ACTIVE_GAP_S = 1.0
+
+
+class _WindowTraceBackend:
+    """What the window trace needs from Python. Every call may raise: the
+    trace drops it (tracing can never break the window)."""
+
+    @staticmethod
+    def note(control: str, text: str, ring: bool) -> None:
+        from gremlin import window_state
+
+        window_state.note(control, text, ring=ring)
+
+    @staticmethod
+    def remember(values: dict) -> None:
+        from gremlin import window_state
+
+        window_state.remember(**values)
+
+    @staticmethod
+    def remember_all(values: dict) -> None:
+        from gremlin import window_state
+
+        window_state.remember(**values, at=window_state.clock_text())
+
+    @staticmethod
+    def set_page(name: str, what: str) -> None:
+        from gremlin import window_state
+
+        window_state.set_page(name, what)
+
+    @staticmethod
+    def recall_page_trayed() -> object:
+        from gremlin import window_state
+
+        return window_state.recall("page_trayed")
+
+    @staticmethod
+    def monotonic() -> float:
+        from gremlin import clock
+
+        return clock.monotonic()
+
+    @staticmethod
+    def tray_says() -> bool | None:
+        from gremlin import window_state
+
+        return window_state.tray_says()
+
+    @staticmethod
+    def snapshot() -> dict:
+        from gremlin import window_state
+
+        pages, last = window_state.snapshot()
+        return {
+            "pages": list(pages.items()),
+            "displays": last.get("displays") or None,
+            "displays_at": last.get("displays_at"),
+            "power": last.get("power") or None,
+            "power_at": last.get("power_at"),
+        }
+
+    @staticmethod
+    def recent_lines() -> list[str]:
+        from gremlin import trace
+
+        return list(trace.recent_lines())
+
+    @staticmethod
+    def recent_max() -> int:
+        from gremlin import trace
+
+        return int(trace.RECENT_MAX)
+
+    @staticmethod
+    def screen_saver_text() -> str:
+        try:
+            from gremlin import screen_saver_mode
+
+            mgr = screen_saver_mode._manager
+            if mgr is None:
+                return "off"
+            on = bool(getattr(mgr, "_running", False))
+            keeping = bool(getattr(mgr, "_keeping_off", False))
+            keep = "yes" if keeping else "no"
+            return f"{'on' if on else 'off'}, keeping displays off {keep}"
+        except Exception:
+            return "unknown"
+
+    @staticmethod
+    def log_warning(text: str) -> None:
+        logging.getLogger("system").warning(text)
+
+    @staticmethod
+    def trace_window(control: str, text: str) -> None:
+        from gremlin import trace
+
+        trace.window(control, text)
+
+
+@_default_install
+def install_window_trace(backend: object | None = None) -> None:
+    """Connects the window trace to Python and registers its Save Window
+    State text with gremlin.window_state; the argument is for tests."""
+    from gremlin import window_state
+
+    rust_ui.load().set_window_trace_backend(
+        backend if backend is not None else _WindowTraceBackend()
+    )
+    window_state.set_state_reader(window_trace_state_text)
+
+
+def _window_trace_ready() -> types.ModuleType:
+    if "install_window_trace" not in _installed:
+        install_window_trace()
+    return rust_ui.load()
+
+
+def window_trace_bridge() -> QtCore.QObject:
+    """The one WindowTrace (made on first use, on the main thread): the QML
+    context property windowTrace (page(), saveWindowState())."""
+    return rust_ui.wrap(_window_trace_ready().window_trace_bridge())
+
+
+def window_trace_expose(engine: QtQml.QQmlEngine) -> None:
+    """Sets the QML context property windowTrace; before Main.qml loads so
+    its first page loads are seen. Main thread."""
+    try:
+        bridge = window_trace_bridge()
+        ctx = engine.rootContext()
+        current = ctx.contextProperty("windowTrace")
+        if current is None or _address(current) != _address(bridge):
+            ctx.setContextProperty("windowTrace", bridge)
+    except Exception:
+        logging.getLogger("system").exception("Window trace: context property")
+
+
+def window_trace_install(
+    window: QtCore.QObject, engine: QtQml.QQmlEngine | None
+) -> None:
+    """Connects the main window's taps (main thread, start-up)."""
+    from PySide6 import QtGui
+
+    try:
+        if not isinstance(window, QtGui.QWindow):
+            logging.getLogger("system").warning(
+                "Window trace: the main window is not a window"
+            )
+            return
+        if engine is not None:
+            window_trace_expose(engine)
+        _window_trace_ready().window_trace_attach(
+            _address(window), _address_or_0(engine)
+        )
+    except Exception:
+        logging.getLogger("system").exception("Window trace: install")
+
+
+def window_trace_state_text() -> str:
+    """The Save Window State block (S178). Main thread; no waits."""
+    return str(_window_trace_ready().window_trace_state_text())
+
+
+def window_trace_save_state() -> None:
+    """Debug > Save Window State (S178): the state to system.log at Warning
+    and, while the Window row is on, a WINDOW line. Changes nothing."""
+    _window_trace_ready().window_trace_save_state()
