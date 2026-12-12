@@ -2352,3 +2352,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | PG-K: Keyboard page backend (golden 800 calls, J11 walk, race; reuses HeldLayouts) (fu21-pgK 55a43395) | agent (Sonnet) screen port | 47-70 min | 34 min | 16:08-16:42 |
 | 2026-12-12 | ACT-HOSTS step 2: FIELDS for all 22 table-driven action types, kept-aside values, gremlin_py_error, golden (fu21-acthosts 201cbc05) | agent (Opus) port | 1.5-2.5 h (guess) | 16 min | 16:27-16:43 |
 | 2026-12-12 | WIRE-6: Calibration + OSC Server + OSC Feedback installed (screen_ports.rs, discovery runtime part, ui_shim clipboard setter; 10 tests, smoke ok) (fu21-wire6 7fafabb7) | agent (Sonnet) wiring | 20-40 min | 41 min | 16:06-16:47 |
+| 2026-12-12 | SET-REG: core settings_registry, 147 settings, golden of Python's full registry (fu21-setreg eb75e71a) | agent (Sonnet) port | 40-70 min (guess) | 11 min | 16:41-16:52 |
