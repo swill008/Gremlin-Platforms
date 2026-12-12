@@ -1133,6 +1133,8 @@ impl MacroEditor {
             self.rec.aliased = true;
             self.rec.timings = self.record_timings;
             self.rec.trackers.clear();
+            // a new recording has no step before its first one, so no pause
+            self.rec.last_event_ns = 0;
             self.rec.recording = true;
             self.out
                 .push(Effect::Backend("highlight.hold", self.rec.holder.clone()));

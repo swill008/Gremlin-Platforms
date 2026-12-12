@@ -73,6 +73,9 @@ impl World for Fake {
 
     fn key(&self, scan: u32, ext: bool) -> Result<Key, String> {
         let text = &self.keys[&format!("{scan},{}", if ext { "True" } else { "False" })];
+        if let Some(message) = text.strip_prefix("ERR:") {
+            return Err(message.to_owned());
+        }
         // Key('A',30,False)
         let inner = text
             .strip_prefix("Key('")
@@ -271,6 +274,7 @@ fn matches_the_python_model_step_by_step() {
     let golden: Vec<Value> = serde_json::from_str(GOLDEN).expect("golden");
     let mut steps_run = 0;
     let mut recorded = 0;
+    let mut key_errors = 0;
     for sc in &golden {
         let label = sc["name"].as_str().unwrap();
         let w = &sc["world"];
@@ -448,9 +452,14 @@ fn matches_the_python_model_step_by_step() {
                 .map(|_| texts(&want["flush_errors"]));
             assert_eq!(flush_errors, want_flush, "callback errors: {ctx}");
             check_state(&e, &world, &want["state"], &ctx);
+            key_errors += effects
+                .iter()
+                .filter(|t| t.starts_with("log:WARNING:Invalid scan code"))
+                .count();
             steps_run += 1;
         }
     }
     assert!(steps_run > 700, "{steps_run} steps");
     assert!(recorded > 100, "{recorded} steps added");
+    assert!(key_errors > 3, "{key_errors} key errors");
 }

@@ -43,6 +43,7 @@ import gremlin.osc as gosc  # noqa: E402
 import gremlin.ui.util as ui_util  # noqa: E402
 from action_plugins import common  # noqa: E402
 from gremlin import clock, device_helpers, keyboard  # noqa: E402
+from gremlin.error import KeyboardError  # noqa: E402
 from gremlin.logical_device import LogicalDevice  # noqa: E402
 from gremlin.macro_raw import RawMacroStep  # noqa: E402
 from gremlin.signal import signal as program_signal  # noqa: E402
@@ -126,6 +127,19 @@ class World:
 
 def install(w: World) -> None:
     rec = w.rec
+    # A fake layout that can't resolve one scan code (BAD_CODE): as the real key table
+    # does for a code Windows has no virtual key for.
+    real_key_from_code = keyboard.key_from_code
+
+    def fake_key_from_code(scan_code: int, is_extended: bool) -> Any:
+        if (scan_code, is_extended) == BAD_CODE:
+            msg = f"Invalid scan code specified: ({scan_code}, {is_extended})"
+            logging.getLogger("system").warning(msg)
+            raise KeyboardError(msg)
+        return real_key_from_code(scan_code, is_extended)
+
+    keyboard.key_from_code = fake_key_from_code
+    ui_util.key_from_code = fake_key_from_code
     edits.note_edit = lambda: rec.append("note_edit")
     macro_model.note_edit = lambda: rec.append("note_edit")
     # The real listener starts a keyboard hook thread: a Logical Device step makes one.
@@ -602,7 +616,7 @@ def run(variant: int) -> dict:
             k = keyboard.key_from_code(*code)
             return norm(k)
         except Exception as e:  # noqa: BLE001
-            return f"ERR:{e}"
+            return f"ERR:{getattr(e, 'value', e)}"
 
     key_table = {f"{c[0]},{c[1]}": None for c in CODES + [BAD_CODE]}
 

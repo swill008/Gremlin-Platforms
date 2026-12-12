@@ -397,6 +397,8 @@ class MacroRecorder:
         # Reset internal state.
         self._last_recordings = {}
         self._axis_recordings = {}
+        # A new recording has no step before its first one, so no pause.
+        self._last_event_time = 0
         self._is_recording = True
         shared_state.hold_input_highlighting(self._highlight_holder)
 

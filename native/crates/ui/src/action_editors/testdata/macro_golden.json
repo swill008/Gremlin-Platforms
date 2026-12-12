@@ -9812,7 +9812,7 @@ false
 "42,False": "Key('Left Shift',42,False)",
 "72,True": "Key('Up',72,True)",
 "29,False": "Key('Left Control',29,False)",
-"123,True": "Key('0x0',123,True)"
+"123,True": "ERR:Invalid scan code specified: (123, True)"
 }
 },
 {
@@ -16516,7 +16516,7 @@ true
 "42,False": "Key('Left Shift',42,False)",
 "72,True": "Key('Up',72,True)",
 "29,False": "Key('Left Control',29,False)",
-"123,True": "Key('0x0',123,True)"
+"123,True": "ERR:Invalid scan code specified: (123, True)"
 }
 },
 {
@@ -20808,10 +20808,10 @@ false
 },
 {
 "effects": [
-"note_edit",
-"sig:step.changed[0]"
+"log:WARNING:Invalid scan code specified: (123, True)",
+"log:ERROR:Invalid scan code specified: (123, True)"
 ],
-"error": null,
+"error": "KeyboardError: 'Invalid scan code specified: (123, True)'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -20840,12 +20840,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -20911,12 +20911,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -20985,12 +20985,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -21056,12 +21056,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -21133,12 +21133,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -21204,12 +21204,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -21281,12 +21281,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -21363,12 +21363,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -21445,12 +21445,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -21527,12 +21527,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -21609,12 +21609,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -21691,12 +21691,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -21773,12 +21773,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -21855,12 +21855,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -21937,12 +21937,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -22019,12 +22019,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -22101,12 +22101,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -22183,12 +22183,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -22269,12 +22269,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -22338,7 +22338,7 @@ false
 "42,False": "Key('Left Shift',42,False)",
 "72,True": "Key('Up',72,True)",
 "29,False": "Key('Left Control',29,False)",
-"123,True": "Key('0x0',123,True)"
+"123,True": "ERR:Invalid scan code specified: (123, True)"
 }
 },
 {
@@ -34856,7 +34856,7 @@ false
 "42,False": "Key('Left Shift',42,False)",
 "72,True": "Key('Up',72,True)",
 "29,False": "Key('Left Control',29,False)",
-"123,True": "Key('0x0',123,True)"
+"123,True": "ERR:Invalid scan code specified: (123, True)"
 }
 },
 {
@@ -55128,7 +55128,7 @@ false
 "42,False": "Key('Left Shift',42,False)",
 "72,True": "Key('Up',72,True)",
 "29,False": "Key('Left Control',29,False)",
-"123,True": "Key('0x0',123,True)"
+"123,True": "ERR:Invalid scan code specified: (123, True)"
 }
 },
 {
@@ -57509,10 +57509,10 @@ false
 },
 {
 "effects": [
-"note_edit",
-"sig:step.changed[4]"
+"log:WARNING:Invalid scan code specified: (123, True)",
+"log:ERROR:Invalid scan code specified: (123, True)"
 ],
-"error": null,
+"error": "KeyboardError: 'Invalid scan code specified: (123, True)'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -57611,12 +57611,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -57786,12 +57786,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -57955,12 +57955,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -58124,12 +58124,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -58293,12 +58293,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -58450,12 +58450,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -58607,12 +58607,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -58750,12 +58750,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -58893,12 +58893,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -59043,12 +59043,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -59208,12 +59208,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -59359,12 +59359,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -59493,12 +59493,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -59643,12 +59643,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -59800,12 +59800,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -59961,12 +59961,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -60142,12 +60142,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -60335,12 +60335,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -60537,12 +60537,790 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
+}
+},
+{
+"tag": "joystick",
+"fields": {
+"device_guid": "11111111-1111-1111-1111-111111111111",
+"input_type": "InputType.JoystickAxis",
+"input_id": "2",
+"value": "0.0",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'axis'",
+"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
+"isPressed": "False",
+"axisValue": "0.0",
+"hatDirection": "'center'"
+}
+},
+{
+"tag": "osc",
+"fields": {
+"uid": "'gone'",
+"input_type": "InputType.JoystickAxis",
+"value": "-0.5"
+},
+"props": {
+"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
+"inputUid": "'gone'",
+"inputType": "'axis'",
+"needsInput": "False",
+"isMissing": "True",
+"isPressed": "False",
+"axisValue": "-0.5"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.WheelUp",
+"is_pressed": "False"
+},
+"props": {
+"isPressed": "False",
+"button": "'Wheel Up'"
+}
+},
+{
+"tag": "vjoy",
+"fields": {
+"vjoy_id": "1",
+"input_type": "InputType.JoystickButton",
+"input_id": "5",
+"value": "True",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'button'",
+"inputId": "5",
+"vjoyId": "1",
+"isPressed": "True",
+"axisValue": "0.0",
+"axisMode": "'absolute'",
+"hatDirection": "''"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.WheelDown",
+"is_pressed": "False"
+},
+"props": {
+"isPressed": "False",
+"button": "'Wheel Down'"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.Back",
+"is_pressed": "False"
+},
+"props": {
+"isPressed": "False",
+"button": "'Back'"
+}
+},
+{
+"tag": "key",
+"fields": {
+"key": "Key('Left Control',29,False)",
+"is_pressed": "True"
+},
+"props": {
+"isPressed": "True",
+"key": "'Left Control'"
+}
+},
+{
+"tag": "osc",
+"fields": {
+"uid": "'osc-3'",
+"input_type": "InputType.JoystickAxis",
+"value": "1.0"
+},
+"props": {
+"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
+"inputUid": "'osc-3'",
+"inputType": "'axis'",
+"needsInput": "False",
+"isMissing": "True",
+"isPressed": "False",
+"axisValue": "1.0"
+}
+},
+{
+"tag": "vjoy",
+"fields": {
+"vjoy_id": "1",
+"input_type": "InputType.JoystickButton",
+"input_id": "5",
+"value": "True",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'button'",
+"inputId": "5",
+"vjoyId": "1",
+"isPressed": "True",
+"axisValue": "0.0",
+"axisMode": "'absolute'",
+"hatDirection": "''"
+}
+}
+],
+"rows": 11
+}
+},
+{
+"effects": [
+"log:WARNING:Invalid scan code specified: (123, True)",
+"log:ERROR:Invalid scan code specified: (123, True)"
+],
+"error": "KeyboardError: 'Invalid scan code specified: (123, True)'",
+"queued": null,
+"flush_errors": null,
+"state": {
+"macro": {
+"repeatCount": "1",
+"repeatDelay": "0.0",
+"repeatMode": "'single'",
+"isExclusive": "False",
+"isPreemptive": "False",
+"isRecording": "False",
+"recordKeyboard": "True",
+"recordMouse": "True",
+"recordJoystickButton": "True",
+"recordJoystickAxis": "True",
+"recordJoystickHat": "True",
+"recordTimings": "False"
+},
+"data": {
+"repeat_mode": "Single",
+"count": 1,
+"delay": "0.1",
+"is_exclusive": false,
+"is_preemptive": false
+},
+"steps": [
+{
+"tag": "osc",
+"fields": {
+"uid": "None",
+"input_type": "InputType.JoystickButton",
+"value": "True"
+},
+"props": {
+"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
+"inputUid": "''",
+"inputType": "'button'",
+"needsInput": "True",
+"isMissing": "False",
+"isPressed": "True",
+"axisValue": "0.0"
+}
+},
+{
+"tag": "key",
+"fields": {
+"key": "None",
+"is_pressed": "True"
+},
+"props": {
+"isPressed": "True",
+"key": "''"
+}
+},
+{
+"tag": "joystick",
+"fields": {
+"device_guid": "11111111-1111-1111-1111-111111111111",
+"input_type": "InputType.JoystickAxis",
+"input_id": "2",
+"value": "0.0",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'axis'",
+"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
+"isPressed": "False",
+"axisValue": "0.0",
+"hatDirection": "'center'"
+}
+},
+{
+"tag": "osc",
+"fields": {
+"uid": "'gone'",
+"input_type": "InputType.JoystickAxis",
+"value": "-0.5"
+},
+"props": {
+"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
+"inputUid": "'gone'",
+"inputType": "'axis'",
+"needsInput": "False",
+"isMissing": "True",
+"isPressed": "False",
+"axisValue": "-0.5"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.WheelUp",
+"is_pressed": "False"
+},
+"props": {
+"isPressed": "False",
+"button": "'Wheel Up'"
+}
+},
+{
+"tag": "vjoy",
+"fields": {
+"vjoy_id": "1",
+"input_type": "InputType.JoystickButton",
+"input_id": "5",
+"value": "True",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'button'",
+"inputId": "5",
+"vjoyId": "1",
+"isPressed": "True",
+"axisValue": "0.0",
+"axisMode": "'absolute'",
+"hatDirection": "''"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.WheelDown",
+"is_pressed": "False"
+},
+"props": {
+"isPressed": "False",
+"button": "'Wheel Down'"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.Back",
+"is_pressed": "False"
+},
+"props": {
+"isPressed": "False",
+"button": "'Back'"
+}
+},
+{
+"tag": "key",
+"fields": {
+"key": "Key('Left Control',29,False)",
+"is_pressed": "True"
+},
+"props": {
+"isPressed": "True",
+"key": "'Left Control'"
+}
+},
+{
+"tag": "osc",
+"fields": {
+"uid": "'osc-3'",
+"input_type": "InputType.JoystickAxis",
+"value": "1.0"
+},
+"props": {
+"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
+"inputUid": "'osc-3'",
+"inputType": "'axis'",
+"needsInput": "False",
+"isMissing": "True",
+"isPressed": "False",
+"axisValue": "1.0"
+}
+},
+{
+"tag": "vjoy",
+"fields": {
+"vjoy_id": "1",
+"input_type": "InputType.JoystickButton",
+"input_id": "5",
+"value": "True",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'button'",
+"inputId": "5",
+"vjoyId": "1",
+"isPressed": "True",
+"axisValue": "0.0",
+"axisMode": "'absolute'",
+"hatDirection": "''"
+}
+}
+],
+"rows": 11
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:changed"
+],
+"error": null,
+"queued": null,
+"flush_errors": null,
+"state": {
+"macro": {
+"repeatCount": "1",
+"repeatDelay": "0.0",
+"repeatMode": "'single'",
+"isExclusive": "False",
+"isPreemptive": "False",
+"isRecording": "False",
+"recordKeyboard": "True",
+"recordMouse": "True",
+"recordJoystickButton": "True",
+"recordJoystickAxis": "True",
+"recordJoystickHat": "True",
+"recordTimings": "False"
+},
+"data": {
+"repeat_mode": "Single",
+"count": 1,
+"delay": "0.1",
+"is_exclusive": false,
+"is_preemptive": false
+},
+"steps": [
+{
+"tag": "osc",
+"fields": {
+"uid": "None",
+"input_type": "InputType.JoystickButton",
+"value": "True"
+},
+"props": {
+"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
+"inputUid": "''",
+"inputType": "'button'",
+"needsInput": "True",
+"isMissing": "False",
+"isPressed": "True",
+"axisValue": "0.0"
+}
+},
+{
+"tag": "key",
+"fields": {
+"key": "None",
+"is_pressed": "True"
+},
+"props": {
+"isPressed": "True",
+"key": "''"
+}
+},
+{
+"tag": "joystick",
+"fields": {
+"device_guid": "11111111-1111-1111-1111-111111111111",
+"input_type": "InputType.JoystickAxis",
+"input_id": "2",
+"value": "0.0",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'axis'",
+"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
+"isPressed": "False",
+"axisValue": "0.0",
+"hatDirection": "'center'"
+}
+},
+{
+"tag": "osc",
+"fields": {
+"uid": "'gone'",
+"input_type": "InputType.JoystickAxis",
+"value": "-0.5"
+},
+"props": {
+"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
+"inputUid": "'gone'",
+"inputType": "'axis'",
+"needsInput": "False",
+"isMissing": "True",
+"isPressed": "False",
+"axisValue": "-0.5"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.WheelUp",
+"is_pressed": "False"
+},
+"props": {
+"isPressed": "False",
+"button": "'Wheel Up'"
+}
+},
+{
+"tag": "vjoy",
+"fields": {
+"vjoy_id": "1",
+"input_type": "InputType.JoystickButton",
+"input_id": "5",
+"value": "True",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'button'",
+"inputId": "5",
+"vjoyId": "1",
+"isPressed": "True",
+"axisValue": "0.0",
+"axisMode": "'absolute'",
+"hatDirection": "''"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.WheelDown",
+"is_pressed": "False"
+},
+"props": {
+"isPressed": "False",
+"button": "'Wheel Down'"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.Back",
+"is_pressed": "False"
+},
+"props": {
+"isPressed": "False",
+"button": "'Back'"
+}
+},
+{
+"tag": "key",
+"fields": {
+"key": "Key('Left Control',29,False)",
+"is_pressed": "True"
+},
+"props": {
+"isPressed": "True",
+"key": "'Left Control'"
+}
+},
+{
+"tag": "osc",
+"fields": {
+"uid": "'osc-3'",
+"input_type": "InputType.JoystickAxis",
+"value": "1.0"
+},
+"props": {
+"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
+"inputUid": "'osc-3'",
+"inputType": "'axis'",
+"needsInput": "False",
+"isMissing": "True",
+"isPressed": "False",
+"axisValue": "1.0"
+}
+},
+{
+"tag": "vjoy",
+"fields": {
+"vjoy_id": "1",
+"input_type": "InputType.JoystickButton",
+"input_id": "5",
+"value": "True",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'button'",
+"inputId": "5",
+"vjoyId": "1",
+"isPressed": "True",
+"axisValue": "0.0",
+"axisMode": "'absolute'",
+"hatDirection": "''"
+}
+}
+],
+"rows": 11
+}
+},
+{
+"effects": [],
+"error": null,
+"queued": true,
+"flush_errors": null,
+"state": {
+"macro": {
+"repeatCount": "1",
+"repeatDelay": "0.0",
+"repeatMode": "'single'",
+"isExclusive": "False",
+"isPreemptive": "False",
+"isRecording": "False",
+"recordKeyboard": "True",
+"recordMouse": "True",
+"recordJoystickButton": "True",
+"recordJoystickAxis": "True",
+"recordJoystickHat": "True",
+"recordTimings": "False"
+},
+"data": {
+"repeat_mode": "Single",
+"count": 1,
+"delay": "0.1",
+"is_exclusive": false,
+"is_preemptive": false
+},
+"steps": [
+{
+"tag": "osc",
+"fields": {
+"uid": "None",
+"input_type": "InputType.JoystickButton",
+"value": "True"
+},
+"props": {
+"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
+"inputUid": "''",
+"inputType": "'button'",
+"needsInput": "True",
+"isMissing": "False",
+"isPressed": "True",
+"axisValue": "0.0"
+}
+},
+{
+"tag": "key",
+"fields": {
+"key": "None",
+"is_pressed": "True"
+},
+"props": {
+"isPressed": "True",
+"key": "''"
+}
+},
+{
+"tag": "joystick",
+"fields": {
+"device_guid": "11111111-1111-1111-1111-111111111111",
+"input_type": "InputType.JoystickAxis",
+"input_id": "2",
+"value": "0.0",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'axis'",
+"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
+"isPressed": "False",
+"axisValue": "0.0",
+"hatDirection": "'center'"
+}
+},
+{
+"tag": "osc",
+"fields": {
+"uid": "'gone'",
+"input_type": "InputType.JoystickAxis",
+"value": "-0.5"
+},
+"props": {
+"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
+"inputUid": "'gone'",
+"inputType": "'axis'",
+"needsInput": "False",
+"isMissing": "True",
+"isPressed": "False",
+"axisValue": "-0.5"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.WheelUp",
+"is_pressed": "False"
+},
+"props": {
+"isPressed": "False",
+"button": "'Wheel Up'"
+}
+},
+{
+"tag": "vjoy",
+"fields": {
+"vjoy_id": "1",
+"input_type": "InputType.JoystickButton",
+"input_id": "5",
+"value": "True",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'button'",
+"inputId": "5",
+"vjoyId": "1",
+"isPressed": "True",
+"axisValue": "0.0",
+"axisMode": "'absolute'",
+"hatDirection": "''"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.WheelDown",
+"is_pressed": "False"
+},
+"props": {
+"isPressed": "False",
+"button": "'Wheel Down'"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.Back",
+"is_pressed": "False"
+},
+"props": {
+"isPressed": "False",
+"button": "'Back'"
+}
+},
+{
+"tag": "key",
+"fields": {
+"key": "Key('Left Control',29,False)",
+"is_pressed": "True"
+},
+"props": {
+"isPressed": "True",
+"key": "'Left Control'"
+}
+},
+{
+"tag": "osc",
+"fields": {
+"uid": "'osc-3'",
+"input_type": "InputType.JoystickAxis",
+"value": "1.0"
+},
+"props": {
+"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
+"inputUid": "'osc-3'",
+"inputType": "'axis'",
+"needsInput": "False",
+"isMissing": "True",
+"isPressed": "False",
+"axisValue": "1.0"
+}
+},
+{
+"tag": "vjoy",
+"fields": {
+"vjoy_id": "1",
+"input_type": "InputType.JoystickButton",
+"input_id": "5",
+"value": "True",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'button'",
+"inputId": "5",
+"vjoyId": "1",
+"isPressed": "True",
+"axisValue": "0.0",
+"axisMode": "'absolute'",
+"hatDirection": "''"
+}
+}
+],
+"rows": 11
+}
+},
+{
+"effects": [],
+"error": null,
+"queued": null,
+"flush_errors": [],
+"state": {
+"macro": {
+"repeatCount": "1",
+"repeatDelay": "0.0",
+"repeatMode": "'single'",
+"isExclusive": "False",
+"isPreemptive": "False",
+"isRecording": "False",
+"recordKeyboard": "True",
+"recordMouse": "True",
+"recordJoystickButton": "True",
+"recordJoystickAxis": "True",
+"recordJoystickHat": "True",
+"recordTimings": "False"
+},
+"data": {
+"repeat_mode": "Single",
+"count": 1,
+"delay": "0.1",
+"is_exclusive": false,
+"is_preemptive": false
+},
+"steps": [
+{
+"tag": "osc",
+"fields": {
+"uid": "None",
+"input_type": "InputType.JoystickButton",
+"value": "True"
+},
+"props": {
+"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
+"inputUid": "''",
+"inputType": "'button'",
+"needsInput": "True",
+"isMissing": "False",
+"isPressed": "True",
+"axisValue": "0.0"
+}
+},
+{
+"tag": "key",
+"fields": {
+"key": "None",
+"is_pressed": "True"
+},
+"props": {
+"isPressed": "True",
+"key": "''"
 }
 },
 {
@@ -60685,784 +61463,6 @@ false
 {
 "effects": [
 "note_edit",
-"sig:step.changed[8]"
-],
-"error": null,
-"queued": null,
-"flush_errors": null,
-"state": {
-"macro": {
-"repeatCount": "1",
-"repeatDelay": "0.0",
-"repeatMode": "'single'",
-"isExclusive": "False",
-"isPreemptive": "False",
-"isRecording": "False",
-"recordKeyboard": "True",
-"recordMouse": "True",
-"recordJoystickButton": "True",
-"recordJoystickAxis": "True",
-"recordJoystickHat": "True",
-"recordTimings": "False"
-},
-"data": {
-"repeat_mode": "Single",
-"count": 1,
-"delay": "0.1",
-"is_exclusive": false,
-"is_preemptive": false
-},
-"steps": [
-{
-"tag": "osc",
-"fields": {
-"uid": "None",
-"input_type": "InputType.JoystickButton",
-"value": "True"
-},
-"props": {
-"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
-"inputUid": "''",
-"inputType": "'button'",
-"needsInput": "True",
-"isMissing": "False",
-"isPressed": "True",
-"axisValue": "0.0"
-}
-},
-{
-"tag": "key",
-"fields": {
-"key": "Key('0x0',123,True)",
-"is_pressed": "True"
-},
-"props": {
-"isPressed": "True",
-"key": "'0x0'"
-}
-},
-{
-"tag": "joystick",
-"fields": {
-"device_guid": "11111111-1111-1111-1111-111111111111",
-"input_type": "InputType.JoystickAxis",
-"input_id": "2",
-"value": "0.0",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'axis'",
-"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
-"isPressed": "False",
-"axisValue": "0.0",
-"hatDirection": "'center'"
-}
-},
-{
-"tag": "osc",
-"fields": {
-"uid": "'gone'",
-"input_type": "InputType.JoystickAxis",
-"value": "-0.5"
-},
-"props": {
-"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
-"inputUid": "'gone'",
-"inputType": "'axis'",
-"needsInput": "False",
-"isMissing": "True",
-"isPressed": "False",
-"axisValue": "-0.5"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.WheelUp",
-"is_pressed": "False"
-},
-"props": {
-"isPressed": "False",
-"button": "'Wheel Up'"
-}
-},
-{
-"tag": "vjoy",
-"fields": {
-"vjoy_id": "1",
-"input_type": "InputType.JoystickButton",
-"input_id": "5",
-"value": "True",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'button'",
-"inputId": "5",
-"vjoyId": "1",
-"isPressed": "True",
-"axisValue": "0.0",
-"axisMode": "'absolute'",
-"hatDirection": "''"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.WheelDown",
-"is_pressed": "False"
-},
-"props": {
-"isPressed": "False",
-"button": "'Wheel Down'"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.Back",
-"is_pressed": "False"
-},
-"props": {
-"isPressed": "False",
-"button": "'Back'"
-}
-},
-{
-"tag": "key",
-"fields": {
-"key": "Key('0x0',123,True)",
-"is_pressed": "True"
-},
-"props": {
-"isPressed": "True",
-"key": "'0x0'"
-}
-},
-{
-"tag": "osc",
-"fields": {
-"uid": "'osc-3'",
-"input_type": "InputType.JoystickAxis",
-"value": "1.0"
-},
-"props": {
-"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
-"inputUid": "'osc-3'",
-"inputType": "'axis'",
-"needsInput": "False",
-"isMissing": "True",
-"isPressed": "False",
-"axisValue": "1.0"
-}
-},
-{
-"tag": "vjoy",
-"fields": {
-"vjoy_id": "1",
-"input_type": "InputType.JoystickButton",
-"input_id": "5",
-"value": "True",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'button'",
-"inputId": "5",
-"vjoyId": "1",
-"isPressed": "True",
-"axisValue": "0.0",
-"axisMode": "'absolute'",
-"hatDirection": "''"
-}
-}
-],
-"rows": 11
-}
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:changed"
-],
-"error": null,
-"queued": null,
-"flush_errors": null,
-"state": {
-"macro": {
-"repeatCount": "1",
-"repeatDelay": "0.0",
-"repeatMode": "'single'",
-"isExclusive": "False",
-"isPreemptive": "False",
-"isRecording": "False",
-"recordKeyboard": "True",
-"recordMouse": "True",
-"recordJoystickButton": "True",
-"recordJoystickAxis": "True",
-"recordJoystickHat": "True",
-"recordTimings": "False"
-},
-"data": {
-"repeat_mode": "Single",
-"count": 1,
-"delay": "0.1",
-"is_exclusive": false,
-"is_preemptive": false
-},
-"steps": [
-{
-"tag": "osc",
-"fields": {
-"uid": "None",
-"input_type": "InputType.JoystickButton",
-"value": "True"
-},
-"props": {
-"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
-"inputUid": "''",
-"inputType": "'button'",
-"needsInput": "True",
-"isMissing": "False",
-"isPressed": "True",
-"axisValue": "0.0"
-}
-},
-{
-"tag": "key",
-"fields": {
-"key": "Key('0x0',123,True)",
-"is_pressed": "True"
-},
-"props": {
-"isPressed": "True",
-"key": "'0x0'"
-}
-},
-{
-"tag": "joystick",
-"fields": {
-"device_guid": "11111111-1111-1111-1111-111111111111",
-"input_type": "InputType.JoystickAxis",
-"input_id": "2",
-"value": "0.0",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'axis'",
-"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
-"isPressed": "False",
-"axisValue": "0.0",
-"hatDirection": "'center'"
-}
-},
-{
-"tag": "osc",
-"fields": {
-"uid": "'gone'",
-"input_type": "InputType.JoystickAxis",
-"value": "-0.5"
-},
-"props": {
-"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
-"inputUid": "'gone'",
-"inputType": "'axis'",
-"needsInput": "False",
-"isMissing": "True",
-"isPressed": "False",
-"axisValue": "-0.5"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.WheelUp",
-"is_pressed": "False"
-},
-"props": {
-"isPressed": "False",
-"button": "'Wheel Up'"
-}
-},
-{
-"tag": "vjoy",
-"fields": {
-"vjoy_id": "1",
-"input_type": "InputType.JoystickButton",
-"input_id": "5",
-"value": "True",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'button'",
-"inputId": "5",
-"vjoyId": "1",
-"isPressed": "True",
-"axisValue": "0.0",
-"axisMode": "'absolute'",
-"hatDirection": "''"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.WheelDown",
-"is_pressed": "False"
-},
-"props": {
-"isPressed": "False",
-"button": "'Wheel Down'"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.Back",
-"is_pressed": "False"
-},
-"props": {
-"isPressed": "False",
-"button": "'Back'"
-}
-},
-{
-"tag": "key",
-"fields": {
-"key": "Key('0x0',123,True)",
-"is_pressed": "True"
-},
-"props": {
-"isPressed": "True",
-"key": "'0x0'"
-}
-},
-{
-"tag": "osc",
-"fields": {
-"uid": "'osc-3'",
-"input_type": "InputType.JoystickAxis",
-"value": "1.0"
-},
-"props": {
-"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
-"inputUid": "'osc-3'",
-"inputType": "'axis'",
-"needsInput": "False",
-"isMissing": "True",
-"isPressed": "False",
-"axisValue": "1.0"
-}
-},
-{
-"tag": "vjoy",
-"fields": {
-"vjoy_id": "1",
-"input_type": "InputType.JoystickButton",
-"input_id": "5",
-"value": "True",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'button'",
-"inputId": "5",
-"vjoyId": "1",
-"isPressed": "True",
-"axisValue": "0.0",
-"axisMode": "'absolute'",
-"hatDirection": "''"
-}
-}
-],
-"rows": 11
-}
-},
-{
-"effects": [],
-"error": null,
-"queued": true,
-"flush_errors": null,
-"state": {
-"macro": {
-"repeatCount": "1",
-"repeatDelay": "0.0",
-"repeatMode": "'single'",
-"isExclusive": "False",
-"isPreemptive": "False",
-"isRecording": "False",
-"recordKeyboard": "True",
-"recordMouse": "True",
-"recordJoystickButton": "True",
-"recordJoystickAxis": "True",
-"recordJoystickHat": "True",
-"recordTimings": "False"
-},
-"data": {
-"repeat_mode": "Single",
-"count": 1,
-"delay": "0.1",
-"is_exclusive": false,
-"is_preemptive": false
-},
-"steps": [
-{
-"tag": "osc",
-"fields": {
-"uid": "None",
-"input_type": "InputType.JoystickButton",
-"value": "True"
-},
-"props": {
-"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
-"inputUid": "''",
-"inputType": "'button'",
-"needsInput": "True",
-"isMissing": "False",
-"isPressed": "True",
-"axisValue": "0.0"
-}
-},
-{
-"tag": "key",
-"fields": {
-"key": "Key('0x0',123,True)",
-"is_pressed": "True"
-},
-"props": {
-"isPressed": "True",
-"key": "'0x0'"
-}
-},
-{
-"tag": "joystick",
-"fields": {
-"device_guid": "11111111-1111-1111-1111-111111111111",
-"input_type": "InputType.JoystickAxis",
-"input_id": "2",
-"value": "0.0",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'axis'",
-"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
-"isPressed": "False",
-"axisValue": "0.0",
-"hatDirection": "'center'"
-}
-},
-{
-"tag": "osc",
-"fields": {
-"uid": "'gone'",
-"input_type": "InputType.JoystickAxis",
-"value": "-0.5"
-},
-"props": {
-"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
-"inputUid": "'gone'",
-"inputType": "'axis'",
-"needsInput": "False",
-"isMissing": "True",
-"isPressed": "False",
-"axisValue": "-0.5"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.WheelUp",
-"is_pressed": "False"
-},
-"props": {
-"isPressed": "False",
-"button": "'Wheel Up'"
-}
-},
-{
-"tag": "vjoy",
-"fields": {
-"vjoy_id": "1",
-"input_type": "InputType.JoystickButton",
-"input_id": "5",
-"value": "True",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'button'",
-"inputId": "5",
-"vjoyId": "1",
-"isPressed": "True",
-"axisValue": "0.0",
-"axisMode": "'absolute'",
-"hatDirection": "''"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.WheelDown",
-"is_pressed": "False"
-},
-"props": {
-"isPressed": "False",
-"button": "'Wheel Down'"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.Back",
-"is_pressed": "False"
-},
-"props": {
-"isPressed": "False",
-"button": "'Back'"
-}
-},
-{
-"tag": "key",
-"fields": {
-"key": "Key('0x0',123,True)",
-"is_pressed": "True"
-},
-"props": {
-"isPressed": "True",
-"key": "'0x0'"
-}
-},
-{
-"tag": "osc",
-"fields": {
-"uid": "'osc-3'",
-"input_type": "InputType.JoystickAxis",
-"value": "1.0"
-},
-"props": {
-"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
-"inputUid": "'osc-3'",
-"inputType": "'axis'",
-"needsInput": "False",
-"isMissing": "True",
-"isPressed": "False",
-"axisValue": "1.0"
-}
-},
-{
-"tag": "vjoy",
-"fields": {
-"vjoy_id": "1",
-"input_type": "InputType.JoystickButton",
-"input_id": "5",
-"value": "True",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'button'",
-"inputId": "5",
-"vjoyId": "1",
-"isPressed": "True",
-"axisValue": "0.0",
-"axisMode": "'absolute'",
-"hatDirection": "''"
-}
-}
-],
-"rows": 11
-}
-},
-{
-"effects": [],
-"error": null,
-"queued": null,
-"flush_errors": [],
-"state": {
-"macro": {
-"repeatCount": "1",
-"repeatDelay": "0.0",
-"repeatMode": "'single'",
-"isExclusive": "False",
-"isPreemptive": "False",
-"isRecording": "False",
-"recordKeyboard": "True",
-"recordMouse": "True",
-"recordJoystickButton": "True",
-"recordJoystickAxis": "True",
-"recordJoystickHat": "True",
-"recordTimings": "False"
-},
-"data": {
-"repeat_mode": "Single",
-"count": 1,
-"delay": "0.1",
-"is_exclusive": false,
-"is_preemptive": false
-},
-"steps": [
-{
-"tag": "osc",
-"fields": {
-"uid": "None",
-"input_type": "InputType.JoystickButton",
-"value": "True"
-},
-"props": {
-"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
-"inputUid": "''",
-"inputType": "'button'",
-"needsInput": "True",
-"isMissing": "False",
-"isPressed": "True",
-"axisValue": "0.0"
-}
-},
-{
-"tag": "key",
-"fields": {
-"key": "Key('0x0',123,True)",
-"is_pressed": "True"
-},
-"props": {
-"isPressed": "True",
-"key": "'0x0'"
-}
-},
-{
-"tag": "joystick",
-"fields": {
-"device_guid": "11111111-1111-1111-1111-111111111111",
-"input_type": "InputType.JoystickAxis",
-"input_id": "2",
-"value": "0.0",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'axis'",
-"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
-"isPressed": "False",
-"axisValue": "0.0",
-"hatDirection": "'center'"
-}
-},
-{
-"tag": "osc",
-"fields": {
-"uid": "'gone'",
-"input_type": "InputType.JoystickAxis",
-"value": "-0.5"
-},
-"props": {
-"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
-"inputUid": "'gone'",
-"inputType": "'axis'",
-"needsInput": "False",
-"isMissing": "True",
-"isPressed": "False",
-"axisValue": "-0.5"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.WheelUp",
-"is_pressed": "False"
-},
-"props": {
-"isPressed": "False",
-"button": "'Wheel Up'"
-}
-},
-{
-"tag": "vjoy",
-"fields": {
-"vjoy_id": "1",
-"input_type": "InputType.JoystickButton",
-"input_id": "5",
-"value": "True",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'button'",
-"inputId": "5",
-"vjoyId": "1",
-"isPressed": "True",
-"axisValue": "0.0",
-"axisMode": "'absolute'",
-"hatDirection": "''"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.WheelDown",
-"is_pressed": "False"
-},
-"props": {
-"isPressed": "False",
-"button": "'Wheel Down'"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.Back",
-"is_pressed": "False"
-},
-"props": {
-"isPressed": "False",
-"button": "'Back'"
-}
-},
-{
-"tag": "key",
-"fields": {
-"key": "Key('0x0',123,True)",
-"is_pressed": "True"
-},
-"props": {
-"isPressed": "True",
-"key": "'0x0'"
-}
-},
-{
-"tag": "osc",
-"fields": {
-"uid": "'osc-3'",
-"input_type": "InputType.JoystickAxis",
-"value": "1.0"
-},
-"props": {
-"inputChoices": "[{'value': 'osc-2', 'text': '/push/1', 'type': 'button'}, {'value': 'osc-4', 'text': '/fader/9', 'type': 'axis'}]",
-"inputUid": "'osc-3'",
-"inputType": "'axis'",
-"needsInput": "False",
-"isMissing": "True",
-"isPressed": "False",
-"axisValue": "1.0"
-}
-},
-{
-"tag": "vjoy",
-"fields": {
-"vjoy_id": "1",
-"input_type": "InputType.JoystickButton",
-"input_id": "5",
-"value": "True",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'button'",
-"inputId": "5",
-"vjoyId": "1",
-"isPressed": "True",
-"axisValue": "0.0",
-"axisMode": "'absolute'",
-"hatDirection": "''"
-}
-}
-],
-"rows": 11
-}
-},
-{
-"effects": [
-"note_edit",
 "note_edit",
 "note_edit",
 "note_edit",
@@ -61514,12 +61514,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -61611,12 +61611,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -61711,12 +61711,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -61808,12 +61808,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -61904,12 +61904,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -62001,12 +62001,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -62097,12 +62097,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -62194,12 +62194,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -62290,12 +62290,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -62387,12 +62387,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -62483,12 +62483,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -62580,12 +62580,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -62676,12 +62676,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -62773,12 +62773,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -62878,12 +62878,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -62975,12 +62975,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -63073,12 +63073,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -63170,12 +63170,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -63266,12 +63266,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -63363,12 +63363,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -63463,12 +63463,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -63560,12 +63560,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -63673,12 +63673,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -63770,12 +63770,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -63883,12 +63883,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "None",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "''"
 }
 },
 {
@@ -63980,12 +63980,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -64184,12 +64184,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -64383,12 +64383,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -64582,12 +64582,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -64781,12 +64781,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -64984,12 +64984,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -65206,12 +65206,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -65437,12 +65437,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -65664,12 +65664,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -65896,12 +65896,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -66123,12 +66123,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -66354,12 +66354,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -66598,12 +66598,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -66846,12 +66846,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -67101,12 +67101,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -67360,12 +67360,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -67626,12 +67626,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -67892,12 +67892,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -68167,12 +68167,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -68433,12 +68433,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -68708,12 +68708,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -68980,12 +68980,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -69257,12 +69257,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -69537,12 +69537,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('Left Control',29,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'Left Control'"
 }
 },
 {
@@ -69687,7 +69687,7 @@ false
 "42,False": "Key('Left Shift',42,False)",
 "72,True": "Key('Up',72,True)",
 "29,False": "Key('Left Control',29,False)",
-"123,True": "Key('0x0',123,True)"
+"123,True": "ERR:Invalid scan code specified: (123, True)"
 }
 },
 {
@@ -77306,7 +77306,7 @@ true
 "42,False": "Key('Left Shift',42,False)",
 "72,True": "Key('Up',72,True)",
 "29,False": "Key('Left Control',29,False)",
-"123,True": "Key('0x0',123,True)"
+"123,True": "ERR:Invalid scan code specified: (123, True)"
 }
 },
 {
@@ -100403,7 +100403,7 @@ false
 "42,False": "Key('Left Shift',42,False)",
 "72,True": "Key('Up',72,True)",
 "29,False": "Key('Left Control',29,False)",
-"123,True": "Key('0x0',123,True)"
+"123,True": "ERR:Invalid scan code specified: (123, True)"
 }
 },
 {
@@ -108647,7 +108647,7 @@ false
 "42,False": "Key('Left Shift',42,False)",
 "72,True": "Key('Up',72,True)",
 "29,False": "Key('Left Control',29,False)",
-"123,True": "Key('0x0',123,True)"
+"123,True": "ERR:Invalid scan code specified: (123, True)"
 }
 },
 {
@@ -113746,7 +113746,7 @@ false
 "42,False": "Key('Left Shift',42,False)",
 "72,True": "Key('Up',72,True)",
 "29,False": "Key('Left Control',29,False)",
-"123,True": "Key('0x0',123,True)"
+"123,True": "ERR:Invalid scan code specified: (123, True)"
 }
 },
 {
@@ -118121,10 +118121,10 @@ false
 },
 {
 "effects": [
-"note_edit",
-"sig:step.changed[1]"
+"log:WARNING:Invalid scan code specified: (123, True)",
+"log:ERROR:Invalid scan code specified: (123, True)"
 ],
-"error": null,
+"error": "KeyboardError: 'Invalid scan code specified: (123, True)'",
 "queued": null,
 "flush_errors": null,
 "state": {
@@ -118170,12 +118170,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -118348,12 +118348,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -118529,12 +118529,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -118707,12 +118707,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -118893,12 +118893,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -119071,12 +119071,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -119249,12 +119249,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -119427,12 +119427,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -119605,12 +119605,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -119783,12 +119783,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -119961,12 +119961,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -120144,12 +120144,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -120325,12 +120325,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -120503,12 +120503,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -120681,12 +120681,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -120862,12 +120862,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -121040,12 +121040,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -121218,12 +121218,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -121396,12 +121396,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -121574,12 +121574,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -121752,368 +121752,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
-}
-},
-{
-"tag": "vjoy",
-"fields": {
-"vjoy_id": "1",
-"input_type": "InputType.JoystickHat",
-"input_id": "1",
-"value": "HatDirection.East",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'hat'",
-"inputId": "1",
-"vjoyId": "1",
-"isPressed": "False",
-"axisValue": "0.0",
-"axisMode": "'absolute'",
-"hatDirection": "'east'"
-}
-},
-{
-"tag": "joystick",
-"fields": {
-"device_guid": "00000000-0000-0000-0000-000000000000",
-"input_type": "InputType.JoystickButton",
-"input_id": "0",
-"value": "True",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'button'",
-"label": "''",
-"isPressed": "True",
-"axisValue": "0.0",
-"hatDirection": "'center'"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.Back",
-"is_pressed": "True"
-},
-"props": {
-"isPressed": "True",
-"button": "'Back'"
-}
-},
-{
-"tag": "pause",
-"fields": {
-"duration": "1.5"
-},
-"props": {
-"duration": "1.5"
-}
-},
-{
-"tag": "osc",
-"fields": {
-"uid": "'osc-2'",
-"input_type": "InputType.JoystickButton",
-"value": "True"
-},
-"props": {
-"inputChoices": "[{'value': 'osc-1', 'text': '/fader/1', 'type': 'axis'}, {'value': 'osc-2', 'text': '/push/1', 'type': 'button'}]",
-"inputUid": "'osc-2'",
-"inputType": "'button'",
-"needsInput": "False",
-"isMissing": "False",
-"isPressed": "True",
-"axisValue": "0.0"
-}
-},
-{
-"tag": "joystick",
-"fields": {
-"device_guid": "00000000-0000-0000-0000-000000000000",
-"input_type": "InputType.JoystickButton",
-"input_id": "0",
-"value": "True",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'button'",
-"label": "''",
-"isPressed": "True",
-"axisValue": "0.0",
-"hatDirection": "'center'"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.Left",
-"is_pressed": "True"
-},
-"props": {
-"isPressed": "True",
-"button": "'Left'"
-}
-},
-{
-"tag": "joystick",
-"fields": {
-"device_guid": "11111111-1111-1111-1111-111111111111",
-"input_type": "InputType.JoystickAxis",
-"input_id": "2",
-"value": "HatDirection.North",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'axis'",
-"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
-"isPressed": "False",
-"axisValue": "HatDirection.North",
-"hatDirection": "'center'"
-}
-}
-],
-"rows": 10
-}
-},
-{
-"effects": [],
-"error": null,
-"queued": null,
-"flush_errors": [],
-"state": {
-"macro": {
-"repeatCount": "1",
-"repeatDelay": "0.0",
-"repeatMode": "'single'",
-"isExclusive": "False",
-"isPreemptive": "False",
-"isRecording": "False",
-"recordKeyboard": "True",
-"recordMouse": "True",
-"recordJoystickButton": "False",
-"recordJoystickAxis": "False",
-"recordJoystickHat": "False",
-"recordTimings": "False"
-},
-"data": {
-"repeat_mode": "Single",
-"count": 1,
-"delay": "0.1",
-"is_exclusive": false,
-"is_preemptive": false
-},
-"steps": [
-{
-"tag": "joystick",
-"fields": {
-"device_guid": "11111111-1111-1111-1111-111111111111",
-"input_type": "InputType.JoystickAxis",
-"input_id": "2",
-"value": "HatDirection.NorthEast",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'axis'",
-"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
-"isPressed": "False",
-"axisValue": "HatDirection.NorthEast",
-"hatDirection": "'center'"
-}
-},
-{
-"tag": "key",
-"fields": {
-"key": "Key('0x0',123,True)",
-"is_pressed": "True"
-},
-"props": {
-"isPressed": "True",
-"key": "'0x0'"
-}
-},
-{
-"tag": "vjoy",
-"fields": {
-"vjoy_id": "1",
-"input_type": "InputType.JoystickHat",
-"input_id": "1",
-"value": "HatDirection.East",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'hat'",
-"inputId": "1",
-"vjoyId": "1",
-"isPressed": "False",
-"axisValue": "0.0",
-"axisMode": "'absolute'",
-"hatDirection": "'east'"
-}
-},
-{
-"tag": "joystick",
-"fields": {
-"device_guid": "00000000-0000-0000-0000-000000000000",
-"input_type": "InputType.JoystickButton",
-"input_id": "0",
-"value": "True",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'button'",
-"label": "''",
-"isPressed": "True",
-"axisValue": "0.0",
-"hatDirection": "'center'"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.Back",
-"is_pressed": "True"
-},
-"props": {
-"isPressed": "True",
-"button": "'Back'"
-}
-},
-{
-"tag": "pause",
-"fields": {
-"duration": "1.5"
-},
-"props": {
-"duration": "1.5"
-}
-},
-{
-"tag": "osc",
-"fields": {
-"uid": "'osc-2'",
-"input_type": "InputType.JoystickButton",
-"value": "True"
-},
-"props": {
-"inputChoices": "[{'value': 'osc-1', 'text': '/fader/1', 'type': 'axis'}, {'value': 'osc-2', 'text': '/push/1', 'type': 'button'}]",
-"inputUid": "'osc-2'",
-"inputType": "'button'",
-"needsInput": "False",
-"isMissing": "False",
-"isPressed": "True",
-"axisValue": "0.0"
-}
-},
-{
-"tag": "joystick",
-"fields": {
-"device_guid": "00000000-0000-0000-0000-000000000000",
-"input_type": "InputType.JoystickButton",
-"input_id": "0",
-"value": "True",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'button'",
-"label": "''",
-"isPressed": "True",
-"axisValue": "0.0",
-"hatDirection": "'center'"
-}
-},
-{
-"tag": "mouse-button",
-"fields": {
-"button": "MouseButton.Left",
-"is_pressed": "True"
-},
-"props": {
-"isPressed": "True",
-"button": "'Left'"
-}
-},
-{
-"tag": "joystick",
-"fields": {
-"device_guid": "11111111-1111-1111-1111-111111111111",
-"input_type": "InputType.JoystickAxis",
-"input_id": "2",
-"value": "HatDirection.North",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'axis'",
-"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
-"isPressed": "False",
-"axisValue": "HatDirection.North",
-"hatDirection": "'center'"
-}
-}
-],
-"rows": 10
-}
-},
-{
-"effects": [],
-"error": null,
-"queued": true,
-"flush_errors": null,
-"state": {
-"macro": {
-"repeatCount": "1",
-"repeatDelay": "0.0",
-"repeatMode": "'single'",
-"isExclusive": "False",
-"isPreemptive": "False",
-"isRecording": "False",
-"recordKeyboard": "True",
-"recordMouse": "True",
-"recordJoystickButton": "False",
-"recordJoystickAxis": "False",
-"recordJoystickHat": "False",
-"recordTimings": "False"
-},
-"data": {
-"repeat_mode": "Single",
-"count": 1,
-"delay": "0.1",
-"is_exclusive": false,
-"is_preemptive": false
-},
-"steps": [
-{
-"tag": "joystick",
-"fields": {
-"device_guid": "11111111-1111-1111-1111-111111111111",
-"input_type": "InputType.JoystickAxis",
-"input_id": "2",
-"value": "HatDirection.NorthEast",
-"axis_mode": "AxisMode.Absolute"
-},
-"props": {
-"inputType": "'axis'",
-"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
-"isPressed": "False",
-"axisValue": "HatDirection.NorthEast",
-"hatDirection": "'center'"
-}
-},
-{
-"tag": "key",
-"fields": {
-"key": "Key('0x0',123,True)",
-"is_pressed": "True"
-},
-"props": {
-"isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -122286,12 +121930,368 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
+}
+},
+{
+"tag": "vjoy",
+"fields": {
+"vjoy_id": "1",
+"input_type": "InputType.JoystickHat",
+"input_id": "1",
+"value": "HatDirection.East",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'hat'",
+"inputId": "1",
+"vjoyId": "1",
+"isPressed": "False",
+"axisValue": "0.0",
+"axisMode": "'absolute'",
+"hatDirection": "'east'"
+}
+},
+{
+"tag": "joystick",
+"fields": {
+"device_guid": "00000000-0000-0000-0000-000000000000",
+"input_type": "InputType.JoystickButton",
+"input_id": "0",
+"value": "True",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'button'",
+"label": "''",
+"isPressed": "True",
+"axisValue": "0.0",
+"hatDirection": "'center'"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.Back",
+"is_pressed": "True"
+},
+"props": {
+"isPressed": "True",
+"button": "'Back'"
+}
+},
+{
+"tag": "pause",
+"fields": {
+"duration": "1.5"
+},
+"props": {
+"duration": "1.5"
+}
+},
+{
+"tag": "osc",
+"fields": {
+"uid": "'osc-2'",
+"input_type": "InputType.JoystickButton",
+"value": "True"
+},
+"props": {
+"inputChoices": "[{'value': 'osc-1', 'text': '/fader/1', 'type': 'axis'}, {'value': 'osc-2', 'text': '/push/1', 'type': 'button'}]",
+"inputUid": "'osc-2'",
+"inputType": "'button'",
+"needsInput": "False",
+"isMissing": "False",
+"isPressed": "True",
+"axisValue": "0.0"
+}
+},
+{
+"tag": "joystick",
+"fields": {
+"device_guid": "00000000-0000-0000-0000-000000000000",
+"input_type": "InputType.JoystickButton",
+"input_id": "0",
+"value": "True",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'button'",
+"label": "''",
+"isPressed": "True",
+"axisValue": "0.0",
+"hatDirection": "'center'"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.Left",
+"is_pressed": "True"
+},
+"props": {
+"isPressed": "True",
+"button": "'Left'"
+}
+},
+{
+"tag": "joystick",
+"fields": {
+"device_guid": "11111111-1111-1111-1111-111111111111",
+"input_type": "InputType.JoystickAxis",
+"input_id": "2",
+"value": "HatDirection.North",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'axis'",
+"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
+"isPressed": "False",
+"axisValue": "HatDirection.North",
+"hatDirection": "'center'"
+}
+}
+],
+"rows": 10
+}
+},
+{
+"effects": [],
+"error": null,
+"queued": true,
+"flush_errors": null,
+"state": {
+"macro": {
+"repeatCount": "1",
+"repeatDelay": "0.0",
+"repeatMode": "'single'",
+"isExclusive": "False",
+"isPreemptive": "False",
+"isRecording": "False",
+"recordKeyboard": "True",
+"recordMouse": "True",
+"recordJoystickButton": "False",
+"recordJoystickAxis": "False",
+"recordJoystickHat": "False",
+"recordTimings": "False"
+},
+"data": {
+"repeat_mode": "Single",
+"count": 1,
+"delay": "0.1",
+"is_exclusive": false,
+"is_preemptive": false
+},
+"steps": [
+{
+"tag": "joystick",
+"fields": {
+"device_guid": "11111111-1111-1111-1111-111111111111",
+"input_type": "InputType.JoystickAxis",
+"input_id": "2",
+"value": "HatDirection.NorthEast",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'axis'",
+"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
+"isPressed": "False",
+"axisValue": "HatDirection.NorthEast",
+"hatDirection": "'center'"
+}
+},
+{
+"tag": "key",
+"fields": {
+"key": "Key('B',48,False)",
+"is_pressed": "True"
+},
+"props": {
+"isPressed": "True",
+"key": "'B'"
+}
+},
+{
+"tag": "vjoy",
+"fields": {
+"vjoy_id": "1",
+"input_type": "InputType.JoystickHat",
+"input_id": "1",
+"value": "HatDirection.East",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'hat'",
+"inputId": "1",
+"vjoyId": "1",
+"isPressed": "False",
+"axisValue": "0.0",
+"axisMode": "'absolute'",
+"hatDirection": "'east'"
+}
+},
+{
+"tag": "joystick",
+"fields": {
+"device_guid": "00000000-0000-0000-0000-000000000000",
+"input_type": "InputType.JoystickButton",
+"input_id": "0",
+"value": "True",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'button'",
+"label": "''",
+"isPressed": "True",
+"axisValue": "0.0",
+"hatDirection": "'center'"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.Back",
+"is_pressed": "True"
+},
+"props": {
+"isPressed": "True",
+"button": "'Back'"
+}
+},
+{
+"tag": "pause",
+"fields": {
+"duration": "1.5"
+},
+"props": {
+"duration": "1.5"
+}
+},
+{
+"tag": "osc",
+"fields": {
+"uid": "'osc-2'",
+"input_type": "InputType.JoystickButton",
+"value": "True"
+},
+"props": {
+"inputChoices": "[{'value': 'osc-1', 'text': '/fader/1', 'type': 'axis'}, {'value': 'osc-2', 'text': '/push/1', 'type': 'button'}]",
+"inputUid": "'osc-2'",
+"inputType": "'button'",
+"needsInput": "False",
+"isMissing": "False",
+"isPressed": "True",
+"axisValue": "0.0"
+}
+},
+{
+"tag": "joystick",
+"fields": {
+"device_guid": "00000000-0000-0000-0000-000000000000",
+"input_type": "InputType.JoystickButton",
+"input_id": "0",
+"value": "True",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'button'",
+"label": "''",
+"isPressed": "True",
+"axisValue": "0.0",
+"hatDirection": "'center'"
+}
+},
+{
+"tag": "mouse-button",
+"fields": {
+"button": "MouseButton.Left",
+"is_pressed": "True"
+},
+"props": {
+"isPressed": "True",
+"button": "'Left'"
+}
+},
+{
+"tag": "joystick",
+"fields": {
+"device_guid": "11111111-1111-1111-1111-111111111111",
+"input_type": "InputType.JoystickAxis",
+"input_id": "2",
+"value": "HatDirection.North",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'axis'",
+"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
+"isPressed": "False",
+"axisValue": "HatDirection.North",
+"hatDirection": "'center'"
+}
+}
+],
+"rows": 10
+}
+},
+{
+"effects": [],
+"error": null,
+"queued": null,
+"flush_errors": [],
+"state": {
+"macro": {
+"repeatCount": "1",
+"repeatDelay": "0.0",
+"repeatMode": "'single'",
+"isExclusive": "False",
+"isPreemptive": "False",
+"isRecording": "False",
+"recordKeyboard": "True",
+"recordMouse": "True",
+"recordJoystickButton": "False",
+"recordJoystickAxis": "False",
+"recordJoystickHat": "False",
+"recordTimings": "False"
+},
+"data": {
+"repeat_mode": "Single",
+"count": 1,
+"delay": "0.1",
+"is_exclusive": false,
+"is_preemptive": false
+},
+"steps": [
+{
+"tag": "joystick",
+"fields": {
+"device_guid": "11111111-1111-1111-1111-111111111111",
+"input_type": "InputType.JoystickAxis",
+"input_id": "2",
+"value": "HatDirection.NorthEast",
+"axis_mode": "AxisMode.Absolute"
+},
+"props": {
+"inputType": "'axis'",
+"label": "'<11111111-1111-1111-1111-111111111111|JoystickAxis|2>'",
+"isPressed": "False",
+"axisValue": "HatDirection.NorthEast",
+"hatDirection": "'center'"
+}
+},
+{
+"tag": "key",
+"fields": {
+"key": "Key('B',48,False)",
+"is_pressed": "True"
+},
+"props": {
+"isPressed": "True",
+"key": "'B'"
 }
 },
 {
@@ -122468,12 +122468,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -122646,12 +122646,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -122824,12 +122824,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -123002,12 +123002,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -123183,12 +123183,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -123361,12 +123361,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -123539,12 +123539,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -123720,12 +123720,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -123898,12 +123898,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -124076,12 +124076,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -124258,12 +124258,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -124436,12 +124436,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -124614,12 +124614,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -124796,12 +124796,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -124977,12 +124977,12 @@ false
 {
 "tag": "key",
 "fields": {
-"key": "Key('0x0',123,True)",
+"key": "Key('B',48,False)",
 "is_pressed": "True"
 },
 "props": {
 "isPressed": "True",
-"key": "'0x0'"
+"key": "'B'"
 }
 },
 {
@@ -125114,7 +125114,7 @@ false
 "42,False": "Key('Left Shift',42,False)",
 "72,True": "Key('Up',72,True)",
 "29,False": "Key('Left Control',29,False)",
-"123,True": "Key('0x0',123,True)"
+"123,True": "ERR:Invalid scan code specified: (123, True)"
 }
 },
 {
@@ -139183,7 +139183,7 @@ true
 "42,False": "Key('Left Shift',42,False)",
 "72,True": "Key('Up',72,True)",
 "29,False": "Key('Left Control',29,False)",
-"123,True": "Key('0x0',123,True)"
+"123,True": "ERR:Invalid scan code specified: (123, True)"
 }
 }
 ]
