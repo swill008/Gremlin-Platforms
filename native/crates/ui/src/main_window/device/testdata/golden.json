@@ -8399,5 +8399,5701 @@
     }
    ]
   }
+ ],
+ "selector": [
+  {
+   "steps": [
+    {
+     "calls": [
+      "labels_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Hat 1"
+      },
+      "-1:258": {
+       "value": 1
+      },
+      "-1:259": {
+       "value": "hat"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "value": "Logical Button 1"
+      },
+      "2:258": {
+       "value": 1
+      },
+      "2:259": {
+       "value": "button"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "3:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "3:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "3:257": {
+       "value": "Logical Button 2"
+      },
+      "3:258": {
+       "value": 2
+      },
+      "3:259": {
+       "value": "button"
+      },
+      "3:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "4:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "4:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "4:257": {
+       "value": "Logical Hat 1"
+      },
+      "4:258": {
+       "value": 1
+      },
+      "4:259": {
+       "value": "hat"
+      },
+      "4:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "5:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "5:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "5:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [],
+     "identifier": {
+      "fresh": true,
+      "guid": null,
+      "id": null,
+      "type": null
+     },
+     "index": -1,
+     "rows": 5,
+     "step": "construct",
+     "valid_types": []
+    },
+    {
+     "calls": [
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [
+      "begin",
+      "end",
+      "inputsChanged"
+     ],
+     "identifier": {
+      "fresh": false,
+      "guid": null,
+      "id": null,
+      "type": null
+     },
+     "index": -1,
+     "rows": 2,
+     "step": "validTypes ['axis']",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [],
+     "identifier": {
+      "fresh": false,
+      "guid": null,
+      "id": null,
+      "type": null
+     },
+     "index": -1,
+     "rows": 2,
+     "step": "validTypes ['axis']",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "labels_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "labels_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton",
+      "inputs_of_type:JoystickAxis,JoystickButton"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Button 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "button"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "value": "Logical Button 1"
+      },
+      "2:258": {
+       "value": 1
+      },
+      "2:259": {
+       "value": "button"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "3:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "3:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "3:257": {
+       "value": "Logical Button 2"
+      },
+      "3:258": {
+       "value": 2
+      },
+      "3:259": {
+       "value": "button"
+      },
+      "3:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "4:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "4:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "4:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [
+      "begin",
+      "end",
+      "inputsChanged",
+      "selectionChanged"
+     ],
+     "identifier": {
+      "fresh": true,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 1,
+      "type": "axis"
+     },
+     "index": 0,
+     "rows": 4,
+     "step": "validTypes ['button', 'axis']",
+     "valid_types": [
+      "axis",
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "labels_of_type:JoystickButton",
+      "labels_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Button 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "button"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Button 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "button"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Button 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "button"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [
+      "begin",
+      "end",
+      "inputsChanged"
+     ],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 1,
+      "type": "axis"
+     },
+     "index": 0,
+     "rows": 2,
+     "step": "validTypes ['BUTTON']",
+     "valid_types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "labels_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton",
+      "inputs_of_type:JoystickButton"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Button 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "button"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Button 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "button"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Button 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "button"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": {
+      "error": "GremlinError",
+      "message": "'Invalid type in lookup'"
+     },
+     "events": [],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 1,
+      "type": "axis"
+     },
+     "index": 0,
+     "rows": 2,
+     "step": "validTypes ['bogus']",
+     "valid_types": [
+      "button"
+     ]
+    },
+    {
+     "calls": [
+      "labels_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "labels_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Hat 1"
+      },
+      "-1:258": {
+       "value": 1
+      },
+      "-1:259": {
+       "value": "hat"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "value": "Logical Button 1"
+      },
+      "2:258": {
+       "value": 1
+      },
+      "2:259": {
+       "value": "button"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "3:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "3:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "3:257": {
+       "value": "Logical Button 2"
+      },
+      "3:258": {
+       "value": 2
+      },
+      "3:259": {
+       "value": "button"
+      },
+      "3:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "4:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "4:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "4:257": {
+       "value": "Logical Hat 1"
+      },
+      "4:258": {
+       "value": 1
+      },
+      "4:259": {
+       "value": "hat"
+      },
+      "4:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "5:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "5:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "5:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [
+      "begin",
+      "end",
+      "inputsChanged"
+     ],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 1,
+      "type": "axis"
+     },
+     "index": 0,
+     "rows": 5,
+     "step": "validTypes ['hat', 'axis', 'button']",
+     "valid_types": [
+      "axis",
+      "button",
+      "hat"
+     ]
+    },
+    {
+     "calls": [
+      "labels_of_type:",
+      "labels_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:",
+      "inputs_of_type:"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Hat 1"
+      },
+      "-1:258": {
+       "value": 1
+      },
+      "-1:259": {
+       "value": "hat"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "value": "Logical Button 1"
+      },
+      "2:258": {
+       "value": 1
+      },
+      "2:259": {
+       "value": "button"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "3:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "3:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "3:257": {
+       "value": "Logical Button 2"
+      },
+      "3:258": {
+       "value": 2
+      },
+      "3:259": {
+       "value": "button"
+      },
+      "3:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "4:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "4:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "4:257": {
+       "value": "Logical Hat 1"
+      },
+      "4:258": {
+       "value": 1
+      },
+      "4:259": {
+       "value": "hat"
+      },
+      "4:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "5:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "5:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "5:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [
+      "begin",
+      "end",
+      "inputsChanged"
+     ],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 1,
+      "type": "axis"
+     },
+     "index": 0,
+     "rows": 5,
+     "step": "validTypes []",
+     "valid_types": []
+    },
+    {
+     "calls": [
+      "labels_of_type:JoystickHat",
+      "inputs_of_type:JoystickHat",
+      "inputs_of_type:JoystickHat",
+      "inputs_of_type:JoystickHat",
+      "inputs_of_type:JoystickHat",
+      "inputs_of_type:JoystickHat",
+      "inputs_of_type:JoystickHat",
+      "inputs_of_type:JoystickHat",
+      "inputs_of_type:JoystickHat",
+      "inputs_of_type:JoystickHat"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Hat 1"
+      },
+      "-1:258": {
+       "value": 1
+      },
+      "-1:259": {
+       "value": "hat"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Hat 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "hat"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [
+      "begin",
+      "end",
+      "inputsChanged"
+     ],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 1,
+      "type": "axis"
+     },
+     "index": 0,
+     "rows": 1,
+     "step": "validTypes ['hat']",
+     "valid_types": [
+      "hat"
+     ]
+    },
+    {
+     "calls": [
+      "labels_of_type:JoystickAxis",
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [
+      "begin",
+      "end",
+      "inputsChanged"
+     ],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 1,
+      "type": "axis"
+     },
+     "index": 0,
+     "rows": 2,
+     "step": "validTypes axis again",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 1,
+      "type": "axis"
+     },
+     "index": 0,
+     "rows": 2,
+     "step": "currentIndex 0",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "inputs_of_type:JoystickAxis",
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [
+      "selectionChanged"
+     ],
+     "identifier": {
+      "fresh": true,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 2,
+      "type": "axis"
+     },
+     "index": 1,
+     "rows": 2,
+     "step": "currentIndex 1",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 2,
+      "type": "axis"
+     },
+     "index": 1,
+     "rows": 2,
+     "step": "currentIndex 1",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "inputs_of_type:JoystickAxis",
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": {
+      "error": "IndexError",
+      "message": "list index out of range"
+     },
+     "events": [],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 2,
+      "type": "axis"
+     },
+     "index": 1,
+     "rows": 2,
+     "step": "currentIndex 5",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "inputs_of_type:JoystickAxis",
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [
+      "selectionChanged"
+     ],
+     "identifier": {
+      "fresh": true,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 2,
+      "type": "axis"
+     },
+     "index": -1,
+     "rows": 2,
+     "step": "currentIndex -1",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "inputs_of_type:JoystickAxis",
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [
+      "selectionChanged"
+     ],
+     "identifier": {
+      "fresh": true,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 1,
+      "type": "axis"
+     },
+     "index": 0,
+     "rows": 2,
+     "step": "currentIndex 0",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "inputs_of_type:JoystickAxis",
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": {
+      "error": "IndexError",
+      "message": "list index out of range"
+     },
+     "events": [],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 1,
+      "type": "axis"
+     },
+     "index": 0,
+     "rows": 2,
+     "step": "currentIndex -9",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "inputs_of_type:JoystickAxis",
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": {
+      "error": "IndexError",
+      "message": "list index out of range"
+     },
+     "events": [],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 1,
+      "type": "axis"
+     },
+     "index": 0,
+     "rows": 2,
+     "step": "currentIndex 2",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [
+      "selectionChanged"
+     ],
+     "identifier": {
+      "fresh": true,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 2,
+      "type": "axis"
+     },
+     "index": 1,
+     "rows": 2,
+     "step": "currentIdentifier axis 2",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 2,
+      "type": "axis"
+     },
+     "index": 1,
+     "rows": 2,
+     "step": "currentIdentifier axis 2 again",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "inputs_of_type:JoystickAxis",
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 2,
+      "type": "axis"
+     },
+     "index": 1,
+     "rows": 2,
+     "step": "currentIdentifier button 1 not in filter",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "inputs_of_type:JoystickAxis",
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 2,
+      "type": "axis"
+     },
+     "index": 1,
+     "rows": 2,
+     "step": "currentIdentifier empty",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "labels_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis",
+      "inputs_of_type:JoystickAxis"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Axis 2"
+      },
+      "-1:258": {
+       "value": 2
+      },
+      "-1:259": {
+       "value": "axis"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [
+      "selectionChanged"
+     ],
+     "identifier": {
+      "fresh": true,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 1,
+      "type": "axis"
+     },
+     "index": 0,
+     "rows": 2,
+     "step": "currentIdentifier current",
+     "valid_types": [
+      "axis"
+     ]
+    },
+    {
+     "calls": [
+      "labels_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "labels_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Hat 1"
+      },
+      "-1:258": {
+       "value": 1
+      },
+      "-1:259": {
+       "value": "hat"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "value": "Logical Button 1"
+      },
+      "2:258": {
+       "value": 1
+      },
+      "2:259": {
+       "value": "button"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "3:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "3:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "3:257": {
+       "value": "Logical Button 2"
+      },
+      "3:258": {
+       "value": 2
+      },
+      "3:259": {
+       "value": "button"
+      },
+      "3:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "4:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "4:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "4:257": {
+       "value": "Logical Hat 1"
+      },
+      "4:258": {
+       "value": 1
+      },
+      "4:259": {
+       "value": "hat"
+      },
+      "4:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "5:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "5:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "5:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [
+      "begin",
+      "end",
+      "inputsChanged"
+     ],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 1,
+      "type": "axis"
+     },
+     "index": 0,
+     "rows": 5,
+     "step": "validTypes all three",
+     "valid_types": [
+      "axis",
+      "button",
+      "hat"
+     ]
+    },
+    {
+     "calls": [
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "labels_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Hat 1"
+      },
+      "-1:258": {
+       "value": 1
+      },
+      "-1:259": {
+       "value": "hat"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "value": "Logical Button 1"
+      },
+      "2:258": {
+       "value": 1
+      },
+      "2:259": {
+       "value": "button"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "3:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "3:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "3:257": {
+       "value": "Logical Button 2"
+      },
+      "3:258": {
+       "value": 2
+      },
+      "3:259": {
+       "value": "button"
+      },
+      "3:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "4:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "4:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "4:257": {
+       "value": "Logical Hat 1"
+      },
+      "4:258": {
+       "value": 1
+      },
+      "4:259": {
+       "value": "hat"
+      },
+      "4:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "5:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "5:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "5:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [
+      "selectionChanged"
+     ],
+     "identifier": {
+      "fresh": true,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 2,
+      "type": "button"
+     },
+     "index": 3,
+     "rows": 5,
+     "step": "identifier button 2",
+     "valid_types": [
+      "axis",
+      "button",
+      "hat"
+     ]
+    },
+    {
+     "calls": [
+      "labels_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat",
+      "inputs_of_type:JoystickAxis,JoystickButton,JoystickHat"
+     ],
+     "cells": {
+      "-1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "-1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "-1:257": {
+       "value": "Logical Hat 1"
+      },
+      "-1:258": {
+       "value": 1
+      },
+      "-1:259": {
+       "value": "hat"
+      },
+      "-1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "0:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "0:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "0:257": {
+       "value": "Logical Axis 1"
+      },
+      "0:258": {
+       "value": 1
+      },
+      "0:259": {
+       "value": "axis"
+      },
+      "0:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "1:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "1:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "1:257": {
+       "value": "Logical Axis 2"
+      },
+      "1:258": {
+       "value": 2
+      },
+      "1:259": {
+       "value": "axis"
+      },
+      "1:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "2:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "2:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "2:257": {
+       "value": "Logical Button 1"
+      },
+      "2:258": {
+       "value": 1
+      },
+      "2:259": {
+       "value": "button"
+      },
+      "2:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "3:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "3:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "3:257": {
+       "value": "Logical Button 2"
+      },
+      "3:258": {
+       "value": 2
+      },
+      "3:259": {
+       "value": "button"
+      },
+      "3:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "4:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "4:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "4:257": {
+       "value": "Logical Hat 1"
+      },
+      "4:258": {
+       "value": 1
+      },
+      "4:259": {
+       "value": "hat"
+      },
+      "4:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      },
+      "5:0": {
+       "error": "GremlinError",
+       "message": "'Invalid role 0 in LogicalDeviceSelectorModel'"
+      },
+      "5:256": {
+       "error": "GremlinError",
+       "message": "'Invalid role 256 in LogicalDeviceSelectorModel'"
+      },
+      "5:257": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:258": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:259": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "5:260": {
+       "error": "GremlinError",
+       "message": "'Invalid role 260 in LogicalDeviceSelectorModel'"
+      }
+     },
+     "error": null,
+     "events": [
+      "begin",
+      "end"
+     ],
+     "identifier": {
+      "fresh": false,
+      "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+      "id": 2,
+      "type": "button"
+     },
+     "index": 3,
+     "rows": 5,
+     "step": "logicalDeviceModified",
+     "valid_types": [
+      "axis",
+      "button",
+      "hat"
+     ]
+    }
+   ]
+  }
+ ],
+ "series": [
+  {
+   "steps": [
+    {
+     "axis_count": {
+      "error": "AttributeError",
+      "message": "'NoneType' object has no attribute 'axis_count'"
+     },
+     "calls": [],
+     "error": null,
+     "events": [],
+     "guid": "",
+     "identifiers": {
+      "-1": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-2": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 0.0,
+     "result": null,
+     "step": "construct",
+     "warnings": [],
+     "window": 20
+    },
+    {
+     "axis_count": {
+      "error": "AttributeError",
+      "message": "'NoneType' object has no attribute 'axis_count'"
+     },
+     "calls": [],
+     "error": {
+      "error": "IndexError",
+      "message": "list index out of range"
+     },
+     "events": [],
+     "guid": "",
+     "identifiers": {
+      "-1": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-2": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 0.0,
+     "result": null,
+     "step": "update with no device",
+     "warnings": [],
+     "window": 20
+    },
+    {
+     "axis_count": {
+      "error": "AttributeError",
+      "message": "'NoneType' object has no attribute 'axis_count'"
+     },
+     "calls": [
+      "device_info:"
+     ],
+     "error": null,
+     "events": [
+      "deviceChanged"
+     ],
+     "guid": "",
+     "identifiers": {
+      "-1": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-2": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 0.0,
+     "result": true,
+     "step": "guid ''",
+     "warnings": [],
+     "window": 20
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [
+      "device_info:11111111-2222-3333-4444-555555555555"
+     ],
+     "error": null,
+     "events": [
+      "deviceChanged"
+     ],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 0.0,
+     "result": true,
+     "step": "guid stick",
+     "warnings": [],
+     "window": 20
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 0.0,
+     "result": true,
+     "step": "guid stick again",
+     "warnings": [],
+     "window": 20
+    },
+    {
+     "axis_count": {
+      "error": "AttributeError",
+      "message": "'NoneType' object has no attribute 'axis_count'"
+     },
+     "calls": [
+      "device_info:44444444-2222-3333-4444-555555555555"
+     ],
+     "error": null,
+     "events": [
+      "deviceChanged"
+     ],
+     "guid": "",
+     "identifiers": {
+      "-1": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-2": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 0.0,
+     "result": true,
+     "step": "guid unknown",
+     "warnings": [],
+     "window": 20
+    },
+    {
+     "axis_count": {
+      "error": "AttributeError",
+      "message": "'NoneType' object has no attribute 'axis_count'"
+     },
+     "calls": [
+      "device_info:44444444-2222-3333-4444-555555555555"
+     ],
+     "error": null,
+     "events": [
+      "deviceChanged"
+     ],
+     "guid": "",
+     "identifiers": {
+      "-1": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-2": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 0.0,
+     "result": true,
+     "step": "device change, still gone",
+     "warnings": [],
+     "window": 20
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [
+      "device_info:11111111-2222-3333-4444-555555555555"
+     ],
+     "error": null,
+     "events": [
+      "deviceChanged"
+     ],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 0.0,
+     "result": true,
+     "step": "guid stick (2)",
+     "warnings": [],
+     "window": 20
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 0.0,
+     "result": true,
+     "step": "window 20 again",
+     "warnings": [],
+     "window": 20
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [],
+     "error": null,
+     "events": [
+      "windowSizeChanged"
+     ],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 0.0,
+     "result": true,
+     "step": "window 10",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 0.0,
+     "result": [
+      [
+       "0.0",
+       "0.0"
+      ],
+      [
+       "10.0",
+       "0.0"
+      ]
+     ],
+     "step": "update, no data",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [],
+     "error": {
+      "error": "IndexError",
+      "message": "list index out of range"
+     },
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 7
+     },
+     "now": 0.0,
+     "result": null,
+     "step": "update, bad index",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": -1
+     },
+     "now": 0.0,
+     "result": [
+      [
+       "0.0",
+       "0.0"
+      ],
+      [
+       "10.0",
+       "0.0"
+      ]
+     ],
+     "step": "update, negative",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [
+      "monotonic"
+     ],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "event": [
+       "11111111-2222-3333-4444-555555555555",
+       "axis",
+       1,
+       0.25,
+       false
+      ]
+     },
+     "now": 0.3,
+     "result": null,
+     "step": "event axis 1 a",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [
+      "monotonic"
+     ],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "event": [
+       "11111111-2222-3333-4444-555555555555",
+       "axis",
+       1,
+       -0.5,
+       false
+      ]
+     },
+     "now": 0.6,
+     "result": null,
+     "step": "event axis 1 b",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "event": [
+       "11111111-2222-3333-4444-555555555555",
+       "axis",
+       1,
+       0.9,
+       true
+      ]
+     },
+     "now": 0.8999999999999999,
+     "result": null,
+     "step": "event synthetic",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "event": [
+       "22222222-2222-3333-4444-555555555555",
+       "axis",
+       1,
+       0.9,
+       false
+      ]
+     },
+     "now": 1.2,
+     "result": null,
+     "step": "event other device",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "event": [
+       "11111111-2222-3333-4444-555555555555",
+       "axis",
+       3,
+       0.9,
+       false
+      ]
+     },
+     "now": 1.5,
+     "result": null,
+     "step": "event unknown axis",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "event": [
+       "11111111-2222-3333-4444-555555555555",
+       "button",
+       1,
+       1.0,
+       false
+      ]
+     },
+     "now": 1.8,
+     "result": null,
+     "step": "event button",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [
+      "monotonic"
+     ],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "event": [
+       "11111111-2222-3333-4444-555555555555",
+       "axis",
+       4,
+       0.125,
+       false
+      ]
+     },
+     "now": 2.1,
+     "result": null,
+     "step": "event axis 4",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [
+      "monotonic"
+     ],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "event": [
+       "11111111-2222-3333-4444-555555555555",
+       "axis",
+       2,
+       0.1,
+       false
+      ]
+     },
+     "now": 2.4,
+     "result": null,
+     "step": "event axis 2",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [
+      "monotonic"
+     ],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "event": [
+       "11111111-2222-3333-4444-555555555555",
+       "axis",
+       1,
+       0.75,
+       false
+      ]
+     },
+     "now": 3.0999999999999996,
+     "result": null,
+     "step": "event axis 1 c",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [
+      "monotonic"
+     ],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 2.1,
+     "result": [
+      [
+       "-1.8",
+       "0.25"
+      ],
+      [
+       "-1.5",
+       "0.25"
+      ],
+      [
+       "-1.5",
+       "-0.5"
+      ],
+      [
+       "0.9999999999999996",
+       "-0.5"
+      ],
+      [
+       "0.9999999999999996",
+       "0.75"
+      ],
+      [
+       "0.0",
+       "0.75"
+      ]
+     ],
+     "step": "update axis 1 at 2.1",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [
+      "monotonic"
+     ],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 4.4,
+     "result": [
+      [
+       "-4.1000000000000005",
+       "0.25"
+      ],
+      [
+       "-3.8000000000000003",
+       "0.25"
+      ],
+      [
+       "-3.8000000000000003",
+       "-0.5"
+      ],
+      [
+       "-1.3000000000000007",
+       "-0.5"
+      ],
+      [
+       "-1.3000000000000007",
+       "0.75"
+      ],
+      [
+       "0.0",
+       "0.75"
+      ]
+     ],
+     "step": "update axis 1 at 4.4",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [
+      "monotonic"
+     ],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 9.9,
+     "result": [
+      [
+       "-9.6",
+       "0.25"
+      ],
+      [
+       "-9.3",
+       "0.25"
+      ],
+      [
+       "-9.3",
+       "-0.5"
+      ],
+      [
+       "-6.800000000000001",
+       "-0.5"
+      ],
+      [
+       "-6.800000000000001",
+       "0.75"
+      ],
+      [
+       "0.0",
+       "0.75"
+      ]
+     ],
+     "step": "update axis 1 at 9.9",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [
+      "monotonic"
+     ],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 11.0,
+     "result": [
+      [
+       "-7.9",
+       "0.75"
+      ],
+      [
+       "0.0",
+       "0.75"
+      ]
+     ],
+     "step": "update axis 1 at 11.0",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 2
+     },
+     "now": 11.0,
+     "result": [
+      [
+       "0.0",
+       "0.0"
+      ],
+      [
+       "10.0",
+       "0.0"
+      ]
+     ],
+     "step": "update axis 4",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 40.0,
+     "result": [
+      [
+       "0.0",
+       "0.0"
+      ],
+      [
+       "10.0",
+       "0.0"
+      ]
+     ],
+     "step": "update axis 1 all too old",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 40.0,
+     "result": [
+      [
+       "0.0",
+       "0.0"
+      ],
+      [
+       "10.0",
+       "0.0"
+      ]
+     ],
+     "step": "update axis 1 afterwards",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [
+      "monotonic"
+     ],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "event": [
+       "11111111-2222-3333-4444-555555555555",
+       "axis",
+       1,
+       0.5,
+       false
+      ]
+     },
+     "now": 40.0,
+     "result": null,
+     "step": "event axis 1 d",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [
+      "monotonic"
+     ],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "event": [
+       "11111111-2222-3333-4444-555555555555",
+       "axis",
+       1,
+       0.6,
+       false
+      ]
+     },
+     "now": 40.5,
+     "result": null,
+     "step": "event axis 1 e",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [
+      "monotonic"
+     ],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 80.0,
+     "result": null,
+     "step": "update, everything older than the window",
+     "warnings": [
+      "WARNING:Unexpected exception: list index out of range"
+     ],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [],
+     "error": null,
+     "events": [],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 80.0,
+     "result": [
+      [
+       "0.0",
+       "0.0"
+      ],
+      [
+       "10.0",
+       "0.0"
+      ]
+     ],
+     "step": "update afterwards",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 0
+     },
+     "calls": [
+      "device_info:22222222-2222-3333-4444-555555555555"
+     ],
+     "error": null,
+     "events": [
+      "deviceChanged"
+     ],
+     "guid": "22222222-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-2": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "1": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "2": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 80.0,
+     "result": true,
+     "step": "guid empty device",
+     "warnings": [],
+     "window": 10
+    },
+    {
+     "axis_count": {
+      "value": 3
+     },
+     "calls": [
+      "device_info:11111111-2222-3333-4444-555555555555"
+     ],
+     "error": null,
+     "events": [
+      "deviceChanged"
+     ],
+     "guid": "11111111-2222-3333-4444-555555555555",
+     "identifiers": {
+      "-1": {
+       "value": 4
+      },
+      "-2": {
+       "value": 2
+      },
+      "-3": {
+       "value": 1
+      },
+      "-4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "0": {
+       "value": 1
+      },
+      "1": {
+       "value": 2
+      },
+      "2": {
+       "value": 4
+      },
+      "3": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      },
+      "4": {
+       "error": "IndexError",
+       "message": "list index out of range"
+      }
+     },
+     "info": {
+      "update": 0
+     },
+     "now": 80.0,
+     "result": true,
+     "step": "guid stick (3)",
+     "warnings": [],
+     "window": 10
+    }
+   ]
+  }
  ]
 }

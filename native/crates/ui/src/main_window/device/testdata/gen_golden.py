@@ -17,7 +17,9 @@ Every fake call is recorded as text; the Rust fakes record the same texts.
 
 from __future__ import annotations
 
+import gc
 import json
+import logging
 import pathlib
 import sys
 import uuid
@@ -322,14 +324,22 @@ def make_source() -> None:
 class Recorder:
     def __init__(self, model: Any) -> None:  # noqa: ANN401
         self.events: list[Any] = []
-        model.modelAboutToBeReset.connect(lambda: self.events.append("begin"))
-        model.modelReset.connect(lambda: self.events.append("end"))
-        model.dataChanged.connect(
-            lambda a, b, roles=None: self.events.append(
-                ["data", a.row(), b.row(), [int(r) for r in roles]]
+        if hasattr(model, "modelReset"):
+            model.modelAboutToBeReset.connect(lambda: self.events.append("begin"))
+            model.modelReset.connect(lambda: self.events.append("end"))
+            model.dataChanged.connect(
+                lambda a, b, roles=None: self.events.append(
+                    ["data", a.row(), b.row(), [int(r) for r in roles]]
+                )
             )
-        )
-        for name in ("deviceTypeChanged", "selectedIndexChanged", "deviceChanged"):
+        for name in (
+            "deviceTypeChanged",
+            "selectedIndexChanged",
+            "deviceChanged",
+            "inputsChanged",
+            "selectionChanged",
+            "windowSizeChanged",
+        ):
             sig = getattr(model, name, None)
             if sig is not None:
                 sig.connect(lambda n=name: self.events.append(n))
@@ -349,6 +359,7 @@ def cell(model: Any, r: int, role: int) -> Any:  # noqa: ANN401
 
 
 def list_model() -> list[dict]:
+    gc.collect()
     make_source()
     out = []
     CALLS.clear()
@@ -507,9 +518,9 @@ def device_model() -> list[dict]:
         ),
         ("stick", lambda: model.setProperty("guid", s)),
         ("stick again", lambda: model.setProperty("guid", s)),
-        ("refresh 3", lambda: model.refreshInput(3)),
+        ("refresh 3", lambda: signal.inputItemChanged.emit(3)),
         ("mode Alt", lambda: model.setMode("Alt")),
-        ("profile changed", lambda: model._profile_changed_cb()),
+        ("profile changed", lambda: signal.profileChanged.emit()),
         ("device list changed (has device)", lambda: model._device_list_changed()),
         ("empty device", lambda: model.setProperty("guid", e)),
         ("mode Default (0 rows)", lambda: model.setMode("Default")),
@@ -545,12 +556,309 @@ def device_model() -> list[dict]:
     return [{"steps": steps}]
 
 
+# ---- LogicalDeviceSelectorModel ----
+
+LOGICAL_GUID = uuid.UUID("f0af472f-8e17-493b-a1eb-7333ee8543f2")
+LOGICAL_INPUTS = [
+    (InputType.JoystickAxis, 1, "Logical Axis 1"),
+    (InputType.JoystickAxis, 2, "Logical Axis 2"),
+    (InputType.JoystickButton, 1, "Logical Button 1"),
+    (InputType.JoystickButton, 2, "Logical Button 2"),
+    (InputType.JoystickHat, 1, "Logical Hat 1"),
+]
+
+
+class FakeLogical:
+    """LogicalDevice(): the five inputs above; an empty filter matches all types."""
+
+    device_guid = LOGICAL_GUID
+
+    def _match(self, types: list) -> list:
+        return [i for i in LOGICAL_INPUTS if not types or i[0] in types]
+
+    def labels_of_type(self, types: list | None = None) -> list[str]:
+        types = types or []
+        CALLS.append("labels_of_type:" + ",".join(t.name for t in types))
+        return [i[2] for i in self._match(types)]
+
+    def inputs_of_type(self, types: list | None = None) -> list:
+        types = types or []
+        CALLS.append("inputs_of_type:" + ",".join(t.name for t in types))
+        return [
+            types_ns(choice_label=i[2], id=i[1], type=i[0]) for i in self._match(types)
+        ]
+
+
+def types_ns(**kw: Any) -> Any:  # noqa: ANN401
+    return SimpleNamespace(**kw)
+
+
+def selector_model() -> list[dict]:
+    dev.LogicalDevice = FakeLogical  # type: ignore[misc]
+    CALLS.clear()
+    model = dev.LogicalDeviceSelectorModel()
+    rec = Recorder(model)
+    base = int(QtCore.Qt.ItemDataRole.UserRole)
+    cls = dev.LogicalDeviceSelectorModel
+    seen_ids: set[int] = set()
+    steps = []
+
+    def snap(step: str, error: dict | None) -> dict:
+        rows = model.rowCount()
+        cells = {}
+        for r in range(-1, rows + 1):
+            for role in (base + 1, base + 2, base + 3, base, base + 4, 0):
+                cells[f"{r}:{role}"] = cell(model, r, role)
+        current = model._current_identifier
+        fresh = id(current) not in seen_ids
+        seen_ids.add(id(current))
+        return {
+            "step": step,
+            "error": error,
+            "rows": rows,
+            "events": rec.take(),
+            "calls": take_calls(),
+            "valid_types": cls._get_valid_types(model),
+            "index": cls._get_current_index(model),
+            "identifier": {
+                "guid": None
+                if current.device_guid is None
+                else str(current.device_guid),
+                "type": None
+                if current.input_type is None
+                else InputType.to_string(current.input_type),
+                "id": current.input_id,
+                "fresh": fresh,
+            },
+            "cells": cells,
+        }
+
+    def run(step: str, fn: Any) -> None:  # noqa: ANN401
+        CALLS.clear()
+        error = None
+        try:
+            fn()
+        except Exception as exc:  # noqa: BLE001
+            error = err(exc)
+        steps.append(snap(step, error))
+
+    run("construct", lambda: None)
+    for kinds in (
+        ["axis"],
+        ["axis"],
+        ["button", "axis"],
+        ["BUTTON"],
+        ["bogus"],
+        ["hat", "axis", "button"],
+        [],
+        ["hat"],
+    ):
+        run(f"validTypes {kinds}", lambda k=kinds: cls._set_valid_types(model, k))
+    run("validTypes axis again", lambda: cls._set_valid_types(model, ["axis"]))
+    for index in (0, 1, 1, 5, -1, 0, -9, 2):
+        run(f"currentIndex {index}", lambda i=index: cls._set_current_index(model, i))
+    ident = dev.InputIdentifier(LOGICAL_GUID, InputType.JoystickAxis, 2)
+    for name, who in (
+        ("axis 2", ident),
+        ("axis 2 again", dev.InputIdentifier(LOGICAL_GUID, InputType.JoystickAxis, 2)),
+        (
+            "button 1 not in filter",
+            dev.InputIdentifier(LOGICAL_GUID, InputType.JoystickButton, 1),
+        ),
+        ("empty", dev.InputIdentifier()),
+        ("current", model._current_identifier),
+    ):
+        run(
+            f"currentIdentifier {name}",
+            lambda w=who: cls._set_current_identifier(model, w),
+        )
+    run(
+        "validTypes all three",
+        lambda: cls._set_valid_types(model, ["axis", "button", "hat"]),
+    )
+    run(
+        "identifier button 2",
+        lambda: cls._set_current_identifier(
+            model, dev.InputIdentifier(LOGICAL_GUID, InputType.JoystickButton, 2)
+        ),
+    )
+    run("logicalDeviceModified", lambda: signal.logicalDeviceModified.emit())
+    return [{"steps": steps}]
+
+
+# ---- DeviceAxisSeries ----
+
+
+class FakeSeries:
+    def __init__(self) -> None:
+        self.points: list | None = None
+
+    def replace(self, points: list) -> None:
+        self.points = [(repr(p.x()), repr(p.y())) for p in points]
+
+
+class Warnings(logging.Handler):
+    def __init__(self) -> None:
+        super().__init__()
+        self.lines: list[str] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.lines.append(f"{record.levelname}:{record.getMessage()}")
+
+
+NOW = [0.0]
+UPDATE = [0]
+
+
+def series_model() -> list[dict]:
+    dev.clock.monotonic = lambda: (CALLS.append("monotonic"), NOW[0])[1]  # type: ignore[assignment]
+    warn = Warnings()
+    logging.getLogger("system").addHandler(warn)
+    CALLS.clear()
+    model = dev.DeviceAxisSeries()
+    rec = Recorder(model)
+    cls = dev.DeviceAxisSeries
+    steps: list[dict] = []
+    s, e, pad = str(STICK), str(EMPTY), str(PAD)
+
+    def ev(
+        guid: str, kind: str, ident: object, value: float, synthetic: bool = False
+    ) -> Any:  # noqa: ANN401
+        return SimpleNamespace(
+            device_guid=uuid.UUID(guid),
+            event_type=InputType.to_enum(kind),
+            identifier=ident,
+            value=value,
+            synthetic=synthetic,
+        )
+
+    def snap(step: str, result: Any, error: dict | None) -> dict:  # noqa: ANN401
+        out: dict = {
+            "step": step,
+            "result": result,
+            "error": error,
+            "events": rec.take(),
+            "calls": take_calls(),
+            "warnings": list(warn.lines),
+            "guid": cls._get_guid(model),
+            "window": cls._get_window_size(model),
+        }
+        warn.lines.clear()
+        try:
+            out["axis_count"] = {"value": model.axisCount}
+        except Exception as exc:  # noqa: BLE001
+            out["axis_count"] = err(exc)
+        idents = {}
+        for i in range(-4, 5):
+            try:
+                idents[str(i)] = {"value": model.axisIdentifier(i)}
+            except Exception as exc:  # noqa: BLE001
+                idents[str(i)] = err(exc)
+        out["identifiers"] = idents
+        return out
+
+    def run(step: str, fn: Any, info: Any = None) -> None:  # noqa: ANN401
+        CALLS.clear()
+        result = None
+        error = None
+        try:
+            result = fn()
+        except Exception as exc:  # noqa: BLE001
+            error = err(exc)
+        steps.append(
+            {
+                **snap(step, result, error),
+                "info": info if info is not None else {"update": UPDATE[0]},
+                "now": NOW[0],
+            }
+        )
+
+    def series(identifier: int) -> Any:  # noqa: ANN401
+        fake = FakeSeries()
+        UPDATE[0] = identifier
+        model.updateSeries(fake, identifier)
+        return fake.points
+
+    run("construct", lambda: None)
+    run("update with no device", lambda: series(0))
+    run("guid ''", lambda: model.setProperty("guid", ""))
+    run("guid stick", lambda: model.setProperty("guid", s))
+    run("guid stick again", lambda: model.setProperty("guid", s))
+    run("guid unknown", lambda: model.setProperty("guid", pad))
+    run("device change, still gone", lambda: LISTENER.device_change_event.emit())
+    run("guid stick (2)", lambda: model.setProperty("guid", s))
+    run("window 20 again", lambda: model.setProperty("windowSize", 20))
+    run("window 10", lambda: model.setProperty("windowSize", 10))
+    run("update, no data", lambda: series(0))
+    run("update, bad index", lambda: series(7))
+    run("update, negative", lambda: series(-1))
+    # events
+    for name, event in (
+        ("axis 1 a", ev(s, "axis", 1, 0.25)),
+        ("axis 1 b", ev(s, "axis", 1, -0.5)),
+        ("synthetic", ev(s, "axis", 1, 0.9, True)),
+        ("other device", ev(e, "axis", 1, 0.9)),
+        ("unknown axis", ev(s, "axis", 3, 0.9)),
+        ("button", ev(s, "button", 1, 1.0)),
+        ("axis 4", ev(s, "axis", 4, 0.125)),
+        ("axis 2", ev(s, "axis", 2, 0.1)),
+    ):
+        NOW[0] += 0.3
+        run(
+            f"event {name}",
+            lambda x=event: model._event_callback(x),
+            {
+                "event": [
+                    str(event.device_guid),
+                    InputType.to_string(event.event_type),
+                    event.identifier,
+                    event.value,
+                    event.synthetic,
+                ]
+            },
+        )
+    NOW[0] += 0.7
+    run(
+        "event axis 1 c",
+        lambda: model._event_callback(ev(s, "axis", 1, 0.75)),
+        {"event": [s, "axis", 1, 0.75, False]},
+    )
+    for now in (2.1, 4.4, 9.9, 11.0):
+        NOW[0] = now
+        run(f"update axis 1 at {now}", lambda: series(0))
+    run("update axis 4", lambda: series(2))
+    NOW[0] = 40.0
+    run("update axis 1 all too old", lambda: series(0))
+    run("update axis 1 afterwards", lambda: series(0))
+    NOW[0] = 40.0
+    run(
+        "event axis 1 d",
+        lambda: model._event_callback(ev(s, "axis", 1, 0.5)),
+        {"event": [s, "axis", 1, 0.5, False]},
+    )
+    NOW[0] = 40.5
+    run(
+        "event axis 1 e",
+        lambda: model._event_callback(ev(s, "axis", 1, 0.6)),
+        {"event": [s, "axis", 1, 0.6, False]},
+    )
+    NOW[0] = 80.0
+    run("update, everything older than the window", lambda: series(0))
+    run("update afterwards", lambda: series(0))
+    run("guid empty device", lambda: model.setProperty("guid", str(EMPTY)))
+    run("guid stick (3)", lambda: model.setProperty("guid", s))
+    logging.getLogger("system").removeHandler(warn)
+    return [{"steps": steps}]
+
+
 def main() -> None:
     data = {
         "identifiers": identifiers(),
         "equality": equality(),
         "list": list_model(),
         "device": device_model(),
+        "selector": selector_model(),
+        "series": series_model(),
     }
     OUT.write_text(json.dumps(data, indent=1, sort_keys=True), encoding="utf-8")
     print("wrote", OUT, OUT.stat().st_size)
