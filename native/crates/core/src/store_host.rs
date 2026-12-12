@@ -15,7 +15,9 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
+use std::thread::{self, ThreadId};
+use std::time::Duration;
 
 use crate::clock::Clock;
 use crate::device_zip;
@@ -129,6 +131,59 @@ impl ModuleStoreHooks for HostHooks {
     }
 }
 
+/// The one lock of every module-file writer: the edit functions, `update_path` and the
+/// deletes run one at a time (a read-modify-write of a module file never interleaves with
+/// another: two writers that both read the old file would lose one change). The same thread
+/// may enter again (a `change` closure calling another owner function); a waiting thread
+/// wakes every slice and looks again, so no wait is without a bound on one look.
+#[derive(Default)]
+struct EditLock {
+    held: Mutex<(Option<ThreadId>, usize)>,
+    free: Condvar,
+}
+
+/// How long one look at the lock waits.
+const EDIT_LOCK_SLICE: Duration = Duration::from_millis(100);
+
+struct EditGuard<'a>(&'a EditLock);
+
+impl EditLock {
+    fn enter(&self) -> EditGuard<'_> {
+        let me = thread::current().id();
+        let mut held = lock(&self.held);
+        loop {
+            match held.0 {
+                None => {
+                    *held = (Some(me), 1);
+                    break;
+                }
+                Some(owner) if owner == me => {
+                    held.1 += 1;
+                    break;
+                }
+                Some(_) => {
+                    held = self
+                        .free
+                        .wait_timeout(held, EDIT_LOCK_SLICE)
+                        .map_or_else(|e| e.into_inner().0, |(guard, _)| guard);
+                }
+            }
+        }
+        EditGuard(self)
+    }
+}
+
+impl Drop for EditGuard<'_> {
+    fn drop(&mut self) {
+        let mut held = lock(&self.0.held);
+        held.1 -= 1;
+        if held.1 == 0 {
+            held.0 = None;
+            self.0.free.notify_one();
+        }
+    }
+}
+
 /// The module files' owner.
 pub struct StoreHost {
     store: ModuleStore,
@@ -137,7 +192,7 @@ pub struct StoreHost {
     /// One edit at a time: begin, stage, commit, cancel, recover and the unused-picture
     /// clean-up run one after the other (Python ran them on the main thread). Readers of a
     /// module file never wait for it: a write swaps the file whole.
-    edits: Mutex<()>,
+    edits: EditLock,
 }
 
 impl StoreHost {
@@ -155,7 +210,7 @@ impl StoreHost {
             store: ModuleStore::with_history(history, clock, hooks),
             env,
             folder,
-            edits: Mutex::new(()),
+            edits: EditLock::default(),
         }
     }
 
@@ -169,7 +224,7 @@ impl StoreHost {
     }
 
     fn pictures<R>(&self, run: impl FnOnce(&PictureWorld<'_>) -> R) -> R {
-        let _one_at_a_time = lock(&self.edits);
+        let _one_at_a_time = self.edits.enter();
         run(&PictureWorld::new(
             &self.store,
             &self.folder,
@@ -203,6 +258,31 @@ impl StoreHost {
         data: &[u8],
     ) -> Result<(), crate::module_file_io::WriteError> {
         self.store.write_file(path, data)
+    }
+
+    /// `store.write_text(path, text, who)`: text as it is (History Restore), atomically;
+    /// History keeps a module file. The activity log gets the "write" line and the
+    /// Logical Device and OSC read their own file again when it was theirs.
+    pub fn write_text(
+        &self,
+        path: &Path,
+        text: &str,
+        who: &str,
+    ) -> Result<(), crate::module_file_io::WriteError> {
+        use crate::module_file_io::{encode, Encoding, Newline};
+        let data = encode(text, Encoding::Utf8, Newline::System);
+        self.store
+            .write(path, &data, Some(&text.replace("\r\n", "\n")))?;
+        let who = if who.is_empty() { "Module files" } else { who };
+        self.env.trace("SAVE", who, "write", path, "ok");
+        self.env.reload_internal(path);
+        Ok(())
+    }
+
+    /// Runs `run` over the picture rules of the store, one edit at a time (a picture is
+    /// written while no staged edit runs).
+    pub fn with_pictures<R>(&self, run: impl FnOnce(&PictureWorld<'_>) -> R) -> R {
+        self.pictures(run)
     }
 
     /// The writer the folder functions and the facade use.
@@ -257,6 +337,7 @@ impl ModuleStoreOwner for StoreHost {
         who: &str,
         report: bool,
     ) -> crate::error::Result<bool> {
+        let _one_at_a_time = self.edits.enter();
         self.store
             .update_path(path, |doc| change(doc), who, report)
             .map_err(|e| GremlinError::Io {
@@ -266,6 +347,7 @@ impl ModuleStoreOwner for StoreHost {
     }
 
     fn delete_path(&self, path: &Path, who: &str) -> crate::error::Result<()> {
+        let _one_at_a_time = self.edits.enter();
         self.store
             .delete_path(path, who)
             .map_err(|error| GremlinError::Io {
@@ -279,6 +361,7 @@ impl ModuleStoreOwner for StoreHost {
     }
 
     fn delete(&self, name: &str, guid: &str, pictures: bool, who: &str) -> String {
+        let _one_at_a_time = self.edits.enter();
         module_folders::delete(
             &self.store,
             &self.folder,
@@ -419,10 +502,6 @@ impl ModulePicturesOwner for StoreHost {
         self.folder.clone()
     }
 
-    fn device_dir(&self, name: &str, guid: &str) -> PathBuf {
-        self.reading(|w| w.device_dir(name, guid))
-    }
-
     fn edit_temp_dir(&self, name: &str, guid: &str, owner: &str) -> PathBuf {
         self.reading(|w| w.edit_temp_dir(name, guid, owner))
     }
@@ -436,8 +515,53 @@ impl ModulePicturesOwner for StoreHost {
             .map_err(io_error)
     }
 
+    fn remove_picture_files(&self, paths: &[PathBuf]) -> crate::error::Result<()> {
+        self.pictures(|w| w.remove_picture_files(paths))
+            .map_err(io_error)
+    }
+
     fn named_refs(&self, doc: &Json) -> std::collections::BTreeSet<String> {
         self.reading(|w| w.named_refs(doc))
+    }
+
+    fn device_dir(&self, name: &str, guid: &str) -> PathBuf {
+        self.reading(|w| w.device_dir(name, guid))
+    }
+
+    fn id_key(&self, name: &str, guid: &str) -> String {
+        self.env.devices().id_key(name, guid)
+    }
+
+    fn module_file(&self, name: &str, guid: &str) -> PathBuf {
+        self.reading(|w| w.module_file(name, guid))
+    }
+
+    fn photo_files(&self, name: &str, guid: &str) -> Vec<PathBuf> {
+        self.reading(|w| w.photo_files(name, guid))
+    }
+
+    fn set_device_photo(&self, doc: &mut Doc, reference: &str, folder: Option<&Path>) {
+        self.reading(|w| w.set_device_photo(doc, reference, folder));
+    }
+
+    fn shown_photo_ref(&self, doc: &Json, exists: &dyn Fn(&str) -> bool) -> String {
+        self.reading(|w| w.shown_photo_ref(doc, exists))
+    }
+
+    fn set_device_image(
+        &self,
+        name: &str,
+        guid: &str,
+        src: &PictureSrc,
+        who: &str,
+        as_name: &str,
+    ) -> String {
+        self.pictures(|w| w.set_device_image(name, guid, src, who, as_name))
+    }
+
+    fn remove_device_image(&self, name: &str, guid: &str, who: &str) -> crate::error::Result<bool> {
+        self.pictures(|w| w.remove_device_image(name, guid, who))
+            .map_err(io_error)
     }
 
     fn remove_device_photo(&self, folder: &Path) {

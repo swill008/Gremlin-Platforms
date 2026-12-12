@@ -52,6 +52,8 @@ gremlin_os_win = { path = "../os_win" }
 gremlin_drivers = { path = "../drivers" }
 thiserror.workspace = true
 serde_json.workspace = true
+# J2-W9A: the Modules page backend carries picture bytes as base64 text.
+base64.workspace = true
 fancy-regex.workspace = true
 log.workspace = true
 cxx = { workspace = true, optional = true }
@@ -65,6 +67,7 @@ cxx-qt-build = { workspace = true, optional = true }
 [dev-dependencies]
 sha2.workspace = true
 # J2-W9B: the map store golden file lists pictures as a SHA-1 and replays hex bytes.
+# J2-W9A: the Modules page golden compares picture files by SHA-1.
 sha1.workspace = true
 hex.workspace = true
 # H10: the Search golden file holds float scores that must read back exactly.

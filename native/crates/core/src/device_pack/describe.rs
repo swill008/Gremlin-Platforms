@@ -84,7 +84,7 @@ fn control_lines(doc: &Doc) -> Vec<String> {
 }
 
 /// `_name_lines`.
-fn name_lines(doc: &Doc, world: &dyn PackWorld) -> Vec<String> {
+fn name_lines(doc: &Doc, key_label: &dyn Fn(&str) -> String) -> Vec<String> {
     let names = friendly(doc);
     let claim = dict_of(doc.get("claim"));
     let mut lines = Vec::new();
@@ -126,7 +126,7 @@ fn name_lines(doc: &Doc, world: &dyn PackWorld) -> Vec<String> {
             if truthy(label) && !py_str(label).trim().is_empty() {
                 lines.push(format!(
                     "{} \u{2014} {}",
-                    world.key_label(ident),
+                    key_label(ident),
                     py_str(label).trim()
                 ));
             }
@@ -518,6 +518,108 @@ fn image_item(prefix: &str, doc: &Doc, urls: Option<&HashMap<String, String>>) -
     Some(row)
 }
 
+/// `module_text(doc, parts)`: a module file (or only its changed parts) in the words of the
+/// pack's rows, for History's Before and After (08 Q13): "Checked controls", "Button 3 -
+/// Fire", not raw JSON. `shown`: the parts to show (`None` or empty: all). `key_label` names a
+/// Keyboard key from its id (`_key_label`).
+pub fn history_module_text(
+    doc: &Doc,
+    shown: Option<&[String]>,
+    key_label: &dyn Fn(&str) -> String,
+) -> String {
+    let wanted: BTreeSet<String> = match shown {
+        Some(parts) if !parts.is_empty() => parts.iter().cloned().collect(),
+        _ => doc.keys().cloned().collect(),
+    };
+    let has = |key: &str| wanted.contains(key);
+    let mut sections: Vec<(&str, Vec<String>)> = Vec::new();
+    if has("claim") {
+        sections.push(("Checked controls", control_lines(doc)));
+        let names = name_lines(doc, key_label);
+        if !names.is_empty() {
+            sections.push(("Friendly names", names));
+        }
+    }
+    if has("calibration") {
+        sections.push(("Calibration", calibration_lines(doc)));
+    }
+    if has("view") {
+        sections.push(("Output View Appearance", view_lines(doc)));
+    }
+    if has("layout") {
+        sections.push(("Device Bindings layout", groups_lines(doc)));
+    }
+    if has("nodes") {
+        sections.push(("Map", chip_lines(doc)));
+    }
+    if has("photo") || has("image") {
+        let photo = bottom_photo_ref(doc);
+        sections.push((
+            "Photo",
+            if photo.is_empty() {
+                Vec::new()
+            } else {
+                vec![path_name(&photo)]
+            },
+        ));
+    }
+    if has(DEVICE_IMAGE_KEY) {
+        let image = device_image_ref(doc);
+        sections.push((
+            "Device image",
+            if image.is_empty() {
+                Vec::new()
+            } else {
+                vec![path_name(&image)]
+            },
+        ));
+    }
+    if has("ui") {
+        let mut lines = map_view_lines(doc);
+        lines.extend(print_lines(doc));
+        sections.push(("Map view", lines));
+    }
+    const SHOWN: [&str; 9] = [
+        "claim",
+        "calibration",
+        "view",
+        "layout",
+        "nodes",
+        "photo",
+        "image",
+        "ui",
+        DEVICE_IMAGE_KEY,
+    ];
+    let other: Vec<String> = wanted
+        .iter()
+        .filter(|key| !SHOWN.contains(&key.as_str()))
+        .filter_map(|key| {
+            let value = doc.get(key)?;
+            Some(match value {
+                Value::String(_) | Value::Number(_) | Value::Bool(_) => {
+                    format!("{key}: {}", py_str(value))
+                }
+                _ => key.clone(),
+            })
+        })
+        .collect();
+    if !other.is_empty() {
+        sections.push(("Other settings", other));
+    }
+    sections
+        .iter()
+        .map(|(title, lines)| {
+            let body = if lines.is_empty() {
+                "None.".to_owned()
+            } else {
+                clip(lines)
+            };
+            format!("{title}:\n{body}")
+        })
+        .collect::<Vec<_>>()
+        .join("\n\n")
+}
+
 /// `_module_items`.
 fn module_items(
     prefix: &str,
@@ -539,7 +641,12 @@ fn module_items(
         }
     };
     add("checks", "Checked controls", control_lines(doc), true);
-    add("names", "Friendly names", name_lines(doc, world), true);
+    add(
+        "names",
+        "Friendly names",
+        name_lines(doc, &|ident| world.key_label(ident)),
+        true,
+    );
     add("calibration", "Calibration", calibration_lines(doc), true);
     add("view", "Output View Appearance", view_lines(doc), true);
     add("groups", "Device Bindings layout", groups_lines(doc), true);
@@ -774,7 +881,7 @@ fn has_visible_background(doc: &Doc) -> bool {
 
 impl<'a> PackImport<'a> {
     /// `store.shown_photo_ref(doc, exists)`.
-    pub(super) fn shown_photo_ref(&self, doc: &Doc, exists: &dyn Fn(&str) -> bool) -> String {
+    pub fn shown_photo_ref(&self, doc: &Doc, exists: &dyn Fn(&str) -> bool) -> String {
         if self.store.makes_device_photo(doc) {
             let image = device_image_ref(doc);
             if !image.is_empty() && exists(&image) {

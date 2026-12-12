@@ -432,9 +432,9 @@ pub(crate) fn install_program(
     notices: &Arc<dyn NoticeHub>,
     folders: Option<&DataFolders>,
     clock: &Arc<dyn Clock>,
-) {
+) -> Option<Arc<ProfileHost>> {
     let (Some(engine), Some(folders)) = (runtime.engine(), folders) else {
-        return;
+        return None;
     };
     let facts = engine.program_facts();
     let env = Arc::new(ProgramProfileEnv::new(
@@ -448,11 +448,12 @@ pub(crate) fn install_program(
         runtime,
         config,
         notices,
-        profile,
+        profile: Arc::clone(&profile),
         facts,
         folders,
         clock: Arc::clone(clock),
     });
+    Some(profile)
 }
 
 /// Quit: the index's builds are asked to stop.

@@ -123,7 +123,7 @@ pub(crate) struct AppProgram {
     clock: Arc<dyn Clock>,
     main_jobs: Arc<MainJobs>,
     config: Option<Arc<Config>>,
-    folders: Option<DataFolders>,
+    folders: Option<Arc<DataFolders>>,
     /// When the activity log's lines reach `logs.txt`.
     activity: Option<crate::activity::ActivityWriter>,
     runtime: Option<Runtime>,
@@ -327,14 +327,16 @@ impl AppProgram {
                 ),
             ));
         }
-        // WIRE-2: Search + Health
-        crate::search_health::install_program(
+        // WIRE-2: Search + Health (the program's one ProfileHost, TMP-90, is made here)
+        let profile = crate::search_health::install_program(
             runtime,
             config,
             notices,
-            self.folders.as_ref(),
+            self.folders.as_deref(),
             &self.clock,
         );
+        // WIRE-4: Reset Devices + Drivers + HidHide + Update
+        self.install_device_tools(runtime, config, profile);
         let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
             return;
         };
@@ -362,6 +364,47 @@ impl AppProgram {
             NOT_INSTALLED.join(", ")
         );
     }
+
+    /// WIRE-4: Reset Devices + Drivers + HidHide + Update (`tool_hosts`); in test mode over fakes
+    /// that touch no device, driver, HidHide state or network.
+    fn install_device_tools(
+        &self,
+        runtime: &Runtime,
+        config: &Arc<Config>,
+        profile: Option<Arc<crate::profile_host::ProfileHost>>,
+    ) {
+        let devices = runtime.devices().cloned();
+        let env = crate::tool_hosts::ToolEnv {
+            test_mode: self.test_mode(),
+            config: Arc::clone(config),
+            clock: Arc::clone(&self.clock),
+            folders: match &self.folders {
+                Some(folders) => Arc::clone(folders),
+                None => return,
+            },
+            joysticks: Arc::new(move || {
+                devices
+                    .as_ref()
+                    .map(|d| d.joystick_devices())
+                    .unwrap_or_default()
+            }),
+            version: self.version.clone(),
+            exe_dir: self.exe.parent().map(Path::to_path_buf).unwrap_or_default(),
+        };
+        let profile = profile.map(|p| p as Arc<dyn crate::tool_hosts::OpenProfile>);
+        match crate::tool_hosts::ToolBackends::build(&env, profile) {
+            Ok(tools) => {
+                tools.install();
+                // `device_change_event`: the two windows list the devices again.
+                if let Some(engine) = runtime.engine() {
+                    engine.follow_device_changes(Arc::new(crate::tool_hosts::devices_changed));
+                }
+            }
+            Err(error) => {
+                ::log::error!(target: "system", "Device tool windows not installed: {error}");
+            }
+        }
+    }
 }
 
 /// The Options rows' log level port over the program's logs (`apply_log_level`).
@@ -385,10 +428,6 @@ const NOT_INSTALLED: &[&str] = &[
     "OSC Feedback",
     "Xbox Setup",
     "Auto Mapping",
-    "Reset Devices",
-    "Drivers",
-    "HidHide",
-    "Update",
     "What's New",
     "edit lock",
     "Xbox page",
@@ -479,7 +518,7 @@ impl Program for AppProgram {
             ));
         }
         self.config = Some(config);
-        self.folders = Some(folders);
+        self.folders = Some(Arc::new(folders));
         None
     }
 

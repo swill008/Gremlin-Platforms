@@ -12,6 +12,11 @@ mod axis_refresh;
 mod context; // J0: the app context (owners and their threads)
 #[cfg(feature = "qt")]
 mod diag_source; // J3: what Save Diagnostics reads from the program
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "built by the runtime at the switch (J3)")
+)]
+mod history_host; // J3-ASM: History's host (what the History owner asks of the app)
 mod host;
 #[cfg_attr(
     not(test),
@@ -27,6 +32,7 @@ mod osc_feedback;
 mod osc_files_env; // J3: what OSC's file owner asks of the program
 mod osc_host;
 mod outputs;
+mod pack_owners; // J2-W8: the Export / Import Device window's owners
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
@@ -50,8 +56,9 @@ mod store_env; // J1-E finish: what the module store's owner asks of the app
     allow(dead_code, reason = "built by the runtime (group C) at the switch")
 )]
 mod test_mode;
+mod tool_hosts;
 #[cfg(feature = "qt")]
-mod trace_targets; // J3: what the Trace tab reads from the program
+mod trace_targets; // J3: what the Trace tab reads from the program // J3 WIRE-4: Reset Devices, Drivers, HidHide and Update windows
 
 #[cfg(not(feature = "qt"))]
 use std::path::{Path, PathBuf};
