@@ -4346,3 +4346,986 @@ def install_device_pack(backend: object | None = None) -> None:
     module.set_device_pack_backend(
         backend if backend is not None else _DevicePackBackend()
     )
+
+
+# ---- H22: Home's status cards and Configure Module's list -----------------
+
+_modules_connected = False
+# The backend install_modules gave the models (tests look at its caches).
+_modules_backend: object | None = None
+
+
+def _b64(files: dict) -> dict:
+    import base64
+
+    return {
+        name: base64.b64encode(data).decode("ascii") for name, data in files.items()
+    }
+
+
+def _unb64(files: dict | None) -> dict:
+    import base64
+
+    return {name: base64.b64decode(text) for name, text in (files or {}).items()}
+
+
+class _ModulesBackend:
+    """What the Rust module models (ModuleListModel, DriverInputModel,
+    ModuleFileWatch, CardSizes; native/crates/ui module_model.rs) ask of the
+    program: the options and the Home divider, the module store, hardware
+    and vJoy reads, the keyboard tables, OSC's rows and the `_plog` lines.
+    Structured values cross as JSON text. The claim caches of the
+    last-input line are kept here, per model."""
+
+    def __init__(self) -> None:
+        from gremlin.ui.hardware_profile import HardwareProfile
+
+        self._hw = HardwareProfile()
+        # Per model: slug -> (checked at, stamp, claim) / (vJoy id, claim) / snapshot.
+        self._source_claims: dict[int, dict] = {}
+        self._dest_targets: dict[int, dict] = {}
+        self._dest_snap: dict[int, dict] = {}
+
+    # -- Status --
+
+    @staticmethod
+    def value(key: str) -> str:
+        import json
+
+        from gremlin import config
+        from gremlin.ui import module_model as mm
+
+        mm._ensure_display_options()
+        return json.dumps(
+            config.Configuration().value(mm._CFG_SECTION, mm._CFG_GROUP, key)
+        )
+
+    @staticmethod
+    def write(key: str, value: str) -> None:
+        import json
+
+        from gremlin.ui import module_model as mm
+
+        mm._write_status(key, json.loads(value))
+
+    @staticmethod
+    def split_ratio(old: float) -> float:
+        from gremlin.ui import window_placement
+
+        return float(window_placement.split_ratio("home", old))
+
+    @staticmethod
+    def save_split(ratio: float) -> bool:
+        from gremlin.ui import window_placement
+
+        try:
+            window_placement.save_split("home", ratio)
+        except Exception:  # noqa: BLE001 - Python's model left the divider where it was
+            return False
+        return True
+
+    @staticmethod
+    def logical_picture() -> str:
+        import json
+
+        from gremlin.ui import module_model as mm
+
+        saved = mm._logical_picture()
+        return json.dumps({**saved, "files": _b64(saved["files"])})
+
+    @staticmethod
+    def image_state(name: str, guid: str) -> str:
+        import json
+
+        from gremlin.ui import module_model as mm
+
+        saved = mm._image_state(name, guid)
+        return json.dumps({**saved, "files": _b64(saved["files"])})
+
+    @staticmethod
+    def put_logical_picture(saved: str) -> str:
+        import json
+
+        from gremlin.ui import module_model as mm
+
+        state = json.loads(saved)
+        try:
+            mm._put_logical_picture({**state, "files": _unb64(state.get("files"))})
+        except OSError as exc:
+            return repr(exc)
+        return ""
+
+    @staticmethod
+    def put_image_state(saved: str) -> str:
+        import json
+
+        from gremlin.ui import module_model as mm
+
+        state = json.loads(saved)
+        try:
+            mm._put_image_state({**state, "files": _unb64(state.get("files"))})
+        except OSError as exc:
+            return repr(exc)
+        return ""
+
+    # -- Cards --
+
+    @staticmethod
+    def physical_devices() -> list[tuple[str, str, int, int, int, int, int]]:
+        from gremlin import device_initialization
+
+        return [
+            (
+                dev.name,
+                str(dev.device_guid),
+                int(dev.vendor_id),
+                int(dev.product_id),
+                int(getattr(dev, "button_count", 0) or 0),
+                int(getattr(dev, "axis_count", 0) or 0),
+                int(getattr(dev, "hat_count", 0) or 0),
+            )
+            for dev in device_initialization.physical_devices()
+        ]
+
+    @staticmethod
+    def vjoy_devices() -> list[tuple[int, str, int, int, int]]:
+        from gremlin import device_initialization
+
+        return [
+            (
+                int(v.vjoy_id),
+                str(v.device_guid),
+                int(v.button_count),
+                int(v.axis_count),
+                int(v.hat_count),
+            )
+            for v in device_initialization.vjoy_devices()
+        ]
+
+    @staticmethod
+    def card_key(name: str) -> str:
+        from gremlin.modules import store
+
+        return store.card_key(name)
+
+    @staticmethod
+    def module_exists(name: str, guid: str) -> bool:
+        from gremlin.ui import module_model as mm
+
+        return bool(mm.module_exists(name, guid))
+
+    @staticmethod
+    def shown(key: str, raw: str) -> str:
+        from gremlin.ui import module_model as mm
+
+        return mm._shown(key, raw)
+
+    def photo(self, name: str, guid: str) -> str:
+        self._hw.setDeviceGuid(guid)
+        return self._hw.profilePhotoUrl(name)
+
+    @staticmethod
+    def module_damage(name: str, guid: str) -> str:
+        from gremlin.ui import module_model as mm
+
+        return str(mm._module_damage(name, guid) or "")
+
+    @staticmethod
+    def claimed_counts(name: str, guid: str) -> tuple[int, int, int]:
+        from gremlin.modules.claim import read_claim
+        from gremlin.ui import module_model as mm
+
+        claim = read_claim(mm._load_module_doc(name, guid) or {})
+        return len(claim["buttons"]), len(claim["axes"]), len(claim["hats"])
+
+    @staticmethod
+    def has_image(row_json: str) -> bool:
+        import json
+        import types
+
+        from gremlin.modules import store
+        from gremlin.modules.registry import read_doc
+        from gremlin.ui import module_model as mm
+
+        row = types.SimpleNamespace(**json.loads(row_json))
+        if not mm._takes_image(row):  # pyright: ignore[reportArgumentType]
+            return False
+        path = store.module_file(row.raw_name or row.name, row.guid)
+        if not path.is_file():
+            return False
+        ref = store.device_image_ref(read_doc(path) or {})
+        return bool(ref) and store.find_picture(path.parent, ref) is not None
+
+    @staticmethod
+    def vjoy_in_use_elsewhere(vjoy_id: int) -> bool:
+        from gremlin.modules.output import vjoy_in_use_elsewhere
+
+        return bool(vjoy_in_use_elsewhere(vjoy_id))
+
+    @staticmethod
+    def old_card_key(guid: str) -> str | None:
+        from gremlin.modules import store
+        from gremlin.modules.registry import read_doc
+
+        try:
+            found = store.dir_of_id(guid)
+            if found is None:
+                return None
+            doc = read_doc(store.module_file_in(found)) or {}
+            saved_as = str(doc.get("boundName") or doc.get("device") or "")
+            return store.card_key(saved_as) if saved_as.strip() else ""
+        except Exception:  # noqa: BLE001 - as _renamed_cards: the card is skipped
+            return None
+
+    @staticmethod
+    def wires() -> list[tuple[str, str, int]]:
+        from gremlin.ui import module_model as mm
+
+        return mm._profile_wire_maps()
+
+    @staticmethod
+    def cant_send_bindings() -> list[tuple[str, str, str, str]]:
+        from gremlin.modules.output import cant_send_bindings
+
+        def text(value: object) -> str:
+            return "" if value is None else str(value)
+
+        return [
+            (
+                text(item.get("device_guid")),
+                str(item.get("input_label", "")),
+                str(item.get("mode", "")),
+                str(item.get("text", "")),
+            )
+            for item in cant_send_bindings()
+        ]
+
+    # -- the models' own reads and writes --
+
+    @staticmethod
+    def plog(line: str) -> None:
+        from gremlin.ui.hardware_profile import persist_log
+
+        persist_log(line)
+
+    @staticmethod
+    def config_changed() -> None:
+        from gremlin.signal import signal
+
+        signal.configChanged.emit()
+
+    @staticmethod
+    def profile_id() -> int:
+        from gremlin import shared_state
+
+        return id(shared_state.current_profile)
+
+    @staticmethod
+    def axis_short(number: int) -> str:
+        from gremlin import axis_names
+
+        return axis_names.short_name(number)
+
+    @staticmethod
+    def view_doc(name: str, guid: str) -> str:
+        import json
+
+        from gremlin.activity_log import trace
+        from gremlin.modules import store
+        from gremlin.modules.registry import read_doc
+
+        doc: dict = {}
+        path = store.module_file(name, guid)
+        if path.is_file():
+            loaded = read_doc(path)
+            doc = loaded or {}
+            result = "ok" if loaded is not None else "error"
+            trace("READ", "Output Configuration", "viewConfigJson", path, result)
+        else:
+            trace("READ", "Output Configuration", "viewConfigJson", path, "missing")
+        return json.dumps(doc)
+
+    @staticmethod
+    def save_view(name: str, guid: str, incoming: str) -> str | None:
+        import json
+
+        from gremlin.activity_log import trace
+        from gremlin.modules import store
+        from gremlin.ui import module_model as mm
+
+        try:
+            path = store.module_file_in(store.ensure_device_dir(name, guid))
+        except OSError as exc:
+            mm._plog("save view failed", name=name, error=exc)
+            return None
+        module = rust_ui.load()
+
+        def change(doc: dict) -> None:
+            out = json.loads(module.module_apply_view(json.dumps(doc), incoming, name))
+            doc.clear()
+            doc.update(out)
+
+        mm._plog("save view", name=name, path=str(path))
+        try:
+            if not store.update_path(path, change, "Output Configuration"):
+                return None
+            written = json.loads(path.read_text(encoding="utf-8"))
+            trace("SAVE", "Output Configuration", "saveViewConfig", path, "ok")
+        except (OSError, json.JSONDecodeError) as exc:
+            mm._plog("save view failed", path=str(path), error=exc)
+            trace("SAVE", "Output Configuration", "saveViewConfig", path, "error")
+            return None
+        if not isinstance(written.get("view"), dict):
+            mm._plog("save view mismatch", path=str(path))
+            return None
+        return str(path)
+
+    # How often an input card looks at its module file for a newer save.
+    CLAIM_CHECK_S = 0.5
+
+    def source_friendly(
+        self, model: int, slug: str, name: str, guid: str, kind: str, hid: int
+    ) -> str:
+        """The claim's friendly name for an input of an input card."""
+        from gremlin.modules.claim import claim_friendly
+
+        claim = self.source_claim(model, slug, name, guid)
+        return claim_friendly(claim, kind, hid) or ""
+
+    def source_claim(self, model: int, slug: str, name: str, guid: str) -> dict:
+        """`_source_claim`: an input card's claim, re-read only when its module
+        file changed (looked at no more than twice a second)."""
+        from gremlin import clock
+        from gremlin.modules import store
+        from gremlin.modules.claim import read_claim
+        from gremlin.ui import module_model as mm
+
+        claims = self._source_claims.setdefault(model, {})
+        now = clock.monotonic()
+        cached = claims.get(slug)
+        if cached is not None and now - cached[0] < self.CLAIM_CHECK_S:
+            claim = cached[2]
+        else:
+            path = store.module_file(name, guid)
+            try:
+                stat = path.stat()
+                stamp: tuple[int, int] | None = (stat.st_mtime_ns, stat.st_size)
+            except OSError:
+                stamp = None
+            if cached is not None and cached[1] == stamp:
+                claim = cached[2]
+            else:
+                doc = mm._load_module_doc(name, guid) if stamp else {}
+                claim = read_claim(doc) if doc else {}
+            claims[slug] = (now, stamp, claim)
+        return claim
+
+    def clear_claims(self, model: int) -> None:
+        self._dest_targets.pop(model, None)
+        self._source_claims.pop(model, None)
+
+    @staticmethod
+    def osc_address(guid: str, kind: str, hid: int) -> str:
+        from gremlin.ui import module_model as mm
+
+        return mm._osc_address(guid, kind, hid)
+
+    @staticmethod
+    def last_from_hid(direction: str) -> bool:
+        from gremlin.modules.gate import status_last_from_hid
+
+        return bool(status_last_from_hid(direction))
+
+    def dest_poll(
+        self, model: int, rows: list[tuple[str, str, str]]
+    ) -> list[tuple[str, str, int, str]]:
+        """`_poll_dest_last`'s reads: outputs only change while a profile runs."""
+        from gremlin.shared_state import runtime_active
+
+        if not runtime_active():
+            self._dest_snap[model] = {}
+            return []
+        from gremlin.modules.claim import claim_friendly
+        from gremlin.modules.gate import dest_last_change
+        from gremlin.modules.output import vjoy_state
+
+        snaps = self._dest_snap.setdefault(model, {})
+        out: list[tuple[str, str, int, str]] = []
+        for slug, name, guid in rows:
+            vid, claim = self.dest_target(model, slug, name, guid)
+            if not vid:
+                continue
+            snap = vjoy_state(vid, claim)
+            prev = snaps.get(slug)
+            snaps[slug] = snap
+            changed = dest_last_change(prev or {}, snap)
+            if changed is None:
+                continue
+            kind, hid = changed
+            out.append((slug, kind, int(hid), claim_friendly(claim, kind, hid) or ""))
+        return out
+
+    def dest_target(
+        self, model: int, slug: str, name: str, guid: str
+    ) -> tuple[int, dict]:
+        """`_dest_target`: vJoy id and claim of an output card's output module,
+        read once per reload."""
+        from gremlin.modules.claim import read_claim
+        from gremlin.modules.registry import resolve_vjoy_id
+        from gremlin.ui import module_model as mm
+
+        targets = self._dest_targets.setdefault(model, {})
+        target = targets.get(slug)
+        if target is None:
+            vid = int(resolve_vjoy_id(name, guid) or 0)
+            doc = mm._load_module_doc(name, guid) if vid else None
+            target = (vid, read_claim(doc) if doc else {})
+            targets[slug] = target
+        return target
+
+    @staticmethod
+    def local_file(url: str) -> bool:
+        from gremlin.ui import module_model as mm
+
+        return mm._local_file(url) is not None
+
+    @staticmethod
+    def set_device_image(name: str, guid: str, url: str) -> bool:
+        from gremlin.modules import store
+        from gremlin.ui import module_model as mm
+
+        src = mm._local_file(url)
+        if src is None:
+            return False
+        try:
+            ref = store.set_device_image(name, guid, src, "Home")
+        except OSError as exc:
+            mm._plog("card image failed", name=name, error=exc)
+            ref = ""
+        return bool(ref)
+
+    @staticmethod
+    def remove_device_image(name: str, guid: str) -> bool:
+        from gremlin.modules import store
+        from gremlin.ui import module_model as mm
+
+        try:
+            done = store.remove_device_image(name, guid, "Home")
+        except OSError as exc:
+            mm._plog("card image remove failed", name=name, error=exc)
+            done = False
+        return bool(done)
+
+    @staticmethod
+    def logical_damaged() -> bool:
+        from gremlin import logical_device_file
+        from gremlin.modules import module_file, store
+
+        path = logical_device_file.path()
+        reason = store.damage_of(path)
+        if reason:
+            module_file.report_refused(module_file.ModuleFileDamaged(path, reason))
+            return True
+        return False
+
+    @staticmethod
+    def logical_has_photo() -> bool:
+        from gremlin.modules import store
+        from gremlin.ui import module_model as mm
+
+        return bool(store.photo_files("Logical Device", mm.LOGICAL_GUID))
+
+    @staticmethod
+    def set_logical_image(url: str) -> bool:
+        from gremlin import logical_device_file
+        from gremlin.modules import store
+        from gremlin.ui import module_model as mm
+
+        path = logical_device_file.path()
+        rel = mm.import_photo("Logical Device", mm.LOGICAL_GUID, url)
+        if not rel:
+            return False
+
+        def change(doc: dict) -> None:
+            store.set_device_photo(doc, rel, path.parent)
+
+        try:
+            return bool(store.update_path(path, change, "Home"))
+        except OSError:
+            return False
+
+    @staticmethod
+    def remove_logical_image() -> bool:
+        from gremlin import logical_device_file
+        from gremlin.modules import store
+        from gremlin.ui import module_model as mm
+
+        path = logical_device_file.path()
+        found = store.photo_files("Logical Device", mm.LOGICAL_GUID)
+        try:
+            store.remove_picture_files(found)
+
+            def change(doc: dict) -> object:
+                if not store.device_photo_ref(doc):
+                    return False
+                store.set_device_photo(doc, "", path.parent)
+                return None
+
+            store.update_path(path, change, "Home")
+        except OSError:
+            return False
+        return True
+
+    @staticmethod
+    def store_call(name: str, args: list[str]) -> str:
+        """The store-only slots of ModuleListModel, by name; the result as JSON."""
+        import json
+
+        from gremlin.modules import store
+        from gremlin.ui import hardware_profile
+        from gremlin.ui import module_model as mm
+
+        window = mm._IMPORT_WINDOW
+        result: object = None
+        if name == "module_file_names":
+            result = store.import_choices(args[0], args[1])
+        elif name == "module_file_for":
+            result = store.device_dir(args[0], args[1]).name
+        elif name == "id_key":
+            result = store.id_key(args[0], args[1])
+        elif name == "maps_folder_url":
+            result = store.folder().as_uri()
+        elif name == "imported_folder_url":
+            result = store.folder().as_uri()
+            if args[0]:
+                base = store.device_dir(args[0], args[1])
+                if base.is_dir():
+                    imported = store.imported_dir(args[0], args[1])
+                    result = (imported if imported.is_dir() else base).as_uri()
+        elif name == "module_file_exists":
+            result = store.module_file(args[0], args[1]).is_file()
+        elif name == "import_module_file":
+            device, guid, file_name, direction = args
+            source = store.resolve_import_source(file_name)
+            if source is not None:
+                file_name = str(source)
+            result = str(store.import_file(device, guid, file_name, direction, window))
+        elif name == "import_can_undo":
+            result = bool(store.can_undo_file_import(args[0], args[1], window))
+        elif name == "drop_import_undo":
+            store.drop_file_import_undo(args[0], args[1], window)
+        elif name == "undo_last_import":
+            result = str(store.undo_file_import(args[0], args[1], window))
+        elif name == "delete_preview":
+            result = hardware_profile.delete_preview(args[0], args[1])
+        elif name == "delete_device":
+            from gremlin import device_aliases, history
+
+            device, guid = args
+            shown = device_aliases.display_name(guid, " ".join(device.split()))
+            token = history.begin_group(f"Deleted {shown}")
+            try:
+                result = hardware_profile.delete_device(device, guid)
+            finally:
+                history.end_group(token)
+        elif name == "start_fresh":
+            try:
+                copy = store.move_aside(args[0], args[1])
+            except OSError as e:
+                mm._plog("start fresh failed", name=args[0], error=e)
+                copy = None
+            result = "" if copy is None else str(copy)
+        elif name == "delete_module_file":
+            result = hardware_profile.delete_module_file(args[0], args[1])
+        else:
+            raise ValueError(f"modules backend: unknown store call {name!r}")
+        return json.dumps(result)
+
+    # -- Configure Module --
+
+    @staticmethod
+    def open_module(name: str, guid: str) -> str:
+        import json
+
+        from gremlin.modules.claim import read_claim
+        from gremlin.ui import module_model as mm
+
+        doc = mm._load_module_doc(name, guid)
+        claim = read_claim(doc)
+        mm._plog(
+            "open module",
+            name=name,
+            guid=guid,
+            buttons=claim.get("buttons"),
+            axes=claim.get("axes"),
+            hats=claim.get("hats"),
+            friendly=list(claim.get("friendly") or {}),
+        )
+        return json.dumps(doc)
+
+    @staticmethod
+    def device_info(guid: str) -> tuple[list[int], int, int] | None:
+        from gremlin.modules import hardware
+
+        try:
+            info = hardware.device_info(guid)
+        except Exception:  # noqa: BLE001 - as loadDevice: no controls read
+            return None
+        if info is None:
+            return None
+        axes = [int(info.axis_map[i].axis_index) for i in range(info.axis_count)]
+        return axes, int(info.button_count), int(info.hat_count)
+
+    @staticmethod
+    def device_connected(guid: str, name: str) -> bool:
+        from gremlin.ui import module_model as mm
+
+        # As the Python model asked: the id alone when there is no name.
+        if not name:
+            return bool(mm._device_connected(guid))
+        return bool(mm._device_connected(guid, name))
+
+    @staticmethod
+    def osc_items() -> list[tuple[bool, int, str, str]]:
+        from gremlin.osc import OscDevice
+        from gremlin.types import InputType
+
+        return [
+            (
+                item.input_type == InputType.JoystickAxis,
+                int(item.input_id),
+                str(item.uid),
+                str(item.label),
+            )
+            for item in OscDevice().rows.rows()
+        ]
+
+    @staticmethod
+    def keyboard_listed() -> list[tuple[int, bool, str]]:
+        """The keys `_load_keyboard` walks, in its order."""
+        from gremlin import keyboard as gremlin_keyboard
+
+        skip = {"noname", "eraseeof", "zoom"}
+        out: list[tuple[int, bool, str]] = []
+        for name, key in gremlin_keyboard.g_name_to_key.items():
+            if name in skip:
+                continue
+            out.append((int(key.scan_code), bool(key.is_extended), str(key.name)))
+        for ch in list("abcdefghijklmnopqrstuvwxyz0123456789`-=[]\\;'\",./"):
+            try:
+                key = gremlin_keyboard.key_from_name(ch)
+            except Exception:  # noqa: BLE001, S112 - as _load_keyboard
+                continue
+            out.append((int(key.scan_code), bool(key.is_extended), str(key.name)))
+        return out
+
+    @staticmethod
+    def key_from_code(scan: int, extended: bool) -> tuple[int, bool, str] | None:
+        from gremlin import keyboard as gremlin_keyboard
+
+        try:
+            key = gremlin_keyboard.key_from_code(scan, extended)
+        except Exception:  # noqa: BLE001 - "Key <scan>"
+            return None
+        return int(key.scan_code), bool(key.is_extended), str(key.name)
+
+    @staticmethod
+    def set_order(keys: list[int]) -> list[int]:
+        return list({int(k) for k in keys})
+
+    @staticmethod
+    def typing_in_a_text_box() -> bool:
+        from gremlin.ui import module_model as mm
+
+        return bool(mm._typing_in_a_text_box())
+
+    @staticmethod
+    def same_device(event_guid: str, guid: str, name: str) -> str | None:
+        """`_same_device`: the id to keep (a re-plugged stick's new one), or None."""
+        from gremlin import device_initialization
+        from gremlin.modules import store
+        from gremlin.modules.ids import guid_key
+
+        if guid_key(event_guid) == guid_key(guid):
+            return guid
+        if not name:
+            return None
+        try:
+            devices = list(device_initialization.joystick_devices())
+        except Exception:  # noqa: BLE001 - as _same_device
+            devices = []
+        want = store.card_key(name)
+        ev = guid_key(event_guid)
+        for dev in devices:
+            if guid_key(dev.device_guid) != ev:
+                continue
+            if store.card_key(dev.name) == want or dev.name == name:
+                return str(dev.device_guid)
+        return None
+
+    @staticmethod
+    def claim_path(name: str, guid: str) -> tuple[str | None, str]:
+        from gremlin.modules import store
+
+        try:
+            return str(store.module_file_in(store.ensure_device_dir(name, guid))), ""
+        except OSError as exc:
+            return None, repr(exc)
+
+    @staticmethod
+    def write_claim(args_json: str) -> tuple[str, int] | None:
+        """saveClaim's write (through the open edit, else the store) and its
+        read back; None where Python's saveClaim returned False."""
+        import json
+        from pathlib import Path
+
+        from gremlin.activity_log import trace
+        from gremlin.modules import store
+        from gremlin.modules.registry import is_output_name
+        from gremlin.ui import module_model as mm
+
+        args = json.loads(args_json)
+        name, guid, path = args["name"], args["guid"], Path(args["path"])
+        photo, remove_image = args["photo"], bool(args["remove_image"])
+        output = is_output_name(name)
+        module = rust_ui.load()
+        input_json = json.dumps(args["input"])
+
+        def change(doc: dict) -> None:
+            params = {
+                "name": name,
+                "direction": args["direction"],
+                "guid": guid,
+                "connected": bool(guid) and bool(mm._device_connected(guid, name)),
+                "keyboard": bool(args["keyboard"]),
+                "photo": photo,
+                "remove_image": remove_image,
+                "normal_photo": store.normal_ref(photo) if photo else "",
+            }
+            out, set_photo = module.module_apply_claim(
+                json.dumps(doc), input_json, json.dumps(params)
+            )
+            doc.clear()
+            doc.update(json.loads(out))
+            if set_photo:
+                # An output's photo: the bottom background picture (07 S127).
+                store.set_device_photo(doc, photo, path.parent)
+
+        editing = (
+            store.edit_temp_dir(name, guid, mm._SETUP_EDIT) / store.STATE_FILE
+        ).is_file()
+        try:
+            if editing:
+                error = store.commit_edit(
+                    name, guid, change, mm._SETUP_EDIT, "Configure Module"
+                )
+                if error:
+                    mm._plog("save claim failed", path=str(path), error=error)
+                    return None
+            elif not store.update_path(path, change, "Configure Module"):
+                return None
+            elif remove_image and not output:
+                # No edit to clean up after: the dropped image file goes here.
+                store.remove_unused_pictures(name, guid)
+            written = json.loads(path.read_text(encoding="utf-8"))
+            trace("SAVE", "Configure Module", "saveClaim", path, "ok")
+        except (OSError, json.JSONDecodeError) as exc:
+            mm._plog("save claim failed", path=str(path), error=exc)
+            trace("SAVE", "Configure Module", "saveClaim", path, "error")
+            return None
+        return json.dumps(written), path.stat().st_size
+
+    @staticmethod
+    def slot_overflow(value: str, past_64_bits: bool) -> None:
+        """What PySide did when a slot's int result did not fit Qt's int: the
+        errors went to sys.excepthook (the program logs them), with its warning
+        between them."""
+        import sys
+        import warnings
+
+        if past_64_bits:
+            error = OverflowError("int too big to convert")
+            sys.excepthook(OverflowError, error, None)
+        warnings.warn(
+            f"libshiboken: Overflow: Value {value} exceeds limits of type  "
+            '[signed] "int" (4bytes).',
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        sys.excepthook(OverflowError, OverflowError(), None)
+
+    # -- module file watch --
+
+    @staticmethod
+    def module_stamp(name: str, guid: str) -> tuple[str, tuple[int, int] | None]:
+        from gremlin.modules import store
+
+        path = store.module_file(name, guid)
+        try:
+            stat = path.stat()
+        except OSError:
+            return str(path), None
+        return str(path), (stat.st_mtime_ns, stat.st_size)
+
+    @staticmethod
+    def read_doc(name: str, guid: str) -> str:
+        import json
+
+        from gremlin.modules import store
+
+        return json.dumps(store.read(name, guid) or None)
+
+
+def _home_joy(event: object) -> None:
+    """InputModuleRuntime().event: the card of the event's device shows it."""
+    from gremlin import input_thread
+    from gremlin.modules.claim import kind_of
+
+    if event is None:
+        return
+    kind = kind_of(getattr(event, "event_type", None)) or "button"
+    try:
+        hid = float(int(getattr(event, "identifier", 0) or 0))
+    except (TypeError, ValueError):
+        hid = float("nan")
+    guid = str(getattr(event, "device_guid", ""))
+    module = rust_ui.load()
+    # Inline (tests): applied at once; else the newest per device, once per
+    # event-loop turn (the model's own queue, as `_joy_pending` was).
+    kind_of_notice = "joy-inline" if input_thread.is_inline() else "joy"
+    module.modules_notice(0, kind_of_notice, guid, kind, hid, False)
+
+
+def _joy_spec(event: object) -> str:
+    """A joystick event as DriverInputModel reads it (JSON)."""
+    import json
+
+    from gremlin.types import InputType
+
+    et = getattr(event, "event_type", None)
+    kinds = {
+        InputType.JoystickAxis: "axis",
+        InputType.JoystickHat: "hat",
+        InputType.JoystickButton: "button",
+    }
+    kind = kinds.get(et, "other") if et is not None else "other"  # pyright: ignore[reportArgumentType, reportCallIssue]
+    value = getattr(event, "value", None)
+    if isinstance(value, bool):
+        value = int(value)
+    if isinstance(value, tuple):
+        value = list(value) if len(value) == 2 else "?"
+    elif value is not None and not isinstance(value, (int, float, str)):
+        value = "?"
+    try:
+        ident: int | None = int(getattr(event, "identifier", None))  # pyright: ignore[reportArgumentType]
+    except Exception:  # noqa: BLE001 - as _on_joy: no press
+        ident = None
+    return json.dumps(
+        {
+            "synthetic": bool(getattr(event, "synthetic", False)),
+            "type": kind,
+            "value": value,
+            "is_pressed": False
+            if getattr(event, "is_pressed", None) is False
+            else None,
+            "identifier": ident,
+            "device_guid": str(getattr(event, "device_guid", "")),
+        }
+    )
+
+
+def _input_joy(event: object) -> None:
+    if event is None:
+        return
+    rust_ui.load().modules_notice(1, "joy", _joy_spec(event), "", 0.0, False)
+
+
+def _input_key(event: object) -> None:
+    import json
+
+    if event is None:
+        return
+    try:
+        ident = getattr(event, "identifier", None)
+        pair: list | None = [int(ident[0]), bool(ident[1])]  # pyright: ignore[reportOptionalSubscript, reportIndexIssue]
+    except Exception:  # noqa: BLE001 - as _on_key: no press
+        pair = None
+    spec = {
+        "synthetic": bool(getattr(event, "synthetic", False)),
+        "is_pressed": False if getattr(event, "is_pressed", None) is False else None,
+        "identifier": pair,
+    }
+    rust_ui.load().modules_notice(1, "key", json.dumps(spec), "", 0.0, False)
+
+
+class _ModulesFeed(QtCore.QObject):
+    """Receives the input feeds on the main thread (queued, as the Python
+    models' own slots did) and passes each event to the Rust models."""
+
+    @QtCore.Slot(object)
+    def home_event(self, event: object) -> None:
+        _home_joy(event)
+
+    @QtCore.Slot(object)
+    def input_joy(self, event: object) -> None:
+        _input_joy(event)
+
+    @QtCore.Slot(object)
+    def input_key(self, event: object) -> None:
+        _input_key(event)
+
+
+_feed: _ModulesFeed | None = None
+
+
+def install_modules(backend: object | None = None) -> None:
+    """Connects the Rust module models (Home's cards, Configure Module's
+    list, the module file watch, Options' card sizes) to the program and to
+    its notices. The app does it at start-up, before any QML loads;
+    `backend` is for tests; installing again replaces the backend."""
+    from gremlin import event_handler
+    from gremlin.signal import signal
+    from gremlin.ui import module_model as mm
+
+    module = rust_ui.load()
+    mm._ensure_display_options()
+    global _modules_backend, _modules_connected
+    _modules_backend = backend if backend is not None else _ModulesBackend()
+    module.set_modules_backend(_modules_backend)
+    if _modules_connected:
+        return
+    _modules_connected = True
+
+    def notice(cls: int, kind: str):  # noqa: ANN202
+        return lambda *_args: module.modules_notice(cls, kind, "", "", 0.0, False)
+
+    global _feed
+    _feed = _ModulesFeed()
+    queued = QtCore.Qt.ConnectionType.QueuedConnection
+    try:
+        listener = event_handler.EventListener()
+        listener.device_change_event.connect(notice(0, "devices"))
+        listener.device_change_event.connect(notice(1, "devices"))
+        listener.joystick_event.connect(_feed.input_joy, queued)
+        listener.keyboard_event.connect(_feed.input_key, queued)
+    except Exception:  # noqa: BLE001, S110 - as DriverInputModel: no listener, no presses
+        pass
+    signal.profileChanged.connect(notice(0, "profile"))
+    signal.configChanged.connect(notice(0, "config"))
+    signal.bindingsChanged.connect(notice(0, "bindings"))
+    signal.deviceNamesChanged.connect(notice(0, "names"))
+    signal.moduleFilesChanged.connect(notice(0, "files"))
+    signal.moduleFilesChanged.connect(notice(2, "files"))
+    signal.logicalDeviceReloaded.connect(notice(0, "logical"))
+    signal.cantSendChanged.connect(notice(0, "cantsend"))
+    from gremlin import input_thread
+    from gremlin.modules.runtime import InputModuleRuntime
+
+    # Emitted on the input thread: queued, so the slot runs on the main
+    # thread (tests: Auto; thread-ui.md 1.1).
+    InputModuleRuntime().event.connect(  # pyright: ignore[reportAttributeAccessIssue]
+        _feed.home_event,
+        QtCore.Qt.ConnectionType.AutoConnection
+        if input_thread.is_inline()
+        else QtCore.Qt.ConnectionType.QueuedConnection,
+    )

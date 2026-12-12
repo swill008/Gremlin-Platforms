@@ -29,6 +29,7 @@ from pathlib import Path
 
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui
 
 from gremlin import (
@@ -42,7 +43,7 @@ from gremlin import (
 from gremlin import device_library as library
 from gremlin.logical_device import LogicalDevice
 from gremlin.modules import ids, module_file, store
-from gremlin.ui import hardware_profile, module_model
+from gremlin.ui import hardware_profile
 from test.unit.test_stage1_modules import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     folder,
 )
@@ -455,7 +456,7 @@ def test_module_setup_save_with_import_image_makes_the_picture(
     hw.beginEditFor(target, "setup")
     rel = hw.keepImage(target, src.as_uri())
     assert rel == "pictures/device-image.png"
-    setup = module_model.DriverInputModel()
+    setup = rust_modules.DriverInputModel()
     try:
         setup.loadDevice(target_guid, target)
         setup.setClaimed(0, True)
@@ -504,7 +505,7 @@ def test_the_logical_device_cards_add_image_makes_no_background_picture(
     host.drawn.clear()
     source = tmp_path / "card.png"
     source.write_bytes(PNG)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     checks = host.checks()  # type: ignore[attr-defined]
     assert model.setCardImage("logical", source.as_uri())
     _settle()

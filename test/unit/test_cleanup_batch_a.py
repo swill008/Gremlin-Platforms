@@ -191,15 +191,16 @@ def test_one_user_colour_one_logical_id_one_window_memory() -> None:
 
 
 def test_pane_dividers_live_with_the_window_layout() -> None:
-    from types import SimpleNamespace
 
     from rust_hidhide import (
         HidHideModel,  # pyright: ignore[reportMissingImports]  (test/)
     )
+    from rust_modules import (
+        ModuleListModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     from gremlin.config import Configuration
     from gremlin.ui import window_placement
-    from gremlin.ui.module_model import ModuleListModel
 
     cfg = Configuration()
     wp = window_placement
@@ -216,10 +217,9 @@ def test_pane_dividers_live_with_the_window_layout() -> None:
             assert hide.property("splitRatio") == 700
         finally:
             hide.delete()
-        changed = SimpleNamespace(emit=lambda: None)
-        home = SimpleNamespace(splitRatio=0.5, panesChanged=changed)
-        ModuleListModel.setSplitRatio(home, 0.3)
-        assert ModuleListModel.splitRatio.fget(None) == 0.3
+        home = ModuleListModel()
+        home.setSplitRatio(0.3)
+        assert home.splitRatio == 0.3
         assert window_placement._split_map(cfg) == {"hardwareHide": 0.7, "home": 0.3}
     finally:
         cfg.set(*key, before)

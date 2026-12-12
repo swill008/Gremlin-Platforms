@@ -502,7 +502,7 @@ ApplicationWindow {
     onConfigureWinChanged: Registry.track("DialogConfigureModule.qml", configureWin)
 
     readonly property ModuleListModel _moduleModel:
-        ModelFactory.create("ModuleListModel", _root, {})
+        ModuleListModel {}
 
     // The card's device name (its folder is found from it and its id).
     function cardDeviceName(card) {

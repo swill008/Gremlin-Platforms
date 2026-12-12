@@ -1303,6 +1303,8 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         rust_install.install_hidhide()
         # Tools > History (08): the Rust HistoryModel works through Python's History.
         rust_install.install_history()
+        # Home cards and Configure Module (03): the Rust module models, through Python.
+        rust_install.install_modules()
         # Tools > Screen Saver Mode (12): the Rust ScreenSaverModeModel, through Python.
         rust_install.install_screen_saver()
         # Search (01 S157-S170): the Rust SearchModel works through Python's index.

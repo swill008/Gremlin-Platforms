@@ -17,6 +17,8 @@ import os
 import pathlib
 
 HANG_TRACE = str(pathlib.Path(__file__).resolve().parent / "hang_trace")
+# test/ itself: the helpers a child imports (rust_modules and the like).
+TEST_DIR = str(pathlib.Path(__file__).resolve().parent)
 
 
 def python_path(*folders: str | os.PathLike[str]) -> str:
@@ -26,6 +28,8 @@ def python_path(*folders: str | os.PathLike[str]) -> str:
     parts += [p for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p]
     if HANG_TRACE not in parts:
         parts.append(HANG_TRACE)
+    if TEST_DIR not in parts:
+        parts.append(TEST_DIR)
     return os.pathsep.join(parts)
 
 

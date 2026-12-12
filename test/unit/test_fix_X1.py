@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import config, shared_state
@@ -80,7 +81,7 @@ def test_keyboard_and_osc_cards_show_without_a_file_and_show_stubs_off(
         module_model._CFG_SHOW_STUBS,
         False,
     )
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     keyboard = model.cardMap("keyboard")
     osc = model.cardMap("osc")
     assert keyboard.get("name") == "Keyboard"
@@ -89,5 +90,5 @@ def test_keyboard_and_osc_cards_show_without_a_file_and_show_stubs_off(
     assert osc.get("direction") == "source"
     # Hidden by the user (Home menu → Hidden Cards) still hides it.
     model.ignoreSlug("osc")
-    assert not module_model.ModuleListModel().cardMap("osc").get("name")
+    assert not rust_modules.ModuleListModel().cardMap("osc").get("name")
     model.unignoreSlug("osc")

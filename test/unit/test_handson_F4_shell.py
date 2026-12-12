@@ -45,9 +45,11 @@ def _setup_windows(j: Journey) -> list[str]:
 
 
 def _tick_first(j: Journey, setup: object) -> None:
-    from gremlin.ui.module_model import DriverInputModel
+    import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 
-    driver = j.wait_until(lambda: setup.findChild(DriverInputModel), "the controls")
+    driver = j.wait_until(
+        lambda: rust_modules.find(setup, "DriverInputModel"), "the controls"
+    )
     j.wait_until(lambda: driver.rowCount() > 0, "the control rows")
     names = {int(k): bytes(v).decode() for k, v in driver.roleNames().items()}
     role = next(r for r, n in names.items() if n == "claimed")

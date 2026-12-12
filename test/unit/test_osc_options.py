@@ -29,6 +29,7 @@ spec = importlib.util.spec_from_file_location('fake_hardware', 'test/fake_hardwa
 fake_hardware = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fake_hardware)
 fake_hardware.install()
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 import gremlin.ui.update_model as um
 um.startup = lambda *a, **k: None
 import joystick_gremlin
@@ -191,6 +192,8 @@ def test_osc_friendly_names_are_kept_by_uid() -> None:
     another input given the old number doesn't take it (D-09-OSC-FILE 2)."""
     import json as _json
 
+    import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.modules import store
     from gremlin.osc import OscDevice
     from gremlin.types import InputType
@@ -200,10 +203,11 @@ def test_osc_friendly_names_are_kept_by_uid() -> None:
     rows.reset()
     try:
         first = rows.create(InputType.JoystickButton, "/test/first")
-        setup = module_model.DriverInputModel()
+        setup = rust_modules.DriverInputModel()
         setup.loadDevice(module_model.OSC_GUID, "OSC")
         assert setup.isOsc
-        assert [setup._rows[i]["uid"] for i in range(setup.rowCount())] == [first.uid]
+        # The row is the one input (its uid keeps its name, see the save below).
+        assert [r["label"] for r in setup._rows] == [first.label]
         setup.setFriendly(0, "Fire")
         assert setup.saveClaim("OSC", "source")
         saved = store.module_file("OSC", module_model.OSC_GUID)
