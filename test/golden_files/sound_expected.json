@@ -1,0 +1,83 @@
+{
+ "decode_errors": {
+  "junk": {
+   "type": "DecodeError",
+   "text": "('failed to decode file', -1)"
+  },
+  "empty": {
+   "type": "DecodeError",
+   "text": "('failed to decode file', -17)"
+  },
+  "missing": {
+   "type": "FileNotFoundError",
+   "text": "<PATH>"
+  }
+ },
+ "scenarios": {
+  "sequential": {
+   "mode": "Sequential",
+   "log": [
+    "open a 80",
+    "start a",
+    "check: b not opened yet",
+    "close a",
+    "open b 50",
+    "start b",
+    "close b"
+   ],
+   "warnings": []
+  },
+  "interrupt": {
+   "mode": "Interrupt",
+   "log": [
+    "open a 100",
+    "start a",
+    "open b 100",
+    "cancel a",
+    "start b",
+    "close a",
+    "cancel b",
+    "close b"
+   ],
+   "warnings": []
+  },
+  "overlap": {
+   "mode": "Overlap",
+   "log": [
+    "open a 100",
+    "start a",
+    "open b 30",
+    "start b",
+    "close a",
+    "close b"
+   ],
+   "warnings": []
+  },
+  "stop_clears": {
+   "mode": "Sequential",
+   "log": [
+    "open a 100",
+    "start a",
+    "cancel a",
+    "close a"
+   ],
+   "warnings": []
+  },
+  "outside_a_run": {
+   "mode": "Sequential",
+   "log": [],
+   "warnings": []
+  },
+  "unreadable": {
+   "mode": "Sequential",
+   "log": [
+    "open ok 100",
+    "start ok",
+    "close ok"
+   ],
+   "warnings": [
+    "Play Sound: could not play 'bad1': boom (shown once; it may keep happening)"
+   ]
+  }
+ }
+}
