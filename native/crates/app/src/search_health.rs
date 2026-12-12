@@ -308,15 +308,14 @@ pub(crate) fn program_profile(
 
 // ---- the clipboard and Listen -------------------------------------------------------------------
 
-/// Search's and Health's Copy: the Qt clipboard, through the window tools' seam, which sets it
-/// only on the off-screen platform (it never reaches the real clipboard).
-// TEMP (TMP-91): removed at J3 (a real clipboard setter in the Qt shim, shared with OSC Server)
+/// Search's and Health's Copy: `QGuiApplication.clipboard().setText` through the Qt shim (the
+/// same setter as OSC Server's; tests that reach it assert the off-screen platform first).
 pub(crate) struct QtClipboard;
 
 impl Clipboard for QtClipboard {
     fn set_text(&self, text: &str) {
-        if !gremlin_ui_shim::window_tools_ffi::clipboard_set_text(text) {
-            log::debug!(target: "system", "TODO (TMP-91): the clipboard is not set on this platform");
+        if !gremlin_ui_shim::app_ffi::app_shim::app_clipboard_set_text(text) {
+            log::debug!(target: "system", "Copy: there is no clipboard (no application)");
         }
     }
 }

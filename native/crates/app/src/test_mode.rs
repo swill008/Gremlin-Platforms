@@ -351,9 +351,12 @@ impl HotPlugSink for EngineHotPlug {
             engine.output.notify_cant_send();
             engine.tell_device_listeners();
             engine.screen_saver.device_change();
+            engine.calibration_device_change();
         }
     }
 }
+
+mod screens; // WIRE-6: what the Calibration, OSC Server and Feedback screens ask of the engine
 
 /// The names the Input Monitor shows: the device as every screen shows it, the key's name.
 struct EngineNames(
@@ -491,6 +494,8 @@ pub struct Engine {
     /// Screen Saver Mode (`state.screen_saver_mode`): on fakes in test mode, real in normal
     /// mode (SSM-REAL, `crate::ssm`).
     screen_saver: Arc<crate::ssm::Ssm>,
+    /// The Calibration models' live feed, once the screen is installed (WIRE-6).
+    calibration_feed: OnceLock<gremlin_ui::backends::calibration::CalibrationFeed>,
     me: Weak<Engine>,
 }
 
@@ -724,6 +729,7 @@ impl Engine {
             pump_done_signal: Signal::new(),
             pump_thread: Mutex::new(None),
             screen_saver,
+            calibration_feed: OnceLock::new(),
             me: me.clone(),
         });
         // The program's own keys come back as keyboard input (Python test mode's
@@ -1376,6 +1382,7 @@ impl Engine {
                     continue;
                 }
             };
+            self.feed_calibration(&data);
             let Some(event) = to_event(&data, &self.modules) else {
                 continue;
             };

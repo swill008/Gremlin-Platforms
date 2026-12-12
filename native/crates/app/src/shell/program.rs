@@ -384,6 +384,8 @@ impl AppProgram {
                 self.test_mode(),
             ));
         }
+        // WIRE-6: Calibration + OSC Server + Feedback (OSC discovery's part joins the runtime)
+        crate::screen_ports::install(runtime, config, notices, self.test_mode());
         let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
             return;
         };
@@ -469,9 +471,6 @@ impl backends::option::LogLevelApplier for LogLevels {
 // TEMP (TMP-80): removed at J3 (the list empties as each screen is installed)
 const NOT_INSTALLED: &[&str] = &[
     "Scripts",
-    "Calibration",
-    "OSC Server",
-    "OSC Feedback",
     "What's New",
     "edit lock",
     "Device Map pairing",

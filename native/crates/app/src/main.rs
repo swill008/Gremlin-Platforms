@@ -46,6 +46,8 @@ mod pack_owners; // J2-W8: the Export / Import Device window's owners
 )]
 mod profile_host; // J1-D2: the open profile's owner
 mod runtime; // J1 group C
+#[cfg(feature = "qt")]
+mod screen_ports; // J3 group 6: Calibration, OSC Server and Feedback over the program
 mod scripts;
 #[cfg(feature = "qt")]
 mod search_health; // J3 WIRE-2: Search's and Health's program side

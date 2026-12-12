@@ -21,6 +21,10 @@ pub mod app_shim {
         fn app_create(args: &Vec<String>, windows_scaling_off: bool, platform: &str) -> usize;
         /// `QGuiApplication::platformName()`, "" without an application.
         fn app_platform_name() -> String;
+        /// `QGuiApplication.clipboard().setText(text)` (OSC Server's Copy buttons); false
+        /// without a GUI application. Real clipboard unless the platform is off-screen: tests
+        /// assert `app_platform_name() == "offscreen"` first.
+        fn app_clipboard_set_text(value: &str) -> bool;
         /// Names, icon, font, native text and the icon font; "" when all took.
         #[allow(clippy::too_many_arguments)]
         fn app_setup(
