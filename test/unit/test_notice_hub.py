@@ -104,6 +104,14 @@ def golden():
         log.clear()
         for slot in slots:
             sig.disconnect(slot)
+    # A queued call posted before disconnect() is still made.
+    receiver = Receiver()
+    hub.configChanged.connect(receiver.method)
+    worker(hub.configChanged.emit)
+    hub.configChanged.disconnect(receiver.method)
+    settle()
+    result["disconnect-after-post"] = list(log)
+    log.clear()
     return result
 
 
@@ -177,6 +185,17 @@ ui.notice_test_send("actionsChanged", ())
 out["nested_rust"] = ui.notice_test_take()
 hub.actionsChanged.disconnect(again)
 ui.notice_test_unsubscribe(nested_id)
+
+# The hub matches it: a queued Rust notice posted before the unsubscribe
+# still arrives; one sent after does not.
+gone = ui.notice_test_subscribe("configChanged", "queued", "gone")
+ui.notice_test_take()
+ui.notice_test_send("configChanged", ())
+ui.notice_test_unsubscribe(gone)
+settle()
+ui.notice_test_send("configChanged", ())
+settle()
+out["unsubscribe_after_post"] = ui.notice_test_take()
 
 # Every signal, both ways, with its arguments.
 args_for = {
@@ -292,6 +311,13 @@ def test_pysides_delivery_today_is_the_golden(child: dict) -> None:
         assert before[name + ":main"] == _golden_rows(args)
         assert before[name + ":worker-before-loop"] == []
         assert before[name + ":worker-after-loop"] == _golden_rows(args)
+
+
+def test_a_queued_call_posted_before_a_removal_still_arrives(child: dict) -> None:
+    assert child["golden_before"]["disconnect-after-post"] == [
+        ["method", "MainThread", []]
+    ]
+    assert child["unsubscribe_after_post"] == [["gone", "configChanged", [], True]]
 
 
 def test_joining_the_hub_changes_nothing_for_pythons_slots(child: dict) -> None:

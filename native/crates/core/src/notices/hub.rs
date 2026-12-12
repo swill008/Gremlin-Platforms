@@ -9,8 +9,10 @@
 //!   queued one gets its own main-thread job, posted in that same order (Qt posts one
 //!   queued call per connection while it walks the connection list);
 //! - a subscriber added while a notice is being sent is not called for that notice, and one
-//!   removed before its turn (at once or queued) is not called (Qt checked each connection
-//!   as it reached it; for the queued case see `tests.rs`, `queued_..._removed`);
+//!   removed during a send before its turn is not called (Qt checked each connection as it
+//!   reached it); a queued call already posted is still made after the subscriber is
+//!   removed, as PySide 6 delivered a queued slot call posted before `disconnect()` (lead
+//!   decision 2026-12-12, "match Python"; `tests.rs`, `queued_..._still_arrive`);
 //! - a handler that sends again runs that notice through before the rest of the first
 //!   (depth first, as a nested emit);
 //! - no hub lock is held while a handler runs, and a handler's panic is logged and the
@@ -113,21 +115,24 @@ impl Shared {
         SubscriptionId(id)
     }
 
-    /// Whether subscriber `id` of `topic` is still subscribed (checked just before each call).
-    fn is_live(&self, topic: Topic, id: u64) -> bool {
+    /// Whether subscriber `id` of `topic` may be called now: a call at once needs it still
+    /// subscribed; a posted call only needs the hub open (Qt delivered a posted call after
+    /// a disconnect, and dropped it when the application ended).
+    fn may_call(&self, topic: Topic, id: u64, posted: bool) -> bool {
         let state = lock(&self.state);
         !state.closed
-            && state
-                .topics
-                .get(&topic)
-                .is_some_and(|list| list.iter().any(|s| s.id == id))
+            && (posted
+                || state
+                    .topics
+                    .get(&topic)
+                    .is_some_and(|list| list.iter().any(|s| s.id == id)))
     }
 
-    /// Calls `subscriber` with `notice` if it is still subscribed. No lock is held during
-    /// the call; a panic is logged and goes no further.
-    fn call(&self, subscriber: &Subscriber, notice: &Notice) {
+    /// Calls `subscriber` with `notice` if [`Self::may_call`]. No lock is held during the
+    /// call; a panic is logged and goes no further.
+    fn call(&self, subscriber: &Subscriber, notice: &Notice, posted: bool) {
         let topic = notice.topic();
-        if !self.is_live(topic, subscriber.id) {
+        if !self.may_call(topic, subscriber.id, posted) {
             return;
         }
         let handler = &subscriber.handler;
@@ -185,13 +190,13 @@ impl NoticeHub for Hub {
                 Delivery::Auto => *on_main.get_or_insert_with(|| self.shared.main.is_main()),
             };
             if now {
-                self.shared.call(&subscriber, &notice);
+                self.shared.call(&subscriber, &notice, false);
             } else {
                 let shared: Weak<Shared> = Arc::downgrade(&self.shared);
                 let notice = Arc::clone(&notice);
                 self.shared.main.post(Box::new(move || {
                     if let Some(shared) = shared.upgrade() {
-                        shared.call(&subscriber, &notice);
+                        shared.call(&subscriber, &notice, true);
                     }
                 }));
             }

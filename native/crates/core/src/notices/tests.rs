@@ -374,21 +374,37 @@ fn a_panicking_handler_is_logged_and_the_others_still_run() {
 }
 
 #[test]
-fn queued_notices_for_a_subscriber_removed_before_they_run_are_dropped() {
+fn queued_notices_posted_before_a_subscriber_is_removed_still_arrive() {
+    // Golden (PySide 6): a queued slot call posted before `disconnect()` was still made.
     let (main, hub, seen) = setup();
     let gone = hub.subscribe(
         Topic::ConfigChanged,
         Delivery::Queued,
         recorder(&seen, &main, "gone"),
     );
+    let gone_auto = hub.subscribe(
+        Topic::ConfigChanged,
+        Delivery::Auto,
+        recorder(&seen, &main, "gone-auto"),
+    );
     hub.subscribe(
         Topic::ConfigChanged,
         Delivery::Queued,
         recorder(&seen, &main, "kept"),
     );
-    hub.send(plain(Topic::ConfigChanged), Origin::Rust);
+    hub.send(plain(Topic::ConfigChanged), Origin::Rust); // gone-auto: at once
+    send_from_worker(&hub, plain(Topic::ConfigChanged)); // all three posted
     hub.unsubscribe(gone);
+    hub.unsubscribe(gone_auto);
     hub.unsubscribe(SubscriptionId(999_999)); // unknown: ignored
+    main.run_pending();
+    assert_eq!(
+        seen.labels(),
+        ["gone-auto", "gone", "kept", "gone", "gone-auto", "kept"]
+    );
+    seen.clear();
+    // Sent after the removal: not posted to it at all.
+    hub.send(plain(Topic::ConfigChanged), Origin::Rust);
     main.run_pending();
     assert_eq!(seen.labels(), ["kept"]);
 }
@@ -511,30 +527,34 @@ fn a_handler_may_subscribe_and_unsubscribe_itself_without_a_deadlock() {
 
 #[test]
 fn race_a_worker_sends_while_the_main_thread_unsubscribes() {
+    const SENDS: i32 = 2_000;
     for kind in ALL_KINDS {
         let (main, hub, _seen) = setup();
-        let removed_calls = Arc::new(AtomicUsize::new(0));
+        let removed_heard: Arc<Mutex<Vec<i32>>> = Arc::default();
         let kept_calls = Arc::new(AtomicUsize::new(0));
-        let counter = Arc::clone(&removed_calls);
+        let heard = Arc::clone(&removed_heard);
         let removed = hub.subscribe(
-            Topic::ConfigChanged,
+            Topic::SetInputIndex,
             kind,
-            Arc::new(move |_| {
-                counter.fetch_add(1, Ordering::SeqCst);
+            Arc::new(move |notice| {
+                if let Notice::SetInputIndex(index) = notice {
+                    lock(&heard).push(*index);
+                }
             }),
         );
         let counter = Arc::clone(&kept_calls);
         hub.subscribe(
-            Topic::ConfigChanged,
+            Topic::SetInputIndex,
             kind,
             Arc::new(move |_| {
                 counter.fetch_add(1, Ordering::SeqCst);
             }),
         );
         let started = Arc::new(crate::sync::Event::new());
+        let sent = Arc::new(AtomicUsize::new(0));
         let sender = Arc::clone(&hub);
         let sender_started = Arc::clone(&started);
-        const SENDS: usize = 2_000;
+        let sender_sent = Arc::clone(&sent);
         let handle = crate::threads::start(
             "notice-test-race",
             move || {
@@ -542,7 +562,8 @@ fn race_a_worker_sends_while_the_main_thread_unsubscribes() {
                     if index == 10 {
                         sender_started.set();
                     }
-                    sender.send(plain(Topic::ConfigChanged), Origin::Rust);
+                    sender.send(Notice::SetInputIndex(index), Origin::Rust);
+                    sender_sent.fetch_add(1, Ordering::SeqCst);
                 }
             },
             None,
@@ -550,20 +571,32 @@ fn race_a_worker_sends_while_the_main_thread_unsubscribes() {
         .expect("thread starts");
         assert!(started.wait_timeout(Duration::from_secs(10)));
         hub.unsubscribe(removed);
-        let at_unsubscribe = removed_calls.load(Ordering::SeqCst);
+        let sent_at_unsubscribe = sent.load(Ordering::SeqCst);
+        let heard_at_unsubscribe = lock(&removed_heard).len();
         assert!(
             handle.wait(Duration::from_secs(30)),
             "{kind:?}: sender ended"
         );
         main.run_pending();
-        let after = removed_calls.load(Ordering::SeqCst);
+        let heard = lock(&removed_heard).clone();
+        // What it heard is every notice from the first on, in order, up to the removal.
+        let prefix: Vec<i32> = (0..heard.len() as i32).collect();
+        assert_eq!(heard, prefix, "{kind:?}");
         match kind {
             // At most the one call already past its check when the removal landed.
-            Delivery::Direct => assert!(after <= at_unsubscribe + 1, "{after} {at_unsubscribe}"),
-            // Every queued call runs after the removal: none of them reach it.
-            Delivery::Auto | Delivery::Queued => assert_eq!(after, 0, "{kind:?}"),
+            Delivery::Direct => assert!(heard.len() <= heard_at_unsubscribe + 1),
+            // Every notice posted before the removal arrives (as PySide's posted calls
+            // did); at most the one send in progress at the removal after it.
+            Delivery::Auto | Delivery::Queued => {
+                assert!(heard.len() >= 10, "{kind:?}: {}", heard.len());
+                assert!(heard.len() <= sent_at_unsubscribe + 1, "{kind:?}");
+            }
         }
-        assert_eq!(kept_calls.load(Ordering::SeqCst), SENDS, "{kind:?}");
+        assert_eq!(
+            kept_calls.load(Ordering::SeqCst),
+            SENDS as usize,
+            "{kind:?}"
+        );
     }
 }
 
