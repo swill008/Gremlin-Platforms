@@ -508,99 +508,16 @@ use gremlin_core::threads::TimerHandle;
 use serde_json::{json, Map, Value};
 
 use crate::driver_input_window::{
-    self as din, DeviceInfo, DeviceListAction, Input, JoyEvent, JoyType, JoyValue, Key, OscItem,
+    self as din, DeviceListAction, Input, JoyEvent, JoyType, JoyValue,
 };
 use crate::module_window::live::{
     interleave, Gate, Pending, Restart, Step, DEST_POLL, REFRESH_DELAY, RELOAD_DELAY,
 };
-use crate::module_window::{self as mw, Card, Cards, Effect, Home, Status, CARD_ROLES, USER_ROLE};
+use crate::module_window::{self as mw, Card, Effect, Home, CARD_ROLES, USER_ROLE};
 
 type VariantMap = QMap<QMapPair_QString_QVariant>;
 
-/// What the module models ask of the rest of the program (Python today).
-pub trait ModulesBackend: Status + Cards + Send + Sync {
-    fn status(&self) -> &dyn Status;
-    fn cards(&self) -> &dyn Cards;
-    /// `persist_log(line)`.
-    fn plog(&self, line: &str);
-    /// `signal.configChanged.emit()`.
-    fn config_changed(&self);
-    /// `id(shared_state.current_profile)`.
-    fn profile_id(&self) -> u64;
-    fn axis_short(&self, number: i64) -> String;
-    /// The module file's document for the Output Configuration view (traced; {} when missing
-    /// or damaged).
-    fn view_doc(&self, name: &str, guid: &str) -> Map<String, Value>;
-    /// `saveViewConfig`'s write; the path written, `None` where Python returned False.
-    fn save_view(&self, name: &str, guid: &str, incoming: &str) -> Option<String>;
-    /// The card's claim friendly name for an input (`_source_claim` cache, `claim_friendly`).
-    fn source_friendly(
-        &self,
-        model: u64,
-        slug: &str,
-        name: &str,
-        guid: &str,
-        kind: &str,
-        hid: i64,
-    ) -> String;
-    /// `_dest_targets = {}`, `_source_claims = {}`.
-    fn clear_claims(&self, model: u64);
-    fn osc_address(&self, guid: &str, kind: &str, hid: i64) -> String;
-    fn last_from_hid(&self, direction: &str) -> bool;
-    /// `_poll_dest_last`'s reads: each output card whose last output changed, as (slug,
-    /// kind, id, claim friendly name), in card order.
-    fn dest_poll(
-        &self,
-        model: u64,
-        rows: &[(String, String, String)],
-    ) -> Vec<(String, String, i64, String)>;
-    fn local_file(&self, url: &str) -> bool;
-    fn set_device_image(&self, name: &str, guid: &str, url: &str) -> bool;
-    fn remove_device_image(&self, name: &str, guid: &str) -> bool;
-    /// The Logical Device file is damaged (reported).
-    fn logical_damaged(&self) -> bool;
-    fn logical_has_photo(&self) -> bool;
-    fn set_logical_image(&self, url: &str) -> bool;
-    fn remove_logical_image(&self) -> bool;
-    fn store_call(&self, name: &str, args: &[&str]) -> Value;
-    // Configure Module
-    /// `_load_module_doc` and the "open module" line.
-    fn open_module(&self, name: &str, guid: &str) -> Map<String, Value>;
-    fn device_info(&self, guid: &str) -> Option<DeviceInfo>;
-    fn device_connected(&self, guid: &str, name: &str) -> bool;
-    fn osc_items(&self) -> Vec<OscItem>;
-    fn keyboard_listed(&self) -> Vec<Key>;
-    fn key_from_code(&self, scan: i64, extended: bool) -> Option<Key>;
-    /// The keys as Python's set of them iterates.
-    fn set_order(&self, keys: &[i64]) -> Vec<i64>;
-    fn typing_in_a_text_box(&self) -> bool;
-    /// `_same_device`: `Some(guid)` (the loaded device's id, or a re-plugged stick's new one).
-    fn same_device(&self, event_guid: &str, guid: &str, name: &str) -> Option<String>;
-    /// The module file Save writes (made with its folder); `Err(repr(exc))`.
-    fn claim_path(&self, name: &str, guid: &str) -> Result<String, String>;
-    /// `saveClaim`'s write and read back: the written document and its size.
-    fn write_claim(&self, args: &Value) -> Option<(Value, u64)>;
-    // Module file watch
-    /// The module file's path and (mtime_ns, size), `None` when it can't be read.
-    fn module_stamp(&self, name: &str, guid: &str) -> (String, Option<(i64, i64)>);
-    fn read_doc(&self, name: &str, guid: &str) -> Option<Value>;
-    /// What PySide printed when a slot's `int` result overflowed: its warning for `value`,
-    /// after "OverflowError: int too big to convert" when it is past 64 bits, then
-    /// "OverflowError".
-    fn slot_overflow(&self, value: &str, past_64_bits: bool);
-}
-
-static BACKEND: Mutex<Option<Arc<dyn ModulesBackend>>> = Mutex::new(None);
-
-/// Sets (or replaces) the backend.
-pub fn set_backend(backend: Arc<dyn ModulesBackend>) {
-    *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
-}
-
-/// The backend, cloned out so no lock is held across a Python call.
-pub fn backend() -> Option<Arc<dyn ModulesBackend>> {
-    BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
-}
+pub use crate::modules_backend::{backend, set_backend, ModulesBackend};
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -2252,43 +2169,7 @@ pub fn save_input_json(input: &din::SaveInput) -> Value {
     })
 }
 
-/// The `SaveInput` [`save_input_json`] wrote.
-pub fn save_input_of(value: &Value) -> din::SaveInput {
-    let ids = |key: &str| -> Vec<i64> {
-        value[key]
-            .as_array()
-            .map(|a| a.iter().filter_map(Value::as_i64).collect())
-            .unwrap_or_default()
-    };
-    din::SaveInput {
-        buttons: ids("buttons"),
-        axes: ids("axes"),
-        hats: ids("hats"),
-        keys: ids("keys"),
-        edited: value["edited"]
-            .as_array()
-            .map(|a| {
-                a.iter()
-                    .map(|p| {
-                        (
-                            p[0].as_str().unwrap_or("").to_string(),
-                            p[1].as_str().unwrap_or("").to_string(),
-                        )
-                    })
-                    .collect()
-            })
-            .unwrap_or_default(),
-        claimed_keys: value["claimed_keys"]
-            .as_array()
-            .map(|a| {
-                a.iter()
-                    .filter_map(Value::as_str)
-                    .map(str::to_string)
-                    .collect()
-            })
-            .unwrap_or_default(),
-    }
-}
+pub use crate::driver_input_window::save_input_of;
 
 /// `saveClaim`'s `change(doc)` for Python's store write: the document after the Save and
 /// whether an output's photo must still be set (`store.set_device_photo`, Python's).
