@@ -15,6 +15,7 @@ pub mod axis_pair;
 pub mod base;
 pub mod condition;
 pub mod curve;
+pub mod r#macro;
 pub mod map_to_keyboard;
 pub mod reference;
 pub mod response_curve;
