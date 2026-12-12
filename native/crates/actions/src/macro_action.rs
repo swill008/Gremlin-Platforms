@@ -179,6 +179,18 @@ fn collect_steps<'a>(element: &'a Element, out: &mut Vec<&'a Element>) {
     }
 }
 
+/// Why each step of this macro can't be read (`RawMacroStep.problem`, in file order), and
+/// how many steps it has in all; nothing is logged (Python logs when the profile loads).
+pub fn step_problems(element: &Element, keys: &KeyService) -> (Vec<String>, usize) {
+    let mut entries = Vec::new();
+    collect_steps(element, &mut entries);
+    let problems = entries
+        .iter()
+        .filter_map(|entry| read_step(entry, keys).err())
+        .collect();
+    (problems, entries.len())
+}
+
 /// One step (`STEP_TYPES[type].create().from_xml(entry)`); the error is the
 /// `RawMacroStep` problem text (gremlin/macro_raw.py:43-57).
 fn read_step(entry: &Element, keys: &KeyService) -> std::result::Result<Step, String> {
