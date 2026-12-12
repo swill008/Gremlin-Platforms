@@ -66,3 +66,9 @@ cxx-qt-build = { workspace = true, optional = true }
 sha2.workspace = true
 # H10: the Search golden file holds float scores that must read back exactly.
 serde_json = { workspace = true, features = ["float_roundtrip"] }
+# J2-W5: the Save Diagnostics backend test reads back the zip it wrote.
+zip.workspace = true
+# J2-W5: the Live Log backend test reads the files the golden recorded.
+base64.workspace = true
+# J2-W5: the Trace backend test gives the tracer a fixed zone.
+time.workspace = true

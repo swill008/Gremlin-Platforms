@@ -1150,6 +1150,25 @@ fn folder_index(folders: &[FolderEntry]) -> HashMap<String, usize> {
     index
 }
 
+/// `store.device_dirs()`: `{normalized id key: device folder}` for every folder with an id,
+/// in the order the keys first appear (Python's dict order).
+pub fn device_dirs(folders: &[FolderEntry]) -> Vec<(String, PathBuf)> {
+    let index = folder_index(folders);
+    let mut seen: Vec<String> = Vec::new();
+    let mut out = Vec::new();
+    for folder in folders {
+        let key = norm_id(&folder.id);
+        if key.is_empty() || seen.contains(&key) {
+            continue;
+        }
+        seen.push(key.clone());
+        if let Some(&n) = index.get(&key) {
+            out.push((key, folders[n].path.clone()));
+        }
+    }
+    out
+}
+
 /// `store._may_use`: a folder of the device's name may be used: it has no id, the same
 /// one, or one side is known by name only (a stick's folder saved before it was plugged in).
 fn may_use(folder: &FolderEntry, key: &str) -> bool {
