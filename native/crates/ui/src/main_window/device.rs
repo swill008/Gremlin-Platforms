@@ -1066,7 +1066,13 @@ impl AxisSeriesRules {
             }
             Err(e) => return Err(e),
             Ok((text, info)) => {
-                self.device = Some((text.clone(), info.clone()));
+                // `str(device_info.device_guid)`, as the device library writes it.
+                let shown = if info.guid_text.is_empty() {
+                    text.clone()
+                } else {
+                    info.guid_text.clone()
+                };
+                self.device = Some((shown, info.clone()));
                 self.device_uuid = Some(text);
                 info
             }

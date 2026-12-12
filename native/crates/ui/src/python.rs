@@ -5590,6 +5590,14 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m
     )?)?;
     m.add_function(wrap_pyfunction!(
+        crate::device_models_python::new_axis_series,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::registry_axis_event,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
         crate::device_models_python::device_deliver,
         m
     )?)?;

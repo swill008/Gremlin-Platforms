@@ -62,7 +62,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "ModeListModel",
         "Tools",
         # Stage 2 (section 4)
-        "DeviceAxisSeries",
         "DeviceNames",
         "FolderMemory",
         "HistoryModel",

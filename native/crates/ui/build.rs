@@ -56,6 +56,7 @@ fn main() {
             "src/ui_state_model.rs",
             "src/device_model.rs",
             "src/logical_selector_model.rs",
+            "src/axis_series_model.rs",
             // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
             "src/debug_mode_model.rs",
             "src/diagnostics_model.rs",
@@ -79,6 +80,8 @@ fn main() {
         // H16: the Debug view's QQuickTextDocument, the clipboard and the desktop services.
         .qt_module("Gui")
         .qt_module("Quick")
+        // H25: the axes chart's QXYSeries::replace (DeviceAxisSeries).
+        .qt_module("Charts")
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
         // H7
@@ -105,6 +108,7 @@ fn main() {
         .cpp_file("src/device_model.cpp")
         .cpp_file("src/logical_selector.cpp")
         .cpp_file("src/registry.cpp")
+        .cpp_file("src/axis_series.cpp")
         // H16
         .cpp_file("src/live_log.cpp")
         // H19

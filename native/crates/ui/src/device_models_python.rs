@@ -277,6 +277,32 @@ pub fn new_logical_selector(parent: usize) -> usize {
 /// `logicalDeviceModified`.
 #[pyfunction]
 pub fn registry_deliver(cls: i32, kind: i32) {
-    let _ = kind;
-    crate::logical_selector_model::deliver(cls);
+    crate::logical_selector_model::deliver(cls, kind);
+}
+
+/// Python's `clock.monotonic()` (tests may set the clock).
+pub fn clock_now() -> f64 {
+    Source::call("clock_now", (), |v| v.extract()).unwrap_or_else(|e| {
+        report(&e);
+        0.0
+    })
+}
+
+/// A warning on Python's "system" log.
+pub fn log_warning(text: &str) {
+    if let Err(e) = Source::call("log_warning", (text,), |_| Ok(())) {
+        report(&e);
+    }
+}
+
+/// A new `DeviceAxisSeries` as a `QObject*` address, owned by the QObject at `parent`.
+#[pyfunction]
+pub fn new_axis_series(parent: usize) -> usize {
+    with_gil(|_| crate::axis_series_model::new_address(parent))
+}
+
+/// A joystick event for every `DeviceAxisSeries`: `kind` 1 axis, 0 anything else.
+#[pyfunction]
+pub fn registry_axis_event(guid: &str, kind: i32, identifier: i32, value: f64, synthetic: bool) {
+    crate::logical_selector_model::axis_event(guid, kind, identifier, value, synthetic);
 }

@@ -101,6 +101,9 @@ pub mod device_model;
 pub mod logical_selector_model;
 
 #[cfg(feature = "qt")]
+pub mod axis_series_model;
+
+#[cfg(feature = "qt")]
 pub mod update_model;
 
 #[cfg(feature = "qt")]

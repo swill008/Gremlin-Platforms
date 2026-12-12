@@ -37,6 +37,15 @@ pub mod qobject {
         fn new_logical_selector(parent: usize) -> *mut LogicalDeviceSelectorModel;
         #[cxx_name = "gremlin_ui_registry_deliver"]
         fn registry_deliver(cls: i32, slot: i32);
+        #[cxx_name = "gremlin_ui_registry_axis_event"]
+        fn registry_axis_event(
+            cls: i32,
+            guid: &QString,
+            kind: i32,
+            identifier: i32,
+            value: f64,
+            synthetic: bool,
+        );
         #[cxx_name = "gremlin_ui_registry_add_selector"]
         fn registry_add_selector(object: &LogicalDeviceSelectorModel);
         #[cxx_name = "gremlin_ui_new_identifier_for_selector"]
@@ -280,7 +289,13 @@ pub fn new_address(parent: usize) -> usize {
     qobject::new_logical_selector(parent) as usize
 }
 
-/// Python's signal for the live selectors (class 1): `logicalDeviceModified`.
-pub fn deliver(cls: i32) {
-    qobject::registry_deliver(cls, 0);
+/// Python's signal for the live objects of `cls`: slot 0 `refreshModel` (selectors, class 1),
+/// slot 1 `refreshSeries` (axis series, class 2).
+pub fn deliver(cls: i32, slot: i32) {
+    qobject::registry_deliver(cls, slot);
+}
+
+/// A joystick event for every live axis series (class 2).
+pub fn axis_event(guid: &str, kind: i32, identifier: i32, value: f64, synthetic: bool) {
+    qobject::registry_axis_event(2, &QString::from(guid), kind, identifier, value, synthetic);
 }

@@ -71,6 +71,16 @@ class _Backend:
         self._infos: dict[str, Any] = {}
         self._mappings: dict[str, Any] = {}
 
+    def clock_now(self) -> float:
+        from gremlin import clock
+
+        return clock.monotonic()
+
+    def log_warning(self, text: str) -> None:
+        import logging
+
+        logging.getLogger("system").warning(text)
+
     def logical_label_count(self, types: list[str]) -> int:
         return len(self._logical().labels_of_type(self._types(types)))
 
@@ -137,6 +147,21 @@ class _Backend:
         return _description_from_item(item) if item else None
 
 
+def _axis_event(event: Any) -> None:  # noqa: ANN401
+    """A joystick event for the axis series (they only read axis ones)."""
+    from gremlin.types import InputType
+
+    if event.event_type != InputType.JoystickAxis:
+        return
+    rust_ui.load().registry_axis_event(
+        str(event.device_guid),
+        1,
+        int(event.identifier),
+        float(event.value),
+        bool(getattr(event, "synthetic", False)),
+    )
+
+
 def install() -> None:
     """Hands the backend to the Rust module and connects Python's signals to
     its models (once)."""
@@ -154,6 +179,10 @@ def install() -> None:
     event_handler.EventListener().device_change_event.connect(
         lambda: module.device_deliver(0, 0)
     )
+    event_handler.EventListener().device_change_event.connect(
+        lambda: module.registry_deliver(2, 1)
+    )
+    event_handler.EventListener().joystick_event.connect(_axis_event)
     signal.logicalDeviceModified.connect(lambda: module.registry_deliver(1, 0))
     signal.profileChanged.connect(lambda: module.device_deliver(1, 0))
     signal.inputItemChanged.connect(lambda index: module.device_deliver(2, index))
@@ -201,3 +230,9 @@ def new_logical_selector(
     return rust_objects.wrap(
         rust_ui.load().new_logical_selector, parent, QtCore.QAbstractListModel
     )
+
+
+def new_axis_series(parent: QtCore.QObject | None = None) -> QtCore.QObject:
+    """A new DeviceAxisSeries (what QML makes) for Python code and tests."""
+    install()
+    return rust_objects.wrap(rust_ui.load().new_axis_series, parent)
