@@ -35,6 +35,7 @@
 //! - Whether to split into one crate per URI is decided when PySide6 leaves (stage I/J).
 
 pub mod calibration; // H5: Calibration window rules
+pub mod device_map; // H23: Device Mapping Editor rules
 pub mod drivers_window; // H8: Drivers window rules
 pub mod hidhide_window; // H9: HidHide window rules
 pub mod history_window; // H12: History window list rules

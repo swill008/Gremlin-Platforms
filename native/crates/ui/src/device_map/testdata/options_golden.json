@@ -1,0 +1,1970 @@
+{
+ "steps": [
+  {
+   "op": "registered",
+   "args": [],
+   "result": null,
+   "changed": {
+    "colours/01-recent-colours": 10,
+    "colours/02-print-area-color": "#EF4444",
+    "editing/01-undo-steps": 80,
+    "editing/02-rotate-snap": 15,
+    "editing/03-press-to-find": true,
+    "editing/04-find-axes": false,
+    "editing/05-mirror-pictures": false,
+    "editing/06-chip-only": false,
+    "internal/favourites": [],
+    "internal/styles": [],
+    "labels/01-chip-text": "Name",
+    "labels/02-description-first": true,
+    "labels/03-several-actions": "First",
+    "labels/04-unbound": "Name",
+    "panels/options-groups-width": 0,
+    "panels/print-area-shown": false,
+    "panels/props-shown": true,
+    "panels/props-split": 0.6,
+    "panels/side-panels": {},
+    "plane-view/bm-bg-hidden": false,
+    "plane-view/bm-bg-hint-seen": false,
+    "plane-view/bm-bg-opacity": 1.0,
+    "plane-view/bm-fg-faint": true,
+    "recovery/01-recovery-copies": true,
+    "recovery/02-recovery-seconds": 60,
+    "right-click/01-favourites-shown": 5,
+    "view/01-zoom-speed": 100,
+    "view/02-rulers": false
+   }
+  },
+  {
+   "op": "value",
+   "args": [
+    "undo-steps"
+   ],
+   "result": 80,
+   "changed": {}
+  },
+  {
+   "op": "value",
+   "args": [
+    "bm-bg-opacity"
+   ],
+   "result": 1.0,
+   "changed": {}
+  },
+  {
+   "op": "value",
+   "args": [
+    "nope"
+   ],
+   "raised": [
+    "KeyError",
+    "'nope'"
+   ],
+   "changed": {}
+  },
+  {
+   "op": "set_value",
+   "args": [
+    "undo-steps",
+    120
+   ],
+   "result": null,
+   "changed": {
+    "editing/01-undo-steps": 120
+   }
+  },
+  {
+   "op": "set_value",
+   "args": [
+    "undo-steps",
+    "x"
+   ],
+   "raised": [
+    "GremlinError",
+    "\"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'str'>'\""
+   ],
+   "changed": {}
+  },
+  {
+   "op": "set_value",
+   "args": [
+    "nope",
+    1
+   ],
+   "raised": [
+    "KeyError",
+    "'nope'"
+   ],
+   "changed": {}
+  },
+  {
+   "op": "set_value",
+   "args": [
+    "chip-text",
+    "Action"
+   ],
+   "result": null,
+   "changed": {
+    "labels/01-chip-text": "Action"
+   }
+  },
+  {
+   "op": "set_value",
+   "args": [
+    "bm-bg-opacity",
+    0.5
+   ],
+   "result": null,
+   "changed": {
+    "plane-view/bm-bg-opacity": 0.5
+   }
+  },
+  {
+   "op": "set_value",
+   "args": [
+    "bm-bg-opacity",
+    1
+   ],
+   "raised": [
+    "GremlinError",
+    "\"Value has wrong data type, expted: 'PropertyType.Float' got '<class 'int'>'\""
+   ],
+   "changed": {}
+  },
+  {
+   "op": "set",
+   "args": [
+    "undo-steps",
+    99
+   ],
+   "result": null,
+   "changed": {
+    "editing/01-undo-steps": 99
+   }
+  },
+  {
+   "op": "set",
+   "args": [
+    "nope",
+    1
+   ],
+   "result": null,
+   "changed": {}
+  },
+  {
+   "op": "set",
+   "args": [
+    "bm-bg-opacity",
+    7
+   ],
+   "result": null,
+   "changed": {
+    "plane-view/bm-bg-opacity": 1.0
+   }
+  },
+  {
+   "op": "set",
+   "args": [
+    "bm-bg-opacity",
+    -3
+   ],
+   "result": null,
+   "changed": {
+    "plane-view/bm-bg-opacity": 0.0
+   }
+  },
+  {
+   "op": "set",
+   "args": [
+    "bm-bg-opacity",
+    "0.25"
+   ],
+   "result": null,
+   "changed": {
+    "plane-view/bm-bg-opacity": 0.25
+   }
+  },
+  {
+   "op": "set",
+   "args": [
+    "bm-bg-opacity",
+    "abc"
+   ],
+   "result": null,
+   "changed": {}
+  },
+  {
+   "op": "set",
+   "args": [
+    "bm-bg-opacity",
+    null
+   ],
+   "result": null,
+   "changed": {}
+  },
+  {
+   "op": "set",
+   "args": [
+    "bm-bg-opacity",
+    true
+   ],
+   "result": null,
+   "changed": {
+    "plane-view/bm-bg-opacity": 1.0
+   }
+  },
+  {
+   "op": "set",
+   "args": [
+    "rulers",
+    true
+   ],
+   "result": null,
+   "changed": {
+    "view/02-rulers": true
+   }
+  },
+  {
+   "op": "set",
+   "args": [
+    "rulers",
+    5
+   ],
+   "raised": [
+    "GremlinError",
+    "\"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'int'>'\""
+   ],
+   "changed": {}
+  },
+  {
+   "op": "favourites",
+   "args": [],
+   "result": [],
+   "changed": {}
+  },
+  {
+   "op": "toggle_favourite",
+   "args": [
+    "a"
+   ],
+   "result": true,
+   "changed": {
+    "internal/favourites": [
+     "a"
+    ]
+   }
+  },
+  {
+   "op": "toggle_favourite",
+   "args": [
+    "b"
+   ],
+   "result": true,
+   "changed": {
+    "internal/favourites": [
+     "a",
+     "b"
+    ]
+   }
+  },
+  {
+   "op": "toggle_favourite",
+   "args": [
+    "a"
+   ],
+   "result": true,
+   "changed": {
+    "internal/favourites": [
+     "b"
+    ]
+   }
+  },
+  {
+   "op": "toggle_favourite",
+   "args": [
+    ""
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "remove_favourite",
+   "args": [
+    "zzz"
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "remove_favourite",
+   "args": [
+    "b"
+   ],
+   "result": true,
+   "changed": {
+    "internal/favourites": []
+   }
+  },
+  {
+   "op": "favourites",
+   "args": [],
+   "result": [],
+   "changed": {}
+  },
+  {
+   "op": "raw",
+   "args": [
+    "internal",
+    "favourites",
+    [
+     "x",
+     "",
+     null,
+     0,
+     "x",
+     5,
+     "y",
+     false
+    ]
+   ],
+   "result": null,
+   "changed": {
+    "internal/favourites": [
+     "x",
+     "",
+     null,
+     0,
+     "x",
+     5,
+     "y",
+     false
+    ]
+   }
+  },
+  {
+   "op": "favourites",
+   "args": [],
+   "result": [
+    "x",
+    "5",
+    "y"
+   ],
+   "changed": {}
+  },
+  {
+   "op": "favourites_shown",
+   "args": [],
+   "result": 5,
+   "changed": {}
+  },
+  {
+   "op": "set",
+   "args": [
+    "favourites-shown",
+    40
+   ],
+   "result": null,
+   "changed": {
+    "right-click/01-favourites-shown": 40
+   }
+  },
+  {
+   "op": "favourites_shown",
+   "args": [],
+   "result": 15,
+   "changed": {}
+  },
+  {
+   "op": "set",
+   "args": [
+    "favourites-shown",
+    0
+   ],
+   "result": null,
+   "changed": {
+    "right-click/01-favourites-shown": 0
+   }
+  },
+  {
+   "op": "favourites_shown",
+   "args": [],
+   "result": 0,
+   "changed": {}
+  },
+  {
+   "op": "side_panel_state",
+   "args": [
+    "chips"
+   ],
+   "result": {
+    "width": 260,
+    "pinned": true,
+    "open": true
+   },
+   "changed": {}
+  },
+  {
+   "op": "side_panel_state",
+   "args": [
+    "layers"
+   ],
+   "result": {
+    "width": 300,
+    "pinned": false,
+    "open": false
+   },
+   "changed": {}
+  },
+  {
+   "op": "side_panel_state",
+   "args": [
+    "other"
+   ],
+   "result": {
+    "width": 260,
+    "pinned": false,
+    "open": false
+   },
+   "changed": {}
+  },
+  {
+   "op": "set_side_panel_state",
+   "args": [
+    "chips",
+    {
+     "width": 300.6
+    }
+   ],
+   "result": true,
+   "changed": {
+    "panels/side-panels": {
+     "chips": {
+      "width": 301,
+      "pinned": true,
+      "open": true
+     }
+    }
+   }
+  },
+  {
+   "op": "set_side_panel_state",
+   "args": [
+    "chips",
+    {
+     "width": 300.4,
+     "open": 0
+    }
+   ],
+   "result": true,
+   "changed": {
+    "panels/side-panels": {
+     "chips": {
+      "width": 300,
+      "pinned": true,
+      "open": false
+     }
+    }
+   }
+  },
+  {
+   "op": "set_side_panel_state",
+   "args": [
+    "chips",
+    {
+     "width": 300,
+     "open": false
+    }
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "set_side_panel_state",
+   "args": [
+    "chips",
+    {
+     "width": -5,
+     "pinned": null
+    }
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "set_side_panel_state",
+   "args": [
+    "chips",
+    {
+     "width": "abc"
+    }
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "set_side_panel_state",
+   "args": [
+    "chips",
+    {
+     "width": "412"
+    }
+   ],
+   "result": true,
+   "changed": {
+    "panels/side-panels": {
+     "chips": {
+      "width": 412,
+      "pinned": true,
+      "open": false
+     }
+    }
+   }
+  },
+  {
+   "op": "set_side_panel_state",
+   "args": [
+    "chips",
+    {
+     "width": 2.5
+    }
+   ],
+   "result": true,
+   "changed": {
+    "panels/side-panels": {
+     "chips": {
+      "width": 2,
+      "pinned": true,
+      "open": false
+     }
+    }
+   }
+  },
+  {
+   "op": "set_side_panel_state",
+   "args": [
+    "chips",
+    {
+     "width": 3.5
+    }
+   ],
+   "result": true,
+   "changed": {
+    "panels/side-panels": {
+     "chips": {
+      "width": 4,
+      "pinned": true,
+      "open": false
+     }
+    }
+   }
+  },
+  {
+   "op": "set_side_panel_state",
+   "args": [
+    "chips",
+    "junk"
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "set_side_panel_state",
+   "args": [
+    "",
+    {
+     "width": 5
+    }
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "set_side_panel_state",
+   "args": [
+    "shortcuts",
+    {
+     "width": 500,
+     "pinned": 1
+    }
+   ],
+   "result": true,
+   "changed": {
+    "panels/side-panels": {
+     "chips": {
+      "width": 4,
+      "pinned": true,
+      "open": false
+     },
+     "shortcuts": {
+      "width": 500,
+      "pinned": true,
+      "open": false
+     }
+    }
+   }
+  },
+  {
+   "op": "set_side_panel_state",
+   "args": [
+    "layers",
+    {
+     "open": "yes",
+     "pinned": []
+    }
+   ],
+   "result": true,
+   "changed": {
+    "panels/side-panels": {
+     "chips": {
+      "width": 4,
+      "pinned": true,
+      "open": false
+     },
+     "shortcuts": {
+      "width": 500,
+      "pinned": true,
+      "open": false
+     },
+     "layers": {
+      "width": 300,
+      "pinned": false,
+      "open": true
+     }
+    }
+   }
+  },
+  {
+   "op": "side_panel_state",
+   "args": [
+    "shortcuts"
+   ],
+   "result": {
+    "width": 500,
+    "pinned": true,
+    "open": false
+   },
+   "changed": {}
+  },
+  {
+   "op": "props_split",
+   "args": [],
+   "result": 0.6,
+   "changed": {}
+  },
+  {
+   "op": "set_props_split",
+   "args": [
+    0.5
+   ],
+   "result": true,
+   "changed": {
+    "panels/props-split": 0.5
+   }
+  },
+  {
+   "op": "set_props_split",
+   "args": [
+    0.5
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "set_props_split",
+   "args": [
+    9
+   ],
+   "result": true,
+   "changed": {
+    "panels/props-split": 0.8
+   }
+  },
+  {
+   "op": "set_props_split",
+   "args": [
+    -1
+   ],
+   "result": true,
+   "changed": {
+    "panels/props-split": 0.2
+   }
+  },
+  {
+   "op": "set_props_split",
+   "args": [
+    "0.3"
+   ],
+   "result": true,
+   "changed": {
+    "panels/props-split": 0.3
+   }
+  },
+  {
+   "op": "set_props_split",
+   "args": [
+    "junk"
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "set_props_split",
+   "args": [
+    null
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "set_props_split",
+   "args": [
+    "NaN"
+   ],
+   "result": true,
+   "changed": {
+    "panels/props-split": 0.6
+   }
+  },
+  {
+   "op": "set_props_split",
+   "args": [
+    true
+   ],
+   "result": true,
+   "changed": {
+    "panels/props-split": 0.8
+   }
+  },
+  {
+   "op": "props_split",
+   "args": [],
+   "result": 0.8,
+   "changed": {}
+  },
+  {
+   "op": "raw",
+   "args": [
+    "panels",
+    "props-split",
+    5.0
+   ],
+   "result": null,
+   "changed": {
+    "panels/props-split": 5.0
+   }
+  },
+  {
+   "op": "props_split",
+   "args": [],
+   "result": 0.8,
+   "changed": {}
+  },
+  {
+   "op": "set_props_split",
+   "args": [
+    0.8
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "print_area_shown",
+   "args": [],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "set_print_area_shown",
+   "args": [
+    true
+   ],
+   "result": true,
+   "changed": {
+    "panels/print-area-shown": true
+   }
+  },
+  {
+   "op": "set_print_area_shown",
+   "args": [
+    1
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "set_print_area_shown",
+   "args": [
+    0
+   ],
+   "result": true,
+   "changed": {
+    "panels/print-area-shown": false
+   }
+  },
+  {
+   "op": "props_shown",
+   "args": [],
+   "result": true,
+   "changed": {}
+  },
+  {
+   "op": "set_props_shown",
+   "args": [
+    false
+   ],
+   "result": true,
+   "changed": {
+    "panels/props-shown": false
+   }
+  },
+  {
+   "op": "set_props_shown",
+   "args": [
+    "x"
+   ],
+   "result": true,
+   "changed": {
+    "panels/props-shown": true
+   }
+  },
+  {
+   "op": "options_groups_width",
+   "args": [],
+   "result": 0,
+   "changed": {}
+  },
+  {
+   "op": "set_options_groups_width",
+   "args": [
+    250.5
+   ],
+   "result": true,
+   "changed": {
+    "panels/options-groups-width": 250
+   }
+  },
+  {
+   "op": "set_options_groups_width",
+   "args": [
+    250.5
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "set_options_groups_width",
+   "args": [
+    251
+   ],
+   "result": true,
+   "changed": {
+    "panels/options-groups-width": 251
+   }
+  },
+  {
+   "op": "set_options_groups_width",
+   "args": [
+    9999
+   ],
+   "result": true,
+   "changed": {
+    "panels/options-groups-width": 2000
+   }
+  },
+  {
+   "op": "set_options_groups_width",
+   "args": [
+    -4
+   ],
+   "result": true,
+   "changed": {
+    "panels/options-groups-width": 0
+   }
+  },
+  {
+   "op": "set_options_groups_width",
+   "args": [
+    "300"
+   ],
+   "result": true,
+   "changed": {
+    "panels/options-groups-width": 300
+   }
+  },
+  {
+   "op": "set_options_groups_width",
+   "args": [
+    "x"
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "set_options_groups_width",
+   "args": [
+    "NaN"
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "set_options_groups_width",
+   "args": [
+    null
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "set_options_groups_width",
+   "args": [
+    2.5
+   ],
+   "result": true,
+   "changed": {
+    "panels/options-groups-width": 2
+   }
+  },
+  {
+   "op": "set_options_groups_width",
+   "args": [
+    0.5
+   ],
+   "result": true,
+   "changed": {
+    "panels/options-groups-width": 0
+   }
+  },
+  {
+   "op": "options_groups_width",
+   "args": [],
+   "result": 0,
+   "changed": {}
+  },
+  {
+   "op": "reset_panels",
+   "args": [],
+   "result": null,
+   "changed": {
+    "panels/props-split": 0.6,
+    "panels/side-panels": {
+     "shortcuts": {
+      "width": 500,
+      "pinned": true,
+      "open": false
+     }
+    }
+   }
+  },
+  {
+   "op": "side_panel_state",
+   "args": [
+    "shortcuts"
+   ],
+   "result": {
+    "width": 500,
+    "pinned": true,
+    "open": false
+   },
+   "changed": {}
+  },
+  {
+   "op": "side_panel_state",
+   "args": [
+    "chips"
+   ],
+   "result": {
+    "width": 260,
+    "pinned": true,
+    "open": true
+   },
+   "changed": {}
+  },
+  {
+   "op": "styles",
+   "args": [],
+   "result": [],
+   "changed": {}
+  },
+  {
+   "op": "save_style",
+   "args": [
+    "Red",
+    "chip",
+    {
+     "fill": "#f00"
+    }
+   ],
+   "result": true,
+   "changed": {
+    "internal/styles": [
+     {
+      "name": "Red",
+      "kind": "chip",
+      "fields": {
+       "fill": "#f00"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "op": "save_style",
+   "args": [
+    "  Blue  ",
+    "shape",
+    {
+     "fill": "#00f"
+    }
+   ],
+   "result": true,
+   "changed": {
+    "internal/styles": [
+     {
+      "name": "Red",
+      "kind": "chip",
+      "fields": {
+       "fill": "#f00"
+      }
+     },
+     {
+      "name": "Blue",
+      "kind": "shape",
+      "fields": {
+       "fill": "#00f"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "op": "save_style",
+   "args": [
+    "Red",
+    "chip",
+    {
+     "fill": "#f01"
+    }
+   ],
+   "result": true,
+   "changed": {
+    "internal/styles": [
+     {
+      "name": "Blue",
+      "kind": "shape",
+      "fields": {
+       "fill": "#00f"
+      }
+     },
+     {
+      "name": "Red",
+      "kind": "chip",
+      "fields": {
+       "fill": "#f01"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "op": "save_style",
+   "args": [
+    "",
+    "chip",
+    {
+     "a": 1
+    }
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "save_style",
+   "args": [
+    "x",
+    "bad",
+    {
+     "a": 1
+    }
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "save_style",
+   "args": [
+    "x",
+    "chip",
+    {}
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "save_style",
+   "args": [
+    "x",
+    "chip",
+    "s"
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "save_style",
+   "args": [
+    "apple",
+    "chip",
+    {
+     "a": 1
+    }
+   ],
+   "result": true,
+   "changed": {
+    "internal/styles": [
+     {
+      "name": "Red",
+      "kind": "chip",
+      "fields": {
+       "fill": "#f01"
+      }
+     },
+     {
+      "name": "Blue",
+      "kind": "shape",
+      "fields": {
+       "fill": "#00f"
+      }
+     },
+     {
+      "name": "apple",
+      "kind": "chip",
+      "fields": {
+       "a": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "op": "save_style",
+   "args": [
+    "Banana",
+    "chip",
+    {
+     "a": 1
+    }
+   ],
+   "result": true,
+   "changed": {
+    "internal/styles": [
+     {
+      "name": "apple",
+      "kind": "chip",
+      "fields": {
+       "a": 1
+      }
+     },
+     {
+      "name": "Red",
+      "kind": "chip",
+      "fields": {
+       "fill": "#f01"
+      }
+     },
+     {
+      "name": "Blue",
+      "kind": "shape",
+      "fields": {
+       "fill": "#00f"
+      }
+     },
+     {
+      "name": "Banana",
+      "kind": "chip",
+      "fields": {
+       "a": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "op": "styles",
+   "args": [],
+   "result": [
+    {
+     "name": "apple",
+     "kind": "chip",
+     "fields": {
+      "a": 1
+     }
+    },
+    {
+     "name": "Banana",
+     "kind": "chip",
+     "fields": {
+      "a": 1
+     }
+    },
+    {
+     "name": "Red",
+     "kind": "chip",
+     "fields": {
+      "fill": "#f01"
+     }
+    },
+    {
+     "name": "Blue",
+     "kind": "shape",
+     "fields": {
+      "fill": "#00f"
+     }
+    }
+   ],
+   "changed": {}
+  },
+  {
+   "op": "rename_style",
+   "args": [
+    "Red",
+    "chip",
+    "Crimson"
+   ],
+   "result": true,
+   "changed": {
+    "internal/styles": [
+     {
+      "name": "apple",
+      "kind": "chip",
+      "fields": {
+       "a": 1
+      }
+     },
+     {
+      "name": "Banana",
+      "kind": "chip",
+      "fields": {
+       "a": 1
+      }
+     },
+     {
+      "name": "Crimson",
+      "kind": "chip",
+      "fields": {
+       "fill": "#f01"
+      }
+     },
+     {
+      "name": "Blue",
+      "kind": "shape",
+      "fields": {
+       "fill": "#00f"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "op": "rename_style",
+   "args": [
+    "Red",
+    "chip",
+    "x"
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "rename_style",
+   "args": [
+    "Crimson",
+    "chip",
+    "apple"
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "rename_style",
+   "args": [
+    "Crimson",
+    "chip",
+    "  "
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "rename_style",
+   "args": [
+    "Crimson",
+    "chip",
+    " Maroon "
+   ],
+   "result": true,
+   "changed": {
+    "internal/styles": [
+     {
+      "name": "apple",
+      "kind": "chip",
+      "fields": {
+       "a": 1
+      }
+     },
+     {
+      "name": "Banana",
+      "kind": "chip",
+      "fields": {
+       "a": 1
+      }
+     },
+     {
+      "name": "Maroon",
+      "kind": "chip",
+      "fields": {
+       "fill": "#f01"
+      }
+     },
+     {
+      "name": "Blue",
+      "kind": "shape",
+      "fields": {
+       "fill": "#00f"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "op": "delete_style",
+   "args": [
+    "nope",
+    "chip"
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "delete_style",
+   "args": [
+    "Maroon",
+    "shape"
+   ],
+   "result": false,
+   "changed": {}
+  },
+  {
+   "op": "delete_style",
+   "args": [
+    "Maroon",
+    "chip"
+   ],
+   "result": true,
+   "changed": {
+    "internal/styles": [
+     {
+      "name": "apple",
+      "kind": "chip",
+      "fields": {
+       "a": 1
+      }
+     },
+     {
+      "name": "Banana",
+      "kind": "chip",
+      "fields": {
+       "a": 1
+      }
+     },
+     {
+      "name": "Blue",
+      "kind": "shape",
+      "fields": {
+       "fill": "#00f"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "op": "styles",
+   "args": [],
+   "result": [
+    {
+     "name": "apple",
+     "kind": "chip",
+     "fields": {
+      "a": 1
+     }
+    },
+    {
+     "name": "Banana",
+     "kind": "chip",
+     "fields": {
+      "a": 1
+     }
+    },
+    {
+     "name": "Blue",
+     "kind": "shape",
+     "fields": {
+      "fill": "#00f"
+     }
+    }
+   ],
+   "changed": {}
+  },
+  {
+   "op": "raw",
+   "args": [
+    "internal",
+    "styles",
+    [
+     {
+      "name": "ok",
+      "kind": "line",
+      "fields": {
+       "a": 1
+      }
+     },
+     {
+      "name": "",
+      "kind": "line",
+      "fields": {}
+     },
+     {
+      "name": 5,
+      "kind": "text",
+      "fields": {
+       "b": 2
+      }
+     },
+     {
+      "name": "x",
+      "kind": "nope",
+      "fields": {}
+     },
+     {
+      "name": "y",
+      "kind": "chip",
+      "fields": []
+     },
+     "str",
+     {
+      "name": "Z",
+      "kind": "chip",
+      "fields": {
+       "c": 3
+      }
+     },
+     {
+      "name": "z",
+      "kind": "chip",
+      "fields": {
+       "c": 4
+      }
+     },
+     {
+      "name": "Ä",
+      "kind": "chip",
+      "fields": {
+       "c": 5
+      }
+     }
+    ]
+   ],
+   "result": null,
+   "changed": {
+    "internal/styles": [
+     {
+      "name": "ok",
+      "kind": "line",
+      "fields": {
+       "a": 1
+      }
+     },
+     {
+      "name": "",
+      "kind": "line",
+      "fields": {}
+     },
+     {
+      "name": 5,
+      "kind": "text",
+      "fields": {
+       "b": 2
+      }
+     },
+     {
+      "name": "x",
+      "kind": "nope",
+      "fields": {}
+     },
+     {
+      "name": "y",
+      "kind": "chip",
+      "fields": []
+     },
+     "str",
+     {
+      "name": "Z",
+      "kind": "chip",
+      "fields": {
+       "c": 3
+      }
+     },
+     {
+      "name": "z",
+      "kind": "chip",
+      "fields": {
+       "c": 4
+      }
+     },
+     {
+      "name": "Ä",
+      "kind": "chip",
+      "fields": {
+       "c": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "op": "styles",
+   "args": [],
+   "result": [
+    {
+     "name": "Z",
+     "kind": "chip",
+     "fields": {
+      "c": 3
+     }
+    },
+    {
+     "name": "z",
+     "kind": "chip",
+     "fields": {
+      "c": 4
+     }
+    },
+    {
+     "name": "Ä",
+     "kind": "chip",
+     "fields": {
+      "c": 5
+     }
+    },
+    {
+     "name": "ok",
+     "kind": "line",
+     "fields": {
+      "a": 1
+     }
+    },
+    {
+     "name": 5,
+     "kind": "text",
+     "fields": {
+      "b": 2
+     }
+    }
+   ],
+   "changed": {}
+  },
+  {
+   "op": "values",
+   "args": [],
+   "result": [
+    [
+     "chip-text",
+     "Action"
+    ],
+    [
+     "description-first",
+     true
+    ],
+    [
+     "several-actions",
+     "First"
+    ],
+    [
+     "unbound",
+     "Name"
+    ],
+    [
+     "undo-steps",
+     99
+    ],
+    [
+     "rotate-snap",
+     15
+    ],
+    [
+     "press-to-find",
+     true
+    ],
+    [
+     "find-axes",
+     false
+    ],
+    [
+     "mirror-pictures",
+     false
+    ],
+    [
+     "chip-only",
+     false
+    ],
+    [
+     "favourites-shown",
+     0
+    ],
+    [
+     "recovery-copies",
+     true
+    ],
+    [
+     "recovery-seconds",
+     60
+    ],
+    [
+     "rulers",
+     true
+    ],
+    [
+     "zoom-speed",
+     100
+    ],
+    [
+     "recent-colours",
+     10
+    ],
+    [
+     "print-area-color",
+     "#EF4444"
+    ],
+    [
+     "bm-fg-faint",
+     true
+    ],
+    [
+     "bm-bg-hidden",
+     false
+    ],
+    [
+     "bm-bg-opacity",
+     1.0
+    ],
+    [
+     "bm-bg-hint-seen",
+     false
+    ]
+   ],
+   "changed": {}
+  },
+  {
+   "op": "groups",
+   "args": [],
+   "result": [
+    {
+     "key": "labels",
+     "title": "Labels"
+    },
+    {
+     "key": "editing",
+     "title": "Editing"
+    },
+    {
+     "key": "right-click",
+     "title": "Right-click menu"
+    },
+    {
+     "key": "recovery",
+     "title": "Recovery copies"
+    },
+    {
+     "key": "view",
+     "title": "View"
+    },
+    {
+     "key": "colours",
+     "title": "Colors"
+    },
+    {
+     "key": "library",
+     "title": "Library"
+    }
+   ],
+   "changed": {}
+  },
+  {
+   "op": "entries",
+   "args": [],
+   "result": [
+    {
+     "group": "labels",
+     "key": "chip-text",
+     "title": "Chip text",
+     "kind": "choice",
+     "description": "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View > Labels mode. Name and action: both.",
+     "choices": [
+      "Name",
+      "Action",
+      "Name and action"
+     ],
+     "min": 0,
+     "max": 100000
+    },
+    {
+     "group": "labels",
+     "key": "description-first",
+     "title": "Description first",
+     "kind": "bool",
+     "description": "When a control has a Description action, show its text instead of the text made from its other actions.",
+     "choices": [],
+     "min": 0,
+     "max": 100000
+    },
+    {
+     "group": "labels",
+     "key": "several-actions",
+     "title": "Several actions",
+     "kind": "choice",
+     "description": "A control with several actions shows the first one's text, or all of them joined with +.",
+     "choices": [
+      "First",
+      "All"
+     ],
+     "min": 0,
+     "max": 100000
+    },
+    {
+     "group": "labels",
+     "key": "unbound",
+     "title": "No actions",
+     "kind": "choice",
+     "description": "What a chip shows in Action mode when its control does nothing in that mode: its name, nothing, or a dash.",
+     "choices": [
+      "Name",
+      "Blank",
+      "Dash"
+     ],
+     "min": 0,
+     "max": 100000
+    },
+    {
+     "group": "editing",
+     "key": "undo-steps",
+     "title": "Undo steps",
+     "kind": "int",
+     "description": "How many steps Undo can go back while editing a map.",
+     "choices": [],
+     "min": 20,
+     "max": 500
+    },
+    {
+     "group": "editing",
+     "key": "rotate-snap",
+     "title": "Rotate snap",
+     "kind": "int",
+     "description": "Degrees per step when Shift is held while turning an item or drawing a line.",
+     "choices": [],
+     "min": 1,
+     "max": 90
+    },
+    {
+     "group": "editing",
+     "key": "press-to-find",
+     "title": "Press to find",
+     "kind": "bool",
+     "description": "While editing, pressing a button or hat on the device selects its chip and scrolls to it. A control not on the map is shown in the pool.",
+     "choices": [],
+     "min": 0,
+     "max": 100000
+    },
+    {
+     "group": "editing",
+     "key": "find-axes",
+     "title": "Find axes",
+     "kind": "bool",
+     "description": "Press to find also reacts to an axis pushed past halfway.",
+     "choices": [],
+     "min": 0,
+     "max": 100000
+    },
+    {
+     "group": "editing",
+     "key": "mirror-pictures",
+     "title": "Mirror pictures",
+     "kind": "bool",
+     "description": "Mirror Layout and Copy Device Map from Device also mirror pictures. Off, pictures only move, so text in them still reads.",
+     "choices": [],
+     "min": 0,
+     "max": 100000
+    },
+    {
+     "group": "editing",
+     "key": "chip-only",
+     "title": "Chip only",
+     "kind": "bool",
+     "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader → Add Leader, Hotspot → Hide Hotspot).",
+     "choices": [],
+     "min": 0,
+     "max": 100000
+    },
+    {
+     "group": "right-click",
+     "key": "favourites-shown",
+     "title": "Favourites shown",
+     "kind": "int",
+     "description": "How many favourites the top of the right-click menu shows (0 turns them off). Add one with the ☆ on any command's row; remove it with its ×.",
+     "choices": [],
+     "min": 0,
+     "max": 15
+    },
+    {
+     "group": "recovery",
+     "key": "recovery-copies",
+     "title": "Keep recovery copies",
+     "kind": "bool",
+     "description": "While you edit a map, keep a recovery copy of unsaved changes. After a crash, opening the device offers to restore them.",
+     "choices": [],
+     "min": 0,
+     "max": 100000
+    },
+    {
+     "group": "recovery",
+     "key": "recovery-seconds",
+     "title": "Seconds between recovery copies",
+     "kind": "int",
+     "description": "Seconds between recovery copies.",
+     "choices": [],
+     "min": 10,
+     "max": 600
+    },
+    {
+     "group": "view",
+     "key": "zoom-speed",
+     "title": "Zoom speed",
+     "kind": "int",
+     "description": "How fast the mouse wheel zooms the map, in percent of the usual speed.",
+     "choices": [],
+     "min": 25,
+     "max": 300
+    },
+    {
+     "group": "view",
+     "key": "rulers",
+     "title": "Rulers",
+     "kind": "bool",
+     "description": "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View > Rulers.",
+     "choices": [],
+     "min": 0,
+     "max": 100000
+    },
+    {
+     "group": "colours",
+     "key": "recent-colours",
+     "title": "Recent colors",
+     "kind": "int",
+     "description": "How many recent colors the color picker keeps.",
+     "choices": [],
+     "min": 4,
+     "max": 30
+    },
+    {
+     "group": "colours",
+     "key": "print-area-color",
+     "title": "Print area color",
+     "kind": "color",
+     "description": "The print area's frame, label and rubber band (View > Print Area Color...), as #RRGGBB.",
+     "choices": [],
+     "min": 0,
+     "max": 100000
+    }
+   ],
+   "changed": {}
+  },
+  {
+   "op": "pane_group",
+   "args": [],
+   "result": "labels",
+   "changed": {}
+  },
+  {
+   "op": "set_pane_group",
+   "args": [
+    "editing"
+   ],
+   "result": null,
+   "changed": {}
+  },
+  {
+   "op": "pane_group",
+   "args": [],
+   "result": "editing",
+   "changed": {}
+  },
+  {
+   "op": "set_pane_group",
+   "args": [
+    "nope"
+   ],
+   "result": null,
+   "changed": {}
+  },
+  {
+   "op": "pane_group",
+   "args": [],
+   "result": "editing",
+   "changed": {}
+  },
+  {
+   "op": "raw_global",
+   "args": [
+    "device-map-options-group",
+    "weird"
+   ],
+   "result": null,
+   "changed": {}
+  },
+  {
+   "op": "pane_group",
+   "args": [],
+   "result": "labels",
+   "changed": {}
+  }
+ ],
+ "titles": {
+  "entries": {
+   "01-chip-text": "Chip text",
+   "02-description-first": "Description first",
+   "03-several-actions": "Several actions",
+   "04-unbound": "No actions",
+   "01-undo-steps": "Undo steps",
+   "02-rotate-snap": "Rotate snap",
+   "03-press-to-find": "Press to find",
+   "04-find-axes": "Find axes",
+   "05-mirror-pictures": "Mirror pictures",
+   "06-chip-only": "Chip only",
+   "01-favourites-shown": "Favourites shown",
+   "01-recovery-copies": "Keep recovery copies",
+   "02-recovery-seconds": "Seconds between recovery copies",
+   "02-rulers": "Rulers",
+   "01-zoom-speed": "Zoom speed",
+   "01-recent-colours": "Recent colors",
+   "02-print-area-color": "Print area color"
+  },
+  "groups": {
+   "labels": "Labels",
+   "editing": "Editing",
+   "right-click": "Right-click menu",
+   "recovery": "Recovery copies",
+   "view": "View",
+   "colours": "Colors",
+   "library": "Library"
+  }
+ }
+}
