@@ -401,6 +401,9 @@ impl ModulesBackend for PyModulesBackend {
             v.extract()
         })
     }
+    fn slot_overflow(&self, value: &str, past_64_bits: bool) {
+        self.run("slot_overflow", (value, past_64_bits));
+    }
     fn read_doc(&self, name: &str, guid: &str) -> Option<Value> {
         match self.json("read_doc", (name, guid)) {
             Value::Null => None,

@@ -8,6 +8,7 @@
 #include <QtCore/QMetaObject>
 #include <QtCore/QPointer>
 #include <QtCore/QThread>
+#include <QtQml/QQmlEngine>
 
 #include <algorithm>
 #include <mutex>
@@ -48,6 +49,14 @@ void gremlin_ui_modules_register_input(const DriverInputModel& model, uint64_t i
 void gremlin_ui_modules_register_watch(const ModuleFileWatch& model, uint64_t id)
 {
     add(const_cast<ModuleFileWatch*>(&model), 2, id);
+}
+
+void gremlin_ui_modules_throw(const ModuleListModel& model)
+{
+    // PySide's failed slot left QML a bare Error ("<Unknown File>:0: Error").
+    if (QQmlEngine* engine = qmlEngine(&model)) {
+        engine->throwError(QString());
+    }
 }
 
 void gremlin_ui_modules_clear()

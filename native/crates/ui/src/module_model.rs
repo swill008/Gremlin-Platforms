@@ -51,6 +51,10 @@ pub mod qobject {
         fn register_watch(model: &ModuleFileWatch, id: u64);
         #[cxx_name = "gremlin_ui_modules_clear"]
         fn modules_clear();
+        /// Throws a JavaScript error into the QML call running this model's slot (Python's
+        /// slot raised there).
+        #[cxx_name = "gremlin_ui_modules_throw"]
+        fn modules_throw(model: &ModuleListModel);
         #[cxx_name = "gremlin_ui_modules_deliver"]
         fn modules_deliver(cls: i32, kind: &QString, a: &QString, b: &QString, n: f64) -> bool;
     }
@@ -240,14 +244,26 @@ pub mod qobject {
         ) -> QString;
         #[qinvokable]
         fn import_can_undo(self: &ModuleListModel, guid: &QString, device_name: &QString) -> bool;
+        /// `importCanUndo()`: any device (Python's no-argument form).
+        #[qinvokable]
+        #[cxx_name = "importCanUndo"]
+        fn import_can_undo_any(self: &ModuleListModel) -> bool;
         #[qinvokable]
         fn drop_import_undo(self: &ModuleListModel, guid: &QString, device_name: &QString);
+        /// `dropImportUndo()`.
+        #[qinvokable]
+        #[cxx_name = "dropImportUndo"]
+        fn drop_import_undo_any(self: &ModuleListModel);
         #[qinvokable]
         fn undo_last_import(
             self: Pin<&mut ModuleListModel>,
             guid: &QString,
             device_name: &QString,
         ) -> QString;
+        /// `undoLastImport()`.
+        #[qinvokable]
+        #[cxx_name = "undoLastImport"]
+        fn undo_last_import_any(self: Pin<&mut ModuleListModel>) -> QString;
         #[qinvokable]
         fn delete_preview(self: &ModuleListModel, device_name: &QString, guid: &QString)
             -> QString;
@@ -365,6 +381,23 @@ pub mod qobject {
             image: &QString,
             remove_image: bool,
         ) -> bool;
+        /// `saveClaim(name, direction, image)`.
+        #[qinvokable]
+        #[cxx_name = "saveClaim"]
+        fn save_claim_image(
+            self: Pin<&mut DriverInputModel>,
+            device_name: &QString,
+            direction: &QString,
+            image: &QString,
+        ) -> bool;
+        /// `saveClaim(name, direction)`.
+        #[qinvokable]
+        #[cxx_name = "saveClaim"]
+        fn save_claim_plain(
+            self: Pin<&mut DriverInputModel>,
+            device_name: &QString,
+            direction: &QString,
+        ) -> bool;
         #[qinvokable]
         fn last_saved_path(self: &DriverInputModel) -> QString;
         /// A program notice (`module_model_live.cpp`, the queue): not for QML.
@@ -477,7 +510,9 @@ use serde_json::{json, Map, Value};
 use crate::driver_input_window::{
     self as din, DeviceInfo, DeviceListAction, Input, JoyEvent, JoyType, JoyValue, Key, OscItem,
 };
-use crate::module_window::live::{Gate, Pending, Restart, DEST_POLL, REFRESH_DELAY, RELOAD_DELAY};
+use crate::module_window::live::{
+    interleave, Gate, Pending, Restart, Step, DEST_POLL, REFRESH_DELAY, RELOAD_DELAY,
+};
 use crate::module_window::{self as mw, Card, Cards, Effect, Home, Status, CARD_ROLES, USER_ROLE};
 
 type VariantMap = QMap<QMapPair_QString_QVariant>;
@@ -549,6 +584,10 @@ pub trait ModulesBackend: Status + Cards + Send + Sync {
     /// The module file's path and (mtime_ns, size), `None` when it can't be read.
     fn module_stamp(&self, name: &str, guid: &str) -> (String, Option<(i64, i64)>);
     fn read_doc(&self, name: &str, guid: &str) -> Option<Value>;
+    /// What PySide printed when a slot's `int` result overflowed: its warning for `value`,
+    /// after "OverflowError: int too big to convert" when it is past 64 bits, then
+    /// "OverflowError".
+    fn slot_overflow(&self, value: &str, past_64_bits: bool);
 }
 
 static BACKEND: Mutex<Option<Arc<dyn ModulesBackend>>> = Mutex::new(None);
@@ -709,7 +748,7 @@ pub struct ModuleListModelRust {
     reload_timer: Restart,
     refresh_timer: Restart,
     joy: Pending<(String, String, Option<i64>)>,
-    gate: Gate<Notice>,
+    gate: Gate<(usize, Notice)>,
     sizes_snap: Option<mw::Sizes>,
     dest_timer: Option<TimerHandle>,
 }
@@ -798,10 +837,14 @@ impl qobject::ModuleListModel {
         };
         let waiting = self.as_mut().rust_mut().gate.release();
         let effects = self.as_mut().rust_mut().home.take_effects();
-        for note in waiting {
-            self.as_mut().handle_notice(note);
+        // Record and replay: each notice at the point among the effects where it came,
+        // where Python's nested handler ran.
+        for step in interleave(effects, waiting) {
+            match step {
+                Step::Effect(effect) => self.as_mut().run(vec![effect]),
+                Step::Notice(note) => self.as_mut().handle_notice(note),
+            }
         }
-        self.as_mut().run(effects);
         Some(out)
     }
 
@@ -880,7 +923,8 @@ impl qobject::ModuleListModel {
     // -- notices and timers --
 
     fn take_notice(mut self: Pin<&mut Self>, note: Notice) {
-        if let Some(note) = self.as_mut().rust_mut().gate.arrive(note) {
+        let at = self.home.effect_count();
+        if let Some((_, note)) = self.as_mut().rust_mut().gate.arrive((at, note)) {
             self.handle_notice(note);
         }
     }
@@ -1271,15 +1315,28 @@ impl qobject::ModuleListModel {
     }
 
     fn card_width(&self, slug: &QString) -> i32 {
-        backend().map_or(0, |be| {
-            self.home.card_width(be.status(), &slug.to_string()) as i32
-        })
+        self.card_side(&slug.to_string(), true)
     }
 
     fn card_height(&self, slug: &QString) -> i32 {
-        backend().map_or(0, |be| {
-            self.home.card_height(be.status(), &slug.to_string()) as i32
-        })
+        self.card_side(&slug.to_string(), false)
+    }
+
+    /// `cardWidth` / `cardHeight`: `int(_sizes().get(slug, (0, 0))[i])` through a Qt `int`
+    /// result. A saved size past 32 bits raised in PySide's conversion (OverflowError and its
+    /// warning on stderr, an error in the QML call): the same here.
+    fn card_side(&self, slug: &str, width: bool) -> i32 {
+        let Some(be) = backend() else { return 0 };
+        let Some((w, h)) = mw::sizes(be.status()).get(slug) else {
+            return 0;
+        };
+        let side = if width { w } else { h };
+        if let Some(n) = side.as_i64().and_then(|n| i32::try_from(n).ok()) {
+            return n;
+        }
+        be.slot_overflow(&side.text(), side.as_i64().is_none());
+        qobject::modules_throw(self);
+        0
     }
 
     fn set_pile_size(self: Pin<&mut Self>, slug: &QString, width: i32, height: i32) {
@@ -1556,6 +1613,18 @@ impl qobject::ModuleListModel {
         ) == Value::Bool(true)
     }
 
+    fn import_can_undo_any(&self) -> bool {
+        self.import_can_undo(&QString::default(), &QString::default())
+    }
+
+    fn drop_import_undo_any(&self) {
+        self.drop_import_undo(&QString::default(), &QString::default());
+    }
+
+    fn undo_last_import_any(self: Pin<&mut Self>) -> QString {
+        self.undo_last_import(&QString::default(), &QString::default())
+    }
+
     fn drop_import_undo(&self, guid: &QString, device_name: &QString) {
         self.store(
             "drop_import_undo",
@@ -1742,7 +1811,7 @@ impl qobject::ModuleFileWatch {
 pub struct DriverInputModelRust {
     id: u64,
     input: Input,
-    gate: Gate<Notice>,
+    gate: Gate<(usize, Notice)>,
 }
 
 impl Default for DriverInputModelRust {
@@ -1804,10 +1873,14 @@ impl qobject::DriverInputModel {
         };
         let waiting = self.as_mut().rust_mut().gate.release();
         let effects = self.as_mut().rust_mut().input.take_effects();
-        for note in waiting {
-            self.as_mut().handle_notice(note);
+        // Record and replay: each notice at the point among the effects where it came,
+        // where Python's nested handler ran.
+        for step in interleave(effects, waiting) {
+            match step {
+                Step::Effect(effect) => self.as_mut().run(vec![effect]),
+                Step::Notice(note) => self.as_mut().handle_notice(note),
+            }
         }
-        self.as_mut().run(effects);
         Some(out)
     }
 
@@ -1836,7 +1909,8 @@ impl qobject::DriverInputModel {
     }
 
     fn take_notice(mut self: Pin<&mut Self>, note: Notice) {
-        if let Some(note) = self.as_mut().rust_mut().gate.arrive(note) {
+        let at = self.input.effect_count();
+        if let Some((_, note)) = self.as_mut().rust_mut().gate.arrive((at, note)) {
             self.handle_notice(note);
         }
     }
@@ -2047,6 +2121,19 @@ impl qobject::DriverInputModel {
 
     fn last_saved_path(&self) -> QString {
         qs(&self.input.last_saved_path)
+    }
+
+    fn save_claim_image(
+        self: Pin<&mut Self>,
+        device_name: &QString,
+        direction: &QString,
+        image: &QString,
+    ) -> bool {
+        self.save_claim(device_name, direction, image, false)
+    }
+
+    fn save_claim_plain(self: Pin<&mut Self>, device_name: &QString, direction: &QString) -> bool {
+        self.save_claim(device_name, direction, &QString::default(), false)
     }
 
     /// `saveClaim`.

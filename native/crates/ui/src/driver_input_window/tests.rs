@@ -327,7 +327,7 @@ fn undo_keeps_a_hundred_steps() {
         1,
         "Button 1".into(),
         false,
-        String::new(),
+        Value::String(String::new()),
     )]);
     for i in 0..110 {
         m.set_friendly(0, &format!("n{i}"));

@@ -90,7 +90,6 @@ def _child() -> None:
 
     import gremlin.ui.window_placement  # noqa: F401  (Gremlin.UI WindowPlacement)
     import joystick_gremlin
-    from gremlin.ui import module_model
     from gremlin.ui.rust_install import (
         new_device_library_model as DeviceLibraryModel,
     )

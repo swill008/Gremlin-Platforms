@@ -15,6 +15,9 @@ void gremlin_ui_modules_register_home(const ModuleListModel& model, uint64_t id)
 void gremlin_ui_modules_register_input(const DriverInputModel& model, uint64_t id);
 void gremlin_ui_modules_register_watch(const ModuleFileWatch& model, uint64_t id);
 
+// Throws a JavaScript error into the QML call running the model's slot.
+void gremlin_ui_modules_throw(const ModuleListModel& model);
+
 // Forgets every listed model (they get no more notices).
 void gremlin_ui_modules_clear();
 

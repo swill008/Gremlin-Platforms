@@ -261,16 +261,6 @@ class ModuleListModel(_Made):
     def _redo_steps(self) -> list[tuple[str]]:
         return [(str(x),) for x in self.call("_stepLabels")["redo"]]
 
-    # Python's no-argument forms ("any device") are the empty id and name.
-    def importCanUndo(self, guid: str = "", device_name: str = "") -> bool:  # noqa: N802
-        return bool(self.call("importCanUndo", guid, device_name))
-
-    def dropImportUndo(self, guid: str = "", device_name: str = "") -> None:  # noqa: N802
-        self.call("dropImportUndo", guid, device_name)
-
-    def undoLastImport(self, guid: str = "", device_name: str = "") -> str:  # noqa: N802
-        return str(self.call("undoLastImport", guid, device_name))
-
     def _dest_target(self, row: types.SimpleNamespace) -> tuple[int, dict]:
         """An output card's vJoy id and claim copy (the backend keeps it per list)."""
         from gremlin.ui import rust_install
@@ -384,15 +374,6 @@ class DriverInputModel(_Made):
             {role: self._value(i, INPUT_ROLES, role) for role in INPUT_ROLES}
             for i in range(self.rowCount())
         ]
-
-    def saveClaim(  # noqa: N802
-        self,
-        device_name: str,
-        direction: str,
-        image: str = "",
-        removeImage: bool = False,  # noqa: N803
-    ) -> bool:
-        return bool(self.call("saveClaim", device_name, direction, image, removeImage))
 
     def _device_list_changed(self) -> None:
         notice(1, "devices")

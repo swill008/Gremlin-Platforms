@@ -933,6 +933,11 @@ impl Home {
     }
 
     /// The effects recorded since the last call, in order.
+    /// How many effects are recorded and not yet taken (where a notice comes among them).
+    pub fn effect_count(&self) -> usize {
+        self.effects.len()
+    }
+
     pub fn take_effects(&mut self) -> Vec<Effect> {
         std::mem::take(&mut self.effects)
     }

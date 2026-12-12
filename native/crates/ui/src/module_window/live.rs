@@ -130,6 +130,30 @@ impl<T> Gate<T> {
     }
 }
 
+/// A step of a slot after its rules: one of the effects they recorded, or a notice that came
+/// during them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Step<E, N> {
+    Effect(E),
+    Notice(N),
+}
+
+/// Record and replay: a notice that came while the rules ran was recorded with the number of
+/// effects recorded before it, so it is handled at that point among them, where Python's
+/// nested handler ran (in the middle of the slot).
+pub fn interleave<E, N>(effects: Vec<E>, waiting: Vec<(usize, N)>) -> Vec<Step<E, N>> {
+    let mut out = Vec::with_capacity(effects.len() + waiting.len());
+    let mut waiting = waiting.into_iter().peekable();
+    for (at, effect) in effects.into_iter().enumerate() {
+        while let Some((_, note)) = waiting.next_if(|(pos, _)| *pos <= at) {
+            out.push(Step::Notice(note));
+        }
+        out.push(Step::Effect(effect));
+    }
+    out.extend(waiting.map(|(_, note)| Step::Notice(note)));
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -294,6 +318,30 @@ mod tests {
         assert!(!p.push("b", 3));
         assert_eq!(p.drain(), vec![3, 2]);
         assert!(p.push("a", 4), "a new turn queues a new drain");
+    }
+
+    #[test]
+    fn a_notice_is_replayed_where_it_came_among_the_effects() {
+        let steps = interleave(
+            vec!["a", "b", "c"],
+            vec![(0, "first"), (2, "after b"), (2, "also"), (3, "last")],
+        );
+        assert_eq!(
+            steps,
+            vec![
+                Step::Notice("first"),
+                Step::Effect("a"),
+                Step::Effect("b"),
+                Step::Notice("after b"),
+                Step::Notice("also"),
+                Step::Effect("c"),
+                Step::Notice("last"),
+            ]
+        );
+        assert_eq!(
+            interleave::<&str, &str>(vec![], vec![(0, "n")]),
+            vec![Step::Notice("n")]
+        );
     }
 
     #[test]

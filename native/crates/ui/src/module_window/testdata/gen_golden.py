@@ -850,18 +850,9 @@ def make_in(rec, doc, info, connected, osc_items=None):
     return m
 
 
-def shown_friendly(value):
-    """A friendly name as the list shows it: None as "", anything else as str()."""
-    if value is None:
-        return ""
-    return value if isinstance(value, str) else str(value)
-
-
 def jstate(m):
     return {
-        "rows": jsonable(
-            [{**r, "friendly": shown_friendly(r.get("friendly"))} for r in m._rows]
-        ),
+        "rows": jsonable(m._rows),
         "undo": len(m._undo),
         "redo": len(m._redo),
         "canUndo": m.canUndo,
@@ -1224,11 +1215,13 @@ def input_cases():
                         "axis:1": None,
                         "hat:1": 1.5,
                         "button:3": [1, "a"],
+                        "hat:2": 0,
+                        "axis:2": False,
                     },
                 }
             },
-            "info": {"axes": [1], "buttons": 3, "hats": 1},
-            "ops": [["setClaimed", 2, True], ["undo"]],
+            "info": {"axes": [1, 2], "buttons": 3, "hats": 2},
+            "ops": [["setFriendly", 0, "5"], ["setClaimed", 2, True], ["undo"], ["undo"]],
             "saves": [],
         },
         {

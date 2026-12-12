@@ -53,14 +53,16 @@ pub struct InputRow {
     pub hw_id: i64,
     pub label: String,
     pub claimed: bool,
-    pub friendly: String,
+    /// As Python's row held it: the module file's value as read (a number, a bool, null...),
+    /// text once edited or put back by Undo.
+    pub friendly: Value,
     pub lit: bool,
     /// OSC's input uid (names are kept by it).
     pub uid: Option<String>,
 }
 
 impl InputRow {
-    fn new(kind: &str, hw_id: i64, label: String, claimed: bool, friendly: String) -> Self {
+    fn new(kind: &str, hw_id: i64, label: String, claimed: bool, friendly: Value) -> Self {
         Self {
             kind: kind.to_string(),
             hw_id,
@@ -79,7 +81,7 @@ impl InputRow {
             "hwId" => json!(self.hw_id),
             "label" => json!(self.label),
             "claimed" => json!(self.claimed),
-            "friendly" => json!(self.friendly),
+            "friendly" => self.friendly.clone(),
             "lit" => json!(self.lit),
             _ => Value::Null,
         }
@@ -95,20 +97,29 @@ pub struct DeviceInfo {
     pub hat_count: i64,
 }
 
-/// A friendly name as the list shows it: the module file's value as Python's `str()` (a
-/// number or a list a hand-edited file holds shows as Python wrote it), "" for none.
-fn friendly_of(claim: &Claim, key: &str) -> String {
-    match claim.friendly.get(key) {
-        None | Some(Value::Null) => String::new(),
-        Some(value) => gremlin_core::py_repr::value_str(value),
-    }
+/// A friendly name as Python's row held it: `claim["friendly"].get(key, "")`, the module
+/// file's value as it is (a hand-edited file may hold a number, a bool or null).
+fn friendly_of(claim: &Claim, key: &str) -> Value {
+    claim
+        .friendly
+        .get(key)
+        .cloned()
+        .unwrap_or_else(|| Value::String(String::new()))
 }
 
 /// OSC's names: `str(friendly.get(key) or "")`.
-fn osc_friendly_of(claim: &Claim, key: &str) -> String {
-    match claim.friendly.get(key) {
-        Some(value) if truthy(value) => gremlin_core::py_repr::value_str(value),
-        _ => String::new(),
+fn osc_friendly_of(claim: &Claim, key: &str) -> Value {
+    Value::String(text_or_empty(
+        claim.friendly.get(key).unwrap_or(&Value::Null),
+    ))
+}
+
+/// `str(value or "")`.
+pub fn text_or_empty(value: &Value) -> String {
+    if truthy(value) {
+        gremlin_core::py_repr::value_str(value)
+    } else {
+        String::new()
     }
 }
 
@@ -400,6 +411,11 @@ impl Input {
     }
 
     /// The effects recorded since the last call, in order.
+    /// How many effects are recorded and not yet taken (where a notice comes among them).
+    pub fn effect_count(&self) -> usize {
+        self.effects.len()
+    }
+
     pub fn take_effects(&mut self) -> Vec<Effect> {
         std::mem::take(&mut self.effects)
     }
@@ -504,8 +520,8 @@ impl Input {
         for row in &self.rows {
             let key = Self::name_key(row);
             match out.iter_mut().find(|(k, _)| *k == key) {
-                Some(entry) => entry.1 = row.friendly.clone(),
-                None => out.push((key, row.friendly.clone())),
+                Some(entry) => entry.1 = text_or_empty(&row.friendly),
+                None => out.push((key, text_or_empty(&row.friendly))),
             }
         }
         out
@@ -515,7 +531,12 @@ impl Input {
     fn marks(&self) -> Marks {
         self.rows
             .iter()
-            .map(|r| ((r.kind.clone(), r.hw_id), (r.claimed, r.friendly.clone())))
+            .map(|r| {
+                (
+                    (r.kind.clone(), r.hw_id),
+                    (r.claimed, text_or_empty(&r.friendly)),
+                )
+            })
             .collect()
     }
 
@@ -554,7 +575,7 @@ impl Input {
                 .cloned()
                 .unwrap_or((false, String::new()));
             row.claimed = claimed;
-            row.friendly = friendly;
+            row.friendly = Value::String(friendly);
         }
         if !self.rows.is_empty() {
             let last = self.rows.len() - 1;
@@ -616,12 +637,12 @@ impl Input {
 
     /// `setFriendly`.
     pub fn set_friendly(&mut self, index: i64, name: &str) {
-        if !self.in_range(index) || self.rows[index as usize].friendly == name {
+        if !self.in_range(index) || text_or_empty(&self.rows[index as usize].friendly) == name {
             return;
         }
         self.step();
         let at = index as usize;
-        self.rows[at].friendly = name.to_string();
+        self.rows[at].friendly = Value::String(name.to_string());
         self.fx(Effect::DataChanged {
             first: at,
             last: at,
@@ -684,7 +705,7 @@ impl Input {
                 hid,
                 label.to_string(),
                 true,
-                String::new(),
+                Value::String(String::new()),
             ));
             let at = self.rows.len() - 1;
             self.fx(Effect::RowInserted(at));
