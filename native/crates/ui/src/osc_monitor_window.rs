@@ -609,6 +609,9 @@ pub enum Effect {
     StartBack,
     /// Start the throttle timer, in ms.
     StartThrottle(u64),
+    /// Stop the throttle timer: the line just changed at once, so a timer already due (its
+    /// call queued behind the messages) must not show a second line within 250 ms (S176).
+    StopThrottle,
     /// Stop both timers.
     StopTimers,
 }
@@ -676,6 +679,10 @@ impl CardStatus {
             .shown_at
             .map_or(0.0, |at| at + THROTTLE_MS as f64 / 1000.0 - now);
         if wait <= 0.0 {
+            if self.throttle_active {
+                self.throttle_active = false;
+                out.push(Effect::StopThrottle);
+            }
             return (self.flush(now), out);
         }
         if !self.throttle_active {

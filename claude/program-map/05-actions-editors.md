@@ -724,6 +724,8 @@ Checked 2026-12-11 (gap audit): the tracker these refs point to was dropped and 
 | C9 | (won't fix) no second binding per input; the slot remains (Q18) |
 | test-plan S-03, S-13, S-34 | quick editor dead code; pane opens while running; TTS on keys |
 
+- ~~**KBD-FIRST-LOAD**~~ (closed 2026-12-12) Keyboard page: saved groups/order did not show on first open and the next edit overwrote the file; fixed in both programs (Python: `KeyboardLayoutModel.__init__` calls `_STORE.load()`; Rust: the model loads at construction, in the binding-page branch). [test: test_keyboard_first_load.py]
+
 **Things nothing owns**
 
 - Who may add or remove actions: five callers add directly, two removal rules (map 2 plan).

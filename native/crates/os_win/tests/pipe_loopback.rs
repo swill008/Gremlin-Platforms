@@ -54,6 +54,17 @@ fn accept_in_thread(
     rx
 }
 
+/// Waits (bounded by `WAIT`) until the listener's accept holds its waiting
+/// instance, so a following close or stop is seen by that accept.
+fn wait_accepting(l: &Listener) {
+    let clock = SystemClock;
+    let end = clock.monotonic() + WAIT;
+    while !l.is_accepting() {
+        assert!(clock.monotonic() < end, "the accept did not start");
+        clock.sleep(Duration::from_millis(1));
+    }
+}
+
 fn pair(link: &str) -> (Arc<Listener>, Connection, Connection) {
     let n = name();
     let l = Arc::new(Listener::new(&n, KEY, link, false).unwrap());
@@ -213,10 +224,7 @@ fn close_from_other_thread_wakes_recv() {
     // Nothing arrives within this wait, so the thread is inside recv.
     assert!(rx.recv_timeout(Duration::from_millis(200)).is_err());
     server.close();
-    let e = rx
-        .recv_timeout(Duration::from_secs(3))
-        .unwrap()
-        .unwrap_err();
+    let e = rx.recv_timeout(WAIT).unwrap().unwrap_err();
     assert_eq!(e.code, PipeErrorCode::Closed);
 }
 
@@ -240,13 +248,14 @@ fn accept_stop_timeout_and_close() {
         .unwrap()
         .is_none());
     let rx = accept_in_thread(&l, &go, None, None);
+    wait_accepting(&l);
+    // No timeout and no stop: the accept doesn't end on its own.
     assert!(rx.recv_timeout(Duration::from_millis(200)).is_err());
     l.close();
-    assert!(rx
-        .recv_timeout(Duration::from_secs(3))
-        .unwrap()
-        .unwrap()
-        .is_none());
+    assert!(rx.recv_timeout(WAIT).unwrap().unwrap().is_none());
+    // An accept that starts after the close fails at once, as in Python.
+    let e = l.accept(&go, None, None).unwrap_err();
+    assert_eq!(e.code, PipeErrorCode::Closed);
 }
 
 #[test]
@@ -270,11 +279,12 @@ fn expect_pid_mismatch_both_sides() {
     let l = Arc::new(Listener::new(&n, KEY, "control", false).unwrap());
     let stop = Arc::new(AtomicBool::new(false));
     let rx = accept_in_thread(&l, &stop, Some(WAIT), Some(4));
-    let _ = connect(&n, KEY, "control", Duration::from_secs(3), None);
-    let e = rx.recv_timeout(WAIT).unwrap().unwrap_err();
+    let _ = connect(&n, KEY, "control", WAIT, None);
+    // Longer than the accept's own timeout, so the accept answers first.
+    let e = rx.recv_timeout(WAIT * 2).unwrap().unwrap_err();
     assert_eq!(e.code, PipeErrorCode::WrongProcess);
 
-    let rx = accept_in_thread(&l, &stop, Some(Duration::from_secs(3)), None);
+    let rx = accept_in_thread(&l, &stop, Some(WAIT), None);
     let e = connect(&n, KEY, "control", WAIT, Some(4)).unwrap_err();
     assert_eq!(e.code, PipeErrorCode::WrongProcess);
     let _ = rx.recv_timeout(WAIT);

@@ -2046,3 +2046,12 @@ class HardwareProfile(QtCore.QObject):
     @QtCore.Property(str, notify=documentChanged)
     def text(self) -> str:
         return self._text
+
+
+# The Device Mapping Editor's window (qml/DialogDeviceMappingEditor.qml) lists its devices
+# with the Rust ViewerDeviceModel, whose Python backend is installed here, wherever this
+# module is imported, so every page and test that loads that QML has it (installing
+# again, as the app does at start-up, replaces the backend).
+from gremlin.ui import rust_install  # noqa: E402
+
+rust_install.install_viewer()

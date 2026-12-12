@@ -419,6 +419,9 @@ class KeyboardLayoutModel(ControlLayoutModel):
         self.destroyed.connect(
             lambda *_: store.remove_pending_listener(self._pending_changed)
         )
+        # Nothing else loads the store at start-up (05 S131): without this the
+        # page opened empty and the next edit wrote that over the file.
+        _STORE.load()
         self._rebuild()
 
     # -- hooks ---------------------------------------------------------------
