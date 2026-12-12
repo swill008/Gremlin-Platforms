@@ -151,6 +151,21 @@ impl ConfigOwner for Settings {
     fn exists(&self, section: &str, group: &str, name: &str) -> bool {
         self.value(section, group, name).is_ok()
     }
+    fn sections(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn groups(&self, _s: &str) -> Vec<String> {
+        Vec::new()
+    }
+    fn entries(&self, _s: &str, _g: &str) -> Vec<String> {
+        Vec::new()
+    }
+    fn description(&self, _s: &str, _g: &str, _n: &str) -> Result<String> {
+        Ok(String::new())
+    }
+    fn properties(&self, _s: &str, _g: &str, _n: &str) -> Result<gremlin_core::owners::Doc> {
+        Ok(gremlin_core::owners::Doc::new())
+    }
     fn data_type(&self, _s: &str, _g: &str, _n: &str) -> Result<PropertyType> {
         Err(GremlinError::Gremlin("unused".into()))
     }

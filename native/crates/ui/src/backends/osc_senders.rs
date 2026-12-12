@@ -30,3 +30,31 @@ pub fn add_sender(files: &dyn OscFilesOwner, text: &str) -> OscResult<(bool, Str
     files.write_server(&server, "OSC Module Setup")?;
     Ok((true, String::new()))
 }
+
+// J2-W3A: the Server section's remove, next to its add.
+
+/// `remove_sender(entry)`: removes one allow-list entry; `Ok(false)` when it isn't there.
+pub fn remove_sender(files: &dyn OscFilesOwner, entry: &str) -> OscResult<bool> {
+    let mut server = files.read_server()?;
+    let senders: Vec<Value> = match server.get("allow_senders") {
+        Some(Value::Array(list)) => list.clone(),
+        _ => Vec::new(),
+    };
+    // `sender_entry(entry) or str(entry or "").strip()`
+    let wanted =
+        sender_entry(entry).unwrap_or_else(|| gremlin_core::pytext::strip(entry).to_owned());
+    if !senders.iter().any(|s| s.as_str() == Some(wanted.as_str())) {
+        return Ok(false);
+    }
+    server.insert(
+        "allow_senders".to_owned(),
+        Value::Array(
+            senders
+                .into_iter()
+                .filter(|s| s.as_str() != Some(wanted.as_str()))
+                .collect(),
+        ),
+    );
+    files.write_server(&server, "OSC Module Setup")?;
+    Ok(true)
+}

@@ -244,6 +244,30 @@ pub trait OscFilesOwner: FileOwner {
     fn save_if_dirty(&self, who: &str) -> OscResult<bool>;
     /// `new_id()`.
     fn new_id(&self) -> OscResult<String>;
+    /// `ensure_companion_target(who)`: the Companion target, added (127.0.0.1:12321) when
+    /// there is none (J2-W3A: the Feedback section and the OSC page ask the owner, as
+    /// Python's `osc_device_file.ensure_companion_target` did).
+    fn ensure_companion_target(&self, who: &str) -> OscResult<Doc> {
+        let targets = self.read_targets()?;
+        if let Some(found) = crate::osc_files::find_companion_target(&targets) {
+            return Ok(found);
+        }
+        let mut target = Doc::new();
+        target.insert("id".into(), Json::String(self.new_id()?));
+        target.insert(
+            "name".into(),
+            Json::String(crate::osc_files::COMPANION_TARGET.into()),
+        );
+        target.insert(
+            "host".into(),
+            Json::String(crate::osc_files::COMPANION_HOST.into()),
+        );
+        target.insert("port".into(), Json::from(crate::osc_files::COMPANION_PORT));
+        let mut all = targets;
+        all.push(target.clone());
+        self.write_targets(&all, who)?;
+        Ok(crate::osc_files::find_companion_target(&self.read_targets()?).unwrap_or(target))
+    }
 }
 
 #[cfg(test)]

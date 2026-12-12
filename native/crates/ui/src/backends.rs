@@ -20,5 +20,12 @@ pub mod osc_senders; // J2-W2A: `osc_option.add_sender` (shared by Monitor, late
 #[cfg(test)]
 pub(crate) mod osc_support; // J2-W2A: fakes for the OSC backends' tests
 
+// J2-W3A (OSC Server section, Companion check, Feedback, OSC page): one block of its own.
+pub mod osc_companion; // J2-W3A
+pub mod osc_feedback; // J2-W3A
+pub mod osc_server; // J2-W3A
+#[cfg(test)]
+pub(crate) mod osc_test_files; // J2-W3A: OSC's file in memory, for the tests
+
 #[cfg(test)]
 mod test_support;
