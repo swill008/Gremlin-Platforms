@@ -69,7 +69,9 @@ _S = (31, False)
 
 def _page() -> Any:  # noqa: ANN401
     """The Keyboard page's model (KeyboardLayoutModel, 05 S128)."""
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel
+    from rust_keyboard_layout import (
+        RustKeyboardPage as KeyboardLayoutModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     model = KeyboardLayoutModel()
     _KEPT.append(model)
@@ -95,11 +97,9 @@ def _parents(model: Any) -> list[str]:  # noqa: ANN401
 @pytest.fixture(autouse=True)
 def _no_held_layout() -> Iterator[None]:
     from gremlin.modules import store
-    from gremlin.ui.keyboard_layout import keyboard_store
 
     yield
     store.discard_pending("")
-    keyboard_store().load()
 
 
 # --- deleting the last key ----------------------------------------------------

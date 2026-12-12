@@ -146,9 +146,11 @@ def _open_page(j: Journey) -> tuple[Any, Any]:  # noqa: ANN401
     from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]
 
     def find_layout() -> Any:  # noqa: ANN401
-        for child in j.win.findChildren(QtCore.QObject):
-            if child.inherits("OscLayoutModel"):
-                return OscPage.wrap(child)
+        import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+        found = rust_models.find_page_models(j.win, "OscLayoutModel")
+        if found:
+            return OscPage.wrap(found[0])
         return None
 
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')

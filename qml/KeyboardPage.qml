@@ -73,16 +73,15 @@ Item {
     }
 
     function _keyAdded(inputs) {
-        var key = _layout.addKey(inputs, mode)
+        var key = _layout.addKey(_listener.keyCodes(inputs), mode)
         if (!key.length)
             return
         _tree.select(key, false)
         _pane.openAt(key, -1, _layout.selectionLabel)
     }
 
-    // Made by ModelFactory (PySide6 never frees QML-made Python objects,
-    // PYSIDE-1407); the page is the parent, so they go with it.
-    readonly property KeyboardLayoutModel _layout: ModelFactory.create("KeyboardLayoutModel", _root, {})
+    // The Rust model (Gremlin.Backend), made here; it goes with the page.
+    readonly property KeyboardLayoutModel _layout: KeyboardLayoutModel {}
     Connections {
         target: _layout
         function onPaneLost() { _pane.closeNow() }

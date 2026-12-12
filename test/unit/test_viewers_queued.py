@@ -61,22 +61,45 @@ def _emit_from_worker(signal: object, count: int = 1) -> None:
 
 
 def _make_logical() -> object:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     return LogicalLayoutModel()
 
 
-def _make_modules() -> object:
-    from gremlin.ui.module_model import ModuleListModel
+def _home_cards(monkeypatch: pytest.MonkeyPatch) -> tuple[object, list[bool]]:
+    """Home's Rust card list with a card for the event's device; the backend
+    records the thread each applied event ran on (True: the main thread)."""
+    from rust_modules import (
+        ModuleListModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return ModuleListModel()
+    from gremlin import device_initialization
+    from gremlin.ui import rust_install
+
+    stick = types.SimpleNamespace(
+        name="Stick", device_guid="{AAAA}", vendor_id=1, product_id=1,
+        button_count=1, axis_count=1, hat_count=0,
+    )
+    monkeypatch.setattr(device_initialization, "physical_devices", lambda: [stick])
+    monkeypatch.setattr(device_initialization, "vjoy_devices", lambda: [])
+    model = ModuleListModel()
+    backend = rust_install._modules_backend
+    applied: list[bool] = []
+
+    def last_from_hid(_direction: str) -> bool:
+        applied.append(threading.current_thread() is threading.main_thread())
+        return False
+
+    monkeypatch.setattr(backend, "last_from_hid", last_from_hid)
+    return model, applied
 
 
 @pytest.mark.parametrize(
     ("make", "name"),
     [
         (_make_logical, "_on_input"),
-        (_make_modules, "_on_joy"),
     ],
 )
 def test_event_slot_runs_on_the_main_thread(
@@ -120,8 +143,22 @@ def test_the_rust_xbox_pad_takes_the_feed_on_the_main_thread(
     live.active = False
 
 
+def test_home_cards_apply_events_on_the_main_thread(
+    queued: list[bool], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+    _model, applied = _home_cards(monkeypatch)
+    _emit_from_worker(InputModuleRuntime().event)
+    rust_models.settle(100)
+    assert applied, "the card list never applied the event"
+    assert all(applied), "the card list applied it off the main thread"
+
+
 def test_keyboard_slot_runs_on_the_main_thread(queued: list[bool]) -> None:
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel
+    from rust_keyboard_layout import (  # pyright: ignore[reportMissingImports]
+        RustKeyboardPage as KeyboardLayoutModel,
+    )
 
     model = KeyboardLayoutModel()
     try:
@@ -129,21 +166,17 @@ def test_keyboard_slot_runs_on_the_main_thread(queued: list[bool]) -> None:
         assert queued
         assert all(queued)
     finally:
-        InputModuleRuntime().key_event.disconnect(model._on_key)  # noqa: SLF001
+        # Takes the key listener's connections back.
+        model.deleteLater()
 
 
 def test_a_burst_for_one_device_is_applied_once(
     queued: list[bool], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui.module_model import ModuleListModel
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 
-    model = ModuleListModel()
-    applied: list[object] = []
-    monkeypatch.setattr(model, "_apply_joy", applied.append)
-    try:
-        _emit_from_worker(InputModuleRuntime().event, count=500)
-        QtCore.QCoreApplication.processEvents()
-        # Old: one update per event (500).
-        assert len(applied) == 1
-    finally:
-        InputModuleRuntime().event.disconnect(model._on_joy)  # noqa: SLF001
+    _model, applied = _home_cards(monkeypatch)
+    _emit_from_worker(InputModuleRuntime().event, count=500)
+    rust_models.settle(200)
+    # Old: one update per event (500).
+    assert len(applied) == 1

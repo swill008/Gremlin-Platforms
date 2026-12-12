@@ -25,6 +25,7 @@ from typing import Any
 sys.path.append(".")
 
 import pytest
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import config, plugin_manager, shared_state
@@ -61,7 +62,9 @@ def bad(monkeypatch: pytest.MonkeyPatch) -> dict[int, str]:
 
 @pytest.fixture
 def rows(qapp: object, bad: dict) -> Iterator[Any]:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().load_dict({"controls": [], "groups": []})
     old = shared_state.current_profile
@@ -115,21 +118,28 @@ def test_rows_and_find_tick_follow_the_notice(rows: Any, bad: dict) -> None:  # 
     assert _row(rows, "child")["cantSend"] == ""
 
 
-def test_deleted_rows_drop_the_notice_connection(qapp: object) -> None:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+def test_deleted_rows_leave_no_notice_connection_behind(qapp: object) -> None:
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
+
+    from gremlin.ui import rust_install
 
     LogicalDevice().load_dict({"controls": [], "groups": []})
     _flush()
-    before = signal.receivers(_NOTICE)
     model = LogicalLayoutModel()
-    assert signal.receivers(_NOTICE) > before
+    # One connection for all the pages (the hub); more models add none.
+    connected = signal.receivers(_NOTICE)
+    other = LogicalLayoutModel()
+    assert signal.receivers(_NOTICE) == connected
+    assert len(rust_install._logical_backends) >= 2  # noqa: SLF001
+    count = len(rust_install._logical_backends)  # noqa: SLF001
     model.deleteLater()
-    del model
+    other.deleteLater()
+    del model, other
     _flush()
-    assert signal.receivers(_NOTICE) <= before
-
-
-# -- Home card ---------------------------------------------------------------
+    assert len(rust_install._logical_backends) == count - 2  # noqa: SLF001
+    assert signal.receivers(_NOTICE) == connected
 
 
 def _binding(n: int) -> dict:
@@ -147,7 +157,7 @@ def _binding(n: int) -> dict:
 @pytest.fixture
 def cards(
     qapp: object, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
-) -> Iterator[module_model.ModuleListModel]:
+) -> Iterator[rust_modules.ModuleListModel]:
     from gremlin import device_initialization
 
     monkeypatch.setattr(config, "_config_file_path", str(tmp_path / "c.json"))
@@ -169,12 +179,11 @@ def cards(
     monkeypatch.setattr(module_model, "module_exists", lambda _name, _guid="": False)
     monkeypatch.setattr(module_model, "_show_stubs", lambda: True)
     monkeypatch.setattr(module_model, "apply_bound_targets", lambda _rows: None)
-    monkeypatch.setattr(module_model.ModuleListModel, "_stacks", lambda _self: [])
     found: list[dict] = []
     monkeypatch.setattr(
         output, "cant_send_bindings", lambda profile=None: list(found), raising=False
     )
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.found = found  # type: ignore[attr-defined]
     try:
         yield model
@@ -183,7 +192,7 @@ def cards(
         _flush()
 
 
-def test_home_card_follows_the_notice(cards: module_model.ModuleListModel) -> None:
+def test_home_card_follows_the_notice(cards: rust_modules.ModuleListModel) -> None:
     assert cards.cardMap("throttle")["cantSendCount"] == 0
     told: list[int] = []
     cards.cantSendChanged.connect(lambda: told.append(1))
@@ -202,14 +211,17 @@ def test_home_card_follows_the_notice(cards: module_model.ModuleListModel) -> No
 
 def test_deleted_card_list_drops_the_notice_connection(qtbot) -> None:  # noqa: ANN001
     # A first list may make program-wide helpers: make one before counting.
-    first = module_model.ModuleListModel()
+    first = rust_modules.ModuleListModel()
     first.deleteLater()
     del first
     _flush()
     before = signal.receivers(_NOTICE)
-    model = module_model.ModuleListModel()
-    assert signal.receivers(_NOTICE) > before
+    model = rust_modules.ModuleListModel()
+    # The Rust lists share one connection made at start-up: one more adds none.
+    assert signal.receivers(_NOTICE) == before
     model.deleteLater()
     del model
     _flush()
     assert signal.receivers(_NOTICE) <= before
+    # The notice reaches no deleted list.
+    signal.cantSendChanged.emit()

@@ -1148,7 +1148,7 @@ fn driver_installed_version(key: &str) -> String {
 }
 
 /// The Python test guards (`RealCallBlocked`, `RealRunnerBlocked`): never swallowed.
-fn is_guard(py: Python<'_>, e: &PyErr) -> bool {
+pub(crate) fn is_guard(py: Python<'_>, e: &PyErr) -> bool {
     e.get_type(py)
         .name()
         .is_ok_and(|n| n == "RealCallBlocked" || n == "RealRunnerBlocked")
@@ -4739,14 +4739,14 @@ fn new_control_layout_test_model(
     Ok(crate::control_layout_model::new_address(driver, host))
 }
 
-/// The program's notice to every Device Bindings (binding page) model: `what` is `profile`,
-/// `modeRenamed` (old, new), `modeDeleted` (name), `cantSend`, `config`, `devices`, `input`
-/// (the index) or `pending` (what, device). At once on the Qt thread, queued from any other.
+/// One of the program's change notices for every live binding-page model, in creation order
+/// (`_on_profile`, `_on_mode_renamed(a, b)`, `_on_mode_deleted(a)`, `_on_cant_send`, and the
+/// Device Bindings page's own `_on_config_changed`, `_on_devices_changed`, `_on_input_changed`
+/// (the index) and `_on_pending` (what, device)). At once on the Qt thread, queued from any other.
 #[pyfunction]
-fn layout_notice(what: &str, first: &str, second: &str) {
-    crate::hardware_layout_model::notice(what, first, second);
+fn layout_notice(name: &str, a: &str, b: &str) {
+    crate::control_layout_model::deliver_notice(name, a, b);
 }
-
 
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -4795,6 +4795,8 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H12 (History window)
     m.add_function(wrap_pyfunction!(set_history_backend, m)?)?;
     m.add_function(wrap_pyfunction!(history_written, m)?)?;
+    // H22 (Home status cards, Configure Module's list)
+    crate::module_python::register(m)?;
     // H14 (Device Library window)
     m.add_function(wrap_pyfunction!(new_device_library_model, m)?)?;
     m.add_function(wrap_pyfunction!(device_library_history_cleared, m)?)?;
@@ -4857,6 +4859,8 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m
     )?)?;
     m.add_function(wrap_pyfunction!(layout_notice, m)?)?;
+    crate::binding_pages::keyboard_python::register(m)?;
+    crate::binding_pages::logical_python::register(m)?; // H24 part b: Logical Device page
     m.add_function(wrap_pyfunction!(
         crate::binding_pages::osc_python::set_osc_layout_backend,
         m

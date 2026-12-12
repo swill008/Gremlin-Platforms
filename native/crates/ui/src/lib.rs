@@ -41,12 +41,14 @@ pub mod device_library_ops; // H14: Device Library changes, plans and Undo steps
 pub mod device_library_window; // H14: Device Library window rules
 pub mod device_pack_window; // H23B: Export / Import Device model rules
 pub mod diagnostics_window; // H16: Save Diagnostics and red debug mode rules
+pub mod driver_input_window; // H22: Configure Module input list rules
 pub mod drivers_window; // H8: Drivers window rules
 pub mod health_window; // H11: Health window rules
 pub mod hidhide_window; // H9: HidHide window rules
 pub mod history_window; // H12: History window list rules
 pub mod input_viewer_window; // H17: vJoy Viewer rules
 pub mod live_log_window; // H16: Live Log Reader rules (Config, Debug, Input Monitor tabs)
+pub mod module_window; // H22: Home status cards (ModuleListModel) rules
 pub mod notes;
 pub mod option_models;
 pub mod options_window; // H7: Options window list-model rules
@@ -167,6 +169,12 @@ pub mod osc_server_model;
 #[cfg(feature = "qt")]
 pub mod input_viewer_model;
 
+// H22 (Home status cards, Configure Module's list)
+#[cfg(feature = "qt")]
+pub mod module_model;
+#[cfg(feature = "qt")]
+mod module_python;
+
 // H24 (binding pages)
 #[cfg(feature = "qt")]
 pub mod binding_catalog;
@@ -176,6 +184,9 @@ pub mod control_layout_model; // H24 part A: the binding pages' base QObject
 pub mod hardware_layout_model; // H24 part D: the Device Bindings page's QObject
 #[cfg(feature = "qt")]
 pub mod osc_layout_model; // OSC page: the page's QObject
+pub mod keyboard_layout_model; // H24 part C: the Keyboard page's QObject
+#[cfg(feature = "qt")]
+pub mod logical_layout_model; // H24 part b: the Logical Device page's QObject
 
 #[cfg(feature = "qt")]
 mod python;

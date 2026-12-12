@@ -188,7 +188,9 @@ def test_catalog_delete_and_undo_are_refused_while_running(
 def test_logical_edits_are_refused_while_running(
     profile: Profile, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().reset()
     LogicalDevice().create(InputType.JoystickButton)
@@ -273,7 +275,11 @@ def _keyboard_pane(profile: Profile) -> Any:  # noqa: ANN401
     """The Keyboard page's model (KeyboardLayoutModel), its pane on key A
     in Default (a key the profile doesn't have yet is added first, as Add
     Key does)."""
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel, key_row
+    from rust_keyboard_layout import (
+        RustKeyboardPage as KeyboardLayoutModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
+    from gremlin.ui.keyboard_layout import key_row
 
     if (
         profile.get_input_item(dill.UUID_Keyboard, InputType.Keyboard, _KEY, "Default")
@@ -346,7 +352,9 @@ def test_keyboard_ok_is_refused_while_running(profile: Profile, running: None) -
 
 
 def test_the_keyboard_pane_takes_only_keys(profile: Profile) -> None:
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel
+    from rust_keyboard_layout import (
+        RustKeyboardPage as KeyboardLayoutModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     profile.get_input_item(
         _STICK, InputType.JoystickButton, 1, "Default", True
@@ -362,9 +370,8 @@ def test_the_keyboard_page_uses_the_draft() -> None:
     # model; Main loads it on the Keyboard tab.
     text = _read("KeyboardPage.qml")
     assert (
-        "readonly property KeyboardLayoutModel _layout: "
-        'ModelFactory.create("KeyboardLayoutModel"'
-    ) in text
+        "readonly property KeyboardLayoutModel _layout: KeyboardLayoutModel {}" in text
+    )
     pane = text[text.index("ActionPane {") :]
     pane = pane[: pane.index("}")]
     assert "layout: _layout" in pane and 'namePrefix: "keyboard"' in pane

@@ -99,11 +99,8 @@ _KEYS_MISSING = [
     for what, there in (
         ("qml/KeyboardPage.qml", (ROOT / "qml/KeyboardPage.qml").exists()),
         (
-            "gremlin/ui/keyboard_layout.py KeyboardLayoutModel",
-            "class KeyboardLayoutModel"
-            in (ROOT / "gremlin/ui/keyboard_layout.py").read_text(encoding="utf-8")
-            if (ROOT / "gremlin/ui/keyboard_layout.py").exists()
-            else False,
+            "native/crates/ui/src/keyboard_layout_model.rs KeyboardLayoutModel",
+            (ROOT / "native/crates/ui/src/keyboard_layout_model.rs").exists(),
         ),
     )
     if not there
@@ -442,9 +439,10 @@ def _part_switch(j: Journey, page: Any, second: Any) -> None:  # noqa: ANN401
 
 def _part_keyboard(j: Journey) -> None:
     """7: the Keyboard page: add a key, give it an action, group it."""
+    import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
+
     import dill
     from gremlin.types import InputType
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel
 
     out = j.out
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("keyboard"))')
@@ -452,14 +450,14 @@ def _part_keyboard(j: Journey) -> None:
         lambda: j.backend.uiState.currentTab == "keyboard", "the Keyboard page"
     )
     page = j.wait_until(
-        lambda: j.win.findChild(KeyboardLayoutModel), "the Keyboard page's model"
+        lambda: rust_keyboard_layout.find_in(j.win), "the Keyboard page's model"
     )
     view = j.wait_until(
         lambda: next(
             (
                 it
                 for it in j.walk(j.win.contentItem())
-                if it.property("layoutModel") is page and it.isVisible()
+                if it.property("layoutModel") is page.m and it.isVisible()
             ),
             None,
         ),

@@ -94,7 +94,9 @@ def test_catalog_delete_names_its_step(catalog: tuple[object, Profile]) -> None:
 
 @pytest.fixture
 def logical() -> Iterator[object]:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().reset()
     profile = Profile()

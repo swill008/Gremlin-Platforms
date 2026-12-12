@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+from rust_osc import OscFeedbackModel  # pyright: ignore[reportMissingImports]  (test/)
 from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import osc_device_file, shared_state
@@ -95,14 +96,14 @@ def test_an_unsaved_control_is_a_logical_choice(
     qapp: object, modules: Path, ld: LogicalDevice
 ) -> None:
     control = ld.create(InputType.JoystickButton, user_label="Gear lever")
-    choices = cast("list", osc_feedback_model.OscFeedbackModel().logicalChoices)
+    choices = cast("list", OscFeedbackModel().property("logicalChoices"))
     assert {"value": control.uid, "text": "Gear lever"} in choices
 
 
 def test_choices_announce_a_logical_device_change(
     qapp: object, modules: Path, ld: LogicalDevice
 ) -> None:
-    model = osc_feedback_model.OscFeedbackModel()
+    model = OscFeedbackModel()
     seen: list[int] = []
     model.changed.connect(lambda: seen.append(1))
     signal.logicalDeviceModified.emit()

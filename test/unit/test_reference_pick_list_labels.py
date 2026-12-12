@@ -106,7 +106,9 @@ def test_labels_order_and_each_action_once(profile: Profile) -> None:
 
 
 def test_a_pane_draft_action_gets_its_label(profile: Profile) -> None:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().create(InputType.JoystickAxis)
     model = LogicalLayoutModel()
@@ -130,9 +132,8 @@ def test_a_pane_draft_action_gets_its_label(profile: Profile) -> None:
 def test_one_natural_key_and_the_keyboard_page_order_is_unchanged() -> None:
     import gremlin.logical_device as logical_device
     from gremlin import common
-    from gremlin.ui import keyboard_layout
 
-    for module in (logical_device, keyboard_layout):
+    for module in (logical_device,):
         assert getattr(module, "natural_key", None) is common.natural_key
         assert not hasattr(module, "_natural_key")
 

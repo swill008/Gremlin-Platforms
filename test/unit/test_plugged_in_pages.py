@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import uuid
 
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from rust_viewer import (
     ViewerDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
 )
@@ -78,13 +79,13 @@ def test_device_mapping_editor_built_ins_always_show() -> None:
 
 
 def test_module_setup_with_no_id_refuses_save() -> None:
-    model = module_model.DriverInputModel()
+    model = rust_modules.DriverInputModel()
     model.loadDevice("", "pJoy Pro")
     assert model.saveBlockedReason() == _S46
 
 
 def test_module_setup_of_the_unplugged_twin_refuses_save() -> None:
-    model = module_model.DriverInputModel()
+    model = rust_modules.DriverInputModel()
     model.loadDevice(_twin_guid(), "pJoy Pro")
     assert model.saveBlockedReason() == _S46
     model.loadDevice(_pjoy_guid(), "pJoy Pro")
@@ -100,7 +101,7 @@ def test_home_cards_come_from_the_live_list_by_id() -> None:
     ids = {
         str(d.device_guid) for d in device_initialization.joystick_devices()
     }
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     sticks = [row for row in model._rows if row.tab == "physical"]
     assert sticks
     for row in sticks:

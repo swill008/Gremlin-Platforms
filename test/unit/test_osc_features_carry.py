@@ -296,7 +296,7 @@ def listeners(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple]:
     real signals (mode/input sources stubbed: no keyboard hook, no
     hardware thread)."""
     from gremlin import event_handler, mode_manager, osc_feedback
-    from gremlin.ui.osc_feedback_model import OscFeedbackModel
+    from rust_osc import OscFeedbackModel  # pyright: ignore[reportMissingImports]  (test/)
 
     stub = _Stub()
     monkeypatch.setattr(mode_manager, "ModeManager", lambda: stub)
@@ -310,11 +310,6 @@ def listeners(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple]:
     finally:
         runtime._connect(False)
         osc_feedback._reload_settings()
-        for name in _SIGNALS:
-            try:
-                getattr(signal, name).disconnect(model.reload)
-            except (TypeError, RuntimeError):
-                pass
         model.deleteLater()
         runtime.deleteLater()
 

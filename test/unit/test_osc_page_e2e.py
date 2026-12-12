@@ -167,9 +167,11 @@ def _find_layout(j: Journey) -> Any:  # noqa: ANN401
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
     from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]
 
-    for child in j.win.findChildren(QtCore.QObject):
-        if child.inherits("OscLayoutModel"):
-            return OscPage.wrap(child)
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+    found = rust_models.find_page_models(j.win, "OscLayoutModel")
+    if found:
+        return OscPage.wrap(found[0])
     return None
 
 

@@ -85,7 +85,10 @@ out['filter'] = box(find(root, 'No bindings in this mode'))
 out['logical_panel'] = box(find(root, 'Logical Device — Appearance'))
 out['find'] = box(find(root, 'System name, custom name, or group') or find(root, ''))
 
-model = run(win, '_moduleModel')
+import sys as _sys, pathlib as _pl, gremlin as _g
+_sys.path.insert(0, str(_pl.Path(_g.__file__).resolve().parents[1] / 'test'))
+import rust_modules
+model = rust_modules.wrap(run(win, '_moduleModel'))
 dest = next(r.slug for r in model._rows if getattr(r, 'direction', '') == 'dest')
 run(win, f'_root.openDeviceBindingsForCard(_moduleModel.cardMap("{dest}"))')
 QtTest.QTest.qWait(1000)

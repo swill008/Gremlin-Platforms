@@ -36,13 +36,15 @@ OSC_SIGNALS = rust_hardware_layout.BASE_SIGNALS | {
     "modelReset",
 }
 
-_OSC_NOTICES = {
-    "_on_external": "oscModified",
-    "_on_feedback_changed": "oscFeedback",
-    "_on_logical_changed": "oscLogical",
-    "_on_file_read": "oscFileRead",
-    "_on_live": "oscLive",
-}
+_OSC_NOTICES = frozenset(
+    {
+        "_on_external",
+        "_on_feedback_changed",
+        "_on_logical_changed",
+        "_on_file_read",
+        "_on_live",
+    }
+)
 
 
 class OscPage(rust_hardware_layout.RustLayout):
@@ -87,5 +89,5 @@ class OscPage(rust_hardware_layout.RustLayout):
     def _osc_notice(self, name: str, *args: str) -> None:
         from gremlin import rust_ui
 
-        rust_ui.load().layout_notice(_OSC_NOTICES[name], str(args[0]) if args else "", "")
+        rust_ui.load().layout_notice(name, str(args[0]) if args else "", "")
         rust_models.settle(0)

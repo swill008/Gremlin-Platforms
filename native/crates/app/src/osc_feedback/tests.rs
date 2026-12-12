@@ -17,6 +17,10 @@ use serde_json::json;
 
 use super::*;
 
+/// The bound on a test's wait for the input thread (a sync point, not a timing): generous, so
+/// a heavily loaded PC that starves the thread for a few seconds doesn't fail the test.
+const WAIT: Duration = Duration::from_secs(30);
+
 // ---- Fakes ----
 
 #[derive(Default)]
@@ -148,9 +152,7 @@ impl Rig {
     /// On the input thread, as the engine calls it.
     fn on_input(&self, f: impl FnOnce(&OscFeedback) + Send + 'static) {
         let feedback = Arc::clone(&self.feedback);
-        self.input
-            .call_wait(move || f(&feedback), Duration::from_secs(2))
-            .unwrap();
+        self.input.call_wait(move || f(&feedback), WAIT).unwrap();
     }
 
     fn start(&self, path: &str) {
@@ -164,13 +166,13 @@ impl Rig {
 
     fn step(&self, ms: u64) {
         self.clock.step(Duration::from_millis(ms));
-        self.input.call_wait(|| (), Duration::from_secs(2)).unwrap();
+        self.input.call_wait(|| (), WAIT).unwrap();
     }
 
     /// OSC's file changed; the queued reload has run on the input thread.
     fn changed(&self) {
         self.feedback.file_changed();
-        self.input.call_wait(|| (), Duration::from_secs(2)).unwrap();
+        self.input.call_wait(|| (), WAIT).unwrap();
     }
 
     fn set_server(&self, key: &str, value: Json) {
@@ -183,6 +185,50 @@ impl Drop for Rig {
     fn drop(&mut self) {
         self.feedback.stop();
         let _ = self.input.stop(Duration::from_secs(2));
+    }
+}
+
+/// Holds the input thread inside a call until `release`, so work queued meanwhile runs only
+/// after what the test does next. Waits on events, not on time: the call has started before
+/// `on` returns, and `release` checks that the gate (not the bound) ended the hold.
+struct Hold {
+    input: InputThread<Event>,
+    gate: Arc<gremlin_core::sync::Event>,
+    by_gate: Arc<AtomicBool>,
+}
+
+impl Hold {
+    fn on(input: &InputThread<Event>) -> Self {
+        let entered = Arc::new(gremlin_core::sync::Event::new());
+        let gate = Arc::new(gremlin_core::sync::Event::new());
+        let by_gate = Arc::new(AtomicBool::new(false));
+        let (inside, held, flag) = (
+            Arc::clone(&entered),
+            Arc::clone(&gate),
+            Arc::clone(&by_gate),
+        );
+        input
+            .call(move || {
+                inside.set();
+                flag.store(held.wait_timeout(WAIT), Ordering::SeqCst);
+            })
+            .unwrap();
+        assert!(entered.wait_timeout(WAIT), "the input thread took the hold");
+        Self {
+            input: input.clone(),
+            gate,
+            by_gate,
+        }
+    }
+
+    /// Lets the thread go and waits until everything queued during the hold has run.
+    fn release(self) {
+        self.gate.set();
+        self.input.call_wait(|| (), WAIT).unwrap();
+        assert!(
+            self.by_gate.load(Ordering::SeqCst),
+            "the hold lasted until released"
+        );
     }
 }
 
@@ -509,17 +555,10 @@ fn a_sync_that_arrives_after_stop_sends_nothing() {
     rig.start("a.xml");
     rig.sent.take();
     // Hold the input thread so the posted sync waits in its queue while Stop runs.
-    let gate = Arc::new(gremlin_core::sync::Event::new());
-    let held = Arc::clone(&gate);
-    rig.input
-        .call(move || {
-            held.wait_timeout(Duration::from_secs(2));
-        })
-        .unwrap();
+    let held = Hold::on(&rig.input);
     assert!(rig.feedback.handle_incoming("/gremlin/sync", None));
     rig.feedback.stop();
-    gate.set();
-    rig.input.call_wait(|| (), Duration::from_secs(2)).unwrap();
+    held.release();
     assert!(
         rig.sent.take().is_empty(),
         "stopped on the way: nothing sent"
@@ -623,7 +662,7 @@ fn the_manager_hands_the_sync_to_feedback_and_notes_the_traffic() {
     manager.start();
     let f = Arc::clone(&feedback);
     input
-        .call_wait(move || f.start(Some("p.xml")), Duration::from_secs(2))
+        .call_wait(move || f.start(Some("p.xml")), WAIT)
         .unwrap();
     assert_eq!(
         sent.take(),
@@ -633,14 +672,14 @@ fn the_manager_hands_the_sync_to_feedback_and_notes_the_traffic() {
     manager.dispatch(&message("/fire", vec![Value::Int(1)]));
     // 20 ms after the start's resend: the rate limit (50/s) lets it go.
     clock.step(Duration::from_millis(20));
-    input.call_wait(|| (), Duration::from_secs(2)).unwrap();
+    input.call_wait(|| (), WAIT).unwrap();
     assert_eq!(
         sent.take(),
         vec![("/echo".into(), "1".into())],
         "the input's own value"
     );
     manager.dispatch(&message("/gremlin/sync", vec![]));
-    input.call_wait(|| (), Duration::from_secs(2)).unwrap();
+    input.call_wait(|| (), WAIT).unwrap();
     assert_eq!(sent.take().len(), 1, "sync: every row again");
     let traffic = manager.shared().traffic().recent();
     let notes: Vec<(&str, Vec<String>)> = traffic
@@ -716,17 +755,11 @@ fn a_file_change_that_arrives_after_stop_starts_no_poll() {
     let rig = Rig::new(one_button());
     rig.start("a.xml");
     rig.sent.take();
-    let gate = Arc::new(gremlin_core::sync::Event::new());
-    let held = Arc::clone(&gate);
-    rig.input
-        .call(move || {
-            held.wait_timeout(Duration::from_secs(2));
-        })
-        .unwrap();
+    // Hold the input thread so the queued reload runs only after Stop has returned.
+    let held = Hold::on(&rig.input);
     rig.feedback.file_changed();
     rig.feedback.stop();
-    gate.set();
-    rig.input.call_wait(|| (), Duration::from_secs(2)).unwrap();
+    held.release();
     assert!(lock(&rig.feedback.state).timer.is_none());
     rig.step(50);
     assert!(rig.sent.take().is_empty());
@@ -894,7 +927,7 @@ fn the_poll_is_one_timer_on_the_real_clock() {
     );
     let f = Arc::clone(&feedback);
     input
-        .call_wait(move || f.start(Some("a.xml")), Duration::from_secs(2))
+        .call_wait(move || f.start(Some("a.xml")), WAIT)
         .unwrap();
     sent.take();
     // 40 flips, each waited for: at least 40 ticks.
@@ -902,7 +935,7 @@ fn the_poll_is_one_timer_on_the_real_clock() {
         lock(&fake.vjoy).insert((1, 3), InputValue::Button(i % 2 == 0));
         let real = gremlin_core::clock::SystemClock;
         let began = real.monotonic();
-        while lock(&sent.sent).is_empty() && real.monotonic() - began < Duration::from_secs(2) {
+        while lock(&sent.sent).is_empty() && real.monotonic() - began < WAIT {
             real.sleep(Duration::from_millis(1));
         }
         assert_eq!(sent.take().len(), 1, "tick {i} sent the change");

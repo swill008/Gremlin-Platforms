@@ -13,12 +13,14 @@ use super::*;
 use crate::binding_pages::control_layout::{input_type_value, Event as CEvent, USER_ROLE};
 use crate::binding_pages::testkit::*;
 
+mod race;
+
 struct Fake {
     base: FakePage,
     sc: Value,
     links: Vec<Value>,
     next_action: i64,
-    follow: Cell<FollowState>,
+    follow: Rc<Cell<FollowState>>,
     log: Log,
 }
 
@@ -72,11 +74,11 @@ impl Fake {
             sc: sc.clone(),
             links: sc["links"].as_array().cloned().unwrap_or_default(),
             next_action: 100,
-            follow: Cell::new(FollowState {
+            follow: Rc::new(Cell::new(FollowState {
                 input_highlighting: true,
                 suspended: false,
                 runtime_active: false,
-            }),
+            })),
             log,
         }
     }
@@ -125,12 +127,11 @@ impl Page for Fake {
 }
 
 impl LogicalBackend for Fake {
-    fn logical_event(&self, event: &LogicalEvent) {
-        self.put(match event {
-            LogicalEvent::StampChanged => "stampChanged".into(),
-            LogicalEvent::FollowInput(k) => format!("followInput|{k}"),
-            LogicalEvent::AxisTimerStarted => "timer:start".into(),
-        });
+    fn hooks(&self) -> Rc<dyn LogicalHooks> {
+        Rc::new(FakeHooks {
+            log: self.log.clone(),
+            follow: self.follow.clone(),
+        })
     }
     fn links_for(&self, kind: InputType, id: i64) -> Vec<LinkSource> {
         (0..self.links.len())
@@ -396,6 +397,21 @@ impl LogicalBackend for Fake {
     fn keyboard_guid(&self) -> String {
         uuid_text(self.sc["keyboard_guid"].as_str().unwrap()).unwrap()
     }
+}
+
+struct FakeHooks {
+    log: Log,
+    follow: Rc<Cell<FollowState>>,
+}
+
+impl LogicalHooks for FakeHooks {
+    fn logical_event(&self, event: &LogicalEvent) {
+        self.log.borrow_mut().push(match event {
+            LogicalEvent::StampChanged => "stampChanged".into(),
+            LogicalEvent::FollowInput(k) => format!("followInput|{k}"),
+            LogicalEvent::AxisTimerStarted => "timer:start".into(),
+        });
+    }
     fn follow_state(&self) -> FollowState {
         self.follow.get()
     }
@@ -405,6 +421,21 @@ type Model = ControlLayout<LogicalPage<Fake>>;
 
 fn golden() -> Value {
     serde_json::from_str(include_str!("testdata/golden.json")).unwrap()
+}
+
+fn input_event(e: &Value, device: &str) -> InputEvent {
+    InputEvent {
+        same_device: guid_key(e["guid"].as_str().unwrap()) == guid_key(device),
+        event_type: kind_by_name(e["type"].as_str().unwrap()),
+        identifier: e["id"].as_i64().unwrap(),
+        axis_value: e.get("value").and_then(Value::as_f64),
+        is_pressed: e.get("pressed").and_then(Value::as_bool).unwrap_or(false),
+        hat_centered: matches!(
+            e.get("hat").and_then(Value::as_str),
+            None | Some("none" | "center")
+        ),
+        synthetic: e.get("synthetic").and_then(Value::as_bool).unwrap_or(false),
+    }
 }
 
 fn run_op(m: &mut Model, op: &Value) -> Res<Value> {
@@ -440,23 +471,19 @@ fn run_op(m: &mut Model, op: &Value) -> Res<Value> {
             Ok(Value::Null)
         }
         "event" => {
-            let e = &op["event"];
-            let kind = kind_by_name(e["type"].as_str().unwrap());
-            let device = m.page.device_guid();
-            let event = InputEvent {
-                same_device: guid_key(e["guid"].as_str().unwrap()) == guid_key(&device),
-                event_type: kind,
-                identifier: e["id"].as_i64().unwrap(),
-                axis_value: e.get("value").and_then(Value::as_f64),
-                is_pressed: e.get("pressed").and_then(Value::as_bool).unwrap_or(false),
-                hat_centered: matches!(
-                    e.get("hat").and_then(Value::as_str),
-                    None | Some("none" | "center")
-                ),
-                synthetic: e.get("synthetic").and_then(Value::as_bool).unwrap_or(false),
-            };
+            let event = input_event(&op["event"], &m.page.device_guid());
             m.page.on_input(&event);
             Ok(Value::Null)
+        }
+        "reentrant" => {
+            // An input event reaches the page inside its own write (the program's
+            // logicalDeviceModified is emitted there); it is handled at once.
+            let event = input_event(&op["event"], &m.page.device_guid());
+            let handle = m.page.handle();
+            *m.page.b.base.on_emit.borrow_mut() = Some(Box::new(move || handle.on_input(&event)));
+            let result = run_op(m, &op["then"]);
+            *m.page.b.base.on_emit.borrow_mut() = None;
+            result
         }
         "timer_fired" => {
             m.page.axis_timer_fired();

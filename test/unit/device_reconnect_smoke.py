@@ -96,13 +96,15 @@ def main() -> None:
     out: dict = {}
 
     import rust_calibration  # pyright: ignore[reportMissingImports]  (test/)
+    from rust_modules import (
+        DriverInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
     from rust_viewer import (  # pyright: ignore[reportMissingImports]  (test/)
         DeviceLiveState,
         ModuleClaimedInputModel,
     )
 
     from gremlin.ui.device import Device, DeviceAxisSeries
-    from gremlin.ui.module_model import DriverInputModel
 
     # Calibration's list while the stick is there (its module's slug).
     modules = rust_calibration.Sticks()

@@ -88,8 +88,14 @@ def run_journey(script: str | pathlib.Path, home: pathlib.Path, *args: str) -> d
         env["GREMLIN_TEST_HANG_LIMIT"] = str(JOURNEY_HANG_LIMIT)
     # Here, not at the top: the journey's own child imports this file
     # without test/ on its path.
+    import child_env  # pyright: ignore[reportMissingImports]  (test/)
     import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
     import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
+
+    # The journey's child imports the test helpers (rust_keyboard_layout,
+    # rust_models, ...): test/ goes first on its path.
+    test_dir = pathlib.Path(__file__).resolve().parents[1]
+    env["PYTHONPATH"] = child_env.python_path(test_dir)
 
     started = time.monotonic()
     result = proc_tree.run(
@@ -177,19 +183,15 @@ class LayoutProxy:
 def find_models(parent: Any) -> list[Any]:  # noqa: ANN401
     """The Device Bindings models (Rust HardwareLayoutModel) under a QML item
     or window, by class name."""
-    from PySide6 import QtCore
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 
     found = []
-    for child in parent.findChildren(QtCore.QObject):
-        # (Not metaObject(): a QMetaObject wrapper that goes would delete it.)
-        if child.inherits("ControlLayoutModel") and (
-            child.property("typeFilterKeys") is not None
-        ):
-            proxy = LayoutProxy(child)
-            # The page's wrapper stays as long as the model's (a wrapper that
-            # goes takes the page, and the model with it).
-            object.__setattr__(proxy, "_page", parent)
-            found.append(proxy)
+    for child in rust_models.find_page_models(parent, "HardwareLayoutModel"):
+        proxy = LayoutProxy(child)
+        # The page's wrapper stays as long as the model's (a wrapper that
+        # goes takes the page, and the model with it).
+        object.__setattr__(proxy, "_page", parent)
+        found.append(proxy)
     return found
 
 

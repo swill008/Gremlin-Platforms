@@ -75,7 +75,9 @@ def _pjoy_key() -> str:
 
 @pytest.fixture
 def setup() -> Iterator[Any]:
-    from gremlin.ui.module_model import DriverInputModel
+    from rust_modules import (
+        DriverInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     model = DriverInputModel()
     yield model

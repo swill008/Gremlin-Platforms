@@ -30,11 +30,6 @@ pub mod qobject {
         include!("gremlin_ui/src/control_layout_model.cxxqt.h");
         type ControlLayoutModel = crate::control_layout_model::qobject::ControlLayoutModel;
 
-        include!("gremlin_ui_binding_pages.h");
-
-        /// Lists a page model so the program's notices reach it (`_onNotice`).
-        #[cxx_name = "gremlin_ui_osc_layout_register"]
-        fn osc_layout_register(model: &ControlLayoutModel);
     }
 
     #[auto_cxx_name]
@@ -170,7 +165,7 @@ use serde_json::{json, Value};
 use crate::binding_pages::control_layout::{ControlLayout, Res};
 use crate::binding_pages::osc_layout::{truthy, OscBackend, OscNotice, OscPage};
 use crate::binding_pages::osc_python::{make_backend, OscNotices, PyOscBackend, FOLLOW};
-use crate::binding_pages::qt_base::{BaseCall, Call, Driver, EventQueue, LayoutDriver, LayoutHost};
+use crate::binding_pages::qt_base::{Call, Driver, EventQueue, LayoutDriver, LayoutHost};
 use crate::device_library_model::{json_map, json_of, map_value, VariantMap};
 use crate::osc_feedback_window::Arg;
 use crate::python::PyLayoutProfile;
@@ -187,9 +182,6 @@ pub struct OscLayoutModelRust {
 
 impl cxx_qt::Initialize for qobject::OscLayoutModel {
     fn initialize(mut self: Pin<&mut Self>) {
-        qobject::osc_layout_register(Upcast::<qobject::ControlLayoutModel>::upcast(
-            self.as_ref().get_ref(),
-        ));
         // `__init__`: the page over its Python backend, its first rebuild through the base.
         let Some(backend) = make_backend() else {
             return;
@@ -497,25 +489,14 @@ impl qobject::OscLayoutModel {
     }
 
     fn on_notice(self: Pin<&mut Self>, what: &QString, first: &QString, second: &QString) {
-        let (first, second) = (first.to_string(), second.to_string());
+        let first = first.to_string();
+        let _ = second;
         match what.to_string().as_str() {
-            "profile" => {
-                base(self).call(BaseCall::OnProfile);
-            }
-            "modeRenamed" => {
-                base(self).call(BaseCall::OnModeRenamed(first, second));
-            }
-            "modeDeleted" => {
-                base(self).call(BaseCall::OnModeDeleted(first));
-            }
-            "cantSend" => {
-                base(self).call(BaseCall::OnCantSend);
-            }
-            "oscModified" => self.osc_notice(OscNotice::Modified),
-            "oscFeedback" => self.osc_notice(OscNotice::FeedbackChanged),
-            "oscLogical" => self.osc_notice(OscNotice::LogicalChanged),
-            "oscFileRead" => self.osc_notice(OscNotice::FileRead),
-            "oscLive" => self.osc_notice(OscNotice::Live(first)),
+            "_on_external" => self.osc_notice(OscNotice::Modified),
+            "_on_feedback_changed" => self.osc_notice(OscNotice::FeedbackChanged),
+            "_on_logical_changed" => self.osc_notice(OscNotice::LogicalChanged),
+            "_on_file_read" => self.osc_notice(OscNotice::FileRead),
+            "_on_live" => self.osc_notice(OscNotice::Live(first)),
             // The other pages' notices (config, devices, input, pending): not this page's.
             _ => {}
         }

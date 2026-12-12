@@ -114,6 +114,7 @@ class _Random:
         self.j = j
         self.seed = seed
         self.page = ""
+        self._found: Any = None
         self.url = ""
         self.idx = 0
         self.ops: list[dict] = []
@@ -122,10 +123,16 @@ class _Random:
     # --- the page ------------------------------------------------------------
 
     def model(self) -> Any:  # noqa: ANN401
-        from _harness import LayoutProxy, find_model
+        """The page's model. One wrapper chain is kept per page opening: the
+        wrapper of a page item QML made owns it, so a model found again and
+        dropped each time would take its page with it."""
+        if self._found is None:
+            self._found = self._find()
+        return self._found
 
-        from gremlin.ui.keyboard_layout import KeyboardLayoutModel
-        from gremlin.ui.logical_layout import LogicalLayoutModel
+    def _find(self) -> Any:  # noqa: ANN401
+        from _harness import find_model
+
 
         item = self.j.ev(PANE_FN[self.page])
         if item is None:
@@ -133,26 +140,25 @@ class _Random:
         if self.page == "config":
             # The Device Bindings page's model is Rust: found by its class name.
             return find_model(item)
-        if self.page == "osc":
-            # The OSC page's model is Rust too: found by its class name.
-            from PySide6 import QtCore
+        if self.page == "keyboard":  # the Keyboard page's model is Rust too
+            import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
 
-            for child in item.findChildren(QtCore.QObject):
-                if child.inherits("OscLayoutModel"):
-                    proxy = LayoutProxy(child)
-                    # The page's wrapper stays as long as the model's.
-                    object.__setattr__(proxy, "_page", item)
-                    return proxy
-            return None
-        cls = {
-            "logical": LogicalLayoutModel,
-            "keyboard": KeyboardLayoutModel,
-        }[self.page]
-        return item.findChild(cls)
+            return rust_keyboard_layout.find_in(item)
+        if self.page == "logical":  # and the Logical page's
+            import rust_layout  # pyright: ignore[reportMissingImports]  (test/)
+
+            return rust_layout.find_model(item)
+        # The OSC page's model is Rust too (its page item is kept alive by it).
+        import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+        from _harness import LayoutProxy
+
+        found = rust_models.find_page_models(item, "OscLayoutModel")
+        return LayoutProxy(found[0]) if found else None
 
     def open_page(self, page: str) -> None:
         j = self.j
         self.page = page
+        self._found = None
         j.ev(
             f"openDeviceBindingsForCard(_moduleModel.cardMap({json.dumps(SLUG[page])}))"
         )

@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import config, shared_state
@@ -55,6 +56,7 @@ def _wait_for(check: Callable[[], bool], seconds: float = 2.0) -> bool:
 def test_show_devices_without_a_module_text_uses_the_glossary_word(
     cfg: config.Configuration,
 ) -> None:
+
     from gremlin.ui import module_model
 
     module_model._ensure_display_options()
@@ -117,30 +119,42 @@ def test_driven_by_tells_a_real_xbox_pad_from_the_xbox_output(
 # --- GL-247: the Home last line trusts the input module ----------------------------
 
 
-def test_home_last_line_shows_what_the_input_module_passed() -> None:
+def test_home_last_line_shows_what_the_input_module_passed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from gremlin import device_initialization, input_thread
     from gremlin.ui import module_model
 
-    row = types.SimpleNamespace(guid="{AAA}", direction="source", slug="stick")
-    shown: list[tuple[str, int]] = []
-    fake = types.SimpleNamespace(
-        _rows=[row],
-        # The card's cached claim is older than the save that claimed button 2.
-        _source_claim=lambda _row: {"buttons": [1], "axes": [], "hats": []},
-        _set_last=lambda _row, kind, hid, _claim: shown.append((kind, hid)),
+    stick = _fake_stick("Stick", 7)
+    monkeypatch.setattr(device_initialization, "physical_devices", lambda: [stick])
+    monkeypatch.setattr(device_initialization, "vjoy_devices", lambda: [])
+    # The card's module file claims only button 1 (older than the save of button 2).
+    monkeypatch.setattr(module_model, "module_exists", lambda *_a: True)
+    monkeypatch.setattr(module_model, "_module_damage", lambda *_a: "")
+    monkeypatch.setattr(
+        module_model, "_load_module_doc", lambda *_a: {"claim": {"buttons": [1]}}
     )
+    input_thread.set_inline(True)
+    model = rust_modules.ModuleListModel()
     event = types.SimpleNamespace(
-        device_guid="{AAA}", event_type=InputType.JoystickButton, identifier=2
+        device_guid=stick.device_guid, event_type=InputType.JoystickButton, identifier=2
     )
-    module_model.ModuleListModel._on_joy(fake, event)  # type: ignore[arg-type]
-    assert shown == [("button", 2)]
+    model._on_joy(event)
+    card = model.cardMap("stick")
+    assert card["lastHardware"] == "button 2"
+    assert card["lastLine"] == "Button 2"
 
 
 # --- GL-248: dead Xbox claim code and registry.find --------------------------------
 
 
 def test_module_setup_shows_no_claim_boxes_for_the_xbox_output() -> None:
+    from rust_modules import (
+        DriverInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     from gremlin.modules import registry
-    from gremlin.ui.module_model import XBOX_GUID, DriverInputModel
+    from gremlin.ui.module_model import XBOX_GUID
 
     assert not hasattr(registry, "find")
     assert not hasattr(DriverInputModel, "_load_xbox_dest")
@@ -177,8 +191,7 @@ def test_home_reload_writes_settings_after_the_cards_are_read(
     monkeypatch.setattr(device_initialization, "physical_devices", lambda: plugged)
     monkeypatch.setattr(device_initialization, "vjoy_devices", lambda: [])
     monkeypatch.setattr(module_model, "_show_stubs", lambda: False)
-    monkeypatch.setattr(module_model, "apply_bound_targets", lambda _rows: None)
-    monkeypatch.setattr(module_model.ModuleListModel, "_stacks", lambda _self: [])
+    monkeypatch.setattr(module_model, "_profile_wire_maps", lambda: [])
     monkeypatch.setattr(module_model, "_module_damage", lambda *_a: False)
     monkeypatch.setattr(module_model, "_load_module_doc", lambda *_a: {})
     saved = {"throttle"}
@@ -187,7 +200,7 @@ def test_home_reload_writes_settings_after_the_cards_are_read(
         "module_exists",
         lambda name, _guid="": module_model.store.card_key(name) in saved,
     )
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     # Throttle was kept as a card without a module after Delete Device; it
     # has a module again.
     module_model._set_kept_stubs({"throttle"})
@@ -200,7 +213,6 @@ def test_home_reload_writes_settings_after_the_cards_are_read(
         real_write(name, value)
 
     monkeypatch.setattr(module_model, "_write_status", write)
-    model._rows = []
     model._reload()
     # Every write came after the new cards were in place, not in the read.
     assert writes, "the kept card should be released"
@@ -523,22 +535,32 @@ def test_an_input_label_uses_the_shown_device_name(
 
 @pytest.mark.parametrize("synthetic", [False, True])
 def test_module_setup_ticks_only_on_hardware_presses(synthetic: bool) -> None:
-    from gremlin.ui.module_model import DriverInputModel
-
-    pressed: list[tuple[str, int]] = []
-    fake = types.SimpleNamespace(
-        _rows=[{"kind": "button", "hwId": 2}],
-        _same_device=lambda _event: True,
-        markPressed=lambda kind, hid: pressed.append((kind, hid)),
+    from rust_modules import (
+        DriverInputModel,  # pyright: ignore[reportMissingImports]  (test/)
     )
+
+    from gremlin import device_initialization
+
+    devices = device_initialization.physical_devices()
+    guid = str(next(d for d in devices if d.name == "pJoy Pro").device_guid)
+    model = DriverInputModel()
+    model.loadDevice(guid, "pJoy Pro")
+    at = next(
+        i for i, r in enumerate(model._rows) if r["kind"] == "button" and r["hwId"] == 2
+    )
+    model.setClaimed(at, False)
     event = types.SimpleNamespace(
+        device_guid=guid,
         event_type=InputType.JoystickButton,
         is_pressed=True,
         identifier=2,
         synthetic=synthetic,
+        value=None,
     )
-    DriverInputModel._on_joy(fake, event)  # type: ignore[arg-type]
-    assert pressed == ([] if synthetic else [("button", 2)])
+    model._on_joy(event)
+    assert model._rows[at]["claimed"] is (not synthetic)
+    assert model._rows[at]["lit"] is (not synthetic)
+    model.deleteLater()
 
 
 def test_calibration_ignores_program_made_axis_events(

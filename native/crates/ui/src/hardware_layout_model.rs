@@ -12,10 +12,11 @@
 //!
 //! The page's rules are [`HardwarePage`]; its Python side is one backend object per model
 //! (`gremlin.ui.rust_install._HardwareBackend`, made by the factory installed with
-//! `set_hardware_backend`). The program's notices (profile, modes, what can be sent, input
-//! changes, the module store's held changes, device changes, the config) reach the model through
-//! `_onNotice`, sent by the one C++ list of live page models (`binding_pages.cpp`): at once on the
-//! Qt thread, queued from any other. A notice that arrives while the page's own step runs is
+//! `set_hardware_backend`). The program's notices reach the model through the one hub every
+//! binding page shares (`layout_notice`, the C++ list of live page models in `binding_pages.cpp`):
+//! the common ones (profile, modes, what can be sent) through the base, this page's own (input
+//! changes, the module store's held changes, device changes, the config) through `_onNotice`;
+//! at once on the Qt thread, queued from any other. A notice that arrives while the page's own step runs is
 //! skipped silently, as Python's `_writing` / store-writing guards did.
 //!
 //! `signal.inputItemChanged.emit(index)` is sent in its place in the page's stream (the page
@@ -38,17 +39,6 @@ pub mod qobject {
 
         include!("gremlin_ui/src/control_layout_model.cxxqt.h");
         type ControlLayoutModel = crate::control_layout_model::qobject::ControlLayoutModel;
-
-        include!("gremlin_ui_binding_pages.h");
-
-        /// Lists a page model so the program's notices reach it (`_onNotice`).
-        #[cxx_name = "gremlin_ui_layout_register"]
-        fn layout_register(model: &ControlLayoutModel);
-
-        /// Calls `_onNotice(what, a, b)` on every listed model: at once on the models' thread,
-        /// queued from any other.
-        #[cxx_name = "gremlin_ui_layout_deliver"]
-        fn layout_deliver(what: &QString, a: &QString, b: &QString);
     }
 
     #[auto_cxx_name]
@@ -123,7 +113,7 @@ pub mod qobject {
         #[qinvokable]
         fn ordered_items(self: &HardwareLayoutModel) -> QString;
 
-        /// A notice from the program, by name (see the module doc); sent by the C++ list.
+        /// A notice from the program, by name (see the module doc); sent by the C++ hub (the page's own ones).
         #[qinvokable]
         #[cxx_name = "_onNotice"]
         fn on_notice(
@@ -154,7 +144,7 @@ use cxx_qt_lib::{QList, QString, QVariant};
 use crate::binding_pages::control_layout::ControlLayout;
 use crate::binding_pages::hardware_layout::{HardwareBackend, HardwarePage, TYPE_FILTERS};
 use crate::binding_pages::hardware_python::{make_backend, AnnouncedInputs, PyHardwareBackend};
-use crate::binding_pages::qt_base::{BaseCall, Call, Driver, EventQueue, LayoutDriver, LayoutHost};
+use crate::binding_pages::qt_base::{Call, Driver, EventQueue, LayoutDriver, LayoutHost};
 use crate::python::PyLayoutProfile;
 
 type HardwareDriver = Driver<HardwarePage<PyHardwareBackend>>;
@@ -170,20 +160,8 @@ pub struct HardwareLayoutModelRust {
     announcing: Cell<bool>,
 }
 
-/// Calls the program's notice `what` on every page model (`_onNotice`).
-pub fn notice(what: &str, first: &str, second: &str) {
-    qobject::layout_deliver(
-        &QString::from(what),
-        &QString::from(first),
-        &QString::from(second),
-    );
-}
-
 impl cxx_qt::Initialize for qobject::HardwareLayoutModel {
     fn initialize(mut self: Pin<&mut Self>) {
-        qobject::layout_register(Upcast::<qobject::ControlLayoutModel>::upcast(
-            self.as_ref().get_ref(),
-        ));
         // `__init__`: the page over its Python backend, its first rebuild through the base.
         let Some(backend) = make_backend() else {
             return;
@@ -419,37 +397,27 @@ impl qobject::HardwareLayoutModel {
     fn on_notice(self: Pin<&mut Self>, what: &QString, first: &QString, second: &QString) {
         let (first, second) = (first.to_string(), second.to_string());
         match what.to_string().as_str() {
-            "profile" => {
-                base(self).call(BaseCall::OnProfile);
-            }
-            "modeRenamed" => {
-                base(self).call(BaseCall::OnModeRenamed(first, second));
-            }
-            "modeDeleted" => {
-                base(self).call(BaseCall::OnModeDeleted(first));
-            }
-            "cantSend" => {
-                base(self).call(BaseCall::OnCantSend);
-            }
-            "config" => {
+            "_on_config_changed" => {
                 self.step("reload", Call::Notice, |e| e.reload());
             }
-            "devices" => {
+            "_on_devices_changed" => {
                 self.step("_on_devices_changed", Call::Notice, |e| {
                     e.on_devices_changed();
                 });
             }
-            "input" => {
+            "_on_input_changed" => {
                 if !self.rust().announcing.get() {
                     self.step("_on_input_changed", Call::Notice, |e| e.on_input_changed());
                 }
             }
-            "pending" => {
+            "_on_pending" => {
                 self.step("_on_pending", Call::Notice, |e| {
                     e.on_pending(&first, &second)
                 });
             }
-            other if other.starts_with("osc") => {}
+            // The OSC page's own notices: not this page's.
+            "_on_external" | "_on_feedback_changed" | "_on_logical_changed" | "_on_file_read"
+            | "_on_live" => {}
             other => log::error!("Device Bindings page: unknown notice {other}"),
         }
     }

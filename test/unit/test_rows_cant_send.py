@@ -119,7 +119,9 @@ def _check(model: Any, bad: str, good: str) -> None:  # noqa: ANN401
 
 @pytest.fixture
 def logical(qapp: object, cant: dict) -> Iterator[Any]:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().load_dict({"controls": [], "groups": []})
     old = shared_state.current_profile
@@ -190,15 +192,17 @@ def test_configuration_rows_and_find_tick(cant: dict, module: Any) -> None:  # n
 
 
 def test_keyboard_rows_and_find_tick(cant: dict, modules: Any) -> None:  # noqa: ANN401
+    from rust_keyboard_layout import (
+        RustKeyboardPage as KeyboardLayoutModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     import dill
     from gremlin.modules import store
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel, keyboard_store
 
     old = shared_state.current_profile
     profile = Profile()
     shared_state.current_profile = profile
     store.discard_pending("")
-    keyboard_store().load()
     for code, outs in (((30, False), (1, BAD)), ((31, False), (2,))):
         real = profile.get_input_item(
             dill.UUID_Keyboard, InputType.Keyboard, code, "Default", True
@@ -224,7 +228,6 @@ def test_keyboard_rows_and_find_tick(cant: dict, modules: Any) -> None:  # noqa:
         model.endPane()
         model.deleteLater()
         store.discard_pending("")
-        keyboard_store().load()
         shared_state.current_profile = old
 
 

@@ -22,6 +22,7 @@ import gremlin
 from gremlin import action_state, osc, osc_feedback, osc_pattern
 from gremlin import osc_device_file as odf
 from gremlin.ui import osc_feedback_model as fbm
+from rust_osc import OscFeedbackModel  # pyright: ignore[reportMissingImports]  (test/)
 
 
 class FakeOutput(types.ModuleType):
@@ -223,7 +224,7 @@ def model(qapp: object, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(odf, "read_feedback", lambda: [dict(r) for r in store["rows"]])
     monkeypatch.setattr(odf, "write_feedback", write)
     monkeypatch.setattr(fbm, "_current_profile", lambda: None)
-    return SimpleNamespace(m=fbm.OscFeedbackModel(), store=store)
+    return SimpleNamespace(m=OscFeedbackModel(), store=store)
 
 
 def test_feedback_row_address_refuses_patterns(model: SimpleNamespace) -> None:

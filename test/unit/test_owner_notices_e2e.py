@@ -94,7 +94,9 @@ class _Part:
 
 
 def _model(j: Journey) -> Any:  # noqa: ANN401
-    return j.ev("_moduleModel")
+    import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
+
+    return rust_modules.wrap(j.ev("_moduleModel"))
 
 
 def _row(j: Journey, name: str, direction: str = "") -> Any:  # noqa: ANN401
@@ -237,9 +239,11 @@ def _part_osc_undo(j: Journey) -> None:
     j.wait_until(lambda: state.currentTab == "osc", "the OSC page")
 
     def _made() -> Any:  # noqa: ANN401
-        for child in j.win.findChildren(QtCore.QObject):
-            if child.inherits("OscLayoutModel"):
-                return OscPage.wrap(child)
+        import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+        found = rust_models.find_page_models(j.win, "OscLayoutModel")
+        if found:
+            return OscPage.wrap(found[0])
         return None
 
     page = j.wait_until(_made, "the OSC page model")
@@ -343,17 +347,17 @@ def _part_device_rename(j: Journey) -> None:
 
 
 def _part_ld_rename(j: Journey) -> None:
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
     from rust_viewer import (
         ModulePairButtonModel,  # pyright: ignore[reportMissingImports]  (test/)
     )
-
-    from gremlin.logical_device import LogicalDevice
-    from gremlin.ui.logical_layout import LogicalLayoutModel
-    sys.path.insert(0, str(ROOT / "test"))
     from rust_xbox import (
         XboxOutputListModel,  # pyright: ignore[reportMissingImports]  (test/)
     )
 
+    from gremlin.logical_device import LogicalDevice
 
     out = j.out
     logical = LogicalDevice()
@@ -398,9 +402,12 @@ def _part_ld_rename(j: Journey) -> None:
 
 
 def _part_script_variable(j: Journey) -> None:
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin import user_script
     from gremlin.types import InputType
-    from gremlin.ui.logical_layout import LogicalLayoutModel
 
     out = j.out
     page = LogicalLayoutModel()

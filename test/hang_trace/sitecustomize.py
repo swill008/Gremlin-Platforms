@@ -33,6 +33,12 @@ import traceback
 
 _LIMIT = os.environ.get("GREMLIN_TEST_HANG_LIMIT", "")
 
+# test/ itself, after everything else: the helpers a test's program imports
+# (rust_modules: the Rust module models the old way).
+_TESTS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _TESTS not in sys.path:
+    sys.path.append(_TESTS)
+
 
 def _end_when_the_main_code_ends() -> None:
     main = threading.main_thread()

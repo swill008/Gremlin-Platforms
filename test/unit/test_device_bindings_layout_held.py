@@ -197,6 +197,27 @@ def test_missing_file_at_save_is_said(device: Path, notes: list) -> None:
     assert any(title == "error" and NAME in text for title, text in notes)
 
 
+def test_device_with_no_file_yet_gets_one_at_save(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, notes: list
+) -> None:
+    """05 S133 pattern on Device Bindings: no module file when the layout was
+    held; File > Save makes it and the layout is read back."""
+    folder = tmp_path / "modules"
+    folder.mkdir()
+    monkeypatch.setattr(store, "folder", lambda: folder)
+    monkeypatch.setattr(history_modules, "note_write", lambda *a, **k: None)
+    store.discard_pending()
+    try:
+        assert not store.module_file(NAME, GUID).is_file()
+        store.set_pending_layout(GUID, HELD, None, NAME)
+        assert store.save_pending() == 1
+        assert not store.has_pending()
+        assert not [n for n in notes if n[0] == "error"]
+        assert store.read_layout(GUID, NAME) == store.normalize_layout(HELD)
+    finally:
+        store.discard_pending()
+
+
 def test_hardware_page_drops_steps_on_replaced() -> None:
     """A newer file replaced the held change: the page reads the store again
     and its steps go (they would replay the dropped edits)."""
@@ -209,12 +230,12 @@ def test_hardware_page_drops_steps_on_replaced() -> None:
     try:
         model.addGroup("Kept")
         assert model.canUndo
-        rust_ui.load().layout_notice("pending", "replaced", GUID)
+        rust_ui.load().layout_notice("_on_pending", "replaced", GUID)
         assert not model.canUndo
         # The notice of another device is not this page's.
         model.addGroup("Other")
         other = "{99999999-9999-9999-9999-999999999999}"
-        rust_ui.load().layout_notice("pending", "replaced", other)
+        rust_ui.load().layout_notice("_on_pending", "replaced", other)
         assert model.canUndo
     finally:
         close(model)

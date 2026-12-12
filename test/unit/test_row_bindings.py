@@ -142,15 +142,17 @@ def test_device_bindings_rows(module: Any) -> None:  # noqa: ANN401
 
 
 def test_keyboard_row(modules: Any) -> None:  # noqa: ANN401
+    from rust_keyboard_layout import (
+        RustKeyboardPage as KeyboardLayoutModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     import dill
     from gremlin.modules import store
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel, keyboard_store
 
     old = shared_state.current_profile
     profile = Profile()
     shared_state.current_profile = profile
     store.discard_pending("")
-    keyboard_store().load()
     real = profile.get_input_item(
         dill.UUID_Keyboard, InputType.Keyboard, (30, False), "Default", True
     )
@@ -163,7 +165,6 @@ def test_keyboard_row(modules: Any) -> None:  # noqa: ANN401
         model.endPane()
         model.deleteLater()
         store.discard_pending("")
-        keyboard_store().load()
         shared_state.current_profile = old
 
 
@@ -171,7 +172,9 @@ def test_keyboard_row(modules: Any) -> None:  # noqa: ANN401
 
 
 def test_logical_row(qapp: object) -> None:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().load_dict({"controls": [], "groups": []})
     old = shared_state.current_profile

@@ -1006,14 +1006,17 @@ def write_layout(
     device_name: str = "",
     who: str = "Device Bindings",
     names: dict[str, str] | None = None,
+    create: bool = False,
 ) -> bool:
     """Saves the device's Device Bindings layout (and, names given, friendly
     names in the same write: one History entry). An empty layout removes the
     key. layout None leaves the layout as it is (names only). False when the
-    device has no module file or it is damaged (said in the error dialog);
+    device has no module file (unless create: it is made, with its folder, as
+    every first write does) or it is damaged (said in the error dialog);
     raises OSError when the write failed."""
     path = _layout_path(guid, device_name)
-    if path is None or not path.is_file():
+    make = create and bool(device_name) and (path is None or not path.is_file())
+    if not make and (path is None or not path.is_file()):
         return False
     clean = None if layout is None else normalize_layout(layout)
 
@@ -1028,6 +1031,9 @@ def write_layout(
             _set_names(doc, names)
         return json.dumps(doc, sort_keys=True) != before
 
+    if make:
+        return update(device_name, guid, change, who)
+    assert path is not None
     return update_path(path, change, who)
 
 
@@ -1091,6 +1097,11 @@ def _file_names(guid: str, device_name: str) -> dict[str, str]:
     return {str(k): str(v or "").strip() for k, v in names.items()}
 
 
+def _file_exists(guid: str, device_name: str) -> bool:
+    path = _layout_path(guid, device_name)
+    return path is not None and path.is_file()
+
+
 def set_pending_layout(
     guid: str,
     layout: dict | None,
@@ -1106,6 +1117,9 @@ def set_pending_layout(
         "device_name": device_name,
         "layout": None,
         "names": {},
+        # The module file is made at Save when it didn't exist when this
+        # change was first held (05 S133); one that vanished since is said.
+        "had_file": _file_exists(guid, device_name),
     }
     if device_name:
         entry["device_name"] = device_name
@@ -1166,15 +1180,21 @@ def has_pending() -> bool:
 def save_pending(who: str = "Device Bindings") -> int:
     """File > Save Profile: writes each device's unsaved layout and names in
     one write (one History entry each). Returns how many files were written.
-    A device whose file is gone or damaged (said in the error dialog) is
-    dropped; a failed write stays held and its OSError is raised after the
+    A device with no file yet gets one (05 S133). A device whose file is gone
+    (it had one when the change was held) or damaged (said in the error
+    dialog) is dropped; a failed write stays held and its OSError is raised after the
     others were tried."""
     global _saving_pending
     written = 0
     failed: OSError | None = None
     for key, entry in list(_pending.items()):
         path = _layout_path(entry["guid"], entry["device_name"])
-        if path is None or not path.is_file():
+        never_made = (
+            not entry.get("had_file", True)
+            and bool(entry["device_name"])
+            and entry["layout"] is not None
+        )
+        if not never_made and (path is None or not path.is_file()):
             _pending.pop(key, None)
             from gremlin import signal as gremlin_signal
 
@@ -1192,6 +1212,7 @@ def save_pending(who: str = "Device Bindings") -> int:
                 entry["device_name"],
                 who,
                 names=entry["names"] or None,
+                create=never_made,
             ):
                 written += 1
         except OSError as error:
@@ -1853,6 +1874,7 @@ def _layer_refs(doc: object) -> set[str]:
     refs: set[str] = set()
     if not isinstance(doc, dict):
         return refs
+
     def walk(value: object) -> None:
         if isinstance(value, dict):
             if (

@@ -12,6 +12,9 @@
 //! `_detach_links`) are backend calls: they edit `Map to Logical Device` actions inside the
 //! profile's bindings, which the profile owner (stage G/J) holds.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use gremlin_core::event::InputType;
 use gremlin_core::pytext;
 use serde_json::{json, Value};
@@ -125,7 +128,8 @@ pub enum LogicalEvent {
 
 /// What the Logical page needs from the program.
 pub trait LogicalBackend: Page {
-    fn logical_event(&self, event: &LogicalEvent);
+    /// What an input event's handling needs, independent of the engine borrow.
+    fn hooks(&self) -> Rc<dyn LogicalHooks>;
     /// `_links_for`: the writers of a logical input, profile order.
     fn links_for(&self, kind: InputType, id: i64) -> Vec<LinkSource>;
     /// `_link_record(item, action, op, binding)`; `src_id` of a key is a two-item list.
@@ -157,8 +161,6 @@ pub trait LogicalBackend: Page {
     /// `guid_key(guid) == guid_key(OSC_GUID)`.
     fn is_osc(&self, guid: &str) -> bool;
     fn keyboard_guid(&self) -> String;
-    /// The options and run state `follows` reads.
-    fn follow_state(&self) -> FollowState;
 }
 
 /// An input event as the live tint reads it (`_on_input`).
@@ -202,59 +204,81 @@ pub fn live_value(event: &InputEvent) -> f64 {
     }
 }
 
-/// The page: the backend plus the live tint.
-pub struct LogicalPage<B: LogicalBackend> {
-    pub b: B,
+/// What the page tells the outside and asks of the program while an input event is handled
+/// (cloned out of the backend so a handle needs no engine borrow).
+pub trait LogicalHooks {
+    fn logical_event(&self, event: &LogicalEvent);
+    /// The options and run state `follows` reads.
+    fn follow_state(&self) -> FollowState;
+}
+
+#[derive(Default)]
+struct LiveState {
     live: LiveInputs<(InputType, i64)>,
     stamp: i64,
     axis_timer: bool,
 }
 
-impl<B: LogicalBackend> LogicalPage<B> {
-    pub fn new(b: B) -> Self {
+/// The live tint, the stamp and the axis timer's flag, outside the engine: an input event is
+/// handled at once even while a step of the engine runs (Python's `_on_input` ran at once too,
+/// and saw the half-written page). Its signals go into the page's queue in place, so they
+/// reach Qt in order with the step's own.
+#[derive(Clone)]
+pub struct InputHandle {
+    state: Rc<RefCell<LiveState>>,
+    hooks: Rc<dyn LogicalHooks>,
+}
+
+impl InputHandle {
+    fn new(hooks: Rc<dyn LogicalHooks>) -> Self {
         Self {
-            b,
-            live: LiveInputs::new(),
-            stamp: 0,
-            axis_timer: false,
+            state: Rc::default(),
+            hooks,
         }
     }
 
     /// How many inputs the live tint knows (`len(_live._keys)`).
     pub fn live_len(&self) -> usize {
-        self.live.len()
+        self.state.borrow().live.len()
     }
     /// The axis timer is running.
     pub fn axis_timer_active(&self) -> bool {
-        self.axis_timer
+        self.state.borrow().axis_timer
+    }
+    /// The live value of an input (0.0 before any event).
+    pub fn live_value_of(&self, kind: InputType, id: i64) -> f64 {
+        self.state.borrow().live.value_of(&(kind, id))
     }
     /// `stamp`.
     pub fn stamp(&self) -> i64 {
-        self.stamp
+        self.state.borrow().stamp
     }
     /// `kindAt`.
     pub fn kind_at(&self, index: i64) -> String {
-        self.live.kind_at(index)
+        self.state.borrow().live.kind_at(index)
     }
     /// `valueAt`.
     pub fn value_at(&self, index: i64) -> f64 {
-        self.live.value_at(index)
+        self.state.borrow().live.value_at(index)
+    }
+    fn index(&self, key: &(InputType, i64), kind: &str) -> i64 {
+        self.state.borrow_mut().live.index(key, kind)
     }
 
     /// `_bump`.
-    pub fn bump(&mut self) {
-        self.stamp += 1;
-        self.b.logical_event(&LogicalEvent::StampChanged);
+    pub fn bump(&self) {
+        self.state.borrow_mut().stamp += 1;
+        self.hooks.logical_event(&LogicalEvent::StampChanged);
     }
 
     /// The axis timer ran out (`QTimer.timeout` to `_bump`).
-    pub fn axis_timer_fired(&mut self) {
-        self.axis_timer = false;
+    pub fn axis_timer_fired(&self) {
+        self.state.borrow_mut().axis_timer = false;
         self.bump();
     }
 
-    /// `_on_input`: the live tint of one event; `parent_for` names the page's parent key.
-    pub fn on_input(&mut self, event: &InputEvent) {
+    /// `_on_input`: the live tint of one event.
+    pub fn on_input(&self, event: &InputEvent) {
         if !event.same_device {
             return;
         }
@@ -262,26 +286,80 @@ impl<B: LogicalBackend> LogicalPage<B> {
             return;
         };
         let key = (event.event_type, event.identifier);
-        if !self.live.known(&key) {
-            return;
-        }
-        let was = self.live.value_of(&key);
-        let value = live_value(event);
-        self.live.set(&key, kind, value);
+        let (was, start_timer) = {
+            let mut state = self.state.borrow_mut();
+            if !state.live.known(&key) {
+                return;
+            }
+            let was = state.live.value_of(&key);
+            let value = live_value(event);
+            state.live.set(&key, kind, value);
+            let start = kind == "axis" && !state.axis_timer;
+            if start {
+                state.axis_timer = true;
+            }
+            (was, start)
+        };
         if kind == "axis" {
-            if !self.axis_timer {
-                self.axis_timer = true;
-                self.b.logical_event(&LogicalEvent::AxisTimerStarted);
+            if start_timer {
+                self.hooks.logical_event(&LogicalEvent::AxisTimerStarted);
             }
             return;
         }
         self.bump();
-        if follows(kind, value, was, event.synthetic, self.b.follow_state()) {
-            self.b.logical_event(&LogicalEvent::FollowInput(parent_key(
-                event.event_type,
-                event.identifier,
-            )));
+        let value = live_value(event);
+        if follows(kind, value, was, event.synthetic, self.hooks.follow_state()) {
+            self.hooks
+                .logical_event(&LogicalEvent::FollowInput(parent_key(
+                    event.event_type,
+                    event.identifier,
+                )));
         }
+    }
+}
+
+/// The page: the backend plus the live tint.
+pub struct LogicalPage<B: LogicalBackend> {
+    pub b: B,
+    handle: InputHandle,
+}
+
+impl<B: LogicalBackend> LogicalPage<B> {
+    pub fn new(b: B) -> Self {
+        let handle = InputHandle::new(b.hooks());
+        Self { b, handle }
+    }
+
+    /// The live tint's handle (usable while the engine is borrowed).
+    pub fn handle(&self) -> InputHandle {
+        self.handle.clone()
+    }
+    pub fn live_len(&self) -> usize {
+        self.handle.live_len()
+    }
+    pub fn axis_timer_active(&self) -> bool {
+        self.handle.axis_timer_active()
+    }
+    pub fn live_value_of(&self, kind: InputType, id: i64) -> f64 {
+        self.handle.live_value_of(kind, id)
+    }
+    pub fn stamp(&self) -> i64 {
+        self.handle.stamp()
+    }
+    pub fn kind_at(&self, index: i64) -> String {
+        self.handle.kind_at(index)
+    }
+    pub fn value_at(&self, index: i64) -> f64 {
+        self.handle.value_at(index)
+    }
+    pub fn bump(&mut self) {
+        self.handle.bump();
+    }
+    pub fn axis_timer_fired(&mut self) {
+        self.handle.axis_timer_fired();
+    }
+    pub fn on_input(&mut self, event: &InputEvent) {
+        self.handle.on_input(event);
     }
 
     fn control_name(&self, source: &LinkSource) -> String {
@@ -387,7 +465,7 @@ impl<B: LogicalBackend> Page for LogicalPage<B> {
     fn parent_fields(&mut self, item: &Item, extra: &[Row], _mode: &str) -> Vec<(String, Value)> {
         let lead = extra.first();
         let kind = live_kind(item.kind).unwrap_or("");
-        let index = self.live.index(&(item.kind, item.id), kind);
+        let index = self.handle.index(&(item.kind, item.id), kind);
         vec![
             ("liveIndex".into(), json!(index)),
             ("writerId".into(), json!(lead.map_or("", |l| &l.writer_id))),

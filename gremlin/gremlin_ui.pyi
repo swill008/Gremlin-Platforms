@@ -370,12 +370,6 @@ def set_osc_layout_backend(factory: Callable[[], object]) -> None:
     """The OSC page's Python side: a callable that returns a new backend
     (gremlin.ui.rust_install._OscLayoutBackend) for each OscLayoutModel."""
 
-def layout_notice(what: str, first: str, second: str) -> None:
-    """The program's notice to every Device Bindings model: profile,
-    modeRenamed (old, new), modeDeleted (name), cantSend, config, devices,
-    input (the index) or pending (what, device); at once on the Qt thread,
-    queued from any other."""
-
 # ---- H14: Tools > Device Library ---------------------------------------------------
 
 class DeviceLibraryBackend:
@@ -835,3 +829,57 @@ def viewer_live_event(
 
 def viewer_run_changed(queued: bool = False) -> None:
     """A Run started or stopped: every live DeviceLiveState asks if it is locked."""
+
+# ---- H22: Home's status cards and Configure Module's list (module_model.rs) ----
+
+def set_modules_backend(backend: object) -> None:
+    """Installs the Python side of the module models (ModuleListModel,
+    DriverInputModel, ModuleFileWatch, CardSizes):
+    gremlin.ui.rust_install._ModulesBackend; replaces an earlier one. A call
+    that raises is logged and reads as nothing."""
+
+def modules_notice(cls: int, kind: str, a: str, b: str, n: float, queued: bool) -> None:
+    """A program notice for the module models of `cls` (0 Home cards, 1
+    Configure Module list, 2 module file watch): at once on the main thread
+    unless `queued`, else queued to the models' thread."""
+
+def module_apply_claim(doc: str, input: str, params: str) -> tuple[str, bool]:
+    """saveClaim's document rule (JSON in and out); True when an output's
+    photo is still to set (store.set_device_photo)."""
+
+def module_apply_view(doc: str, incoming: str, name: str) -> str:
+    """saveViewConfig's document rule (JSON in and out)."""
+
+def modules_quiet() -> None:
+    """Test seam: every module model made so far gets no more notices and its
+    timers stop."""
+
+
+# H24 part C (the Keyboard page)
+def set_keyboard_backend(backend: object) -> None:
+    """The Keyboard page's Python side (rust_install._KeyboardBackend); replaces an
+    earlier one. A KeyboardLayoutModel made by QML uses it."""
+
+def keyboard_key(ident: int | None, pressed: bool, synthetic: bool) -> None:
+    """A key of the Keyboard module's claim (its key id) went down or up: every live
+    KeyboardLayoutModel counts it now. None: not a key, nothing happens."""
+
+def keyboard_pending() -> None:
+    """The unsaved Keyboard layout was discarded or replaced: every live model reads it
+    again."""
+
+def layout_notice(name: str, a: str, b: str) -> None:
+    """One of the program's change notices (_on_profile, _on_mode_renamed(a, b),
+    _on_mode_deleted(a), _on_cant_send; the Device Bindings page's own
+    _on_config_changed,
+    _on_devices_changed, _on_input_changed(index), _on_pending(what, device)) for every
+    live binding-page model, in creation order, now on the Qt thread, queued from any
+    other."""
+def logical_invoke(address: int, name: str, args: list[str]) -> bool:
+    """Calls the slot `name` (0 to 2 string arguments) of the Logical page model
+    at `address`."""
+
+def set_logical_layout_backend(factory: Callable[[int], object]) -> None:
+    """The Logical Device page model's Python side (H24 part b): `factory(address)`
+    makes the page backend of the new `LogicalLayoutModel` at `address`
+    (rust_install._LogicalPageBackend)."""

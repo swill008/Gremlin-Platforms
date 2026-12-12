@@ -12,8 +12,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
+
 from gremlin import history, history_restore
-from gremlin.ui import module_model
 from test.unit import test_stage1_modules
 from test.unit.test_stage1_modules import (
     settle_history,
@@ -33,7 +34,7 @@ def _delete(folder: Path) -> list[dict]:
     settle_history()
     before = {e["id"] for e in history.entries()}
     result = json.loads(
-        module_model.ModuleListModel().deleteDevice("pJoy Pro", stick_guid())
+        rust_modules.ModuleListModel().deleteDevice("pJoy Pro", stick_guid())
     )
     assert result["ok"], result
     assert not path.exists()
@@ -59,7 +60,7 @@ def test_inside_an_open_group_only_the_outer_entry_is_made(folder: Path) -> None
     assert token
     try:
         result = json.loads(
-            module_model.ModuleListModel().deleteDevice("pJoy Pro", stick_guid())
+            rust_modules.ModuleListModel().deleteDevice("pJoy Pro", stick_guid())
         )
         assert result["ok"], result
     finally:

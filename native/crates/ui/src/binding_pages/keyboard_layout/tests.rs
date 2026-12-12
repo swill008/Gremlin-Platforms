@@ -13,16 +13,20 @@ use super::*;
 use crate::binding_pages::control_layout::ControlLayout;
 use crate::binding_pages::testkit::*;
 
-struct KFake {
-    base: FakePage,
+pub(crate) struct KFake {
+    pub(crate) base: FakePage,
     sc: Value,
-    pending: Option<KeyLayout>,
+    pub(crate) pending: Option<KeyLayout>,
     pending_names: Option<Vec<(String, String)>>,
-    follow: Cell<FollowState>,
+    pub(crate) follow: Cell<FollowState>,
     log: Log,
+    /// Called inside `set_pending` (a write the page is making).
+    pub(crate) on_write: Option<Box<dyn FnMut()>>,
+    /// What `layout()` answers instead, when set (another writer's file).
+    pub(crate) other_layout: Rc<RefCell<Option<KeyLayout>>>,
 }
 
-fn read_layout(v: &Value) -> KeyLayout {
+pub(crate) fn read_layout(v: &Value) -> KeyLayout {
     KeyLayout {
         groups: strs(&v["groups"]),
         order: strs(&v["order"]),
@@ -38,7 +42,7 @@ fn read_layout(v: &Value) -> KeyLayout {
 }
 
 impl KFake {
-    fn new(sc: &Value, log: Log) -> Self {
+    pub(crate) fn new(sc: &Value, log: Log) -> Self {
         // The profile fake holds keys by their key id.
         let mut fake_sc = sc.clone();
         let inputs: Vec<Value> = sc["inputs"]
@@ -70,6 +74,8 @@ impl KFake {
                 runtime_active: false,
             }),
             log,
+            on_write: None,
+            other_layout: Rc::default(),
         }
     }
 
@@ -87,6 +93,9 @@ impl KFake {
 
 impl KeyboardEnv for KFake {
     fn layout(&self) -> KeyLayout {
+        if let Some(other) = self.other_layout.borrow().clone() {
+            return other;
+        }
         self.pending
             .clone()
             .unwrap_or_else(|| read_layout(&self.sc["layout"]))
@@ -121,6 +130,9 @@ impl KeyboardEnv for KFake {
             "names": pairs(names),
         });
         self.put(format!("set_pending({doc})"));
+        if let Some(hook) = self.on_write.as_mut() {
+            hook();
+        }
     }
     fn profile_codes(&self) -> Vec<Code> {
         if !self.base.has_profile() {

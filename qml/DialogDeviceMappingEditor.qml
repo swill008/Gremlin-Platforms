@@ -171,7 +171,7 @@ ApplicationWindow {
     readonly property HardwareProfile _hw:
         ModelFactory.create("HardwareProfile", _editorWin, {})
     readonly property ModuleFileWatch _fileWatch:
-        ModelFactory.create("ModuleFileWatch", _editorWin, {})
+        ModuleFileWatch {}
     readonly property DeviceMapOptions _opts:
         ModelFactory.create("DeviceMapOptions", _editorWin, {})
     Connections {
