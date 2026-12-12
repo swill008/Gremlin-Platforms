@@ -1,0 +1,122 @@
+{
+ "queue_back": {
+  "voice": "",
+  "engine_listed": true,
+  "log": [
+   "engine new",
+   "say A 0.0 1.0 0.0",
+   "end",
+   "say B 0.0 1.0 0.0",
+   "end",
+   "say C 0.0 1.0 0.0"
+  ],
+  "warnings": []
+ },
+ "queue_front": {
+  "voice": "",
+  "engine_listed": true,
+  "log": [
+   "engine new",
+   "say A 0.0 1.0 0.0",
+   "end",
+   "say C 0.0 1.0 0.0",
+   "end",
+   "say B 0.0 1.0 0.0"
+  ],
+  "warnings": []
+ },
+ "interrupt_empty_queue": {
+  "voice": "",
+  "engine_listed": true,
+  "log": [
+   "engine new",
+   "say A 0.5 0.8 -0.25",
+   "stop",
+   "say X -1.0 0.0 1.0"
+  ],
+  "warnings": []
+ },
+ "interrupt_with_queue": {
+  "voice": "",
+  "engine_listed": true,
+  "log": [
+   "engine new",
+   "say A 0.0 1.0 0.0",
+   "stop",
+   "say B 0.0 1.0 0.0",
+   "say X 0.0 1.0 0.0",
+   "end"
+  ],
+  "warnings": []
+ },
+ "stop_clears": {
+  "voice": "",
+  "engine_listed": true,
+  "log": [
+   "engine new",
+   "say A 0.0 1.0 0.0",
+   "stop",
+   "end"
+  ],
+  "warnings": []
+ },
+ "outside_a_run": {
+  "voice": "",
+  "engine_listed": true,
+  "log": [
+   "engine new",
+   "stop",
+   "say C 0.0 1.0 0.0"
+  ],
+  "warnings": []
+ },
+ "voice_saved_and_changed": {
+  "voice": "Bob",
+  "engine_listed": true,
+  "log": [
+   "engine new",
+   "voice Bob",
+   "voices Anna,Bob",
+   "voice Anna",
+   "say A 0.0 1.0 0.0",
+   "stop",
+   "say B 0.0 1.0 0.0",
+   "engine new",
+   "after-default 2"
+  ],
+  "warnings": []
+ },
+ "voices_before_start": {
+  "voice": "Nope",
+  "engine_listed": true,
+  "log": [
+   "voices ",
+   "engine new",
+   "voices Anna,Bob",
+   "voice Anna"
+  ],
+  "warnings": []
+ },
+ "unavailable": {
+  "voice": "",
+  "engine_listed": false,
+  "log": [
+   "available no",
+   "available no",
+   "engine new"
+  ],
+  "warnings": [
+   "Windows speech is not available: Text to Speech actions say nothing."
+  ]
+ },
+ "close_then_enqueue": {
+  "voice": "",
+  "engine_listed": true,
+  "log": [
+   "engine new",
+   "say A 0.0 1.0 0.0",
+   "stop"
+  ],
+  "warnings": []
+ }
+}
