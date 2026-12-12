@@ -1548,6 +1548,16 @@ impl qobject::InputItemModel {
 pub struct InputItemBindingModelRust {
     st: Option<ItemBinding>,
     virtual_button: usize,
+    /// This model's own address (its action-tree editors are its children).
+    me: usize,
+}
+
+impl Drop for InputItemBindingModelRust {
+    fn drop(&mut self) {
+        if self.me != 0 {
+            crate::action_tree_editors::detach(self.me);
+        }
+    }
 }
 
 impl cxx_qt::Initialize for qobject::InputItemBindingModel {
@@ -1555,9 +1565,11 @@ impl cxx_qt::Initialize for qobject::InputItemBindingModel {
         if let Some(Init::Binding(at, index)) = take_init() {
             let me = qobject::profile_address_binding(&self);
             let vb = make_child("VirtualButtonModel", me, Init::VirtualButton(at.clone()));
+            crate::action_tree_editors::attach(me, at.clone(), i64::from(index.unwrap_or(0)));
             let mut state = self.as_mut().rust_mut();
             state.st = Some(ItemBinding::new(at, index));
             state.virtual_button = vb;
+            state.me = me;
         }
         qobject::profile_follow_binding(&self);
     }
@@ -1576,10 +1588,20 @@ impl qobject::InputItemBindingModel {
             return;
         };
         match b.set_behavior(p.as_ref(), &value.to_string()) {
-            Ok(outs) => replay(outs, |name| match name {
-                "behaviorChanged" => self.as_mut().behavior_changed(),
-                _ => self.as_mut().root_action_changed(),
-            }),
+            Ok(outs) => {
+                if !outs.is_empty() {
+                    // The tree changed: its editors are made again first (Python
+                    // `_create_action_models` ran before the signals).
+                    if let Some(backend) = crate::action_editor_backend::installed() {
+                        backend.sync_tree(b.at());
+                    }
+                    crate::action_tree_editors::remake(self.me);
+                }
+                replay(outs, |name| match name {
+                    "behaviorChanged" => self.as_mut().behavior_changed(),
+                    _ => self.as_mut().root_action_changed(),
+                })
+            }
             Err(e) => raised("behavior", &e),
         }
     }
@@ -1595,10 +1617,10 @@ impl qobject::InputItemBindingModel {
         self.virtual_button as *mut cxx_qt::QObject
     }
 
-    /// The root action's editor object. No Rust owner yet (page 14 QML-PROFILE: the action
-    /// editors still reach their data through the Python `EditorBackend`): null.
+    /// The root action's editor object (`action_tree_editors`: one editor per node of the
+    /// binding's tree, made on first read; null without an editor backend).
     fn get_root_action(&self) -> *mut cxx_qt::QObject {
-        std::ptr::null_mut()
+        crate::action_tree_editors::root_editor(self.me) as *mut cxx_qt::QObject
     }
 
     fn get_user_feedback(&self) -> QList<QVariant> {

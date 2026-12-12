@@ -143,6 +143,13 @@ void gremlin_ui_editor_emit(std::size_t address, const QString& name)
     QMetaObject::invokeMethod(object, name.toUtf8().constData(), Qt::DirectConnection);
 }
 
+void gremlin_ui_editor_delete_later(std::size_t address)
+{
+    if (address != 0) {
+        reinterpret_cast<QObject*>(address)->deleteLater();
+    }
+}
+
 void gremlin_ui_editor_emit_double(std::size_t address, const QString& name, double value)
 {
     QMetaObject::invokeMethod(reinterpret_cast<QObject*>(address), name.toUtf8().constData(),

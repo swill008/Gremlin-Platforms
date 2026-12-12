@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Golden tests of the editors' backend: `testdata/<family>.json`, written by
+//! `test/golden_files/make_editor_backend_<family>_expected.py` from Python's
+//! `rust_action_editors.Backend`, replayed call by call over the Rust backend, the fake
+//! port and [`FakeWorld`] (the same fixed answers the generator patched in:
+//! `editor_backend_common.py`). Each family adds its own `#[test]` with [`replay`].
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+use serde_json::Value;
+
+use gremlin_core::event::InputType;
+use gremlin_core::profile_model::library_ops::ItemRef;
+use gremlin_core::profile_model::{CreateEnv, InputKey, ProfileModel};
+use gremlin_core::profile_xml::Element;
+
+use super::*;
+use crate::profile_qml::fake::{self, FakePort};
+
+/// The binding model's parent's enumeration index in the generators.
+const ENUMERATION_INDEX: i64 = 5;
+
+/// The world the generators patched in (editor_backend_common.py).
+pub(crate) struct FakeWorld {
+    pub port: Arc<FakePort>,
+    pub facts: Value,
+    pub trace_on: Mutex<bool>,
+}
+
+impl EditorWorld for FakeWorld {
+    fn device_name(&self, guid: &str) -> String {
+        format!("Device {}", &guid[..8.min(guid.len())])
+    }
+
+    fn input_label(&self, kind: InputType, ident: i64, _guid: &str) -> String {
+        format!("{} {ident}", kind.name())
+    }
+
+    fn action_priorities(&self) -> Value {
+        self.facts["priorities"].clone()
+    }
+
+    fn actions_for(&self, behavior: InputType) -> Vec<(String, String)> {
+        self.facts["actions"][behavior.name()]
+            .as_array()
+            .map(|l| {
+                l.iter()
+                    .map(|p| {
+                        (
+                            p[0].as_str().unwrap_or_default().to_owned(),
+                            p[1].as_str().unwrap_or_default().to_owned(),
+                        )
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    fn plugin_file(&self, relative: &str) -> String {
+        format!("core_plugins:{relative}")
+    }
+
+    fn create_env(&self) -> CreateEnv {
+        CreateEnv::default()
+    }
+
+    fn start_new(&self, _model: &mut ProfileModel, tag: &str, action: &str, _item: &ItemRef) {
+        self.port.note(format!("start_new:{tag}:{action}"));
+    }
+
+    fn action_feedback(&self, _model: &ProfileModel, action: &Element) -> Vec<Value> {
+        let id = action.attribute("id").unwrap_or_default();
+        self.facts["feedback"][id]
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    fn trace(&self, control: &str, text: &str) {
+        self.port.note(format!("trace:{control}|{text}"));
+    }
+
+    fn trace_on(&self) -> bool {
+        *self.trace_on.lock().unwrap()
+    }
+
+    fn later(&self, name: &str, arg: i64) {
+        self.port.note(format!("later:{name}[{arg}]"));
+    }
+
+    fn binding_redrawn(&self, at: &BindingAt) {
+        self.port.note(format!("redrawn:{}", at.root));
+    }
+
+    fn editor_objects(&self, _at: &BindingAt, nodes: &[usize]) -> Vec<u64> {
+        nodes.iter().map(|n| 1000 + *n as u64).collect()
+    }
+}
+
+/// The binding whose root is `root`, with its input.
+fn binding_at(model: &ProfileModel, root: &str) -> BindingAt {
+    let input = model
+        .inputs()
+        .find(|i| i.bindings.iter().any(|b| b.root_action == root))
+        .expect("the binding's input");
+    BindingAt {
+        item: ItemRef::Input(InputKey::of(input)),
+        root: root.to_owned(),
+    }
+}
+
+fn props(model: &ProfileModel, id: &str) -> Value {
+    let action = model.action(id).expect("the action");
+    let mut out = serde_json::Map::new();
+    for p in action.elements().filter(|e| e.tag == "property") {
+        let name = p.child("name").and_then(Element::text).unwrap_or_default();
+        let value = p.child("value").and_then(Element::text).unwrap_or_default();
+        out.insert(
+            name,
+            json!([p.attribute("type").unwrap_or_default(), value]),
+        );
+    }
+    Value::Object(out)
+}
+
+/// Replays a family's golden file; the number of calls compared.
+pub(crate) fn replay(golden: &str, setup: impl Fn(&RustEditorBackend)) -> usize {
+    let expected: Value = serde_json::from_str(golden).unwrap();
+    let mut model = fake::load("actions_all.xml");
+    model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
+    // The next id Python drew: the first library_create's.
+    let first = expected["bindings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|b| b["steps"].as_array().unwrap().iter())
+        .find(|s| s["name"] == "library_create")
+        .and_then(|s| s["answer"]["id"].as_str())
+        .and_then(|id| id.rsplit('-').next())
+        .and_then(|n| n.parse::<u64>().ok())
+        .unwrap_or(1);
+    let mut n = first;
+    model.set_id_source(move || {
+        let id = format!("00000000-0000-4000-8000-{n:012}");
+        n += 1;
+        id
+    });
+    let port = Arc::new(FakePort::new(Some(model)));
+    let world = Arc::new(FakeWorld {
+        port: Arc::clone(&port),
+        facts: expected["world"].clone(),
+        trace_on: Mutex::new(false),
+    });
+    let backend = RustEditorBackend::new(port.clone(), world.clone());
+    setup(&backend);
+    let mut handles: HashMap<String, Handle> = HashMap::new();
+    let mut calls = 0;
+    for binding in expected["bindings"].as_array().unwrap() {
+        let root = binding["root"].as_str().unwrap();
+        let at = with_open(&*port, |m| binding_at(m, root)).unwrap();
+        for (i, step) in binding["steps"].as_array().unwrap().iter().enumerate() {
+            let who = step["who"].as_str().unwrap().to_owned();
+            let name = step["name"].as_str().unwrap();
+            let what = format!("{who} step {i} {name} {}", step["args"]);
+            let node: usize = who.rsplit('#').next().unwrap().parse().unwrap();
+            let handle = *handles.entry(who.clone()).or_insert_with(|| {
+                backend
+                    .open_editor(&at, node, ENUMERATION_INDEX)
+                    .unwrap_or_else(|| panic!("{what}: no node"))
+            });
+            if name == "trace_on" {
+                *world.trace_on.lock().unwrap() = step["answer"] == Value::Bool(true);
+            }
+            let args = step["args"].as_array().unwrap().clone();
+            let got = backend.call(handle, name, args);
+            match (&got, step.get("answer"), step.get("error")) {
+                (Ok(v), Some(want), None) => assert_eq!(v, want, "{what}"),
+                (Err(e), None, Some(want)) => assert_eq!(&e.to_string(), want, "{what}"),
+                _ => panic!("{what}: got {got:?}, Python {step}"),
+            }
+            // The program's notices and the world's lines, in order; a redraw is ours.
+            let log: Vec<String> = port
+                .take()
+                .into_iter()
+                .filter(|l| !l.starts_with("redrawn:"))
+                .collect();
+            assert_eq!(json!(log), step["log"], "{what}: log");
+            if let Some(want) = step.get("tree") {
+                let tree: Vec<String> = backend
+                    .tree(&at)
+                    .tree()
+                    .nodes()
+                    .iter()
+                    .map(|n| n.action.clone())
+                    .collect();
+                assert_eq!(json!(tree), *want, "{what}: tree");
+            }
+            if let Some(want) = step.get("props").and_then(Value::as_object) {
+                for (id, want) in want {
+                    let got = with_open(&*port, |m| props(m, id)).unwrap();
+                    assert_eq!(&got, want, "{what}: props of {id}");
+                }
+            }
+            if matches!(
+                name,
+                "binding.sync_data" | "binding.move_action" | "binding.remove_action"
+            ) {
+                // Python made every editor of the binding again.
+                handles.retain(|k, _| !k.starts_with(&format!("{root}#")));
+            }
+            calls += 1;
+        }
+    }
+    calls
+}
+
+#[test]
+fn the_shared_calls_and_the_table_driven_editors_answer_as_python() {
+    let calls = replay(include_str!("testdata/simple.json"), |_| {});
+    assert!(calls > 300, "only {calls} calls compared");
+}
+
+#[test]
+fn the_icons_are_the_action_types_own() {
+    let expected: Value = serde_json::from_str(include_str!("testdata/simple.json")).unwrap();
+    for (tag, want) in expected["world"]["icons"].as_object().unwrap() {
+        assert_eq!(icon(tag), want.as_str().unwrap(), "{tag}");
+    }
+}
