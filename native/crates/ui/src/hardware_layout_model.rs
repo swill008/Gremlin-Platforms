@@ -106,6 +106,22 @@ pub mod qobject {
         fn key_for_device_index(self: Pin<&mut HardwareLayoutModel>, device_index: i32) -> QString;
         #[qinvokable]
         fn commit_pane(self: Pin<&mut HardwareLayoutModel>) -> i32;
+        /// The Sensitivity window's write as one Undo step (see `apply_edit`).
+        #[qinvokable]
+        fn apply_edit(
+            self: Pin<&mut HardwareLayoutModel>,
+            parent_key: &QString,
+            label: &QString,
+        ) -> bool;
+        /// The page's device uuid text.
+        #[qinvokable]
+        fn device_uuid(self: &HardwareLayoutModel) -> QString;
+        /// The input of a parent key as JSON text (`{kind, id, choiceLabel}`), "" for none.
+        #[qinvokable]
+        fn item_info(self: &HardwareLayoutModel, parent_key: &QString) -> QString;
+        /// Every input of the page in order, as a JSON list of `{kind, id, choiceLabel}`.
+        #[qinvokable]
+        fn ordered_items(self: &HardwareLayoutModel) -> QString;
 
         /// A notice from the program, by name (see the module doc); sent by the C++ list.
         #[qinvokable]
@@ -200,6 +216,14 @@ impl cxx_qt::Initialize for qobject::HardwareLayoutModel {
 /// The base model of this one.
 fn base(model: Pin<&mut qobject::HardwareLayoutModel>) -> Pin<&mut qobject::ControlLayoutModel> {
     Upcast::<qobject::ControlLayoutModel>::upcast_pin(model)
+}
+
+fn item_json(item: &crate::binding_pages::control_layout::Item) -> serde_json::Value {
+    serde_json::json!({
+        "kind": item.kind.name(),
+        "id": item.id,
+        "choiceLabel": item.choice_label,
+    })
 }
 
 fn texts(items: impl IntoIterator<Item = String>) -> QList<QVariant> {
@@ -334,6 +358,43 @@ impl qobject::HardwareLayoutModel {
         )
     }
 
+    fn apply_edit(self: Pin<&mut Self>, parent_key: &QString, label: &QString) -> bool {
+        let (key, label) = (parent_key.to_string(), label.to_string());
+        self.slot("applyEdit", false, |e| e.apply_edit(&key, &label))
+    }
+
+    fn device_uuid(&self) -> QString {
+        QString::from(
+            self.read(|e| e.page.store.device_uuid(&e.page.b))
+                .unwrap_or_default()
+                .as_str(),
+        )
+    }
+
+    fn item_info(&self, parent_key: &QString) -> QString {
+        let key = parent_key.to_string();
+        let text = self
+            .read(|e| e.item_for(&key).map(|i| item_json(&i)))
+            .flatten()
+            .map(|v| v.to_string())
+            .unwrap_or_default();
+        QString::from(text.as_str())
+    }
+
+    fn ordered_items(&self) -> QString {
+        let items = self
+            .read(|e| {
+                e.page
+                    .store
+                    .ordered()
+                    .iter()
+                    .map(item_json)
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        QString::from(serde_json::Value::Array(items).to_string().as_str())
+    }
+
     fn commit_pane(self: Pin<&mut Self>) -> i32 {
         let index = self.slot("commitPane", 0, |e| e.commit_pane_announced());
         i32::try_from(index).unwrap_or(0)
@@ -362,12 +423,7 @@ impl qobject::HardwareLayoutModel {
                 base(self).call(BaseCall::OnProfile);
             }
             "modeRenamed" => {
-                // The steps follow the new name (the engine); so does the open pane's item.
-                let host = self.rust().host.clone();
-                base(self).call(BaseCall::OnModeRenamed(first.clone(), second.clone()));
-                if let Some(host) = host {
-                    host.call("mode_renamed", (first, second), (), |_| Ok(()));
-                }
+                base(self).call(BaseCall::OnModeRenamed(first, second));
             }
             "modeDeleted" => {
                 base(self).call(BaseCall::OnModeDeleted(first));

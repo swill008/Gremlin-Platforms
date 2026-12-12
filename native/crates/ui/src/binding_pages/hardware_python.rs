@@ -212,6 +212,10 @@ impl HardwareBackend for PyHardwareBackend {
             })
     }
 
+    fn run_edit(&self) -> super::control_layout::Res<()> {
+        self.profile.call_res("run_edit", (), |_| Ok(()))
+    }
+
     fn type_filter_names(&self) -> Vec<String> {
         self.profile
             .call("type_filter_names", (), Vec::new(), |v| v.extract())

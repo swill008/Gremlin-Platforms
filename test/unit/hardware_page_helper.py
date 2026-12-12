@@ -14,14 +14,14 @@ import uuid
 from collections.abc import Callable
 from typing import Any
 
-import rust_layout  # pyright: ignore[reportMissingImports]  (test/)
+import rust_hardware_layout  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin.modules import store
 from gremlin.types import InputType
 from gremlin.ui import rust_install
 from gremlin.ui.control_layout import parent_key
 
-HARDWARE_PROPERTIES = rust_layout.BASE_PROPERTIES | {
+HARDWARE_PROPERTIES = rust_hardware_layout.BASE_PROPERTIES | {
     "guid",
     "deviceName",
     "actionType",
@@ -30,7 +30,7 @@ HARDWARE_PROPERTIES = rust_layout.BASE_PROPERTIES | {
     "destChoices",
     "paneKey",
 }
-HARDWARE_SIGNALS = rust_layout.BASE_SIGNALS | {
+HARDWARE_SIGNALS = rust_hardware_layout.BASE_SIGNALS | {
     "deviceChanged",
     "filtersChanged",
     "paneChanged",
@@ -42,7 +42,7 @@ def key(kind: InputType, hid: int) -> str:
     return parent_key(kind, hid)
 
 
-class HardwarePage(rust_layout.RustLayout):
+class HardwarePage(rust_hardware_layout.RustLayout):
     """The Rust HardwareLayoutModel made by QML, shown as the Python model.
     `backend` is the page's Python backend (`rust_install._HardwareBackend`
     or the `backend_type` given); `profile` reads the open profile."""

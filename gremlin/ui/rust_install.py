@@ -3121,6 +3121,13 @@ class _LayoutProfileBackend:
         if model is not None:
             model.deleteLater()
 
+    def mode_renamed(self, old: str, new: str) -> None:
+        """The open pane's item follows a renamed mode (the engine's steps
+        follow it themselves)."""
+        shadow = self.pane_shadow
+        if shadow is not None and shadow.mode == old:
+            shadow.mode = new
+
     @staticmethod
     def notify(title: str, text: str) -> None:
         from gremlin.signal import signal
@@ -3155,18 +3162,18 @@ class _HardwareBackend(_LayoutProfileBackend):
         self._device: object | None = None
         self._mapping: object | None = None
         self._mapping_read = False
+        # The edit the Sensitivity window set for `applyEdit` (it runs inside
+        # the page's Undo step).
+        self.pending_edit: Callable[[], None] | None = None
+
+    def run_edit(self) -> None:
+        if self.pending_edit is not None:
+            self.pending_edit()
 
     def bind(self, model: int) -> None:
         """The model this backend serves (its QObject* address); the backend
         of a model is found in `hardware_backends`."""
         hardware_backends[int(model)] = self
-
-    def mode_renamed(self, old: str, new: str) -> None:
-        """The open pane's item follows a renamed mode (the engine's steps
-        follow it themselves)."""
-        shadow = self.pane_shadow
-        if shadow is not None and shadow.mode == old:
-            shadow.mode = new
 
     # The device and its module file
 
@@ -3374,3 +3381,24 @@ def install_hardware_layout(
     from gremlin.modules import store
 
     store.add_pending_listener(lambda what, guid: notice("pending", what, guid))
+
+
+def layout_call(model: QtCore.QObject, name: str, *args: object) -> object:
+    """A slot of a Rust page model as a QML expression (PySide6 cannot call a
+    Rust slot that takes or returns an int directly), for Python code that
+    holds the model (the Sensitivity window)."""
+    import json
+
+    from PySide6 import QtQml
+
+    context = QtQml.QQmlEngine.contextForObject(model)
+    text = ", ".join(json.dumps(a) for a in args)
+    value, _ = QtQml.QQmlExpression(context, model, f"{name}({text})").evaluate()
+    return value
+
+
+def hardware_backend_of(model: QtCore.QObject) -> _HardwareBackend | None:
+    """The Python backend of a Device Bindings model."""
+    import shiboken6
+
+    return hardware_backends.get(int(shiboken6.getCppPointer(model)[0]))

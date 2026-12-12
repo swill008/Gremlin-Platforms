@@ -401,8 +401,17 @@ impl qobject::ControlLayoutModel {
         let Some(driver) = self.rust().driver.clone() else {
             return Value::Null;
         };
+        let renamed = match &call {
+            BaseCall::OnModeRenamed(old, new) => Some((old.clone(), new.clone())),
+            _ => None,
+        };
+        let host = self.rust().host.clone();
         let mut sink = self.sink();
-        driver.call(call, &mut sink)
+        let out = driver.call(call, &mut sink);
+        if let (Some((old, new)), Some(host)) = (renamed, host) {
+            host.mode_renamed(&old, &new);
+        }
+        out
     }
 
     fn property(&self, property: BaseProperty) -> Value {

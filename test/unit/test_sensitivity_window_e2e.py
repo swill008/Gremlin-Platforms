@@ -330,7 +330,7 @@ class Rig:
             self.window = SensitivityWindowModel()
             for name in ("layout", "layoutModel", "pageModel"):
                 if hasattr(self.window, name):
-                    setattr(self.window, name, self.page)
+                    setattr(self.window, name, getattr(self.page, "model", self.page))
                     break
         self.window.open(f"parent:axis:{axis}")
         QtCore.QCoreApplication.processEvents()
@@ -434,6 +434,8 @@ def rig(
         finally:
             press(B_PREC, False)
             key(False)
+            if made.window is not None:
+                made.window.layout = None  # before the page's model goes
             page.endPane()
             store.discard_pending()
             shared_state.current_profile = saved

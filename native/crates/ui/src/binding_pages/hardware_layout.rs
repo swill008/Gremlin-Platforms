@@ -620,6 +620,11 @@ pub trait HardwareBackend: ProfileAccess + HardwareEnv {
     fn sequence_is_simple(&self, real: Option<&InputKey>, index: usize) -> bool;
     /// `type_filter_names()`: the Type box's entries.
     fn type_filter_names(&self) -> Vec<String>;
+    /// The edit the Sensitivity window set for [`ControlLayout::apply_edit`] (it changes the
+    /// input's bindings in the profile); a raise is the edit's.
+    fn run_edit(&self) -> Res<()> {
+        Ok(())
+    }
 }
 
 /// The page: the layout store, the Type and Output filters and the backend.
@@ -1066,6 +1071,21 @@ impl<B: HardwareBackend> super::control_layout::ControlLayout<HardwarePage<B>> {
                 before,
                 page.snapshot(&real),
             )])
+        })
+    }
+
+    /// The Sensitivity window's write (05 S127): the backend's edit of the input `parent`
+    /// shows in the open profile runs as one Undo step named `label`, as the Python window's
+    /// `layout._apply(lambda: links, label)` did. `Ok(false)`: refused or no such input.
+    pub fn apply_edit(&mut self, parent: &str, label: &str) -> Res<bool> {
+        let Some((_, Some(real))) = self.spec(parent) else {
+            return Ok(false);
+        };
+        self.apply(label, |page| {
+            let before = page.snapshot(&real);
+            page.b.run_edit()?;
+            let after = page.snapshot(&real);
+            Ok(vec![Link::input(real.clone(), before, after)])
         })
     }
 

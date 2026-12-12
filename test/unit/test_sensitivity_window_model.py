@@ -132,7 +132,7 @@ def _window(layout: Any, key: str = X) -> Any:  # noqa: ANN401
 
     window = SensitivityWindowModel()
     _WINDOWS.append(window)
-    window.layout = layout
+    window.layout = layout.model
     window.open(key)
     return window
 
@@ -232,7 +232,7 @@ def test_precision_off_writes_sensitivity_then_the_outputs(page: Page) -> None:
     assert len(_item(profile, 1).action_sequences) == 1
     # One Undo step, on the page's Undo (S127).
     assert len(layout._undo) == steps + 1
-    assert layout._undo[-1]["label"].startswith("Sensitivity of ")
+    assert layout.lastChange.startswith("Last change: Sensitivity of ")
 
 
 def test_precision_held_writes_a_pressed_condition(page: Page) -> None:
@@ -650,7 +650,7 @@ def test_remove_is_one_undo_step_named_for_the_axis(page: Page) -> None:
     name = window._item(X).choice_label
     assert name
     assert window.remove()
-    assert layout._undo[-1]["label"] == f"Remove sensitivity of {name}"
+    assert layout.lastChange == f"Last change: Remove sensitivity of {name}"
 
 
 # --- Refused saves --------------------------------------------------------------
@@ -1525,7 +1525,7 @@ def test_at_most_50_steps(page: Page) -> None:
 
 def test_discrete_setters_are_each_their_own_step(page: Page) -> None:
     layout, _profile = page
-    _vjoy(layout._profile(), 1, 1)
+    _vjoy(layout.backend._profile(), 1, 1)
     window = _window(layout)
     # An uncommitted slider change stays its own step before a choice.
     window.setNormalCurvature(20)

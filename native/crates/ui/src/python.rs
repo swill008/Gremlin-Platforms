@@ -2452,6 +2452,9 @@ impl crate::binding_pages::qt_base::LayoutHost for PyLayoutProfile {
     fn actions_changed(&self) {
         self.call("actions_changed", (), (), |_| Ok(()));
     }
+    fn mode_renamed(&self, old: &str, new: &str) {
+        self.call("mode_renamed", (old, new), (), |_| Ok(()));
+    }
 }
 
 /// Test hook (the smoke test): a parentless `ControlLayoutModel` over an in-memory layout store

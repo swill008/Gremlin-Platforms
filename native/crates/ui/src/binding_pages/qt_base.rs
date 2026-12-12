@@ -166,6 +166,9 @@ pub trait LayoutHost {
     fn notify(&self, title: &str, text: &str);
     /// `signal.actionsChanged.emit()`.
     fn actions_changed(&self);
+    /// A mode was renamed: the open pane's item follows the new name (Python's
+    /// `_on_mode_renamed` set `_pane_shadow.mode`); the engine's steps follow it themselves.
+    fn mode_renamed(&self, _old: &str, _new: &str) {}
 }
 
 /// How a call that arrives during a step is treated.
