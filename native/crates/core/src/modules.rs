@@ -1971,6 +1971,19 @@ impl OutputModule {
         lock(&self.state).held.contains(&vjoy_id)
     }
 
+    /// The vJoy devices Gremlin holds now, in order (`output.held_vjoy_ids`, for Screen Saver
+    /// Mode's wake line).
+    pub fn held_vjoy_ids(&self) -> Vec<u32> {
+        lock(&self.state).held.iter().copied().collect()
+    }
+
+    /// The Xbox pads Gremlin has plugged in now, in order (`output.plugged_xbox_pads`).
+    pub fn plugged_xbox_pads(&self) -> Vec<u32> {
+        let mut pads = self.xbox.plugged();
+        pads.sort_unstable();
+        pads
+    }
+
     /// True when the program opened this vJoy device and no longer owns it (another program
     /// took it). A device not opened yet is not lost: the next write opens it
     /// (`output.vjoy_lost`, 05 S83).
