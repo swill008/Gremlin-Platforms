@@ -5538,6 +5538,7 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(check_qt, m)?)?;
     m.add_function(wrap_pyfunction!(init_qml, m)?)?;
     m.add_function(wrap_pyfunction!(qml_uri, m)?)?;
+    crate::facade::notices::register(m)?; // J1-B
     m.add_function(wrap_pyfunction!(new_whats_new_model, m)?)?;
     m.add_function(wrap_pyfunction!(set_xbox_backend, m)?)?;
     m.add_function(wrap_pyfunction!(xbox_pads_changed, m)?)?;

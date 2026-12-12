@@ -58,6 +58,8 @@ pub mod hidhide_window; // H9: HidHide window rules
 pub mod history_window; // H12: History window list rules
 pub mod input_viewer_window; // H17: vJoy Viewer rules
 pub mod live_log_window; // H16: Live Log Reader rules (Config, Debug, Input Monitor tabs)
+#[cfg(feature = "qt_base")]
+pub mod main_thread_qt; // J1-B: the notice hub's way to the Qt main thread
 pub mod module_window; // H22: Home status cards (ModuleListModel) rules
 pub mod notes;
 pub mod option_models;

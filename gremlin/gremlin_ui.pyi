@@ -973,3 +973,25 @@ def set_logical_layout_backend(factory: Callable[[int], object]) -> None:
     """The Logical Device page model's Python side (H24 part b): `factory(address)`
     makes the page backend of the new `LogicalLayoutModel` at `address`
     (rust_install._LogicalPageBackend)."""
+
+# J1-B: the hybrid's bridge to the Rust notice hub (facade/notices.rs).
+def notice_open(signal: object) -> None:
+    """Makes the notice hub and its bridge to `gremlin.signal.signal` (once)."""
+
+def notice_send(name: str, args: tuple) -> None:
+    """Python's forwarder: signal `name` was emitted with `args` on this thread."""
+
+def notice_close() -> None:
+    """Program end: the hub sends nothing more and drops queued notices."""
+
+def notice_test_subscribe(name: str, delivery: str, label: str) -> int:
+    """Test seam: a recording Rust subscriber ("auto", "direct" or "queued")."""
+
+def notice_test_unsubscribe(id: int) -> None:  # noqa: A002
+    """Test seam: removes a test subscriber."""
+
+def notice_test_take() -> list[tuple[str, str, list[str], bool]]:
+    """Test seam: (label, name, arguments, on the main thread) seen so far."""
+
+def notice_test_send(name: str, args: tuple) -> bool:
+    """Test seam: a Rust owner sends signal `name` with `args`."""

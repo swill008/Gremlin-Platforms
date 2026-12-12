@@ -13,6 +13,9 @@
 
 use gremlin_core::error::GremlinError;
 
+#[cfg(feature = "pyext")]
+pub mod notices; // J1-B: the hybrid's bridge to the Rust notice hub
+
 /// The Python exception a facade raises for `error`: (module, class name).
 pub fn python_exception(error: &GremlinError) -> (&'static str, &'static str) {
     const OWN: &str = "gremlin.error";
