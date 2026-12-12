@@ -95,15 +95,19 @@ FIELDS: dict[str, set[str]] = {
 
 def _axis(input_id: int) -> Any:  # noqa: ANN401
     from gremlin.types import InputType
-    from gremlin.ui.device import InputIdentifier
+    from gremlin.ui import input_identifier
 
-    return InputIdentifier(_stick_guid(), InputType.JoystickAxis, input_id)
+    return input_identifier.make(_stick_guid(), InputType.JoystickAxis, input_id)
 
 
 def _norm(value: Any) -> Any:  # noqa: ANN401
     """A comparable form of a field's value (an InputIdentifier is a view)."""
-    if hasattr(value, "device_guid") and hasattr(value, "input_id"):
-        return (value.device_guid, value.input_type, value.input_id)
+    from gremlin.ui import input_identifier
+
+    if input_identifier.is_identifier(value) or (
+        hasattr(value, "device_guid") and hasattr(value, "input_id")
+    ):
+        return input_identifier.fields(value)
     if isinstance(value, float):
         return round(value, 6)
     return value

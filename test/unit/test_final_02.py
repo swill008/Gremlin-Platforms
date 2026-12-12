@@ -433,7 +433,7 @@ def test_s33_the_page_moves_off_a_device_that_disappeared() -> None:
             state._device_change()
         assert state.property("currentTab") == "logical"
     finally:
-        shiboken6.delete(state)
+        shiboken6.delete(state.object)
 
 
 # --- E. Stick events, calibration, cached state ------------------------------
@@ -582,9 +582,9 @@ def mouse_hook_calls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 def _listen(kinds: list[InputType], several: bool = False) -> tuple[Any, list]:  # noqa: ANN401
-    from gremlin.ui.util import InputListenerModel
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
 
-    model = InputListenerModel()
+    model = rust_listener.RustListener()
     done: list[list] = []
     model.listeningTerminated.connect(lambda inputs: done.append(list(inputs)))
     model.setProperty("eventTypes", [InputType.to_string(k) for k in kinds])
@@ -628,7 +628,7 @@ def test_s62_listen_takes_an_axis_only_after_a_big_enough_move(
         model._joy_event_cb(Event(
             InputType.JoystickAxis, 1, _STICK, "Default", value=0.7
         ))
-        assert [[e.identifier for e in d] for d in done] == [[1]]
+        assert [[e["identifier"] for e in d] for d in done] == [[[1]]]
     finally:
         model.setProperty("enabled", False)
         significant.reset()
@@ -1121,7 +1121,10 @@ def test_s84_auto_load_loads_and_runs_the_programs_profile(
     game = tmp_path / "game.xml"
     game.write_text("<profile/>", encoding="utf-8")
     monkeypatch.setattr(backend.config, "get_profile_with_regex", lambda p: str(game))
-    callback = backend.Backend.klass._active_process_changed_cb
+    from test.unit.backend_fakes import call
+
+    def callback(stub: Any, path: str) -> None:  # noqa: ANN401
+        call(stub, "_active_process_changed_cb", path)
 
     calls: list = []
     callback(_autoload_backend(True, str(tmp_path / "open.xml"), False, calls),

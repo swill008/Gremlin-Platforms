@@ -490,9 +490,6 @@ def test_input_lists_give_the_input_name_without_patches() -> None:
     import gremlin.ui.device_names  # noqa: F401  (imported by the app at start)
     from gremlin.ui import device
 
-    # The Keyboard page lists its keys with KeyboardLayoutModel (05 S128).
-    for cls in (device.Device,):
-        assert cls.data.__module__ == "gremlin.ui.device"
     item = types.SimpleNamespace(action_name="Fire", action_sequences=[1, 2])
     assert device._description_from_item(item) == "Fire"
     assert device._description_from_item(None) == ""
@@ -517,15 +514,14 @@ def test_an_input_label_uses_the_shown_device_name(
     import uuid
 
     from gremlin import device_aliases
-    from gremlin.ui import device
+    from gremlin.ui import input_identifier
 
     monkeypatch.setattr(device_aliases, "shown_name", lambda _guid: "My Stick")
-    ident = device.InputIdentifier()
+    ident = input_identifier.make(
+        uuid.UUID("00000001-0000-0000-0000-000000000000"), InputType.JoystickButton, 3
+    )
     try:
-        ident.device_guid = uuid.UUID("00000001-0000-0000-0000-000000000000")
-        ident.input_type = InputType.JoystickButton
-        ident.input_id = 3
-        assert ident.label == "My Stick - Button 3"
+        assert input_identifier.label(ident) == "My Stick - Button 3"
     finally:
         ident.deleteLater()
 

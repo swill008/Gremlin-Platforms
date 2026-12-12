@@ -1,0 +1,609 @@
+[
+ {
+  "fn": "clean_server",
+  "input": "null",
+  "output": "{\"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "\"text\"",
+  "output": "{\"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "[]",
+  "output": "{\"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{}",
+  "output": "{\"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"enabled\": \"yes\", \"port\": \"8,001\", \"host\": \" 10.0.0.5 \"}",
+  "output": "{\"enabled\": true, \"port\": 8001, \"host\": \"10.0.0.5\", \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"enabled\": \" FALSE \", \"port\": \"0x10\"}",
+  "output": "{\"enabled\": false, \"port\": 8001, \"host\": \"\", \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"enabled\": 0, \"port\": \"1_0\"}",
+  "output": "{\"enabled\": false, \"port\": 10, \"host\": \"\", \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"enabled\": 2.5, \"port\": \" 9000 \"}",
+  "output": "{\"enabled\": true, \"port\": 9000, \"host\": \"\", \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"enabled\": null, \"port\": 70000}",
+  "output": "{\"enabled\": true, \"port\": 8001, \"host\": \"\", \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"enabled\": [], \"port\": 0}",
+  "output": "{\"enabled\": true, \"port\": 8001, \"host\": \"\", \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"enabled\": \"maybe\", \"port\": -5}",
+  "output": "{\"enabled\": true, \"port\": 8001, \"host\": \"\", \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"enabled\": true, \"port\": \"abc\"}",
+  "output": "{\"enabled\": true, \"port\": 8001, \"host\": \"\", \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"enabled\": \"off\", \"port\": 8001.5}",
+  "output": "{\"enabled\": false, \"port\": 8001, \"host\": \"\", \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"enabled\": \"on\", \"port\": true}",
+  "output": "{\"enabled\": true, \"port\": 8001, \"host\": \"\", \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"enabled\": \"\", \"port\": 65535}",
+  "output": "{\"enabled\": false, \"port\": 65535, \"host\": \"\", \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"enabled\": \"1\", \"port\": 1}",
+  "output": "{\"enabled\": true, \"port\": 1, \"host\": \"\", \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"enabled\": \"0\", \"port\": [8001]}",
+  "output": "{\"enabled\": false, \"port\": 8001, \"host\": \"\", \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"host\": null}",
+  "output": "{\"host\": \"\", \"enabled\": true, \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"host\": 5}",
+  "output": "{\"host\": \"5\", \"enabled\": true, \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"host\": 0}",
+  "output": "{\"host\": \"\", \"enabled\": true, \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"host\": [\"x\"]}",
+  "output": "{\"host\": \"['x']\", \"enabled\": true, \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_delay_ms\": \"nan\"}",
+  "output": "{\"autorelease_delay_ms\": 250, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_delay_ms\": \"1e3\"}",
+  "output": "{\"autorelease_delay_ms\": 1000, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_delay_ms\": -50}",
+  "output": "{\"autorelease_delay_ms\": 0, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_delay_ms\": 99999}",
+  "output": "{\"autorelease_delay_ms\": 10000, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_delay_ms\": \"250.9\"}",
+  "output": "{\"autorelease_delay_ms\": 250, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_delay_ms\": null}",
+  "output": "{\"autorelease_delay_ms\": 250, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_delay_ms\": true}",
+  "output": "{\"autorelease_delay_ms\": 250, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_delay_ms\": \" 1,5 \"}",
+  "output": "{\"autorelease_delay_ms\": 15, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_delay_ms\": \"-0.5\"}",
+  "output": "{\"autorelease_delay_ms\": 0, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_delay_ms\": \"1_0\"}",
+  "output": "{\"autorelease_delay_ms\": 10, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_delay_ms\": 1e+300}",
+  "output": "{\"autorelease_delay_ms\": 10000, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_delay_ms\": \"\\u0663\\u0660\"}",
+  "output": "{\"autorelease_delay_ms\": 30, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_no_arg\": \"no\", \"pad_args\": \"yes\"}",
+  "output": "{\"autorelease_no_arg\": false, \"pad_args\": true, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_delay_ms\": 250, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"output_enabled\": \"off\", \"reply_to_sender\": 0, \"announce\": \"on\"}",
+  "output": "{\"output_enabled\": false, \"reply_to_sender\": false, \"announce\": true, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"find_devices\": 1, \"feedback_enabled\": \"false\", \"resend_run\": \"x\"}",
+  "output": "{\"find_devices\": true, \"feedback_enabled\": false, \"resend_run\": true, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"resend_mode\": null, \"resend_profile\": [], \"sync_enabled\": {}}",
+  "output": "{\"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"sync_address\": \"x\"}",
+  "output": "{\"sync_address\": \"/gremlin/sync\", \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"sync_address\": \"/a\"}",
+  "output": "{\"sync_address\": \"/a\", \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"sync_address\": \"  /b \"}",
+  "output": "{\"sync_address\": \"/b\", \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"sync_address\": null}",
+  "output": "{\"sync_address\": \"/gremlin/sync\", \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"sync_address\": 5}",
+  "output": "{\"sync_address\": \"/gremlin/sync\", \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"feedback_rate\": 0}",
+  "output": "{\"feedback_rate\": 50, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"feedback_rate\": -1}",
+  "output": "{\"feedback_rate\": 50, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"feedback_rate\": 0.5}",
+  "output": "{\"feedback_rate\": 50, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"feedback_rate\": \"60\"}",
+  "output": "{\"feedback_rate\": 60, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"feedback_rate\": \"1e3\"}",
+  "output": "{\"feedback_rate\": 1000, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"feedback_rate\": 1e+20}",
+  "output": "{\"feedback_rate\": 100000000000000000000, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"feedback_rate\": null}",
+  "output": "{\"feedback_rate\": 50, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"feedback_rate\": 12.9}",
+  "output": "{\"feedback_rate\": 12, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"allow_senders\": \"1.2.3.4\"}",
+  "output": "{\"allow_senders\": [], \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"allow_senders\": [\"1.2.3.4\", \"1.2.3.4\", \" 10.0.0.0/8 \", \"nope\", 5, null]}",
+  "output": "{\"allow_senders\": [\"1.2.3.4\", \"10.0.0.0/8\"], \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"allow_senders\": [\"::1\", \"::1\"]}",
+  "output": "{\"allow_senders\": [\"::1\"], \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"allow_senders\": {\"a\": 1}}",
+  "output": "{\"allow_senders\": [], \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"extra\": 1, \"output_host\": \"x\", \"output_port\": 9, \"port\": 8002}",
+  "output": "{\"extra\": 1, \"port\": 8002, \"enabled\": true, \"host\": \"\", \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"port\": 8002, \"extra\": [1, 2], \"enabled\": false, \"zzz\": null}",
+  "output": "{\"port\": 8002, \"extra\": [1, 2], \"enabled\": false, \"zzz\": null, \"host\": \"\", \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"feedback_rate\": 50, \"allow_senders\": []}"
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_delay_ms\": Infinity}",
+  "error": [
+   "OverflowError",
+   "cannot convert float infinity to integer"
+  ]
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_delay_ms\": -Infinity}",
+  "error": [
+   "OverflowError",
+   "cannot convert float infinity to integer"
+  ]
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"autorelease_delay_ms\": \"inf\"}",
+  "error": [
+   "OverflowError",
+   "cannot convert float infinity to integer"
+  ]
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"feedback_rate\": \"inf\"}",
+  "error": [
+   "OverflowError",
+   "cannot convert float infinity to integer"
+  ]
+ },
+ {
+  "fn": "clean_server",
+  "input": "{\"feedback_rate\": NaN}",
+  "output": "{\"feedback_rate\": 50, \"enabled\": true, \"host\": \"\", \"port\": 8001, \"autorelease_no_arg\": true, \"autorelease_delay_ms\": 250, \"pad_args\": false, \"output_enabled\": true, \"reply_to_sender\": true, \"announce\": false, \"find_devices\": false, \"feedback_enabled\": true, \"resend_run\": true, \"resend_mode\": true, \"resend_profile\": true, \"sync_enabled\": true, \"sync_address\": \"/gremlin/sync\", \"allow_senders\": []}"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"192.168.1.5\"",
+  "output": "\"192.168.1.5\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"192.168.1.7/24\"",
+  "output": "\"192.168.1.0/24\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\" 10.0.0.0/8 \"",
+  "output": "\"10.0.0.0/8\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"::1\"",
+  "output": "\"::1\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"::ffff:1.2.3.4\"",
+  "output": "\"::ffff:1.2.3.4\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"fe80::1%eth0\"",
+  "output": "\"fe80::1%eth0\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"fe80::1%\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"2001:DB8::1\"",
+  "output": "\"2001:db8::1\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"2001:db8::/32\"",
+  "output": "\"2001:db8::/32\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"2001:db8::1/32\"",
+  "output": "\"2001:db8::/32\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1.2.3.4/32\"",
+  "output": "\"1.2.3.4/32\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1.2.3.4/255.255.255.0\"",
+  "output": "\"1.2.3.0/24\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1.2.3.4/0.0.0.255\"",
+  "output": "\"1.2.3.0/24\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1.2.3.4/255.0.255.0\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1.2.3.4/33\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1.2.3/24\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"256.1.1.1\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"01.2.3.4\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"abc\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "null",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "5",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1.2.3.4/\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"/24\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"::/0\"",
+  "output": "\"::/0\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"::1/128\"",
+  "output": "\"::1/128\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"::1/129\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1.2.3.4/-1\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1.2.3.4/ 8\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1.2.3.4/+8\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1.2.3.4/08\"",
+  "output": "\"1.0.0.0/8\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1.2.3.4/\\u0668\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1.2.3.4/8/8\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"0.0.0.0/0\"",
+  "output": "\"0.0.0.0/0\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"10.1.2.3 /8\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1.2.3.4%x\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"::ffff:0:0/96\"",
+  "output": "\"::ffff:0.0.0.0/96\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1:2:3:4:5:6:7:8\"",
+  "output": "\"1:2:3:4:5:6:7:8\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1::2::3\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"::1.2.3.4\"",
+  "output": "\"::102:304\""
+ },
+ {
+  "fn": "sender_entry",
+  "input": "\"1.2.3.4.5\"",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "true",
+  "output": "null"
+ },
+ {
+  "fn": "sender_entry",
+  "input": "1.5",
+  "output": "null"
+ },
+ {
+  "fn": "clean_senders",
+  "input": "\"1.2.3.4\"",
+  "output": "[]"
+ },
+ {
+  "fn": "clean_senders",
+  "input": "[\"1.2.3.4\", \"1.2.3.4\", \" 10.0.0.0/8 \", \"nope\", 5, null]",
+  "output": "[\"1.2.3.4\", \"10.0.0.0/8\"]"
+ },
+ {
+  "fn": "clean_senders",
+  "input": "[\"::1\", \"::1\"]",
+  "output": "[\"::1\"]"
+ },
+ {
+  "fn": "clean_senders",
+  "input": "{\"a\": 1}",
+  "output": "[]"
+ },
+ {
+  "fn": "clean_targets",
+  "input": "null",
+  "output": "[]"
+ },
+ {
+  "fn": "clean_targets",
+  "input": "\"x\"",
+  "output": "[]"
+ },
+ {
+  "fn": "clean_targets",
+  "input": "[]",
+  "output": "[]"
+ },
+ {
+  "fn": "clean_targets",
+  "input": "[1, \"a\", null, {\"id\": \"t1\", \"name\": \" A \", \"host\": \" h \", \"port\": \"9000\"}]",
+  "output": "[{\"id\": \"t1\", \"name\": \"A\", \"host\": \"h\", \"port\": 9000}]"
+ },
+ {
+  "fn": "clean_targets",
+  "input": "[{\"id\": \"t1\", \"name\": \"A\"}, {\"id\": \"t1\", \"name\": \"B\", \"port\": 0}, {\"id\": \"reply\", \"name\": \"R\", \"port\": 70000}, {\"name\": null, \"host\": 5, \"port\": \"8,000\"}, {\"id\": 7, \"extra\": [1], \"port\": 8000.5}, {\"id\": \"  \", \"port\": \"x\", \"zeta\": 1, \"name\": \"N\"}]",
+  "output": "[{\"id\": \"t1\", \"name\": \"A\", \"host\": \"\", \"port\": 8000}, {\"id\": \"id000000000000000000000000000001\", \"name\": \"B\", \"port\": 8000, \"host\": \"\"}, {\"id\": \"id000000000000000000000000000002\", \"name\": \"R\", \"port\": 8000, \"host\": \"\"}, {\"name\": \"\", \"host\": \"5\", \"port\": 8000, \"id\": \"id000000000000000000000000000003\"}, {\"id\": \"7\", \"extra\": [1], \"port\": 8000, \"name\": \"\", \"host\": \"\"}, {\"id\": \"id000000000000000000000000000004\", \"port\": 8000, \"zeta\": 1, \"name\": \"N\", \"host\": \"\"}]"
+ },
+ {
+  "fn": "clean_feedback",
+  "input": "null",
+  "output": "[]"
+ },
+ {
+  "fn": "clean_feedback",
+  "input": "{}",
+  "output": "[]"
+ },
+ {
+  "fn": "clean_feedback",
+  "input": "[]",
+  "output": "[]"
+ },
+ {
+  "fn": "clean_feedback",
+  "input": "[1, null, \"x\"]",
+  "output": "[]"
+ },
+ {
+  "fn": "clean_feedback",
+  "input": "[{}]",
+  "output": "[{\"id\": \"id000000000000000000000000000001\", \"enabled\": true, \"source\": {\"kind\": \"mode\", \"device\": null, \"input\": null}, \"target\": \"reply\", \"address\": \"\", \"min\": 0.0, \"max\": 1.0, \"type\": \"auto\"}]"
+ },
+ {
+  "fn": "clean_feedback",
+  "input": "[{\"id\": \"f1\", \"enabled\": \"no\", \"source\": {\"kind\": \"vjoy_button\", \"device\": 1, \"input\": 3}, \"target\": \" Companion \", \"address\": \" /a \", \"min\": \"0,5\", \"max\": \"x\", \"type\": \" FLOAT \", \"off_value\": \" #2a7a46 \", \"on_value\": 7, \"template\": \"companion_text\", \"input\": \" abc \", \"extra\": [1]}, {\"id\": \"f1\", \"source\": \"bad\", \"target\": \"\", \"type\": \"weird\"}, {\"source\": {\"kind\": \"action_state\", \"device\": \"\", \"input\": null, \"action\": \" x \"}, \"off_value\": true, \"on_value\": \"\", \"template\": \"nope\", \"input\": \"\", \"min\": null, \"max\": Infinity}, {\"id\": 5, \"source\": {\"kind\": \"bogus\", \"device\": 2.5, \"input\": true}, \"off_value\": 1.5, \"on_value\": NaN, \"template\": [\"x\"], \"min\": true, \"max\": \"1e999\", \"type\": null}, {\"id\": \"f9\", \"source\": {\"kind\": \"logical\", \"device\": \"d\", \"input\": [1]}, \"min\": 3}]",
+  "output": "[{\"id\": \"f1\", \"enabled\": false, \"source\": {\"kind\": \"vjoy_button\", \"device\": 1, \"input\": 3}, \"target\": \"Companion\", \"address\": \"/a\", \"min\": 5.0, \"max\": 1.0, \"type\": \"float\", \"extra\": [1], \"off_value\": \"#2a7a46\", \"on_value\": 7, \"template\": \"companion_text\", \"input\": \"abc\"}, {\"id\": \"id000000000000000000000000000001\", \"source\": {\"kind\": \"mode\", \"device\": null, \"input\": null}, \"target\": \"reply\", \"type\": \"auto\", \"enabled\": true, \"address\": \"\", \"min\": 0.0, \"max\": 1.0}, {\"source\": {\"kind\": \"action_state\", \"device\": null, \"input\": null, \"action\": \"x\"}, \"min\": 0.0, \"max\": Infinity, \"id\": \"id000000000000000000000000000002\", \"enabled\": true, \"target\": \"reply\", \"address\": \"\", \"type\": \"auto\"}, {\"id\": \"5\", \"source\": {\"kind\": \"mode\", \"device\": \"2.5\", \"input\": \"True\"}, \"min\": 0.0, \"max\": Infinity, \"type\": \"auto\", \"enabled\": true, \"target\": \"reply\", \"address\": \"\", \"off_value\": 1.5, \"on_value\": NaN}, {\"id\": \"f9\", \"source\": {\"kind\": \"logical\", \"device\": \"d\", \"input\": \"[1]\"}, \"min\": 3.0, \"enabled\": true, \"target\": \"reply\", \"address\": \"\", \"max\": 1.0, \"type\": \"auto\"}]"
+ }
+]

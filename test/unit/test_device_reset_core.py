@@ -323,3 +323,35 @@ def test_all_absent_never_calls_runner(
     out = device_reset.reset([STICK_USB])
     assert calls == []
     assert out[0].outcome == "not_found"
+
+
+def test_batch_folder_is_removed_when_the_script_cannot_be_written(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """J1-G gap: an id the ANSI code page can't hold failed before the cleanup
+    started and left the gremlin_reset_* folder behind."""
+    import tempfile
+
+    made: list[str] = []
+    real_mkdtemp = tempfile.mkdtemp
+
+    def recording(*args: object, **kwargs: object) -> str:
+        folder = real_mkdtemp(*args, **kwargs)  # type: ignore[arg-type]
+        made.append(folder)
+        return folder
+
+    def unencodable(*args: object, **kwargs: object) -> str:
+        # What the ANSI code page does with an id it can't hold (which ids it
+        # can't hold depends on the machine's code page).
+        raise UnicodeEncodeError("mbcs", "\U0001f600", 0, 1, "invalid character")
+
+    monkeypatch.setattr(tempfile, "mkdtemp", recording)
+    monkeypatch.setattr(device_reset, "_batch_text", unencodable)
+    launched: list[str] = []
+    with pytest.raises(UnicodeEncodeError):
+        device_reset._run_batch(
+            ["USB\\x"], lambda script, folder: launched.append(script)
+        )
+    assert launched == []
+    assert len(made) == 1
+    assert not os.path.exists(made[0])

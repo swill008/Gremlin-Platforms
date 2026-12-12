@@ -19,11 +19,11 @@ from gremlin.ui.action_model import (
     ActionModel,
     SequenceIndex,
 )
-from gremlin.ui.device import InputIdentifier
 from gremlin.ui.profile import (
     LabelValueSelectionModel,
     reuse_or_replace_selection_model,
 )
+from test.unit.frozen_input_identifier import InputIdentifier
 
 if TYPE_CHECKING:
     from gremlin.base_classes import AbstractActionData
@@ -137,14 +137,14 @@ class MergeAxisModel(ActionModel):
     )
 
     firstAxis = QtCore.Property(
-        InputIdentifier,
+        QtCore.QObject,
         fget=lambda c: MergeAxisModel._get_axis(c, 1),
         fset=lambda c, x: MergeAxisModel._set_axis(c, 1, x),
         notify=modelChanged,
     )
 
     secondAxis = QtCore.Property(
-        InputIdentifier,
+        QtCore.QObject,
         fget=lambda c: MergeAxisModel._get_axis(c, 2),
         fset=lambda c, x: MergeAxisModel._set_axis(c, 2, x),
         notify=modelChanged,

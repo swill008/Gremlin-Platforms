@@ -85,21 +85,21 @@ def test_an_input_label_follows_a_rename(
     editors show InputIdentifier.label: a rename tells QML to read it again."""
     from gremlin import device_aliases, device_initialization
     from gremlin.types import InputType
-    from gremlin.ui.device import InputIdentifier
+    from gremlin.ui import input_identifier
 
     monkeypatch.setattr(device_initialization, "shown_name", lambda uid: "Stick")
-    ident = InputIdentifier(_GUID, InputType.JoystickButton, 3)
+    ident = input_identifier.make(_GUID, InputType.JoystickButton, 3)
     try:
-        assert ident.label == "Stick - Button 3"
+        assert input_identifier.label(ident) == "Stick - Button 3"
         device_aliases.set_alias(str(_GUID), "Left throttle")
-        with qtbot.waitSignal(ident.changed, timeout=2000):
+        with qtbot.waitSignal(input_identifier.changed_signal(ident), timeout=2000):
             signal.deviceNamesChanged.emit()
-        assert ident.label == "Left throttle - Button 3"
+        assert input_identifier.label(ident) == "Left throttle - Button 3"
         # Forget drops the name; its notice brings the device's own back.
         device_aliases.forget(lambda uid: True)
-        with qtbot.waitSignal(ident.changed, timeout=2000):
+        with qtbot.waitSignal(input_identifier.changed_signal(ident), timeout=2000):
             signal.deviceNamesChanged.emit()
-        assert ident.label == "Stick - Button 3"
+        assert input_identifier.label(ident) == "Stick - Button 3"
     finally:
         _release(ident)
 
@@ -112,12 +112,12 @@ def test_the_device_strip_rereads_its_names(
     from PySide6 import QtCore
 
     from gremlin import device_initialization
-    from gremlin.ui.device import DeviceListModel
+    from gremlin.ui import device_models
 
     device_initialization.joystick_devices_initialization()
-    model = DeviceListModel()
+    model = device_models.new_list_model()
     try:
-        model._change_device_type("all")
+        model.setProperty("deviceType", "all")
         if model.rowCount() == 0:
             pytest.skip("the fake hardware lists no devices")
         name_role = QtCore.Qt.ItemDataRole.UserRole + 1

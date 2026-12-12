@@ -1,46 +1,174 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Test fakes shared by the backends' tests: a main thread that runs posted jobs when the
-//! test says, a History that records its groups, and an ordered event log.
+//! Fakes the J2 backend tests share (W1A and W1B, one copy): a settings owner over a map, a
+//! main thread that is the test's own thread, a recording History, an open profile, a search
+//! index over a few rows, and an ordered event log.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, ThreadId};
+use std::time::Duration;
 
+use gremlin_core::binding_edit::{EditEnv, InputId};
+use gremlin_core::config::{PropertyType, Value};
+use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::event::InputType;
+use gremlin_core::health::Facts;
 use gremlin_core::history::Entry;
+use gremlin_core::modules::{Claim, Kind};
 use gremlin_core::notices::hub::Hub;
 use gremlin_core::notices::MainThread;
-use gremlin_core::owners::{FileOwner, HistoryOwner};
+use gremlin_core::owners::{ConfigOwner, FileOwner, HistoryOwner};
+use gremlin_core::profile_model::{LoadContext, ProfileModel};
+use gremlin_core::search_index::{profile_rows, IndexConfig, SearchIndex, SearchRow};
 use gremlin_core::sync::lock;
+use gremlin_core::threads::Registry;
+use gremlin_core::usages::UsageFacts;
+use gremlin_core::wiring::LogicalDevice;
 
-type Job = Box<dyn FnOnce() + Send>;
+use crate::backends::binding_edits::EditHost;
 
-/// The main thread in a test: the test's own thread; posted jobs wait for `run_pending`.
+pub type Key = (String, String, String);
+
+/// A settings owner over a map; only registered keys can be set, as `Configuration.set`.
+#[derive(Default)]
+pub struct FakeConfig {
+    pub data: Mutex<BTreeMap<Key, (PropertyType, Value)>>,
+    /// Every successful `set`, in order.
+    pub sets: Mutex<Vec<(Key, Value)>>,
+    /// When set, every `set` is refused (a settings file that cannot be written).
+    pub refuse: AtomicBool,
+}
+
+pub fn key(s: &str, g: &str, n: &str) -> Key {
+    (s.to_owned(), g.to_owned(), n.to_owned())
+}
+
+impl FakeConfig {
+    pub fn with(entries: &[((&str, &str, &str), PropertyType, Value)]) -> Arc<Self> {
+        let config = Self::default();
+        for ((s, g, n), data_type, value) in entries {
+            lock(&config.data).insert(key(s, g, n), (*data_type, value.clone()));
+        }
+        Arc::new(config)
+    }
+
+    pub fn get(&self, s: &str, g: &str, n: &str) -> Option<Value> {
+        lock(&self.data).get(&key(s, g, n)).map(|e| e.1.clone())
+    }
+
+    pub fn set_count(&self) -> usize {
+        lock(&self.sets).len()
+    }
+}
+
+impl FileOwner for FakeConfig {
+    fn owner_name(&self) -> &'static str {
+        "config"
+    }
+    fn owned_paths(&self) -> Vec<PathBuf> {
+        Vec::new()
+    }
+    fn flush(&self) {}
+}
+
+impl ConfigOwner for FakeConfig {
+    fn value(&self, s: &str, g: &str, n: &str) -> Result<Value> {
+        self.get(s, g, n).ok_or_else(|| {
+            GremlinError::Gremlin(format!(
+                "No parameter with key ('{s}', '{g}', '{n}') exists."
+            ))
+        })
+    }
+
+    fn set(&self, s: &str, g: &str, n: &str, value: Value) -> Result<()> {
+        if self.refuse.load(Ordering::SeqCst) {
+            return Err(GremlinError::Gremlin("refused".into()));
+        }
+        let mut data = lock(&self.data);
+        let Some(entry) = data.get_mut(&key(s, g, n)) else {
+            return Err(GremlinError::Gremlin(format!(
+                "No parameter with key ('{s}', '{g}', '{n}') exists."
+            )));
+        };
+        entry.1 = value.clone();
+        lock(&self.sets).push((key(s, g, n), value));
+        Ok(())
+    }
+
+    fn exists(&self, s: &str, g: &str, n: &str) -> bool {
+        lock(&self.data).contains_key(&key(s, g, n))
+    }
+
+    fn sections(&self) -> Vec<String> {
+        let mut names: Vec<String> = lock(&self.data).keys().map(|k| k.0.clone()).collect();
+        names.dedup();
+        names
+    }
+
+    fn groups(&self, s: &str) -> Vec<String> {
+        let mut names: Vec<String> = lock(&self.data)
+            .keys()
+            .filter(|k| k.0 == s)
+            .map(|k| k.1.clone())
+            .collect();
+        names.dedup();
+        names
+    }
+
+    fn entries(&self, s: &str, g: &str) -> Vec<String> {
+        lock(&self.data)
+            .keys()
+            .filter(|k| k.0 == s && k.1 == g)
+            .map(|k| k.2.clone())
+            .collect()
+    }
+
+    fn description(&self, _s: &str, _g: &str, _n: &str) -> Result<String> {
+        Ok(String::new())
+    }
+
+    fn properties(&self, _s: &str, _g: &str, _n: &str) -> Result<gremlin_core::owners::Doc> {
+        Ok(gremlin_core::owners::Doc::new())
+    }
+
+    fn data_type(&self, s: &str, g: &str, n: &str) -> Result<PropertyType> {
+        lock(&self.data)
+            .get(&key(s, g, n))
+            .map(|e| e.0)
+            .ok_or_else(|| GremlinError::Gremlin("no such key".to_owned()))
+    }
+}
+
+/// The main thread of a test: the test's own thread; posted jobs run when asked.
 pub struct TestMain {
     main: ThreadId,
-    jobs: Mutex<VecDeque<Job>>,
+    jobs: Mutex<Vec<Box<dyn FnOnce() + Send>>>,
 }
 
 impl TestMain {
     pub fn new() -> Arc<Self> {
         Arc::new(Self {
             main: thread::current().id(),
-            jobs: Mutex::new(VecDeque::new()),
+            jobs: Mutex::new(Vec::new()),
         })
     }
 
-    /// Runs the queued jobs in order, as the Qt event loop does.
+    /// Runs the queued jobs in order, as the Qt event loop does; how many ran.
     pub fn run_pending(&self) -> usize {
         let mut ran = 0;
-        while ran < 100_000 {
-            let Some(job) = lock(&self.jobs).pop_front() else {
-                break;
-            };
-            job();
-            ran += 1;
+        loop {
+            let jobs: Vec<_> = std::mem::take(&mut *lock(&self.jobs));
+            if jobs.is_empty() {
+                return ran;
+            }
+            for job in jobs {
+                job();
+                ran += 1;
+            }
         }
-        ran
     }
 }
 
@@ -48,13 +176,12 @@ impl MainThread for TestMain {
     fn is_main(&self) -> bool {
         thread::current().id() == self.main
     }
-
-    fn post(&self, job: Job) {
-        lock(&self.jobs).push_back(job);
+    fn post(&self, job: Box<dyn FnOnce() + Send>) {
+        lock(&self.jobs).push(job);
     }
 }
 
-/// A real hub over a [`TestMain`].
+/// A real hub over a test main thread.
 pub fn hub() -> (Arc<Hub>, Arc<TestMain>) {
     let main = TestMain::new();
     (Arc::new(Hub::new(main.clone())), main)
@@ -112,22 +239,6 @@ impl HistoryOwner for FakeHistory {
 }
 
 // ---- a program state with nothing in it, an index over a few rows, an open profile ----------
-
-use std::collections::BTreeSet;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::time::Duration;
-
-use gremlin_core::binding_edit::{EditEnv, InputId};
-use gremlin_core::event::InputType;
-use gremlin_core::health::Facts;
-use gremlin_core::modules::{Claim, Kind};
-use gremlin_core::profile_model::{LoadContext, ProfileModel};
-use gremlin_core::search_index::{profile_rows, IndexConfig, SearchIndex, SearchRow};
-use gremlin_core::threads::Registry;
-use gremlin_core::usages::UsageFacts;
-use gremlin_core::wiring::LogicalDevice;
-
-use crate::backends::binding_edits::EditHost;
 
 /// The fixture profile: one button input in the Default mode (`test/unit/xml/profile_simple.xml`).
 pub const PROFILE_XML: &str = include_str!("../../../../../test/unit/xml/profile_simple.xml");
@@ -303,65 +414,5 @@ pub struct FakeClipboard(pub Mutex<Vec<String>>);
 impl crate::backends::Clipboard for FakeClipboard {
     fn set_text(&self, text: &str) {
         lock(&self.0).push(text.to_owned());
-    }
-}
-
-/// The settings: a map of (section, group, name) to text, with `set` refused on request.
-#[derive(Default)]
-pub struct FakeConfig {
-    pub values: Mutex<std::collections::BTreeMap<String, String>>,
-    pub refuse: AtomicBool,
-}
-
-impl FileOwner for FakeConfig {
-    fn owner_name(&self) -> &'static str {
-        "config"
-    }
-    fn owned_paths(&self) -> Vec<PathBuf> {
-        Vec::new()
-    }
-    fn flush(&self) {}
-}
-
-impl gremlin_core::owners::ConfigOwner for FakeConfig {
-    fn value(
-        &self,
-        section: &str,
-        group: &str,
-        name: &str,
-    ) -> gremlin_core::error::Result<gremlin_core::config::Value> {
-        lock(&self.values)
-            .get(&format!("{section}/{group}/{name}"))
-            .map(|text| gremlin_core::config::Value::Text(text.clone()))
-            .ok_or_else(|| gremlin_core::error::GremlinError::Gremlin("no such option".into()))
-    }
-    fn set(
-        &self,
-        section: &str,
-        group: &str,
-        name: &str,
-        value: gremlin_core::config::Value,
-    ) -> gremlin_core::error::Result<()> {
-        if self.refuse.load(Ordering::SeqCst) {
-            return Err(gremlin_core::error::GremlinError::Gremlin("refused".into()));
-        }
-        let gremlin_core::config::Value::Text(text) = value else {
-            return Err(gremlin_core::error::GremlinError::Gremlin(
-                "not text".into(),
-            ));
-        };
-        lock(&self.values).insert(format!("{section}/{group}/{name}"), text);
-        Ok(())
-    }
-    fn exists(&self, section: &str, group: &str, name: &str) -> bool {
-        lock(&self.values).contains_key(&format!("{section}/{group}/{name}"))
-    }
-    fn data_type(
-        &self,
-        _section: &str,
-        _group: &str,
-        _name: &str,
-    ) -> gremlin_core::error::Result<gremlin_core::config::PropertyType> {
-        Ok(gremlin_core::config::PropertyType::String)
     }
 }

@@ -22,7 +22,6 @@ from unittest import mock
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
-import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui
 
@@ -105,11 +104,12 @@ def player(monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
 def test_s51_a_new_playback_mode_applies_when_options_closes(
     player: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui import backend
+    from gremlin.ui import backend_host
+    from test.unit.backend_fakes import fake_backend
 
     emitted: list[int] = []
     monkeypatch.setattr(
-        backend,
+        backend_host,
         "signal",
         SimpleNamespace(configChanged=SimpleNamespace(emit=lambda: emitted.append(1))),
     )
@@ -120,7 +120,7 @@ def test_s51_a_new_playback_mode_applies_when_options_closes(
     # Options: Sequential -> Interrupt, then the window closes (DialogOptions
     # onClosing -> backend.emitConfigChanged), while the Run goes on.
     player.setting["mode"] = "Interrupt"
-    backend.Backend.klass.emitConfigChanged(mock.Mock())
+    fake_backend().emitConfigChanged()
     assert emitted == [1]
     player.player.enqueue("b.wav", 50)
     assert _wait_for(lambda: ("play", "b.wav") in player.log)
@@ -263,98 +263,21 @@ def test_s60_current_mode_in_the_text_is_the_current_mode_name(
 # --- S63, S73: the tray, with every Windows call recorded -------------------
 
 
-class _Window(QtCore.QObject):
-    """Stands in for the main window; setVisibility reports the change like
-    the real window does."""
-
-    visibilityChanged = QtCore.Signal(object)
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.mode = QtGui.QWindow.Visibility.Windowed
-        self.calls: list[object] = []
-
-    def visibility(self) -> QtGui.QWindow.Visibility:
-        return self.mode
-
-    def isVisible(self) -> bool:
-        return self.mode not in (
-            QtGui.QWindow.Visibility.Hidden, QtGui.QWindow.Visibility.Minimized
-        )
-
-    def setVisibility(self, mode: QtGui.QWindow.Visibility) -> None:
-        self.calls.append(mode)
-        self.mode = mode
-        self.visibilityChanged.emit(mode)
-
-    def hide(self) -> None:
-        self.setVisibility(QtGui.QWindow.Visibility.Hidden)
-
-    def raise_(self) -> None:
-        pass
-
-    def requestActivate(self) -> None:
-        pass
-
-
-class _TrayBackend(QtCore.QObject):
-    activityChanged = QtCore.Signal()
-    quitRequested = QtCore.Signal()
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.gremlinActive = False
-        self.engine = None
-
-
 @pytest.fixture
-def _tray_app() -> Iterator[QtCore.QCoreApplication]:
-    """The deferred hide of a minimize needs an event loop (01 S85)."""
-    yield qt_app.app()
+def tray(monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
+    """The tray (test/fake_tray.py, nothing reaches Windows) on a shown
+    off-screen window; minimize to tray off."""
+    import fake_tray  # pyright: ignore[reportMissingImports]  (test/)
+    from PySide6 import QtTest
 
-
-@pytest.fixture
-def tray(
-    _tray_app: QtCore.QCoreApplication, monkeypatch: pytest.MonkeyPatch
-) -> Iterator[SimpleNamespace]:
-    from gremlin.ui import system_tray
-
-    gui = system_tray.win32gui
-    for name, fake in {
-        "Shell_NotifyIcon": lambda *a: None,
-        "LoadImage": lambda *a: 101,
-        "RegisterWindowMessage": lambda _n: 49999,
-        "RegisterClass": lambda _wc: 7,
-        "CreateWindowEx": lambda *a: 55,
-        "DestroyWindow": lambda *a: None,
-        "UnregisterClass": lambda *a: None,
-        "DestroyIcon": lambda *a: None,
-    }.items():
-        monkeypatch.setattr(gui, name, fake)
-    monkeypatch.setattr(system_tray.win32api, "GetModuleHandle", lambda _n: 3)
-    monkeypatch.setattr(system_tray.win32api, "GetSystemMetrics", lambda _n: 16)
-    memory = system_tray.rust_install
-    monkeypatch.setattr(memory, "let_hidden_window_release_graphics", lambda w: None)
-    # They report whether they did the step (01 S174).
-    monkeypatch.setattr(memory, "enter_tray", lambda w, e: True)
-    monkeypatch.setattr(memory, "leave_tray", lambda w: True)
-    backend = _TrayBackend()
-    monkeypatch.setattr(system_tray, "Backend", lambda: backend)
-    values: dict[tuple[str, ...], object] = {
-        ("global", "general", "minimize-to-tray"): False,
-        ("global", "internal", "tray-notice-shown"): True,
-    }
-    settings = SimpleNamespace(
-        exists=lambda *key: tuple(key) in values,
-        value=lambda *key: values[tuple(key)],
-        set=lambda *kv: values.__setitem__(tuple(kv[:-1]), kv[-1]),
+    t = fake_tray.make(monkeypatch, minimize_to_tray=False)
+    t.window.show()
+    QtTest.QTest.qWait(20)
+    yield SimpleNamespace(
+        tray=t, window=t.window, values=t.settings.values, seen=t.seen,
+        consts=fake_tray.consts(),
     )
-    monkeypatch.setattr(system_tray, "Configuration", lambda: settings)
-    window = _Window()
-    icon = system_tray.SystemTrayIcon(window)  # type: ignore[arg-type]
-    yield SimpleNamespace(icon=icon, window=window, values=values, module=system_tray)
-    icon.release_resources()
-    window.removeEventFilter(icon)
+    t.release()
 
 
 @pytest.mark.parametrize(
@@ -363,18 +286,23 @@ def tray(
 def test_s63_a_left_click_shows_the_window_as_it_was(
     tray: SimpleNamespace, mode: QtGui.QWindow.Visibility
 ) -> None:
-    import win32con
+    from PySide6 import QtTest
 
     tray.window.setVisibility(mode)
+    QtTest.QTest.qWait(20)
     tray.window.hide()
-    tray.window.calls.clear()
-    tray.icon._system_tray_event_cb(55, tray.module._WM_TRAY, 0, win32con.WM_LBUTTONUP)
-    assert tray.window.calls == [mode]
+    QtTest.QTest.qWait(20)
+    tray.seen.clear()
+    tray.tray.click()
+    assert tray.seen[:1] == [mode]
+    assert tray.window.visibility() == mode
 
 
 def test_s73_start_minimized_minimizes_and_goes_to_the_tray_when_on(
     tray: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from PySide6 import QtTest
+
     import joystick_gremlin as jg
     from gremlin.ui.backend import Backend
 
@@ -392,19 +320,19 @@ def test_s73_start_minimized_minimizes_and_goes_to_the_tray_when_on(
 
     # Minimize to tray off: minimized, on the taskbar.
     jg.JoystickGremlinApp.process_cmd_args(app, args)  # type: ignore[arg-type]
-    assert tray.window.mode == QtGui.QWindow.Visibility.Minimized
+    QtTest.QTest.qWait(50)
+    assert tray.window.visibility() == QtGui.QWindow.Visibility.Minimized
 
     # On: minimized, then hidden to the tray.
-    tray.window.setVisibility(QtGui.QWindow.Visibility.Windowed)
+    tray.window.showNormal()
+    QtTest.QTest.qWait(20)
     tray.values[("global", "general", "minimize-to-tray")] = True
-    tray.window.calls.clear()
+    tray.seen.clear()
     jg.JoystickGremlinApp.process_cmd_args(app, args)  # type: ignore[arg-type]
     # The hide waits until the minimize has finished (01 S85).
-    assert tray.window.calls == [QtGui.QWindow.Visibility.Minimized]
-    from PySide6 import QtTest
-
+    assert tray.seen == [QtGui.QWindow.Visibility.Minimized]
     QtTest.QTest.qWait(50)
-    assert tray.window.calls == [
+    assert tray.seen == [
         QtGui.QWindow.Visibility.Minimized, QtGui.QWindow.Visibility.Hidden
     ]
 
@@ -434,14 +362,7 @@ def _history_writer_ended() -> None:
     from gremlin import history
 
     history._settle()
-    with history._start_lock:
-        writer = history._writer
-        if writer is not None:
-            history._stop.set()
-            history._queue.put(lambda: None)  # wakes it to end now
-    if writer is not None:
-        writer.join(2.0)
-        assert not writer.is_alive(), "the History writer did not end"
+    assert history.stop_writer(2.0), "the History writer did not end"
 
 
 # --- S82: Ignore Windows display scaling is read by the next start ----------

@@ -15,9 +15,9 @@ import pytest
 
 import action_plugins.merge_axis as merge_axis
 import gremlin.types as types
+from action_plugins.axis_pair import AxisRef
 from action_plugins.description import DescriptionData
 from gremlin.profile import Profile
-from gremlin.ui.device import InputIdentifier
 
 # Test UUIDs
 _ACTION_ID = uuid.UUID("ac905a47-9ad3-4b65-b702-fbae1d133609")
@@ -32,8 +32,8 @@ def test_ctor() -> None:
     assert len(a.children) == 0
     assert a.label == ""
     assert a.operation == merge_axis.MergeOperation.Average
-    assert a.axis_in1 == InputIdentifier()
-    assert a.axis_in2 == InputIdentifier()
+    assert a.axis_in1 == AxisRef()
+    assert a.axis_in2 == AxisRef()
 
 
 def test_from_xml(xml_dir: pathlib.Path) -> None:

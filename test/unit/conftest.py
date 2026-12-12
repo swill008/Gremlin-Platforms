@@ -11,7 +11,6 @@ sys.path.append(".")
 
 import pathlib
 from collections.abc import Iterator
-from typing import Any
 
 import pytest
 
@@ -228,21 +227,9 @@ def _device_names_state_kept() -> Iterator[None]:
     renamed "Old Name" to "pJoy Pro")."""
     from gremlin import device_aliases
 
-    kept = (
-        device_aliases._CACHE,  # noqa: SLF001
-        device_aliases._CACHE_RAW,  # noqa: SLF001
-        device_aliases._ANNOUNCED_RAW,  # noqa: SLF001
-        dict(device_aliases._SCAN_NAMES),  # noqa: SLF001
-    )
+    kept = device_aliases._snapshot()  # noqa: SLF001
     yield
-    (
-        device_aliases._CACHE,  # noqa: SLF001
-        device_aliases._CACHE_RAW,  # noqa: SLF001
-        device_aliases._ANNOUNCED_RAW,  # noqa: SLF001
-        scan,
-    ) = kept
-    device_aliases._SCAN_NAMES.clear()  # noqa: SLF001
-    device_aliases._SCAN_NAMES.update(scan)  # noqa: SLF001
+    device_aliases._restore(kept)  # noqa: SLF001
 
 
 @pytest.fixture(autouse=True)
@@ -284,7 +271,11 @@ def _backends_stop_ticking() -> Iterator[None]:
     stale profile inside whichever test came next. A full run died with an
     access violation in processEvents exactly when such Backends were due
     their first tick (seed 869523, unit-4, CRASH-G2). The timer stops when
-    the test that made it ends."""
+    the test that made it ends, and the Backend stops answering the global
+    Run and device-change signals: left connected, a later test's device
+    change made it Reload, starting a Run and holding input highlighting off
+    inside that test (CI 44784713580, test_device_reset_live,
+    test_input_tester_link)."""
     from gremlin.ui import backend
 
     cls = backend.Backend.klass
@@ -301,43 +292,11 @@ def _backends_stop_ticking() -> Iterator[None]:
     finally:
         cls.__init__ = real_init  # type: ignore[method-assign]
         for be in made:
-            timer = getattr(be, "_recovery_timer", None)
-            try:
-                if timer is not None:
-                    timer.stop()
-            except RuntimeError:  # deleted by the test
-                pass
-            _backend_lets_go(be)
+            with contextlib.suppress(RuntimeError):  # deleted by the test
+                be.release()  # type: ignore[attr-defined]
+        from test.unit import backend_fakes
 
-
-def _backend_lets_go(be: object) -> None:
-    """A Backend a test made stops answering the global Run and device-change
-    signals: left connected, a later test's device change made it Reload,
-    starting a Run and holding input highlighting off inside that test
-    (CI 44784713580, test_device_reset_live, test_input_tester_link)."""
-    import warnings
-
-    import shiboken6
-
-    from gremlin import event_handler
-
-    if not shiboken6.isValid(be):  # deleted by the test: nothing connected
-        return
-    obj: Any = be
-    listener = event_handler.EventListener()
-    control = obj._run_control
-    with warnings.catch_warnings():
-        # PySide warns, as well as raising, when a slot was not connected.
-        warnings.simplefilter("ignore", RuntimeWarning)
-        for sig, slot in (
-            (listener.device_change_event, "_device_change"),
-            (listener.joystick_event, "_highlight_input"),
-            (control.runStarted, "_on_run_started"),
-            (control.runStopped, "_on_run_stopped"),
-        ):
-            with contextlib.suppress(RuntimeError, TypeError):
-                sig.disconnect(getattr(obj, slot))
-    obj._wanted_active = False
+        backend_fakes.release_all()
 
 
 @pytest.fixture(autouse=True)

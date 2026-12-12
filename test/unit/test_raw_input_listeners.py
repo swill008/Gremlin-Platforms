@@ -22,6 +22,10 @@ _ALLOWED = {
         "moved here from device.py's AxisCalibration with the Rust model (H5)"
     ),
     "gremlin/ui/backend.py": "input highlighting (kept as is by choice)",
+    "gremlin/ui/device_models.py": (
+        "the Rust DeviceAxisSeries' axis stream (it draws the live axes of a "
+        "stick, as the Python model did, H25)"
+    ),
     "gremlin/ui/util.py": "Listen for input (kept as is) and macro recording",
     "gremlin/controller_activity.py": (
         "Screen Saver Mode's controller hold (12 S7b): sees every physical "

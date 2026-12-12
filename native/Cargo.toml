@@ -68,6 +68,7 @@ windows = { version = "0.62.2", features = [
     "Win32_Devices_DeviceAndDriverInstallation",
     "Win32_Security",
     "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
     "Win32_NetworkManagement_IpHelper",
     "Win32_Networking_WinHttp",
     "Win32_Networking_WinSock",
@@ -85,8 +86,11 @@ windows = { version = "0.62.2", features = [
     "Win32_UI_WindowsAndMessaging",
     # Text to speech: WinRT SpeechSynthesizer (os_win speech.rs, group C).
     "Foundation",
+    "Foundation_Collections",
+    "Media_Core",
     "Media_SpeechSynthesis",
     "Storage_Streams",
+    "Win32_System_WinRT",
 ] }
 
 # Rust code rules: claude/plans/rust-port-process.md section 1.

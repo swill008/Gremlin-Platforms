@@ -18,7 +18,7 @@ import pytest
 from gremlin import device_initialization
 from gremlin.modules import output
 from gremlin.types import InputType
-from gremlin.ui import backend
+from test.unit.backend_fakes import cant_send_notice
 
 sys.path.append(".")
 
@@ -84,17 +84,19 @@ def _profile() -> SimpleNamespace:
 def _load(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[tuple[str, str]]:
     """Runs the real load step (Backend._read_profile) on a profile; the
     notices it shows."""
+    from gremlin.ui import backend_host
+    from test.unit.backend_fakes import fake_backend
+
     shown: list[tuple[str, str]] = []
     fake_signal = SimpleNamespace(
         showNotification=SimpleNamespace(emit=lambda t, x: shown.append((t, x)))
     )
-    monkeypatch.setattr(backend, "signal", fake_signal)
+    monkeypatch.setattr(backend_host, "signal", fake_signal)
     monkeypatch.setattr(sys, "path", list(sys.path))
-    model = SimpleNamespace(profile=None)
-    # Only backend's name for the profile module: output still uses the real
+    # Only the host's name for the profile module: output still uses the real
     # Profile.roots_of.
-    monkeypatch.setattr(backend, "profile", SimpleNamespace(Profile=_profile))
-    backend.Backend.klass._read_profile(model, str(tmp_path / "p.xml"))  # pyright: ignore[reportArgumentType]
+    monkeypatch.setattr(backend_host, "profile", SimpleNamespace(Profile=_profile))
+    fake_backend()._read_profile(str(tmp_path / "p.xml"))
     return shown
 
 
@@ -167,13 +169,13 @@ def test_unplugged_device_is_named_by_its_module(
     folder = tmp_path / "modules" / "HID Remapper 2DGG"
     folder.mkdir(parents=True)
     _unplugged(monkeypatch, folder)
-    assert backend._cant_send_notice(_stored("Old name")) == (
+    assert cant_send_notice(_stored("Old name")) == (
         "HID Remapper 2DGG: 1 binding output not found."
     )
     (folder / "device.json").write_text(
         '{"format": 1, "id": "x", "name": "HID Remapper 2DGG"}', encoding="utf-8"
     )
-    assert backend._cant_send_notice(object()) == (
+    assert cant_send_notice(object()) == (
         "HID Remapper 2DGG: 1 binding output not found."
     )
 
@@ -182,7 +184,7 @@ def test_unplugged_device_with_no_module_is_named_by_the_profile(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _unplugged(monkeypatch, None)
-    assert backend._cant_send_notice(_stored("HID Remapper 2DGG")) == (
+    assert cant_send_notice(_stored("HID Remapper 2DGG")) == (
         "HID Remapper 2DGG: 1 binding output not found."
     )
 
@@ -191,9 +193,9 @@ def test_notice_never_shows_a_bare_id_when_a_name_exists(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _unplugged(monkeypatch, None)
-    notice = backend._cant_send_notice(_stored("HID Remapper 2DGG"))
+    notice = cant_send_notice(_stored("HID Remapper 2DGG"))
     assert _REMAPPER not in notice
     # The id only when nothing names the device.
-    assert backend._cant_send_notice(object()) == (
+    assert cant_send_notice(object()) == (
         f"{_REMAPPER}: 1 binding output not found."
     )

@@ -41,7 +41,7 @@ from gremlin.modules import ids  # noqa: E402
 from gremlin.signal import signal as program_signal  # noqa: E402
 from gremlin.types import Event, HatDirection, InputType, LogicalOperator  # noqa: E402
 from gremlin.ui.action_model import SequenceIndex  # noqa: E402
-from gremlin.ui.device import InputIdentifier  # noqa: E402
+from test.unit.frozen_input_identifier import InputIdentifier  # noqa: E402
 
 _APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
 

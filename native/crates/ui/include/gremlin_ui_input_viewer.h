@@ -24,7 +24,8 @@ void gremlin_ui_viewer_register_claimed(const ModuleClaimedInputModel& model);
 void gremlin_ui_viewer_register_state(const DeviceLiveState& model);
 
 // A notice (0 bindingsChanged, 1 configChanged, 2 deviceNamesChanged, 3 a device change,
-// 4 logicalDeviceModified, 5 profileChanged, 6 inputItemChanged) to the slots Python's bound connections called: Qt's automatic
+// 5 profileChanged, 6 inputItemChanged; 4 is unused: the pairing's bindingsChanged burst covers a
+// Logical Device change) to the slots Python's bound connections called: Qt's automatic
 // connection, so a direct call on the models' thread and queued from another thread.
 void gremlin_ui_viewer_notice(int32_t notice);
 

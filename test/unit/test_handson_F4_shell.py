@@ -102,10 +102,9 @@ def _keyboard_pane(j: Journey) -> object:
     """The Keyboard page opened, F added (Add Key, then F) and its pane
     edited but not OK'd. Returns the pane's leave question."""
     import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
 
-    from gremlin.ui.util import InputListenerModel
-
-    state = j.backend.uiState
+    state = j.backend.ui_state
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("keyboard"))')
     j.wait_until(lambda: state.currentTab == "keyboard", "the Keyboard page")
     page = j.wait_until(lambda: j.ev("keyboardPane()"), "the Keyboard page item")
@@ -118,7 +117,7 @@ def _keyboard_pane(j: Journey) -> object:
         ),
         "the Add Key button",
     )
-    listener = page.findChild(InputListenerModel)
+    listener = rust_listener.find_in(page)[0]
     j.click(add_key)
     j.wait_until(lambda: listener.property("enabled"), "the Add Key popup")
     j.key(_F, True)

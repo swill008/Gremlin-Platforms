@@ -394,28 +394,35 @@ def test_option_get_reads_a_setting(connected: ctl.Client) -> None:
 
 
 @pytest.fixture
-def history_groups(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
-    """History's grouped entries as written (nothing reaches the History
-    folder): later() runs the write at once, _write_group is kept here."""
+def history_entries(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> Callable[[], list[dict]]:
+    """History's entries as written, in a folder of the test's own."""
     from gremlin import history
 
-    written: list[dict] = []
-    monkeypatch.setattr(history, "later", lambda work: work())
-    monkeypatch.setattr(history, "_write_group", lambda group: written.append(group))
+    monkeypatch.setattr(history, "folder", lambda: tmp_path / "history")
+    monkeypatch.setattr(history, "_pruned", True)
+
+    def written() -> list[dict]:
+        history.flush()
+        return history.entries()
+
     return written
 
 
 def test_option_set_changes_the_setting_and_history_marks_it_by_api(
-    connected: ctl.Client, history_groups: list[dict]
+    connected: ctl.Client, history_entries: Callable[[], list[dict]]
 ) -> None:
     Configuration().set(*_OTHER, False)
     _off_main(lambda: connected.call("option.set", key="/".join(_OTHER), value=True))
     assert Configuration().value(*_OTHER) is True
-    by_api = [g for g in history_groups if g["extra"].get("by") == "api"]
-    assert len(by_api) == 1, history_groups
+    found = history_entries()
+    by_api = [e for e in found if e.get("by") == "api"]
+    assert len(by_api) == 1, found
     assert by_api[0]["title"].endswith("(by API)")
     assert by_api[0]["area"] == "settings"
-    assert by_api[0]["items"], "the setting change itself is in the entry"
+    # The setting change itself is in the entry (not only a group's name).
+    assert by_api[0]["kind"] != "restore" and by_api[0].get("after") is not None
 
 
 def test_every_call_writes_an_api_line_to_the_system_log(
@@ -592,27 +599,29 @@ def test_devices_lists_real_devices_only_each_once(
 # --- profile.save: History marked by API (decision 3a) ---------------------------
 
 
-def test_history_entries_made_by_the_api_are_marked(qapp: object) -> None:
-    """history.made_by("api"): each entry made while it is set, and work
-    later() runs on the writer thread, carries {"by": "api"} and a title
-    ending "(by API)"; outside it nothing is marked."""
-    from gremlin import history
+def test_history_entries_made_by_the_api_are_marked(
+    qapp: object, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """history.made_by("api"): each entry made while it is set, and the work
+    queued from it (a profile save's comparison, run by the writer), carries
+    {"by": "api"} and a title ending "(by API)"; outside it nothing is
+    marked."""
+    from gremlin import history, history_profile
 
+    monkeypatch.setattr(history, "folder", lambda: tmp_path / "history")
+    monkeypatch.setattr(history, "_pruned", True)
     seen: list[dict] = []
     with history.made_by("api"):
         seen.append(history._make("profile", "Saved a", {}, None, None, "save"))  # noqa: SLF001
-        history.later(
-            lambda: seen.append(
-                history._make("profile", "Saved b", {}, None, None, "save")  # noqa: SLF001
-            )
-        )
+        history_profile.record_save(tmp_path / "b.xml", None, "<profile/>")
     history.flush()
     history._settle()  # noqa: SLF001
+    seen.extend(history.entries("profile"))
     seen.append(history._make("profile", "Saved c", {}, None, None, "save"))  # noqa: SLF001
     marked = {e["title"]: e.get("by") for e in seen}
     assert marked == {
         "Saved a (by API)": "api",
-        "Saved b (by API)": "api",
+        "Saved b.xml (by API)": "api",
         "Saved c": None,
     }
     # A Restore of a marked entry is the user's: its title drops the mark.
@@ -632,8 +641,8 @@ def test_profile_save_marks_its_history_entries_by_api(
     path = tmp_path / "api-save.xml"
     before = "<profile><devices/></profile>"
     after = "<profile><devices/><settings><x/></settings></profile>"
-    made: list[dict] = []
-    monkeypatch.setattr(history, "_append", lambda entry: made.append(entry))
+    monkeypatch.setattr(history, "folder", lambda: tmp_path / "history")
+    monkeypatch.setattr(history, "_pruned", True)
 
     class _Backend:
         def profilePath(self) -> str:
@@ -647,6 +656,7 @@ def test_profile_save_marks_its_history_entries_by_api(
     assert control_api._profile_save({}) == {"profile": str(path), "saved": True}  # noqa: SLF001
     history.flush()
     history._settle()  # noqa: SLF001
+    made = history.entries("profile")
     mine = [e for e in made if (e.get("subject") or {}).get("profile") == str(path)]
     assert {e["kind"] for e in mine} >= {"profile"}
     assert all(e.get("by") == "api" for e in mine), mine
@@ -656,29 +666,35 @@ def test_profile_save_marks_its_history_entries_by_api(
 def test_command_run_with_an_unknown_id_is_an_error(connected: ctl.Client) -> None:
     """S17: an id that isn't a main window command fails the call ("No
     command called ..."); a known one that can't run now answers ran false."""
-    from gremlin.ui.backend import Backend
+    from PySide6 import QtQml
 
-    ran: list[str] = []
+    from test.unit.backend_fakes import fake_backend
 
-    class _Backend:
-        def command_list(self) -> list[dict]:
-            return [{"id": "view.home", "text": "Home", "group": "View"}]
+    # The main window's menu commands, as Main.qml hands them over: one known
+    # command that is not usable now.
+    engine = QtQml.QJSEngine()
+    engine.evaluate("var ran = []")
+    list_fn = engine.evaluate(
+        '(function () { return [{id: "view.home", text: "Home", group: "View"}] })'
+    )
+    run_fn = engine.evaluate("(function (id) { ran.push(id); return false })")
+    be = fake_backend()
+    be.setCommandBridge(list_fn, run_fn)
 
-        def run_command_id(self, command_id: str) -> bool:
-            ran.append(command_id)
-            return False  # known, but not usable now
+    def ran() -> str:
+        return str(engine.evaluate("ran.join(',')").toString())
 
     with control_api._calls_lock:  # noqa: SLF001
         kept = {n: control_api._calls.get(n) for n in ("commands", "command.run")}  # noqa: SLF001
-    Backend.klass.register_api_calls(_Backend(), control_api)  # type: ignore[arg-type]
+    be.register_api_calls(control_api)
     try:
         with pytest.raises(ctl.CallError, match="No command called 'no.such.command'"):
             _off_main(lambda: connected.call("command.run", id="no.such.command"))
-        assert ran == []
+        assert ran() == ""
         assert _off_main(lambda: connected.call("command.run", id="view.home")) == {
             "ran": False
         }
-        assert ran == ["view.home"]
+        assert ran() == "view.home"
     finally:
         with control_api._calls_lock:  # noqa: SLF001
             for name, entry in kept.items():
@@ -940,31 +956,18 @@ def test_backend_says_when_it_has_handled_the_runs_answer(qapp: object) -> None:
     """Backend's handlers update the status, then emit runStartHandled /
     runStopHandled (what run.start / run.stop wait on), also for a Stop
     answered while a later Run is still starting."""
-    from gremlin.ui.backend import Backend
+    from test.unit.backend_fakes import fake_backend
 
-    class _Runner:
-        def is_running(self) -> bool:
-            return False
-
-    class _Stub(QtCore.QObject):
-        runStartHandled = QtCore.Signal(bool, str)
-        runStopHandled = QtCore.Signal()
-        activityChanged = QtCore.Signal()
-
-        def __init__(self) -> None:
-            super().__init__()
-            self.runner = _Runner()
-            self._starting = True
-            self._wanted_active = True
-
-    stub = _Stub()
+    be = fake_backend()
+    # A Run was pressed and the input thread has not answered yet.
+    be._call("set_state", {"starting": True, "wanted_active": True})
     seen: list[tuple] = []
-    stub.runStartHandled.connect(lambda ok, error: seen.append(("start", ok, error)))
-    stub.runStopHandled.connect(lambda: seen.append(("stop",)))
-    Backend.klass._on_run_stopped(stub)  # type: ignore[arg-type]  # noqa: SLF001 - starting
-    Backend.klass._on_run_started(stub, False, "It failed.")  # type: ignore[arg-type]  # noqa: SLF001
-    assert stub._starting is False  # noqa: SLF001
-    Backend.klass._on_run_stopped(stub)  # type: ignore[arg-type]  # noqa: SLF001
+    be.runStartHandled.connect(lambda ok, error: seen.append(("start", ok, error)))
+    be.runStopHandled.connect(lambda: seen.append(("stop",)))
+    be._relay.run_stopped()  # noqa: SLF001 - starting
+    be._relay.run_started(False, "It failed.")  # noqa: SLF001
+    assert be._starting is False  # noqa: SLF001
+    be._relay.run_stopped()  # noqa: SLF001
     assert seen == [("stop",), ("start", False, "It failed."), ("stop",)]
 
 
@@ -1281,16 +1284,16 @@ def test_state_says_whether_actions_are_paused(
 def test_backend_paused_follows_the_event_handler(qapp: object) -> None:
     """The value state reads: paused while the event handler skips actions."""
     from gremlin import event_handler
-    from gremlin.ui.backend import Backend
+    from test.unit.backend_fakes import fake_backend
 
     handler = event_handler.EventHandler()
     before = handler.process_callbacks
-    read = Backend.klass.gremlinPaused.fget  # type: ignore[attr-defined]
+    be = fake_backend()
     try:
         handler.process_callbacks = False
-        assert read(None) is True
+        assert be.gremlinPaused is True
         handler.process_callbacks = True
-        assert read(None) is False
+        assert be.gremlinPaused is False
     finally:
         handler.process_callbacks = before
 

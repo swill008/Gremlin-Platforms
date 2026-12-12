@@ -422,15 +422,35 @@ def test_profile_notices_rebuild_the_open_profile_once(
     assert index.rebuilt == [profile]
 
 
-class _Listener(QtCore.QObject):
-    listeningTerminated = QtCore.Signal(list)
+class _Listener:
+    """The Rust input listener Search's backend made, fed through its relay as the
+    program's input would (the first call of `model.listen()` makes it)."""
 
-    def __init__(self, parent: QtCore.QObject | None = None) -> None:
-        super().__init__(parent)
-        self.enabled = False
+    def __init__(self, backend: object) -> None:
+        self._backend = backend
 
-    def setProperty(self, name: str, value: object) -> bool:  # noqa: N802
-        return True
+    def _real(self) -> object:
+        import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
+
+        return rust_listener.RustListener(
+            existing=self._backend._listener  # type: ignore[attr-defined]
+        )
+
+    @property
+    def enabled(self) -> bool:
+        return self._real().enabled  # type: ignore[attr-defined,no-any-return]
+
+    def hear(self, event: object | None = None) -> None:
+        """An input arrives (a key press or a stick button press); None: Esc held."""
+        relay = self._real().relay  # type: ignore[attr-defined]
+        if event is None:
+            relay._abort_listening()
+            return
+        event.is_pressed = True  # type: ignore[attr-defined]
+        if event.event_type == InputType.Keyboard:  # type: ignore[attr-defined]
+            relay._kb_event_cb(event)
+        else:
+            relay._joy_event_cb(event)
 
 
 class _Osc(QtCore.QObject):
@@ -451,8 +471,9 @@ def listen_parts(
     from gremlin import osc
     from gremlin.ui import util
 
-    listener, fake = _Listener(), _Osc("listening")
-    monkeypatch.setattr(util, "InputListenerModel", lambda _parent=None: listener)
+    listener, fake = _Listener(model.backend), _Osc("listening")
+    # No stick in these tests is one of the program's own outputs.
+    monkeypatch.setattr(util, "_is_output_device", lambda guid: False)
     monkeypatch.setattr(osc, "OscRuntime", lambda: fake)
     return listener, fake
 
@@ -472,7 +493,7 @@ def test_listen_a_key_fills_the_box(
     event = types.SimpleNamespace(
         event_type=InputType.Keyboard, identifier=(63, False), device_guid=_KEYS
     )
-    listener.listeningTerminated.emit([event])
+    listener.hear(event)
     _heard()
     assert not model.listening and not listener.enabled
     assert model.heardText == "Heard: F5"
@@ -493,7 +514,7 @@ def test_listen_a_stick_button(
     event = types.SimpleNamespace(
         event_type=InputType.JoystickButton, identifier=4, device_guid=_STICK
     )
-    listener.listeningTerminated.emit([event])
+    listener.hear(event)
     _heard()
     assert model.text == 'device:"T.16000M" "Button 4"'
     assert [r["inputLabel"] for r in _results(model)] == ["Button 4"]
@@ -509,7 +530,7 @@ def test_listen_osc_and_esc(
     assert model.heardText == "Heard: OSC /fader1"
     assert model.text == 'osc:"/fader1"'
     model.listen()
-    listener.listeningTerminated.emit([])  # Esc held
+    listener.hear()  # Esc held
     _heard()
     assert not model.listening and model.text == 'osc:"/fader1"'
 

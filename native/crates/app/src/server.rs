@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The control pipe (Python `control_api._Server`, spec 13 S1-S12): `api/endpoint.json` in
-//! the user folder and a gremlin-pipe server whose requests `core::control` answers.
+//! the user folder and a gremlin-pipe server whose requests `core::control` answers; and
+//! its switch ([`ControlSwitch`], `control_api.start` / `apply` / `stop`): the pipe is open
+//! while Options > General > "Allow control from other programs" is on (test mode: always,
+//! 13 S32), and follows the setting's changes.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -9,9 +12,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use gremlin_core::config::Value as Setting;
 use gremlin_core::control::{
     error_answer, Code, ControlApi, IDLE, MAX_CONNECTIONS, MAX_REQUEST_BYTES, PROTOCOL_VERSION,
 };
+use gremlin_core::notices::{Delivery, NoticeHub, SubscriptionId, Topic};
+use gremlin_core::owners::ConfigOwner;
 use gremlin_core::stores::Endpoint;
 use gremlin_core::sync::{lock, Event};
 use gremlin_core::threads;
@@ -26,6 +32,8 @@ pub const ENDPOINT_NAME: &str = "endpoint.json";
 
 /// How long one accept waits before it looks at the stop flag again.
 const ACCEPT_SLICE: Duration = Duration::from_secs(1);
+/// The start of [`Server::start`]'s error when only the endpoint file failed.
+const ENDPOINT_FAILED: &str = "endpoint.json could not be written";
 /// The pause after an OS error in accept, so a repeating fault is no busy loop.
 const FAULT_PAUSE: Duration = Duration::from_millis(100);
 
@@ -87,7 +95,7 @@ impl Server {
         .map_err(|e| e.to_string())?;
         if let Err(error) = write_endpoint(&server.endpoint, &endpoint) {
             server.close();
-            return Err(format!("endpoint.json could not be written: {error}"));
+            return Err(format!("{ENDPOINT_FAILED}: {error}"));
         }
         Ok(server)
     }
@@ -100,6 +108,181 @@ impl Server {
             conn.close();
         }
         remove_file(&self.endpoint);
+    }
+}
+
+/// `control_api.SWITCH_KEY`.
+pub const SWITCH_KEY: (&str, &str, &str) = ("global", "control", "allow-other-programs");
+
+/// An open pipe as the switch sees it.
+pub trait OpenPipe: Send + Sync {
+    fn close(&self);
+}
+
+impl OpenPipe for Server {
+    fn close(&self) {
+        Server::close(self);
+    }
+}
+
+/// Opens the pipe (`control_api._open`'s server and endpoint file).
+pub type PipeOpener = Box<dyn Fn() -> Result<Box<dyn OpenPipe>, String> + Send + Sync>;
+
+#[derive(Default)]
+struct SwitchState {
+    started: bool,
+    watching: Option<SubscriptionId>,
+    server: Option<Box<dyn OpenPipe>>,
+}
+
+/// `control_api.start` / `apply` / `stop`: the pipe follows the switch.
+pub struct ControlSwitch {
+    open: PipeOpener,
+    config: Arc<dyn ConfigOwner>,
+    notices: Arc<dyn NoticeHub>,
+    endpoint: PathBuf,
+    /// Test mode counts as on (13 S32), the saved setting unchanged.
+    test_mode: bool,
+    /// `_state_lock`: held while the pipe opens or closes, never while a notice is sent.
+    state: Mutex<SwitchState>,
+    me: std::sync::Weak<ControlSwitch>,
+}
+
+impl ControlSwitch {
+    /// The switch over the real pipe serving `api`.
+    pub(crate) fn new(
+        api: Arc<ControlApi>,
+        config: Arc<dyn ConfigOwner>,
+        notices: Arc<dyn NoticeHub>,
+        user_folder: PathBuf,
+        test_mode: bool,
+    ) -> Arc<Self> {
+        let folder = user_folder.clone();
+        let open: PipeOpener = Box::new(move || {
+            Server::start(Arc::clone(&api), &folder).map(|s| Box::new(s) as Box<dyn OpenPipe>)
+        });
+        Self::with_opener(open, config, notices, &user_folder, test_mode)
+    }
+
+    pub(crate) fn with_opener(
+        open: PipeOpener,
+        config: Arc<dyn ConfigOwner>,
+        notices: Arc<dyn NoticeHub>,
+        user_folder: &Path,
+        test_mode: bool,
+    ) -> Arc<Self> {
+        Arc::new_cyclic(|me| Self {
+            open,
+            config,
+            notices,
+            endpoint: endpoint_path(user_folder),
+            test_mode,
+            state: Mutex::default(),
+            me: me.clone(),
+        })
+    }
+
+    /// `allowed`: the switch is on (false when it can't be read); test mode is on.
+    pub fn allowed(&self) -> bool {
+        if self.test_mode {
+            return true;
+        }
+        let (s, g, n) = SWITCH_KEY;
+        matches!(self.config.value(s, g, n), Ok(Setting::Bool(true)))
+    }
+
+    /// `start`: at program start the pipe opens while the switch is on, and follows it
+    /// (`configChanged`) until [`ControlSwitch::stop`].
+    pub fn start(&self) {
+        let subscribe = {
+            let mut state = lock(&self.state);
+            state.started = true;
+            state.watching.is_none()
+        };
+        if subscribe {
+            let weak = self.me.clone();
+            let id = self.notices.subscribe(
+                Topic::ConfigChanged,
+                Delivery::Auto,
+                Arc::new(move |_| {
+                    if let Some(me) = weak.upgrade() {
+                        me.apply();
+                    }
+                }),
+            );
+            lock(&self.state).watching = Some(id);
+        }
+        self.apply();
+    }
+
+    /// `apply`: opens or closes the pipe to match the switch.
+    pub fn apply(&self) {
+        let allowed = self.allowed();
+        let mut state = lock(&self.state);
+        let want = state.started && allowed;
+        if want && state.server.is_none() {
+            match (self.open)() {
+                Ok(server) => {
+                    state.server = Some(server);
+                    log::warn!(target: "system", "API: control from other programs is on (pipe open)");
+                }
+                Err(error) => {
+                    let what = if error.starts_with(ENDPOINT_FAILED) {
+                        "API: endpoint.json could not be written"
+                    } else {
+                        "API: the pipe could not open"
+                    };
+                    log::error!(target: "system", "{what}\n{error}");
+                }
+            }
+        } else if !want && state.server.is_some() {
+            Self::close_server(&mut state, &self.endpoint);
+        } else if !want {
+            // One left by a program that ended badly.
+            remove_file(&self.endpoint);
+        }
+    }
+
+    /// `stop`: at quit the pipe closes and endpoint.json goes.
+    pub fn stop(&self) {
+        let watching = {
+            let mut state = lock(&self.state);
+            state.started = false;
+            state.watching.take()
+        };
+        if let Some(id) = watching {
+            self.notices.unsubscribe(id);
+        }
+        let mut state = lock(&self.state);
+        Self::close_server(&mut state, &self.endpoint);
+    }
+
+    /// The pipe is open (`running`).
+    #[cfg_attr(not(test), allow(dead_code, reason = "read by the tests"))]
+    pub fn running(&self) -> bool {
+        lock(&self.state).server.is_some()
+    }
+
+    fn close_server(state: &mut SwitchState, endpoint: &Path) {
+        if let Some(server) = state.server.take() {
+            server.close();
+            log::warn!(target: "system", "API: control from other programs is off (pipe closed)");
+        }
+        remove_file(endpoint);
+    }
+}
+
+impl crate::runtime::Part for ControlSwitch {
+    /// `control_api.start` (step 87).
+    fn start(&self) -> std::result::Result<(), String> {
+        ControlSwitch::start(self);
+        Ok(())
+    }
+
+    /// `control_api.stop` (S10).
+    fn stop(&self, _limit: Duration) -> std::result::Result<(), String> {
+        ControlSwitch::stop(self);
+        Ok(())
     }
 }
 

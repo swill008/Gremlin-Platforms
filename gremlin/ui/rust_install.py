@@ -1,6 +1,7 @@
 # -*- coding: utf-8; -*-
 
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-1): removed at J3 (the switch); hybrid-only, whole file
 
 """Feeds the Rust UI module's models (Rust port stage H): the What's New
 model, the Xbox Setup backend, the Options rows' backend, the Calibration
@@ -72,6 +73,7 @@ _DEFAULT_ORDER = (
     "install_keyboard", "install_osc_layout", "install_sensitivity_window",
     "install_tools", "install_window_placement",
     "install_memory_release", "install_window_trace",
+    "install_input_listener",
 )
 
 
@@ -1324,8 +1326,6 @@ def install_hidhide(backend: object | None = None) -> None:
 
 # ---- History window (H12, 08 S12, S12b) ------------------------------------------
 
-_history_connected = False
-
 
 class _HistoryBackend:
     """What the Rust HistoryModel (Tools > History) needs from Python. The
@@ -1475,18 +1475,12 @@ class _HistoryBackend:
 
 @_default_install
 def install_history(backend: object | None = None) -> None:
-    """Connects the Rust HistoryModel (Tools > History) to the History owner
-    and to the writer's "an entry was written" notice. The app does it at
-    start-up, before any QML loads; `backend` is for tests (a fake with the
-    same methods); installing again replaces the backend."""
-    from gremlin import history
-
+    """Connects the Rust HistoryModel (Tools > History) to the History owner.
+    The owner's writer tells the model itself after each write (J1-F2). The
+    app does it at start-up, before any QML loads; `backend` is for tests (a
+    fake with the same methods); installing again replaces the backend."""
     module = rust_ui.load()
     module.set_history_backend(backend if backend is not None else _HistoryBackend())
-    global _history_connected
-    if not _history_connected:
-        history.add_written_listener(module.history_written)
-        _history_connected = True
 
 
 # ---- H14: Tools > Device Library (10) ---------------------------------------
@@ -2501,15 +2495,20 @@ class _SearchBackend:
         """Enables the input listener (a stick control, a key); true when OSC
         is listening too (its messages are forwarded)."""
         from gremlin import osc
-        from gremlin.ui.util import InputListenerModel
 
         if self._listener is None:
-            listener = InputListenerModel(self._owner)
+            listener = rust_ui.wrap(
+                rust_ui.load().new_input_listener_model(), self._owner
+            )
             listener.setProperty("eventTypes", ["axis", "button", "hat", "key"])
             listener.setProperty("multipleInputs", False)
-            listener.listeningTerminated.connect(self._on_listened)
+            QtCore.QObject.connect(
+                listener,
+                QtCore.SIGNAL("listeningTerminated(QVariant)"),
+                self._on_listened,
+            )
             self._listener = listener
-        self._listener.enabled = True  # type: ignore[attr-defined]
+        self._listener.setProperty("enabled", True)
         try:
             runtime = osc.OscRuntime()
             on = runtime.listenInfo().get("state") == "listening"
@@ -2522,7 +2521,7 @@ class _SearchBackend:
 
     def listen_stop(self, unhook_osc: bool) -> None:
         if self._listener is not None:
-            self._listener.enabled = False  # type: ignore[attr-defined]
+            self._listener.setProperty("enabled", False)
         if unhook_osc:
             from gremlin import osc
 
@@ -2539,8 +2538,15 @@ class _SearchBackend:
 
         heard = []
         for event in inputs[:1]:
-            kind = getattr(event, "event_type", None)
-            ident = getattr(event, "identifier", None)
+            # The listener's plain map: `deviceGuid`, `eventType` (the type's name) and
+            # `identifier` (a key's scan code and extended flag, or the input's number).
+            kind = InputType.to_enum(str(event.get("eventType", "")))
+            numbers = event.get("identifier") or []
+            ident: object = (
+                (int(numbers[0]), bool(numbers[1]))
+                if kind == InputType.Keyboard and len(numbers) > 1
+                else (numbers[0] if numbers else None)
+            )
             try:
                 label = common.input_to_ui_string(kind, ident)  # type: ignore[arg-type]
             except Exception:  # noqa: BLE001 - an input with no ui string
@@ -2549,7 +2555,7 @@ class _SearchBackend:
             device = (
                 ""
                 if is_key
-                else pairing.device_label(str(getattr(event, "device_guid", "") or ""))
+                else pairing.device_label(str(event.get("deviceGuid") or ""))
             )
             heard.append((is_key, label, device))
         rust_ui.load().search_listened(heard)
@@ -3306,10 +3312,10 @@ class _ScriptsBackend:
 
         from gremlin.logical_device import LogicalDevice
         from gremlin.types import InputType
-        from gremlin.ui.device import InputIdentifier
+        from gremlin.ui import input_identifier
 
         owner = cast(Any, shiboken6.wrapInstance(parent, QtCore.QObject))
-        made = InputIdentifier(
+        made = input_identifier.make(
             LogicalDevice.device_guid, InputType.to_enum(input_type), input_id, owner
         )
         return int(shiboken6.getCppPointer(made)[0])
@@ -3319,9 +3325,11 @@ class _ScriptsBackend:
         import shiboken6
 
         from gremlin.types import InputType
+        from gremlin.ui import input_identifier
 
         found = shiboken6.wrapInstance(address, QtCore.QObject)
-        return (InputType.to_string(found.input_type), int(found.input_id))  # type: ignore[attr-defined]
+        _guid, input_type, input_id = input_identifier.fields(found)
+        return (InputType.to_string(cast(Any, input_type)), int(input_id))
 
     # ---- OSC input ----
 
@@ -3340,9 +3348,9 @@ class _ScriptsBackend:
     # ---- physical input ----
 
     def physical_label(self, handle: int) -> str:
-        from gremlin.ui.device import InputIdentifier
+        from gremlin.ui import input_identifier
 
-        return str(InputIdentifier(*self._var(handle).value).label)
+        return input_identifier.label(input_identifier.make(*self._var(handle).value))
 
     def set_physical(
         self, handle: int, device_guid: str, event_type: str, identifier: int
@@ -6788,7 +6796,8 @@ def _edit_lock_owner() -> int:
     owner = getattr(getattr(backend, "Backend", None), "instance", None)
     if owner is None:
         return 0
-    return int(shiboken6.getCppPointer(owner)[0])
+    # The Python face of the Rust Backend: its QObject is `.object`.
+    return int(shiboken6.getCppPointer(getattr(owner, "object", owner))[0])
 
 
 @_default_install
@@ -11188,7 +11197,7 @@ def memory_release_expose(engine: QtCore.QObject) -> QtCore.QObject:
 # unused compiled QML and garbage (release_unused), and Windows is told it
 # may take back the memory pages nothing is using. Showing the window again
 # (leaveTray) loads the pages afresh. The profile keeps running throughout.
-# Whether to enter is the caller's choice (SystemTrayIcon._sync_tray).
+# Whether to enter is the caller's choice (the SystemTray object's sync_tray).
 
 
 def _wrapper_type(obj: object) -> str:
@@ -11426,6 +11435,284 @@ def window_trace_save_state() -> None:
     """Debug > Save Window State (S178): the state to system.log at Warning
     and, while the Window row is on, a WINDOW line. Changes nothing."""
     _window_trace_ready().window_trace_save_state()
+
+
+# The system tray (01 S63, S73, S85, S87, S173-S176, S194, D-01-TRAY-TRUTH).
+# Minimizing or closing hides the main window to the tray when the option is
+# on; the icon's menu shows or hides the window, runs or stops the profile,
+# switches Screen Saver Mode and Start with Windows, and exits. The tray
+# window also takes the installer's quit request and records power messages,
+# and a native filter catches a show Windows made without Qt. The flow is the
+# Rust SystemTray object, the tray window, icon, menu and filters are C++
+# (native/crates/ui/src/system_tray*); this is the Python it reaches.
+
+
+class _SystemTrayBackend:
+    """What one tray needs from Python, for the main window `window`.
+    `backend` (the Backend) and `configuration` are for tests."""
+
+    def __init__(
+        self,
+        window: QtCore.QObject,
+        backend: object | None = None,
+        configuration: Callable[[], Any] | None = None,
+    ) -> None:
+        if backend is None:
+            from gremlin.ui.backend import Backend
+
+            backend = Backend()
+        if configuration is None:
+            from gremlin.config import Configuration
+
+            configuration = Configuration
+        self.window = window
+        self.backend: Any = backend
+        self.configuration = configuration
+
+    def window_type(self) -> str:
+        return _wrapper_type(self.window)
+
+    @staticmethod
+    def icon_paths() -> tuple[str, str]:
+        import gremlin.util
+
+        idle, active = rust_ui.load().system_tray_constants()["ICON_PATHS"]
+        return gremlin.util.resource_path(idle), gremlin.util.resource_path(active)
+
+    @staticmethod
+    def strerror(code: int) -> str:
+        """pywin32's text for a Windows error."""
+        import win32api
+
+        try:
+            return str(win32api.FormatMessage(code)).rstrip()
+        except Exception:
+            return "No error message is available"
+
+    def win_error(self, function: str, code: int) -> BaseException:
+        """The error pywin32 raised for a failed call."""
+        import pywintypes
+
+        return pywintypes.error(code, function, self.strerror(code))
+
+    @staticmethod
+    def log(level: str, text: str, exc: BaseException | None) -> None:
+        getattr(logging.getLogger("system"), level)(text, exc_info=exc)
+
+    @staticmethod
+    def log_raising(level: str, text: str) -> None:
+        getattr(logging.getLogger("system"), level)(text)
+
+    @staticmethod
+    def note(text: str) -> None:
+        """A Window trace step; tracing can never break the tray."""
+        with contextlib.suppress(Exception):
+            from gremlin import window_state
+
+            window_state.note("Main window", text)
+
+    @staticmethod
+    def warn(text: str) -> None:
+        """A "Window:" warning in system.log (01 S175)."""
+        with contextlib.suppress(Exception):
+            from gremlin import window_state
+
+            window_state.warn(text)
+
+    def minimize_to_tray(self) -> bool:
+        key = ("global", "general", "minimize-to-tray")
+        return bool(
+            self.configuration().exists(*key) and self.configuration().value(*key)
+        )
+
+    def notice_due(self) -> bool:
+        cfg = self.configuration()
+        key = ("global", "internal", "tray-notice-shown")
+        return bool(cfg.exists(*key) and not cfg.value(*key))
+
+    def notice_shown(self) -> None:
+        self.configuration().set("global", "internal", "tray-notice-shown", True)
+
+    def gremlin_active(self) -> bool:
+        return bool(self.backend.gremlinActive)
+
+    def toggle_active_state(self) -> None:
+        self.backend.toggleActiveState()
+
+    def quit_requested(self) -> None:
+        self.backend.quitRequested.emit()
+
+    def enter_tray(self) -> bool:
+        return bool(enter_tray(self.window, self.backend.engine))
+
+    def leave_tray(self) -> bool:
+        return bool(leave_tray(self.window))
+
+    def save_window(self) -> None:
+        from PySide6 import QtGui
+
+        from gremlin.ui import window_placement
+
+        window_placement.save_window(cast(QtGui.QWindow, self.window))
+
+    def release_graphics(self) -> None:
+        let_hidden_window_release_graphics(self.window)
+
+    def connect_activity(self, tray: int) -> None:
+        module = rust_ui.load()
+        self.backend.activityChanged.connect(lambda: module.system_tray_activity(tray))
+
+    @staticmethod
+    def set_tray_reader(tray: int) -> None:
+        from gremlin import window_state
+
+        module = rust_ui.load()
+        window_state.set_tray_state_reader(
+            lambda: module.system_tray_get(tray, "trayed") == 1
+        )
+
+    @staticmethod
+    def startup_module() -> None:
+        from gremlin import startup_entry  # noqa: F401
+
+    @staticmethod
+    def startup_state() -> str:
+        from gremlin import startup_entry
+
+        return str(startup_entry.state(store=None))
+
+    @staticmethod
+    def startup_set(on: bool) -> bool:
+        from gremlin import startup_entry
+
+        return bool(startup_entry.set_enabled(on, store=None))
+
+    @staticmethod
+    def startup_open() -> bool:
+        from gremlin import startup_entry
+
+        return bool(startup_entry.open_windows_startup_settings())
+
+    @staticmethod
+    def _ssm_model() -> types.ModuleType | None:
+        try:
+            from gremlin.ui import screen_saver_mode_model as model
+
+            for name in ("ssm_enabled", "set_ssm_enabled", "turn_displays_off_now"):
+                getattr(model, name)
+            return model
+        except (ImportError, AttributeError):
+            return None
+
+    def ssm_available(self) -> bool:
+        return self._ssm_model() is not None
+
+    def ssm_enabled(self) -> bool:
+        return bool(getattr(self._ssm_model(), "ssm_enabled")())
+
+    def ssm_set(self, on: bool) -> None:
+        getattr(self._ssm_model(), "set_ssm_enabled")(on)
+
+    def ssm_off_now(self) -> None:
+        getattr(self._ssm_model(), "turn_displays_off_now")()
+
+    @staticmethod
+    def ssm_trace(text: str) -> None:
+        with contextlib.suppress(Exception):
+            from gremlin import trace
+
+            trace.screen_saver(text)
+
+
+def new_system_tray(
+    window: QtCore.QObject, native: bool = True, backend: object | None = None
+) -> QtCore.QObject:
+    """The tray icon for the main window (a QWindow). Without `native` no
+    tray window or icon is made and every tray call is recorded
+    (system_tray_calls): what tests use. `backend` is a _SystemTrayBackend
+    (tests pass one over fakes). Main thread. Release it at quit
+    (release_system_tray)."""
+    be = backend if backend is not None else _SystemTrayBackend(window)
+    address = rust_ui.load().new_system_tray(_address(window), native, be)
+    return rust_ui.wrap(address)
+
+
+def release_system_tray(tray: QtCore.QObject) -> None:
+    """Takes the tray icon, its window and the native filter away."""
+    rust_ui.load().system_tray_release(_address(tray))
+
+
+def system_tray_message(
+    tray: QtCore.QObject, message: int, wparam: int = 0, lparam: int = 0
+) -> int | None:
+    """A message to the tray window as Windows sends it; its answer, None when
+    the tray window is gone or the message is not one it takes."""
+    return rust_ui.load().system_tray_dispatch(_address(tray), message, wparam, lparam)
+
+
+def system_tray_native_message(
+    tray: QtCore.QObject, hwnd: int, message: int, wparam: int = 0, pos_flags: int = -1
+) -> bool:
+    """The native show filter on a message for `hwnd` (a WINDOWPOS with
+    `pos_flags` when >= 0); whether it took it (never)."""
+    return bool(
+        rust_ui.load().system_tray_filter(
+            _address(tray), hwnd, message, wparam, pos_flags
+        )
+    )
+
+
+def system_tray_close(tray: QtCore.QObject, spontaneous: bool = True) -> bool:
+    """A close of the main window through the tray's event filter (the X
+    when spontaneous); whether the tray took it (and hid the window)."""
+    return bool(rust_ui.load().system_tray_close_event(_address(tray), spontaneous))
+
+
+def system_tray_restore(tray: QtCore.QObject, cause: str = "shown") -> None:
+    """Shows the window as it was, raised and active."""
+    rust_ui.load().system_tray_restore(_address(tray), cause)
+
+
+def system_tray_show_balloon(tray: QtCore.QObject, title: str, text: str) -> None:
+    """A Windows notification from the tray icon."""
+    rust_ui.load().system_tray_show_balloon(_address(tray), title, text)
+
+
+def system_tray_state(tray: QtCore.QObject, key: str) -> int:
+    """"trayed", "icon_present", "last_mode", "adopt_queued", "hide_asked",
+    "main_hwnd", "hwnd", "display", "filter_installed"."""
+    return int(rust_ui.load().system_tray_get(_address(tray), key))
+
+
+def system_tray_calls(tray: QtCore.QObject) -> list[dict]:
+    """The tray calls a tray made without `native` recorded."""
+    import json
+
+    return list(json.loads(rust_ui.load().system_tray_calls(_address(tray))))
+
+
+def system_tray_poke(tray: QtCore.QObject, key: str, value: int) -> None:
+    """Tests: "main_hwnd", "native_state" (bit 0 shown, bit 1 minimized; -2
+    off), "display_handle", "last_error", "fail_create", "fail_add",
+    "clear_calls", "icon_present", "trayed"."""
+    rust_ui.load().system_tray_poke(_address(tray), key, value)
+
+
+def system_tray_poke_next(key: str, value: int) -> None:
+    """Tests: "display_handle", "last_error", "fail_create" or "fail_add"
+    for the next tray made (once); `forget_warning` (any key) also lets the
+    display power warning be given again."""
+    module = rust_ui.load()
+    if key == "forget_warning":
+        module.system_tray_reset_display_warned()
+        return
+    module.system_tray_poke(0, key, value)
+
+
+def system_tray_constants() -> dict:
+    """The tray's message numbers, menu ids and the installer's quit request
+    name and answer (01 S173)."""
+    return dict(rust_ui.load().system_tray_constants())
 
 
 # The control API's window calls (claude/plans/control-api-contract.md; 13
@@ -11729,3 +12016,271 @@ def _named(fn: Callable[..., Any], name: str) -> Callable[..., Any]:
 
     run.__name__ = name
     return run
+
+
+# ---- Input listener (screen 25) ------------------------------------------------------
+
+# The relay of each live Rust `InputListenerModel`, by the model's address (tests
+# read it).
+_listener_relays: dict[int, _ListenerRelay] = {}
+
+
+def plain_events(events: list) -> list[dict]:
+    """Recorded events as plain maps (what the Rust listener emits): `deviceGuid`,
+    `eventType` (the input type's name) and `identifier` (a list: a key's scan code and
+    extended flag, or the input's number)."""
+    from gremlin.types import InputType
+
+    out = []
+    for event in events:
+        ident = event.identifier
+        out.append(
+            {
+                "deviceGuid": str(event.device_guid),
+                "eventType": InputType.to_string(event.event_type),
+                "identifier": [int(i) for i in ident]
+                if isinstance(ident, tuple)
+                # A mouse button is a MouseButton member: its number.
+                else [int(getattr(ident, "value", ident))],
+            }
+        )
+    return out
+
+
+class _ListenerRelay(QtCore.QObject):
+    """The program's side of one Rust `InputListenerModel` (a child of it): connects
+    to the event signals while it listens, applies the filters that need the program
+    (events the program made, its own outputs, a stick's noise, the 1 s Esc timer, the
+    shared mouse hook, input highlighting) and forwards each event that passed to the
+    model's `heard` on the Qt thread. The signals reach it queued from the input
+    thread, as they reached Python's `InputListenerModel` (the relay is a QObject of
+    the main thread). The rules are Rust's (native/crates/ui input_listener.rs)."""
+
+    def __init__(self, address: int) -> None:
+        import shiboken6
+
+        from gremlin.ui import util
+
+        super().__init__()
+        self._address = address
+        self._types: list = []
+        # Esc held 1 s cancels listening (a main-thread timer: it touches Qt signals and
+        # the mouse hook).
+        self._abort_timer: Any = None
+        # Whether this listener holds the shared mouse hook.
+        self._mouse_hooked = False
+        # Whether its signals are connected (listening right now).
+        self._listening = False
+        # Its name in the input highlighting holds (03 S114, 09 S33).
+        self._highlight_holder = f"listen-{next(util._holder_ids)}"
+        # The wrapper of the model stays as long as the relay: when a wrapper goes,
+        # PySide6 marks the wrappers of its children gone too.
+        self._model: QtCore.QObject = shiboken6.wrapInstance(  # type: ignore[assignment]
+            address, QtCore.QObject
+        )
+        self.setParent(self._model)
+        _listener_relays[address] = self
+        self.destroyed.connect(lambda *_: _listener_relays.pop(address, None))
+
+    # -- what the Rust model asks of the program ------------------------------------
+
+    def set_event_types(self, names: list[str]) -> None:
+        from gremlin.types import InputType
+
+        self._types = [InputType.to_enum(n) for n in names]
+
+    def hold(self) -> None:
+        from gremlin import shared_state
+
+        shared_state.hold_input_highlighting(self._highlight_holder)
+
+    def release(self) -> None:
+        from gremlin import shared_state
+        from gremlin.ui import util
+
+        shared_state.release_input_highlighting(
+            self._highlight_holder, util.LISTEN_RELEASE_DELAY
+        )
+
+    def connect_listeners(self) -> None:
+        from gremlin import event_handler, windows_event_hook
+        from gremlin.types import InputType
+
+        # Start listening to user inputs.
+        event_listener = event_handler.EventListener()
+        self._listening = True
+        # Keyboard events are always listened to in order to catch the ESC key to abort
+        # input listening.
+        event_listener.keyboard_event.connect(self._kb_event_cb)
+        if (
+            InputType.JoystickAxis in self._types
+            or InputType.JoystickButton in self._types
+            or InputType.JoystickHat in self._types
+        ):
+            event_listener.joystick_event.connect(self._joy_event_cb)
+        if InputType.Mouse in self._types:
+            windows_event_hook.MouseHook().acquire()
+            self._mouse_hooked = True
+            event_listener.mouse_event.connect(self._mouse_event_cb)
+
+    def disconnect_listeners(self) -> None:
+        from gremlin import event_handler, windows_event_hook
+        from gremlin.types import InputType
+
+        if not self._listening:
+            return
+        self._listening = False
+        event_listener = event_handler.EventListener()
+        event_listener.keyboard_event.disconnect(self._kb_event_cb)
+        if (
+            InputType.JoystickAxis in self._types
+            or InputType.JoystickButton in self._types
+            or InputType.JoystickHat in self._types
+        ):
+            try:
+                event_listener.joystick_event.disconnect(self._joy_event_cb)
+            except RuntimeError:
+                pass
+        if InputType.Mouse in self._types:
+            try:
+                event_listener.mouse_event.disconnect(self._mouse_event_cb)
+            except RuntimeError:
+                pass
+
+        # Let go of the shared mouse hook; macro Record may still use it.
+        if self._mouse_hooked:
+            self._mouse_hooked = False
+            windows_event_hook.MouseHook().release()
+
+    def cancel_abort(self) -> None:
+        if self._abort_timer is not None:
+            self._abort_timer.cancel()
+            self._abort_timer = None
+
+    def _abort_listening(self) -> None:
+        """The Esc timer ran out: stops all listening activities."""
+        import shiboken6
+
+        self._abort_timer = None
+        if not shiboken6.isValid(self):
+            # The model went with its page first; its connections went with it.
+            return
+        self.disconnect_listeners()
+        self._send("aborted", None)
+
+    # -- events -------------------------------------------------------------------
+
+    def _send(
+        self,
+        kind: str,
+        event: Any,  # noqa: ANN401
+        pressed: bool = False,
+        esc: bool = False,
+    ) -> None:
+        """Passes what the rules need of an event to the model, now (Qt thread)."""
+        import json
+
+        import shiboken6
+
+        from gremlin.types import InputType
+
+        if not shiboken6.isValid(self):
+            return
+        spec: dict[str, Any] = {"p": pressed, "esc": esc}
+        if event is not None:
+            ident = event.identifier
+            spec.update(
+                g=str(event.device_guid),
+                t=InputType.to_string(event.event_type),
+                id=[int(i) for i in ident]
+                if isinstance(ident, tuple)
+                else [int(getattr(ident, "value", ident))],
+            )
+        rust_ui.load().logical_invoke(self._address, "heard", [kind, json.dumps(spec)])
+
+    @QtCore.Slot(object)
+    def _joy_event_cb(self, event: Any) -> None:  # noqa: ANN401
+        """Processes a joystick event."""
+        import dill
+        from gremlin import device_helpers, shared_state
+        from gremlin.types import HatDirection, InputType
+        from gremlin.ui import util
+
+        # Ignore events from non-physical devices and ones the program made (macro
+        # steps, refresh axes, Hat as Buttons: GL-244).
+        if getattr(event, "synthetic", False):
+            return
+        if event.device_guid in (dill.UUID_LogicalDevice, dill.UUID_Virtual):
+            return
+
+        # Only react to events we're interested in.
+        if event.event_type not in self._types:
+            return
+
+        # Nor the program's own outputs: while a profile runs, a press comes back from
+        # vJoy or the Xbox pad too (02 S63, G22).
+        if util._is_output_device(event.device_guid):
+            return
+
+        # Ensure input highlighting is turned off, even if input request dialogs are
+        # spawned in quick succession.
+        shared_state.hold_input_highlighting(self._highlight_holder)
+
+        match event.event_type:
+            case InputType.JoystickButton:
+                self._send("button", event, pressed=bool(event.is_pressed))
+            case InputType.JoystickAxis:
+                if device_helpers.JoystickInputSignificant().should_process(event):
+                    self._send("single", event)
+            case InputType.JoystickHat:
+                if event.value != HatDirection.Center:
+                    self._send("single", event)
+
+    @QtCore.Slot(object)
+    def _kb_event_cb(self, event: Any) -> None:  # noqa: ANN401
+        """Processes a keyboard event."""
+        from gremlin import keyboard, threads
+
+        # Special handling for the ESC key, to abort listening if it is held.
+        is_esc = keyboard.key_from_code(*event.identifier) == keyboard.key_from_name(
+            "esc"
+        )
+        if is_esc:
+            # Only a 1 s hold cancels; letting go sooner is no cancel, also when keys
+            # are not being listened for (decision D-02-Q9).
+            if event.is_pressed:
+                if self._abort_timer is None or not self._abort_timer.is_alive():
+                    self._abort_timer = threads.main_timer(
+                        "input listening abort", 1.0, self._abort_listening
+                    )
+            else:
+                self.cancel_abort()
+        self._send("key", event, pressed=bool(event.is_pressed), esc=is_esc)
+
+    @QtCore.Slot(object)
+    def _mouse_event_cb(self, event: Any) -> None:  # noqa: ANN401
+        """Processes a mouse event."""
+        from gremlin.types import MouseButton
+
+        # Only react to events we're interested in.
+        if event.event_type not in self._types:
+            return
+        if event.identifier in [MouseButton.WheelUp, MouseButton.WheelDown]:
+            self._send("single", event)
+        else:
+            self._send("button", event, pressed=bool(event.is_pressed))
+
+
+@_default_install
+def install_input_listener() -> None:
+    """Gives the Rust `InputListenerModel` (`InputListener.qml`, the Keyboard page's Add
+    Key, Search's Listen) the factory for its Python side. The app does it at start-up,
+    before any QML loads; installing again replaces the first."""
+    rust_ui.load().set_input_listener_backend(_ListenerRelay)
+
+
+def listener_relay_of(model: QtCore.QObject) -> _ListenerRelay | None:
+    """The relay of a Rust `InputListenerModel` (tests feed events through it)."""
+    import shiboken6
+
+    return _listener_relays.get(int(shiboken6.getCppPointer(model)[0]))

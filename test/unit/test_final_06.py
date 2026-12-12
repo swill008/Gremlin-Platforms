@@ -241,58 +241,54 @@ def test_a_missing_module_says_so_and_runs_nothing(
 
 
 def _backend_stub(order: list[str], running: bool = True) -> Any:  # noqa: ANN401
-    def activate(on: bool) -> None:
-        order.append("run" if on else "stop")
-        stub.gremlinActive = on
-        stub._wanted_active = on
+    """The real Backend with the Run and the profile file reading recorded."""
+    from test.unit.backend_fakes import FakeRunner, fake_backend
 
-    def read(fpath: str) -> None:
-        order.append("read")
-        stub.profile = SimpleNamespace(fpath=Path(fpath))
+    runner = FakeRunner()
+    runner.running = running
 
-    stub: Any = SimpleNamespace(
-        gremlinActive=running,
-        _wanted_active=running,
-        activate_gremlin=activate,
+    def start(*_a: object) -> None:
+        order.append("run")
+        runner.running = True
+
+    def stop() -> None:
+        order.append("stop")
+        runner.running = False
+
+    be = fake_backend(
+        runner=runner,
+        run_control=SimpleNamespace(start=start, stop=stop),
         profile=SimpleNamespace(fpath=None),
-        _load_problem="",
-        _read_profile=read,
-        newProfile=lambda: order.append("new"),
-        profileChanged=mock.MagicMock(),
-        windowTitleChanged=mock.MagicMock(),
-        # The recovery copy (04 S94): New and Open drop / offer copies.
-        _recovery=mock.MagicMock(),
-        _set_recovery_offer=lambda offer: None,
     )
-    return stub
+    be._wanted_active = running
+    be._host.profile_from_xml = lambda _path: order.append("read")  # type: ignore[method-assign]
+    return be
 
 
 def test_new_profile_stops_the_run_first(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gremlin.ui import backend as backend_mod
 
     order: list[str] = []
     stub = _backend_stub(order)
     old = stub.profile
-    monkeypatch.setattr(backend_mod, "signal", mock.MagicMock())
 
-    def stop(on: bool) -> None:
+    def stop() -> None:
         assert stub.profile is old  # stopped while the old one is still open
         order.append("stop")
+        stub.runner.running = False
 
-    stub.activate_gremlin = stop
-    backend_mod.Backend.klass.newProfile(stub)
+    stub._run_control.stop = stop
+    stub.newProfile()
     assert order == ["stop"]
     assert stub.profile is not old
 
 
 def test_opening_a_profile_stops_the_run_first(tmp_path: Path) -> None:
-    from gremlin.ui import backend as backend_mod
 
     path = tmp_path / "other.xml"
     path.write_text("<profile/>", encoding="utf-8")
     order: list[str] = []
     stub = _backend_stub(order)
-    assert backend_mod.Backend.klass._load_profile(stub, str(path), report=False)
+    assert stub._load_profile(str(path), report=False)
     assert order == ["stop", "read"]
 
 
@@ -443,7 +439,7 @@ def test_map_to_keyboard_puts_modifiers_first_and_releases_in_reverse(
         MapToKeyboardFunctor,
     )
     from action_plugins.map_to_keyboard.model import model as make_model
-    from gremlin.ui.util import InputListenerModel
+    from gremlin.ui import rust_install
 
     m = keyboard.key_from_name("m")
     shift = keyboard.key_from_name("leftshift")
@@ -452,17 +448,17 @@ def test_map_to_keyboard_puts_modifiers_first_and_releases_in_reverse(
     binding = _Binding()
     model = make_model(data, cast(Any, binding), cast(Any, None),
                        cast(Any, None), cast(Any, None))
-    listener = InputListenerModel()
     try:
-        # As InputListener.qml's plainEvents hands the editor.
+        # As InputListener.qml hands the editor.
         model.updateInputs(
-            listener.plain([_key_event(m), _key_event(shift), _key_event(ctrl)])
+            rust_install.plain_events(
+                [_key_event(m), _key_event(shift), _key_event(ctrl)]
+            )
         )
     finally:
         model.dispose()
         # deleteLater needs an event loop, which no test here runs.
         shiboken6.delete(model.qobject)
-        shiboken6.delete(listener)
         shiboken6.delete(binding)
     assert data.keys == [shift, ctrl, m]  # recorded: modifiers first
 

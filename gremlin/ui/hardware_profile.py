@@ -748,8 +748,11 @@ def color_at(window: QtCore.QObject, x: float, y: float) -> str:
     if image.isNull():
         return ""
     ratio = image.devicePixelRatio() or 1.0
-    px = int(x * ratio)
-    py = int(y * ratio)
+    try:
+        px = int(x * ratio)
+        py = int(y * ratio)
+    except (ValueError, OverflowError):
+        return ""  # not a number, or infinite: no pixel there
     if not (0 <= px < image.width() and 0 <= py < image.height()):
         return ""
     return image.pixelColor(px, py).name().upper()
@@ -928,6 +931,7 @@ def _resolver_for(device_name: str, guid: str) -> Callable[[str], Path | None]:
 # with the Rust ViewerDeviceModel, whose Python backend is installed here, wherever this
 # module is imported, so every page and test that loads that QML has it (installing
 # again, as the app does at start-up, replaces the backend).
+# TEMP (TMP-6): removed at J3 (the switch); hybrid install call
 from gremlin.ui import rust_install  # noqa: E402
 
 rust_install.install_viewer()

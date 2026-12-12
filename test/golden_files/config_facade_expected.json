@@ -1,0 +1,1431 @@
+[
+ [
+  "log",
+  "INFO",
+  "Loading configuration from <dir>\\configuration.json."
+ ],
+ [
+  "trace",
+  "READ",
+  "Program Settings",
+  "load",
+  "<dir>\\configuration.json",
+  "missing"
+ ],
+ [
+  "file",
+  "first run",
+  null
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "registered",
+  "{\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"True\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"800\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"True\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"info\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"caf\\u00e9 \\u65e5\\u672c\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"0.25\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"100\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"a.xml\",\n                        \"x.exe\",\n                        true\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"north-east\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"a\": [\n                        1.5,\n                        null\n                    ],\n                    \"b\": 1\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "log",
+  "ERROR",
+  "Invalid section name 'Bad'."
+ ],
+ [
+  "raised",
+  "bad section",
+  "GremlinError",
+  "\"Invalid section name 'Bad'.\""
+ ],
+ [
+  "log",
+  "ERROR",
+  "Invalid group name 'G_'."
+ ],
+ [
+  "raised",
+  "bad group",
+  "GremlinError",
+  "\"Invalid group name 'G_'.\""
+ ],
+ [
+  "log",
+  "ERROR",
+  "Invalid name 'N N'."
+ ],
+ [
+  "raised",
+  "bad name",
+  "GremlinError",
+  "\"Invalid name 'N N'.\""
+ ],
+ [
+  "log",
+  "ERROR",
+  "Attempting to register an entry with unsupported data type: PropertyType.UUID in ('s', 'g', 'n')"
+ ],
+ [
+  "raised",
+  "unsupported type",
+  "GremlinError",
+  "\"Attempting to register an entry with unsupported data type: PropertyType.UUID in ('s', 'g', 'n')\""
+ ],
+ [
+  "log",
+  "ERROR",
+  "Missing property 'min' of type <class 'int'> in entry '('s', 'g', 'n')'"
+ ],
+ [
+  "raised",
+  "missing min",
+  "GremlinError",
+  "\"Missing property 'min' of type <class 'int'> in entry '('s', 'g', 'n')'\""
+ ],
+ [
+  "log",
+  "ERROR",
+  "Incorrect type for property 'min', expected '<class 'int'>' but got '<class 'str'>' in entry ('s', 'g', 'n')"
+ ],
+ [
+  "raised",
+  "wrong min",
+  "GremlinError",
+  "\"Incorrect type for property 'min', expected '<class 'int'>' but got '<class 'str'>' in entry ('s', 'g', 'n')\""
+ ],
+ [
+  "log",
+  "ERROR",
+  "Incorrect type for property 'min', expected '<class 'float'>' but got '<class 'int'>' in entry ('s', 'g', 'n')"
+ ],
+ [
+  "raised",
+  "wrong float",
+  "GremlinError",
+  "\"Incorrect type for property 'min', expected '<class 'float'>' but got '<class 'int'>' in entry ('s', 'g', 'n')\""
+ ],
+ [
+  "log",
+  "ERROR",
+  "Missing property 'valid_options' of type <class 'list'> in entry '('s', 'g', 'n')'"
+ ],
+ [
+  "raised",
+  "no options",
+  "GremlinError",
+  "\"Missing property 'valid_options' of type <class 'list'> in entry '('s', 'g', 'n')'\""
+ ],
+ [
+  "log",
+  "ERROR",
+  "Missing property 'is_folder' of type <class 'bool'> in entry '('s', 'g', 'n')'"
+ ],
+ [
+  "raised",
+  "no folder flag",
+  "GremlinError",
+  "\"Missing property 'is_folder' of type <class 'bool'> in entry '('s', 'g', 'n')'\""
+ ],
+ [
+  "log",
+  "ERROR",
+  "No parameter with key '('s', 'g', 'nope')' exists."
+ ],
+ [
+  "raised",
+  "missing key",
+  "GremlinError",
+  "\"No parameter with key '('s', 'g', 'nope')' exists.\""
+ ],
+ [
+  "log",
+  "ERROR",
+  "Value has wrong data type, expted: 'PropertyType.Int' got '<class 'str'>'"
+ ],
+ [
+  "raised",
+  "wrong type",
+  "GremlinError",
+  "\"Value has wrong data type, expted: 'PropertyType.Int' got '<class 'str'>'\""
+ ],
+ [
+  "log",
+  "ERROR",
+  "Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'list'>'"
+ ],
+ [
+  "raised",
+  "wrong type 2",
+  "GremlinError",
+  "\"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'list'>'\""
+ ],
+ [
+  "log",
+  "ERROR",
+  "Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'NoneType'>'"
+ ],
+ [
+  "raised",
+  "wrong type 3",
+  "GremlinError",
+  "\"Value has wrong data type, expted: 'PropertyType.Bool' got '<class 'NoneType'>'\""
+ ],
+ [
+  "log",
+  "ERROR",
+  "No parameter with key ('s', 'g', 'nope') exists."
+ ],
+ [
+  "raised",
+  "get missing",
+  "GremlinError",
+  "\"No parameter with key ('s', 'g', 'nope') exists.\""
+ ],
+ [
+  "raised",
+  "get bad field",
+  "KeyError",
+  "'nothing'"
+ ],
+ [
+  "result",
+  "value dark-mode",
+  "True"
+ ],
+ [
+  "result",
+  "type dark-mode",
+  "<PropertyType.Bool: 4>"
+ ],
+ [
+  "result",
+  "props dark-mode",
+  "{}"
+ ],
+ [
+  "result",
+  "expose dark-mode",
+  "True"
+ ],
+ [
+  "result",
+  "description dark-mode",
+  "'Dark'"
+ ],
+ [
+  "result",
+  "value ui-scale",
+  "100"
+ ],
+ [
+  "result",
+  "type ui-scale",
+  "<PropertyType.Int: 2>"
+ ],
+ [
+  "result",
+  "props ui-scale",
+  "{'min': 50, 'max': 200}"
+ ],
+ [
+  "result",
+  "expose ui-scale",
+  "True"
+ ],
+ [
+  "result",
+  "description ui-scale",
+  "''"
+ ],
+ [
+  "result",
+  "value tempo",
+  "0.25"
+ ],
+ [
+  "result",
+  "type tempo",
+  "<PropertyType.Float: 3>"
+ ],
+ [
+  "result",
+  "props tempo",
+  "{'min': 0.0, 'max': 1e-05}"
+ ],
+ [
+  "result",
+  "expose tempo",
+  "True"
+ ],
+ [
+  "result",
+  "description tempo",
+  "''"
+ ],
+ [
+  "result",
+  "value name",
+  "'café 日本'"
+ ],
+ [
+  "result",
+  "type name",
+  "<PropertyType.String: 1>"
+ ],
+ [
+  "result",
+  "props name",
+  "{}"
+ ],
+ [
+  "result",
+  "expose name",
+  "True"
+ ],
+ [
+  "result",
+  "description name",
+  "''"
+ ],
+ [
+  "result",
+  "value folder",
+  "''"
+ ],
+ [
+  "result",
+  "type folder",
+  "<PropertyType.Path: 20>"
+ ],
+ [
+  "result",
+  "props folder",
+  "{'is_folder': True}"
+ ],
+ [
+  "result",
+  "expose folder",
+  "True"
+ ],
+ [
+  "result",
+  "description folder",
+  "''"
+ ],
+ [
+  "result",
+  "value hat",
+  "<HatDirection.NorthEast: (1, 1)>"
+ ],
+ [
+  "result",
+  "type hat",
+  "<PropertyType.HatDirection: 14>"
+ ],
+ [
+  "result",
+  "props hat",
+  "{}"
+ ],
+ [
+  "result",
+  "expose hat",
+  "False"
+ ],
+ [
+  "result",
+  "description hat",
+  "''"
+ ],
+ [
+  "result",
+  "value entries-auto-loading",
+  "[['a.xml', 'x.exe', True]]"
+ ],
+ [
+  "result",
+  "type entries-auto-loading",
+  "<PropertyType.List: 15>"
+ ],
+ [
+  "result",
+  "props entries-auto-loading",
+  "{}"
+ ],
+ [
+  "result",
+  "expose entries-auto-loading",
+  "True"
+ ],
+ [
+  "result",
+  "description entries-auto-loading",
+  "''"
+ ],
+ [
+  "result",
+  "value table",
+  "{'b': 1, 'a': [1.5, None]}"
+ ],
+ [
+  "result",
+  "type table",
+  "<PropertyType.Dict: 21>"
+ ],
+ [
+  "result",
+  "props table",
+  "{}"
+ ],
+ [
+  "result",
+  "expose table",
+  "False"
+ ],
+ [
+  "result",
+  "description table",
+  "''"
+ ],
+ [
+  "result",
+  "exists",
+  "True"
+ ],
+ [
+  "result",
+  "not exists",
+  "False"
+ ],
+ [
+  "result",
+  "count",
+  "14"
+ ],
+ [
+  "result",
+  "sections",
+  "['global', 'profile']"
+ ],
+ [
+  "result",
+  "sections all",
+  "['display', 'global', 'profile']"
+ ],
+ [
+  "result",
+  "groups",
+  "['general', 'internal', 'screen-saver-mode']"
+ ],
+ [
+  "result",
+  "groups all",
+  "['general', 'internal', 'screen-saver-mode']"
+ ],
+ [
+  "result",
+  "entries",
+  "['dark-mode', 'log-level', 'name', 'tempo', 'ui-scale']"
+ ],
+ [
+  "result",
+  "entries all",
+  "['keep', 'managed', 'window-width']"
+ ],
+ [
+  "title",
+  "ui-scale",
+  "a/b/ui-scale"
+ ],
+ [
+  "title",
+  "ui-scale",
+  "c/d/ui-scale"
+ ],
+ [
+  "title",
+  "name",
+  "x/y/name"
+ ],
+ [
+  "result",
+  "title of changes",
+  "'Changed UI-SCALE, NAME'"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "title",
+  "dark-mode",
+  "global/general/dark-mode"
+ ],
+ [
+  "history",
+  "[\"settings\", \"Changed DARK-MODE\", {\"keys\": [\"global/general/dark-mode\"]}, {\"global/general/dark-mode\": \"True\"}, {\"global/general/dark-mode\": \"False\"}]"
+ ],
+ [
+  "result",
+  "set 0",
+  "None"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "after set 0",
+  "{\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"True\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"800\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"info\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"caf\\u00e9 \\u65e5\\u672c\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"0.25\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"100\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"a.xml\",\n                        \"x.exe\",\n                        true\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"north-east\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"a\": [\n                        1.5,\n                        null\n                    ],\n                    \"b\": 1\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "title",
+  "ui-scale",
+  "global/general/ui-scale"
+ ],
+ [
+  "history",
+  "[\"settings\", \"Changed UI-SCALE\", {\"keys\": [\"global/general/ui-scale\"]}, {\"global/general/ui-scale\": \"100\"}, {\"global/general/ui-scale\": \"125\"}]"
+ ],
+ [
+  "result",
+  "set 1",
+  "None"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "after set 1",
+  "{\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"True\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"800\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"info\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"caf\\u00e9 \\u65e5\\u672c\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"0.25\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"125\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"a.xml\",\n                        \"x.exe\",\n                        true\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"north-east\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"a\": [\n                        1.5,\n                        null\n                    ],\n                    \"b\": 1\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "result",
+  "set 2",
+  "None"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "after set 2",
+  "{\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"True\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"800\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"info\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"caf\\u00e9 \\u65e5\\u672c\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"0.25\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"125\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"a.xml\",\n                        \"x.exe\",\n                        true\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"north-east\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"a\": [\n                        1.5,\n                        null\n                    ],\n                    \"b\": 1\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "title",
+  "tempo",
+  "global/general/tempo"
+ ],
+ [
+  "history",
+  "[\"settings\", \"Changed TEMPO\", {\"keys\": [\"global/general/tempo\"]}, {\"global/general/tempo\": \"0.25\"}, {\"global/general/tempo\": \"1e-05\"}]"
+ ],
+ [
+  "result",
+  "set 3",
+  "None"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "after set 3",
+  "{\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"True\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"800\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"info\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"caf\\u00e9 \\u65e5\\u672c\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"1e-05\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"125\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"a.xml\",\n                        \"x.exe\",\n                        true\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"north-east\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"a\": [\n                        1.5,\n                        null\n                    ],\n                    \"b\": 1\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "title",
+  "name",
+  "global/general/name"
+ ],
+ [
+  "history",
+  "[\"settings\", \"Changed NAME\", {\"keys\": [\"global/general/name\"]}, {\"global/general/name\": \"caf\\u00e9 \\u65e5\\u672c\"}, {\"global/general/name\": \"two \\u00e9\"}]"
+ ],
+ [
+  "result",
+  "set 4",
+  "None"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "after set 4",
+  "{\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"True\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"800\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"info\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"two \\u00e9\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"1e-05\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"125\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"a.xml\",\n                        \"x.exe\",\n                        true\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"north-east\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"a\": [\n                        1.5,\n                        null\n                    ],\n                    \"b\": 1\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "title",
+  "folder",
+  "profile/automation/folder"
+ ],
+ [
+  "history",
+  "[\"settings\", \"Changed FOLDER\", {\"keys\": [\"profile/automation/folder\"]}, {\"profile/automation/folder\": \"\"}, {\"profile/automation/folder\": \"C:\\\\x\\\\..\\\\y\"}]"
+ ],
+ [
+  "result",
+  "set 5",
+  "None"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "after set 5",
+  "{\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"True\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"800\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"info\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"two \\u00e9\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"1e-05\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"125\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"a.xml\",\n                        \"x.exe\",\n                        true\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"C:\\\\x\\\\..\\\\y\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"north-east\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"a\": [\n                        1.5,\n                        null\n                    ],\n                    \"b\": 1\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "result",
+  "set 6",
+  "None"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "after set 6",
+  "{\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"True\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"800\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"info\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"two \\u00e9\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"1e-05\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"125\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"a.xml\",\n                        \"x.exe\",\n                        true\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"C:\\\\x\\\\..\\\\y\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"south\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"a\": [\n                        1.5,\n                        null\n                    ],\n                    \"b\": 1\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "title",
+  "entries-auto-loading",
+  "profile/automation/entries-auto-loading"
+ ],
+ [
+  "history",
+  "[\"settings\", \"Changed ENTRIES-AUTO-LOADING\", {\"keys\": [\"profile/automation/entries-auto-loading\"]}, {\"profile/automation/entries-auto-loading\": [[\"a.xml\", \"x.exe\", true]]}, {\"profile/automation/entries-auto-loading\": [[\"b.xml\", \"y.exe\", false]]}]"
+ ],
+ [
+  "result",
+  "set 7",
+  "None"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "after set 7",
+  "{\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"True\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"800\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"info\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"two \\u00e9\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"1e-05\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"125\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"b.xml\",\n                        \"y.exe\",\n                        false\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"C:\\\\x\\\\..\\\\y\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"south\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"a\": [\n                        1.5,\n                        null\n                    ],\n                    \"b\": 1\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "result",
+  "set 8",
+  "None"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "after set 8",
+  "{\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"True\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"800\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"info\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"two \\u00e9\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"1e-05\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"125\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"b.xml\",\n                        \"y.exe\",\n                        false\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"C:\\\\x\\\\..\\\\y\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"south\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"z\": {\n                        \"q\": 2\n                    }\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "result",
+  "set 9",
+  "None"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "after set 9",
+  "{\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"True\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"640\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"info\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"two \\u00e9\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"1e-05\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"125\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"b.xml\",\n                        \"y.exe\",\n                        false\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"C:\\\\x\\\\..\\\\y\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"south\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"z\": {\n                        \"q\": 2\n                    }\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "title",
+  "keep",
+  "display/hidhide/keep"
+ ],
+ [
+  "history",
+  "[\"settings\", \"Changed KEEP\", {\"keys\": [\"display/hidhide/keep\"]}, {\"display/hidhide/keep\": \"True\"}, {\"display/hidhide/keep\": \"False\"}]"
+ ],
+ [
+  "result",
+  "set 10",
+  "None"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "after set 10",
+  "{\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"640\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"info\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"two \\u00e9\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"1e-05\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"125\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"b.xml\",\n                        \"y.exe\",\n                        false\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"C:\\\\x\\\\..\\\\y\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"south\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"z\": {\n                        \"q\": 2\n                    }\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "result",
+  "set 11",
+  "None"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "after set 11",
+  "{\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"640\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"debug\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"two \\u00e9\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"1e-05\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"125\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"b.xml\",\n                        \"y.exe\",\n                        false\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"C:\\\\x\\\\..\\\\y\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"south\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"z\": {\n                        \"q\": 2\n                    }\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "result",
+  "set 12",
+  "None"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "after set 12",
+  "{\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"640\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"debug\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"two \\u00e9\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"1e-05\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"125\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"True\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"b.xml\",\n                        \"y.exe\",\n                        false\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"C:\\\\x\\\\..\\\\y\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"south\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"z\": {\n                        \"q\": 2\n                    }\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "result",
+  "set 13",
+  "None"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "after set 13",
+  "{\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"640\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"debug\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"two \\u00e9\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"1e-05\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"125\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"True\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"True\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"b.xml\",\n                        \"y.exe\",\n                        false\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"C:\\\\x\\\\..\\\\y\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"south\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"z\": {\n                        \"q\": 2\n                    }\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "result",
+  "calibration default",
+  "(-32768, 0, 0, 32767, True)"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "result",
+  "init calibration",
+  "None"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "result",
+  "set calibration",
+  "None"
+ ],
+ [
+  "result",
+  "get calibration",
+  "[-100, -1, 1, 100, False]"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "calibrated",
+  "{\n    \"calibration\": {\n        \"6C3D1E20-1111-2222-3333-444455556666\": {\n            \"3\": {\n                \"data_type\": \"list\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": [\n                    -100,\n                    -1,\n                    1,\n                    100,\n                    false\n                ]\n            }\n        }\n    },\n    \"display\": {\n        \"hidhide\": {\n            \"keep\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"managed\": {\n                \"data_type\": \"bool\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"window-width\": {\n                \"data_type\": \"int\",\n                \"expose\": false,\n                \"properties\": {\n                    \"max\": 9999,\n                    \"min\": 1\n                },\n                \"value\": \"640\"\n            }\n        }\n    },\n    \"global\": {\n        \"general\": {\n            \"dark-mode\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"False\"\n            },\n            \"log-level\": {\n                \"data_type\": \"selection\",\n                \"expose\": true,\n                \"properties\": {\n                    \"valid_options\": [\n                        \"info\",\n                        \"debug\"\n                    ]\n                },\n                \"value\": \"debug\"\n            },\n            \"name\": {\n                \"data_type\": \"string\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"two \\u00e9\"\n            },\n            \"tempo\": {\n                \"data_type\": \"float\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 1e-05,\n                    \"min\": 0.0\n                },\n                \"value\": \"1e-05\"\n            },\n            \"ui-scale\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 200,\n                    \"min\": 50\n                },\n                \"value\": \"125\"\n            }\n        },\n        \"internal\": {\n            \"seen\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"True\"\n            }\n        },\n        \"screen-saver-mode\": {\n            \"enabled\": {\n                \"data_type\": \"bool\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": \"True\"\n            }\n        }\n    },\n    \"profile\": {\n        \"automation\": {\n            \"entries-auto-loading\": {\n                \"data_type\": \"list\",\n                \"expose\": true,\n                \"properties\": {},\n                \"value\": [\n                    [\n                        \"b.xml\",\n                        \"y.exe\",\n                        false\n                    ]\n                ]\n            },\n            \"folder\": {\n                \"data_type\": \"path\",\n                \"expose\": true,\n                \"properties\": {\n                    \"is_folder\": true\n                },\n                \"value\": \"C:\\\\x\\\\..\\\\y\"\n            },\n            \"hat\": {\n                \"data_type\": \"hat_direction\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"south\"\n            },\n            \"table\": {\n                \"data_type\": \"dict\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": {\n                    \"z\": {\n                        \"q\": 2\n                    }\n                }\n            }\n        }\n    }\n}"
+ ],
+ [
+  "log",
+  "INFO",
+  "Loading configuration from <dir>\\configuration.json."
+ ],
+ [
+  "trace",
+  "READ",
+  "Program Settings",
+  "load",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "result",
+  "count again",
+  "15"
+ ],
+ [
+  "result",
+  "read ui-scale",
+  "125"
+ ],
+ [
+  "result",
+  "read type ui-scale",
+  "<PropertyType.Int: 2>"
+ ],
+ [
+  "result",
+  "read folder",
+  "WindowsPath('C:/x/../y')"
+ ],
+ [
+  "result",
+  "read type folder",
+  "<PropertyType.Path: 20>"
+ ],
+ [
+  "result",
+  "read hat",
+  "<HatDirection.South: (0, -1)>"
+ ],
+ [
+  "result",
+  "read type hat",
+  "<PropertyType.HatDirection: 14>"
+ ],
+ [
+  "result",
+  "read table",
+  "{'z': {'q': 2}}"
+ ],
+ [
+  "result",
+  "read type table",
+  "<PropertyType.Dict: 21>"
+ ],
+ [
+  "result",
+  "read tempo",
+  "1e-05"
+ ],
+ [
+  "result",
+  "read type tempo",
+  "<PropertyType.Float: 3>"
+ ],
+ [
+  "result",
+  "read dark-mode",
+  "False"
+ ],
+ [
+  "result",
+  "read type dark-mode",
+  "<PropertyType.Bool: 4>"
+ ],
+ [
+  "result",
+  "read calibration",
+  "[-100, -1, 1, 100, False]"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "log",
+  "INFO",
+  "Removed setting display/hidhide/keep: no longer used."
+ ],
+ [
+  "log",
+  "INFO",
+  "Removed setting display/hidhide/managed: no longer used."
+ ],
+ [
+  "log",
+  "INFO",
+  "Removed setting display/hidhide/window-width: no longer used."
+ ],
+ [
+  "log",
+  "INFO",
+  "Removed setting global/general/dark-mode: no longer used."
+ ],
+ [
+  "log",
+  "INFO",
+  "Removed setting global/general/log-level: no longer used."
+ ],
+ [
+  "log",
+  "INFO",
+  "Removed setting global/general/name: no longer used."
+ ],
+ [
+  "log",
+  "INFO",
+  "Removed setting global/general/tempo: no longer used."
+ ],
+ [
+  "log",
+  "INFO",
+  "Removed setting global/general/ui-scale: no longer used."
+ ],
+ [
+  "log",
+  "INFO",
+  "Removed setting global/internal/seen: no longer used."
+ ],
+ [
+  "log",
+  "INFO",
+  "Removed setting global/screen-saver-mode/enabled: no longer used."
+ ],
+ [
+  "log",
+  "INFO",
+  "Removed setting profile/automation/entries-auto-loading: no longer used."
+ ],
+ [
+  "log",
+  "INFO",
+  "Removed setting profile/automation/folder: no longer used."
+ ],
+ [
+  "log",
+  "INFO",
+  "Removed setting profile/automation/hat: no longer used."
+ ],
+ [
+  "log",
+  "INFO",
+  "Removed setting profile/automation/table: no longer used."
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "result",
+  "purge",
+  "None"
+ ],
+ [
+  "file",
+  "purged",
+  "{\n    \"calibration\": {\n        \"6C3D1E20-1111-2222-3333-444455556666\": {\n            \"3\": {\n                \"data_type\": \"list\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": [\n                    -100,\n                    -1,\n                    1,\n                    100,\n                    false\n                ]\n            }\n        }\n    },\n    \"global\": {\n        \"internal\": {\n            \"settings-version\": {\n                \"data_type\": \"string\",\n                \"expose\": false,\n                \"properties\": {},\n                \"value\": \"1.1.3\"\n            }\n        }\n    }\n}"
+ ],
+ [
+  "result",
+  "count purged",
+  "2"
+ ],
+ [
+  "log",
+  "INFO",
+  "Loading configuration from <dir>\\configuration.json."
+ ],
+ [
+  "log",
+  "ERROR",
+  "Settings file could not be read (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)); defaults are used. The file was kept as <dir>\\configuration.json.bad-STAMP."
+ ],
+ [
+  "trace",
+  "READ",
+  "Program Settings",
+  "load",
+  "<dir>\\configuration.json",
+  "damaged"
+ ],
+ [
+  "result",
+  "damaged garbage count",
+  "0"
+ ],
+ [
+  "damaged",
+  "garbage",
+  true
+ ],
+ [
+  "notice",
+  "Settings Reset",
+  "Your settings file could not be read, so Gremlin-Platforms started with default settings. The old file was kept as:\n<dir>\\configuration.json.bad-STAMP"
+ ],
+ [
+  "result",
+  "announce garbage",
+  "None"
+ ],
+ [
+  "damaged after",
+  "garbage",
+  ""
+ ],
+ [
+  "kept",
+  "garbage",
+  "{not json"
+ ],
+ [
+  "log",
+  "INFO",
+  "Loading configuration from <dir>\\configuration.json."
+ ],
+ [
+  "log",
+  "ERROR",
+  "Settings file could not be read (not a settings file); defaults are used. The file was kept as <dir>\\configuration.json.bad-STAMP."
+ ],
+ [
+  "trace",
+  "READ",
+  "Program Settings",
+  "load",
+  "<dir>\\configuration.json",
+  "damaged"
+ ],
+ [
+  "result",
+  "damaged list count",
+  "0"
+ ],
+ [
+  "damaged",
+  "list",
+  true
+ ],
+ [
+  "notice",
+  "Settings Reset",
+  "Your settings file could not be read, so Gremlin-Platforms started with default settings. The old file was kept as:\n<dir>\\configuration.json.bad-STAMP"
+ ],
+ [
+  "result",
+  "announce list",
+  "None"
+ ],
+ [
+  "damaged after",
+  "list",
+  ""
+ ],
+ [
+  "kept",
+  "list",
+  "[1, 2]"
+ ],
+ [
+  "log",
+  "INFO",
+  "Loading configuration from <dir>\\configuration.json."
+ ],
+ [
+  "trace",
+  "READ",
+  "Program Settings",
+  "load",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "result",
+  "damaged empty count",
+  "0"
+ ],
+ [
+  "damaged",
+  "empty",
+  false
+ ],
+ [
+  "result",
+  "announce empty",
+  "None"
+ ],
+ [
+  "damaged after",
+  "empty",
+  ""
+ ],
+ [
+  "log",
+  "INFO",
+  "Loading configuration from <dir>\\configuration.json."
+ ],
+ [
+  "trace",
+  "READ",
+  "Program Settings",
+  "load",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "log",
+  "WARNING",
+  "Settings with a value that could not be read use their default: s/g/bad, s/g/flag, s/notdict, other"
+ ],
+ [
+  "result",
+  "partial count",
+  "1"
+ ],
+ [
+  "result",
+  "partial entries",
+  "['ok']"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "failed"
+ ],
+ [
+  "log",
+  "ERROR",
+  "Settings could not be saved: Permission denied"
+ ],
+ [
+  "notice",
+  "Settings Not Saved",
+  "Settings could not be saved: Permission denied"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "failed"
+ ],
+ [
+  "log",
+  "ERROR",
+  "Settings could not be saved: Permission denied"
+ ],
+ [
+  "trace",
+  "SAVE",
+  "Program Settings",
+  "save",
+  "<dir>\\configuration.json",
+  "ok"
+ ],
+ [
+  "file",
+  "rewritten",
+  "{\n    \"s\": {\n        \"g\": {\n            \"ok\": {\n                \"data_type\": \"int\",\n                \"expose\": true,\n                \"properties\": {\n                    \"max\": 9,\n                    \"min\": 1\n                },\n                \"value\": \"5\"\n            }\n        }\n    }\n}"
+ ]
+]

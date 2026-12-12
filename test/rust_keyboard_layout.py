@@ -31,7 +31,7 @@ from gremlin.ui import rust_install
 
 def event_code(event: object) -> list:
     """`data[0]`'s key as the Rust slot takes it: [scan code, extended]
-    (what InputListenerModel.keyCodes gives QML)."""
+    (what KeyboardPage.qml hands addKey from the listener's plain maps)."""
     return list(getattr(event, "identifier", event))  # type: ignore[call-overload]
 
 

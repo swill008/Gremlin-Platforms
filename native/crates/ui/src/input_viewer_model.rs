@@ -1497,7 +1497,7 @@ pub fn run_changed(queued: bool) {
 }
 
 /// Python told the models something changed (0 bindings, 1 config, 2 device names, 3 a device
-/// change, 4 the Logical Device): each model's slot is called now on the models' thread, queued
+/// change; 5 profile, 6 input item; 4 is unused): each model's slot is called now on the models' thread, queued
 /// from another thread (Python's bound-slot connections).
 pub fn notice(kind: i32) {
     qobject::viewer_notice(kind);

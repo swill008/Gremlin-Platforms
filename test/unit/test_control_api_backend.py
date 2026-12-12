@@ -1,3 +1,4 @@
+# ruff: noqa: ANN401
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
 
@@ -23,7 +24,6 @@ import pytest
 from PySide6 import QtCore, QtQml
 
 from gremlin import control_api
-from gremlin.ui.backend import Backend
 
 _QML = Path(__file__).resolve().parents[2] / "qml"
 
@@ -67,14 +67,11 @@ def _off_main(fn: Callable[[], Any], timeout: float = 20.0) -> Any:  # noqa: ANN
     return box.get("value")
 
 
-def _fake_backend() -> SimpleNamespace:
-    """Backend's own API methods on a plain object (no main window)."""
-    fake = SimpleNamespace(_command_list_fn=None, _command_run_fn=None)
-    for name in ("_command_bridge", "command_list", "run_command_id",
-                 "last_load_problem", "last_save_problem"):
-        method = getattr(Backend.klass, name)  # type: ignore[attr-defined]
-        setattr(fake, name, method.__get__(fake))
-    return fake
+def _fake_backend() -> Any:  # noqa: ANN401
+    """The real Backend with no start-up (no main window)."""
+    from test.unit.backend_fakes import fake_backend
+
+    return fake_backend()
 
 
 @pytest.fixture
@@ -83,14 +80,14 @@ def engine(qapp: object) -> QtQml.QJSEngine:
 
 
 @pytest.fixture
-def backend(monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
+def backend(monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
     """The switch on; commands / command.run registered from a fake
     Backend, the earlier entries put back after."""
     monkeypatch.setattr(control_api, "allowed", lambda: True)
     fake = _fake_backend()
     with control_api._calls_lock:  # noqa: SLF001
         kept = {n: control_api._calls.get(n) for n in ("commands", "command.run")}  # noqa: SLF001
-    Backend.klass.register_api_calls(fake, control_api)  # type: ignore[attr-defined]
+    fake.register_api_calls(control_api)
     try:
         yield fake
     finally:
@@ -102,11 +99,12 @@ def backend(monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
                     control_api._calls[name] = entry  # noqa: SLF001
 
 
-def _bridge(fake: SimpleNamespace, engine: QtQml.QJSEngine) -> None:
-    fake._command_list_fn = engine.evaluate(_LIST_JS)
-    fake._command_run_fn = engine.evaluate(_RUN_JS)
-    assert fake._command_list_fn.isCallable()
-    assert fake._command_run_fn.isCallable()
+def _bridge(fake: Any, engine: QtQml.QJSEngine) -> None:  # noqa: ANN401
+    list_fn = engine.evaluate(_LIST_JS)
+    run_fn = engine.evaluate(_RUN_JS)
+    assert list_fn.isCallable()
+    assert run_fn.isCallable()
+    fake.setCommandBridge(list_fn, run_fn)
 
 
 def _call(name: str, **args: object) -> dict:
@@ -114,7 +112,7 @@ def _call(name: str, **args: object) -> dict:
 
 
 def test_command_run_without_an_id_is_bad_args(
-    backend: SimpleNamespace, engine: QtQml.QJSEngine
+    backend: Any, engine: QtQml.QJSEngine
 ) -> None:
     _bridge(backend, engine)
     for answer in (_call("command.run"), _call("command.run", id="  ")):
@@ -125,7 +123,7 @@ def test_command_run_without_an_id_is_bad_args(
 
 
 def test_command_run_with_an_unknown_id_is_not_found(
-    backend: SimpleNamespace, engine: QtQml.QJSEngine
+    backend: Any, engine: QtQml.QJSEngine
 ) -> None:
     _bridge(backend, engine)
     answer = _call("command.run", id="no.such")
@@ -137,7 +135,7 @@ def test_command_run_with_an_unknown_id_is_not_found(
 
 
 def test_command_run_known_commands_answer_ran(
-    backend: SimpleNamespace, engine: QtQml.QJSEngine
+    backend: Any, engine: QtQml.QJSEngine
 ) -> None:
     """S17: a known command that can't be used now answers ran false."""
     _bridge(backend, engine)
@@ -146,7 +144,7 @@ def test_command_run_known_commands_answer_ran(
 
 
 def test_a_command_that_throws_in_qml_fails_with_its_text(
-    backend: SimpleNamespace, engine: QtQml.QJSEngine
+    backend: Any, engine: QtQml.QJSEngine
 ) -> None:
     _bridge(backend, engine)
     answer = _call("command.run", id="tools.boom")
@@ -158,7 +156,7 @@ def test_a_command_that_throws_in_qml_fails_with_its_text(
 
 
 def test_commands_before_the_bridge_is_ready_are_not_ready(
-    backend: SimpleNamespace,
+    backend: Any,
 ) -> None:
     for answer in (_call("commands"), _call("command.run", id="view.home")):
         assert answer == {
@@ -169,7 +167,7 @@ def test_commands_before_the_bridge_is_ready_are_not_ready(
 
 
 def test_commands_lists_the_bridge_commands(
-    backend: SimpleNamespace, engine: QtQml.QJSEngine
+    backend: Any, engine: QtQml.QJSEngine
 ) -> None:
     _bridge(backend, engine)
     answer = _call("commands")
@@ -184,7 +182,7 @@ def test_commands_lists_the_bridge_commands(
     }
 
 
-def test_command_run_declares_its_id(backend: SimpleNamespace) -> None:
+def test_command_run_declares_its_id(backend: Any) -> None:
     """S26: help and the MCP schema come from the declared arguments."""
     entry = next(c for c in control_api.calls() if c["name"] == "command.run")
     assert entry["args"]["id"]["type"] == "str"
@@ -204,15 +202,15 @@ def test_last_save_problem_keeps_why_the_write_failed(tmp_path: Path) -> None:
     fake = _fake_backend()
     fake.profile = SimpleNamespace(to_xml=refuse, fpath=None)
     target = tmp_path / "p.xml"
-    assert Backend.klass.saveProfile(fake, target.as_uri()) is False  # type: ignore[attr-defined]
+    assert fake.saveProfile(target.as_uri()) is False
     assert fake.last_save_problem() == "The profile wasn't saved: Access is denied."
-    assert Backend.klass.saveProblem(fake) == ""  # type: ignore[attr-defined]
+    assert fake.saveProblem() == ""
 
 
 def test_last_load_problem_says_why_the_load_failed(tmp_path: Path) -> None:
     fake = _fake_backend()
     missing = tmp_path / "gone.xml"
-    assert Backend.klass._load_profile(fake, str(missing), report=False) is False  # type: ignore[attr-defined]  # noqa: SLF001
+    assert fake._load_profile(str(missing), report=False) is False
     assert fake.last_load_problem() == "The file isn't there any more."
     fake._load_problem = ""
     assert fake.last_load_problem() == ""

@@ -150,7 +150,7 @@ def _open_osc_page(j: Journey) -> Any:  # noqa: ANN401
         return None
 
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
-    j.wait_until(lambda: j.backend.uiState.currentTab == "osc", "the OSC page")
+    j.wait_until(lambda: j.backend.ui_state.currentTab == "osc", "the OSC page")
     return j.wait_until(made, "the OSC page's layout model")
 
 

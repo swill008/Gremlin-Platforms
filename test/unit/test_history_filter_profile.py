@@ -27,7 +27,7 @@ _STICK = "44444444-5555-6666-7777-888888888888"
 
 def _settle() -> None:
     deadline = time.monotonic() + 5
-    while history._writer is not None and time.monotonic() < deadline:
+    while history.writer_running() and time.monotonic() < deadline:
         time.sleep(0.02)
 
 

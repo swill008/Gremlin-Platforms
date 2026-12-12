@@ -27,6 +27,7 @@ from gremlin.signal import signal
 from gremlin.types import InputType
 from gremlin.ui.action_model import SequenceIndex
 from gremlin.ui.rust_action_editors import RustEditor
+from test.unit.frozen_input_identifier import InputIdentifier as FrozenIdentifier
 
 _FROZEN = (
     Path(__file__).resolve().parents[2]
@@ -449,7 +450,7 @@ def test_axis_pair_editors_act_as_the_python_model(
     rust_make = importlib.import_module(f"action_plugins.{folder}.model").model
     attrs = ("axis_in1", "axis_in2") if folder == "merge_axis" else ("axis1", "axis2")
     from action_plugins.axis_pair import AxisRef
-    from gremlin.ui.device import InputIdentifier
+    from gremlin.ui import input_identifier
 
     rng = random.Random(f"ap-parity-{folder}-{variant}")
     # A set axis read back moves its view (the view's `changed` goes out).
@@ -524,7 +525,13 @@ def test_axis_pair_editors_act_as_the_python_model(
                 got: Any = _wire(shown)
             elif op == "set":
                 g, k, i = step[2]
-                setattr(model, axes[step[1]], InputIdentifier(g, k, i))
+                setattr(
+                    model,
+                    axes[step[1]],
+                    input_identifier.make(g, k, i)
+                    if isinstance(model, RustEditor)
+                    else FrozenIdentifier(g, k, i),
+                )
                 got = None
             elif op == "switch":
                 flags["used"] = step[2]

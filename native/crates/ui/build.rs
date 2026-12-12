@@ -13,11 +13,15 @@
 const QT_FILES: &[&str] = &[
     // J1-B (the notice hub's way to the Qt main thread)
     "src/main_thread_qt.rs",
-    // J2-W1A
+    // J2-W1A (Search, Health, Xbox Setup, Auto Mapping Tool lists)
     "src/xbox_setup_model.rs",
     "src/auto_mapping_tool_modules.rs",
     "src/search_model.rs",
     "src/health_model.rs",
+    // J2-W1B (Options rows, Options window, Scripts)
+    "src/option_models_model.rs",
+    "src/options_window_model.rs",
+    "src/scripts_model.rs",
 ];
 
 /// C++ files of those models.
@@ -25,12 +29,15 @@ const QT_FILES: &[&str] = &[
 const QT_CPP: &[&str] = &[
     // J1-B
     "src/main_thread_qt.cpp",
+    // J2-W1B
+    "src/options_window.cpp",
+    "src/scripts.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).
 #[cfg(feature = "pyext")]
+// TEMP (TMP-27): removed at J3 (the switch); the pyext file lists
 const PYEXT_FILES: &[&str] = &[
-    "src/option_models_model.rs",
     "src/update_model.rs",
     "src/whats_new_model.rs",
     // H5 (Calibration window)
@@ -38,8 +45,6 @@ const PYEXT_FILES: &[&str] = &[
     "src/module_calibration_model.rs",
     // H6 (Reset Devices window)
     "src/reset_devices_model.rs",
-    // H7 (Options window list models)
-    "src/options_window_model.rs",
     // H8 (Drivers window)
     "src/drivers_model.rs",
     // H9 (HidHide window)
@@ -65,8 +70,6 @@ const PYEXT_FILES: &[&str] = &[
     "src/device_library_model.rs",
     // H13 (Screen Saver Mode window)
     "src/screen_saver_model.rs",
-    // H20 (Scripts models)
-    "src/scripts_model.rs",
     // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
     "src/debug_mode_model.rs",
     "src/diagnostics_model.rs",
@@ -93,6 +96,18 @@ const PYEXT_FILES: &[&str] = &[
     "src/window_placement_model.rs",
     // H26 (window plumbing)
     "src/window_plumbing_python.rs",
+    // Screen 25 (the input listener)
+    "src/input_listener_model.rs",
+    // H26 (system tray)
+    "src/system_tray_python.rs",
+    // H25 part b (the main window's models)
+    "src/input_identifier_model.rs",
+    "src/device_list_model.rs",
+    "src/ui_state_model.rs",
+    "src/device_model.rs",
+    "src/logical_selector_model.rs",
+    "src/axis_series_model.rs",
+    "src/backend_model.rs",
 ];
 
 /// C++ files of those models.
@@ -100,8 +115,6 @@ const PYEXT_FILES: &[&str] = &[
 const PYEXT_CPP: &[&str] = &[
     "src/update_model.cpp",
     "src/whats_new_model.cpp",
-    // H7
-    "src/options_window.cpp",
     // H23
     "src/device_map_live.cpp",
     "src/space_key.cpp",
@@ -115,8 +128,6 @@ const PYEXT_CPP: &[&str] = &[
     "src/device_library_model.cpp",
     // H13 (direct delivery of the program's events to the Screen Saver Mode models)
     "src/screen_saver_live.cpp",
-    // H20
-    "src/scripts.cpp",
     // H16
     "src/live_log.cpp",
     // H19
@@ -133,6 +144,19 @@ const PYEXT_CPP: &[&str] = &[
     "src/placement.cpp",
     // H26
     "src/window_plumbing.cpp",
+    "src/leave_text.cpp",
+    // Screen 25
+    "src/input_listener_model.cpp",
+    "src/system_tray.cpp",
+    // H25 part b
+    "src/input_identifier.cpp",
+    "src/device_models.cpp",
+    "src/ui_state.cpp",
+    "src/device_model.cpp",
+    "src/logical_selector.cpp",
+    "src/registry.cpp",
+    "src/axis_series.cpp",
+    "src/backend.cpp",
 ];
 
 /// The `pyext` lists, or none without `pyext`.
@@ -160,7 +184,9 @@ fn main() {
         .files(files)
         // H16: the Debug view's QQuickTextDocument, the clipboard and the desktop services.
         .qt_module("Gui")
-        .qt_module("Quick");
+        // H25: the axes chart's QXYSeries::replace (DeviceAxisSeries).
+        .qt_module("Quick")
+        .qt_module("Charts");
         for file in cpp {
             builder = builder.cpp_file(file);
         }

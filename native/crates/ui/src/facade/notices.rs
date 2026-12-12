@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-24): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! J1 group B: the hybrid's bridge between Python's `gremlin.signal` and the Rust notice hub
 //! (D-RUST-J-HANDOVER; claude/plans/rust-port-j0-contract.md section 4 point 7). Feature

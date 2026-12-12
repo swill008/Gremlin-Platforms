@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-13): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! H21 part b: the Python side of the Sensitivity window (`gremlin_ui.set_sensitivity_backend`
 //! with `gremlin.ui.rust_install._SensitivityBackend`: `call(handle, name, *args)`). Kept apart

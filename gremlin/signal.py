@@ -24,6 +24,8 @@ def _forwarder(name: str) -> Callable[..., None]:
     return forward
 
 
+# TEMP (TMP-5): removed at J3 (the switch); the hub bridge: attach_hub, close_hub,
+# _hub_send, _forwarder
 def attach_hub() -> None:
     """Joins this signal object to the Rust notice hub (gremlin_ui.notice_open).
 

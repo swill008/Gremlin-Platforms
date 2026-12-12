@@ -1,0 +1,1564 @@
+[
+ {
+  "name": "everything of one device is forgotten",
+  "device": "Stick A",
+  "guid": "ABCDEF01-2345-6789-ABCD-EF0123456789",
+  "config": {
+   "display/status/hidden-slugs": "stick-a,other,stick-a-pro",
+   "display/status/card-order": "other, stick-a ,third",
+   "display/status/kept-stubs": "stick-a",
+   "display/status/card-sizes": "stick-a=2x1,other=1x1,stick-a-pro=3x3",
+   "display/status/card-stacks": "stick-a+other+third|stick-a-pro+x|y+stick-a"
+  },
+  "calibration": {
+   "ABCDEF01-2345-6789-ABCD-EF0123456789": {
+    "1": [
+     -100,
+     0,
+     0,
+     100,
+     false
+    ],
+    "2": [
+     -32768,
+     0,
+     0,
+     32767,
+     true
+    ],
+    "3": [
+     0,
+     1,
+     2,
+     3,
+     true
+    ]
+   },
+   "11111111-2222-3333-4444-555555555555": {
+    "1": [
+     5,
+     5,
+     5,
+     5,
+     false
+    ]
+   }
+  },
+  "aliases": [
+   [
+    "ABCDEF01-2345-6789-ABCD-EF0123456789",
+    "Mine"
+   ],
+   [
+    "11111111-2222-3333-4444-555555555555",
+    "Theirs"
+   ],
+   [
+    "keyboard",
+    "K"
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "forget_device",
+    "Stick A",
+    "ABCDEF01-2345-6789-ABCD-EF0123456789"
+   ],
+   [
+    "store",
+    "card_key",
+    "Stick A"
+   ],
+   [
+    "alias",
+    "ensure"
+   ],
+   [
+    "cfg",
+    "value",
+    "devices/display/aliases"
+   ],
+   [
+    "alias",
+    "forget",
+    [
+     "ABCDEF01-2345-6789-ABCD-EF0123456789"
+    ]
+   ],
+   [
+    "alias",
+    "ensure"
+   ],
+   [
+    "cfg",
+    "value",
+    "devices/display/aliases"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/hidden-slugs"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/hidden-slugs"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-order"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-order"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/kept-stubs"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/kept-stubs"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-sizes"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-sizes"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-stacks"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-stacks"
+   ],
+   [
+    "cfg",
+    "entries",
+    "calibration",
+    "ABCDEF01-2345-6789-ABCD-EF0123456789",
+    false
+   ],
+   [
+    "cfg",
+    "value",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1"
+   ],
+   [
+    "cfg",
+    "value",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/2"
+   ],
+   [
+    "cfg",
+    "value",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/hidden-slugs"
+   ],
+   [
+    "cfg",
+    "set",
+    "display/status/hidden-slugs",
+    "other,stick-a-pro"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-order"
+   ],
+   [
+    "cfg",
+    "set",
+    "display/status/card-order",
+    "other,third"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/kept-stubs"
+   ],
+   [
+    "cfg",
+    "set",
+    "display/status/kept-stubs",
+    ""
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-sizes"
+   ],
+   [
+    "cfg",
+    "set",
+    "display/status/card-sizes",
+    "other=1x1,stick-a-pro=3x3"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-stacks"
+   ],
+   [
+    "cfg",
+    "set",
+    "display/status/card-stacks",
+    "other+third|stick-a-pro+x"
+   ],
+   [
+    "cfg",
+    "value",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1"
+   ],
+   [
+    "cfg",
+    "set",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1",
+    [
+     -32768,
+     0,
+     0,
+     32767,
+     true
+    ]
+   ],
+   [
+    "cfg",
+    "value",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3"
+   ],
+   [
+    "cfg",
+    "set",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3",
+    [
+     -32768,
+     0,
+     0,
+     32767,
+     true
+    ]
+   ],
+   [
+    "title",
+    [
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1",
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3",
+     "devices/display/aliases",
+     "display/status/card-order",
+     "display/status/card-sizes",
+     "display/status/card-stacks",
+     "display/status/hidden-slugs",
+     "display/status/kept-stubs"
+    ]
+   ],
+   [
+    "history",
+    "settings",
+    "Settings: calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1, calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3, devices/display/aliases, display/status/card-order, display/status/card-sizes, display/status/card-stacks, display/status/hidden-slugs, display/status/kept-stubs",
+    {
+     "keys": [
+      "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1",
+      "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3",
+      "devices/display/aliases",
+      "display/status/card-order",
+      "display/status/card-sizes",
+      "display/status/card-stacks",
+      "display/status/hidden-slugs",
+      "display/status/kept-stubs"
+     ]
+    },
+    {
+     "devices/display/aliases": [
+      [
+       "ABCDEF01-2345-6789-ABCD-EF0123456789",
+       "Mine"
+      ],
+      [
+       "11111111-2222-3333-4444-555555555555",
+       "Theirs"
+      ],
+      [
+       "keyboard",
+       "K"
+      ]
+     ],
+     "display/status/hidden-slugs": "stick-a,other,stick-a-pro",
+     "display/status/card-order": "other, stick-a ,third",
+     "display/status/kept-stubs": "stick-a",
+     "display/status/card-sizes": "stick-a=2x1,other=1x1,stick-a-pro=3x3",
+     "display/status/card-stacks": "stick-a+other+third|stick-a-pro+x|y+stick-a",
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1": [
+      -100,
+      0,
+      0,
+      100,
+      false
+     ],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3": [
+      0,
+      1,
+      2,
+      3,
+      true
+     ]
+    },
+    {
+     "devices/display/aliases": [
+      [
+       "11111111-2222-3333-4444-555555555555",
+       "Theirs"
+      ],
+      [
+       "keyboard",
+       "K"
+      ]
+     ],
+     "display/status/hidden-slugs": "other,stick-a-pro",
+     "display/status/card-order": "other,third",
+     "display/status/kept-stubs": "",
+     "display/status/card-sizes": "other=1x1,stick-a-pro=3x3",
+     "display/status/card-stacks": "other+third|stick-a-pro+x",
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1": [
+      -32768,
+      0,
+      0,
+      32767,
+      true
+     ],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3": [
+      -32768,
+      0,
+      0,
+      32767,
+      true
+     ]
+    }
+   ],
+   [
+    "notice",
+    "configChanged"
+   ],
+   [
+    "after",
+    {
+     "display/status/hidden-slugs": "other,stick-a-pro",
+     "display/status/card-order": "other,third",
+     "display/status/kept-stubs": "",
+     "display/status/card-sizes": "other=1x1,stick-a-pro=3x3",
+     "display/status/card-stacks": "other+third|stick-a-pro+x",
+     "devices/display/aliases": [
+      [
+       "11111111-2222-3333-4444-555555555555",
+       "Theirs"
+      ],
+      [
+       "keyboard",
+       "K"
+      ]
+     ],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1": [
+      -32768,
+      0,
+      0,
+      32767,
+      true
+     ],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/2": [
+      -32768,
+      0,
+      0,
+      32767,
+      true
+     ],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3": [
+      -32768,
+      0,
+      0,
+      32767,
+      true
+     ],
+     "calibration/11111111-2222-3333-4444-555555555555/1": [
+      5,
+      5,
+      5,
+      5,
+      false
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "name": "no name: only the alias and the calibration",
+  "device": "  ",
+  "guid": "{abcdef01-2345-6789-abcd-ef0123456789}",
+  "config": {
+   "display/status/hidden-slugs": "stick-a,other,stick-a-pro",
+   "display/status/card-order": "other, stick-a ,third",
+   "display/status/kept-stubs": "stick-a",
+   "display/status/card-sizes": "stick-a=2x1,other=1x1,stick-a-pro=3x3",
+   "display/status/card-stacks": "stick-a+other+third|stick-a-pro+x|y+stick-a"
+  },
+  "calibration": {
+   "ABCDEF01-2345-6789-ABCD-EF0123456789": {
+    "1": [
+     -1,
+     0,
+     0,
+     1,
+     true
+    ]
+   }
+  },
+  "aliases": [
+   [
+    "ABCDEF01-2345-6789-ABCD-EF0123456789",
+    "Mine"
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "forget_device",
+    "  ",
+    "{abcdef01-2345-6789-abcd-ef0123456789}"
+   ],
+   [
+    "alias",
+    "ensure"
+   ],
+   [
+    "cfg",
+    "value",
+    "devices/display/aliases"
+   ],
+   [
+    "alias",
+    "forget",
+    [
+     "ABCDEF01-2345-6789-ABCD-EF0123456789"
+    ]
+   ],
+   [
+    "alias",
+    "ensure"
+   ],
+   [
+    "cfg",
+    "value",
+    "devices/display/aliases"
+   ],
+   [
+    "cfg",
+    "entries",
+    "calibration",
+    "ABCDEF01-2345-6789-ABCD-EF0123456789",
+    false
+   ],
+   [
+    "cfg",
+    "value",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1"
+   ],
+   [
+    "cfg",
+    "value",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1"
+   ],
+   [
+    "cfg",
+    "set",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1",
+    [
+     -32768,
+     0,
+     0,
+     32767,
+     true
+    ]
+   ],
+   [
+    "title",
+    [
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1",
+     "devices/display/aliases"
+    ]
+   ],
+   [
+    "history",
+    "settings",
+    "Settings: calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1, devices/display/aliases",
+    {
+     "keys": [
+      "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1",
+      "devices/display/aliases"
+     ]
+    },
+    {
+     "devices/display/aliases": [
+      [
+       "ABCDEF01-2345-6789-ABCD-EF0123456789",
+       "Mine"
+      ]
+     ],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1": [
+      -1,
+      0,
+      0,
+      1,
+      true
+     ]
+    },
+    {
+     "devices/display/aliases": [],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1": [
+      -32768,
+      0,
+      0,
+      32767,
+      true
+     ]
+    }
+   ],
+   [
+    "notice",
+    "configChanged"
+   ],
+   [
+    "after",
+    {
+     "display/status/hidden-slugs": "stick-a,other,stick-a-pro",
+     "display/status/card-order": "other, stick-a ,third",
+     "display/status/kept-stubs": "stick-a",
+     "display/status/card-sizes": "stick-a=2x1,other=1x1,stick-a-pro=3x3",
+     "display/status/card-stacks": "stick-a+other+third|stick-a-pro+x|y+stick-a",
+     "devices/display/aliases": [],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1": [
+      -32768,
+      0,
+      0,
+      32767,
+      true
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "name": "no id: only the card settings",
+  "device": "Stick A",
+  "guid": "not an id",
+  "config": {
+   "display/status/hidden-slugs": "stick-a,other,stick-a-pro",
+   "display/status/card-order": "other, stick-a ,third",
+   "display/status/kept-stubs": "stick-a",
+   "display/status/card-sizes": "stick-a=2x1,other=1x1,stick-a-pro=3x3",
+   "display/status/card-stacks": "stick-a+other+third|stick-a-pro+x|y+stick-a"
+  },
+  "calibration": {
+   "ABCDEF01-2345-6789-ABCD-EF0123456789": {
+    "1": [
+     -1,
+     0,
+     0,
+     1,
+     true
+    ]
+   }
+  },
+  "aliases": [
+   [
+    "ABCDEF01-2345-6789-ABCD-EF0123456789",
+    "Mine"
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "forget_device",
+    "Stick A",
+    "not an id"
+   ],
+   [
+    "store",
+    "card_key",
+    "Stick A"
+   ],
+   [
+    "alias",
+    "ensure"
+   ],
+   [
+    "cfg",
+    "value",
+    "devices/display/aliases"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/hidden-slugs"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/hidden-slugs"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-order"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-order"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/kept-stubs"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/kept-stubs"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-sizes"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-sizes"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-stacks"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-stacks"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/hidden-slugs"
+   ],
+   [
+    "cfg",
+    "set",
+    "display/status/hidden-slugs",
+    "other,stick-a-pro"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-order"
+   ],
+   [
+    "cfg",
+    "set",
+    "display/status/card-order",
+    "other,third"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/kept-stubs"
+   ],
+   [
+    "cfg",
+    "set",
+    "display/status/kept-stubs",
+    ""
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-sizes"
+   ],
+   [
+    "cfg",
+    "set",
+    "display/status/card-sizes",
+    "other=1x1,stick-a-pro=3x3"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-stacks"
+   ],
+   [
+    "cfg",
+    "set",
+    "display/status/card-stacks",
+    "other+third|stick-a-pro+x"
+   ],
+   [
+    "title",
+    [
+     "display/status/card-order",
+     "display/status/card-sizes",
+     "display/status/card-stacks",
+     "display/status/hidden-slugs",
+     "display/status/kept-stubs"
+    ]
+   ],
+   [
+    "history",
+    "settings",
+    "Settings: display/status/card-order, display/status/card-sizes, display/status/card-stacks, display/status/hidden-slugs, display/status/kept-stubs",
+    {
+     "keys": [
+      "display/status/card-order",
+      "display/status/card-sizes",
+      "display/status/card-stacks",
+      "display/status/hidden-slugs",
+      "display/status/kept-stubs"
+     ]
+    },
+    {
+     "display/status/hidden-slugs": "stick-a,other,stick-a-pro",
+     "display/status/card-order": "other, stick-a ,third",
+     "display/status/kept-stubs": "stick-a",
+     "display/status/card-sizes": "stick-a=2x1,other=1x1,stick-a-pro=3x3",
+     "display/status/card-stacks": "stick-a+other+third|stick-a-pro+x|y+stick-a"
+    },
+    {
+     "display/status/hidden-slugs": "other,stick-a-pro",
+     "display/status/card-order": "other,third",
+     "display/status/kept-stubs": "",
+     "display/status/card-sizes": "other=1x1,stick-a-pro=3x3",
+     "display/status/card-stacks": "other+third|stick-a-pro+x"
+    }
+   ],
+   [
+    "notice",
+    "configChanged"
+   ],
+   [
+    "after",
+    {
+     "display/status/hidden-slugs": "other,stick-a-pro",
+     "display/status/card-order": "other,third",
+     "display/status/kept-stubs": "",
+     "display/status/card-sizes": "other=1x1,stick-a-pro=3x3",
+     "display/status/card-stacks": "other+third|stick-a-pro+x",
+     "devices/display/aliases": [
+      [
+       "ABCDEF01-2345-6789-ABCD-EF0123456789",
+       "Mine"
+      ]
+     ],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1": [
+      -1,
+      0,
+      0,
+      1,
+      true
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "name": "nothing to forget gives no History entry",
+  "device": "Nobody",
+  "guid": "11111111-2222-3333-4444-555555555555",
+  "config": {
+   "display/status/hidden-slugs": "stick-a,other,stick-a-pro",
+   "display/status/card-order": "other, stick-a ,third",
+   "display/status/kept-stubs": "stick-a",
+   "display/status/card-sizes": "stick-a=2x1,other=1x1,stick-a-pro=3x3",
+   "display/status/card-stacks": "stick-a+other+third|stick-a-pro+x|y+stick-a"
+  },
+  "calibration": {
+   "ABCDEF01-2345-6789-ABCD-EF0123456789": {
+    "1": [
+     -1,
+     0,
+     0,
+     1,
+     true
+    ]
+   }
+  },
+  "aliases": [
+   [
+    "ABCDEF01-2345-6789-ABCD-EF0123456789",
+    "Mine"
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "forget_device",
+    "Nobody",
+    "11111111-2222-3333-4444-555555555555"
+   ],
+   [
+    "store",
+    "card_key",
+    "Nobody"
+   ],
+   [
+    "alias",
+    "ensure"
+   ],
+   [
+    "cfg",
+    "value",
+    "devices/display/aliases"
+   ],
+   [
+    "alias",
+    "forget",
+    []
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/hidden-slugs"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/hidden-slugs"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-order"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-order"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/kept-stubs"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/kept-stubs"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-sizes"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-sizes"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-stacks"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-stacks"
+   ],
+   [
+    "cfg",
+    "entries",
+    "calibration",
+    "11111111-2222-3333-4444-555555555555",
+    false
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-order"
+   ],
+   [
+    "cfg",
+    "set",
+    "display/status/card-order",
+    "other,stick-a,third"
+   ],
+   [
+    "title",
+    [
+     "display/status/card-order"
+    ]
+   ],
+   [
+    "history",
+    "settings",
+    "Settings: display/status/card-order",
+    {
+     "keys": [
+      "display/status/card-order"
+     ]
+    },
+    {
+     "display/status/card-order": "other, stick-a ,third"
+    },
+    {
+     "display/status/card-order": "other,stick-a,third"
+    }
+   ],
+   [
+    "notice",
+    "configChanged"
+   ],
+   [
+    "after",
+    {
+     "display/status/hidden-slugs": "stick-a,other,stick-a-pro",
+     "display/status/card-order": "other,stick-a,third",
+     "display/status/kept-stubs": "stick-a",
+     "display/status/card-sizes": "stick-a=2x1,other=1x1,stick-a-pro=3x3",
+     "display/status/card-stacks": "stick-a+other+third|stick-a-pro+x|y+stick-a",
+     "devices/display/aliases": [
+      [
+       "ABCDEF01-2345-6789-ABCD-EF0123456789",
+       "Mine"
+      ]
+     ],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1": [
+      -1,
+      0,
+      0,
+      1,
+      true
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "name": "settings that are not there are skipped",
+  "device": "Stick A",
+  "guid": "ABCDEF01-2345-6789-ABCD-EF0123456789",
+  "config": {
+   "display/status/hidden-slugs": "stick-a"
+  },
+  "calibration": {},
+  "aliases": [],
+  "events": [
+   [
+    "op",
+    "forget_device",
+    "Stick A",
+    "ABCDEF01-2345-6789-ABCD-EF0123456789"
+   ],
+   [
+    "store",
+    "card_key",
+    "Stick A"
+   ],
+   [
+    "alias",
+    "ensure"
+   ],
+   [
+    "cfg",
+    "value",
+    "devices/display/aliases"
+   ],
+   [
+    "alias",
+    "forget",
+    []
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/hidden-slugs"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/hidden-slugs"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-order"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/kept-stubs"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-sizes"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-stacks"
+   ],
+   [
+    "cfg",
+    "entries",
+    "calibration",
+    "ABCDEF01-2345-6789-ABCD-EF0123456789",
+    false
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/hidden-slugs"
+   ],
+   [
+    "cfg",
+    "set",
+    "display/status/hidden-slugs",
+    ""
+   ],
+   [
+    "title",
+    [
+     "display/status/hidden-slugs"
+    ]
+   ],
+   [
+    "history",
+    "settings",
+    "Settings: display/status/hidden-slugs",
+    {
+     "keys": [
+      "display/status/hidden-slugs"
+     ]
+    },
+    {
+     "display/status/hidden-slugs": "stick-a"
+    },
+    {
+     "display/status/hidden-slugs": ""
+    }
+   ],
+   [
+    "notice",
+    "configChanged"
+   ],
+   [
+    "after",
+    {
+     "display/status/hidden-slugs": "",
+     "devices/display/aliases": []
+    }
+   ]
+  ]
+ },
+ {
+  "name": "a calibration equal to the default by Python equality stays",
+  "device": "",
+  "guid": "ABCDEF0123456789ABCDEF0123456789",
+  "config": {},
+  "calibration": {
+   "ABCDEF01-2345-6789-ABCD-EF0123456789": {
+    "1": [
+     -32768,
+     0.0,
+     0,
+     32767.0,
+     1
+    ],
+    "2": [],
+    "3": [
+     -32768,
+     0,
+     0,
+     32767,
+     true,
+     1
+    ],
+    "4": null
+   }
+  },
+  "aliases": [],
+  "events": [
+   [
+    "op",
+    "forget_device",
+    "",
+    "ABCDEF0123456789ABCDEF0123456789"
+   ],
+   [
+    "alias",
+    "ensure"
+   ],
+   [
+    "cfg",
+    "value",
+    "devices/display/aliases"
+   ],
+   [
+    "alias",
+    "forget",
+    []
+   ],
+   [
+    "cfg",
+    "entries",
+    "calibration",
+    "ABCDEF01-2345-6789-ABCD-EF0123456789",
+    false
+   ],
+   [
+    "cfg",
+    "value",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1"
+   ],
+   [
+    "cfg",
+    "value",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/2"
+   ],
+   [
+    "cfg",
+    "value",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3"
+   ],
+   [
+    "cfg",
+    "value",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/4"
+   ],
+   [
+    "cfg",
+    "value",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/2"
+   ],
+   [
+    "cfg",
+    "set",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/2",
+    [
+     -32768,
+     0,
+     0,
+     32767,
+     true
+    ]
+   ],
+   [
+    "cfg",
+    "value",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3"
+   ],
+   [
+    "cfg",
+    "set",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3",
+    [
+     -32768,
+     0,
+     0,
+     32767,
+     true
+    ]
+   ],
+   [
+    "cfg",
+    "value",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/4"
+   ],
+   [
+    "cfg",
+    "set",
+    "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/4",
+    [
+     -32768,
+     0,
+     0,
+     32767,
+     true
+    ]
+   ],
+   [
+    "title",
+    [
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/2",
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3",
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/4"
+    ]
+   ],
+   [
+    "history",
+    "settings",
+    "Settings: calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/2, calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3, calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/4",
+    {
+     "keys": [
+      "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/2",
+      "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3",
+      "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/4"
+     ]
+    },
+    {
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/2": [],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3": [
+      -32768,
+      0,
+      0,
+      32767,
+      true,
+      1
+     ],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/4": null
+    },
+    {
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/2": [
+      -32768,
+      0,
+      0,
+      32767,
+      true
+     ],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3": [
+      -32768,
+      0,
+      0,
+      32767,
+      true
+     ],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/4": [
+      -32768,
+      0,
+      0,
+      32767,
+      true
+     ]
+    }
+   ],
+   [
+    "notice",
+    "configChanged"
+   ],
+   [
+    "after",
+    {
+     "devices/display/aliases": [],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/1": [
+      -32768,
+      0.0,
+      0,
+      32767.0,
+      1
+     ],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/2": [
+      -32768,
+      0,
+      0,
+      32767,
+      true
+     ],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/3": [
+      -32768,
+      0,
+      0,
+      32767,
+      true
+     ],
+     "calibration/ABCDEF01-2345-6789-ABCD-EF0123456789/4": [
+      -32768,
+      0,
+      0,
+      32767,
+      true
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "name": "stored values that are not text",
+  "device": "Stick A",
+  "guid": "",
+  "config": {
+   "display/status/hidden-slugs": null,
+   "display/status/card-order": 0,
+   "display/status/card-sizes": [
+    "stick-a=1x1"
+   ],
+   "display/status/card-stacks": "stick-a"
+  },
+  "calibration": {},
+  "aliases": [],
+  "events": [
+   [
+    "op",
+    "forget_device",
+    "Stick A",
+    ""
+   ],
+   [
+    "store",
+    "card_key",
+    "Stick A"
+   ],
+   [
+    "alias",
+    "ensure"
+   ],
+   [
+    "cfg",
+    "value",
+    "devices/display/aliases"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/hidden-slugs"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/hidden-slugs"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-order"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-order"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/kept-stubs"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-sizes"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-sizes"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-stacks"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-stacks"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-stacks"
+   ],
+   [
+    "cfg",
+    "set",
+    "display/status/card-stacks",
+    ""
+   ],
+   [
+    "title",
+    [
+     "display/status/card-stacks"
+    ]
+   ],
+   [
+    "history",
+    "settings",
+    "Settings: display/status/card-stacks",
+    {
+     "keys": [
+      "display/status/card-stacks"
+     ]
+    },
+    {
+     "display/status/card-stacks": "stick-a"
+    },
+    {
+     "display/status/card-stacks": ""
+    }
+   ],
+   [
+    "notice",
+    "configChanged"
+   ],
+   [
+    "after",
+    {
+     "display/status/hidden-slugs": null,
+     "display/status/card-order": 0,
+     "display/status/card-sizes": [
+      "stick-a=1x1"
+     ],
+     "display/status/card-stacks": "",
+     "devices/display/aliases": []
+    }
+   ]
+  ]
+ },
+ {
+  "name": "a stack left with one card ends, an empty list stays empty",
+  "device": "Stick A",
+  "guid": "",
+  "config": {
+   "display/status/card-stacks": "stick-a+other|a+b+c|stick-a+stick-a+other",
+   "display/status/hidden-slugs": "",
+   "display/status/kept-stubs": " stick-a , "
+  },
+  "calibration": {},
+  "aliases": [],
+  "events": [
+   [
+    "op",
+    "forget_device",
+    "Stick A",
+    ""
+   ],
+   [
+    "store",
+    "card_key",
+    "Stick A"
+   ],
+   [
+    "alias",
+    "ensure"
+   ],
+   [
+    "cfg",
+    "value",
+    "devices/display/aliases"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/hidden-slugs"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/hidden-slugs"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-order"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/kept-stubs"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/kept-stubs"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-sizes"
+   ],
+   [
+    "cfg",
+    "exists",
+    "display/status/card-stacks"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-stacks"
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/kept-stubs"
+   ],
+   [
+    "cfg",
+    "set",
+    "display/status/kept-stubs",
+    ""
+   ],
+   [
+    "cfg",
+    "value",
+    "display/status/card-stacks"
+   ],
+   [
+    "cfg",
+    "set",
+    "display/status/card-stacks",
+    "a+b+c"
+   ],
+   [
+    "title",
+    [
+     "display/status/card-stacks",
+     "display/status/kept-stubs"
+    ]
+   ],
+   [
+    "history",
+    "settings",
+    "Settings: display/status/card-stacks, display/status/kept-stubs",
+    {
+     "keys": [
+      "display/status/card-stacks",
+      "display/status/kept-stubs"
+     ]
+    },
+    {
+     "display/status/kept-stubs": " stick-a , ",
+     "display/status/card-stacks": "stick-a+other|a+b+c|stick-a+stick-a+other"
+    },
+    {
+     "display/status/kept-stubs": "",
+     "display/status/card-stacks": "a+b+c"
+    }
+   ],
+   [
+    "notice",
+    "configChanged"
+   ],
+   [
+    "after",
+    {
+     "display/status/card-stacks": "a+b+c",
+     "display/status/hidden-slugs": "",
+     "display/status/kept-stubs": "",
+     "devices/display/aliases": []
+    }
+   ]
+  ]
+ }
+]

@@ -7,7 +7,9 @@
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
 
+use gremlin_core::config::{PropertyType, Value as ConfigValue};
 use gremlin_core::notices::{Notice, Origin};
+use gremlin_core::owners::ConfigOwner;
 use gremlin_core::sync::lock;
 
 use super::*;
@@ -90,7 +92,11 @@ struct Made {
 fn made_with(profile: Arc<FakeProfile>, source: &str) -> Made {
     let facts = QuietFacts::new(true);
     let index = index_over(facts.clone(), fixture_rows(source, facts.as_ref()));
-    let config = Arc::new(FakeConfig::default());
+    let config = FakeConfig::with(&[(
+        ("global", "internal", "tool-rows"),
+        PropertyType::String,
+        ConfigValue::Text(String::new()),
+    )]);
     let plugged = Arc::new(Plugged::default());
     let clipboard = Arc::new(FakeClipboard::default());
     let listen = Arc::new(Listen::default());
@@ -117,6 +123,17 @@ fn made_with(profile: Arc<FakeProfile>, source: &str) -> Made {
 
 fn made() -> Made {
     made_with(FakeProfile::open(), "open")
+}
+
+fn set_rows(m: &Made, text: &str) {
+    m.config
+        .set(
+            "global",
+            "internal",
+            "tool-rows",
+            ConfigValue::Text(text.into()),
+        )
+        .expect("the setting is registered");
 }
 
 fn open_row(m: &Made) -> Arc<WindowRow> {
@@ -161,13 +178,13 @@ fn the_remembered_state_is_kept_in_the_settings_as_window_placement_keeps_it() {
         serde_json::json!({"matchCase": true, "recent": ["a", "b"]})
     );
     // Other tool rows' states sit beside it in the one setting, keys sorted.
-    let stored = lock(&m.config.values)
-        .get("global/internal/tool-rows")
-        .cloned()
+    let stored = m
+        .config
+        .get("global", "internal", "tool-rows")
         .expect("the setting");
     assert_eq!(
         stored,
-        r#"{"search": {"matchCase": true, "recent": ["a", "b"]}}"#
+        ConfigValue::Text(r#"{"search": {"matchCase": true, "recent": ["a", "b"]}}"#.into())
     );
     // A setting that refuses the write is not an error for the window.
     m.config.refuse.store(true, Ordering::SeqCst);
@@ -179,12 +196,9 @@ fn the_remembered_state_is_kept_in_the_settings_as_window_placement_keeps_it() {
 #[test]
 fn a_saved_state_that_is_not_an_object_reads_as_empty() {
     let m = made();
-    lock(&m.config.values).insert(
-        "global/internal/tool-rows".into(),
-        r#"{"search": [1]}"#.into(),
-    );
+    set_rows(&m, r#"{"search": [1]}"#);
     assert_eq!(m.backend.load_state(), serde_json::json!({}));
-    lock(&m.config.values).insert("global/internal/tool-rows".into(), "not json".into());
+    set_rows(&m, "not json");
     assert_eq!(m.backend.load_state(), serde_json::json!({}));
 }
 

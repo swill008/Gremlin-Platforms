@@ -24,5 +24,7 @@ log.workspace = true
 mdns-sd.workspace = true
 rodio.workspace = true
 serde_json.workspace = true
+time.workspace = true
+zip.workspace = true
 windows.workspace = true
 

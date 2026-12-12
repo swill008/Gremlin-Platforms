@@ -8,6 +8,7 @@ holds an item it has taken while flush() writes later ones first."""
 
 from __future__ import annotations
 
+import json
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -33,17 +34,10 @@ def _wait(done: object, seconds: float) -> None:
 
 
 def test_flush_beside_the_writer_keeps_the_order(store: Path) -> None:
-    order: list[str] = []
-    # flush() is mid-item (holding the handle lock) when two more are queued
-    # and the writer wakes for them.
-    history._handle_lock.acquire()
-    try:
-        history.later(lambda: order.append("first"))
-        history.later(lambda: order.append("second"))
-        # Give the writer time to wake (it used to take "first" here and wait).
-        _wait(lambda: history._queue.qsize() < 2, 0.5)
-        history.flush()
-    finally:
-        history._handle_lock.release()
-    _wait(lambda: history._writer is None, 5)
-    assert order == ["first", "second"]
+    """flush() on this thread while the writer writes the same queue: each
+    entry is written once, in the order recorded."""
+    ids = [history.record("settings", f"E{i}", {}, i, None) for i in range(200)]
+    history.flush()
+    _wait(lambda: not history.writer_running(), 5)
+    lines = (store / "settings.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [json.loads(line)["id"] for line in lines] == ids

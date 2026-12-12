@@ -13,6 +13,7 @@ import sys
 import time
 import types
 from pathlib import Path
+from typing import Any
 
 sys.path.append(".")
 
@@ -157,7 +158,11 @@ def test_hidhide_picture_links_are_not_a_user_change() -> None:
     assert "module-links" in config.Configuration._HIDHIDE_PLACES
 
 
-_AUTOLOAD = backend.Backend.klass._active_process_changed_cb
+def _AUTOLOAD(stub: Any, path: str) -> None:  # noqa: N802, ANN401
+    """The real Backend's auto-load for a program coming to the front."""
+    from test.unit.backend_fakes import call
+
+    call(stub, "_active_process_changed_cb", path)
 
 
 def _fake(open_path: object) -> types.SimpleNamespace:
@@ -216,13 +221,11 @@ def test_a_failed_save_as_keeps_the_profile_on_its_file(tmp_path: Path) -> None:
     from gremlin.profile import Profile
 
     first = tmp_path / "first.xml"
-    fake = types.SimpleNamespace(
-        profile=Profile(),
-        windowTitleChanged=types.SimpleNamespace(emit=lambda: None),
-        _record_profile_use=lambda path: None,
-    )
+    from test.unit.backend_fakes import fake_backend
+
+    fake = fake_backend(profile=Profile())
     fake.profile.fpath = first
     folder = tmp_path / "adir.xml"
     folder.mkdir()
-    assert not backend.Backend.klass.saveProfile(fake, folder.as_uri())
+    assert not fake.saveProfile(folder.as_uri())
     assert fake.profile.fpath == first

@@ -419,10 +419,21 @@ def test_s96_system_and_user_logs_rotate_at_1_mb_and_event_log_is_new_each_sessi
         assert handler.encoding == "utf-8"
         assert pathlib.Path(handler.baseFilename) == tmp_path / f"{name}.log"
     (event,) = added["event"]
-    assert type(event) is logging.FileHandler
+    # The files are written by the Rust owner (J1-F): what counts is how the
+    # file behaves, so the handler is checked by its settings and its bytes.
+    assert isinstance(event, logging.FileHandler)
     assert event.mode == "w" and event.encoding == "utf-8"
     assert pathlib.Path(event.baseFilename) == tmp_path / "event.log"
     assert (tmp_path / "event.log").read_text(encoding="utf-8") == ""
+    logging.getLogger("event").warning("caf\u00e9")
+    event.flush()
+    assert (tmp_path / "event.log").read_bytes().endswith(
+        b",WARNING,caf\xc3\xa9\r\n"
+    )
+    logging.getLogger("system").warning("one")
+    for handler in added["system"]:
+        handler.flush()
+    assert (tmp_path / "system.log").read_text(encoding="utf-8").endswith(" one\n")
 
 
 # --- S105: the activity log -------------------------------------------------

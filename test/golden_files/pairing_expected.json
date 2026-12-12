@@ -1,0 +1,3800 @@
+[
+ {
+  "name": "rows, labels and names over an open profile",
+  "app": false,
+  "world": {
+   "profile": {
+    "11111111-1111-1111-1111-111111111111": [
+     {
+      "type": 2,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         3
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 2,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         4
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         2,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 2,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         9
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 7,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "left_trigger"
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 9,
+      "refs": [
+       [
+        "sends-output",
+        false,
+        "macro",
+        [
+         "vjoy",
+         1,
+         3,
+         2
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": "5",
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         3,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": "x",
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         5
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         2,
+         "a"
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "mystery"
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 4,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         1,
+         6
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 6,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         ""
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 8,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "dpad_up"
+        ],
+        true
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "weird"
+        ],
+        true
+       ]
+      ]
+     },
+     {
+      "type": 4,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 4,
+      "id": 2,
+      "refs": [
+       [
+        "reads-input",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 4,
+      "id": 3,
+      "refs": []
+     },
+     {
+      "type": 3,
+      "id": 11,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         99
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         5,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     }
+    ],
+    "33333333-3333-3333-3333-333333333333": [
+     {
+      "type": 3,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     }
+    ]
+   },
+   "modules": {
+    "1": "vJoy Module One",
+    "2": "",
+    "3": "Module Three"
+   },
+   "claims": {
+    "1": {
+     "buttons": [
+      1,
+      5,
+      6
+     ],
+     "axes": [
+      1,
+      2,
+      3,
+      9
+     ],
+     "hats": [
+      1
+     ]
+    },
+    "2": {
+     "buttons": [
+      1
+     ],
+     "axes": [
+      1
+     ]
+    },
+    "3": {
+     "buttons": [
+      1,
+      2
+     ],
+     "axes": []
+    }
+   },
+   "vjoy_guids": {
+    "1": "44444444-4444-4444-4444-444444444444"
+   },
+   "names": {
+    "11111111-1111-1111-1111-111111111111": "Stick Driver Name",
+    "22222222-2222-2222-2222-222222222222": "",
+    "33333333-3333-3333-3333-333333333333": "Keys"
+   },
+   "internal": {
+    "33333333-3333-3333-3333-333333333333": "Keyboard"
+   },
+   "shown": {
+    "11111111-1111-1111-1111-111111111111": "Shown Stick",
+    "22222222-2222-2222-2222-222222222222": "",
+    "33333333-3333-3333-3333-333333333333": "Shown Keys",
+    "44444444-4444-4444-4444-444444444444": "RAISE"
+   }
+  },
+  "ops": [
+   [
+    "mapped_rows",
+    "11111111-1111-1111-1111-111111111111",
+    2
+   ],
+   [
+    "mapped_rows",
+    "11111111-1111-1111-1111-111111111111",
+    3
+   ],
+   [
+    "mapped_rows",
+    "11111111-1111-1111-1111-111111111111",
+    4
+   ],
+   [
+    "mapped_rows",
+    "11111111-1111-1111-1111-111111111111",
+    1
+   ],
+   [
+    "mapped_rows",
+    "{11111111-1111-1111-1111-111111111111}",
+    2
+   ],
+   [
+    "mapped_rows",
+    "33333333-3333-3333-3333-333333333333",
+    3
+   ],
+   [
+    "mapped_rows",
+    "99999999-9999-9999-9999-999999999999",
+    2
+   ],
+   [
+    "mapped_rows",
+    "not an id",
+    2
+   ],
+   [
+    "device_label",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "device_label",
+    "33333333-3333-3333-3333-333333333333"
+   ],
+   [
+    "device_label",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "device_label",
+    "44444444-4444-4444-4444-444444444444"
+   ],
+   [
+    "device_label",
+    "not an id"
+   ],
+   [
+    "device_label",
+    "99999999-9999-9999-9999-999999999999"
+   ],
+   [
+    "device_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "device_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "device_name",
+    "99999999-9999-9999-9999-999999999999"
+   ],
+   [
+    "device_name",
+    "not an id"
+   ],
+   [
+    "vjoy_guid",
+    1
+   ],
+   [
+    "vjoy_guid",
+    2
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "mapped_rows",
+    "11111111-1111-1111-1111-111111111111",
+    2
+   ],
+   [
+    "items",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "refs",
+    1
+   ],
+   [
+    "output",
+    "module_name",
+    1
+   ],
+   [
+    "output",
+    "claim",
+    1
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "refs",
+    2
+   ],
+   [
+    "output",
+    "module_name",
+    1
+   ],
+   [
+    "output",
+    "claim",
+    1
+   ],
+   [
+    "output",
+    "module_name",
+    2
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "refs",
+    2
+   ],
+   [
+    "output",
+    "module_name",
+    1
+   ],
+   [
+    "output",
+    "claim",
+    1
+   ],
+   [
+    "refs",
+    7
+   ],
+   [
+    "refs",
+    9
+   ],
+   [
+    "refs",
+    "5"
+   ],
+   [
+    "output",
+    "module_name",
+    3
+   ],
+   [
+    "output",
+    "claim",
+    3
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "result",
+    [
+     {
+      "identifier": 1,
+      "label": "X",
+      "vjoyId": 1,
+      "vjoyInput": 3,
+      "vjoyLabel": "vJoy 1 Z",
+      "vjoyGuid": "44444444-4444-4444-4444-444444444444"
+     },
+     {
+      "identifier": 2,
+      "label": "Y",
+      "vjoyId": 1,
+      "vjoyInput": 4,
+      "vjoyLabel": "vJoy 1 B4 (not claimed) + vJoy 2 X (no output module)",
+      "vjoyGuid": "44444444-4444-4444-4444-444444444444"
+     },
+     {
+      "identifier": 5,
+      "label": "Ry",
+      "vjoyId": 3,
+      "vjoyInput": 1,
+      "vjoyLabel": "vJoy 3 B1",
+      "vjoyGuid": ""
+     },
+     {
+      "identifier": 7,
+      "label": "S1",
+      "vjoyId": 0,
+      "vjoyInput": 0,
+      "vjoyLabel": "Xbox 1 LT",
+      "vjoyGuid": ""
+     }
+    ]
+   ],
+   [
+    "op",
+    "mapped_rows",
+    "11111111-1111-1111-1111-111111111111",
+    3
+   ],
+   [
+    "items",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "refs",
+    1
+   ],
+   [
+    "output",
+    "module_name",
+    1
+   ],
+   [
+    "output",
+    "claim",
+    1
+   ],
+   [
+    "log",
+    "ERROR",
+    "Unknown Xbox target 'mystery'"
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "refs",
+    4
+   ],
+   [
+    "output",
+    "module_name",
+    1
+   ],
+   [
+    "output",
+    "claim",
+    1
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "refs",
+    6
+   ],
+   [
+    "log",
+    "ERROR",
+    "Unknown Xbox target ''"
+   ],
+   [
+    "refs",
+    8
+   ],
+   [
+    "refs",
+    11
+   ],
+   [
+    "output",
+    "module_name",
+    1
+   ],
+   [
+    "output",
+    "claim",
+    1
+   ],
+   [
+    "output",
+    "module_name",
+    5
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "result",
+    [
+     {
+      "identifier": 1,
+      "label": "1",
+      "vjoyId": 1,
+      "vjoyInput": 5,
+      "vjoyLabel": "vJoy 1 B5 + Xbox 2 A + Xbox 1 mys",
+      "vjoyGuid": "44444444-4444-4444-4444-444444444444"
+     },
+     {
+      "identifier": 4,
+      "label": "4",
+      "vjoyId": 1,
+      "vjoyInput": 6,
+      "vjoyLabel": "vJoy 1 B6",
+      "vjoyGuid": "44444444-4444-4444-4444-444444444444"
+     },
+     {
+      "identifier": 6,
+      "label": "6",
+      "vjoyId": 0,
+      "vjoyInput": 0,
+      "vjoyLabel": "Xbox 1 xb",
+      "vjoyGuid": ""
+     },
+     {
+      "identifier": 8,
+      "label": "8",
+      "vjoyId": 0,
+      "vjoyInput": 0,
+      "vjoyLabel": "Xbox 1 U + Xbox 1 wei",
+      "vjoyGuid": ""
+     },
+     {
+      "identifier": 11,
+      "label": "11",
+      "vjoyId": 1,
+      "vjoyInput": 99,
+      "vjoyLabel": "vJoy 1 B99 (not claimed) + vJoy 5 B1 (no output module)",
+      "vjoyGuid": "44444444-4444-4444-4444-444444444444"
+     }
+    ]
+   ],
+   [
+    "op",
+    "mapped_rows",
+    "11111111-1111-1111-1111-111111111111",
+    4
+   ],
+   [
+    "items",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "refs",
+    1
+   ],
+   [
+    "output",
+    "module_name",
+    1
+   ],
+   [
+    "output",
+    "claim",
+    1
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "refs",
+    2
+   ],
+   [
+    "refs",
+    3
+   ],
+   [
+    "result",
+    [
+     {
+      "identifier": 1,
+      "label": "H1",
+      "vjoyId": 1,
+      "vjoyInput": 1,
+      "vjoyLabel": "vJoy 1 H1",
+      "vjoyGuid": "44444444-4444-4444-4444-444444444444"
+     }
+    ]
+   ],
+   [
+    "op",
+    "mapped_rows",
+    "11111111-1111-1111-1111-111111111111",
+    1
+   ],
+   [
+    "items",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "result",
+    []
+   ],
+   [
+    "op",
+    "mapped_rows",
+    "{11111111-1111-1111-1111-111111111111}",
+    2
+   ],
+   [
+    "items",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "refs",
+    1
+   ],
+   [
+    "output",
+    "module_name",
+    1
+   ],
+   [
+    "output",
+    "claim",
+    1
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "refs",
+    2
+   ],
+   [
+    "output",
+    "module_name",
+    1
+   ],
+   [
+    "output",
+    "claim",
+    1
+   ],
+   [
+    "output",
+    "module_name",
+    2
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "refs",
+    2
+   ],
+   [
+    "output",
+    "module_name",
+    1
+   ],
+   [
+    "output",
+    "claim",
+    1
+   ],
+   [
+    "refs",
+    7
+   ],
+   [
+    "refs",
+    9
+   ],
+   [
+    "refs",
+    "5"
+   ],
+   [
+    "output",
+    "module_name",
+    3
+   ],
+   [
+    "output",
+    "claim",
+    3
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "result",
+    [
+     {
+      "identifier": 1,
+      "label": "X",
+      "vjoyId": 1,
+      "vjoyInput": 3,
+      "vjoyLabel": "vJoy 1 Z",
+      "vjoyGuid": "44444444-4444-4444-4444-444444444444"
+     },
+     {
+      "identifier": 2,
+      "label": "Y",
+      "vjoyId": 1,
+      "vjoyInput": 4,
+      "vjoyLabel": "vJoy 1 B4 (not claimed) + vJoy 2 X (no output module)",
+      "vjoyGuid": "44444444-4444-4444-4444-444444444444"
+     },
+     {
+      "identifier": 5,
+      "label": "Ry",
+      "vjoyId": 3,
+      "vjoyInput": 1,
+      "vjoyLabel": "vJoy 3 B1",
+      "vjoyGuid": ""
+     },
+     {
+      "identifier": 7,
+      "label": "S1",
+      "vjoyId": 0,
+      "vjoyInput": 0,
+      "vjoyLabel": "Xbox 1 LT",
+      "vjoyGuid": ""
+     }
+    ]
+   ],
+   [
+    "op",
+    "mapped_rows",
+    "33333333-3333-3333-3333-333333333333",
+    3
+   ],
+   [
+    "items",
+    "33333333-3333-3333-3333-333333333333"
+   ],
+   [
+    "refs",
+    1
+   ],
+   [
+    "output",
+    "module_name",
+    1
+   ],
+   [
+    "output",
+    "claim",
+    1
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "result",
+    [
+     {
+      "identifier": 1,
+      "label": "1",
+      "vjoyId": 1,
+      "vjoyInput": 1,
+      "vjoyLabel": "vJoy 1 B1",
+      "vjoyGuid": "44444444-4444-4444-4444-444444444444"
+     }
+    ]
+   ],
+   [
+    "op",
+    "mapped_rows",
+    "99999999-9999-9999-9999-999999999999",
+    2
+   ],
+   [
+    "items",
+    "99999999-9999-9999-9999-999999999999"
+   ],
+   [
+    "result",
+    []
+   ],
+   [
+    "op",
+    "mapped_rows",
+    "not an id",
+    2
+   ],
+   [
+    "result",
+    []
+   ],
+   [
+    "op",
+    "device_label",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "alias",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "result",
+    "Shown Stick"
+   ],
+   [
+    "op",
+    "device_label",
+    "33333333-3333-3333-3333-333333333333"
+   ],
+   [
+    "result",
+    "Keyboard"
+   ],
+   [
+    "op",
+    "device_label",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "alias",
+    "shown_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "result",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "op",
+    "device_label",
+    "44444444-4444-4444-4444-444444444444"
+   ],
+   [
+    "alias",
+    "shown_name",
+    "44444444-4444-4444-4444-444444444444"
+   ],
+   [
+    "dev",
+    "device_name",
+    "44444444-4444-4444-4444-444444444444"
+   ],
+   [
+    "result",
+    "44444444-4444-4444-4444-444444444444"
+   ],
+   [
+    "op",
+    "device_label",
+    "not an id"
+   ],
+   [
+    "result",
+    "not an id"
+   ],
+   [
+    "op",
+    "device_label",
+    "99999999-9999-9999-9999-999999999999"
+   ],
+   [
+    "alias",
+    "shown_name",
+    "99999999-9999-9999-9999-999999999999"
+   ],
+   [
+    "dev",
+    "device_name",
+    "99999999-9999-9999-9999-999999999999"
+   ],
+   [
+    "result",
+    "99999999-9999-9999-9999-999999999999"
+   ],
+   [
+    "op",
+    "device_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "result",
+    "Stick Driver Name"
+   ],
+   [
+    "op",
+    "device_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "result",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "op",
+    "device_name",
+    "99999999-9999-9999-9999-999999999999"
+   ],
+   [
+    "dev",
+    "device_name",
+    "99999999-9999-9999-9999-999999999999"
+   ],
+   [
+    "result",
+    "99999999-9999-9999-9999-999999999999"
+   ],
+   [
+    "op",
+    "device_name",
+    "not an id"
+   ],
+   [
+    "result",
+    "not an id"
+   ],
+   [
+    "op",
+    "vjoy_guid",
+    1
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "result",
+    "44444444-4444-4444-4444-444444444444"
+   ],
+   [
+    "op",
+    "vjoy_guid",
+    2
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "result",
+    ""
+   ]
+  ]
+ },
+ {
+  "name": "no profile open",
+  "app": false,
+  "world": {
+   "profile": null,
+   "modules": {
+    "1": "vJoy Module One",
+    "2": "",
+    "3": "Module Three"
+   },
+   "claims": {
+    "1": {
+     "buttons": [
+      1,
+      5,
+      6
+     ],
+     "axes": [
+      1,
+      2,
+      3,
+      9
+     ],
+     "hats": [
+      1
+     ]
+    },
+    "2": {
+     "buttons": [
+      1
+     ],
+     "axes": [
+      1
+     ]
+    },
+    "3": {
+     "buttons": [
+      1,
+      2
+     ],
+     "axes": []
+    }
+   },
+   "vjoy_guids": {
+    "1": "44444444-4444-4444-4444-444444444444"
+   },
+   "names": {
+    "11111111-1111-1111-1111-111111111111": "Stick Driver Name",
+    "22222222-2222-2222-2222-222222222222": "",
+    "33333333-3333-3333-3333-333333333333": "Keys"
+   },
+   "internal": {
+    "33333333-3333-3333-3333-333333333333": "Keyboard"
+   },
+   "shown": {
+    "11111111-1111-1111-1111-111111111111": "Shown Stick",
+    "22222222-2222-2222-2222-222222222222": "",
+    "33333333-3333-3333-3333-333333333333": "Shown Keys",
+    "44444444-4444-4444-4444-444444444444": "RAISE"
+   }
+  },
+  "ops": [
+   [
+    "mapped_rows",
+    "11111111-1111-1111-1111-111111111111",
+    2
+   ],
+   [
+    "device_label",
+    "11111111-1111-1111-1111-111111111111"
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "mapped_rows",
+    "11111111-1111-1111-1111-111111111111",
+    2
+   ],
+   [
+    "result",
+    []
+   ],
+   [
+    "op",
+    "device_label",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "alias",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "result",
+    "Shown Stick"
+   ]
+  ]
+ },
+ {
+  "name": "the vJoy list cannot be read",
+  "app": false,
+  "world": {
+   "profile": {
+    "11111111-1111-1111-1111-111111111111": [
+     {
+      "type": 2,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         3
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 2,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         4
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         2,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 2,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         9
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 7,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "left_trigger"
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 9,
+      "refs": [
+       [
+        "sends-output",
+        false,
+        "macro",
+        [
+         "vjoy",
+         1,
+         3,
+         2
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": "5",
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         3,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": "x",
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         5
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         2,
+         "a"
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "mystery"
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 4,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         1,
+         6
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 6,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         ""
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 8,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "dpad_up"
+        ],
+        true
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "weird"
+        ],
+        true
+       ]
+      ]
+     },
+     {
+      "type": 4,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 4,
+      "id": 2,
+      "refs": [
+       [
+        "reads-input",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 4,
+      "id": 3,
+      "refs": []
+     },
+     {
+      "type": 3,
+      "id": 11,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         99
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         5,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     }
+    ],
+    "33333333-3333-3333-3333-333333333333": [
+     {
+      "type": 3,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     }
+    ]
+   },
+   "modules": {
+    "1": "vJoy Module One",
+    "2": "",
+    "3": "Module Three"
+   },
+   "claims": {
+    "1": {
+     "buttons": [
+      1,
+      5,
+      6
+     ],
+     "axes": [
+      1,
+      2,
+      3,
+      9
+     ],
+     "hats": [
+      1
+     ]
+    },
+    "2": {
+     "buttons": [
+      1
+     ],
+     "axes": [
+      1
+     ]
+    },
+    "3": {
+     "buttons": [
+      1,
+      2
+     ],
+     "axes": []
+    }
+   },
+   "vjoy_guids": null,
+   "names": {
+    "11111111-1111-1111-1111-111111111111": "Stick Driver Name",
+    "22222222-2222-2222-2222-222222222222": "",
+    "33333333-3333-3333-3333-333333333333": "Keys"
+   },
+   "internal": {
+    "33333333-3333-3333-3333-333333333333": "Keyboard"
+   },
+   "shown": {
+    "11111111-1111-1111-1111-111111111111": "Shown Stick",
+    "22222222-2222-2222-2222-222222222222": "",
+    "33333333-3333-3333-3333-333333333333": "Shown Keys",
+    "44444444-4444-4444-4444-444444444444": "RAISE"
+   }
+  },
+  "ops": [
+   [
+    "mapped_rows",
+    "11111111-1111-1111-1111-111111111111",
+    2
+   ],
+   [
+    "vjoy_guid",
+    1
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "mapped_rows",
+    "11111111-1111-1111-1111-111111111111",
+    2
+   ],
+   [
+    "items",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "refs",
+    1
+   ],
+   [
+    "output",
+    "module_name",
+    1
+   ],
+   [
+    "output",
+    "claim",
+    1
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "refs",
+    2
+   ],
+   [
+    "output",
+    "module_name",
+    1
+   ],
+   [
+    "output",
+    "claim",
+    1
+   ],
+   [
+    "output",
+    "module_name",
+    2
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "refs",
+    2
+   ],
+   [
+    "output",
+    "module_name",
+    1
+   ],
+   [
+    "output",
+    "claim",
+    1
+   ],
+   [
+    "refs",
+    7
+   ],
+   [
+    "refs",
+    9
+   ],
+   [
+    "refs",
+    "5"
+   ],
+   [
+    "output",
+    "module_name",
+    3
+   ],
+   [
+    "output",
+    "claim",
+    3
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "result",
+    [
+     {
+      "identifier": 1,
+      "label": "X",
+      "vjoyId": 1,
+      "vjoyInput": 3,
+      "vjoyLabel": "vJoy 1 Z",
+      "vjoyGuid": ""
+     },
+     {
+      "identifier": 2,
+      "label": "Y",
+      "vjoyId": 1,
+      "vjoyInput": 4,
+      "vjoyLabel": "vJoy 1 B4 (not claimed) + vJoy 2 X (no output module)",
+      "vjoyGuid": ""
+     },
+     {
+      "identifier": 5,
+      "label": "Ry",
+      "vjoyId": 3,
+      "vjoyInput": 1,
+      "vjoyLabel": "vJoy 3 B1",
+      "vjoyGuid": ""
+     },
+     {
+      "identifier": 7,
+      "label": "S1",
+      "vjoyId": 0,
+      "vjoyInput": 0,
+      "vjoyLabel": "Xbox 1 LT",
+      "vjoyGuid": ""
+     }
+    ]
+   ],
+   [
+    "op",
+    "vjoy_guid",
+    1
+   ],
+   [
+    "dev",
+    "vjoy_devices"
+   ],
+   [
+    "result",
+    ""
+   ]
+  ]
+ },
+ {
+  "name": "refs: the sends of Map actions only, their maps and labels",
+  "app": false,
+  "world": {
+   "profile": {
+    "11111111-1111-1111-1111-111111111111": [
+     {
+      "type": 2,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         3
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 2,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         4
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         2,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 2,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         9
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 7,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "left_trigger"
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 9,
+      "refs": [
+       [
+        "sends-output",
+        false,
+        "macro",
+        [
+         "vjoy",
+         1,
+         3,
+         2
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": "5",
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         3,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": "x",
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         5
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         2,
+         "a"
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "mystery"
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 4,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         1,
+         6
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 6,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         ""
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 8,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "dpad_up"
+        ],
+        true
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "weird"
+        ],
+        true
+       ]
+      ]
+     },
+     {
+      "type": 4,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 4,
+      "id": 2,
+      "refs": [
+       [
+        "reads-input",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 4,
+      "id": 3,
+      "refs": []
+     },
+     {
+      "type": 3,
+      "id": 11,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         99
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         5,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     }
+    ],
+    "33333333-3333-3333-3333-333333333333": [
+     {
+      "type": 3,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     }
+    ]
+   },
+   "modules": {
+    "1": "vJoy Module One",
+    "2": "",
+    "3": "Module Three"
+   },
+   "claims": {
+    "1": {
+     "buttons": [
+      1,
+      5,
+      6
+     ],
+     "axes": [
+      1,
+      2,
+      3,
+      9
+     ],
+     "hats": [
+      1
+     ]
+    },
+    "2": {
+     "buttons": [
+      1
+     ],
+     "axes": [
+      1
+     ]
+    },
+    "3": {
+     "buttons": [
+      1,
+      2
+     ],
+     "axes": []
+    }
+   },
+   "vjoy_guids": {
+    "1": "44444444-4444-4444-4444-444444444444"
+   },
+   "names": {
+    "11111111-1111-1111-1111-111111111111": "Stick Driver Name",
+    "22222222-2222-2222-2222-222222222222": "",
+    "33333333-3333-3333-3333-333333333333": "Keys"
+   },
+   "internal": {
+    "33333333-3333-3333-3333-333333333333": "Keyboard"
+   },
+   "shown": {
+    "11111111-1111-1111-1111-111111111111": "Shown Stick",
+    "22222222-2222-2222-2222-222222222222": "",
+    "33333333-3333-3333-3333-333333333333": "Shown Keys",
+    "44444444-4444-4444-4444-444444444444": "RAISE"
+   }
+  },
+  "ops": [
+   [
+    "map_refs",
+    [
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       1,
+       3,
+       1
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "macro",
+      [
+       "vjoy",
+       1,
+       3,
+       1
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      false,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       1,
+       3,
+       1
+      ],
+      false
+     ],
+     [
+      "reads-input",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       1,
+       "a"
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       2,
+       "b"
+      ],
+      false
+     ]
+    ]
+   ],
+   [
+    "maps",
+    [
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       1,
+       3,
+       1
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       2,
+       "b"
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       2,
+       1,
+       7
+      ],
+      false
+     ]
+    ]
+   ],
+   [
+    "labels",
+    [
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       1,
+       3,
+       1
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       2,
+       "b"
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       2,
+       1,
+       7
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       1,
+       99,
+       7
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       "x",
+       3,
+       7
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       "y",
+       "b"
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       1,
+       "unknown thing"
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       1,
+       "LEFT-TRIGGER"
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       1,
+       ""
+      ],
+      false
+     ]
+    ]
+   ],
+   [
+    "maps",
+    [
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       1,
+       99,
+       1
+      ],
+      false
+     ]
+    ]
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "map_refs",
+    [
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       1,
+       3,
+       1
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "macro",
+      [
+       "vjoy",
+       1,
+       3,
+       1
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      false,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       1,
+       3,
+       1
+      ],
+      false
+     ],
+     [
+      "reads-input",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       1,
+       "a"
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       2,
+       "b"
+      ],
+      false
+     ]
+    ]
+   ],
+   [
+    "result",
+    [
+     0,
+     4
+    ]
+   ],
+   [
+    "op",
+    "maps",
+    [
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       1,
+       3,
+       1
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       2,
+       "b"
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       2,
+       1,
+       7
+      ],
+      false
+     ]
+    ]
+   ],
+   [
+    "result",
+    [
+     [
+      1,
+      3,
+      1
+     ],
+     [
+      2,
+      null,
+      0
+     ],
+     [
+      2,
+      1,
+      7
+     ]
+    ]
+   ],
+   [
+    "op",
+    "labels",
+    [
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       1,
+       3,
+       1
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       2,
+       "b"
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       2,
+       1,
+       7
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       1,
+       99,
+       7
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       "x",
+       3,
+       7
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       "y",
+       "b"
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       1,
+       "unknown thing"
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       1,
+       "LEFT-TRIGGER"
+      ],
+      false
+     ],
+     [
+      "sends-output",
+      true,
+      "map-to-xbox",
+      [
+       "xbox",
+       1,
+       ""
+      ],
+      false
+     ]
+    ]
+   ],
+   [
+    "output",
+    "module_name",
+    1
+   ],
+   [
+    "output",
+    "claim",
+    1
+   ],
+   [
+    "output",
+    "module_name",
+    2
+   ],
+   [
+    "log",
+    "ERROR",
+    "Unknown Xbox target 'unknown thing'"
+   ],
+   [
+    "log",
+    "ERROR",
+    "Unknown Xbox target ''"
+   ],
+   [
+    "result",
+    [
+     "vJoy 1 B1",
+     "Xbox 2 B",
+     "vJoy 2 B7 (no output module)",
+     "Xbox 1 unk",
+     "Xbox 1 lef",
+     "Xbox 1 xb"
+    ]
+   ],
+   [
+    "op",
+    "maps",
+    [
+     [
+      "sends-output",
+      true,
+      "map-to-vjoy",
+      [
+       "vjoy",
+       1,
+       99,
+       1
+      ],
+      false
+     ]
+    ]
+   ],
+   [
+    "raised",
+    "ValueError"
+   ]
+  ]
+ },
+ {
+  "name": "no application: the notice goes out at once and nothing listens",
+  "app": false,
+  "world": {
+   "profile": {
+    "11111111-1111-1111-1111-111111111111": [
+     {
+      "type": 2,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         3
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 2,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         4
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         2,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 2,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         9
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 7,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "left_trigger"
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 9,
+      "refs": [
+       [
+        "sends-output",
+        false,
+        "macro",
+        [
+         "vjoy",
+         1,
+         3,
+         2
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": "5",
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         3,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": "x",
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         5
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         2,
+         "a"
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "mystery"
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 4,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         1,
+         6
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 6,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         ""
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 8,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "dpad_up"
+        ],
+        true
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "weird"
+        ],
+        true
+       ]
+      ]
+     },
+     {
+      "type": 4,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 4,
+      "id": 2,
+      "refs": [
+       [
+        "reads-input",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 4,
+      "id": 3,
+      "refs": []
+     },
+     {
+      "type": 3,
+      "id": 11,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         99
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         5,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     }
+    ],
+    "33333333-3333-3333-3333-333333333333": [
+     {
+      "type": 3,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     }
+    ]
+   },
+   "modules": {
+    "1": "vJoy Module One",
+    "2": "",
+    "3": "Module Three"
+   },
+   "claims": {
+    "1": {
+     "buttons": [
+      1,
+      5,
+      6
+     ],
+     "axes": [
+      1,
+      2,
+      3,
+      9
+     ],
+     "hats": [
+      1
+     ]
+    },
+    "2": {
+     "buttons": [
+      1
+     ],
+     "axes": [
+      1
+     ]
+    },
+    "3": {
+     "buttons": [
+      1,
+      2
+     ],
+     "axes": []
+    }
+   },
+   "vjoy_guids": {
+    "1": "44444444-4444-4444-4444-444444444444"
+   },
+   "names": {
+    "11111111-1111-1111-1111-111111111111": "Stick Driver Name",
+    "22222222-2222-2222-2222-222222222222": "",
+    "33333333-3333-3333-3333-333333333333": "Keys"
+   },
+   "internal": {
+    "33333333-3333-3333-3333-333333333333": "Keyboard"
+   },
+   "shown": {
+    "11111111-1111-1111-1111-111111111111": "Shown Stick",
+    "22222222-2222-2222-2222-222222222222": "",
+    "33333333-3333-3333-3333-333333333333": "Shown Keys",
+    "44444444-4444-4444-4444-444444444444": "RAISE"
+   }
+  },
+  "ops": [
+   [
+    "watch"
+   ],
+   [
+    "notify"
+   ],
+   [
+    "notify"
+   ],
+   [
+    "emit",
+    "profileChanged"
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "watch"
+   ],
+   [
+    "result",
+    false
+   ],
+   [
+    "op",
+    "notify"
+   ],
+   [
+    "notice",
+    "bindingsChanged"
+   ],
+   [
+    "result",
+    null
+   ],
+   [
+    "op",
+    "notify"
+   ],
+   [
+    "notice",
+    "bindingsChanged"
+   ],
+   [
+    "result",
+    null
+   ],
+   [
+    "op",
+    "emit",
+    "profileChanged"
+   ]
+  ]
+ },
+ {
+  "name": "application: the nine signals and notify give one notice per burst",
+  "app": true,
+  "world": {
+   "profile": {
+    "11111111-1111-1111-1111-111111111111": [
+     {
+      "type": 2,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         3
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 2,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         4
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         2,
+         2,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 2,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         2,
+         9
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 7,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "left_trigger"
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": 9,
+      "refs": [
+       [
+        "sends-output",
+        false,
+        "macro",
+        [
+         "vjoy",
+         1,
+         3,
+         2
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": "5",
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         3,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 2,
+      "id": "x",
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         5
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         2,
+         "a"
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "mystery"
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 4,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         1,
+         6
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 6,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         ""
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 3,
+      "id": 8,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "dpad_up"
+        ],
+        true
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-xbox",
+        [
+         "xbox",
+         1,
+         "weird"
+        ],
+        true
+       ]
+      ]
+     },
+     {
+      "type": 4,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 4,
+      "id": 2,
+      "refs": [
+       [
+        "reads-input",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         4,
+         1
+        ],
+        false
+       ]
+      ]
+     },
+     {
+      "type": 4,
+      "id": 3,
+      "refs": []
+     },
+     {
+      "type": 3,
+      "id": 11,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         99
+        ],
+        false
+       ],
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         5,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     }
+    ],
+    "33333333-3333-3333-3333-333333333333": [
+     {
+      "type": 3,
+      "id": 1,
+      "refs": [
+       [
+        "sends-output",
+        true,
+        "map-to-vjoy",
+        [
+         "vjoy",
+         1,
+         3,
+         1
+        ],
+        false
+       ]
+      ]
+     }
+    ]
+   },
+   "modules": {
+    "1": "vJoy Module One",
+    "2": "",
+    "3": "Module Three"
+   },
+   "claims": {
+    "1": {
+     "buttons": [
+      1,
+      5,
+      6
+     ],
+     "axes": [
+      1,
+      2,
+      3,
+      9
+     ],
+     "hats": [
+      1
+     ]
+    },
+    "2": {
+     "buttons": [
+      1
+     ],
+     "axes": [
+      1
+     ]
+    },
+    "3": {
+     "buttons": [
+      1,
+      2
+     ],
+     "axes": []
+    }
+   },
+   "vjoy_guids": {
+    "1": "44444444-4444-4444-4444-444444444444"
+   },
+   "names": {
+    "11111111-1111-1111-1111-111111111111": "Stick Driver Name",
+    "22222222-2222-2222-2222-222222222222": "",
+    "33333333-3333-3333-3333-333333333333": "Keys"
+   },
+   "internal": {
+    "33333333-3333-3333-3333-333333333333": "Keyboard"
+   },
+   "shown": {
+    "11111111-1111-1111-1111-111111111111": "Shown Stick",
+    "22222222-2222-2222-2222-222222222222": "",
+    "33333333-3333-3333-3333-333333333333": "Shown Keys",
+    "44444444-4444-4444-4444-444444444444": "RAISE"
+   }
+  },
+  "ops": [
+   [
+    "watch"
+   ],
+   [
+    "emit",
+    "profileChanged"
+   ],
+   [
+    "emit",
+    "actionsChanged"
+   ],
+   [
+    "emit",
+    "inputItemChanged"
+   ],
+   [
+    "emit",
+    "logicalDeviceModified"
+   ],
+   [
+    "emit",
+    "logicalDeviceReloaded"
+   ],
+   [
+    "emit",
+    "oscDeviceModified"
+   ],
+   [
+    "emit",
+    "oscDeviceReloaded"
+   ],
+   [
+    "emit",
+    "modesChanged"
+   ],
+   [
+    "emit",
+    "modeDeleted"
+   ],
+   [
+    "emit",
+    "uiScaleChanged"
+   ],
+   [
+    "notify"
+   ],
+   [
+    "emit",
+    "profileChanged"
+   ],
+   [
+    "emit",
+    "profileChanged"
+   ],
+   [
+    "notify"
+   ],
+   [
+    "watch"
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "watch"
+   ],
+   [
+    "result",
+    true
+   ],
+   [
+    "op",
+    "emit",
+    "profileChanged"
+   ],
+   [
+    "notice",
+    "bindingsChanged"
+   ],
+   [
+    "op",
+    "emit",
+    "actionsChanged"
+   ],
+   [
+    "notice",
+    "bindingsChanged"
+   ],
+   [
+    "op",
+    "emit",
+    "inputItemChanged"
+   ],
+   [
+    "notice",
+    "bindingsChanged"
+   ],
+   [
+    "op",
+    "emit",
+    "logicalDeviceModified"
+   ],
+   [
+    "notice",
+    "bindingsChanged"
+   ],
+   [
+    "op",
+    "emit",
+    "logicalDeviceReloaded"
+   ],
+   [
+    "notice",
+    "bindingsChanged"
+   ],
+   [
+    "op",
+    "emit",
+    "oscDeviceModified"
+   ],
+   [
+    "notice",
+    "bindingsChanged"
+   ],
+   [
+    "op",
+    "emit",
+    "oscDeviceReloaded"
+   ],
+   [
+    "notice",
+    "bindingsChanged"
+   ],
+   [
+    "op",
+    "emit",
+    "modesChanged"
+   ],
+   [
+    "notice",
+    "bindingsChanged"
+   ],
+   [
+    "op",
+    "emit",
+    "modeDeleted"
+   ],
+   [
+    "notice",
+    "bindingsChanged"
+   ],
+   [
+    "op",
+    "emit",
+    "uiScaleChanged"
+   ],
+   [
+    "op",
+    "notify"
+   ],
+   [
+    "result",
+    null
+   ],
+   [
+    "notice",
+    "bindingsChanged"
+   ],
+   [
+    "op",
+    "emit",
+    "profileChanged"
+   ],
+   [
+    "notice",
+    "bindingsChanged"
+   ],
+   [
+    "op",
+    "emit",
+    "profileChanged"
+   ],
+   [
+    "notice",
+    "bindingsChanged"
+   ],
+   [
+    "op",
+    "notify"
+   ],
+   [
+    "result",
+    null
+   ],
+   [
+    "notice",
+    "bindingsChanged"
+   ],
+   [
+    "op",
+    "watch"
+   ],
+   [
+    "result",
+    true
+   ]
+  ]
+ }
+]

@@ -31,6 +31,8 @@ def test_builtin_devices_have_names(guid: uuid.UUID, label: str) -> None:
 
 def test_other_devices_use_the_hardware_name() -> None:
     guid = str(uuid.uuid4())
-    with mock.patch.object(pairing, "_device_name", return_value="Stick") as name:
+    with mock.patch.object(
+        pairing.device_initialization, "device_name", return_value="Stick"
+    ) as name:
         assert pairing.device_label(guid) == "Stick"
-    name.assert_called_once_with(guid)
+    name.assert_called_once_with(uuid.UUID(guid))

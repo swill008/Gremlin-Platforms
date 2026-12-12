@@ -63,7 +63,7 @@ def setup(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[tuple]]:
     yield recorded
     for key, value in zip(keys, before):
         cfg.set(*key, value)
-    device_aliases._CACHE = None
+    device_aliases._drop_cache()
 
 
 def _state() -> dict:

@@ -49,9 +49,7 @@ def make(
 
 
 def plain(events: list) -> list[dict]:
-    """Recorded events as plain maps (`InputListenerModel.plain`)."""
-    from gremlin.ui.util import InputListenerModel
+    """Recorded events as plain maps (what the Rust listener emits)."""
+    from gremlin.ui import rust_install
 
-    listener = InputListenerModel()
-    _KEEP.append(listener)
-    return cast("list[dict]", listener.plain(events))
+    return rust_install.plain_events(events)

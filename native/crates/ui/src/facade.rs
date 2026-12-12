@@ -14,9 +14,32 @@
 use gremlin_core::error::GremlinError;
 
 #[cfg(feature = "pyext")]
+pub mod activity_log; // J1-F: gremlin.activity_log over core::activity_log
+#[cfg(feature = "pyext")]
+pub mod config; // J1-F: gremlin.config.Configuration over core::config::Config
+#[cfg(feature = "pyext")]
+pub mod device_aliases; // J1-D1: gremlin.device_aliases over core::device_aliases
+#[cfg(feature = "pyext")]
+pub mod device_forget; // J1-D1: gremlin.device_forget over core::device_forget
+#[cfg(feature = "pyext")]
+pub mod history; // J1-F2: gremlin.history over core::history
+#[cfg(feature = "pyext")]
+mod hooks; // J1-D1: what the three facades below share
+#[cfg(feature = "pyext")]
+pub mod log_file; // J1-F: the Python log handlers' file writer
+#[cfg(feature = "pyext")]
+pub mod logical_store; // J1-E: gremlin.logical_device_file over core::logical_store::LogicalFile
+#[cfg(feature = "pyext")]
 pub mod notices; // J1-B: the hybrid's bridge to the Rust notice hub
+#[cfg(feature = "pyext")]
+pub mod osc_files; // J1-E: gremlin.osc_device_file over core::osc_files::OscFiles
+#[cfg(feature = "pyext")]
+pub mod pairing; // J1-D1: gremlin.pairing over core::pairing
+#[cfg(feature = "pyext")]
+mod py_bridge; // J1-E: what the store facades share
 
 /// The Python exception a facade raises for `error`: (module, class name).
+// TEMP (TMP-23): removed at J3 (the switch); the Rust-error to Python-exception mapping (facades only)
 pub fn python_exception(error: &GremlinError) -> (&'static str, &'static str) {
     const OWN: &str = "gremlin.error";
     const BUILTIN: &str = "builtins";

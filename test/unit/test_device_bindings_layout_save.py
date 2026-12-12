@@ -21,8 +21,8 @@ import pytest
 from gremlin import history_modules, shared_state
 from gremlin.modules import store
 from gremlin.profile import Profile
-from gremlin.ui.backend import Backend
 from test.unit._device_folders import put_module
+from test.unit.backend_fakes import fake_backend
 
 GUID = "{11111111-2222-3333-4444-555555555555}"
 NAME = "Test Stick"
@@ -140,7 +140,7 @@ def test_discard_drops_the_changes(
     try:
         store.set_pending_layout(GUID, LAYOUT, {"button:2": "Pinkie"})
         assert shown.has_unsaved_changes()
-        Backend.klass.discardDeviceBindingsLayouts(None)  # type: ignore[attr-defined]
+        fake_backend().discardDeviceBindingsLayouts()
     finally:
         store.remove_pending_listener(listener)
     assert ("discarded", "") in heard

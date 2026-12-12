@@ -57,6 +57,7 @@ from gremlin.base_classes import Value
 from gremlin.common import SingletonMetaclass
 from gremlin.profile import Profile
 from gremlin.types import AxisButtonDirection, Event, HatDirection, InputType
+from test.unit.backend_fakes import call, fake_backend
 
 _ROOT = Path(__file__).resolve().parents[2]
 _GUID = uuid.UUID("77777777-5555-2222-3333-444444444444")
@@ -211,7 +212,6 @@ def test_a_start_failing_late_leaves_the_runner_stopped(
 def test_a_failed_run_shows_one_error_and_reads_stopped(
     wired: SimpleNamespace,
 ) -> None:
-    from gremlin.ui import backend as backend_mod
 
     # The backend imports display_error by name, so the error is counted
     # where every display_error ends: the showError signal.
@@ -240,7 +240,7 @@ def test_a_failed_run_shows_one_error_and_reads_stopped(
     signal.signal.showError.connect(shown)
     try:
         with contextlib.suppress(Exception):
-            backend_mod.Backend.klass.activate_gremlin(stub, True)
+            call(stub, "activate_gremlin", True)
         assert stub.activityChanged.emit.called  # the toolbar/status update
         assert not wired.run.is_running()  # "Stopped"
         assert len(errors) == 1
@@ -1058,10 +1058,9 @@ def _status_text(active: bool, paused: bool, dirty: bool) -> str:
 
 
 def test_the_status_bar_says_running_paused(runner: code_runner.CodeRunner) -> None:
-    from gremlin.ui import backend as backend_mod
 
     def paused() -> bool:
-        return backend_mod.Backend.klass.gremlinPaused.fget(None)
+        return fake_backend().gremlinPaused
 
     eh = event_handler.EventHandler()
     runner.start(Profile(), "Default")
@@ -1079,86 +1078,35 @@ def test_the_status_bar_says_running_paused(runner: code_runner.CodeRunner) -> N
 # --- GL-006: tray menu label and icon ----------------------------------------
 
 
-class _Win32:
-    """win32gui stand-in for the tray: records menu items and icon changes."""
-
-    error = Exception
-    NIM_MODIFY = 1
-    NIF_ICON = 2
-
-    def __init__(self) -> None:
-        self.items: list[str] = []
-        self.icons: list[int] = []
-
-    def CreatePopupMenu(self) -> int:  # noqa: N802
-        self.items = []
-        return 1
-
-    def AppendMenu(self, _menu: int, _flags: int, _id: int, text: str) -> None:  # noqa: N802
-        if text:
-            self.items.append(text)
-
-    def SetForegroundWindow(self, _hwnd: int) -> None:  # noqa: N802
-        pass
-
-    def TrackPopupMenu(self, *_a: object) -> None:  # noqa: N802
-        pass
-
-    def PostMessage(self, *_a: object) -> None:  # noqa: N802
-        pass
-
-    def DestroyMenu(self, _menu: int) -> None:  # noqa: N802
-        pass
-
-    def Shell_NotifyIcon(self, _what: int, data: tuple) -> None:  # noqa: N802
-        self.icons.append(data[4])
-
-
 def test_the_tray_offers_run_or_stop_and_changes_its_icon(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gremlin.ui import system_tray
+    import fake_tray  # pyright: ignore[reportMissingImports]  (test/)
 
-    win = _Win32()
-    monkeypatch.setattr(system_tray, "win32gui", win)
-    backend = SimpleNamespace(gremlinActive=False)
+    tray = fake_tray.make(monkeypatch)
+    backend = tray.backend
 
     def toggle() -> None:
         backend.gremlinActive = not backend.gremlinActive
-        tray._gremlin_status_change_cb()  # activityChanged
+        backend.activityChanged.emit()
 
+    # No toggleRun on this window: the tray falls back to the backend (with
+    # the main window, Main.qml toggleRun asks first, 06 Q6).
     backend.toggleActiveState = toggle
-    cls = system_tray.SystemTrayIcon
-    tray: Any = SimpleNamespace(
-        _backend=backend,
-        _window=SimpleNamespace(isVisible=lambda: True),
-        _hwnd=5,
-        _idle_icon=100,
-        _active_icon=200,
-    )
-    tray._current_icon = lambda: cls._current_icon(tray)
-    tray._gremlin_status_change_cb = lambda: cls._gremlin_status_change_cb(tray)
-    tray._toggle_run = lambda: cls._toggle_run(tray)
-    tray._ssm_functions = cls._ssm_functions
-    # No main window here: toggleRun can't be reached, so the tray falls back
-    # to the backend (with a window, Main.qml toggleRun asks first, 06 Q6).
-    monkeypatch.setattr(
-        system_tray,
-        "QtCore",
-        SimpleNamespace(QMetaObject=SimpleNamespace(invokeMethod=lambda *a: False)),
-    )
-
-    cls._show_menu(tray, 0, 0)
-    assert "Run Profile" in win.items
-    assert "Stop Profile" not in win.items
-    toggle_id = system_tray.win32api.MAKELONG(system_tray._ID_TOGGLE, 0)
-    cls._handle_context_menu_cb(tray, 5, 0, toggle_id, 0)  # Run Profile clicked
-    assert win.icons == [200]  # the running icon
-    cls._show_menu(tray, 0, 0)
-    assert "Stop Profile" in win.items
-    assert "Run Profile" not in win.items
-    cls._handle_context_menu_cb(tray, 5, 0, toggle_id, 0)
-    assert win.icons == [200, 100]
+    toggle_id = fake_tray.consts()["ID_TOGGLE"]
+    try:
+        tray.right_click()
+        assert "Run Profile" in tray.menu_texts()
+        assert "Stop Profile" not in tray.menu_texts()
+        tray.command(toggle_id)  # Run Profile clicked
+        assert [c["icon"] for c in tray.notified("modify")] == ["active"]
+        tray.right_click()
+        assert "Stop Profile" in tray.menu_texts()
+        assert "Run Profile" not in tray.menu_texts()
+        tray.command(toggle_id)
+        assert [c["icon"] for c in tray.notified("modify")] == ["active", "idle"]
+    finally:
+        tray.release()
 
 
 # --- GL-006: device change behaviour and auto-load ---------------------------
@@ -1196,11 +1144,10 @@ def _backend_stub(running: bool, options: dict[tuple, Any]) -> Any:  # noqa: ANN
 def test_device_change_follows_the_option(
     behaviour: str, running: bool, expected: list[bool]
 ) -> None:
-    from gremlin.ui import backend as backend_mod
 
     key = ("global", "general", "device-change-behavior")
     stub = _backend_stub(running, {key: behaviour})
-    backend_mod.Backend.klass._device_change(stub)
+    call(stub, "_device_change")
     assert stub.calls == expected
 
 
@@ -1220,24 +1167,17 @@ def test_auto_load_stops_on_focus_loss_unless_kept_running(
     stub = _backend_stub(True, options)
     # The program now in front has no profile.
     monkeypatch.setattr(backend_mod.config, "get_profile_with_regex", lambda _p: None)
-    backend_mod.Backend.klass._active_process_changed_cb(stub, "C:/other.exe")
+    call(stub, "_active_process_changed_cb", "C:/other.exe")
     assert stub.calls == expected
 
 
 def test_tray_menu_has_screen_saver_items_and_they_call_the_model(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gremlin.ui import screen_saver_mode_model as model
-    from gremlin.ui import system_tray
+    import fake_tray  # pyright: ignore[reportMissingImports]  (test/)
 
-    win = _Win32()
-    flags: dict[str, int] = {}
-    original = win.AppendMenu
-    win.AppendMenu = lambda m, f, i, text: (  # type: ignore[method-assign]
-        flags.__setitem__(text, f),
-        original(m, f, i, text),
-    )[1]
-    monkeypatch.setattr(system_tray, "win32gui", win)
+    from gremlin.ui import screen_saver_mode_model as model
+
     state = {"on": False}
     calls: list[str] = []
     monkeypatch.setattr(model, "ssm_enabled", lambda: state["on"], raising=False)
@@ -1250,30 +1190,27 @@ def test_tray_menu_has_screen_saver_items_and_they_call_the_model(
     monkeypatch.setattr(
         model, "turn_displays_off_now", lambda: calls.append("off"), raising=False
     )
-    cls = system_tray.SystemTrayIcon
-    tray: Any = SimpleNamespace(
-        _backend=SimpleNamespace(gremlinActive=False),
-        _window=SimpleNamespace(isVisible=lambda: False),
-        _hwnd=5,
-    )
-    for name in ("_ssm_functions", "_ssm_trace"):
-        setattr(tray, name, getattr(cls, name))
-    tray._toggle_screen_saver_mode = lambda: cls._toggle_screen_saver_mode(tray)
-    tray._turn_displays_off_now = lambda: cls._turn_displays_off_now(tray)
+    tray = fake_tray.make(monkeypatch)
+    consts = fake_tray.consts()
+    checked = 0x0008
 
-    cls._show_menu(tray, 0, 0)
-    assert win.items[:3] == [
-        "Show Gremlin-Platforms",
-        "Screen Saver Mode",
-        "Turn displays off now",
-    ]
-    assert win.items[-1] == "Exit Gremlin-Platforms"
-    assert not flags["Screen Saver Mode"] & system_tray.win32con.MF_CHECKED
+    def flags() -> dict[str, int]:
+        tray.right_click()
+        return {item[2]: item[0] for item in tray.menu()}
 
-    ssm_id = system_tray.win32api.MAKELONG(system_tray._ID_SSM, 0)
-    off_id = system_tray.win32api.MAKELONG(system_tray._ID_DISPLAYS_OFF, 0)
-    cls._handle_context_menu_cb(tray, 5, 0, ssm_id, 0)
-    cls._show_menu(tray, 0, 0)
-    assert flags["Screen Saver Mode"] & system_tray.win32con.MF_CHECKED
-    cls._handle_context_menu_cb(tray, 5, 0, off_id, 0)
-    assert calls == ["set True", "off"]
+    try:
+        tray.right_click()
+        texts = tray.menu_texts()
+        assert texts[:3] == [
+            "Show Gremlin-Platforms",
+            "Screen Saver Mode",
+            "Turn displays off now",
+        ]
+        assert texts[-1] == "Exit Gremlin-Platforms"
+        assert not flags()["Screen Saver Mode"] & checked
+        tray.command(consts["ID_SSM"])
+        assert flags()["Screen Saver Mode"] & checked
+        tray.command(consts["ID_DISPLAYS_OFF"])
+        assert calls == ["set True", "off"]
+    finally:
+        tray.release()

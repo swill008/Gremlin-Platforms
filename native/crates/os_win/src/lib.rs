@@ -4,16 +4,26 @@
 
 pub mod codepage;
 pub mod console;
+pub mod device_reset;
 pub mod device_watch_win;
+pub mod diagnostics;
 pub mod event_hook;
+pub mod file_identity;
 pub mod hid_report_scan;
+pub mod http;
 pub mod key_layout;
+pub mod launcher;
+pub mod osc_discovery;
 pub mod osc_manager;
 pub mod osc_net;
 pub mod osc_traffic;
 pub mod pipe;
 pub mod power_requests;
 pub mod process;
+pub mod process_paths;
 pub mod registry;
 pub mod screen_saver_win;
 pub mod sendinput;
+pub mod sound;
+pub mod speech;
+pub mod startup_entry;

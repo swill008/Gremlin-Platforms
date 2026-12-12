@@ -51,13 +51,19 @@ _records: dict[str, dict[str, Any]] = {}
 
 
 def _read_program(item: Any) -> dict[str, Any]:  # noqa: ANN401
+    record: dict[str, Any] = {}
+    # test/parity_ui: what the program's windows showed and did (Ui.transcript).
+    windows = getattr(item.funcargs.get("ui"), "transcript", None)
+    if windows is not None:
+        record["windows"] = windows
     view = item.funcargs.get("gremlin")
     if view is None:
-        return {}
+        return record
     try:
-        return {"outputs": view.outputs(), "mode": view.mode()}
+        record.update(outputs=view.outputs(), mode=view.mode())
     except Exception as e:  # the program died or the call failed
-        return {"read_error": f"{type(e).__name__}: {e}"}
+        record["read_error"] = f"{type(e).__name__}: {e}"
+    return record
 
 
 @pytest.hookimpl(hookwrapper=True)

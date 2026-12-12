@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-16): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! H26 (window plumbing): the Python entry points of the window helpers and the bridge to
 //! their Qt and native parts (`src/window_plumbing.cpp`). The rules are

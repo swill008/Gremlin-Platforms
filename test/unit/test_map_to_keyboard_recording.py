@@ -52,9 +52,9 @@ def _key(name: str, pressed: bool = True) -> Event:
 
 def _record(*names: str) -> list[keyboard.Key]:
     """Presses the keys in order on the real recorder, then lets go of the first."""
-    from gremlin.ui.util import InputListenerModel
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
 
-    model = InputListenerModel()
+    model = rust_listener.RustListener()
     _KEEP.append(model)
     done: list[list] = []
     model.listeningTerminated.connect(lambda inputs: done.append(list(inputs)))
@@ -65,25 +65,24 @@ def _record(*names: str) -> list[keyboard.Key]:
         model._kb_event_cb(_key(name))
     model._kb_event_cb(_key(names[0], pressed=False))
     assert len(done) == 1
-    return [keyboard.key_from_code(*e.identifier) for e in done[0]]
+    return [keyboard.key_from_code(*e["identifier"]) for e in done[0]]
 
 
 def _saved(events_of: list[str]) -> Any:  # noqa: ANN401
     """Records the keys and hands them to a Map to Keyboard, as the editor does."""
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
+
     from action_plugins.map_to_keyboard import MapToKeyboardData
     from action_plugins.map_to_keyboard.model import model as make_model
-    from gremlin.ui.util import InputListenerModel
 
-    listener = InputListenerModel()
+    listener = rust_listener.RustListener()
     _KEEP.append(listener)
     data = MapToKeyboardData(InputType.JoystickButton)
     binding = _Binding()
     model = make_model(data, cast(Any, binding), cast(Any, None),
                        cast(Any, None), cast(Any, None))
-    # As InputListener.qml's plainEvents: the events as plain maps.
-    listener.listeningTerminated.connect(
-        lambda inputs: model.updateInputs(listener.plain(inputs))
-    )
+    # As InputListener.qml: the recorded inputs as plain maps.
+    listener.listeningTerminated.connect(model.updateInputs)
     listener.setProperty("eventTypes", [InputType.to_string(InputType.Keyboard)])
     listener.setProperty("multipleInputs", True)
     listener.setProperty("enabled", True)

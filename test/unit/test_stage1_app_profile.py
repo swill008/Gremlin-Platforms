@@ -379,281 +379,145 @@ def test_map_to_vjoy_at_run_with_no_vjoy_device_does_nothing(
 # --- GL-007: the tray, without a real icon ---------------------------------
 
 
-class _Window(QtCore.QObject):
-    """Stands in for the main window."""
-
-    visibilityChanged = QtCore.Signal(object)
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.shown = True
-        self.mode = QtGui.QWindow.Visibility.Windowed
-        self.calls: list[object] = []
-
-    def visibility(self) -> QtGui.QWindow.Visibility:
-        return self.mode
-
-    def isVisible(self) -> bool:
-        return self.shown
-
-    def hide(self) -> None:
-        self.shown = False
-        self.mode = QtGui.QWindow.Visibility.Hidden
-        self.calls.append("hide")
-
-    def setVisibility(self, mode: object) -> None:
-        self.shown = True
-        self.mode = mode  # type: ignore[assignment]
-        self.calls.append("show")
-
-    def raise_(self) -> None:
-        self.calls.append("raise")
-
-    def requestActivate(self) -> None:
-        self.calls.append("activate")
-
-
-class _TrayBackend(QtCore.QObject):
-    activityChanged = QtCore.Signal()
-    quitRequested = QtCore.Signal()
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.gremlinActive = False
-        self.engine = None
-        self.toggled = 0
-
-    def toggleActiveState(self) -> None:
-        self.toggled += 1
-
-
-class _Settings:
-    def __init__(self) -> None:
-        self.values: dict[tuple[str, ...], object] = {
-            ("global", "general", "minimize-to-tray"): False,
-            ("global", "internal", "tray-notice-shown"): False,
-        }
-
-    def exists(self, *key: str) -> bool:
-        return tuple(key) in self.values
-
-    def value(self, *key: str) -> object:
-        return self.values[tuple(key)]
-
-    def set(self, *key_and_value: object) -> None:
-        *key, value = key_and_value
-        self.values[tuple(str(k) for k in key)] = value
-
-
-_IDLE_ICON, _ACTIVE_ICON = 101, 202
-
-
 @pytest.fixture
-def tray(monkeypatch: pytest.MonkeyPatch) -> Iterator[types.SimpleNamespace]:
-    """A SystemTrayIcon with every Windows call recorded instead of made."""
-    from gremlin.ui import system_tray
+def tray(monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
+    """The tray (test/fake_tray.py) with every Windows call recorded instead
+    of made, on a shown off-screen window; the one-time notice not yet given."""
+    import fake_tray  # pyright: ignore[reportMissingImports]  (test/)
 
-    calls: list[tuple] = []
-    gui = system_tray.win32gui
+    qt_app.app()
+    t = fake_tray.make(monkeypatch, notice_shown=False)
+    t.window.show()
+    from PySide6 import QtTest
 
-    def notify(message: int, data: tuple) -> None:
-        calls.append(("notify", message, data))
-
-    def load_image(_h: int, path: str, *_a: object) -> int:
-        return _ACTIVE_ICON if path.endswith("icon_active.ico") else _IDLE_ICON
-
-    menu: list[str] = []
-    for name, fake in {
-        "Shell_NotifyIcon": notify,
-        "LoadImage": load_image,
-        "RegisterWindowMessage": lambda _n: 49999,
-        "RegisterClass": lambda _wc: 7,
-        "CreateWindowEx": lambda *a: 55,
-        "CreatePopupMenu": lambda: 66,
-        "AppendMenu": lambda _m, _f, _i, text: menu.append(text),
-        "TrackPopupMenu": lambda *a: calls.append(("track",)),
-        "PostMessage": lambda *a: None,
-        "DestroyMenu": lambda *a: None,
-        "SetForegroundWindow": lambda *a: None,
-        "DestroyWindow": lambda *a: None,
-        "UnregisterClass": lambda *a: None,
-        "DestroyIcon": lambda *a: None,
-    }.items():
-        monkeypatch.setattr(gui, name, fake)
-    monkeypatch.setattr(system_tray.win32api, "GetModuleHandle", lambda _n: 3)
-    monkeypatch.setattr(system_tray.win32api, "GetSystemMetrics", lambda _n: 16)
-    trayed: list[str] = []
-    memory = system_tray.rust_install
-    monkeypatch.setattr(memory, "let_hidden_window_release_graphics", lambda w: None)
-    # enter_tray / leave_tray report whether they did the step (01 S174).
-    monkeypatch.setattr(
-        memory, "enter_tray", lambda w, e: trayed.append("enter") or True
-    )
-    monkeypatch.setattr(
-        memory, "leave_tray", lambda w: trayed.append("leave") or True
-    )
-    backend = _TrayBackend()
-    monkeypatch.setattr(system_tray, "Backend", lambda: backend)
-    settings = _Settings()
-    monkeypatch.setattr(system_tray, "Configuration", lambda: settings)
-    window = _Window()
-    icon = system_tray.SystemTrayIcon(window)  # type: ignore[arg-type]
-    yield types.SimpleNamespace(
-        icon=icon, window=window, backend=backend, settings=settings,
-        calls=calls, menu=menu, trayed=trayed, module=system_tray, gui=gui,
-    )
-    icon.release_resources()
-    window.removeEventFilter(icon)
+    QtTest.QTest.qWait(20)
+    t.trayed.clear()
+    yield t
+    t.release()
 
 
-def _notified(tray: types.SimpleNamespace, message: int) -> list[tuple]:
-    return [c[2] for c in tray.calls if c[0] == "notify" and c[1] == message]
-
-
-def test_tray_icon_follows_run_and_stop(tray: types.SimpleNamespace) -> None:
-    added = _notified(tray, tray.gui.NIM_ADD)
-    assert added and added[0][4] == _IDLE_ICON
-    assert added[0][5] == "Gremlin-Platforms"
+def test_tray_icon_follows_run_and_stop(tray: Any) -> None:  # noqa: ANN401
+    added = tray.notified("add")
+    assert added and added[0]["icon"] == "idle"
+    assert added[0]["tip"] == "Gremlin-Platforms"
     tray.backend.gremlinActive = True
     tray.backend.activityChanged.emit()
-    assert _notified(tray, tray.gui.NIM_MODIFY)[-1][4] == _ACTIVE_ICON
+    assert tray.notified("modify")[-1]["icon"] == "active"
     tray.backend.gremlinActive = False
     tray.backend.activityChanged.emit()
-    assert _notified(tray, tray.gui.NIM_MODIFY)[-1][4] == _IDLE_ICON
+    assert tray.notified("modify")[-1]["icon"] == "idle"
 
 
-def test_tray_clicks_and_menu(tray: types.SimpleNamespace) -> None:
-    import win32con
+def test_tray_clicks_and_menu(tray: Any) -> None:  # noqa: ANN401
+    from PySide6 import QtTest
 
-    wm_tray = tray.module._WM_TRAY
-    tray.window.shown = False
-    tray.icon._system_tray_event_cb(55, wm_tray, 0, win32con.WM_LBUTTONUP)
-    assert tray.window.shown and tray.window.calls[-3:] == ["show", "raise", "activate"]
+    ids = tray_consts()
+    tray.window.hide()
+    QtTest.QTest.qWait(20)
+    tray.click()
+    assert tray.window.isVisible()
 
-    tray.icon._system_tray_event_cb(55, wm_tray, 0, win32con.WM_RBUTTONUP)
-    assert [t for t in tray.menu if t] == [
+    tray.right_click()
+    assert tray.menu_texts() == [
         "Hide Gremlin-Platforms", "Screen Saver Mode", "Turn displays off now",
         "Run Profile", "Start with Windows", "Exit Gremlin-Platforms"
     ]
-    tray.menu.clear()
-    tray.window.shown = False
+    tray.window.hide()
     tray.backend.gremlinActive = True
-    tray.icon._system_tray_event_cb(55, wm_tray, 0, win32con.WM_RBUTTONUP)
-    assert [t for t in tray.menu if t] == [
+    tray.right_click()
+    assert tray.menu_texts() == [
         "Show Gremlin-Platforms", "Screen Saver Mode", "Turn displays off now",
         "Stop Profile", "Start with Windows", "Exit Gremlin-Platforms"
     ]
-    toggle = tray.module._ID_TOGGLE
-    tray.icon._handle_context_menu_cb(55, win32con.WM_COMMAND, toggle, 0)
+    # A QWindow without toggleRun: the Backend's toggle (Main.qml asks first).
+    tray.command(ids["ID_TOGGLE"])
     assert tray.backend.toggled == 1
-    tray.icon._handle_context_menu_cb(55, win32con.WM_COMMAND, tray.module._ID_SHOW, 0)
-    assert tray.window.shown
+    tray.command(ids["ID_SHOW"])
+    assert tray.window.isVisible()
 
 
-class _XClose(QtGui.QCloseEvent):
-    """The main window's X: a close from Windows (spontaneous), GL-111."""
+def tray_consts() -> dict:
+    from gremlin.ui import rust_install
 
-    def spontaneous(self) -> bool:
-        return True
+    return rust_install.system_tray_constants()
 
 
-def test_minimize_to_tray_hides_on_minimize_and_close(
-    tray: types.SimpleNamespace, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    saved: list[object] = []
-    monkeypatch.setattr(tray.module.window_placement, "save_window", saved.append)
+def test_minimize_to_tray_hides_on_minimize_and_close(tray: Any) -> None:  # noqa: ANN401
+    from PySide6 import QtTest
+
     minimized = QtGui.QWindow.Visibility.Minimized
-    close = _XClose()
 
     def minimize() -> None:
         # Windows minimizes, then Qt reports it; the hide comes after the
         # report has finished (01 S85), so let the event loop run.
-        from PySide6 import QtTest
-
-        tray.window.mode = minimized
-        tray.window.visibilityChanged.emit(minimized)
+        tray.window.setVisibility(minimized)
         QtTest.QTest.qWait(50)
 
     # Off (the default): minimize stays minimized, X closes.
     minimize()
-    assert tray.window.shown
-    assert tray.icon.eventFilter(tray.window, close) is False
+    assert tray.window.isVisible()
+    assert tray.close() is False
 
     tray.settings.values[("global", "general", "minimize-to-tray")] = True
-    tray.window.mode = QtGui.QWindow.Visibility.Windowed
-    tray.window.shown = True
+    tray.window.setVisibility(QtGui.QWindow.Visibility.Windowed)
+    QtTest.QTest.qWait(20)
+    tray.trayed.clear()
     # Not hidden inside the visibility report itself, only after it.
-    tray.window.mode = minimized
-    tray.window.visibilityChanged.emit(minimized)
-    assert tray.window.shown
-    from PySide6 import QtTest
-
+    tray.window.setVisibility(minimized)
+    assert tray.window.isVisible()
     QtTest.QTest.qWait(50)
-    assert not tray.window.shown
-    tray.window.shown = True
-    close = _XClose()
-    assert tray.icon.eventFilter(tray.window, close) is True
-    assert not close.isAccepted() and not tray.window.shown
-    assert saved == [tray.window]  # GL-112: its place is kept
+    assert not tray.window.isVisible()
+    tray.window.showNormal()
+    QtTest.QTest.qWait(50)
+    assert tray.close() is True  # the X: ignored, hidden instead
+    assert not tray.window.isVisible()
+    assert tray.saved == [tray.window]  # GL-112: its place is kept
+    QtTest.QTest.qWait(50)
     # Hidden: pages unloaded; shown again: loaded again.
-    # The tray follows the window once the show or hide has finished.
-    tray.window.mode = QtGui.QWindow.Visibility.Hidden
-    tray.window.visibilityChanged.emit(QtGui.QWindow.Visibility.Hidden)
+    tray.window.showNormal()
     QtTest.QTest.qWait(50)
-    tray.window.shown = True
-    tray.window.mode = QtGui.QWindow.Visibility.Windowed
-    tray.window.visibilityChanged.emit(QtGui.QWindow.Visibility.Windowed)
-    QtTest.QTest.qWait(50)
-    assert tray.trayed == ["enter", "leave"]
+    assert tray.trayed == ["enter", "leave", "enter", "leave"]
 
 
-def test_x_says_still_running_once(
-    tray: types.SimpleNamespace, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(tray.module.window_placement, "save_window", lambda w: None)
+def test_x_says_still_running_once(tray: Any) -> None:  # noqa: ANN401
     tray.settings.values[("global", "general", "minimize-to-tray")] = True
     for _ in range(3):
-        tray.window.shown = True
-        tray.icon.eventFilter(tray.window, _XClose())
-    balloons = [
-        d for d in _notified(tray, tray.gui.NIM_MODIFY) if d[2] == tray.gui.NIF_INFO
-    ]
+        tray.window.show()
+        tray.close()
+    balloons = [d for d in tray.notified("modify") if "title" in d]
     assert len(balloons) == 1
-    assert "still running" in balloons[0][8]
+    assert "still running" in balloons[0]["title"]
+    assert balloons[0]["timeout"] == 10000
     assert tray.settings.values[("global", "internal", "tray-notice-shown")] is True
 
 
-def test_tray_icon_comes_back_after_explorer_restarts(
-    tray: types.SimpleNamespace,
-) -> None:
-    tray.calls.clear()
-    tray.icon._taskbar_created_cb(55, 49999, 0, 0)
-    order = [c[1] for c in tray.calls if c[0] == "notify"]
-    assert order[:2] == [tray.gui.NIM_DELETE, tray.gui.NIM_ADD]
-    assert tray.icon._icon_present
+def test_tray_icon_comes_back_after_explorer_restarts(tray: Any) -> None:  # noqa: ANN401
+    tray.poke("clear_calls", 0)
+    assert tray.message(tray.state("taskbar_created")) == 0
+    order = [c["op"] for c in tray.calls() if c["call"] == "notify"]
+    assert order[:3] == ["delete", "add", "version"]
+    assert tray.state("icon_present") == 1
 
 
-def test_tray_exit_brings_the_window_back_first(tray: types.SimpleNamespace) -> None:
-    import win32con
-
+def test_tray_exit_brings_the_window_back_first(tray: Any) -> None:  # noqa: ANN401
     seen: list[bool] = []
-    tray.backend.quitRequested.connect(lambda: seen.append(tray.window.shown))
-    tray.window.shown = False
-    tray.icon._handle_context_menu_cb(55, win32con.WM_COMMAND, tray.module._ID_QUIT, 0)
+    tray.backend.quitRequested.connect(lambda: seen.append(tray.window.isVisible()))
+    tray.window.hide()
+    tray.command(tray_consts()["ID_QUIT"])
     assert seen == [True]  # visible when the unsaved-changes questions come
 
 
-def test_no_tray_icon_never_hides_the_window(
-    tray: types.SimpleNamespace, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_no_tray_icon_never_hides_the_window(tray: Any) -> None:  # noqa: ANN401
+    from PySide6 import QtTest
+
     # The icon could not be added (Explorer not running): the window must
     # stay reachable, so minimize and X behave as without the option.
-    tray.icon._icon_present = False
+    tray.poke("icon_present", 0)
     tray.settings.values[("global", "general", "minimize-to-tray")] = True
-    tray.window.visibilityChanged.emit(QtGui.QWindow.Visibility.Minimized)
-    assert tray.window.shown
-    close = _XClose()
-    assert tray.icon.eventFilter(tray.window, close) is False
+    tray.window.setVisibility(QtGui.QWindow.Visibility.Minimized)
+    QtTest.QTest.qWait(30)
+    assert tray.window.isVisible()
+    assert tray.close() is False
 
 
 # --- GL-008: restart, folders, legacy copy, update skip --------------------
@@ -913,9 +777,9 @@ def highlighting_kept() -> Iterator[None]:
 
 
 def _listener(kinds: list[InputType], several: bool = False) -> tuple[Any, list]:  # noqa: ANN401
-    from gremlin.ui.util import InputListenerModel
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
 
-    model = InputListenerModel()
+    model = rust_listener.RustListener()
     _KEEP.append(model)
     done: list[list] = []
     model.listeningTerminated.connect(lambda inputs: done.append(list(inputs)))
@@ -939,7 +803,7 @@ def test_listen_single_input_ends_at_the_first_press(highlighting_kept: None) ->
     model, done = _listener([InputType.JoystickButton])
     assert shared_state.suspend_input_highlighting()  # paused while listening
     model._joy_event_cb(_button(3, True))
-    assert [[e.identifier for e in d] for d in done] == [[3]]
+    assert [[e["identifier"] for e in d] for d in done] == [[[3]]]
 
 
 def test_listen_several_inputs_ends_at_the_first_release(
@@ -950,7 +814,7 @@ def test_listen_several_inputs_ends_at_the_first_release(
     model._joy_event_cb(_button(5, True))
     assert done == []
     model._joy_event_cb(_button(3, False))
-    assert sorted(e.identifier for e in done[0]) == [3, 5]
+    assert sorted(e["identifier"][0] for e in done[0]) == [3, 5]
 
 
 def test_listen_ignores_logical_and_virtual_inputs_and_a_centred_hat(
@@ -968,7 +832,7 @@ def test_listen_ignores_logical_and_virtual_inputs_and_a_centred_hat(
         InputType.JoystickHat, 1, _STICK, "Default", value=HatDirection.North
     )
     model._joy_event_cb(north)
-    assert [e.value for e in done[0]] == [HatDirection.North]
+    assert [e["eventType"] for e in done[0]] == ["hat"]
 
 
 def test_listen_takes_the_mouse_wheel_at_once(highlighting_kept: None) -> None:
@@ -978,7 +842,7 @@ def test_listen_takes_the_mouse_wheel_at_once(highlighting_kept: None) -> None:
         is_pressed=True,
     )
     model._mouse_event_cb(wheel)
-    assert [e.identifier for e in done[0]] == [MouseButton.WheelUp]
+    assert [e["identifier"] for e in done[0]] == [[MouseButton.WheelUp.value]]
 
 
 def test_holding_esc_cancels_listen(highlighting_kept: None) -> None:
@@ -1419,7 +1283,13 @@ def test_load_profile_action_end_to_end(
     )
     monkeypatch.setattr(profile_switch, "_run_profile", real_backend.run_profile)
     switches: list[bool] = []
-    monkeypatch.setattr(real_backend, "activate_gremlin", switches.append)
+    # The Run and Stop the Backend sends, recorded instead of done.
+    for name in ("input_call", "run_direct"):
+        monkeypatch.setattr(
+            real_backend._host,
+            name,
+            lambda kind, _a, _b: switches.append(kind == "start"),
+        )
     notes: list[tuple[str, str]] = []
 
     def note(title: str, text: str) -> None:

@@ -10,7 +10,6 @@ import Gremlin.Backend
 import Gremlin.Base
 import Gremlin.Compact as Compact
 import Gremlin.Style
-import Gremlin.Util
 
 
 Item {

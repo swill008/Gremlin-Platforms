@@ -12,7 +12,6 @@ import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
-import Gremlin.Util
 import "confirm.js" as Confirm
 import "helpers.js" as Helpers
 import "search"

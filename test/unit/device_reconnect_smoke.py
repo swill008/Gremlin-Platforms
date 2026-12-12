@@ -104,7 +104,7 @@ def main() -> None:
         ModuleClaimedInputModel,
     )
 
-    from gremlin.ui.device import Device, DeviceAxisSeries
+    from gremlin.ui import device_models
 
     # Calibration's list while the stick is there (its module's slug).
     modules = rust_calibration.Sticks()
@@ -114,10 +114,10 @@ def main() -> None:
 
     # The screens set to the stick while it is unplugged.
     unplug()
-    device = Device()
-    device.guid = GUID
-    series = DeviceAxisSeries()
-    series.guid = GUID
+    device = device_models.new_device()
+    device.setProperty("guid", GUID)
+    series = device_models.new_axis_series()
+    series.setProperty("guid", GUID)
     live = DeviceLiveState()
     live.guid = GUID
     claimed = ModuleClaimedInputModel()
@@ -129,7 +129,9 @@ def main() -> None:
     def look() -> dict:
         return {
             "input-configuration": device.rowCount(),
-            "axis-graph": len(series._state),
+            "axis-graph": (
+                series.property("axisCount") if series.property("guid") else 0
+            ),
             "live-values": sum(1 for i in range(200) if live.kindAt(i)),
             "claimed": claimed._device is not None,
             "module-setup-rows": setup.rowCount(),

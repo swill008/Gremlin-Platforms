@@ -39,7 +39,6 @@ Item {
                 Layout.fillWidth: true
 
                 callback: (inputs) => { _root.action.updateInputs(inputs) }
-                plainEvents: true
                 multipleInputs: true
                 eventTypes: ["key"]
 

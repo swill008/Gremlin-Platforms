@@ -269,7 +269,7 @@ macro_rules! forward_profile {
 pub mod control_layout; // 05 S142: the shared row model of the control pages
 pub mod hardware_layout; // 05 S121-S131: the Device Bindings page
 #[cfg(feature = "pyext")]
-pub mod hardware_python; // 05 S142: the Device Bindings page's Python side
+pub mod hardware_python; // 05 S142: the Device Bindings page's Python side; TEMP (TMP-27): removed at J3 (the switch)
 pub mod keyboard_layout; // 05 S128: the Keyboard page
 #[cfg(feature = "pyext")]
 pub(crate) mod keyboard_python; // 05 S128: the Keyboard page's Python backend

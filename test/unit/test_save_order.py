@@ -24,8 +24,8 @@ from gremlin import history_profile, osc_device_file, shared_state
 from gremlin.modules import store
 from gremlin.profile import Profile, SaveIncomplete
 from gremlin.signal import signal
-from gremlin.ui.backend import Backend
 from test.unit._device_folders import put_module
+from test.unit.backend_fakes import fake_backend
 
 GUID = "{11111111-2222-3333-4444-555555555556}"
 LAYOUT = {"groups": ["Weapons"], "order": ["button:2", "button:1"], "group_of": {}}
@@ -92,17 +92,23 @@ def _fail_osc_write(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _fake_backend(shown: Profile, old: Path) -> SimpleNamespace:
     shown.fpath = old
-    fake = SimpleNamespace(
+    used: list[Path] = []
+
+    def remember(_s: str, _g: str, key: str, value: object) -> None:
+        if key == "last-profile":
+            used.append(Path(str(value)))
+
+    fake = fake_backend(
         profile=shown,
-        used=[],
-        recovery=[],
-        titles=[],
+        config=SimpleNamespace(
+            value=lambda _s, _g, key: [] if key == "recent-profiles" else "",
+            set=remember,
+        ),
     )
-    fake._record_profile_use = lambda path: fake.used.append(Path(path))
-    fake._recovery = SimpleNamespace(
-        saved=lambda path: fake.recovery.append(Path(path))
-    )
-    fake.windowTitleChanged = SimpleNamespace(emit=lambda: fake.titles.append(True))
+    fake.used = used
+    fake.recovery = fake._recovery.saved_paths
+    fake.titles = []
+    fake.windowTitleChanged.connect(lambda: fake.titles.append(True))
     return fake
 
 
@@ -152,7 +158,7 @@ def test_save_as_with_a_failed_osc_write_moves_to_the_new_path(
     signal.showNotification.connect(listener)
     fake = _fake_backend(profile, old)
     try:
-        ok = Backend.klass.saveProfile(fake, new.as_uri())  # type: ignore[attr-defined]
+        ok = fake.saveProfile(new.as_uri())
     finally:
         signal.showNotification.disconnect(listener)
     # Not all of it was written ...
@@ -167,7 +173,7 @@ def test_save_as_with_a_failed_osc_write_moves_to_the_new_path(
     # One message naming the file that failed.
     assert len(heard) == 1
     assert "OSC's file" in heard[0][1]
-    assert Backend.klass.saveProblem(fake) == heard[0][1]  # type: ignore[attr-defined]
+    assert fake.saveProblem() == heard[0][1]
 
 
 def test_a_full_save_is_as_before(
@@ -183,7 +189,7 @@ def test_a_full_save_is_as_before(
     signal.showNotification.connect(listener)
     fake = _fake_backend(profile, old)
     try:
-        ok = Backend.klass.saveProfile(fake, new.as_uri())  # type: ignore[attr-defined]
+        ok = fake.saveProfile(new.as_uri())
     finally:
         signal.showNotification.disconnect(listener)
     assert ok is True
@@ -191,5 +197,5 @@ def test_a_full_save_is_as_before(
     assert fake.used == [new]
     assert history == [new]
     assert heard == []
-    assert Backend.klass.saveProblem(fake) == ""  # type: ignore[attr-defined]
+    assert fake.saveProblem() == ""
     assert not profile.has_unsaved_changes()

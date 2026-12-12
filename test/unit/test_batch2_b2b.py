@@ -231,12 +231,12 @@ def aliases() -> Iterator[None]:
     before = Configuration().value(
         device_names.SECTION, device_names.GROUP, device_names.NAME
     )
-    device_aliases._CACHE = None
+    device_aliases._drop_cache()
     yield
     Configuration().set(
         device_names.SECTION, device_names.GROUP, device_names.NAME, before
     )
-    device_aliases._CACHE = None
+    device_aliases._drop_cache()
 
 
 def test_one_shown_name_twin_vjoy_number_and_alias(
@@ -261,11 +261,11 @@ def test_one_shown_name_twin_vjoy_number_and_alias(
 def test_the_device_list_model_names_come_from_the_one_owner(
     monkeypatch: pytest.MonkeyPatch, scan: None
 ) -> None:
-    from gremlin.ui.device import DeviceListModel
+    from gremlin.ui import device_models
 
     di.joystick_devices_initialization()
-    model = DeviceListModel()
-    role = next(k for k, v in model.roles.items() if bytes(v.data()) == b"name")
+    model = device_models.new_list_model()
+    role = next(k for k, v in model.roleNames().items() if bytes(v.data()) == b"name")
     with mock.patch.object(di, "shown_name", return_value="shown") as owner:
         name = model.data(model.index(0, 0), role)
     assert name == "shown" and owner.called
@@ -278,7 +278,7 @@ def test_the_device_list_model_names_come_from_the_one_owner(
 def test_device_information_lists_left_out_vjoy_and_own_xbox_pads(
     monkeypatch: pytest.MonkeyPatch, scan: None
 ) -> None:
-    from gremlin.ui.device import DeviceListModel
+    from gremlin.ui import device_models
 
     pad = _extra_device(monkeypatch, b"Controller (XBOX 360 For Windows)", 0x7F000004)
     pad_key = _key(pad)
@@ -290,9 +290,9 @@ def test_device_information_lists_left_out_vjoy_and_own_xbox_pads(
     di.joystick_devices_initialization()
     assert di.vjoy_devices() == []  # left out of the program
 
-    model = DeviceListModel()
-    model.deviceType = "information"
-    roles = {bytes(v.data()).decode(): k for k, v in model.roles.items()}
+    model = device_models.new_list_model()
+    model.setProperty("deviceType", "information")
+    roles = {bytes(v.data()).decode(): k for k, v in model.roleNames().items()}
     rows = [
         (
             model.data(model.index(i, 0), roles["name"]),
