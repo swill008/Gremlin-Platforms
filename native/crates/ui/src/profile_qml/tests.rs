@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use gremlin_core::event::{HatDirection, InputType};
 use gremlin_core::notices::{Notice, Topic};
-use gremlin_core::profile_model::library_ops::ItemRef;
+use gremlin_core::profile_model::library_ops::{CommitAt, ItemRef};
 use gremlin_core::profile_model::InputKey;
 use gremlin_core::py_repr::str_repr;
 use serde_json::{json, Value};
@@ -352,13 +352,13 @@ fn settings_match_the_python_models_step_by_step() {
                 bus.replay(settings.set_macro_delay_from_options(&port, call.ends_with("true")));
                 Value::Null
             }
-            "vjoy[1].isInput=true" | "vjoy[0].isInput=false" => {
+            "vjoy[1].isInput=true" | "vjoy[0].isInput=false" | "vjoy[0].isInput=true" => {
                 let row = usize::from(call.starts_with("vjoy[1]"));
-                *port.running.lock().unwrap() = row == 0;
+                *port.running.lock().unwrap() = call == "vjoy[0].isInput=false";
                 let o = vmodes
                     .lock()
                     .unwrap()
-                    .set_is_input(&port, row, row == 1)
+                    .set_is_input(&port, row, call.ends_with("true"))
                     .expect("isInput");
                 bus.replay(o);
                 *port.running.lock().unwrap() = false;
@@ -715,4 +715,127 @@ fn no_open_profile_answers_empty() {
     assert_eq!(ModeHierarchy.binding_count(&port, "x"), 0);
     assert_eq!(StartupModes::new(&port).names(), ["Last Active"]);
     assert!(port.take().is_empty());
+}
+
+#[test]
+fn a_pane_copy_matches_the_python_models_step_by_step() {
+    let gold = golden();
+    let steps = gold["drafts"]["steps"].as_array().expect("steps");
+    let mut model = load("actions_all.xml");
+    // The ids Python's uuid4 gave (its load used some first): the first new binding's.
+    let first: u64 = gold["bindings"]["steps"][0]["roots"][0]
+        .as_str()
+        .and_then(|s| s.rsplit('-').next())
+        .and_then(|n| n.parse().ok())
+        .expect("first id");
+    let mut n = first - 1;
+    model.set_id_source(move || {
+        n += 1;
+        format!("00000000-0000-4000-8000-{n:012}")
+    });
+    let port = FakePort::new(Some(model));
+    let button9 = key(InputType::JoystickButton, 9);
+    let axis_key = key(InputType::JoystickAxis, 1);
+    let hat_key = key(InputType::JoystickHat, 1);
+    let open = |k: &InputKey| {
+        with_open(&port, |m| m.open_draft(Some(k), None, None, false))
+            .expect("profile")
+            .expect("draft")
+    };
+    with_open(&port, |m| {
+        for _ in 0..3 {
+            m.add_binding(&button9);
+        }
+    });
+    let draft = open(&button9);
+    let pane = InputItem::new(ItemRef::Draft(draft), 0);
+    let mut bus = Bus::new(&port);
+    let mut drafts = Vec::new();
+    let first_root = |id| {
+        with_open(&port, |m| {
+            m.draft(id).expect("draft").item().bindings[0]
+                .root_action
+                .clone()
+        })
+        .expect("profile")
+    };
+    for (i, step) in steps.iter().enumerate() {
+        let call = step["call"].as_str().unwrap_or_default();
+        let parts: Vec<&str> = call.split('|').collect();
+        let answer: Value = match parts[0] {
+            "start" => json!(pane.row_count(&port)),
+            "drop" => {
+                if let Some(mv) = pane.plan_drop(&port, parts[1], parts[2], parts[3]) {
+                    pane.apply_drop(&port, mv).expect("drop");
+                    bus.replay(vec![Out::RowsMoved {
+                        source: mv.source,
+                        destination: mv.destination,
+                    }]);
+                }
+                Value::Null
+            }
+            "axis.lower=0.5" => {
+                let id = open(&axis_key);
+                drafts.push((id, axis_key.clone()));
+                let b = ItemBinding::new(
+                    BindingAt {
+                        item: ItemRef::Draft(id),
+                        root: first_root(id),
+                    },
+                    None,
+                );
+                b.set_behavior(&port, "button").expect("behavior");
+                port.take();
+                let vb = VirtualButton::new(b.at().clone());
+                bus.replay(vb.set_lower_limit(&port, 0.5).expect("lower"));
+                json!(vb.lower_limit(&port))
+            }
+            "axis.direction=above" => {
+                let id = drafts[0].0;
+                let vb = VirtualButton::new(BindingAt {
+                    item: ItemRef::Draft(id),
+                    root: first_root(id),
+                });
+                bus.replay(vb.set_direction(&port, "above").expect("direction"));
+                json!(vb.direction(&port))
+            }
+            "hat.west=true" => {
+                let id = open(&hat_key);
+                drafts.push((id, hat_key.clone()));
+                let b = ItemBinding::new(
+                    BindingAt {
+                        item: ItemRef::Draft(id),
+                        root: first_root(id),
+                    },
+                    None,
+                );
+                b.set_behavior(&port, "button").expect("behavior");
+                port.take();
+                let vb = VirtualButton::new(b.at().clone());
+                bus.replay(
+                    vb.set_hat_state(&port, HatDirection::West, true)
+                        .expect("hat"),
+                );
+                json!(vb.hat_state(&port, HatDirection::West))
+            }
+            "commit" => {
+                with_open(&port, |m| {
+                    m.commit(draft, &button9, CommitAt::Own)
+                        .expect("commit pane");
+                    for (id, k) in &drafts {
+                        m.commit(*id, k, CommitAt::Own).expect("commit");
+                    }
+                });
+                Value::Null
+            }
+            other => panic!("unknown step {other}"),
+        };
+        check_step("drafts", i, step, "answer", &answer);
+        check_step("drafts", i, step, "log", &json!(port.take()));
+        check_step("drafts", i, step, "roots", &roots_of(&port, &pane));
+    }
+    assert_eq!(
+        port.xml(),
+        gold["drafts"]["xml"].as_str().unwrap_or_default()
+    );
 }

@@ -169,7 +169,7 @@ fn settings_follow_python() {
     model.edit_settings(|s| {
         s.macro_default_delay = Some(0.05);
         s.set_initial_vjoy_axis_value(1, 2, 3.0);
-        s.vjoy_as_input.push(2);
+        s.set_vjoy_as_input(2, true);
     });
     let text = model.xml_text();
     assert!(text.contains("<macro-default-delay>0.05</macro-default-delay>"));

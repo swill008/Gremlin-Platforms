@@ -65,7 +65,6 @@ QObject* make_any(const QString& name, QObject* parent)
     if (name == QLatin1String("HatDirectionModel")) return adopt(new HatDirectionModel(), parent);
     if (name == QLatin1String("InputItemModel")) return adopt(new InputItemModel(), parent);
     if (name == QLatin1String("InputItemBindingModel")) return adopt(new InputItemBindingModel(), parent);
-    if (name == QLatin1String("ActionModel")) return adopt(new ActionModel(), parent);
     return nullptr;
 }
 } // namespace
@@ -76,7 +75,6 @@ void gremlin_ui_profile_register_types()
     std::call_once(once, [] {
         const char* factory = "made by ModelFactory: ModelFactory.create(\"<type>\", parent, {...})";
         const char* program = "made by the program, not in QML";
-        reg<ActionModel>("ActionModel", program);
         reg<HatDirectionModel>("HatDirectionModel", program);
         reg<InputItemBindingModel>("InputItemBindingModel", program);
         reg<InputItemModel>("InputItemModel", program);

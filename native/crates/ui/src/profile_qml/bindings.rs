@@ -25,13 +25,6 @@ use gremlin_core::profile_xml::{Binding, Element};
 
 use super::{edit_refused, with_open, Out, ProfilePort, SlotError};
 
-fn missing(what: &str) -> SlotError {
-    SlotError {
-        class: "MissingImplementationError",
-        text: format!("{what}: the profile owner has no such edit for a pane's copy yet"),
-    }
-}
-
 /// The bindings of an input or a draft's input.
 fn bindings_of<'a>(m: &'a ProfileModel, item: &ItemRef) -> Option<&'a [Binding]> {
     match item {
@@ -90,7 +83,9 @@ impl BindingAt {
             ItemRef::Input(key) => m
                 .set_virtual_button(key, index, button)
                 .map_err(|e| SlotError::gremlin(&e)),
-            ItemRef::Draft(_) => Err(missing("Virtual button edit")),
+            ItemRef::Draft(id) => m
+                .draft_set_virtual_button(*id, index, button)
+                .map_err(|e| SlotError::gremlin(&e)),
         }
     }
 }
@@ -271,7 +266,9 @@ impl InputItem {
                     .and_then(|()| m.insert_binding(key, mv.fin, binding))
                     .map_err(|e| SlotError::gremlin(&e))
             }
-            ItemRef::Draft(_) => Err(missing("Binding reorder")),
+            ItemRef::Draft(id) => m
+                .draft_move_binding(*id, mv.source, mv.fin)
+                .map_err(|e| SlotError::gremlin(&e)),
         });
         result.unwrap_or(Ok(()))
     }

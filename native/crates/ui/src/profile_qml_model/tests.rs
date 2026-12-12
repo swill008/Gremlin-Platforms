@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The 13 `Gremlin.Profile` types in a real QML engine on the off-screen application (the
+//! The 12 `Gremlin.Profile` types in a real QML engine on the off-screen application (the
 //! platform is set inside Qt and asserted before anything else): QML that imports the
 //! module and types properties with every type loads, and the objects answer, edit the
 //! profile and follow the program's notices through the hub as the Python models did.
 //!
-//! One test: Qt allows one application per process and every call from the thread that
-//! made it.
+//! One test, run in its own process: Qt allows one application per process and every call
+//! from the thread that made it.
 
 use std::sync::{Arc, Mutex};
 
@@ -120,7 +120,6 @@ QtObject {
     property InputItemBindingModel binding: null
     property VirtualButtonModel virtualButton: null
     property HatDirectionModel hat: null
-    property ActionModel action: actionObject
 
     function row(model, r, role) { return model.data(model.index(r, 0), role) }
 
@@ -156,14 +155,57 @@ QtObject {
         out.push("vb=" + virtualButton.lowerLimit + ":" + virtualButton.direction)
         inputItem.deleteActionSequnce(binding)
         out.push("bindingsNow=" + inputItem.rowCount())
-        out.push("action=[" + action.name + "]")
         return out.join(" ")
     }
 }
 "#;
 
+const NAME: &str =
+    "profile_qml_model::tests::the_types_load_in_qml_and_follow_the_program_off_screen";
+const CHILD: &str = "GREMLIN_PROFILE_QML_CHILD";
+
+/// Runs this test alone in a child copy of the test program: Qt allows one application per
+/// process and every call from its thread, and other Qt tests of this crate make the
+/// application on their own threads (`backends::map_store`'s picture test). The wait is
+/// bounded (2 min); a child still running then is stopped.
+fn in_own_process() {
+    use std::process::{Command, Stdio};
+    use std::time::Duration;
+    let exe = std::env::current_exe().expect("the test program");
+    let mut child = Command::new(exe)
+        .args(["--exact", NAME, "--test-threads=1", "--nocapture"])
+        .env(CHILD, "1")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the child test starts");
+    let clock = gremlin_core::clock::program();
+    let deadline = clock.monotonic() + Duration::from_secs(120);
+    let status = loop {
+        if let Some(status) = child.try_wait().expect("the child test") {
+            break status;
+        }
+        if clock.monotonic() > deadline {
+            let _ = child.kill();
+            panic!("the child test ran over 2 minutes");
+        }
+        clock.sleep(Duration::from_millis(50));
+    };
+    let out = child.wait_with_output().expect("the child's output");
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(status.success() && text.contains("1 passed"), "{text}");
+}
+
 #[test]
 fn the_types_load_in_qml_and_follow_the_program_off_screen() {
+    if std::env::var_os(CHILD).is_none() {
+        in_own_process();
+        return;
+    }
     // The platform is set inside Qt (`app_create`) and asserted before any Qt work.
     if app_shim::app_platform_name().is_empty() {
         let args = vec!["gremlin_ui_profile_test.exe".to_owned()];
@@ -218,10 +260,16 @@ fn the_types_load_in_qml_and_follow_the_program_off_screen() {
             "inputItemObject",
             new_input_item(0, ItemRef::Input(axis.clone()), 4),
         ),
-        ("actionObject", make_bare("ActionModel")),
     ];
     assert!(objects.iter().all(|(_, a)| *a != 0), "{objects:?}");
     assert_eq!(make_bare("NoSuchModel"), 0);
+    // Python's ActionModel (the editors' abstract base) is not registered: no QML names it.
+    assert_eq!(make_bare("ActionModel"), 0);
+    let base = qml_check(
+        "import QtQml\nimport Gremlin.Profile 1.0\nQtObject { property ActionModel a: null }",
+        &[],
+    );
+    assert!(base.starts_with("error: "), "{base}");
 
     let result = qml_check(QML, &objects);
     rules::uninstall();
@@ -245,7 +293,6 @@ fn the_types_load_in_qml_and_follow_the_program_off_screen() {
             "binding=axis:axis:5:1:true",
             "vb=0.25:anywhere",
             "bindingsNow=0",
-            "action=[]",
         ]
         .join(" ")
     );

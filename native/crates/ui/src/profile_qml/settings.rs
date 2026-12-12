@@ -169,7 +169,7 @@ fn vjoy_devices(port: &dyn ProfilePort) -> Vec<VjoyDevice> {
 }
 
 fn is_input(port: &dyn ProfilePort, vid: i64) -> bool {
-    with_open(port, |m| m.settings().vjoy_as_input.contains(&vid)).unwrap_or(false)
+    with_open(port, |m| m.settings().is_vjoy_input(vid)).unwrap_or(false)
 }
 
 /// `VJoyInputOrOutputModel`: each vJoy device, used as an input or an output.
@@ -211,16 +211,19 @@ impl VjoyModes {
     ) -> Result<Vec<Out>, SlotError> {
         let vid = self.devices.get(row).ok_or_else(index_error)?.vjoy_id;
         with_open(port, |m| {
-            if m.settings().vjoy_as_input.contains(&vid) == value {
+            // Python assigns `vjoy_as_input[vid] = value` every time: a device set to output
+            // that wasn't listed takes its place in the order then (Python's dict did), an
+            // unchanged entry changes nothing.
+            let entry = m
+                .settings()
+                .vjoy_as_input
+                .iter()
+                .find(|(v, _)| *v == vid)
+                .copied();
+            if entry == Some((vid, value)) {
                 return;
             }
-            m.edit_settings(|s| {
-                if value {
-                    s.vjoy_as_input.push(vid);
-                } else {
-                    s.vjoy_as_input.retain(|v| *v != vid);
-                }
-            });
+            m.edit_settings(|s| s.set_vjoy_as_input(vid, value));
         });
         let mut outs = vec![Out::Notice(Notice::Plain(Topic::ProfileChanged))];
         if port.run_active() {
