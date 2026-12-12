@@ -136,7 +136,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 | 1 | Live Log + Input Monitor, Trace tab, Save Diagnostics; the input path's Input Monitor tap; one program activity log | J3-ASM | Live Log, activity log, Input Monitor owner installed (5b); tap, Trace, Diagnostics open |
 | 2 | Search, Health | Sonnet agent (slot pending) | open |
 | 3 | Xbox page, Xbox Setup, Auto Mapping | Sonnet agent (slot pending) | open |
-| 4 | Reset Devices, Drivers, HidHide, Update | Sonnet agent (slot pending) | open |
+| 4 | Reset Devices, Drivers, HidHide, Update | WIRE-4 (fu21-wire4) | built and installed (`app/src/tool_hosts`); merge pending |
 | 5 | Options window, Scripts | Sonnet agent (slot pending) | open |
 | 6 | Calibration, OSC Server, OSC Feedback | Sonnet agent (slot pending) | open |
 | - | Device Map pairing, map store, photo maker | waits for MAIN-HOSTS' model hosts (their installs are still `pyext`) | blocked |

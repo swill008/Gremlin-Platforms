@@ -300,6 +300,8 @@ impl AppProgram {
                 ),
             ));
         }
+        // WIRE-4: Reset Devices + Drivers + HidHide + Update
+        self.install_device_tools(runtime, config);
         let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
             return;
         };
@@ -323,6 +325,36 @@ impl AppProgram {
             "TODO (TMP-80): screens without a backend installed yet: {}",
             NOT_INSTALLED.join(", ")
         );
+    }
+
+    /// WIRE-4: Reset Devices + Drivers + HidHide + Update (`tool_hosts`); in test mode over fakes
+    /// that touch no device, driver, HidHide state or network.
+    fn install_device_tools(&self, runtime: &Runtime, config: &Arc<Config>) {
+        let devices = runtime.devices().cloned();
+        let env = crate::tool_hosts::ToolEnv {
+            test_mode: self.test_mode(),
+            config: Arc::clone(config),
+            clock: Arc::clone(&self.clock),
+            folders: Arc::new(DataFolders::new(
+                self.user_profile.clone(),
+                Some(Arc::clone(config)),
+            )),
+            joysticks: Arc::new(move || {
+                devices
+                    .as_ref()
+                    .map(|d| d.joystick_devices())
+                    .unwrap_or_default()
+            }),
+            version: self.version.clone(),
+            exe_dir: self.exe.parent().map(Path::to_path_buf).unwrap_or_default(),
+        };
+        // TEMP (TMP-85): removed at MAIN-HOSTS (the program has its ProfileHost; pass it here)
+        match crate::tool_hosts::ToolBackends::build(&env, None) {
+            Ok(tools) => tools.install(),
+            Err(error) => {
+                ::log::error!(target: "system", "Device tool windows not installed: {error}");
+            }
+        }
     }
 }
 
@@ -349,10 +381,6 @@ const NOT_INSTALLED: &[&str] = &[
     "Health",
     "Xbox Setup",
     "Auto Mapping",
-    "Reset Devices",
-    "Drivers",
-    "HidHide",
-    "Update",
     "What's New",
     "edit lock",
     "Xbox page",
