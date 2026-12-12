@@ -6,7 +6,7 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 **Pre-port commit** (the last pure-Python commit, parent of the first rust-port commit 42047191): `23a1a322`. "Affects" says "main Python repo" when the faulty code is present at `23a1a322` and "hybrid-only" when it came from a port batch (new files such as `gremlin/test_api.py`, `gremlin/ui/rust_install.py`, `gremlin/ui/rust_action_editors.py`, the Rust `InputIdentifier`); hybrid-only entries need no action in the main repo.
 
-**Count (2026-12-12):** 30 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 6 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries and FAM3-SET-DRIVER-VJOY, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
+**Count (2026-12-12):** 33 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
 
 ## How to apply an entry in the main Python repository
 
@@ -18,6 +18,33 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 Not every hunk applies without a hand edit: line numbers drift, and files that the port split (the condition editor) or rewrote (`gremlin/history.py`) are described in the entry.
 
+
+## CRASH-EXIT-SEGFAULT: The process ends with a segfault at exit in test_macro_rust_parity
+
+- **Status:** open, found by agent CRASH (2026-12-12); not fixed (decision 13: no Python program changes on rust-port). Text from the lead's report, details not re-checked
+- **Affects:** hybrid-only (the Rust page wrapping exists only on rust-port)
+- **Symptom / how to trigger:** a process that runs test_macro_rust_parity ends with a segmentation fault at exit.
+- **Cause:** `rust_ui.wrap` calls `setParent` and `shiboken6.delete` on an object the Rust side owns.
+- **Fix:** none applied. Whoever fixes it writes the failing test first.
+- **Spec:** none (hybrid-only)
+
+## CRASH-CHARTS-QAPPLICATION: QtCharts needs a QApplication but a bare QCoreApplication exists at collection
+
+- **Status:** open, found by agent CRASH (2026-12-12); not fixed (decision 13: no Python program changes on rust-port). Text from the lead's report, details not re-checked
+- **Affects:** hybrid-only (test collection; a golden generator imported from native/ makes the app at import)
+- **Symptom / how to trigger:** a QML chart shown after a module created a bare QCoreApplication at collection ends the test part in an access violation; QtCharts needs a QApplication.
+- **Cause:** a module imported at collection makes the process's one application as a QCoreApplication; pytest-qt's qapp then hands that out.
+- **Fix:** none applied. Whoever fixes it writes the failing test first.
+- **Spec:** none (hybrid-only)
+
+## CRASH-GIL-AFTER-EXPORT: A GIL error follows Export
+
+- **Status:** open, found by agent CRASH (2026-12-12); not fixed (decision 13: no Python program changes on rust-port). Text from the lead's report, details not re-checked
+- **Affects:** hybrid-only (`native/crates/ui/src/module_python.rs`, `_PythonHardwareProfile.profilePhotoUrl`)
+- **Symptom / how to trigger:** after an Export the program reports a GIL error.
+- **Cause:** `module_python.rs` calls `_PythonHardwareProfile.profilePhotoUrl` without holding the GIL.
+- **Fix:** none applied. Whoever fixes it writes the failing test first.
+- **Spec:** none (hybrid-only)
 
 ## FAM3-SET-DRIVER-VJOY: `test.set_driver vjoy` does not reach `output.vjoy_driver_found`
 
