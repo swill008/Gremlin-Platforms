@@ -64,8 +64,31 @@ std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handl
     if (tag == QStringLiteral("text-to-speech")) {
         return made<TextToSpeechModel>(handle, parent);
     }
+    if (tag == QStringLiteral("root")) {
+        return made<RootModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("map-to-vjoy")) {
+        return made<MapToVjoyModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("axis-sensitivity")) {
+        return made<AxisSensitivityModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("change-mode")) {
+        return made<ChangeModeModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("hat-buttons")) {
+        return made<HatButtonsModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("chain")) {
+        return made<ChainModel>(handle, parent);
+    }
     // END FACTORY
     return 0;
+}
+
+std::size_t gremlin_ui_editor_variant_address(const QVariant& value)
+{
+    return reinterpret_cast<std::size_t>(value.value<QObject*>());
 }
 
 QVariant gremlin_ui_editor_object_variant(std::size_t address)

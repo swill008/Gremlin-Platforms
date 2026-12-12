@@ -136,10 +136,27 @@ EDITORS: list[tuple[str, str, str]] = [
     ("PlaySoundModel", "play_sound", "simple"),
     ("RunCommandModel", "run_command", "simple"),
     ("TextToSpeechModel", "text_to_speech", "simple"),
+    ("RootModel", "root", "simple"),
+    ("MapToVjoyModel", "map_to_vjoy", "simple"),
+    ("AxisSensitivityModel", "axis_sensitivity", "simple"),
+    ("ChangeModeModel", "change_mode", "simple"),
+    ("HatButtonsModel", "hat_buttons", "simple"),
+    ("ChainModel", "chain", "simple"),
 ]
 
-# (model, property) -> Rust expression for a property the editor table does not hold.
-OVERRIDES: dict[tuple[str, str], str] = {}
+# (model, property or slot) -> Rust expression for a member the editor table does not
+# hold: `h` is the handle, `a` the model's address, a slot's arguments are `a0`, `a1` ..
+# `py_val(h, name, args)` calls the Python data side's function `name` (register_tag).
+OVERRIDES: dict[tuple[str, str], str] = {
+    ("AxisSensitivityModel", "graphValues"): 'simple_graph(h, "axis_sensitivity")',
+    ("HatButtonsModel", "actionsDroppedBy"): (
+        'val_i32(py_val(h, "actionsDroppedBy", vec![json!(a0)]))'
+    ),
+    # A setter ("set:<property>"; the value is `value`) the table leaves to Python.
+    ("HatButtonsModel", "set:buttonCount"): (
+        'py_setter(h, a, "setButtonCount", json!(value), "changed")'
+    ),
+}
 
 # Qt type names (as PySide's metaobject gives them) -> (Rust type, by reference).
 QT_TYPES = {
@@ -321,6 +338,18 @@ def editor_block(model: str, members: Member) -> str:
     return "\n".join(lines)
 
 
+def impl_type(rust: str) -> str:
+    """A bridge type as code outside the bridge names it."""
+    return "QList<QVariant>" if rust == "QList_QVariant" else rust
+
+
+def bind(body: str) -> str:
+    """The handle and address as the body uses them."""
+    h = "h" if re.search(r"\bh\b", body) else "_h"
+    a = "a" if re.search(r"\ba\b", body) else "_a"
+    return f"        let ({h}, {a}) = (self.handle(), self.rust().address);"
+
+
 def impl_block(model: str, folder: str, members: Member) -> str:
     lines = [
         f"// BEGIN IMPL {model} (gen_bridge.py)",
@@ -338,7 +367,7 @@ def impl_block(model: str, folder: str, members: Member) -> str:
         f"impl qobject::{model} {{",
     ]
     for name, qt, writable, _notify in members.props:
-        rust, _ref = rust_type(qt)
+        rust, by_ref = rust_type(qt)
         override = OVERRIDES.get((model, name))
         if override is not None:
             getter = override
@@ -346,45 +375,51 @@ def impl_block(model: str, folder: str, members: Member) -> str:
             convert, _ = SIMPLE_CONVERT[rust]
             getter = f'{convert}(simple_get(h, "{folder}", "{name}"))'
         lines += [
-            f"    fn {snake(name)}_get(&self) -> {rust} {{",
-            "        let (h, _a) = (self.handle(), self.rust().address);",
+            f"    fn {snake(name)}_get(&self) -> {impl_type(rust)} {{",
+            bind(getter),
             f"        {getter}",
             "    }",
         ]
         if writable:
             _, make = SIMPLE_CONVERT[rust]
-            arg = f"&{rust}" if _ref else rust
+            arg = f"&{impl_type(rust)}" if by_ref else rust
+            setter = OVERRIDES.get((model, f"set:{name}")) or (
+                f'simple_set(h, a, "{folder}", "{name}", {make})'
+            )
             lines += [
                 f"    fn {snake(name)}_set(self: Pin<&mut Self>, value: {arg}) {{",
-                f'        simple_set(self.handle(), self.rust().address, "{folder}",'
-                f' "{name}", {make});',
+                bind(setter),
+                f"        {setter};",
                 "    }",
             ]
     for name, params, returns in members.slots:
         args = "".join(
-            f", a{i}: {'&' if rust_type(t)[1] else ''}{rust_type(t)[0]}"
+            f", a{i}: {'&' if rust_type(t)[1] else ''}{impl_type(rust_type(t)[0])}"
             for i, t in enumerate(params)
         )
         vals = ", ".join(
             SIMPLE_CONVERT[rust_type(t)[0]][1].replace("value", f"a{i}")
             for i, t in enumerate(params)
         )
-        call = (
-            f'simple_call(self.handle(), self.rust().address, "{folder}",'
-            f' "{name}", &[{vals}])'
+        call = OVERRIDES.get((model, name)) or (
+            f'simple_call(h, a, "{folder}", "{name}", &[{vals}])'
         )
         if returns in ("", "void"):
             lines += [
                 f"    fn {snake(name)}(self: Pin<&mut Self>{args}) {{",
+                bind(call),
                 f"        {call};",
                 "    }",
             ]
         else:
             rust = rust_type(returns)[0]
             convert, _ = SIMPLE_CONVERT[rust]
+            body = call if (model, name) in OVERRIDES else f"{convert}({call})"
             lines += [
-                f"    fn {snake(name)}(self: Pin<&mut Self>{args}) -> {rust} {{",
-                f"        {convert}({call})",
+                f"    fn {snake(name)}(self: Pin<&mut Self>{args})"
+                f" -> {impl_type(rust)} {{",
+                bind(body),
+                f"        {body}",
                 "    }",
             ]
     lines += ["}", f"// END IMPL {model}"]

@@ -109,8 +109,8 @@ def test_drop_into_own_child_keeps_the_tree() -> None:
     model, root, chain_a, chain_b = _tree()
     before = _shape(root)
     action_model = model.get_action_model_by_sidx(_sidx(model, chain_a))
-    # The part of dropAction that moves (the rest needs an input's model).
-    action_model._append_drop_action(_sidx(model, chain_a), _sidx(model, chain_b), "0")
+    # The editor's drop (Chain's editor is a Rust model: its slot by name).
+    action_model.dropAction(_sidx(model, chain_a), _sidx(model, chain_b), "0")
     assert _shape(root) == before
 
 

@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 
 import Gremlin.ActionPlugins
+import Gremlin.Backend
 import Gremlin.Profile
 
 Item {

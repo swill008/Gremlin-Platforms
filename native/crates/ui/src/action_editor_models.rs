@@ -32,6 +32,9 @@ pub mod qobject {
         /// A `QVariant` holding the `QObject*` at the address.
         #[cxx_name = "gremlin_ui_editor_object_variant"]
         fn editor_object_variant(address: usize) -> QVariant;
+        /// The address of the `QObject*` the variant holds (0 for none).
+        #[cxx_name = "gremlin_ui_editor_variant_address"]
+        fn editor_variant_address(value: &QVariant) -> usize;
 
         /// A new editor model for the action tag (0: none), a child of `parent`.
         #[cxx_name = "gremlin_ui_new_action_editor"]
@@ -1512,6 +1515,681 @@ pub mod qobject {
         fn playback_pitch_get(self: &TextToSpeechModel) -> f64;
         fn playback_pitch_set(self: Pin<&mut TextToSpeechModel>, value: f64);
         // END EDITOR TextToSpeechModel
+        // BEGIN EDITOR RootModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        // BEGIN BASE RootModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type RootModel = super::RootModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut RootModel>);
+
+        fn input_type_get(self: &RootModel) -> i32;
+
+        fn name_get(self: &RootModel) -> QString;
+
+        fn qml_path_get(self: &RootModel) -> QString;
+
+        fn icon_get(self: &RootModel) -> QString;
+
+        fn user_feedback_get(self: &RootModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &RootModel) -> QString;
+
+        fn is_valid_get(self: &RootModel) -> bool;
+
+        fn id_get(self: &RootModel) -> QString;
+
+        fn sequence_index_get(self: &RootModel) -> i32;
+
+        fn root_action_id_get(self: &RootModel) -> QString;
+
+        fn last_in_container_get(self: &RootModel) -> bool;
+
+        fn can_change_activation_get(self: &RootModel) -> bool;
+
+        fn action_behavior_get(self: &RootModel) -> QString;
+
+        fn compatible_actions_get(self: &RootModel) -> QStringList;
+
+        fn action_label_get(self: &RootModel) -> QString;
+        fn action_label_set(self: Pin<&mut RootModel>, value: &QString);
+
+        fn activate_on_press_get(self: &RootModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut RootModel>, value: bool);
+
+        fn activate_on_release_get(self: &RootModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut RootModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &RootModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(self: Pin<&mut RootModel>, action_name: &QString, selector: &QString);
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut RootModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut RootModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut RootModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut RootModel>, handle: u64, address: usize);
+        // END BASE RootModel
+        // END EDITOR RootModel
+        // BEGIN EDITOR MapToVjoyModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(i32, vjoy_device_id, cxx_name = "vjoyDeviceId", READ = vjoy_device_id_get, WRITE = vjoy_device_id_set, NOTIFY = vjoy_device_id_changed)]
+        #[qproperty(i32, vjoy_input_id, cxx_name = "vjoyInputId", READ = vjoy_input_id_get, WRITE = vjoy_input_id_set, NOTIFY = vjoy_input_id_changed)]
+        #[qproperty(QString, vjoy_input_type, cxx_name = "vjoyInputType", READ = vjoy_input_type_get, WRITE = vjoy_input_type_set, NOTIFY = input_type_changed)]
+        #[qproperty(QString, axis_mode, cxx_name = "axisMode", READ = axis_mode_get, WRITE = axis_mode_set, NOTIFY = axis_mode_changed)]
+        #[qproperty(f64, axis_scaling, cxx_name = "axisScaling", READ = axis_scaling_get, WRITE = axis_scaling_set, NOTIFY = axis_scaling_changed)]
+        #[qproperty(bool, button_inverted, cxx_name = "buttonInverted", READ = button_inverted_get, WRITE = button_inverted_set, NOTIFY = button_inverted_changed)]
+        // BEGIN BASE MapToVjoyModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type MapToVjoyModel = super::MapToVjoyModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut MapToVjoyModel>);
+
+        fn input_type_get(self: &MapToVjoyModel) -> i32;
+
+        fn name_get(self: &MapToVjoyModel) -> QString;
+
+        fn qml_path_get(self: &MapToVjoyModel) -> QString;
+
+        fn icon_get(self: &MapToVjoyModel) -> QString;
+
+        fn user_feedback_get(self: &MapToVjoyModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &MapToVjoyModel) -> QString;
+
+        fn is_valid_get(self: &MapToVjoyModel) -> bool;
+
+        fn id_get(self: &MapToVjoyModel) -> QString;
+
+        fn sequence_index_get(self: &MapToVjoyModel) -> i32;
+
+        fn root_action_id_get(self: &MapToVjoyModel) -> QString;
+
+        fn last_in_container_get(self: &MapToVjoyModel) -> bool;
+
+        fn can_change_activation_get(self: &MapToVjoyModel) -> bool;
+
+        fn action_behavior_get(self: &MapToVjoyModel) -> QString;
+
+        fn compatible_actions_get(self: &MapToVjoyModel) -> QStringList;
+
+        fn action_label_get(self: &MapToVjoyModel) -> QString;
+        fn action_label_set(self: Pin<&mut MapToVjoyModel>, value: &QString);
+
+        fn activate_on_press_get(self: &MapToVjoyModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut MapToVjoyModel>, value: bool);
+
+        fn activate_on_release_get(self: &MapToVjoyModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut MapToVjoyModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &MapToVjoyModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(self: Pin<&mut MapToVjoyModel>, action_name: &QString, selector: &QString);
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut MapToVjoyModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut MapToVjoyModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut MapToVjoyModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut MapToVjoyModel>, handle: u64, address: usize);
+        // END BASE MapToVjoyModel
+
+        #[qsignal]
+        #[cxx_name = "vjoyDeviceIdChanged"]
+        fn vjoy_device_id_changed(self: Pin<&mut MapToVjoyModel>);
+
+        #[qsignal]
+        #[cxx_name = "vjoyInputIdChanged"]
+        fn vjoy_input_id_changed(self: Pin<&mut MapToVjoyModel>);
+
+        #[qsignal]
+        #[cxx_name = "inputTypeChanged"]
+        fn input_type_changed(self: Pin<&mut MapToVjoyModel>);
+
+        #[qsignal]
+        #[cxx_name = "axisModeChanged"]
+        fn axis_mode_changed(self: Pin<&mut MapToVjoyModel>);
+
+        #[qsignal]
+        #[cxx_name = "axisScalingChanged"]
+        fn axis_scaling_changed(self: Pin<&mut MapToVjoyModel>);
+
+        #[qsignal]
+        #[cxx_name = "buttonInvertedChanged"]
+        fn button_inverted_changed(self: Pin<&mut MapToVjoyModel>);
+
+        fn vjoy_device_id_get(self: &MapToVjoyModel) -> i32;
+        fn vjoy_device_id_set(self: Pin<&mut MapToVjoyModel>, value: i32);
+
+        fn vjoy_input_id_get(self: &MapToVjoyModel) -> i32;
+        fn vjoy_input_id_set(self: Pin<&mut MapToVjoyModel>, value: i32);
+
+        fn vjoy_input_type_get(self: &MapToVjoyModel) -> QString;
+        fn vjoy_input_type_set(self: Pin<&mut MapToVjoyModel>, value: &QString);
+
+        fn axis_mode_get(self: &MapToVjoyModel) -> QString;
+        fn axis_mode_set(self: Pin<&mut MapToVjoyModel>, value: &QString);
+
+        fn axis_scaling_get(self: &MapToVjoyModel) -> f64;
+        fn axis_scaling_set(self: Pin<&mut MapToVjoyModel>, value: f64);
+
+        fn button_inverted_get(self: &MapToVjoyModel) -> bool;
+        fn button_inverted_set(self: Pin<&mut MapToVjoyModel>, value: bool);
+        // END EDITOR MapToVjoyModel
+        // BEGIN EDITOR AxisSensitivityModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QString, shape, cxx_name = "shape", READ = shape_get, WRITE = shape_set, NOTIFY = changed)]
+        #[qproperty(QString, gentle_end, cxx_name = "gentleEnd", READ = gentle_end_get, WRITE = gentle_end_set, NOTIFY = changed)]
+        #[qproperty(i32, curvature, cxx_name = "curvature", READ = curvature_get, WRITE = curvature_set, NOTIFY = changed)]
+        #[qproperty(i32, output_range, cxx_name = "outputRange", READ = output_range_get, WRITE = output_range_set, NOTIFY = changed)]
+        #[qproperty(QList_QVariant, graph_values, cxx_name = "graphValues", READ = graph_values_get, NOTIFY = changed)]
+        // BEGIN BASE AxisSensitivityModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type AxisSensitivityModel = super::AxisSensitivityModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut AxisSensitivityModel>);
+
+        fn input_type_get(self: &AxisSensitivityModel) -> i32;
+
+        fn name_get(self: &AxisSensitivityModel) -> QString;
+
+        fn qml_path_get(self: &AxisSensitivityModel) -> QString;
+
+        fn icon_get(self: &AxisSensitivityModel) -> QString;
+
+        fn user_feedback_get(self: &AxisSensitivityModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &AxisSensitivityModel) -> QString;
+
+        fn is_valid_get(self: &AxisSensitivityModel) -> bool;
+
+        fn id_get(self: &AxisSensitivityModel) -> QString;
+
+        fn sequence_index_get(self: &AxisSensitivityModel) -> i32;
+
+        fn root_action_id_get(self: &AxisSensitivityModel) -> QString;
+
+        fn last_in_container_get(self: &AxisSensitivityModel) -> bool;
+
+        fn can_change_activation_get(self: &AxisSensitivityModel) -> bool;
+
+        fn action_behavior_get(self: &AxisSensitivityModel) -> QString;
+
+        fn compatible_actions_get(self: &AxisSensitivityModel) -> QStringList;
+
+        fn action_label_get(self: &AxisSensitivityModel) -> QString;
+        fn action_label_set(self: Pin<&mut AxisSensitivityModel>, value: &QString);
+
+        fn activate_on_press_get(self: &AxisSensitivityModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut AxisSensitivityModel>, value: bool);
+
+        fn activate_on_release_get(self: &AxisSensitivityModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut AxisSensitivityModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &AxisSensitivityModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut AxisSensitivityModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(
+            self: Pin<&mut AxisSensitivityModel>,
+            source: i32,
+            target: i32,
+            method: &QString,
+        );
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut AxisSensitivityModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut AxisSensitivityModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut AxisSensitivityModel>, handle: u64, address: usize);
+        // END BASE AxisSensitivityModel
+
+        #[qsignal]
+        #[cxx_name = "changed"]
+        fn changed(self: Pin<&mut AxisSensitivityModel>);
+
+        fn shape_get(self: &AxisSensitivityModel) -> QString;
+        fn shape_set(self: Pin<&mut AxisSensitivityModel>, value: &QString);
+
+        fn gentle_end_get(self: &AxisSensitivityModel) -> QString;
+        fn gentle_end_set(self: Pin<&mut AxisSensitivityModel>, value: &QString);
+
+        fn curvature_get(self: &AxisSensitivityModel) -> i32;
+        fn curvature_set(self: Pin<&mut AxisSensitivityModel>, value: i32);
+
+        fn output_range_get(self: &AxisSensitivityModel) -> i32;
+        fn output_range_set(self: Pin<&mut AxisSensitivityModel>, value: i32);
+
+        fn graph_values_get(self: &AxisSensitivityModel) -> QList_QVariant;
+        // END EDITOR AxisSensitivityModel
+        // BEGIN EDITOR ChangeModeModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QString, change_type, cxx_name = "changeType", READ = change_type_get, WRITE = change_type_set, NOTIFY = model_changed)]
+        #[qproperty(QList_QVariant, target_modes, cxx_name = "targetModes", READ = target_modes_get, WRITE = target_modes_set, NOTIFY = model_changed)]
+        // BEGIN BASE ChangeModeModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type ChangeModeModel = super::ChangeModeModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut ChangeModeModel>);
+
+        fn input_type_get(self: &ChangeModeModel) -> i32;
+
+        fn name_get(self: &ChangeModeModel) -> QString;
+
+        fn qml_path_get(self: &ChangeModeModel) -> QString;
+
+        fn icon_get(self: &ChangeModeModel) -> QString;
+
+        fn user_feedback_get(self: &ChangeModeModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &ChangeModeModel) -> QString;
+
+        fn is_valid_get(self: &ChangeModeModel) -> bool;
+
+        fn id_get(self: &ChangeModeModel) -> QString;
+
+        fn sequence_index_get(self: &ChangeModeModel) -> i32;
+
+        fn root_action_id_get(self: &ChangeModeModel) -> QString;
+
+        fn last_in_container_get(self: &ChangeModeModel) -> bool;
+
+        fn can_change_activation_get(self: &ChangeModeModel) -> bool;
+
+        fn action_behavior_get(self: &ChangeModeModel) -> QString;
+
+        fn compatible_actions_get(self: &ChangeModeModel) -> QStringList;
+
+        fn action_label_get(self: &ChangeModeModel) -> QString;
+        fn action_label_set(self: Pin<&mut ChangeModeModel>, value: &QString);
+
+        fn activate_on_press_get(self: &ChangeModeModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut ChangeModeModel>, value: bool);
+
+        fn activate_on_release_get(self: &ChangeModeModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut ChangeModeModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &ChangeModeModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut ChangeModeModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut ChangeModeModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut ChangeModeModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut ChangeModeModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut ChangeModeModel>, handle: u64, address: usize);
+        // END BASE ChangeModeModel
+
+        #[qsignal]
+        #[cxx_name = "modelChanged"]
+        fn model_changed(self: Pin<&mut ChangeModeModel>);
+
+        fn change_type_get(self: &ChangeModeModel) -> QString;
+        fn change_type_set(self: Pin<&mut ChangeModeModel>, value: &QString);
+
+        fn target_modes_get(self: &ChangeModeModel) -> QList_QVariant;
+        fn target_modes_set(self: Pin<&mut ChangeModeModel>, value: &QList_QVariant);
+
+        #[qinvokable]
+        #[cxx_name = "addTargetMode"]
+        fn add_target_mode(self: Pin<&mut ChangeModeModel>);
+
+        #[qinvokable]
+        #[cxx_name = "deleteTargetMode"]
+        fn delete_target_mode(self: Pin<&mut ChangeModeModel>, a0: i32);
+
+        #[qinvokable]
+        #[cxx_name = "setTargetMode"]
+        fn set_target_mode(self: Pin<&mut ChangeModeModel>, a0: &QString, a1: i32);
+        // END EDITOR ChangeModeModel
+        // BEGIN EDITOR HatButtonsModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(i32, button_count, cxx_name = "buttonCount", READ = button_count_get, WRITE = button_count_set, NOTIFY = changed)]
+        // BEGIN BASE HatButtonsModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type HatButtonsModel = super::HatButtonsModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut HatButtonsModel>);
+
+        fn input_type_get(self: &HatButtonsModel) -> i32;
+
+        fn name_get(self: &HatButtonsModel) -> QString;
+
+        fn qml_path_get(self: &HatButtonsModel) -> QString;
+
+        fn icon_get(self: &HatButtonsModel) -> QString;
+
+        fn user_feedback_get(self: &HatButtonsModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &HatButtonsModel) -> QString;
+
+        fn is_valid_get(self: &HatButtonsModel) -> bool;
+
+        fn id_get(self: &HatButtonsModel) -> QString;
+
+        fn sequence_index_get(self: &HatButtonsModel) -> i32;
+
+        fn root_action_id_get(self: &HatButtonsModel) -> QString;
+
+        fn last_in_container_get(self: &HatButtonsModel) -> bool;
+
+        fn can_change_activation_get(self: &HatButtonsModel) -> bool;
+
+        fn action_behavior_get(self: &HatButtonsModel) -> QString;
+
+        fn compatible_actions_get(self: &HatButtonsModel) -> QStringList;
+
+        fn action_label_get(self: &HatButtonsModel) -> QString;
+        fn action_label_set(self: Pin<&mut HatButtonsModel>, value: &QString);
+
+        fn activate_on_press_get(self: &HatButtonsModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut HatButtonsModel>, value: bool);
+
+        fn activate_on_release_get(self: &HatButtonsModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut HatButtonsModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &HatButtonsModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut HatButtonsModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut HatButtonsModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut HatButtonsModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut HatButtonsModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut HatButtonsModel>, handle: u64, address: usize);
+        // END BASE HatButtonsModel
+
+        #[qsignal]
+        #[cxx_name = "changed"]
+        fn changed(self: Pin<&mut HatButtonsModel>);
+
+        fn button_count_get(self: &HatButtonsModel) -> i32;
+        fn button_count_set(self: Pin<&mut HatButtonsModel>, value: i32);
+
+        #[qinvokable]
+        #[cxx_name = "buttonName"]
+        fn button_name(self: Pin<&mut HatButtonsModel>, a0: i32) -> QString;
+
+        #[qinvokable]
+        #[cxx_name = "actionsDroppedBy"]
+        fn actions_dropped_by(self: Pin<&mut HatButtonsModel>, a0: i32) -> i32;
+        // END EDITOR HatButtonsModel
+        // BEGIN EDITOR ChainModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(i32, chain_count, cxx_name = "chainCount", READ = chain_count_get, NOTIFY = changed)]
+        #[qproperty(f64, timeout, cxx_name = "timeout", READ = timeout_get, WRITE = timeout_set, NOTIFY = changed)]
+        // BEGIN BASE ChainModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type ChainModel = super::ChainModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut ChainModel>);
+
+        fn input_type_get(self: &ChainModel) -> i32;
+
+        fn name_get(self: &ChainModel) -> QString;
+
+        fn qml_path_get(self: &ChainModel) -> QString;
+
+        fn icon_get(self: &ChainModel) -> QString;
+
+        fn user_feedback_get(self: &ChainModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &ChainModel) -> QString;
+
+        fn is_valid_get(self: &ChainModel) -> bool;
+
+        fn id_get(self: &ChainModel) -> QString;
+
+        fn sequence_index_get(self: &ChainModel) -> i32;
+
+        fn root_action_id_get(self: &ChainModel) -> QString;
+
+        fn last_in_container_get(self: &ChainModel) -> bool;
+
+        fn can_change_activation_get(self: &ChainModel) -> bool;
+
+        fn action_behavior_get(self: &ChainModel) -> QString;
+
+        fn compatible_actions_get(self: &ChainModel) -> QStringList;
+
+        fn action_label_get(self: &ChainModel) -> QString;
+        fn action_label_set(self: Pin<&mut ChainModel>, value: &QString);
+
+        fn activate_on_press_get(self: &ChainModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut ChainModel>, value: bool);
+
+        fn activate_on_release_get(self: &ChainModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut ChainModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &ChainModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(self: Pin<&mut ChainModel>, action_name: &QString, selector: &QString);
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut ChainModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut ChainModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut ChainModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut ChainModel>, handle: u64, address: usize);
+        // END BASE ChainModel
+
+        #[qsignal]
+        #[cxx_name = "changed"]
+        fn changed(self: Pin<&mut ChainModel>);
+
+        fn chain_count_get(self: &ChainModel) -> i32;
+
+        fn timeout_get(self: &ChainModel) -> f64;
+        fn timeout_set(self: Pin<&mut ChainModel>, value: f64);
+
+        #[qinvokable]
+        #[cxx_name = "addSequence"]
+        fn add_sequence(self: Pin<&mut ChainModel>);
+
+        #[qinvokable]
+        #[cxx_name = "removeSequence"]
+        fn remove_sequence(self: Pin<&mut ChainModel>, a0: i32);
+        // END EDITOR ChainModel
         // EDITORS END (gen_bridge.py)
     }
 }
@@ -1529,7 +2207,7 @@ use crate::action_editor_host::{self as host, Handle, Sink};
 use crate::action_editors::curve::{Curve, Kind, Knot, P};
 use crate::action_editors::response_curve::{PointView, ResponseCurveEditor};
 use crate::action_editors::simple::{self, SimpleEditor, Val};
-use crate::action_editors::{Num, Outcome, SlotError};
+use crate::action_editors::{Effect, Num, Outcome, SlotError};
 
 type VariantMap = QMap<QMapPair_QString_QVariant>;
 
@@ -1545,6 +2223,11 @@ pub fn invoke(address: usize, name: &str, args: &QList<QVariant>) -> Option<QVar
     let mut found = false;
     let result = qobject::editor_invoke(address, &QString::from(name), args, &mut found);
     found.then_some(result)
+}
+
+/// The address of the `QObject*` a variant holds (0 for none).
+pub fn variant_address(value: &QVariant) -> usize {
+    qobject::editor_variant_address(value)
 }
 
 /// A JSON value as Python's value reached QML (an int fits 32 bits where it can).
@@ -1929,11 +2612,24 @@ fn simple_run<T>(
             .iter()
             .map(String::as_str)
             .collect();
+        // Python set a list it changed in place back on the data (Change Mode's modes):
+        // an EditNoted the changed values alone don't account for. The write-back sets
+        // the same list again, which counts it the same way.
+        let noted = outcome
+            .effects
+            .iter()
+            .filter(|e| **e == Effect::EditNoted)
+            .count();
+        let assigned = changed
+            .keys()
+            .filter(|f| !in_place.contains(&f.as_str()))
+            .count();
+        let set_again = noted > assigned;
         host::call(
             handle,
             slot,
             "simple_write",
-            vec![Value::Object(changed), json!(in_place)],
+            vec![Value::Object(changed), json!(in_place), json!(set_again)],
         );
     }
     Some(outcome)
@@ -2022,6 +2718,46 @@ fn val_list(v: Option<Val>) -> QList<QVariant> {
         _ => {}
     }
     list
+}
+
+/// Axis Sensitivity's `graphValues`: the output at x = -1..1 (simple.rs `graph_values`).
+// Used by the generated editors (gen_bridge.py OVERRIDES).
+#[allow(dead_code)]
+fn simple_graph(handle: Handle, name: &str) -> QList<QVariant> {
+    let values = simple_run(handle, name, "graphValues", |e| Outcome {
+        effects: Vec::new(),
+        result: Ok(e.graph_values()),
+    })
+    .and_then(|o| o.result.ok())
+    .unwrap_or_default();
+    let mut list = QList::<QVariant>::default();
+    for v in values {
+        list.append(QVariant::from(&v));
+    }
+    list
+}
+
+/// A value the editor's Python data side gives (`register_tag` function `name`), as the
+/// table's rules hold values.
+// Used by the generated editors (gen_bridge.py OVERRIDES).
+#[allow(dead_code)]
+fn py_val(handle: Handle, name: &str, args: Vec<Value>) -> Option<Val> {
+    val_of(&host::call(handle, name, name, args))
+}
+
+/// A setter the editor's Python data side runs (`register_tag` function `name`, given the
+/// value; it answers whether the data changed): when it did, the program's notice, then the
+/// property's notify signal, as Python's setter emitted it.
+// Used by the generated editors (gen_bridge.py OVERRIDES).
+#[allow(dead_code)]
+fn py_setter(handle: Handle, address: usize, name: &str, value: Value, signal: &'static str) {
+    if host::call(handle, name, name, vec![value]).as_bool() == Some(true) {
+        let outcome: Outcome = Outcome {
+            effects: vec![Effect::ActionsChanged, Effect::Signal(signal)],
+            result: Ok(()),
+        };
+        host::finish(handle, name, outcome, &mut QtSink { address });
+    }
 }
 
 /// QML's value for a slot argument or a setter, as the table's rules take it.
@@ -2795,13 +3531,8 @@ impl qobject::AxisDeltaModel {
         val_f64(simple_get(h, "axis_delta", "changeThreshold"))
     }
     fn change_threshold_set(self: Pin<&mut Self>, value: f64) {
-        simple_set(
-            self.handle(),
-            self.rust().address,
-            "axis_delta",
-            "changeThreshold",
-            Val::F(value),
-        );
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "axis_delta", "changeThreshold", Val::F(value));
     }
 }
 // END IMPL AxisDeltaModel
@@ -2823,13 +3554,8 @@ impl qobject::SmartToggleModel {
         val_f64(simple_get(h, "smart_toggle", "delay"))
     }
     fn delay_set(self: Pin<&mut Self>, value: f64) {
-        simple_set(
-            self.handle(),
-            self.rust().address,
-            "smart_toggle",
-            "delay",
-            Val::F(value),
-        );
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "smart_toggle", "delay", Val::F(value));
     }
 }
 // END IMPL SmartToggleModel
@@ -2851,9 +3577,10 @@ impl qobject::LoadProfileModel {
         val_qstring(simple_get(h, "load_profile", "profile_filename"))
     }
     fn profile_filename_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
         simple_set(
-            self.handle(),
-            self.rust().address,
+            h,
+            a,
             "load_profile",
             "profile_filename",
             Val::S(value.to_string()),
@@ -2879,9 +3606,10 @@ impl qobject::DescriptionModel {
         val_qstring(simple_get(h, "description", "description"))
     }
     fn description_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
         simple_set(
-            self.handle(),
-            self.rust().address,
+            h,
+            a,
             "description",
             "description",
             Val::S(value.to_string()),
@@ -2907,13 +3635,8 @@ impl qobject::PauseResumeModel {
         val_qstring(simple_get(h, "pause_resume", "operation"))
     }
     fn operation_set(self: Pin<&mut Self>, value: &QString) {
-        simple_set(
-            self.handle(),
-            self.rust().address,
-            "pause_resume",
-            "operation",
-            Val::S(value.to_string()),
-        );
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "pause_resume", "operation", Val::S(value.to_string()));
     }
 }
 // END IMPL PauseResumeModel
@@ -2935,13 +3658,8 @@ impl qobject::SplitAxisModel {
         val_f64(simple_get(h, "split_axis", "splitValue"))
     }
     fn split_value_set(self: Pin<&mut Self>, value: f64) {
-        simple_set(
-            self.handle(),
-            self.rust().address,
-            "split_axis",
-            "splitValue",
-            Val::F(value),
-        );
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "split_axis", "splitValue", Val::F(value));
     }
 }
 // END IMPL SplitAxisModel
@@ -2963,26 +3681,16 @@ impl qobject::DoubleTapModel {
         val_f64(simple_get(h, "double_tap", "threshold"))
     }
     fn threshold_set(self: Pin<&mut Self>, value: f64) {
-        simple_set(
-            self.handle(),
-            self.rust().address,
-            "double_tap",
-            "threshold",
-            Val::F(value),
-        );
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "double_tap", "threshold", Val::F(value));
     }
     fn activate_on_get(&self) -> QString {
         let (h, _a) = (self.handle(), self.rust().address);
         val_qstring(simple_get(h, "double_tap", "activateOn"))
     }
     fn activate_on_set(self: Pin<&mut Self>, value: &QString) {
-        simple_set(
-            self.handle(),
-            self.rust().address,
-            "double_tap",
-            "activateOn",
-            Val::S(value.to_string()),
-        );
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "double_tap", "activateOn", Val::S(value.to_string()));
     }
 }
 // END IMPL DoubleTapModel
@@ -3004,26 +3712,16 @@ impl qobject::TempoModel {
         val_f64(simple_get(h, "tempo", "threshold"))
     }
     fn threshold_set(self: Pin<&mut Self>, value: f64) {
-        simple_set(
-            self.handle(),
-            self.rust().address,
-            "tempo",
-            "threshold",
-            Val::F(value),
-        );
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "tempo", "threshold", Val::F(value));
     }
     fn activate_on_get(&self) -> QString {
         let (h, _a) = (self.handle(), self.rust().address);
         val_qstring(simple_get(h, "tempo", "activateOn"))
     }
     fn activate_on_set(self: Pin<&mut Self>, value: &QString) {
-        simple_set(
-            self.handle(),
-            self.rust().address,
-            "tempo",
-            "activateOn",
-            Val::S(value.to_string()),
-        );
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "tempo", "activateOn", Val::S(value.to_string()));
     }
 }
 // END IMPL TempoModel
@@ -3045,9 +3743,10 @@ impl qobject::PlaySoundModel {
         val_qstring(simple_get(h, "play_sound", "soundFilename"))
     }
     fn sound_filename_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
         simple_set(
-            self.handle(),
-            self.rust().address,
+            h,
+            a,
             "play_sound",
             "soundFilename",
             Val::S(value.to_string()),
@@ -3058,13 +3757,8 @@ impl qobject::PlaySoundModel {
         val_i32(simple_get(h, "play_sound", "soundVolume"))
     }
     fn sound_volume_set(self: Pin<&mut Self>, value: i32) {
-        simple_set(
-            self.handle(),
-            self.rust().address,
-            "play_sound",
-            "soundVolume",
-            Val::I(i64::from(value)),
-        );
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "play_sound", "soundVolume", Val::I(i64::from(value)));
     }
 }
 // END IMPL PlaySoundModel
@@ -3086,26 +3780,16 @@ impl qobject::RunCommandModel {
         val_qstring(simple_get(h, "run_command", "executable"))
     }
     fn executable_set(self: Pin<&mut Self>, value: &QString) {
-        simple_set(
-            self.handle(),
-            self.rust().address,
-            "run_command",
-            "executable",
-            Val::S(value.to_string()),
-        );
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "run_command", "executable", Val::S(value.to_string()));
     }
     fn arguments_get(&self) -> QString {
         let (h, _a) = (self.handle(), self.rust().address);
         val_qstring(simple_get(h, "run_command", "arguments"))
     }
     fn arguments_set(self: Pin<&mut Self>, value: &QString) {
-        simple_set(
-            self.handle(),
-            self.rust().address,
-            "run_command",
-            "arguments",
-            Val::S(value.to_string()),
-        );
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "run_command", "arguments", Val::S(value.to_string()));
     }
 }
 // END IMPL RunCommandModel
@@ -3127,22 +3811,18 @@ impl qobject::TextToSpeechModel {
         val_qstring(simple_get(h, "text_to_speech", "text"))
     }
     fn text_set(self: Pin<&mut Self>, value: &QString) {
-        simple_set(
-            self.handle(),
-            self.rust().address,
-            "text_to_speech",
-            "text",
-            Val::S(value.to_string()),
-        );
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "text_to_speech", "text", Val::S(value.to_string()));
     }
     fn queue_mode_get(&self) -> QString {
         let (h, _a) = (self.handle(), self.rust().address);
         val_qstring(simple_get(h, "text_to_speech", "queueMode"))
     }
     fn queue_mode_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
         simple_set(
-            self.handle(),
-            self.rust().address,
+            h,
+            a,
             "text_to_speech",
             "queueMode",
             Val::S(value.to_string()),
@@ -3153,40 +3833,316 @@ impl qobject::TextToSpeechModel {
         val_f64(simple_get(h, "text_to_speech", "playbackRate"))
     }
     fn playback_rate_set(self: Pin<&mut Self>, value: f64) {
-        simple_set(
-            self.handle(),
-            self.rust().address,
-            "text_to_speech",
-            "playbackRate",
-            Val::F(value),
-        );
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "text_to_speech", "playbackRate", Val::F(value));
     }
     fn playback_volume_get(&self) -> f64 {
         let (h, _a) = (self.handle(), self.rust().address);
         val_f64(simple_get(h, "text_to_speech", "playbackVolume"))
     }
     fn playback_volume_set(self: Pin<&mut Self>, value: f64) {
-        simple_set(
-            self.handle(),
-            self.rust().address,
-            "text_to_speech",
-            "playbackVolume",
-            Val::F(value),
-        );
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "text_to_speech", "playbackVolume", Val::F(value));
     }
     fn playback_pitch_get(&self) -> f64 {
         let (h, _a) = (self.handle(), self.rust().address);
         val_f64(simple_get(h, "text_to_speech", "playbackPitch"))
     }
     fn playback_pitch_set(self: Pin<&mut Self>, value: f64) {
-        simple_set(
-            self.handle(),
-            self.rust().address,
-            "text_to_speech",
-            "playbackPitch",
-            Val::F(value),
-        );
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "text_to_speech", "playbackPitch", Val::F(value));
     }
 }
 // END IMPL TextToSpeechModel
+// BEGIN IMPL RootModel (gen_bridge.py)
+/// Rust state behind `RootModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct RootModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for RootModelRust {}
+
+action_base!(RootModel);
+
+impl qobject::RootModel {}
+// END IMPL RootModel
+// BEGIN IMPL MapToVjoyModel (gen_bridge.py)
+/// Rust state behind `MapToVjoyModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct MapToVjoyModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for MapToVjoyModelRust {}
+
+action_base!(MapToVjoyModel);
+
+impl qobject::MapToVjoyModel {
+    fn vjoy_device_id_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "map_to_vjoy", "vjoyDeviceId"))
+    }
+    fn vjoy_device_id_set(self: Pin<&mut Self>, value: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(
+            h,
+            a,
+            "map_to_vjoy",
+            "vjoyDeviceId",
+            Val::I(i64::from(value)),
+        );
+    }
+    fn vjoy_input_id_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "map_to_vjoy", "vjoyInputId"))
+    }
+    fn vjoy_input_id_set(self: Pin<&mut Self>, value: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_vjoy", "vjoyInputId", Val::I(i64::from(value)));
+    }
+    fn vjoy_input_type_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "map_to_vjoy", "vjoyInputType"))
+    }
+    fn vjoy_input_type_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(
+            h,
+            a,
+            "map_to_vjoy",
+            "vjoyInputType",
+            Val::S(value.to_string()),
+        );
+    }
+    fn axis_mode_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "map_to_vjoy", "axisMode"))
+    }
+    fn axis_mode_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_vjoy", "axisMode", Val::S(value.to_string()));
+    }
+    fn axis_scaling_get(&self) -> f64 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_f64(simple_get(h, "map_to_vjoy", "axisScaling"))
+    }
+    fn axis_scaling_set(self: Pin<&mut Self>, value: f64) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_vjoy", "axisScaling", Val::F(value));
+    }
+    fn button_inverted_get(&self) -> bool {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_bool(simple_get(h, "map_to_vjoy", "buttonInverted"))
+    }
+    fn button_inverted_set(self: Pin<&mut Self>, value: bool) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_vjoy", "buttonInverted", Val::B(value));
+    }
+}
+// END IMPL MapToVjoyModel
+// BEGIN IMPL AxisSensitivityModel (gen_bridge.py)
+/// Rust state behind `AxisSensitivityModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct AxisSensitivityModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for AxisSensitivityModelRust {}
+
+action_base!(AxisSensitivityModel);
+
+impl qobject::AxisSensitivityModel {
+    fn shape_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "axis_sensitivity", "shape"))
+    }
+    fn shape_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "axis_sensitivity", "shape", Val::S(value.to_string()));
+    }
+    fn gentle_end_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "axis_sensitivity", "gentleEnd"))
+    }
+    fn gentle_end_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(
+            h,
+            a,
+            "axis_sensitivity",
+            "gentleEnd",
+            Val::S(value.to_string()),
+        );
+    }
+    fn curvature_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "axis_sensitivity", "curvature"))
+    }
+    fn curvature_set(self: Pin<&mut Self>, value: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(
+            h,
+            a,
+            "axis_sensitivity",
+            "curvature",
+            Val::I(i64::from(value)),
+        );
+    }
+    fn output_range_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "axis_sensitivity", "outputRange"))
+    }
+    fn output_range_set(self: Pin<&mut Self>, value: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(
+            h,
+            a,
+            "axis_sensitivity",
+            "outputRange",
+            Val::I(i64::from(value)),
+        );
+    }
+    fn graph_values_get(&self) -> QList<QVariant> {
+        let (h, _a) = (self.handle(), self.rust().address);
+        simple_graph(h, "axis_sensitivity")
+    }
+}
+// END IMPL AxisSensitivityModel
+// BEGIN IMPL ChangeModeModel (gen_bridge.py)
+/// Rust state behind `ChangeModeModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct ChangeModeModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for ChangeModeModelRust {}
+
+action_base!(ChangeModeModel);
+
+impl qobject::ChangeModeModel {
+    fn change_type_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "change_mode", "changeType"))
+    }
+    fn change_type_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "change_mode", "changeType", Val::S(value.to_string()));
+    }
+    fn target_modes_get(&self) -> QList<QVariant> {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_list(simple_get(h, "change_mode", "targetModes"))
+    }
+    fn target_modes_set(self: Pin<&mut Self>, value: &QList<QVariant>) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(
+            h,
+            a,
+            "change_mode",
+            "targetModes",
+            val_from_variant(&QVariant::from(value)),
+        );
+    }
+    fn add_target_mode(self: Pin<&mut Self>) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_call(h, a, "change_mode", "addTargetMode", &[]);
+    }
+    fn delete_target_mode(self: Pin<&mut Self>, a0: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_call(
+            h,
+            a,
+            "change_mode",
+            "deleteTargetMode",
+            &[Val::I(i64::from(a0))],
+        );
+    }
+    fn set_target_mode(self: Pin<&mut Self>, a0: &QString, a1: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_call(
+            h,
+            a,
+            "change_mode",
+            "setTargetMode",
+            &[Val::S(a0.to_string()), Val::I(i64::from(a1))],
+        );
+    }
+}
+// END IMPL ChangeModeModel
+// BEGIN IMPL HatButtonsModel (gen_bridge.py)
+/// Rust state behind `HatButtonsModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct HatButtonsModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for HatButtonsModelRust {}
+
+action_base!(HatButtonsModel);
+
+impl qobject::HatButtonsModel {
+    fn button_count_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "hat_buttons", "buttonCount"))
+    }
+    fn button_count_set(self: Pin<&mut Self>, value: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        py_setter(h, a, "setButtonCount", json!(value), "changed");
+    }
+    fn button_name(self: Pin<&mut Self>, a0: i32) -> QString {
+        let (h, a) = (self.handle(), self.rust().address);
+        val_qstring(simple_call(
+            h,
+            a,
+            "hat_buttons",
+            "buttonName",
+            &[Val::I(i64::from(a0))],
+        ))
+    }
+    fn actions_dropped_by(self: Pin<&mut Self>, a0: i32) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(py_val(h, "actionsDroppedBy", vec![json!(a0)]))
+    }
+}
+// END IMPL HatButtonsModel
+// BEGIN IMPL ChainModel (gen_bridge.py)
+/// Rust state behind `ChainModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct ChainModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for ChainModelRust {}
+
+action_base!(ChainModel);
+
+impl qobject::ChainModel {
+    fn chain_count_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "chain", "chainCount"))
+    }
+    fn timeout_get(&self) -> f64 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_f64(simple_get(h, "chain", "timeout"))
+    }
+    fn timeout_set(self: Pin<&mut Self>, value: f64) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "chain", "timeout", Val::F(value));
+    }
+    fn add_sequence(self: Pin<&mut Self>) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_call(h, a, "chain", "addSequence", &[]);
+    }
+    fn remove_sequence(self: Pin<&mut Self>, a0: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_call(h, a, "chain", "removeSequence", &[Val::I(i64::from(a0))]);
+    }
+}
+// END IMPL ChainModel
 // IMPLS END (gen_bridge.py)
