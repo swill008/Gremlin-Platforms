@@ -14,10 +14,8 @@
 //!   `ntpath.basename(path.strip()).casefold()` ([`name`]), checked against Python over a
 //!   fixed set of paths (`test/golden_files/make_process_paths_expected.py`).
 //!
-//! Differences from Python: a start time Python's `_filetime` cannot convert (before 1970 or
-//! after the year 3000, where `astimezone` raises `OSError` or `OverflowError` and the
-//! exception would escape `running_programs`) is "unknown" here, as a start time that cannot
-//! be read is in Python; no process has such a start time.
+//! A start time the local clock can't show (before 1970 or after the year 3000) is unknown, in
+//! Python as here (gap J1-G-2, fixed in both; Python's `astimezone` used to raise).
 
 use gremlin_core::fingerprint::windows_lower;
 use gremlin_core::pytext;

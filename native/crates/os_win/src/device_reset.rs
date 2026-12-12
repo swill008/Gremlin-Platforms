@@ -20,8 +20,8 @@
 //! `drivers::hidhide_setup::reset_rows`, because it needs the HID system edge that lives in
 //! the drivers crate. Python's `set_runner` / `set_enumerator` / `set_presence` globals are
 //! arguments here. A script that cannot be written in the ANSI code page raises in Python
-//! (`UnicodeEncodeError`) and leaves its temp folder behind; here it is [`RunError::Os`]
-//! with Python's text and the folder is left in the same way. The temp folder is made by
+//! (`UnicodeEncodeError`); here it is [`RunError::Os`] with Python's text. Either way the temp
+//! folder is removed (gap J1-G-1, fixed in both). The temp folder is made by
 //! the same private-folder call `power_requests` uses (Python 3.13's `mkdtemp` rights).
 
 use std::collections::HashMap;
@@ -639,24 +639,44 @@ pub fn run_batch(
     launch: &dyn Fn(&str, &str) -> Result<(), RunError>,
     command: &str,
 ) -> Result<Vec<(String, i64)>, RunError> {
-    let folder = make_work_folder()?;
+    run_batch_in(&make_work_folder, ids, launch, command)
+}
+
+/// [`run_batch`] with the folder maker given (tests record the folder).
+fn run_batch_in(
+    make_folder: &dyn Fn() -> Result<PathBuf, RunError>,
+    ids: &[String],
+    launch: &dyn Fn(&str, &str) -> Result<(), RunError>,
+    command: &str,
+) -> Result<Vec<(String, i64)>, RunError> {
+    let folder = make_folder()?;
     let folder_text = folder.display().to_string();
+    let outcome = run_in_folder(ids, launch, command, &folder_text);
+    // Best effort, whatever happened: a file the elevated cmd left (owned by Administrators)
+    // may not go.
+    let _ = std::fs::remove_dir_all(&folder);
+    outcome
+}
+
+fn run_in_folder(
+    ids: &[String],
+    launch: &dyn Fn(&str, &str) -> Result<(), RunError>,
+    command: &str,
+    folder_text: &str,
+) -> Result<Vec<(String, i64)>, RunError> {
     let script = format!("{folder_text}\\reset.cmd");
     let result_path = format!("{folder_text}\\result.txt");
-    // Python opens the script before its try/finally: a failure here leaves the folder.
     let bytes = encode_ansi(&batch_text(ids, &result_path, command))?;
     std::fs::write(&script, bytes).map_err(|e| RunError::Os(os_text(&e, &script)))?;
     // The folder only lets SYSTEM, Administrators and the owner in: a result file made by the
     // elevated cmd would be Administrators' and unreadable here, so make it now and let the
     // batch append to it.
     std::fs::File::create(&result_path).map_err(|e| RunError::Os(os_text(&e, &result_path)))?;
-    let outcome = launch(&script, &folder_text).map(|()| match std::fs::read(&result_path) {
+    launch(&script, folder_text)?;
+    Ok(match std::fs::read(&result_path) {
         Ok(bytes) => parse_results(&String::from_utf8_lossy(&bytes), ids),
         Err(_) => Vec::new(),
-    });
-    // Best effort: a file the elevated cmd left (owned by Administrators) may not go.
-    let _ = std::fs::remove_dir_all(&folder);
-    outcome
+    })
 }
 
 fn os_text(e: &std::io::Error, path: &str) -> String {

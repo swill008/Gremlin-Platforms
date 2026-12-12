@@ -344,14 +344,14 @@ def _run_batch(
     folder = tempfile.mkdtemp(prefix="gremlin_reset_")
     script = ntpath.join(folder, "reset.cmd")
     result_path = ntpath.join(folder, "result.txt")
-    with open(script, "w", encoding="mbcs", newline="") as fh:
-        fh.write(_batch_text(ids, result_path, command))
-    # mkdtemp's folder only lets SYSTEM, Administrators and the file's owner
-    # in. A result file made by the elevated cmd is owned by Administrators,
-    # which this (unelevated) process can't read, so make it here first and
-    # let the batch append to it.
-    open(result_path, "w", encoding="mbcs").close()
     try:
+        with open(script, "w", encoding="mbcs", newline="") as fh:
+            fh.write(_batch_text(ids, result_path, command))
+        # mkdtemp's folder only lets SYSTEM, Administrators and the file's owner
+        # in. A result file made by the elevated cmd is owned by Administrators,
+        # which this (unelevated) process can't read, so make it here first and
+        # let the batch append to it.
+        open(result_path, "w", encoding="mbcs").close()
         launch(script, folder)
         try:
             with open(result_path, encoding="mbcs", errors="replace") as fh:
@@ -360,7 +360,8 @@ def _run_batch(
             return {}
     finally:
         # Best effort: a file the elevated cmd left (owned by Administrators)
-        # may not go; that's fine.
+        # may not go; that's fine. Also runs when the script can't be written
+        # (an id the ANSI code page can't hold), so no folder is left behind.
         shutil.rmtree(folder, ignore_errors=True)
 
 

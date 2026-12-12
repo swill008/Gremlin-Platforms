@@ -138,11 +138,7 @@ TICKS = [0, -5, 1, 9, 10, 116444736000000000, 132000000000000000, 13350000000000
          3000000000000000000]
 out["filetime"] = []
 for t in TICKS:
-    try:
-        r = pp._filetime(t)
-        out["filetime"].append([t, iso(r)])
-    except (OverflowError, ValueError, OSError) as exc:
-        out["filetime"].append([t, "error:" + type(exc).__name__])
+    out["filetime"].append([t, iso(pp._filetime(t))])
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

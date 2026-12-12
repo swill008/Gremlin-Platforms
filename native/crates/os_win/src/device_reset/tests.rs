@@ -584,3 +584,28 @@ fn report_back_matches_python() {
         assert_eq!(*env.log.borrow(), want, "{case}");
     }
 }
+
+#[test]
+fn a_script_the_ansi_page_cannot_hold_still_removes_the_folder() {
+    // Regression (J1-G-1): Python left the folder behind here; both remove it now.
+    let made: RefCell<Option<PathBuf>> = RefCell::new(None);
+    let maker = || {
+        let folder = make_work_folder()?;
+        *made.borrow_mut() = Some(folder.clone());
+        Ok(folder)
+    };
+    let launched = Cell::new(false);
+    let launch = |_script: &str, _folder: &str| -> Result<(), RunError> {
+        launched.set(true);
+        Ok(())
+    };
+    let ids = ["USB\\\u{1F600}".to_owned()];
+    let err = run_batch_in(&maker, &ids, &launch, RESTART).expect_err("encode");
+    assert!(
+        matches!(err, RunError::Os(ref t) if t.contains("'mbcs' codec can't encode")),
+        "{err:?}"
+    );
+    assert!(!launched.get());
+    let folder = made.borrow().clone().expect("folder made");
+    assert!(!folder.exists(), "{folder:?}");
+}

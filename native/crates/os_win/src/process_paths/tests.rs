@@ -154,12 +154,9 @@ fn filetime_conversion_matches_python_in_a_fixed_zone() {
     let g = golden();
     for row in g["filetime"].as_array().expect("rows") {
         let ticks = row[0].as_i64().expect("ticks");
+        // Out of range (before 1970, after the year 3000) is unknown in Python too (J1-G-2).
         let got = filetime_to_local(ticks, &plus_five).map(iso);
-        match row[1].as_str() {
-            // Python raises here (before 1970, after the year 3000); this is "unknown".
-            Some(text) if text.starts_with("error:") => assert_eq!(got, None, "{ticks}"),
-            other => assert_eq!(got.as_deref(), other, "{ticks}"),
-        }
+        assert_eq!(got.as_deref(), row[1].as_str(), "{ticks}");
     }
 }
 
