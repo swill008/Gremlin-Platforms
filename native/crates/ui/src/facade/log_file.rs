@@ -44,6 +44,11 @@ impl RustLogFile {
         py.detach(|| self.file.emit(text)).map_err(|e| os_error(&e))
     }
 
+    /// Changes the rotation size from the next line on (`RotatingFileHandler.maxBytes = n`).
+    fn set_max_bytes(&self, max_bytes: u64) {
+        self.file.set_max_bytes(max_bytes);
+    }
+
     fn close(&self) {
         self.file.close();
     }

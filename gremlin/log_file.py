@@ -38,11 +38,29 @@ class RotatingLogHandler(logging.handlers.RotatingFileHandler):
             self.baseFilename, "rotate", maxBytes, backupCount
         )
 
+    @property
+    def maxBytes(self) -> int:  # noqa: N802  (the stdlib's attribute name)
+        return self._max_bytes
+
+    @maxBytes.setter
+    def maxBytes(self, value: int) -> None:  # noqa: N802
+        # Changed while the handler is in use (trace.log's Max size): the owner
+        # applies it from the next line, as `shouldRollover` read it per line.
+        self._max_bytes = value
+        owner = getattr(self, "_file", None)
+        if owner is not None:
+            owner.set_max_bytes(value)
+
     def emit(self, record: logging.LogRecord) -> None:
         try:
             self._file.emit(self.format(record))
         except Exception:  # noqa: BLE001  (as logging: told on stderr, never raised)
             self.handleError(record)
+
+    def close_file(self) -> None:
+        """Closes the file only; the next line opens it again for appending
+        (what closing and clearing `.stream` did on the stdlib handler)."""
+        self._file.close()
 
     def close(self) -> None:
         self._file.close()

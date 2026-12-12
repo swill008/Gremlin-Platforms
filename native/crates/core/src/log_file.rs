@@ -40,8 +40,12 @@ pub enum FileMode {
 /// One open log file.
 pub struct LogFile {
     path: PathBuf,
+    state: Mutex<State>,
+}
+
+struct State {
     mode: FileMode,
-    file: Mutex<Option<File>>,
+    file: Option<File>,
 }
 
 fn open_for(path: &Path, truncate: bool) -> io::Result<File> {
@@ -69,8 +73,10 @@ impl LogFile {
         let file = open_for(&path, mode == FileMode::Session)?;
         Ok(Self {
             path,
-            mode,
-            file: Mutex::new(Some(file)),
+            state: Mutex::new(State {
+                mode,
+                file: Some(file),
+            }),
         })
     }
 
@@ -79,27 +85,37 @@ impl LogFile {
     }
 
     pub fn mode(&self) -> FileMode {
-        self.mode
+        lock(&self.state).mode
+    }
+
+    /// Changes the rotation size of a `Rotate` file from the next line on (Python code set
+    /// `RotatingFileHandler.maxBytes` while the handler was in use: trace.log's Max size).
+    /// Other modes are left as they are.
+    pub fn set_max_bytes(&self, max_bytes: u64) {
+        let mut state = lock(&self.state);
+        if let FileMode::Rotate { backups, .. } = state.mode {
+            state.mode = FileMode::Rotate { max_bytes, backups };
+        }
     }
 
     /// Appends `text` and a newline, rotating first when the mode says so.
     pub fn emit(&self, text: &str) -> io::Result<()> {
-        let mut held = lock(&self.file);
-        if held.is_none() {
+        let mut state = lock(&self.state);
+        if state.file.is_none() {
             // Closed (or a rotation that failed half way): opened again, as `logging` did.
-            *held = Some(open_for(&self.path, false)?);
+            state.file = Some(open_for(&self.path, false)?);
         }
         let message = format!("{text}\n");
-        if let FileMode::Rotate { max_bytes, backups } = self.mode {
+        if let FileMode::Rotate { max_bytes, backups } = state.mode {
             if max_bytes > 0 {
-                let Some(file) = held.as_mut() else {
+                let Some(file) = state.file.as_mut() else {
                     return Ok(());
                 };
                 let size = file.seek(SeekFrom::End(0))?;
                 if size + message.chars().count() as u64 >= max_bytes {
-                    *held = None;
+                    state.file = None;
                     self.rotate(backups)?;
-                    *held = Some(open_for(&self.path, false)?);
+                    state.file = Some(open_for(&self.path, false)?);
                 }
             }
         }
@@ -108,7 +124,7 @@ impl LogFile {
         } else {
             message
         };
-        match held.as_mut() {
+        match state.file.as_mut() {
             Some(file) => file.write_all(written.as_bytes()),
             None => Ok(()),
         }
@@ -140,7 +156,7 @@ impl LogFile {
 
     /// Closes the file; a later `emit` opens it again for appending.
     pub fn close(&self) {
-        *lock(&self.file) = None;
+        lock(&self.state).file = None;
     }
 }
 
@@ -209,6 +225,33 @@ mod tests {
         // The newest line is in the current file; no line is split.
         assert!(current.ends_with(&eol("line 11 caf\u{e9}\n")));
         assert!(kept.lines().all(|l| l.starts_with("line ")));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_new_size_applies_from_the_next_line() {
+        let dir = folder("resize");
+        let path = dir.join("z.log");
+        let mode = FileMode::Rotate {
+            max_bytes: 0,
+            backups: 1,
+        };
+        let log = LogFile::open(&path, mode).unwrap_or_else(|_| unreachable!());
+        for n in 0..5 {
+            log.emit(&format!("line {n}")).unwrap_or_default();
+        }
+        assert!(!numbered(&path, 1).exists());
+        log.set_max_bytes(30);
+        assert_eq!(
+            log.mode(),
+            FileMode::Rotate {
+                max_bytes: 30,
+                backups: 1
+            }
+        );
+        log.emit("line 5").unwrap_or_default();
+        assert!(numbered(&path, 1).exists());
+        assert_eq!(read(&path), eol("line 5\n"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
