@@ -200,9 +200,10 @@ def test_logical_row(qapp: object) -> None:
 
 
 def test_osc_row(qapp: object, modules: Any) -> None:  # noqa: ANN401
+    from rust_osc_layout import OscPage
+
     from gremlin.osc import OSC_DEVICE_UUID, OscDevice, OscRuntime
     from gremlin.ui import osc_device_model
-    from gremlin.ui.osc_layout import OscLayoutModel
     from test.unit._osc_page import close_osc_page
 
     OscDevice().rows.reset()
@@ -210,7 +211,7 @@ def test_osc_row(qapp: object, modules: Any) -> None:  # noqa: ANN401
     saved = shared_state.current_profile
     profile = Profile()
     shared_state.current_profile = profile
-    model = OscLayoutModel()
+    model = OscPage()
     try:
         row, error = osc_device_model.add_input({"address": "/gear"})
         assert row is not None and not error, error

@@ -3,7 +3,7 @@
 
 """Feedback rows on the OSC page (OSC batch 2, OX8).
 
-OscLayoutModel shows the feedback rows of OSC's file as child rows of kind
+OscPage shows the feedback rows of OSC's file as child rows of kind
 "feedback" after an input's actions (S153, S156), the rest under the fixed
 group "Feedback not tied to an input" at the bottom; each edit is a page
 Undo step and works while a profile runs (S155); the pane's Feedback editor
@@ -20,14 +20,17 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]  (test/)
 
-from gremlin import osc_device_file, osc_pattern, shared_state
+from gremlin import binding_summary, osc_device_file, osc_pattern, shared_state
 from gremlin.osc import OscDevice, OscRuntime
 from gremlin.profile import Profile
 from gremlin.types import InputType
-from gremlin.ui import control_layout, osc_device_model, osc_feedback_model
-from gremlin.ui.osc_layout import FEEDBACK_GROUP, FEEDBACK_GROUP_TITLE, OscLayoutModel
+from gremlin.ui import osc_device_model, osc_feedback_model
 from test.unit._osc_page import close_osc_page
+
+FEEDBACK_GROUP = "feedbackgroup"
+FEEDBACK_GROUP_TITLE = "Feedback not tied to an input"
 
 
 @pytest.fixture
@@ -41,12 +44,12 @@ def modules(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture
-def page(qapp: object, modules: Path) -> Iterator[OscLayoutModel]:
+def page(qapp: object, modules: Path) -> Iterator[OscPage]:
     OscDevice().rows.reset()
     OscRuntime().reset_live()
     saved = shared_state.current_profile
     shared_state.current_profile = Profile()
-    model = OscLayoutModel()
+    model = OscPage()
     yield model
     model.endFeedback()
     close_osc_page(model)
@@ -69,7 +72,7 @@ def _key(address: str) -> str:
     return f"parent:{word}:{row.input_id}"
 
 
-def _rows(model: OscLayoutModel) -> list[dict]:
+def _rows(model: OscPage) -> list[dict]:
     names = {int(k): bytes(v.data()).decode() for k, v in model.roleNames().items()}
     out = []
     for r in range(model.rowCount()):
@@ -90,7 +93,7 @@ def _write(*rows: dict) -> list[dict]:
 
 
 def test_a_feedback_row_shows_under_its_input_after_the_actions(
-    page: OscLayoutModel,
+    page: OscPage,
 ) -> None:
     uid = _add("/deck/1")
     [row] = _write(
@@ -114,7 +117,7 @@ def test_a_feedback_row_shows_under_its_input_after_the_actions(
 
 
 def test_rows_tied_to_no_input_go_to_the_fixed_group_at_the_bottom(
-    page: OscLayoutModel,
+    page: OscPage,
 ) -> None:
     uid = _add("/deck/1")
     loose, under = _write(
@@ -138,7 +141,7 @@ def test_rows_tied_to_no_input_go_to_the_fixed_group_at_the_bottom(
 
 
 def test_add_duplicate_turn_off_and_delete_are_page_undo_steps(
-    page: OscLayoutModel,
+    page: OscPage,
 ) -> None:
     uid = _add("/deck/1")
     key = page.addFeedback(_key("/deck/1"))
@@ -166,10 +169,10 @@ def test_add_duplicate_turn_off_and_delete_are_page_undo_steps(
 
 
 def test_feedback_edits_and_their_undo_work_while_a_profile_runs(
-    page: OscLayoutModel, monkeypatch: pytest.MonkeyPatch
+    page: OscPage, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _add("/deck/1")
-    monkeypatch.setattr(control_layout, "editing_locked", lambda: True)
+    monkeypatch.setattr(binding_summary, "editing_locked", lambda: True)
     steps = len(page._undo)
     page.addGroup("Nope")  # a layout edit: refused while running
     assert len(page._undo) == steps
@@ -182,7 +185,7 @@ def test_feedback_edits_and_their_undo_work_while_a_profile_runs(
 
 
 def test_the_editor_refuses_a_pattern_address_and_commits_one_step(
-    page: OscLayoutModel,
+    page: OscPage,
 ) -> None:
     _add("/deck/1")
     key = page.addFeedback(_key("/deck/1"))
@@ -214,7 +217,7 @@ def test_the_editor_refuses_a_pattern_address_and_commits_one_step(
 
 
 def test_an_action_state_row_whose_action_is_missing_says_so(
-    page: OscLayoutModel,
+    page: OscPage,
 ) -> None:
     [row] = _write(
         {
@@ -231,7 +234,7 @@ def test_an_action_state_row_whose_action_is_missing_says_so(
     assert page.feedbackEditor["note"] == ""
 
 
-def test_key_color_kind_id_is_color(page: OscLayoutModel) -> None:
+def test_key_color_kind_id_is_color(page: OscPage) -> None:
     """D-09-COLOR-SPELLING: the Key color menu's kind id is "color" and its
     row's template "companion_color"; the old "colour" id is not known."""
     _add("/deck/1")

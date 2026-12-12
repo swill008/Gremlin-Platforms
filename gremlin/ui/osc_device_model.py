@@ -225,7 +225,7 @@ def _emit_modified() -> None:
 
 
 # The last edit made through the Add / Import / Listen windows: the OSC
-# page (gremlin.ui.osc_layout) turns it into a page Undo step (S131).
+# page (the Rust OscLayoutModel) turns it into a page Undo step (S131).
 _EDIT: dict[str, Any] = {"serial": 0, "label": ""}
 
 

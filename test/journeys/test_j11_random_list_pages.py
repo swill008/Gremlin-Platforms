@@ -122,11 +122,10 @@ class _Random:
     # --- the page ------------------------------------------------------------
 
     def model(self) -> Any:  # noqa: ANN401
-        from _harness import find_model
+        from _harness import LayoutProxy, find_model
 
         from gremlin.ui.keyboard_layout import KeyboardLayoutModel
         from gremlin.ui.logical_layout import LogicalLayoutModel
-        from gremlin.ui.osc_layout import OscLayoutModel
 
         item = self.j.ev(PANE_FN[self.page])
         if item is None:
@@ -134,10 +133,20 @@ class _Random:
         if self.page == "config":
             # The Device Bindings page's model is Rust: found by its class name.
             return find_model(item)
+        if self.page == "osc":
+            # The OSC page's model is Rust too: found by its class name.
+            from PySide6 import QtCore
+
+            for child in item.findChildren(QtCore.QObject):
+                if child.inherits("OscLayoutModel"):
+                    proxy = LayoutProxy(child)
+                    # The page's wrapper stays as long as the model's.
+                    object.__setattr__(proxy, "_page", item)
+                    return proxy
+            return None
         cls = {
             "logical": LogicalLayoutModel,
             "keyboard": KeyboardLayoutModel,
-            "osc": OscLayoutModel,
         }[self.page]
         return item.findChild(cls)
 

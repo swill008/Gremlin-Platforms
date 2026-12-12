@@ -209,13 +209,23 @@ def _parent_key(address: str) -> str:
 
 
 def _open_osc_page(j: Journey) -> Any:  # noqa: ANN401
-    from gremlin.ui.osc_layout import OscLayoutModel
+    import pathlib
+    import sys
+
+    from PySide6 import QtCore
+
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+    from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]
+
+    def find() -> Any:  # noqa: ANN401
+        for child in j.win.findChildren(QtCore.QObject):
+            if child.inherits("OscLayoutModel"):
+                return OscPage.wrap(child)
+        return None
 
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
     j.wait_until(lambda: j.backend.uiState.currentTab == "osc", "the OSC page")
-    return j.wait_until(
-        lambda: j.win.findChild(OscLayoutModel), "the OSC page's layout model"
-    )
+    return j.wait_until(find, "the OSC page's layout model")
 
 
 def _device_model(j: Journey) -> Any:  # noqa: ANN401
@@ -271,9 +281,11 @@ def _run(j: Journey) -> Any:  # noqa: ANN401
     # the start (route on, Initial Values sent) goes to the window only, or
     # is overwritten, and the input never moves.
     j.wait_until(
-        lambda: not j.backend.gremlinStarting
-        and j.backend.runner.is_running()
-        and runtime._route(),
+        lambda: (
+            not j.backend.gremlinStarting
+            and j.backend.runner.is_running()
+            and runtime._route()
+        ),
         "the Run taking OSC packets",
         10,
     )

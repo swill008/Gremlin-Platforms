@@ -14,14 +14,14 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-import shiboken6
+from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import history_modules, shared_state
 from gremlin import osc_device_file as odf
 from gremlin.modules import store
 from gremlin.osc import OscDevice, OscRows, OscRuntime
-from gremlin.ui.osc_layout import OscLayoutModel
 from test.unit._device_folders import put_module
+from test.unit._osc_page import close_osc_page
 
 GOOD = {"uid": "1" * 32, "type": "button", "id": 1, "label": "/gear"}
 BAD = {"uid": "9" * 32, "type": "button", "id": "abc", "label": "/broken"}
@@ -39,7 +39,7 @@ def _clear() -> None:
 @pytest.fixture
 def page(
     qapp: object, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> Iterator[OscLayoutModel]:
+) -> Iterator[OscPage]:
     folder = tmp_path / "modules"
     folder.mkdir()
     monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))
@@ -53,12 +53,11 @@ def page(
     assert path == odf.path()
     odf.load()
     assert [entry for _, entry in OscDevice().rows.unreadable] == [BAD]
-    model = OscLayoutModel()
+    model = OscPage()
     yield model
-    model.endPane()
     # Deleted here, not when pytest lets go of the test's arguments: its
-    # gremlin.signal connections go with it, before the conftest check.
-    shiboken6.delete(model)
+    # notice connections go with it, before the conftest check.
+    close_osc_page(model)
     _clear()
     shared_state.current_profile = saved
 
@@ -67,7 +66,7 @@ def _on_file() -> list:
     return json.loads(odf.path().read_text(encoding="utf-8"))[odf.KEY]
 
 
-def _edit_and_undo(page: OscLayoutModel) -> None:
+def _edit_and_undo(page: OscPage) -> None:
     key = page.keyOfUid(GOOD_2["uid"])
     assert key
     assert page.changeAddress(key, "/slats") == ""
@@ -80,7 +79,7 @@ def _edit_and_undo(page: OscLayoutModel) -> None:
 
 
 def test_undo_then_save_keeps_the_unreadable_entry_in_place(
-    page: OscLayoutModel,
+    page: OscPage,
 ) -> None:
     _edit_and_undo(page)
     assert [entry for _, entry in OscDevice().rows.unreadable] == [BAD]
@@ -90,9 +89,7 @@ def test_undo_then_save_keeps_the_unreadable_entry_in_place(
     assert [entry["label"] for entry in saved] == ["/gear", "/broken", "/flaps"]
 
 
-def test_old_restore_dropped_it(
-    page: OscLayoutModel, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_old_restore_dropped_it(page: OscPage, monkeypatch: pytest.MonkeyPatch) -> None:
     """Proof the test above guards the fix: with the old restore line
     (load_dict without keep_unreadable) the entry is gone after Save."""
     real = OscRows.load_dict

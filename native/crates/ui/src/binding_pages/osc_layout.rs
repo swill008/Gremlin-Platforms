@@ -1904,15 +1904,19 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         let Some(row) = self.row_of_key(key) else {
             return false;
         };
-        let b = &self.page.b;
         if kind == "value" {
-            return b.send_test(&row.uid, "value", Some(value));
+            let sent = self.page.b.send_test(&row.uid, "value", Some(value));
+            // The runtime's `liveChanged` ran its handler inside the call.
+            self.drain_notices();
+            return sent;
         }
         if kind != "press" && kind != "release" {
             return false;
         }
-        let fired = b.send_test(&row.uid, kind, None);
+        let fired = self.page.b.send_test(&row.uid, kind, None);
+        self.drain_notices();
         if kind == "press" {
+            let b = &self.page.b;
             let delay = row.delay_ms.unwrap_or_else(|| b.release_delay_ms());
             b.schedule_release(&row.uid, delay.max(1));
         }

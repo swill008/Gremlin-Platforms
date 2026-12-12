@@ -22,9 +22,11 @@ osc_page_companion_smoke.py (test_osc_page_companion.py).
 The real QML runs off-screen in a child process (this file run as a script)
 against stand-in models that record every call, printing "RESULT name value".
 The stand-ins are used rather than the real OscDeviceManagementModel and
-OscLayoutModel because the real ones need a loaded profile and Listen opens a
-real OSC socket; test_stand_in_slots_exist_on_the_real_models keeps every
-stand-in Slot pinned to a method of the same name on the real class, so the
+OscLayoutModel (the Rust model, Gremlin.Backend) because the real ones need a
+loaded profile and Listen opens a real OSC socket;
+test_stand_in_slots_exist_on_the_real_models keeps every stand-in Slot pinned
+to a method of the same name on the real class (for the Rust model, on its
+meta-object), so the
 QML here can only call routes the program has.
 """
 
@@ -226,7 +228,7 @@ def _smoke() -> None:
     models: list[OscDeviceManagementModel] = []
 
     class OscLayoutModel(QtCore.QObject):
-        # The page's own model (osc_layout.py): Edit Settings… reads and
+        # The page's own model (Rust OscLayoutModel): Edit Settings… reads and
         # writes through it by row key.
         @QtCore.Slot("QStringList", result="QVariantMap")
         def editSettingsFor(self, keys: list) -> dict[str, object]:
@@ -546,7 +548,6 @@ def test_osc_add_listen_edit_and_import_reach_the_model(tmp_path: pathlib.Path) 
 # Stand-in class (in _smoke) -> the file of the real class it stands in for.
 _REAL = {
     "OscDeviceManagementModel": "gremlin/ui/osc_device_model.py",
-    "OscLayoutModel": "gremlin/ui/osc_layout.py",
     "OscBulkCapture": "gremlin/ui/osc_bulk.py",
 }
 
@@ -578,6 +579,26 @@ def test_stand_in_slots_exist_on_the_real_models() -> None:
             if name not in real:
                 missing.append(f"{cls}.{name}")
     assert missing == [], missing
+
+
+def test_stand_in_slots_exist_on_the_rust_page_model(qapp: object) -> None:
+    from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]
+
+    from test.unit._osc_page import close_osc_page
+
+    here = ast.parse(pathlib.Path(__file__).read_text(encoding="utf-8"))
+    wanted = _methods(here, "OscLayoutModel", True)
+    assert wanted, "stand-in OscLayoutModel not found"
+    page = OscPage()
+    try:
+        meta = page.model.metaObject()
+        real = {
+            bytes(meta.method(i).name().data()).decode()
+            for i in range(meta.methodCount())
+        }
+    finally:
+        close_osc_page(page)
+    assert sorted(wanted - real) == []
 
 
 if __name__ == "__main__":

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import osc_device_file, shared_state
 from gremlin.logical_device import LogicalDevice
@@ -25,7 +26,6 @@ from gremlin.profile import Profile
 from gremlin.signal import signal
 from gremlin.types import InputType
 from gremlin.ui import osc_feedback_model
-from gremlin.ui.osc_layout import OscLayoutModel
 from test.unit._osc_page import close_osc_page
 
 
@@ -58,12 +58,12 @@ def ld() -> Iterator[LogicalDevice]:
 
 
 @pytest.fixture
-def page(qapp: object, modules: Path, ld: LogicalDevice) -> Iterator[OscLayoutModel]:
+def page(qapp: object, modules: Path, ld: LogicalDevice) -> Iterator[OscPage]:
     OscDevice().rows.reset()
     OscRuntime().reset_live()
     saved = shared_state.current_profile
     shared_state.current_profile = Profile()
-    model = OscLayoutModel()
+    model = OscPage()
     yield model
     model.endFeedback()
     close_osc_page(model)
@@ -81,7 +81,7 @@ def _logical_row(uid: str) -> dict:
     return osc_device_file.read_feedback()[0]
 
 
-def _title(model: OscLayoutModel, fb_id: str) -> str:
+def _title(model: OscPage, fb_id: str) -> str:
     names = {int(k): bytes(v.data()).decode() for k, v in model.roleNames().items()}
     roles = {name: role for role, name in names.items()}
     for r in range(model.rowCount()):
@@ -110,7 +110,7 @@ def test_choices_announce_a_logical_device_change(
 
 
 def test_a_rename_updates_the_feedback_row_title(
-    page: OscLayoutModel, ld: LogicalDevice
+    page: OscPage, ld: LogicalDevice
 ) -> None:
     control = ld.create(InputType.JoystickButton, user_label="Gear lever")
     row = _logical_row(control.uid)
@@ -123,7 +123,7 @@ def test_a_rename_updates_the_feedback_row_title(
 
 
 def test_a_reload_rebuilds_titles_and_the_open_editor(
-    page: OscLayoutModel, ld: LogicalDevice
+    page: OscPage, ld: LogicalDevice
 ) -> None:
     control = ld.create(InputType.JoystickButton, user_label="Gear lever")
     uid = control.uid

@@ -1,0 +1,15 @@
+   Compiling thiserror-impl v1.0.69
+   Compiling thiserror-impl v2.0.21
+   Compiling thiserror v1.0.69
+    Checking thiserror v2.0.21
+crates\ui\src\binding_pages\osc_python.rs:31:8: warning: static `FACTORY` is never used
+crates\ui\src\binding_pages\osc_python.rs:36:15: warning: function `set_osc_layout_backend` is never used
+crates\ui\src\binding_pages\osc_python.rs:41:15: warning: function `make_backend` is never used
+crates\ui\src\binding_pages\osc_python.rs:63:19: warning: struct `PyOscBackend` is never constructed
+crates\ui\src\binding_pages\osc_python.rs:69:6: warning: type alias `Pairs` is never used
+crates\ui\src\binding_pages\osc_python.rs:71:4: warning: function `parse` is never used
+crates\ui\src\binding_pages\osc_python.rs:75:4: warning: function `rows_of` is never used
+crates\ui\src\binding_pages\osc_python.rs:83:19: warning: associated items `new`, `text`, and `json_rows` are never used
+crates\ui\src\binding_pages\osc_python.rs:340:8: warning: method `notices_follow` is never used
+warning: `gremlin_ui` (lib) generated 9 warnings
+CHECKDONE

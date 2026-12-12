@@ -181,7 +181,6 @@ if _startup_failure is None:
         import gremlin.ui.search_model  # noqa: F401  # Search (D-01-SEARCH-INDEX)
         import gremlin.ui.keyboard_layout  # noqa: F401
         import gremlin.ui.logical_layout  # noqa: F401
-        import gremlin.ui.osc_layout  # noqa: F401
         import gremlin.ui.module_pairing  # noqa: F401
         import gremlin.ui.shell_option  # noqa: F401
         import gremlin.ui.folder_memory  # noqa: F401

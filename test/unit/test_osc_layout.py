@@ -20,6 +20,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import osc_device_file, osc_pattern, plugin_manager, shared_state
 from gremlin.osc import OSC_DEVICE_UUID, OscDevice, OscRuntime
@@ -27,7 +29,6 @@ from gremlin.profile import Profile
 from gremlin.types import InputType
 from gremlin.ui import osc_device_model
 from gremlin.ui.osc_device_model import OscDeviceManagementModel
-from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]  (test/)
 from test.unit._device_folders import module_path
 from test.unit._osc_page import close_osc_page
 
@@ -143,25 +144,15 @@ def test_each_input_is_a_parent_row_with_its_settings_line(
     assert [r["rowKind"] for r in _rows(page)] == ["group", "parent", "parent"]
 
 
-def test_settings_line_words() -> None:
-    from gremlin.osc_rows import OscRow
-
-    trig = OscRow("u", InputType.JoystickButton, 1, "/t", trigger=True, delay_ms=250)
-    assert settings_line(trig) == (
+def test_settings_line_words(page: OscPage) -> None:
+    _add("/t", mode="button", trigger=True, delay_ms=250)
+    _add("/d", mode="change", cmd_mode="data", data=["1", "2"])
+    _add("/e", mode="encoder")
+    assert _parent(page, "/t")["subtitle"] == (
         "Button · Message only · Source value: P1 · Trigger on message · 250 ms"
     )
-    data = OscRow(
-        "u",
-        InputType.JoystickButton,
-        1,
-        "/d",
-        mode="change",
-        cmd_mode="data",
-        data=["1", "2"],
-    )
-    assert settings_line(data) == "Change · Message + data: 1, 2"
-    enc = OscRow("u", InputType.JoystickAxis, 1, "/e", mode="encoder")
-    assert settings_line(enc) == (
+    assert _parent(page, "/d")["subtitle"] == "Change · Message + data: 1, 2"
+    assert _parent(page, "/e")["subtitle"] == (
         "Encoder · Format: Auto · Output: Axis · Step size: 0.05"
     )
 
@@ -242,11 +233,22 @@ def test_groups_order_and_names_are_kept_in_osc_json(
     assert doc["claim"]["friendly"][f"osc:{uid}"] == "Volume"
 
     osc_device_file.load()
-    again = OscLayoutStore()
-    again.load()
-    assert again.group_names() == ["Stream Deck"]
-    assert [i.address for i in again.ordered()] == ["/deck/2", "/deck/1", "/fader"]
-    assert again[uid].second_name == "Volume"
+    again = OscPage()
+    try:
+        shown = [r for r in _rows(again) if r["rowKind"] in ("group", "parent")]
+        assert [r["systemName"] for r in shown if r["rowKind"] == "parent"] == [
+            "/deck/2",
+            "/deck/1",
+            "/fader",
+        ]
+        assert [
+            r["title"]
+            for r in shown
+            if r["rowKind"] == "group" and r["title"] != "Ungrouped"
+        ] == ["Stream Deck"]
+        assert _parent(again, "/fader")["userName"] == "Volume"
+    finally:
+        close_osc_page(again)
 
 
 def test_order_by_address(page: OscPage) -> None:
@@ -380,6 +382,7 @@ def test_live_value_and_send_test_update_only_that_row(page: OscPage) -> None:
     page.dataChanged.connect(lambda a, b, roles=None: changed.append(a.row()))
     # No Run: actions don't fire, the live value still shows (S145).
     assert page.sendTest(_key("/fader"), "value", 0.5) is False
+    rust_models.settle(0)
     row = _parent(page, "/fader")
     assert row["liveValue"] == "0.00"  # 0.5 of 0..1 is the middle, -1..1 scale
     assert row["liveSynthetic"] is True
@@ -387,6 +390,7 @@ def test_live_value_and_send_test_update_only_that_row(page: OscPage) -> None:
     index = next(i for i, r in enumerate(_rows(page)) if r["key"] == _key("/fader"))
     assert changed == [index]
     page.sendTest(_key("/deck/1"), "press", 0)
+    rust_models.settle(0)
     assert _parent(page, "/deck/1")["liveValue"] == "Pressed"
     assert page.lastSeenText(0) == "never"
 
