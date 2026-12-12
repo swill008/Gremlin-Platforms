@@ -363,6 +363,12 @@ impl ModuleStore {
         self.hooks.as_ref()
     }
 
+    /// The History port the store writes through (`history_modules`: a picture change
+    /// keeps the pictures the module file names first, `store._before_picture_change`).
+    pub fn history(&self) -> &dyn ModuleHistoryPort {
+        self.history.as_ref()
+    }
+
     /// The store's clock.
     pub fn clock(&self) -> &dyn Clock {
         self.clock.as_ref()

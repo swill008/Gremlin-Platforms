@@ -13,6 +13,11 @@
 const QT_FILES: &[&str] = &[
     // J1-B (the notice hub's way to the Qt main thread)
     "src/main_thread_qt.rs",
+    // J2-W1A (Search, Health, Xbox Setup, Auto Mapping Tool lists)
+    "src/xbox_setup_model.rs",
+    "src/auto_mapping_tool_modules.rs",
+    "src/search_model.rs",
+    "src/health_model.rs",
     // J2-W1B (Options rows, Options window, Scripts)
     "src/option_models_model.rs",
     "src/options_window_model.rs",
@@ -27,6 +32,14 @@ const QT_FILES: &[&str] = &[
     "src/osc_server_model.rs",
     "src/osc_companion_model.rs",
     "src/osc_feedback_model.rs",
+    // J2-W4A (Reset Devices)
+    "src/reset_devices_model.rs",
+    // J2-W4A (Drivers)
+    "src/drivers_model.rs",
+    // J2-W4A (HidHide, Update, What's New)
+    "src/hidhide_model.rs",
+    "src/update_model.rs",
+    "src/whats_new_model.rs",
 ];
 
 /// C++ files of those models.
@@ -41,21 +54,15 @@ const QT_CPP: &[&str] = &[
     "src/osc_monitor_live.cpp",
     // J2-W3A
     "src/osc_live.cpp",
+    // J2-W4A (Update, What's New)
+    "src/update_model.cpp",
+    "src/whats_new_model.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).
 #[cfg(feature = "pyext")]
 // TEMP (TMP-27): removed at J3 (the switch); the pyext file lists
 const PYEXT_FILES: &[&str] = &[
-    "src/update_model.rs",
-    "src/whats_new_model.rs",
-    "src/xbox_setup_model.rs",
-    // H6 (Reset Devices window)
-    "src/reset_devices_model.rs",
-    // H8 (Drivers window)
-    "src/drivers_model.rs",
-    // H9 (HidHide window)
-    "src/hidhide_model.rs",
     // H12 (History window)
     "src/history_model.rs",
     // H23 (Device Mapping Editor)
@@ -77,12 +84,6 @@ const PYEXT_FILES: &[&str] = &[
     "src/device_library_model.rs",
     // H13 (Screen Saver Mode window)
     "src/screen_saver_model.rs",
-    // H10 (Search window)
-    "src/search_model.rs",
-    // H11 (Health window)
-    "src/health_model.rs",
-    // H18 (Auto Mapping Tool lists)
-    "src/auto_mapping_tool_modules.rs",
     // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
     "src/debug_mode_model.rs",
     "src/diagnostics_model.rs",
@@ -121,8 +122,6 @@ const PYEXT_FILES: &[&str] = &[
 /// C++ files of those models.
 #[cfg(feature = "pyext")]
 const PYEXT_CPP: &[&str] = &[
-    "src/update_model.cpp",
-    "src/whats_new_model.cpp",
     // H23
     "src/device_map_live.cpp",
     "src/space_key.cpp",

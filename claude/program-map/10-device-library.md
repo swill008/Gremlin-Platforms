@@ -63,6 +63,7 @@ Logical Device as a built-in (D-04-LD-FILE, 2026-10-09; S6, S6a): `device_class`
 Copy, Swap and Change vJoy Output change profiles only through the
 profile owner, and module files only through `modules/store.py`.
 
+- LIB-STORE (2026-12-12): `native/crates/app/src/library_store.rs` (+ `library_store/pictures.rs`, `tests.rs`, `testdata/`) is the Rust twin of the module-store calls the Library makes; generator `test/golden_files/make_library_store_expected.py`.
 - J1-D2 (2026-12-12, Rust owner built, not wired; the Python above is unchanged): `native/crates/app/src/library_host.rs` (`LibraryHost`: the Library over its folder, the profiles a change edits over the Rust open profile and the profile files, Undo / Redo steps over History with several put back as one group; Copy, Restore to This Stick and Swap given the module-store ports) and `core::library::HistoryPort::begin_group` / `end_group` (page 14 J1-D2 block).
 
 ## 3. What it owns
@@ -287,7 +288,7 @@ Built 2026-10-08/09 (S1-S56). Swap Devices (04 S77-S83), Delete Device's
   audit, and there is no recurrence in the last 30 continuous integration (CI)
   runs; reopen as a gap with proof if seen.
 
-- RUST-LIBRARY-PROFILE-OPS (narrowed 2026-12-12, J1-D2; page 14): the open profile, History and the profile files are wired in `LibraryHost`; the module-store ports (`PackPort` with `PackStore` / `PackWorld`, `StickPort`, `SwapStore`, `GmapEnv`, `LibraryEnv`) still need the store's folder rules (page 03).
+- RUST-LIBRARY-PROFILE-OPS (CLOSED 2026-12-12, LIB-STORE for the store side: `native/crates/app/src/library_store.rs` implements the module-store ports, proven against Python's Copy, Restore and Swap; the Logical Device and OSC rows are RUST-LIBSTORE-ROWS, page 14). Earlier: narrowed 2026-12-12, J1-D2; page 14: the open profile, History and the profile files are wired in `LibraryHost`; the module-store ports (`PackPort` with `PackStore` / `PackWorld`, `StickPort`, `SwapStore`, `GmapEnv`, `LibraryEnv`) still need the store's folder rules (page 03).
 
 ## 11. Size and test coverage
 
@@ -341,6 +342,7 @@ Pack choosers): `test_library_shared_pieces.py` (with
 W-MAP31 (2026-12-11; GAP-LIBHIST, the Rust side): `native/crates/core/src/library_build/tests.rs` has 11 tests, among them `export_setup_writes_the_pack_where_picked_and_logs_it` and `export_current_builds_the_current_settings_and_keeps_no_saved_setup`. The OS error texts of a failed library save (Python's texts) are the `OS_ERRORS` table in `native/crates/core/src/library.rs`, checked in that module's tests (page 14 section 11 has the counts).
 
 
+- LIB-STORE (2026-12-12): `rs:app::library_store::tests::*` 12 (page 14).
 - J1-D2 (2026-12-12): `rs:app::library_host::tests::*` 3 (History's steps; a Library change while a profile loads, 8 rounds; a profile save recorded in History), `rs:core::library::tests::several_entries_put_back_are_one_history_group`.
 
 ## 12. Review

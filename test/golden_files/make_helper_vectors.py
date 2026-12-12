@@ -534,6 +534,9 @@ def parse_cases() -> dict:
         "garbage\nDevice 1:\tStatus: OWNED\n  device   2 : status : busy extra\n"
         "Device 3: Status: unknown\nDevice 4:\tStatus:\n",
         "",
+        # A repeated id is one entry (a dict): its first place, its last word (J2-W4A).
+        "Device 1:\tStatus: FREE\nDevice 2:\tStatus: BUSY\nDevice 1:\tStatus: OWNED\n"
+        "Device 2:\tStatus: MISSING\nDevice 3:\tStatus: FREE\n",
     ]
     return {
         "texts": texts,

@@ -49,6 +49,7 @@ _AT_LEAST = {
     "gremlin_style/tst_shared_pieces.qml": 1,
     "basic_style/tst_leave_text.qml": 14,
     "basic_style/tst_rename_field.qml": 12,
+    "basic_style/tst_tool_window_owner.qml": 1,
 }
 
 _STYLE_ENV = {
