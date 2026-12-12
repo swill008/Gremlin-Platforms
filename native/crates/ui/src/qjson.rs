@@ -75,6 +75,10 @@ pub fn json_of(variant: &QVariant) -> Value {
         "QString" => variant
             .value::<QString>()
             .map_or(Value::Null, |t| Value::String(t.to_string())),
+        // A dropped file's address: its text (Python made a QUrl of text again).
+        "QUrl" => variant
+            .value::<cxx_qt_lib::QUrl>()
+            .map_or(Value::Null, |u| Value::String(u.to_qstring().to_string())),
         "QStringList" => variant.value::<QStringList>().map_or(Value::Null, |l| {
             Value::Array(l.iter().map(|s| Value::String(s.to_string())).collect())
         }),

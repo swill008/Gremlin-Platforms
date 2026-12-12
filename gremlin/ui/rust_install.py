@@ -2086,3 +2086,108 @@ class _HardwareBackend:
                 )
             inputs[str(key)] = rows
         return json.dumps({"modes": mode_rows, "inputs": inputs})
+
+    # --- slice a2: the pictures, the photo and the template files ---
+
+    @staticmethod
+    def picture_files(urls: object) -> list[str]:
+        """_image_files(_as_urls(urls)): the local picture files among them."""
+        from gremlin.ui import hardware_profile
+
+        found = hardware_profile._image_files(hardware_profile._as_urls(urls))
+        return [str(p) for p in found]
+
+    @staticmethod
+    def qrc_size(source: str) -> tuple[int, int]:
+        """Qt's reader of a program resource (qrc:), as pictureSize read it."""
+        from PySide6 import QtGui
+
+        read = QtGui.QImageReader(source).size()
+        ok = read.isValid() and read.width() > 0 and read.height() > 0
+        return (read.width(), read.height()) if ok else (0, 0)
+
+    @staticmethod
+    def export_dir() -> str:
+        from gremlin.util import export_dir
+
+        return str(export_dir())
+
+    @staticmethod
+    def show_folder(folder_url: str) -> None:
+        from PySide6 import QtGui
+
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl(folder_url))
+
+    @staticmethod
+    def makes_device_photo(doc: str, folder: str | None) -> bool:
+        import json
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return bool(
+            store.makes_device_photo(json.loads(doc), Path(folder) if folder else None)
+        )
+
+    @staticmethod
+    def device_photo_current(folder: str, doc: str) -> bool:
+        import json
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return bool(store.device_photo_current(Path(folder), json.loads(doc)))
+
+    @staticmethod
+    def want_device_photo(name: str, guid: str) -> None:
+        from gremlin.ui import device_photo
+
+        device_photo.want(name, guid)
+
+    @staticmethod
+    def export_template(name: str, url: str) -> str:
+        """HardwareProfile.exportTemplate's file part: "" when written, else the
+        template error text (07 S80). The zip is built by device_zip."""
+        from pathlib import Path
+
+        from gremlin.modules import device_zip, module_file, store
+        from gremlin.ui import hardware_profile as hp
+        from gremlin.ui.util import to_local_path
+        from gremlin.write_failure import export_failure
+
+        lead = "Export failed."
+        folder = (
+            store.template_dir(str(name).strip()) if str(name or "").strip() else None
+        )
+        path = folder / hp.TEMPLATE_FILE if folder is not None else None
+        if not path or hp._read_template(path) is None:
+            return hp._missing_template(lead, path, name)
+        out = Path(to_local_path(url))
+        if out.suffix.lower() != device_zip.GTEMPLATE_EXT:
+            out = out.with_name(out.name + device_zip.GTEMPLATE_EXT)
+        try:
+            if not out.parent.is_dir():
+                raise FileNotFoundError(str(out.parent))
+            data = device_zip.build_gtemplate(str(name).strip())
+            if not isinstance(data, (bytes, bytearray)):
+                return export_failure(out, lead, str(data))
+            module_file.write_bytes(out, bytes(data))
+        except OSError:
+            return export_failure(out, lead, fallback=hp._TEMPLATE_FILE_PROBLEM)
+        return ""
+
+    @staticmethod
+    def import_template(url: str) -> str:
+        """HardwareProfile.importTemplate's file part: the template's name, ""
+        when the file is not a template (logged)."""
+        import logging
+        from pathlib import Path
+
+        from gremlin.modules import device_zip
+        from gremlin.ui.util import to_local_path
+
+        try:
+            return str(device_zip.import_gtemplate(Path(to_local_path(url))) or "")
+        except Exception:  # noqa: BLE001 - any unreadable file is "not a template"
+            logging.getLogger("system").exception(f"Template import of {url} failed")
+            return ""

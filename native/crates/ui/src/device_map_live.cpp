@@ -9,6 +9,7 @@
 #include <QtCore/QMetaObject>
 #include <QtCore/QPointer>
 #include <QtCore/QThread>
+#include <QtQml/QJSValue>
 
 #include <algorithm>
 #include <mutex>
@@ -146,4 +147,12 @@ void gremlin_ui_options_deliver_after(int32_t kind, uint64_t id)
 HardwareProfile* gremlin_ui_new_hardware_profile()
 {
     return new HardwareProfile();
+}
+
+QVariant gremlin_ui_plain_variant(const QVariant& value)
+{
+    if (value.metaType() == QMetaType::fromType<QJSValue>()) {
+        return value.value<QJSValue>().toVariant();
+    }
+    return value;
 }

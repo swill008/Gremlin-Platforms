@@ -375,3 +375,74 @@ def test_the_labels_timer_restarts_and_fires_once_after_the_edits(
     rust_models.settle(300)
     assert len(fired) == 1
     assert fired[0] - last >= 0.09
+
+
+def test_photo_pictures_and_template_files_match_python(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    from gremlin.ui import device_photo
+
+    wanted: list = []
+    monkeypatch.setattr(
+        device_photo, "want", lambda name, guid: wanted.append((name, guid))
+    )
+    opened: list = []
+    monkeypatch.setattr(
+        QtGui.QDesktopServices, "openUrl", lambda url: opened.append(url.toString())
+    )
+    monkeypatch.setattr("gremlin.util.export_dir", lambda: tmp_path / "exports")
+
+    def steps(hp, modules, pics):  # noqa: ANN001, ANN202
+        wanted.clear()
+        opened.clear()
+        photo = _png(pics / "photo.png")
+        jpg = _png(pics / "b.jpg", "#00aa00")
+        out = [hp.load(DEVICE)]
+        ref = hp.copyImage(photo.as_uri(), DEVICE)
+        out.append(hp.save(DEVICE, _payload(ref, [_node(ref, "p9")])))
+        url = hp.profilePhotoUrl(DEVICE)
+        out += [
+            url.split("?")[0],
+            "?t=" in url,
+            hp.generatedPhotoUrl(DEVICE).split("?")[0],
+        ]
+        out.append(hp.profilePhotoUrl(OTHER, "11111111-2222-3333-4444-555555555555"))
+        out += [
+            hp.pictureSize(photo.as_uri()),
+            hp.pictureSize(""),
+            hp.pictureSize((pics / "none.png").as_uri()),
+            hp.pictureSize("qrc:/nothing.png"),
+        ]
+        urls = [
+            jpg.as_uri(),
+            "https://example.invalid/x.png",
+            (pics / "z.txt").as_uri(),
+        ]
+        out += [
+            hp.hasPictureFiles(urls),
+            hp.hasPictureFiles([]),
+            hp.importPictureFiles(urls, DEVICE),
+        ]
+        out.append(hp.exportFolderUrl())
+        hp.showFolder("file:///C:/somewhere")
+        out.append(list(opened))
+        nodes = json.dumps([_node(ref)])
+        out.append(hp.saveTemplate("Deck", nodes, DEVICE))
+        shared = pics.parent / "shared"
+        shared.mkdir()
+        out += [
+            hp.exportTemplate("Deck", (shared / "deck").as_uri()),
+            hp.templateError(),
+            hp.exportTemplate("Nope", (shared / "x").as_uri()),
+            hp.templateError(),
+            hp.exportTemplate("Deck", (pics.parent / "no-folder" / "d").as_uri()),
+            hp.templateError(),
+            hp.deleteTemplate("Deck"),
+            hp.importTemplate((shared / "deck.gtemplate").as_uri()),
+            hp.importTemplate((pics / "b.jpg").as_uri()),
+        ]
+        out.append(sorted(set(wanted)))
+        hp.cancelEdit(DEVICE)
+        return out
+
+    _same(monkeypatch, tmp_path, steps)

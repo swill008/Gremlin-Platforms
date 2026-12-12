@@ -578,7 +578,10 @@ impl qobject::DeviceMapOptions {
 
     fn set(self: Pin<&mut Self>, key: &QString, new_value: &QVariant) {
         let key = key.to_string();
-        let value = qjson::json_of(new_value);
+        // A JavaScript value arrives as a QJSValue: read as the plain value PySide6 made.
+        let value = qjson::json_of(&crate::hardware_profile_model::qobject::plain_variant(
+            new_value,
+        ));
         if with(self.id, "set", |h| {
             opts::set_slot(h.settings(), &key, &value)
         })

@@ -1776,6 +1776,68 @@ impl crate::hardware_profile_model::HardwareHost for PyHardwareHost {
     fn hook_profile_generation(&self) {
         self.call("hook_profile_generation", (), (), |_| Ok(()));
     }
+    fn plane(&self) -> &dyn crate::device_map::photo_url::PlaneStore {
+        self
+    }
+    fn picture_files(&self, urls: &serde_json::Value) -> Vec<std::path::PathBuf> {
+        let urls: Vec<String> = match urls {
+            serde_json::Value::Array(items) => items
+                .iter()
+                .map(|v| {
+                    v.as_str()
+                        .map(str::to_owned)
+                        .unwrap_or_else(|| v.to_string())
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
+        let found: Vec<String> = self.call("picture_files", (urls,), Vec::new(), |v| v.extract());
+        found.into_iter().map(Into::into).collect()
+    }
+    fn qrc_size(&self, source: &str) -> (i64, i64) {
+        self.call("qrc_size", (source,), (0, 0), |v| v.extract())
+    }
+    fn export_dir(&self) -> std::path::PathBuf {
+        self.text("export_dir", ()).into()
+    }
+    fn show_folder(&self, url: &str) {
+        self.call("show_folder", (url,), (), |_| Ok(()));
+    }
+    fn export_template(&self, name: &str, url: &str) -> String {
+        self.call(
+            "export_template",
+            (name, url),
+            "Export failed.".to_owned(),
+            |v| v.extract(),
+        )
+    }
+    fn import_template(&self, url: &str) -> String {
+        self.text("import_template", (url,))
+    }
+}
+
+impl crate::device_map::photo_url::PlaneStore for PyHardwareHost {
+    fn makes_device_photo(
+        &self,
+        doc: &serde_json::Value,
+        folder: Option<&std::path::Path>,
+    ) -> bool {
+        let doc = gremlin_core::pyjson::dumps(doc, &gremlin_core::pyjson::Style::DEFAULT);
+        let folder = folder.map(|f| f.display().to_string());
+        self.call("makes_device_photo", (doc, folder), false, |v| v.extract())
+    }
+    fn device_photo_current(&self, folder: &std::path::Path, doc: &serde_json::Value) -> bool {
+        let doc = gremlin_core::pyjson::dumps(doc, &gremlin_core::pyjson::Style::DEFAULT);
+        self.call(
+            "device_photo_current",
+            (folder.display().to_string(), doc),
+            false,
+            |v| v.extract(),
+        )
+    }
+    fn want_device_photo(&self, device_name: &str, guid: &str) {
+        self.call("want_device_photo", (device_name, guid), (), |_| Ok(()));
+    }
 }
 
 /// Python's `signal.configChanged`: every DeviceMapOptions runs `_on_config`.

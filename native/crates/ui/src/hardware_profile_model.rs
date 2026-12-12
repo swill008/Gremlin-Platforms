@@ -35,6 +35,9 @@ pub mod qobject {
         /// A new model for Python (`gremlin_ui.new_hardware_profile`), owned by the caller.
         #[cxx_name = "gremlin_ui_new_hardware_profile"]
         fn new_hardware_profile() -> *mut HardwareProfile;
+        /// A JavaScript array or object QML handed a QVariant slot, as a plain QVariant.
+        #[cxx_name = "gremlin_ui_plain_variant"]
+        fn plain_variant(value: &QVariant) -> QVariant;
     }
 
     #[auto_cxx_name]
@@ -211,6 +214,38 @@ pub mod qobject {
         fn image_url(self: Pin<&mut HardwareProfile>, stored: &QString) -> QString;
         #[qinvokable]
         fn has_device_image(self: Pin<&mut HardwareProfile>, device_name: &QString) -> bool;
+        /// `profilePhotoUrl(device_name)`.
+        #[qinvokable]
+        #[cxx_name = "profilePhotoUrl"]
+        fn profile_photo_url(self: Pin<&mut HardwareProfile>, device_name: &QString) -> QString;
+        /// `profilePhotoUrl(device_name, guid)`: the device with that id becomes this object's.
+        #[qinvokable]
+        #[cxx_name = "profilePhotoUrl"]
+        fn profile_photo_url_for(
+            self: Pin<&mut HardwareProfile>,
+            device_name: &QString,
+            guid: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn generated_photo_url(self: Pin<&mut HardwareProfile>, device_name: &QString) -> QString;
+        #[qinvokable]
+        fn picture_size(self: &HardwareProfile, url: &QString) -> QVariant;
+        #[qinvokable]
+        fn has_picture_files(self: &HardwareProfile, urls: &QVariant) -> bool;
+        #[qinvokable]
+        fn import_picture_files(
+            self: Pin<&mut HardwareProfile>,
+            urls: &QList_QVariant,
+            device_name: &QString,
+        ) -> QList_QVariant;
+        #[qinvokable]
+        fn export_folder_url(self: &HardwareProfile) -> QString;
+        #[qinvokable]
+        fn show_folder(self: &HardwareProfile, folder_url: &QString);
+        #[qinvokable]
+        fn export_template(self: Pin<&mut HardwareProfile>, name: &QString, url: &QString) -> bool;
+        #[qinvokable]
+        fn import_template(self: Pin<&mut HardwareProfile>, url: &QString) -> QString;
     }
 
     impl cxx_qt::Threading for HardwareProfile {}
@@ -229,6 +264,7 @@ use gremlin_core::py_repr::str_repr;
 use serde_json::Value;
 
 use crate::device_map::hardware::{HardwareRules, MapStore, DEFAULT_DEVICE};
+use crate::device_map::photo_url::PlaneStore;
 use crate::device_map::{chips, edit, labels};
 use crate::qjson::{self, VariantMap};
 
@@ -256,6 +292,26 @@ pub trait HardwareHost: Send + Sync {
     fn label_profile(&self, guid: &str) -> Value;
     /// `_hook_profile_generation()`: the chips' profile generation follows the profile.
     fn hook_profile_generation(&self);
+    /// The store's background-plane decisions and the photo maker's `want`.
+    fn plane(&self) -> &dyn PlaneStore;
+    /// `_image_files(_as_urls(urls))`.
+    fn picture_files(&self, urls: &Value) -> Vec<PathBuf>;
+    /// Qt's size of a program resource (`qrc:`).
+    fn qrc_size(&self, source: &str) -> (i64, i64);
+    /// `_export_dir()`.
+    fn export_dir(&self) -> PathBuf;
+    /// `QDesktopServices.openUrl(QUrl(url))`.
+    fn show_folder(&self, url: &str);
+    /// exportTemplate's file part: "" when written, else the template error.
+    fn export_template(&self, name: &str, url: &str) -> String;
+    /// importTemplate's file part: the name, "" when not a template.
+    fn import_template(&self, url: &str) -> String;
+}
+
+thread_local! {
+    /// `_PICTURE_SIZES`: pictureSize's answers (the Qt thread's; no lock across Python).
+    static PICTURE_SIZES: std::cell::RefCell<edit::PictureSizes> =
+        std::cell::RefCell::new(edit::PictureSizes::default());
 }
 
 static HOST: Mutex<Option<Arc<dyn HardwareHost>>> = Mutex::new(None);
@@ -721,4 +777,108 @@ impl qobject::HardwareProfile {
         let name = device_name.to_string();
         self.rules(false, |r, _| r.has_device_image(&name))
     }
+
+    fn profile_photo_url(self: Pin<&mut Self>, device_name: &QString) -> QString {
+        let name = device_name.to_string();
+        qs(&self.rules(String::new(), |r, h| r.photo_url(h.plane(), &name, true)))
+    }
+
+    fn profile_photo_url_for(
+        mut self: Pin<&mut Self>,
+        device_name: &QString,
+        guid: &QString,
+    ) -> QString {
+        self.as_mut().set_device_guid(guid);
+        self.profile_photo_url(device_name)
+    }
+
+    fn generated_photo_url(self: Pin<&mut Self>, device_name: &QString) -> QString {
+        let name = device_name.to_string();
+        qs(&self.rules(String::new(), |r, h| r.photo_url(h.plane(), &name, false)))
+    }
+
+    fn picture_size(&self, url: &QString) -> QVariant {
+        let Some(h) = host() else {
+            return QVariant::from(&qjson::map_of(json_map(
+                &serde_json::json!({"w": 0, "h": 0}),
+            )));
+        };
+        let url = url.to_string();
+        let size = PICTURE_SIZES.with(|cache| {
+            cache
+                .borrow_mut()
+                .size_of(&url, &|u| h.to_local_path(u), &|s| h.qrc_size(s), &|p| {
+                    let folder = p.parent().map(Path::to_path_buf).unwrap_or_default();
+                    h.store().picture_size(&folder, &p.display().to_string())
+                })
+        });
+        QVariant::from(&qjson::map_of(json_map(&size)))
+    }
+
+    fn has_picture_files(&self, urls: &QVariant) -> bool {
+        let Some(h) = host() else {
+            return false;
+        };
+        let urls = qjson::json_of(&qobject::plain_variant(urls));
+        !h.picture_files(&urls).is_empty()
+    }
+
+    fn import_picture_files(
+        mut self: Pin<&mut Self>,
+        urls: &QList<QVariant>,
+        device_name: &QString,
+    ) -> QList<QVariant> {
+        let Some(h) = host() else {
+            return QList::default();
+        };
+        let urls = Value::Array(urls.iter().map(qjson::json_of).collect());
+        let mut out = Vec::new();
+        for path in h.picture_files(&urls) {
+            let rel = self
+                .as_mut()
+                .copy_overlay(&qs(&edit::as_uri(&path)), device_name)
+                .to_string();
+            if !rel.is_empty() {
+                out.push(Value::String(rel));
+            }
+        }
+        variant_list(&out)
+    }
+
+    fn export_folder_url(&self) -> QString {
+        host().map_or_else(QString::default, |h| qs(&edit::as_uri(&h.export_dir())))
+    }
+
+    fn show_folder(&self, folder_url: &QString) {
+        if let Some(h) = host() {
+            h.show_folder(&folder_url.to_string());
+        }
+    }
+
+    fn export_template(mut self: Pin<&mut Self>, name: &QString, url: &QString) -> bool {
+        let Some(h) = host() else {
+            return false;
+        };
+        let error = h.export_template(&name.to_string(), &url.to_string());
+        self.as_mut().rust_mut().get_mut().template_error = error.clone();
+        error.is_empty()
+    }
+
+    fn import_template(mut self: Pin<&mut Self>, url: &QString) -> QString {
+        let Some(h) = host() else {
+            return QString::default();
+        };
+        let name = h.import_template(&url.to_string());
+        if !name.is_empty() && self.as_mut().template_exists(&qs(&name)) {
+            qs(&name)
+        } else {
+            QString::default()
+        }
+    }
+}
+
+fn json_map(v: &Value) -> &serde_json::Map<String, Value> {
+    static EMPTY: std::sync::OnceLock<serde_json::Map<String, Value>> = std::sync::OnceLock::new();
+    v.as_object()
+        .unwrap_or_else(|| EMPTY.get_or_init(serde_json::Map::new))
 }

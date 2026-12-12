@@ -5,6 +5,8 @@
 
 #include <cstdint>
 
+#include <QtCore/QVariant>
+
 class MappedAxisModel;
 class MappedButtonModel;
 class MappedHatModel;
@@ -37,3 +39,7 @@ class HardwareProfile;
 
 // A new HardwareProfile for Python (gremlin_ui.new_hardware_profile), owned by the caller.
 HardwareProfile* gremlin_ui_new_hardware_profile();
+
+// A JavaScript value QML handed a QVariant slot (an array, an object) as the plain QVariant
+// PySide6 made of it (QJSValue::toVariant); any other value as it is.
+QVariant gremlin_ui_plain_variant(const QVariant& value);
