@@ -101,7 +101,7 @@
        ]
       ]
      ],
-     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\calibration_entry_is_not_a_table\\modules\\pJoy Pro\\module.json",
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\calibration_entry_is_not_a_table\\modules\\pJoy Pro\\module.json",
      "saved": {
       "1": [
        -32768,
@@ -147,7 +147,7 @@
      "pJoy Pro",
      "pJoy Pro",
      "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
-     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\calibration_entry_is_not_a_table\\modules\\pJoy Pro\\module.json",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\calibration_entry_is_not_a_table\\modules\\pJoy Pro\\module.json",
      false
     ]
    ],
@@ -307,6 +307,353 @@
     ]
    },
    "config": {},
+   "folders": [
+    {
+     "id": "6F1D2B61D5A011CFBFC7444553540000",
+     "module": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": [
+       1,
+       2
+      ],
+      "device": "pJoy Pro"
+     },
+     "name": "pJoy Pro"
+    }
+   ],
+   "sticks": [
+    [
+     "pJoy Pro",
+     "{6F1D2B61-D5A0-11CF-BFC7-444553540000}"
+    ]
+   ]
+  }
+ },
+ "calibration_entry_is_not_a_table_with_older_data": {
+  "expected": {
+   "id_keys": {
+    "pJoy Pro|": "name:pjoy_pro",
+    "pJoy Pro|{6F1D2B61-D5A0-11CF-BFC7-444553540000}": "6F1D2B61D5A011CFBFC7444553540000"
+   },
+   "probe": {
+    "  ": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -7,
+       0,
+       0,
+       7,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -9,
+       1,
+       2,
+       9,
+       false
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "nothing": {
+     "claimed": null,
+     "open": null,
+     "path": "",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -7,
+       0,
+       0,
+       7,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -9,
+       1,
+       2,
+       9,
+       false
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    },
+    "pJoy Pro": {
+     "claimed": [],
+     "open": [
+      "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+      [
+       [
+        1,
+        "X Axis"
+       ]
+      ]
+     ],
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\calibration_entry_is_not_a_table_with_older_data\\modules\\pJoy Pro\\module.json",
+     "saved": {
+      "1": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "2": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "3": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "4": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ],
+      "5": [
+       -32768,
+       0,
+       0,
+       32767,
+       true
+      ]
+     }
+    }
+   },
+   "rows": [
+    [
+     "pJoy Pro",
+     "pJoy Pro",
+     "pJoy Pro",
+     "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\calibration_entry_is_not_a_table_with_older_data\\modules\\pJoy Pro\\module.json",
+     false
+    ]
+   ],
+   "writes": [
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": [
+       1,
+       2
+      ],
+      "device": "pJoy Pro"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "pJoy Pro",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": [
+       1,
+       2
+      ],
+      "device": "pJoy Pro"
+     },
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "pJoy Pro",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": [
+       1,
+       2
+      ],
+      "device": "pJoy Pro"
+     },
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "pJoy Pro",
+     "ok": false
+    },
+    {
+     "after": {
+      "boundGuidLocal": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+      "calibration": [
+       1,
+       2
+      ],
+      "device": "pJoy Pro"
+     },
+     "axes": [],
+     "key": "pJoy Pro",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       -5,
+       5,
+       100,
+       true
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       50,
+       false
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       100,
+       0,
+       0,
+       -100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [
+      [
+       1,
+       -100,
+       50,
+       0,
+       100,
+       true
+      ]
+     ],
+     "key": "nothing",
+     "ok": false
+    },
+    {
+     "after": null,
+     "axes": [],
+     "key": "nothing",
+     "ok": false
+    }
+   ]
+  },
+  "input": {
+   "axes": {
+    "{6F1D2B61-D5A0-11CF-BFC7-444553540000}": [
+     1
+    ]
+   },
+   "config": {
+    "{6F1D2B61-D5A0-11CF-BFC7-444553540000}": {
+     "2": [
+      -7,
+      0,
+      0,
+      7,
+      true
+     ],
+     "4": [
+      -9,
+      1,
+      2,
+      9,
+      false
+     ]
+    }
+   },
    "folders": [
     {
      "id": "6F1D2B61D5A011CFBFC7444553540000",
@@ -851,7 +1198,7 @@
        ]
       ]
      ],
-     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\one_stick_with_folder\\modules\\pJoy Pro\\module.json",
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\one_stick_with_folder\\modules\\pJoy Pro\\module.json",
      "saved": {
       "1": [
        -100,
@@ -897,7 +1244,7 @@
      "pJoy Pro",
      "pJoy Pro",
      "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
-     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\one_stick_with_folder\\modules\\pJoy Pro\\module.json",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\one_stick_with_folder\\modules\\pJoy Pro\\module.json",
      false
     ]
    ],
@@ -1306,7 +1653,7 @@
     "A Stick": {
      "claimed": [],
      "open": null,
-     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\sorted_by_lower_case_name\\modules\\A Stick\\module.json",
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\sorted_by_lower_case_name\\modules\\A Stick\\module.json",
      "saved": {
       "1": [
        -32768,
@@ -1348,7 +1695,7 @@
     "b stick": {
      "claimed": [],
      "open": null,
-     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\sorted_by_lower_case_name\\modules\\b stick\\module.json",
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\sorted_by_lower_case_name\\modules\\b stick\\module.json",
      "saved": {
       "1": [
        -32768,
@@ -1436,7 +1783,7 @@
      "A Stick",
      "A Stick",
      "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
-     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\sorted_by_lower_case_name\\modules\\A Stick\\module.json",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\sorted_by_lower_case_name\\modules\\A Stick\\module.json",
      false
     ],
     [
@@ -1444,7 +1791,7 @@
      "b stick",
      "b stick",
      "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
-     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\sorted_by_lower_case_name\\modules\\b stick\\module.json",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\sorted_by_lower_case_name\\modules\\b stick\\module.json",
      false
     ]
    ],
@@ -2098,7 +2445,7 @@
        ]
       ]
      ],
-     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\twins\\modules\\pJoy Pro\\module.json",
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\twins\\modules\\pJoy Pro\\module.json",
      "saved": {
       "1": [
        -100,
@@ -2152,7 +2499,7 @@
        ]
       ]
      ],
-     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\twins\\modules\\pJoy Pro (2)\\module.json",
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\twins\\modules\\pJoy Pro (2)\\module.json",
      "saved": {
       "1": [
        -200,
@@ -2198,7 +2545,7 @@
      "pJoy Pro",
      "pJoy Pro",
      "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
-     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\twins\\modules\\pJoy Pro\\module.json",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\twins\\modules\\pJoy Pro\\module.json",
      false
     ],
     [
@@ -2206,7 +2553,7 @@
      "pJoy Pro (2)",
      "pJoy Pro (2)",
      "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
-     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\twins\\modules\\pJoy Pro (2)\\module.json",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\twins\\modules\\pJoy Pro (2)\\module.json",
      false
     ]
    ],
@@ -2662,7 +3009,7 @@
        ]
       ]
      ],
-     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\two_sticks_on_one_file\\modules\\Stick\\module.json",
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\two_sticks_on_one_file\\modules\\Stick\\module.json",
      "saved": {
       "1": [
        -32768,
@@ -2712,7 +3059,7 @@
        ]
       ]
      ],
-     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\two_sticks_on_one_file\\modules\\Stick\\module.json",
+     "path": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\two_sticks_on_one_file\\modules\\Stick\\module.json",
      "saved": {
       "1": [
        -32768,
@@ -2800,7 +3147,7 @@
      "Stick",
      "Stick",
      "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
-     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\two_sticks_on_one_file\\modules\\Stick\\module.json",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\two_sticks_on_one_file\\modules\\Stick\\module.json",
      true
     ],
     [
@@ -2808,7 +3155,7 @@
      "Stick",
      "Stick@ab1d2b61d5a011cfbfc7444553540001",
      "{AB1D2B61-D5A0-11CF-BFC7-444553540001}",
-     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-1120pph_\\two_sticks_on_one_file\\modules\\Stick\\module.json",
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\calibration-gen-uuvkn_ht\\two_sticks_on_one_file\\modules\\Stick\\module.json",
      true
     ]
    ],

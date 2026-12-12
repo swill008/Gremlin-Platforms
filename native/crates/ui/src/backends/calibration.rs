@@ -227,8 +227,29 @@ impl CalibrationBackend for RustCalibrationBackend {
     }
 
     fn saved_curve(&self, slug: &str, guid: &str, axis_id: u32) -> Curve {
-        self.source_for(slug)
-            .and_then(|s| s.module.calibration.get(&axis_id).copied())
+        let Some(source) = self.source_for(slug) else {
+            return self.older_data_curve(guid, axis_id);
+        };
+        // `_stored_axis` calls `.get` on the file's calibration entry: one that is not a
+        // table (and not empty) raises, and the adapter reads that as the default curve.
+        let doc = self
+            .modules
+            .read_path(std::path::Path::new(&source.row.path));
+        let broken = match doc.get("calibration") {
+            None | Some(Value::Null) | Some(Value::Object(_)) => false,
+            Some(Value::Array(a)) => !a.is_empty(),
+            Some(Value::String(t)) => !t.is_empty(),
+            Some(Value::Bool(b)) => *b,
+            Some(Value::Number(n)) => n.as_f64().is_none_or(|f| f != 0.0),
+        };
+        if broken {
+            return Curve::default();
+        }
+        source
+            .module
+            .calibration
+            .get(&axis_id)
+            .copied()
             .unwrap_or_else(|| self.older_data_curve(guid, axis_id))
     }
 

@@ -638,7 +638,7 @@ fn python_path(path: &str) -> String {
 #[test]
 fn every_golden_scenario_answers_as_python_did() {
     let golden: serde_json::Map<String, Value> = serde_json::from_str(GOLDEN).expect("golden");
-    assert!(golden.len() >= 8);
+    assert!(golden.len() >= 9);
     for (name, case) in &golden {
         let (input, expected) = (&case["input"], &case["expected"]);
         let f = fixture();

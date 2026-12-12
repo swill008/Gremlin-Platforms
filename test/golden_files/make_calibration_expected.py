@@ -91,6 +91,11 @@ SCENARIOS = {
         "folders": [folder("pJoy Pro", {"device": "pJoy Pro", "boundGuidLocal": A, "calibration": [1, 2]}, ID(A))],
         "sticks": [["pJoy Pro", A]], "axes": {A: [1]}, "config": {},
     },
+    "calibration_entry_is_not_a_table_with_older_data": {
+        "folders": [folder("pJoy Pro", {"device": "pJoy Pro", "boundGuidLocal": A, "calibration": [1, 2]}, ID(A))],
+        "sticks": [["pJoy Pro", A]], "axes": {A: [1]},
+        "config": {A: {"2": [-7, 0, 0, 7, True], "4": [-9, 1, 2, 9, False]}},
+    },
     "sorted_by_lower_case_name": {
         "folders": [
             folder("b stick", {"device": "b stick", "boundGuidLocal": A}, ID(A)),
