@@ -15,8 +15,9 @@ import pathlib
 import time
 from collections.abc import Callable
 
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import shiboken6
-from PySide6 import QtCore, QtGui, QtQml
+from PySide6 import QtCore, QtQml
 
 from gremlin import rust_ui, updater
 
@@ -39,7 +40,7 @@ QtObject {
 
 def app() -> QtCore.QCoreApplication:
     global _app
-    _app = QtCore.QCoreApplication.instance() or QtGui.QGuiApplication(["rust_update"])
+    _app = qt_app.app()
     return _app
 
 
