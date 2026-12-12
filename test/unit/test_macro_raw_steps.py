@@ -23,7 +23,6 @@ from xml.etree import ElementTree
 import pytest
 
 from action_plugins import macro as macro_plugin
-from action_plugins.macro import model as macro_model
 from gremlin import macro
 from gremlin.macro_raw import RawMacroStep
 from gremlin.profile import Profile
@@ -253,9 +252,11 @@ def test_an_unreadable_step_does_nothing_at_run_and_is_reported(
     assert [f.feedback_type.name for f in feedback] == ["Warning"]
     assert "teleport" in feedback[0].message
 
-    model = macro_model.MacroModel.model_lookup[RawMacroStep.tag]
-    assert model is macro_model.RawStepModel
-    assert "teleport" in model.problem.fget(SimpleNamespace(_action=data.actions[1]))
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
+    step = rust_macro.steps(rust_macro.editor(data=data))[1]
+    assert step.actionType == RawMacroStep.tag
+    assert "teleport" in step.problem
 
     problems = validate.profile(p)
     code = "PROFILE-MACRO-STEP-UNREADABLE"
@@ -333,25 +334,22 @@ def _fake_vjoy(monkeypatch: pytest.MonkeyPatch, claims: dict[int, dict]) -> None
 
 
 def _add_vjoy_step() -> tuple[list, list]:
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.signal import signal
 
-    steps: list = []
     shown: list = []
 
     def note(_title: str, text: str) -> None:
         shown.append(text)
 
-    fake = SimpleNamespace(
-        action_lookup=macro_model.MacroModel.action_lookup,
-        _action_list_model=SimpleNamespace(append=steps.append),
-        changed=SimpleNamespace(emit=lambda: None),
-    )
+    editor = rust_macro.editor()
     signal.showNotification.connect(note)
     try:
-        macro_model.MacroModel.addAction(fake, "vjoy")
+        editor.addAction("vjoy")
     finally:
         signal.showNotification.disconnect(note)
-    return steps, shown
+    return list(editor.action_data.actions), shown
 
 
 def test_a_new_vjoy_step_starts_on_the_first_claimed_output(
@@ -379,10 +377,19 @@ def test_a_new_vjoy_step_with_nothing_claimed_is_added_with_a_notice(
 
 def test_the_macro_editor_removes_a_step_with_remove_step() -> None:
     """R11a: the slot is removeStep (no behaviour change)."""
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
     # removeAction is ActionModel's own slot (removes an action); the
     # macro model no longer hides it with a step-removing one.
-    assert hasattr(macro_model.MacroModel, "removeStep")
-    assert "removeAction" not in vars(macro_model.MacroModel)
+    editor = rust_macro.editor([macro.PauseAction(0.5), macro.PauseAction(1.0)])
+    editor.removeStep(0)
+    assert [s.duration for s in editor.action_data.actions] == [1.0]
+    meta = editor.qobject.metaObject()
+    slots = [
+        bytes(meta.method(i).name().data()).decode()
+        for i in range(meta.methodOffset(), meta.methodCount())
+    ]
+    assert slots.count("removeAction") == 1  # the base editor's own
     qml = (
         pathlib.Path(macro_plugin.__file__).parent / "MacroAction.qml"
     ).read_text(encoding="utf-8")

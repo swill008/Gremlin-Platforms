@@ -434,7 +434,7 @@ def _reference_flow(case: Any, rec: Any) -> None:  # noqa: ANN401
     why = {
         "offered": sorted(tags),
         "target behavior": str(target.behavior_type),
-        "reference input type": str(model.input_type),
+        "reference input type": str(model.inputType),
         "target in use": target.id in library.in_use(),
     }
     rec("reference list", ok_list, why)

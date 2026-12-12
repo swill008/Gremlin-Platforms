@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import uuid
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -21,17 +22,33 @@ import pytest
 import shiboken6
 from PySide6 import QtCore
 
+import dill
 from gremlin import edits, shared_state
 from gremlin.signal import signal
 from gremlin.types import InputType
-from gremlin.ui import action_models
+from gremlin.ui import action_models, input_identifier
 from gremlin.ui.action_model import SequenceIndex
+from gremlin.ui.device import InputIdentifier
 from gremlin.ui.rust_action_editors import RustEditor
 
 _FROZEN = (
     Path(__file__).resolve().parents[2]
     / "native/crates/ui/src/action_editors/testdata/frozen_models"
 )
+
+
+def _ident(guid: uuid.UUID, kind: InputType | None, input_id: int) -> InputIdentifier:
+    return InputIdentifier(guid, kind, input_id)
+
+
+_LD = dill.UUID_LogicalDevice
+
+
+def _plain(value: Any) -> Any:  # noqa: ANN401
+    """An identifier object as its three parts: it goes with its owner."""
+    if isinstance(value, InputIdentifier):
+        return input_identifier.fields(value)
+    return value
 
 # folder -> (input type, [(property, values to set in turn)]); a step
 # "call:<slot>" calls the slot with each argument tuple in turn (its value
@@ -136,6 +153,32 @@ CASES: dict[str, tuple[InputType, list[tuple[str, list[Any]]]]] = {
             ("read:padLabel", [()]),
         ],
     ),
+    "map_to_logical_device": (
+        InputType.JoystickAxis,
+        [
+            ("axisScaling", [0.5, 0.5, 2.0]),
+            # An enum kept by its stored text (AxisMode), with an invalid one.
+            ("axisMode", ["relative", "relative", "absolute", "nope"]),
+            ("buttonInverted", [True, True, False]),
+            # The target as an identifier object: the same one again changes
+            # nothing; another device's, one without a type, and none are the
+            # Python data side's.
+            (
+                "logicalInputIdentifier",
+                [
+                    _ident(_LD, InputType.JoystickAxis, 5),
+                    _ident(_LD, InputType.JoystickAxis, 5),
+                    _ident(_LD, InputType.JoystickButton, 2),
+                    _ident(uuid.UUID(int=7), InputType.JoystickButton, 2),
+                ],
+            ),
+            ("read:logicalInputType", [()]),
+            (
+                "logicalInputIdentifier",
+                [_ident(_LD, None, 3), None],
+            ),
+        ],
+    ),
     "chain": (
         InputType.JoystickButton,
         [
@@ -146,7 +189,40 @@ CASES: dict[str, tuple[InputType, list[tuple[str, list[Any]]]]] = {
             ("read:chainCount", [()]),
         ],
     ),
+    "map_to_mouse": (
+        InputType.JoystickButton,
+        [
+            # An enum kept by its name (MapToMouseMode).
+            ("mode", ["Motion", "Motion", "Button", "Nope"]),
+            ("direction", [90, 90, 270]),
+            ("minSpeed", [10, 10, 400]),
+            ("maxSpeed", [800, 800, 1200]),
+            ("timeToMaxSpeed", [2.5, 2.5, 0.0]),
+            # The recorded buttons (a MouseButton, kept by name): only the first is
+            # kept, none (Esc held) keeps it; every button once.
+            ("call:updateInputs", [([n],) for n in (1, 2, 3, 4, 5, 10, 11)]),
+            ("call:updateInputs", [([], ), ([2, 1],), ([11, 10],)]),
+            ("read:button", [()]),
+        ],
+    ),
 }
+
+
+def _call_args(folder: str, slot: str, value: tuple, rust: bool) -> tuple:
+    """The slot's arguments as the model takes them: the recorded mouse buttons
+    are Events for the Python model and the listener's plain maps for Rust."""
+    if (folder, slot) != ("map_to_mouse", "updateInputs"):
+        return value
+    import uuid
+
+    from gremlin.types import Event, MouseButton
+    from gremlin.ui.util import InputListenerModel
+
+    events = [
+        Event(InputType.Mouse, MouseButton(n), uuid.uuid4(), "Default")
+        for n in value[0]
+    ]
+    return (InputListenerModel().plain(events) if rust else events,)
 
 
 class _Binding(QtCore.QObject):
@@ -191,6 +267,10 @@ def _record(model: Any, seen: list[str]) -> None:  # noqa: ANN401
             continue
         name = bytes(m.name().data()).decode()
         getattr(model, name).connect(lambda *_a, n=name: seen.append(f"sig:{n}"))
+    # Map to Logical Device's picker, a Python object in both.
+    picker = getattr(model, "controlPicker", None)
+    if hasattr(picker, "changed"):
+        picker.changed.connect(lambda: seen.append("sig:picker.changed"))
 
 
 @pytest.fixture
@@ -217,7 +297,10 @@ def test_the_rust_editor_reads_and_writes_as_the_python_model(
     package = importlib.import_module(f"action_plugins.{folder}")
     index = SequenceIndex(None, None, 0)
     runs = []
-    for make in (_frozen(folder).model, action_models.model_for(package.create(it))):
+    for rust, make in (
+        (False, _frozen(folder).model),
+        (True, action_models.model_for(package.create(it))),
+    ):
         # Each run its own owner, freed after it: a model connected to the
         # program's notices hears nothing of the other run.
         owner = QtCore.QObject()
@@ -240,7 +323,9 @@ def test_the_rust_editor_reads_and_writes_as_the_python_model(
             for value in settings:
                 if prop.startswith("call:"):
                     try:
-                        got = getattr(model, prop[5:])(*value)
+                        got = getattr(model, prop[5:])(
+                            *_call_args(folder, prop[5:], value, rust)
+                        )
                     except Exception as e:  # noqa: BLE001 - Python raised it
                         # The Rust slot logs it (RUST-H8-SLOT-RAISE) and gives
                         # the type's default.
@@ -252,7 +337,8 @@ def test_the_rust_editor_reads_and_writes_as_the_python_model(
                     values.append((prop, None, dict(vars(data))))
                     continue
                 if prop.startswith("read:"):
-                    values.append((prop, getattr(model, prop[5:]), dict(vars(data))))
+                    got = _plain(getattr(model, prop[5:]))
+                    values.append((prop, got, dict(vars(data))))
                     continue
                 # The data as each signal handler sees it.
                 try:
@@ -260,7 +346,7 @@ def test_the_rust_editor_reads_and_writes_as_the_python_model(
                 except Exception as e:  # noqa: BLE001 - Python raised it
                     values.append((prop, f"raised {type(e).__name__}", {}))
                     continue
-                values.append((prop, getattr(model, prop), dict(vars(data))))
+                values.append((prop, _plain(getattr(model, prop)), dict(vars(data))))
         signal.actionsChanged.disconnect(told)
         signal.inputItemChanged.disconnect(item)
         runs.append((values, seen, edits.edit_count() - start))

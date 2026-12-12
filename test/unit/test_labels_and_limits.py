@@ -56,17 +56,17 @@ def test_taken_default_label_gets_a_number_not_a_timestamp() -> None:
 
 
 def test_dual_deadzone_takes_the_nearest_allowed_value() -> None:
-    from action_plugins.dual_axis_deadzone.model import DualAxisDeadzoneModel
+    import rust_axis_pair  # pyright: ignore[reportMissingImports]  (test/)
 
-    data = types.SimpleNamespace(inner_deadzone=0.2, outer_deadzone=0.8)
-    changed = types.SimpleNamespace(emit=lambda: None)
-    model = types.SimpleNamespace(_data=data, modelChanged=changed)
-    inner = DualAxisDeadzoneModel.innerDeadzone.fset
-    outer = DualAxisDeadzoneModel.outerDeadzone.fset
-    inner(model, 0.85)  # Past outer: stops just below it.
+    from action_plugins.dual_axis_deadzone import DualAxisDeadzoneData
+
+    data = DualAxisDeadzoneData(InputType.JoystickAxis)
+    data.inner_deadzone, data.outer_deadzone = 0.2, 0.8
+    model = rust_axis_pair.editor(data)
+    model.innerDeadzone = 0.85  # Past outer: stops just below it.
     assert data.inner_deadzone == 0.79
-    outer(model, 0.5)  # Below inner: stops just above it.
+    model.outerDeadzone = 0.5  # Below inner: stops just above it.
     assert data.outer_deadzone == 0.8
-    inner(model, 0.3)
+    model.innerDeadzone = 0.3
     assert data.inner_deadzone == 0.3
 

@@ -147,10 +147,10 @@ def test_editor_label_shows_stored_name(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_editor_names_follow_device_names_notice() -> None:
-    from action_plugins.condition.model import JoystickConditionModel
+    from action_plugins.condition.model import condition_model
     from gremlin.signal import signal
 
-    cond = JoystickConditionModel(JoystickCondition())
+    cond = condition_model(JoystickCondition())
     seen: list = []
     cond.statesChanged.connect(lambda states: seen.append(states))
     signal.deviceNamesChanged.emit()

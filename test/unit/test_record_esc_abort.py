@@ -58,22 +58,61 @@ def _action(model_cls: Any, data: Any) -> Any:  # noqa: ANN401
 
 def test_map_to_mouse_keeps_button_on_esc() -> None:
     from action_plugins.map_to_mouse import MapToMouseData
-    from action_plugins.map_to_mouse.model import MapToMouseModel
+    from gremlin.ui import action_models
+    from gremlin.ui.action_model import SequenceIndex
 
     data = MapToMouseData(InputType.JoystickButton)
     data.button = MouseButton.Right
-    _esc_held(_action(MapToMouseModel, data).updateInputs)
+    binding = _Binding()
+    owner = QtCore.QObject()
+    index = SequenceIndex(None, None, 0)
+    model = action_models.model_for(data)(
+        data, cast(Any, binding), index, index, owner
+    )
+    _KEEP.extend([binding, owner, model])
+    _esc_held_plain(model.qobject, "updateInputs")
     assert data.button == MouseButton.Right
+
+
+def test_map_to_mouse_keeps_the_first_recorded_button() -> None:
+    """The listener's plain events (a mouse button as its number) reach the
+    Rust editor as the button's name; only the first is kept."""
+    from action_plugins.map_to_mouse import MapToMouseData
+    from gremlin.ui import action_models
+    from gremlin.ui.action_model import SequenceIndex
+    from gremlin.ui.util import InputListenerModel
+
+    data = MapToMouseData(InputType.JoystickButton)
+    binding = _Binding()
+    owner = QtCore.QObject()
+    index = SequenceIndex(None, None, 0)
+    model = action_models.model_for(data)(
+        data, cast(Any, binding), index, index, owner
+    )
+    listener = InputListenerModel()
+    _KEEP.extend([binding, owner, model, listener])
+    events = [
+        Event(InputType.Mouse, MouseButton.WheelUp, uuid.uuid4(), "Default"),
+        Event(InputType.Mouse, MouseButton.Left, uuid.uuid4(), "Default"),
+    ]
+    model.updateInputs(listener.plain(events))
+    assert data.button == MouseButton.WheelUp
+    assert model.button == "Wheel Up"
 
 
 def test_map_to_keyboard_keeps_keys_on_esc() -> None:
     from action_plugins.map_to_keyboard import MapToKeyboardData
-    from action_plugins.map_to_keyboard.model import MapToKeyboardModel
+    from action_plugins.map_to_keyboard.model import model as make_model
+    from gremlin.ui.util import InputListenerModel
 
     data = MapToKeyboardData(InputType.JoystickButton)
     keys = [keyboard.key_from_name("leftshift"), keyboard.key_from_name("a")]
     data.keys = list(keys)
-    _esc_held(_action(MapToKeyboardModel, data).updateInputs)
+    editor = _action(make_model, data)
+    plain = InputListenerModel()
+    _KEEP.append(plain)
+    # As InputListener.qml's plainEvents hands the editor.
+    _esc_held(lambda inputs: editor.updateInputs(plain.plain(inputs)))
     assert data.keys == keys
 
 
@@ -115,12 +154,13 @@ def test_script_joystick_keeps_input_on_esc() -> None:
 
 
 def test_macro_joystick_step_keeps_input_on_esc() -> None:
-    from action_plugins.macro.model import JoystickActionModel
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.macro import JoystickAction
 
     guid = uuid.uuid4()
     action = JoystickAction(guid, InputType.JoystickButton, 7, True)
-    model = JoystickActionModel(action)
+    model = rust_macro.step_model(action)
     _KEEP.append(model)
     _esc_held(model.updateJoystick)
     assert (action.device_guid, action.input_type, action.input_id) == (
@@ -130,23 +170,25 @@ def test_macro_joystick_step_keeps_input_on_esc() -> None:
 
 
 def test_macro_key_step_keeps_key_on_esc() -> None:
-    from action_plugins.macro.model import KeyActionModel
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.macro import KeyAction
 
     key = keyboard.key_from_name("a")
     action = KeyAction(key, True)
-    model = KeyActionModel(action)
+    model = rust_macro.step_model(action)
     _KEEP.append(model)
     _esc_held(model.updateKey)
     assert action.key == key
 
 
 def test_macro_mouse_step_keeps_button_on_esc() -> None:
-    from action_plugins.macro.model import MouseButtonActionModel
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.macro import MouseButtonAction
 
     action = MouseButtonAction(MouseButton.Middle, True)
-    model = MouseButtonActionModel(action)
+    model = rust_macro.step_model(action)
     _KEEP.append(model)
     _esc_held(model.updateButton)
     assert action.button == MouseButton.Middle
@@ -158,34 +200,42 @@ def _event(kind: InputType, identifier: Any, guid: uuid.UUID) -> Any:  # noqa: A
 
 
 def test_joystick_condition_keeps_input_on_esc() -> None:
+    import rust_condition  # pyright: ignore[reportMissingImports]  (test/)
+
     from action_plugins.condition import condition as cond_mod
-    from action_plugins.condition.model import JoystickConditionModel
+    from action_plugins.condition.model import condition_model
 
     cond = cond_mod.JoystickCondition()
-    editor = JoystickConditionModel(cond)
+    editor = condition_model(cond)
     _KEEP.append(editor)
     guid = uuid.uuid4()
-    editor.updateFromUserInput([_event(InputType.JoystickButton, 4, guid)])
+    editor.updateFromUserInput(
+        rust_condition.plain([_event(InputType.JoystickButton, 4, guid)])
+    )
     states, comparator = list(cond._states), cond._comparator
     assert comparator is not None
-    _esc_held(editor.updateFromUserInput)
+    _esc_held(lambda inputs: editor.updateFromUserInput(rust_condition.plain(inputs)))
     assert cond._states == states
     assert cond._comparator is comparator
 
 
 def test_keyboard_condition_keeps_keys_on_esc() -> None:
+    import rust_condition  # pyright: ignore[reportMissingImports]  (test/)
+
     import dill
     from action_plugins.condition import condition as cond_mod
-    from action_plugins.condition.model import KeyboardConditionModel
+    from action_plugins.condition.model import condition_model
 
     cond = cond_mod.KeyboardCondition()
-    editor = KeyboardConditionModel(cond)
+    editor = condition_model(cond)
     _KEEP.append(editor)
     key = keyboard.key_from_name("a")
     code = (key.scan_code, key.is_extended)
-    editor.updateFromUserInput([_event(InputType.Keyboard, code, dill.UUID_Keyboard)])
+    editor.updateFromUserInput(
+        rust_condition.plain([_event(InputType.Keyboard, code, dill.UUID_Keyboard)])
+    )
     states, comparator = list(cond._states), cond._comparator
     assert comparator is not None
-    _esc_held(editor.updateFromUserInput)
+    _esc_held(lambda inputs: editor.updateFromUserInput(rust_condition.plain(inputs)))
     assert cond._states == states
     assert cond._comparator is comparator

@@ -2230,3 +2230,14 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | J-PLAN: stage J plan (inventory, groups J0-J3, parity gate, 8 questions) | read-only study (Opus) | 30 min | 12 min | 05:21-05:33 |
 | 2026-12-12 | CRATE-STUDY: Rust crates for updater/OSC discovery/sound/TTS | read-only study | 10 min | ~3 min | 05:34-05:36 |
 | 2026-12-12 | MERGE-PACK: packaging merged (fast-forward), map 14, plan progress, Qt6Charts required | agent merge | 10 min | 4 min | 05:34-05:38 |
+| 2026-12-12 | lead: stage J questions restated, decisions recorded (plan + 01 s12) | lead docs | 5 min | 5 min | 05:40-05:45 |
+| 2026-12-12 | H25-TOOLS: Tools model on Rust committed (worktree) | agent screen port | 60 min | 49 min (incl. freeze) | 05:01-05:50 |
+| 2026-12-12 | H26: window_titles, memory_release, leave_text on Rust/C++ (worktree) | agent screen port (Opus) | 60-90 min (guess) | 49 min (3 of 7 modules) | 05:02-05:51 |
+| 2026-12-12 | H21B: Sensitivity window model on Rust, 102+86+82 tests (worktree) | agent screen port | 60-70 min | 83 min (heavy load) | 04:37-06:00 |
+| 2026-12-12 | PREMERGE-ACTALL: remaining 9 action editors combined onto main, j11 regression fixed (Gremlin.ActionPlugins import) (worktree) | agent merge | 40 min | 62 min (19 min build) | 05:00-06:02 |
+| 2026-12-12 | PREMERGE-ACTALL: editor widths re-run green after the QML fix (worktree) | agent fix | 5 min | 5 min | 06:02-06:07 |
+| 2026-12-12 | J0: stage J contract + skeletons (notices, owners, runtime stubs, feature split) (worktree) | agent design (Opus) | 45-60 min (guess) | 27 min | 05:43-06:10 |
+| 2026-12-12 | H21B follow-up: restored curve keeps data id; kept-curve NaN knot crossing fixed (worktree) | agent fix | 20 min | 16 min | 05:59-06:15 |
+| 2026-12-12 | CRATES: mdns-sd, rodio, windows features (WinHTTP, SpeechSynthesis) + cargo deny ok (worktree) | Rust port agent | 5-10 min | 4 min | 06:12-06:16 |
+| 2026-12-12 | H26: tray_memory + window_trace on Rust/C++ (worktree) | agent screen port (Opus) | 40-60 min (guess) | 25 min | 05:51-06:16 |
+| 2026-12-12 | MERGE-ACTALL: remaining 9 action editors merged into main; map 05/14 | agent merge | 40 min | 10 min | 06:07-06:17 |

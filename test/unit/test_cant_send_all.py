@@ -256,6 +256,7 @@ from gremlin.logical_device import LogicalDevice
 from gremlin.profile import InputItem, InputItemBinding, Profile
 from gremlin.types import InputType
 from gremlin.ui.profile import InputItemBindingModel
+from gremlin.ui.rust_action_editors import qml_object
 B = InputType.JoystickButton
 profile = Profile()
 item = InputItem(profile.library)
@@ -285,7 +286,7 @@ for tag, qml in CASES:
     url = QtCore.QUrl.fromLocalFile(os.path.join(ROOT, "action_plugins",
                                                  tag.replace("-", "_"), qml))
     component = QtQml.QQmlComponent(app.engine, url)
-    obj = component.createWithInitialProperties({"action": am})
+    obj = component.createWithInitialProperties({"action": qml_object(am)})
     if obj is None:
         print(f"E|{tag}|NOT CREATED {component.errorString()}", flush=True)
         continue

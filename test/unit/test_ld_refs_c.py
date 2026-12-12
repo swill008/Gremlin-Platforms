@@ -43,11 +43,12 @@ def _pick(number: int) -> InputIdentifier:
 
 
 def _step_model() -> tuple[object, object]:
-    from action_plugins.macro.model import LogicalDeviceActionModel
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin import macro
 
     action = macro.LogicalDeviceAction(B, None, False)
-    return action, LogicalDeviceActionModel(action)
+    return action, rust_macro.step_model(action)
 
 
 class _RustVariable:

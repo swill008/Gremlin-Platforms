@@ -143,7 +143,22 @@ EDITORS: list[tuple[str, str, str]] = [
     ("HatButtonsModel", "hat_buttons", "simple"),
     ("ChainModel", "chain", "simple"),
     ("MapToXboxModel", "map_to_xbox", "simple"),
+    ("MapToMouseModel", "map_to_mouse", "simple"),
+    ("MapToKeyboardModel", "map_to_keyboard", "custom"),
+    ("SendOscModel", "send_osc", "custom"),
+    ("MergeAxisModel", "merge_axis", "custom"),
+    ("DualAxisDeadzoneModel", "dual_axis_deadzone", "custom"),
+    ("MacroModel", "macro", "custom"),
+    ("MapToLogicalDeviceModel", "map_to_logical_device", "simple"),
+    ("ReferenceModel", "reference", "custom"),
+    ("ConditionModel", "condition", "custom"),
 ]
+
+# Slots of a frozen model that are not QML-facing (their name starts with an underscore)
+# but that Python code calls: (name, argument Qt types, return Qt type).
+EXTRA_SLOTS: dict[str, list[tuple[str, list[str], str]]] = {
+    "SendOscModel": [("_targets_changed", [], "")],
+}
 
 # (model, property or slot) -> Rust expression for a member the editor table does not
 # hold: `h` is the handle, `a` the model's address, a slot's arguments are `a0`, `a1` ..
@@ -152,6 +167,23 @@ OVERRIDES: dict[tuple[str, str], str] = {
     ("AxisSensitivityModel", "graphValues"): 'simple_graph(h, "axis_sensitivity")',
     ("HatButtonsModel", "actionsDroppedBy"): (
         'val_i32(py_val(h, "actionsDroppedBy", vec![json!(a0)]))'
+    ),
+    # The recorded mouse buttons: the Python data side turns each plain event's button
+    # number into the button's name, which the table's rules take.
+    ("MapToMouseModel", "updateInputs"): (
+        'simple_call(h, a, "map_to_mouse", "updateInputs", &[py_val(h, "buttonNames",'
+        " vec![json_of(&QVariant::from(a0))]).unwrap_or(Val::L(Vec::new()))])"
+    ),
+    # Map to Logical Device: the picker and the identifier are Python QObjects (the data
+    # side makes them and gives their addresses); the identifier's setter is below.
+    ("MapToLogicalDeviceModel", "controlPicker"): (
+        'py_object(h, "controlPicker", Vec::new())'
+    ),
+    ("MapToLogicalDeviceModel", "logicalInputIdentifier"): (
+        'py_object(h, "logicalInputIdentifier", Vec::new())'
+    ),
+    ("MapToLogicalDeviceModel", "set:logicalInputIdentifier"): (
+        "set_logical_identifier(h, a, value)"
     ),
     # A setter ("set:<property>"; the value is `value`) the table leaves to Python.
     ("HatButtonsModel", "set:buttonCount"): (
@@ -185,6 +217,12 @@ QT_TYPES = {
     "QStringList": ("QStringList", True),
     "QVariant": ("QVariant", True),
     "PyObject": ("QVariant", True),
+    # A Python QObject (Axis Pair): a `QVariant` holding its pointer.
+    "InputIdentifier*": ("QVariant", True),
+    "LabelValueSelectionModel*": ("QVariant", True),
+    # A QObject property (Macro's step list): the object in a QVariant, as QML reads it.
+    "QObject*": ("QVariant", True),
+    "AbstractConditionModel*": ("QVariant", True),
 }
 
 # Rust type -> (getter conversion of `simple_get`, setter Val from `value`).
@@ -256,6 +294,9 @@ def load_frozen(folder: str) -> ModuleType:
     path = FROZEN / f"{folder}.py"
     if not path.exists():
         raise SystemExit(f"no frozen Python model {path}")
+    # A frozen model may import a frozen helper that sits next to it.
+    if str(FROZEN) not in sys.path:
+        sys.path.insert(0, str(FROZEN))
     spec = importlib.util.spec_from_file_location(f"frozen_model_{folder}", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -397,10 +438,9 @@ def impl_block(model: str, folder: str, members: Member) -> str:
             "    }",
         ]
         if writable:
-            _, make = SIMPLE_CONVERT[rust]
             arg = f"&{impl_type(rust)}" if by_ref else rust
             setter = OVERRIDES.get((model, f"set:{name}")) or (
-                f'simple_set(h, a, "{folder}", "{name}", {make})'
+                f'simple_set(h, a, "{folder}", "{name}", {SIMPLE_CONVERT[rust][1]})'
             )
             lines += [
                 f"    fn {snake(name)}_set(self: Pin<&mut Self>, value: {arg}) {{",
@@ -469,6 +509,7 @@ def main() -> None:
             continue
         cls = load_frozen(folder).model
         members = Member(cls)
+        members.slots += EXTRA_SLOTS.get(model, [])
         text = replace_block(
             text,
             "EDITOR",

@@ -27,14 +27,21 @@ pub mod qobject {
         include!("cxx-qt-lib/qpointf.h");
         type QPointF = cxx_qt_lib::QPointF;
 
+        include!(<QtCore/QAbstractListModel>);
+        type QAbstractListModel;
+        include!("cxx-qt-lib/qmodelindex.h");
+        type QModelIndex = cxx_qt_lib::QModelIndex;
+        include!("cxx-qt-lib/qhash.h");
+        type QHash_i32_QByteArray = cxx_qt_lib::QHash<cxx_qt_lib::QHashPair_i32_QByteArray>;
+
         include!("gremlin_ui_action_editors.h");
 
         /// A `QVariant` holding the `QObject*` at the address.
         #[cxx_name = "gremlin_ui_editor_object_variant"]
         fn editor_object_variant(address: usize) -> QVariant;
-        /// The address of the `QObject*` the variant holds (0 for none).
-        #[cxx_name = "gremlin_ui_editor_variant_address"]
-        fn editor_variant_address(value: &QVariant) -> usize;
+        /// The address of the `QObject*` a `QVariant` holds (0: none).
+        #[cxx_name = "gremlin_ui_editor_variant_object"]
+        fn editor_variant_object(value: &QVariant) -> usize;
 
         /// A new editor model for the action tag (0: none), a child of `parent`.
         #[cxx_name = "gremlin_ui_new_action_editor"]
@@ -54,10 +61,30 @@ pub mod qobject {
         /// `parent`.
         #[cxx_name = "gremlin_ui_new_rc_point"]
         fn new_rc_point(parent: usize, handle: u64, id: u64) -> usize;
+        /// A Condition editor (kind 0 Joystick, 1 Keyboard, 2 Current Input, 3 vJoy, 4
+        /// Logical Device) of the condition `key` of the editor `handle`, a child of `parent`.
+        #[cxx_name = "gremlin_ui_new_cond_editor"]
+        fn new_cond_editor(kind: i32, parent: usize, handle: u64, key: i64) -> usize;
+        /// A comparator's editor (kind 0 range, 1 pressed, 2 direction), a child of `parent`.
+        #[cxx_name = "gremlin_ui_new_cmp_editor"]
+        fn new_cmp_editor(kind: i32, parent: usize, handle: u64, key: i64) -> usize;
+        /// A direction comparator's hat list, a child of `parent`.
+        #[cxx_name = "gremlin_ui_new_cond_hat"]
+        fn new_cond_hat(parent: usize, handle: u64, key: i64) -> usize;
+        /// Emits the signal `name` of the QObject at `address` with a QVariant argument.
+        #[cxx_name = "gremlin_ui_editor_emit_variant"]
+        fn editor_emit_variant(address: usize, name: &QString, value: &QVariant);
         /// Calls the invokable `name` of the QObject at `address` after `ms` ms on the Qt
         /// thread (a `QTimer` single shot; nothing when the object is gone by then).
         #[cxx_name = "gremlin_ui_editor_later"]
         fn editor_later(address: usize, ms: i32, name: &QString);
+        /// Macro's step list model (`handle`: its editor's), a child of `parent`.
+        #[cxx_name = "gremlin_ui_new_macro_list"]
+        fn new_macro_list(parent: usize, handle: u64) -> usize;
+        /// One of Macro's step models (`key`: the step's number in the editor's record,
+        /// `tag` its kind), a child of `parent`.
+        #[cxx_name = "gremlin_ui_new_macro_step"]
+        fn new_macro_step(parent: usize, handle: u64, key: u64, tag: &QString) -> usize;
         /// Calls the slot or invokable `name` of the QObject at `address` with `args`.
         #[cxx_name = "gremlin_ui_editor_invoke"]
         fn editor_invoke(
@@ -338,6 +365,265 @@ pub mod qobject {
         /// Its editor and number; set once by the factory.
         fn set_point(self: Pin<&mut ControlPoint>, handle: u64, id: u64);
 
+        // BEGIN CONDITION OBJECTS (hand-written)
+        #[qobject]
+        #[qproperty(bool, can_switch, cxx_name = "canSwitch", READ = can_switch_get, NOTIFY = states_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = comparator_changed)]
+        #[qproperty(QVariant, comparator, READ = comparator_get, NOTIFY = comparator_changed)]
+        #[qproperty(QString, condition_type, cxx_name = "conditionType", READ = condition_type_get, NOTIFY = condition_type_changed)]
+        #[qproperty(QList_QVariant, states, READ = states_get, NOTIFY = states_changed)]
+        #[qproperty(QList_QVariant, osc_inputs, cxx_name = "oscInputs", READ = osc_inputs_get, CONSTANT)]
+        type JoystickConditionModel = super::JoystickConditionModelRust;
+
+        #[qsignal]
+        fn condition_type_changed(self: Pin<&mut JoystickConditionModel>);
+        #[qsignal]
+        fn comparator_changed(self: Pin<&mut JoystickConditionModel>);
+        #[qsignal]
+        fn states_changed(self: Pin<&mut JoystickConditionModel>, names: QVariant);
+
+        fn can_switch_get(self: &JoystickConditionModel) -> bool;
+        fn is_valid_get(self: &JoystickConditionModel) -> bool;
+        fn comparator_get(self: &JoystickConditionModel) -> QVariant;
+        fn condition_type_get(self: &JoystickConditionModel) -> QString;
+        fn states_get(self: &JoystickConditionModel) -> QList_QVariant;
+        /// Its editor's record and its condition; set once by the factory.
+        fn set_ref(self: Pin<&mut JoystickConditionModel>, handle: u64, key: i64);
+        /// Device names changed (a Joystick condition's editor follows them).
+        #[qinvokable]
+        fn follow_names(self: Pin<&mut JoystickConditionModel>);
+        /// The condition itself changed ("states", "comparator", "logical-input").
+        #[qinvokable]
+        fn condition_changed(self: Pin<&mut JoystickConditionModel>, what: &QString);
+        fn osc_inputs_get(self: &JoystickConditionModel) -> QList_QVariant;
+        #[qinvokable]
+        fn update_from_user_input(self: Pin<&mut JoystickConditionModel>, data: &QList_QVariant);
+        #[qinvokable]
+        fn set_osc_input(self: Pin<&mut JoystickConditionModel>, uid: &QString);
+
+        #[qobject]
+        #[qproperty(bool, can_switch, cxx_name = "canSwitch", READ = can_switch_get, NOTIFY = states_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = comparator_changed)]
+        #[qproperty(QVariant, comparator, READ = comparator_get, NOTIFY = comparator_changed)]
+        #[qproperty(QString, condition_type, cxx_name = "conditionType", READ = condition_type_get, NOTIFY = condition_type_changed)]
+        #[qproperty(QList_QVariant, states, READ = states_get, NOTIFY = states_changed)]
+        type KeyboardConditionModel = super::KeyboardConditionModelRust;
+
+        #[qsignal]
+        fn condition_type_changed(self: Pin<&mut KeyboardConditionModel>);
+        #[qsignal]
+        fn comparator_changed(self: Pin<&mut KeyboardConditionModel>);
+        #[qsignal]
+        fn states_changed(self: Pin<&mut KeyboardConditionModel>, names: QVariant);
+
+        fn can_switch_get(self: &KeyboardConditionModel) -> bool;
+        fn is_valid_get(self: &KeyboardConditionModel) -> bool;
+        fn comparator_get(self: &KeyboardConditionModel) -> QVariant;
+        fn condition_type_get(self: &KeyboardConditionModel) -> QString;
+        fn states_get(self: &KeyboardConditionModel) -> QList_QVariant;
+        /// Its editor's record and its condition; set once by the factory.
+        fn set_ref(self: Pin<&mut KeyboardConditionModel>, handle: u64, key: i64);
+        /// Device names changed (a Joystick condition's editor follows them).
+        #[qinvokable]
+        fn follow_names(self: Pin<&mut KeyboardConditionModel>);
+        /// The condition itself changed ("states", "comparator", "logical-input").
+        #[qinvokable]
+        fn condition_changed(self: Pin<&mut KeyboardConditionModel>, what: &QString);
+        #[qinvokable]
+        fn update_from_user_input(self: Pin<&mut KeyboardConditionModel>, data: &QList_QVariant);
+
+        #[qobject]
+        #[qproperty(bool, can_switch, cxx_name = "canSwitch", READ = can_switch_get, NOTIFY = states_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = comparator_changed)]
+        #[qproperty(QVariant, comparator, READ = comparator_get, NOTIFY = comparator_changed)]
+        #[qproperty(QString, condition_type, cxx_name = "conditionType", READ = condition_type_get, NOTIFY = condition_type_changed)]
+        #[qproperty(QList_QVariant, states, READ = states_get, NOTIFY = states_changed)]
+        type CurrentInputConditionModel = super::CurrentInputConditionModelRust;
+
+        #[qsignal]
+        fn condition_type_changed(self: Pin<&mut CurrentInputConditionModel>);
+        #[qsignal]
+        fn comparator_changed(self: Pin<&mut CurrentInputConditionModel>);
+        #[qsignal]
+        fn states_changed(self: Pin<&mut CurrentInputConditionModel>, names: QVariant);
+
+        fn can_switch_get(self: &CurrentInputConditionModel) -> bool;
+        fn is_valid_get(self: &CurrentInputConditionModel) -> bool;
+        fn comparator_get(self: &CurrentInputConditionModel) -> QVariant;
+        fn condition_type_get(self: &CurrentInputConditionModel) -> QString;
+        fn states_get(self: &CurrentInputConditionModel) -> QList_QVariant;
+        /// Its editor's record and its condition; set once by the factory.
+        fn set_ref(self: Pin<&mut CurrentInputConditionModel>, handle: u64, key: i64);
+        /// Device names changed (a Joystick condition's editor follows them).
+        #[qinvokable]
+        fn follow_names(self: Pin<&mut CurrentInputConditionModel>);
+        /// The condition itself changed ("states", "comparator", "logical-input").
+        #[qinvokable]
+        fn condition_changed(self: Pin<&mut CurrentInputConditionModel>, what: &QString);
+
+        #[qobject]
+        #[qproperty(bool, can_switch, cxx_name = "canSwitch", READ = can_switch_get, NOTIFY = states_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = comparator_changed)]
+        #[qproperty(QVariant, comparator, READ = comparator_get, NOTIFY = comparator_changed)]
+        #[qproperty(QString, condition_type, cxx_name = "conditionType", READ = condition_type_get, NOTIFY = condition_type_changed)]
+        #[qproperty(QList_QVariant, states, READ = states_get, NOTIFY = states_changed)]
+        #[qproperty(i32, vjoy_device_id, cxx_name = "vjoyDeviceId", READ = vjoy_device_id_get, WRITE = vjoy_device_id_set, NOTIFY = vjoy_condition_changed)]
+        #[qproperty(i32, vjoy_input_id, cxx_name = "vjoyInputId", READ = vjoy_input_id_get, WRITE = vjoy_input_id_set, NOTIFY = vjoy_condition_changed)]
+        #[qproperty(QString, vjoy_input_type, cxx_name = "vjoyInputType", READ = vjoy_input_type_get, WRITE = vjoy_input_type_set, NOTIFY = vjoy_condition_changed)]
+        type VJoyConditionModel = super::VJoyConditionModelRust;
+
+        #[qsignal]
+        fn condition_type_changed(self: Pin<&mut VJoyConditionModel>);
+        #[qsignal]
+        fn comparator_changed(self: Pin<&mut VJoyConditionModel>);
+        #[qsignal]
+        fn states_changed(self: Pin<&mut VJoyConditionModel>, names: QVariant);
+
+        fn can_switch_get(self: &VJoyConditionModel) -> bool;
+        fn is_valid_get(self: &VJoyConditionModel) -> bool;
+        fn comparator_get(self: &VJoyConditionModel) -> QVariant;
+        fn condition_type_get(self: &VJoyConditionModel) -> QString;
+        fn states_get(self: &VJoyConditionModel) -> QList_QVariant;
+        /// Its editor's record and its condition; set once by the factory.
+        fn set_ref(self: Pin<&mut VJoyConditionModel>, handle: u64, key: i64);
+        /// Device names changed (a Joystick condition's editor follows them).
+        #[qinvokable]
+        fn follow_names(self: Pin<&mut VJoyConditionModel>);
+        /// The condition itself changed ("states", "comparator", "logical-input").
+        #[qinvokable]
+        fn condition_changed(self: Pin<&mut VJoyConditionModel>, what: &QString);
+        #[qsignal]
+        fn vjoy_condition_changed(self: Pin<&mut VJoyConditionModel>);
+        fn vjoy_device_id_get(self: &VJoyConditionModel) -> i32;
+        fn vjoy_device_id_set(self: Pin<&mut VJoyConditionModel>, value: i32);
+        fn vjoy_input_id_get(self: &VJoyConditionModel) -> i32;
+        fn vjoy_input_id_set(self: Pin<&mut VJoyConditionModel>, value: i32);
+        fn vjoy_input_type_get(self: &VJoyConditionModel) -> QString;
+        fn vjoy_input_type_set(self: Pin<&mut VJoyConditionModel>, value: &QString);
+
+        #[qobject]
+        #[qproperty(bool, can_switch, cxx_name = "canSwitch", READ = can_switch_get, NOTIFY = states_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = comparator_changed)]
+        #[qproperty(QVariant, comparator, READ = comparator_get, NOTIFY = comparator_changed)]
+        #[qproperty(QString, condition_type, cxx_name = "conditionType", READ = condition_type_get, NOTIFY = condition_type_changed)]
+        #[qproperty(QList_QVariant, states, READ = states_get, NOTIFY = states_changed)]
+        #[qproperty(QVariant, logical_input_identifier, cxx_name = "logicalInputIdentifier", READ = logical_input_identifier_get, WRITE = logical_input_identifier_set, NOTIFY = logical_input_identifier_changed)]
+        type LogicalDeviceConditionModel = super::LogicalDeviceConditionModelRust;
+
+        #[qsignal]
+        fn condition_type_changed(self: Pin<&mut LogicalDeviceConditionModel>);
+        #[qsignal]
+        fn comparator_changed(self: Pin<&mut LogicalDeviceConditionModel>);
+        #[qsignal]
+        fn states_changed(self: Pin<&mut LogicalDeviceConditionModel>, names: QVariant);
+
+        fn can_switch_get(self: &LogicalDeviceConditionModel) -> bool;
+        fn is_valid_get(self: &LogicalDeviceConditionModel) -> bool;
+        fn comparator_get(self: &LogicalDeviceConditionModel) -> QVariant;
+        fn condition_type_get(self: &LogicalDeviceConditionModel) -> QString;
+        fn states_get(self: &LogicalDeviceConditionModel) -> QList_QVariant;
+        /// Its editor's record and its condition; set once by the factory.
+        fn set_ref(self: Pin<&mut LogicalDeviceConditionModel>, handle: u64, key: i64);
+        /// Device names changed (a Joystick condition's editor follows them).
+        #[qinvokable]
+        fn follow_names(self: Pin<&mut LogicalDeviceConditionModel>);
+        /// The condition itself changed ("states", "comparator", "logical-input").
+        #[qinvokable]
+        fn condition_changed(self: Pin<&mut LogicalDeviceConditionModel>, what: &QString);
+        #[qsignal]
+        fn logical_input_identifier_changed(self: Pin<&mut LogicalDeviceConditionModel>);
+        fn logical_input_identifier_get(self: &LogicalDeviceConditionModel) -> QVariant;
+        fn logical_input_identifier_set(
+            self: Pin<&mut LogicalDeviceConditionModel>,
+            value: &QVariant,
+        );
+
+        #[qobject]
+        #[qproperty(QString, type_name, cxx_name = "typeName", READ = type_name_get, NOTIFY = type_changed)]
+        #[qproperty(f64, lower_limit, cxx_name = "lowerLimit", READ = lower_limit_get, WRITE = lower_limit_set, NOTIFY = lower_limit_changed)]
+        #[qproperty(f64, upper_limit, cxx_name = "upperLimit", READ = upper_limit_get, WRITE = upper_limit_set, NOTIFY = upper_limit_changed)]
+        type RangeComparatorModel = super::RangeComparatorModelRust;
+
+        #[qsignal]
+        fn type_changed(self: Pin<&mut RangeComparatorModel>, name: QString);
+        fn type_name_get(self: &RangeComparatorModel) -> QString;
+        /// Its condition's record and the comparator's number; set once by the factory.
+        fn set_ref(self: Pin<&mut RangeComparatorModel>, handle: u64, key: i64);
+        #[qsignal]
+        fn lower_limit_changed(self: Pin<&mut RangeComparatorModel>);
+        #[qsignal]
+        fn upper_limit_changed(self: Pin<&mut RangeComparatorModel>);
+        fn lower_limit_get(self: &RangeComparatorModel) -> f64;
+        fn lower_limit_set(self: Pin<&mut RangeComparatorModel>, value: f64);
+        fn upper_limit_get(self: &RangeComparatorModel) -> f64;
+        fn upper_limit_set(self: Pin<&mut RangeComparatorModel>, value: f64);
+
+        #[qobject]
+        #[qproperty(QString, type_name, cxx_name = "typeName", READ = type_name_get, NOTIFY = type_changed)]
+        #[qproperty(bool, is_pressed, cxx_name = "isPressed", READ = is_pressed_get, WRITE = is_pressed_set, NOTIFY = is_pressed_changed)]
+        #[qproperty(QString, test, READ = test_get, WRITE = test_set, NOTIFY = test_changed)]
+        type PressedComparatorModel = super::PressedComparatorModelRust;
+
+        #[qsignal]
+        fn type_changed(self: Pin<&mut PressedComparatorModel>, name: QString);
+        fn type_name_get(self: &PressedComparatorModel) -> QString;
+        /// Its condition's record and the comparator's number; set once by the factory.
+        fn set_ref(self: Pin<&mut PressedComparatorModel>, handle: u64, key: i64);
+        #[qsignal]
+        fn is_pressed_changed(self: Pin<&mut PressedComparatorModel>);
+        #[qsignal]
+        fn test_changed(self: Pin<&mut PressedComparatorModel>);
+        fn is_pressed_get(self: &PressedComparatorModel) -> bool;
+        fn is_pressed_set(self: Pin<&mut PressedComparatorModel>, value: bool);
+        fn test_get(self: &PressedComparatorModel) -> QString;
+        fn test_set(self: Pin<&mut PressedComparatorModel>, value: &QString);
+
+        #[qobject]
+        #[qproperty(QString, type_name, cxx_name = "typeName", READ = type_name_get, NOTIFY = type_changed)]
+        #[qproperty(QVariant, model, READ = model_get, NOTIFY = directions_changed)]
+        type DirectionComparatorModel = super::DirectionComparatorModelRust;
+
+        #[qsignal]
+        fn type_changed(self: Pin<&mut DirectionComparatorModel>, name: QString);
+        fn type_name_get(self: &DirectionComparatorModel) -> QString;
+        /// Its condition's record and the comparator's number; set once by the factory.
+        fn set_ref(self: Pin<&mut DirectionComparatorModel>, handle: u64, key: i64);
+        #[qsignal]
+        fn directions_changed(self: Pin<&mut DirectionComparatorModel>);
+        fn model_get(self: &DirectionComparatorModel) -> QVariant;
+
+        #[qobject]
+        #[qproperty(bool, hat_north, cxx_name = "hatNorth", READ = hat_north_get, WRITE = hat_north_set, NOTIFY = directions_changed)]
+        #[qproperty(bool, hat_north_east, cxx_name = "hatNorthEast", READ = hat_north_east_get, WRITE = hat_north_east_set, NOTIFY = directions_changed)]
+        #[qproperty(bool, hat_east, cxx_name = "hatEast", READ = hat_east_get, WRITE = hat_east_set, NOTIFY = directions_changed)]
+        #[qproperty(bool, hat_south_east, cxx_name = "hatSouthEast", READ = hat_south_east_get, WRITE = hat_south_east_set, NOTIFY = directions_changed)]
+        #[qproperty(bool, hat_south, cxx_name = "hatSouth", READ = hat_south_get, WRITE = hat_south_set, NOTIFY = directions_changed)]
+        #[qproperty(bool, hat_south_west, cxx_name = "hatSouthWest", READ = hat_south_west_get, WRITE = hat_south_west_set, NOTIFY = directions_changed)]
+        #[qproperty(bool, hat_west, cxx_name = "hatWest", READ = hat_west_get, WRITE = hat_west_set, NOTIFY = directions_changed)]
+        #[qproperty(bool, hat_north_west, cxx_name = "hatNorthWest", READ = hat_north_west_get, WRITE = hat_north_west_set, NOTIFY = directions_changed)]
+        type HatDirections = super::HatDirectionsRust;
+
+        #[qsignal]
+        fn directions_changed(self: Pin<&mut HatDirections>);
+        fn hat_north_get(self: &HatDirections) -> bool;
+        fn hat_north_set(self: Pin<&mut HatDirections>, value: bool);
+        fn hat_north_east_get(self: &HatDirections) -> bool;
+        fn hat_north_east_set(self: Pin<&mut HatDirections>, value: bool);
+        fn hat_east_get(self: &HatDirections) -> bool;
+        fn hat_east_set(self: Pin<&mut HatDirections>, value: bool);
+        fn hat_south_east_get(self: &HatDirections) -> bool;
+        fn hat_south_east_set(self: Pin<&mut HatDirections>, value: bool);
+        fn hat_south_get(self: &HatDirections) -> bool;
+        fn hat_south_set(self: Pin<&mut HatDirections>, value: bool);
+        fn hat_south_west_get(self: &HatDirections) -> bool;
+        fn hat_south_west_set(self: Pin<&mut HatDirections>, value: bool);
+        fn hat_west_get(self: &HatDirections) -> bool;
+        fn hat_west_set(self: Pin<&mut HatDirections>, value: bool);
+        fn hat_north_west_get(self: &HatDirections) -> bool;
+        fn hat_north_west_set(self: Pin<&mut HatDirections>, value: bool);
+        /// Its condition's record and the comparator's number; set once by the factory.
+        fn set_ref(self: Pin<&mut HatDirections>, handle: u64, key: i64);
+        // END CONDITION OBJECTS
         // BEGIN EDITOR AxisDeltaModel (gen_bridge.py)
         #[qobject]
         #[qml_element]
@@ -434,6 +720,690 @@ pub mod qobject {
         fn change_threshold_get(self: &AxisDeltaModel) -> f64;
         fn change_threshold_set(self: Pin<&mut AxisDeltaModel>, value: f64);
         // END EDITOR AxisDeltaModel
+        // BEGIN EDITOR MapToKeyboardModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QString, key_combination, cxx_name = "keyCombination", READ = key_combination_get, NOTIFY = changed)]
+        // BEGIN BASE MapToKeyboardModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type MapToKeyboardModel = super::MapToKeyboardModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut MapToKeyboardModel>);
+
+        fn input_type_get(self: &MapToKeyboardModel) -> i32;
+
+        fn name_get(self: &MapToKeyboardModel) -> QString;
+
+        fn qml_path_get(self: &MapToKeyboardModel) -> QString;
+
+        fn icon_get(self: &MapToKeyboardModel) -> QString;
+
+        fn user_feedback_get(self: &MapToKeyboardModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &MapToKeyboardModel) -> QString;
+
+        fn is_valid_get(self: &MapToKeyboardModel) -> bool;
+
+        fn id_get(self: &MapToKeyboardModel) -> QString;
+
+        fn sequence_index_get(self: &MapToKeyboardModel) -> i32;
+
+        fn root_action_id_get(self: &MapToKeyboardModel) -> QString;
+
+        fn last_in_container_get(self: &MapToKeyboardModel) -> bool;
+
+        fn can_change_activation_get(self: &MapToKeyboardModel) -> bool;
+
+        fn action_behavior_get(self: &MapToKeyboardModel) -> QString;
+
+        fn compatible_actions_get(self: &MapToKeyboardModel) -> QStringList;
+
+        fn action_label_get(self: &MapToKeyboardModel) -> QString;
+        fn action_label_set(self: Pin<&mut MapToKeyboardModel>, value: &QString);
+
+        fn activate_on_press_get(self: &MapToKeyboardModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut MapToKeyboardModel>, value: bool);
+
+        fn activate_on_release_get(self: &MapToKeyboardModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut MapToKeyboardModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &MapToKeyboardModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut MapToKeyboardModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(
+            self: Pin<&mut MapToKeyboardModel>,
+            source: i32,
+            target: i32,
+            method: &QString,
+        );
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut MapToKeyboardModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut MapToKeyboardModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut MapToKeyboardModel>, handle: u64, address: usize);
+        // END BASE MapToKeyboardModel
+
+        #[qsignal]
+        #[cxx_name = "changed"]
+        fn changed(self: Pin<&mut MapToKeyboardModel>);
+
+        fn key_combination_get(self: &MapToKeyboardModel) -> QString;
+
+        #[qinvokable]
+        #[cxx_name = "updateInputs"]
+        fn update_inputs(self: Pin<&mut MapToKeyboardModel>, a0: &QList_QVariant);
+        // END EDITOR MapToKeyboardModel
+        // BEGIN EDITOR SendOscModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QList_QVariant, target_choices, cxx_name = "targetChoices", READ = target_choices_get, NOTIFY = target_changed)]
+        #[qproperty(QString, cant_send_text, cxx_name = "cantSendText", READ = cant_send_text_get, NOTIFY = cant_send_text_changed)]
+        #[qproperty(QString, target, cxx_name = "target", READ = target_get, WRITE = target_set, NOTIFY = target_changed)]
+        #[qproperty(QString, address, cxx_name = "address", READ = address_get, WRITE = address_set, NOTIFY = address_changed)]
+        #[qproperty(QString, address_error, cxx_name = "addressError", READ = address_error_get, NOTIFY = address_changed)]
+        #[qproperty(QList_QVariant, values, cxx_name = "values", READ = values_get, NOTIFY = values_changed)]
+        #[qproperty(f64, input_min, cxx_name = "inputMin", READ = input_min_get, WRITE = input_min_set, NOTIFY = input_min_changed)]
+        #[qproperty(f64, input_max, cxx_name = "inputMax", READ = input_max_get, WRITE = input_max_set, NOTIFY = input_max_changed)]
+        // BEGIN BASE SendOscModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type SendOscModel = super::SendOscModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut SendOscModel>);
+
+        fn input_type_get(self: &SendOscModel) -> i32;
+
+        fn name_get(self: &SendOscModel) -> QString;
+
+        fn qml_path_get(self: &SendOscModel) -> QString;
+
+        fn icon_get(self: &SendOscModel) -> QString;
+
+        fn user_feedback_get(self: &SendOscModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &SendOscModel) -> QString;
+
+        fn is_valid_get(self: &SendOscModel) -> bool;
+
+        fn id_get(self: &SendOscModel) -> QString;
+
+        fn sequence_index_get(self: &SendOscModel) -> i32;
+
+        fn root_action_id_get(self: &SendOscModel) -> QString;
+
+        fn last_in_container_get(self: &SendOscModel) -> bool;
+
+        fn can_change_activation_get(self: &SendOscModel) -> bool;
+
+        fn action_behavior_get(self: &SendOscModel) -> QString;
+
+        fn compatible_actions_get(self: &SendOscModel) -> QStringList;
+
+        fn action_label_get(self: &SendOscModel) -> QString;
+        fn action_label_set(self: Pin<&mut SendOscModel>, value: &QString);
+
+        fn activate_on_press_get(self: &SendOscModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut SendOscModel>, value: bool);
+
+        fn activate_on_release_get(self: &SendOscModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut SendOscModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &SendOscModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(self: Pin<&mut SendOscModel>, action_name: &QString, selector: &QString);
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut SendOscModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut SendOscModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut SendOscModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut SendOscModel>, handle: u64, address: usize);
+        // END BASE SendOscModel
+
+        #[qsignal]
+        #[cxx_name = "targetChanged"]
+        fn target_changed(self: Pin<&mut SendOscModel>);
+
+        #[qsignal]
+        #[cxx_name = "addressChanged"]
+        fn address_changed(self: Pin<&mut SendOscModel>);
+
+        #[qsignal]
+        #[cxx_name = "valuesChanged"]
+        fn values_changed(self: Pin<&mut SendOscModel>);
+
+        #[qsignal]
+        #[cxx_name = "inputMinChanged"]
+        fn input_min_changed(self: Pin<&mut SendOscModel>);
+
+        #[qsignal]
+        #[cxx_name = "inputMaxChanged"]
+        fn input_max_changed(self: Pin<&mut SendOscModel>);
+
+        #[qsignal]
+        #[cxx_name = "cantSendTextChanged"]
+        fn cant_send_text_changed(self: Pin<&mut SendOscModel>);
+
+        fn target_choices_get(self: &SendOscModel) -> QList_QVariant;
+
+        fn cant_send_text_get(self: &SendOscModel) -> QString;
+
+        fn target_get(self: &SendOscModel) -> QString;
+        fn target_set(self: Pin<&mut SendOscModel>, value: &QString);
+
+        fn address_get(self: &SendOscModel) -> QString;
+        fn address_set(self: Pin<&mut SendOscModel>, value: &QString);
+
+        fn address_error_get(self: &SendOscModel) -> QString;
+
+        fn values_get(self: &SendOscModel) -> QList_QVariant;
+
+        fn input_min_get(self: &SendOscModel) -> f64;
+        fn input_min_set(self: Pin<&mut SendOscModel>, value: f64);
+
+        fn input_max_get(self: &SendOscModel) -> f64;
+        fn input_max_set(self: Pin<&mut SendOscModel>, value: f64);
+
+        #[qinvokable]
+        #[cxx_name = "addValue"]
+        fn add_value(self: Pin<&mut SendOscModel>);
+
+        #[qinvokable]
+        #[cxx_name = "removeValue"]
+        fn remove_value(self: Pin<&mut SendOscModel>, a0: i32);
+
+        #[qinvokable]
+        #[cxx_name = "setValueField"]
+        fn set_value_field(self: Pin<&mut SendOscModel>, a0: i32, a1: &QString, a2: &QString);
+
+        #[qinvokable]
+        #[cxx_name = "_targets_changed"]
+        fn _targets_changed(self: Pin<&mut SendOscModel>);
+        // END EDITOR SendOscModel
+        // BEGIN EDITOR MergeAxisModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QVariant, operation_list, cxx_name = "operationList", READ = operation_list_get, NOTIFY = model_changed)]
+        #[qproperty(QVariant, merge_action_list, cxx_name = "mergeActionList", READ = merge_action_list_get, NOTIFY = model_changed)]
+        #[qproperty(QString, label, cxx_name = "label", READ = label_get, WRITE = label_set, NOTIFY = model_changed)]
+        #[qproperty(QString, merge_action, cxx_name = "mergeAction", READ = merge_action_get, WRITE = merge_action_set, NOTIFY = model_changed)]
+        #[qproperty(QVariant, first_axis, cxx_name = "firstAxis", READ = first_axis_get, WRITE = first_axis_set, NOTIFY = model_changed)]
+        #[qproperty(QVariant, second_axis, cxx_name = "secondAxis", READ = second_axis_get, WRITE = second_axis_set, NOTIFY = model_changed)]
+        #[qproperty(QString, operation, cxx_name = "operation", READ = operation_get, WRITE = operation_set, NOTIFY = model_changed)]
+        // BEGIN BASE MergeAxisModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type MergeAxisModel = super::MergeAxisModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut MergeAxisModel>);
+
+        fn input_type_get(self: &MergeAxisModel) -> i32;
+
+        fn name_get(self: &MergeAxisModel) -> QString;
+
+        fn qml_path_get(self: &MergeAxisModel) -> QString;
+
+        fn icon_get(self: &MergeAxisModel) -> QString;
+
+        fn user_feedback_get(self: &MergeAxisModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &MergeAxisModel) -> QString;
+
+        fn is_valid_get(self: &MergeAxisModel) -> bool;
+
+        fn id_get(self: &MergeAxisModel) -> QString;
+
+        fn sequence_index_get(self: &MergeAxisModel) -> i32;
+
+        fn root_action_id_get(self: &MergeAxisModel) -> QString;
+
+        fn last_in_container_get(self: &MergeAxisModel) -> bool;
+
+        fn can_change_activation_get(self: &MergeAxisModel) -> bool;
+
+        fn action_behavior_get(self: &MergeAxisModel) -> QString;
+
+        fn compatible_actions_get(self: &MergeAxisModel) -> QStringList;
+
+        fn action_label_get(self: &MergeAxisModel) -> QString;
+        fn action_label_set(self: Pin<&mut MergeAxisModel>, value: &QString);
+
+        fn activate_on_press_get(self: &MergeAxisModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut MergeAxisModel>, value: bool);
+
+        fn activate_on_release_get(self: &MergeAxisModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut MergeAxisModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &MergeAxisModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(self: Pin<&mut MergeAxisModel>, action_name: &QString, selector: &QString);
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut MergeAxisModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut MergeAxisModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut MergeAxisModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut MergeAxisModel>, handle: u64, address: usize);
+        // END BASE MergeAxisModel
+
+        #[qsignal]
+        #[cxx_name = "modelChanged"]
+        fn model_changed(self: Pin<&mut MergeAxisModel>);
+
+        fn operation_list_get(self: &MergeAxisModel) -> QVariant;
+
+        fn merge_action_list_get(self: &MergeAxisModel) -> QVariant;
+
+        fn label_get(self: &MergeAxisModel) -> QString;
+        fn label_set(self: Pin<&mut MergeAxisModel>, value: &QString);
+
+        fn merge_action_get(self: &MergeAxisModel) -> QString;
+        fn merge_action_set(self: Pin<&mut MergeAxisModel>, value: &QString);
+
+        fn first_axis_get(self: &MergeAxisModel) -> QVariant;
+        fn first_axis_set(self: Pin<&mut MergeAxisModel>, value: &QVariant);
+
+        fn second_axis_get(self: &MergeAxisModel) -> QVariant;
+        fn second_axis_set(self: Pin<&mut MergeAxisModel>, value: &QVariant);
+
+        fn operation_get(self: &MergeAxisModel) -> QString;
+        fn operation_set(self: Pin<&mut MergeAxisModel>, value: &QString);
+
+        #[qinvokable]
+        #[cxx_name = "newMergeAxis"]
+        fn new_merge_axis(self: Pin<&mut MergeAxisModel>);
+        // END EDITOR MergeAxisModel
+        // BEGIN EDITOR DualAxisDeadzoneModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QVariant, deadzone_action_list, cxx_name = "deadzoneActionList", READ = deadzone_action_list_get, NOTIFY = model_changed)]
+        #[qproperty(f64, inner_deadzone, cxx_name = "innerDeadzone", READ = inner_deadzone_get, WRITE = inner_deadzone_set, NOTIFY = model_changed)]
+        #[qproperty(QString, label, cxx_name = "label", READ = label_get, WRITE = label_set, NOTIFY = model_changed)]
+        #[qproperty(f64, outer_deadzone, cxx_name = "outerDeadzone", READ = outer_deadzone_get, WRITE = outer_deadzone_set, NOTIFY = model_changed)]
+        #[qproperty(QVariant, axis1, cxx_name = "axis1", READ = axis1_get, WRITE = axis1_set, NOTIFY = model_changed)]
+        #[qproperty(QVariant, axis2, cxx_name = "axis2", READ = axis2_get, WRITE = axis2_set, NOTIFY = model_changed)]
+        #[qproperty(QString, deadzone, cxx_name = "deadzone", READ = deadzone_get, WRITE = deadzone_set, NOTIFY = model_changed)]
+        // BEGIN BASE DualAxisDeadzoneModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type DualAxisDeadzoneModel = super::DualAxisDeadzoneModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut DualAxisDeadzoneModel>);
+
+        fn input_type_get(self: &DualAxisDeadzoneModel) -> i32;
+
+        fn name_get(self: &DualAxisDeadzoneModel) -> QString;
+
+        fn qml_path_get(self: &DualAxisDeadzoneModel) -> QString;
+
+        fn icon_get(self: &DualAxisDeadzoneModel) -> QString;
+
+        fn user_feedback_get(self: &DualAxisDeadzoneModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &DualAxisDeadzoneModel) -> QString;
+
+        fn is_valid_get(self: &DualAxisDeadzoneModel) -> bool;
+
+        fn id_get(self: &DualAxisDeadzoneModel) -> QString;
+
+        fn sequence_index_get(self: &DualAxisDeadzoneModel) -> i32;
+
+        fn root_action_id_get(self: &DualAxisDeadzoneModel) -> QString;
+
+        fn last_in_container_get(self: &DualAxisDeadzoneModel) -> bool;
+
+        fn can_change_activation_get(self: &DualAxisDeadzoneModel) -> bool;
+
+        fn action_behavior_get(self: &DualAxisDeadzoneModel) -> QString;
+
+        fn compatible_actions_get(self: &DualAxisDeadzoneModel) -> QStringList;
+
+        fn action_label_get(self: &DualAxisDeadzoneModel) -> QString;
+        fn action_label_set(self: Pin<&mut DualAxisDeadzoneModel>, value: &QString);
+
+        fn activate_on_press_get(self: &DualAxisDeadzoneModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut DualAxisDeadzoneModel>, value: bool);
+
+        fn activate_on_release_get(self: &DualAxisDeadzoneModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut DualAxisDeadzoneModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &DualAxisDeadzoneModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut DualAxisDeadzoneModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(
+            self: Pin<&mut DualAxisDeadzoneModel>,
+            source: i32,
+            target: i32,
+            method: &QString,
+        );
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut DualAxisDeadzoneModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut DualAxisDeadzoneModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut DualAxisDeadzoneModel>, handle: u64, address: usize);
+        // END BASE DualAxisDeadzoneModel
+
+        #[qsignal]
+        #[cxx_name = "modelChanged"]
+        fn model_changed(self: Pin<&mut DualAxisDeadzoneModel>);
+
+        fn deadzone_action_list_get(self: &DualAxisDeadzoneModel) -> QVariant;
+
+        fn inner_deadzone_get(self: &DualAxisDeadzoneModel) -> f64;
+        fn inner_deadzone_set(self: Pin<&mut DualAxisDeadzoneModel>, value: f64);
+
+        fn label_get(self: &DualAxisDeadzoneModel) -> QString;
+        fn label_set(self: Pin<&mut DualAxisDeadzoneModel>, value: &QString);
+
+        fn outer_deadzone_get(self: &DualAxisDeadzoneModel) -> f64;
+        fn outer_deadzone_set(self: Pin<&mut DualAxisDeadzoneModel>, value: f64);
+
+        fn axis1_get(self: &DualAxisDeadzoneModel) -> QVariant;
+        fn axis1_set(self: Pin<&mut DualAxisDeadzoneModel>, value: &QVariant);
+
+        fn axis2_get(self: &DualAxisDeadzoneModel) -> QVariant;
+        fn axis2_set(self: Pin<&mut DualAxisDeadzoneModel>, value: &QVariant);
+
+        fn deadzone_get(self: &DualAxisDeadzoneModel) -> QString;
+        fn deadzone_set(self: Pin<&mut DualAxisDeadzoneModel>, value: &QString);
+
+        #[qinvokable]
+        #[cxx_name = "newDeadzone"]
+        fn new_deadzone(self: Pin<&mut DualAxisDeadzoneModel>);
+        // END EDITOR DualAxisDeadzoneModel
+        // BEGIN EDITOR MacroModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QVariant, actions, cxx_name = "actions", READ = actions_get, CONSTANT)]
+        #[qproperty(i32, repeat_count, cxx_name = "repeatCount", READ = repeat_count_get, WRITE = repeat_count_set, NOTIFY = changed)]
+        #[qproperty(f64, repeat_delay, cxx_name = "repeatDelay", READ = repeat_delay_get, WRITE = repeat_delay_set, NOTIFY = changed)]
+        #[qproperty(QString, repeat_mode, cxx_name = "repeatMode", READ = repeat_mode_get, WRITE = repeat_mode_set, NOTIFY = changed)]
+        #[qproperty(bool, is_exclusive, cxx_name = "isExclusive", READ = is_exclusive_get, WRITE = is_exclusive_set, NOTIFY = changed)]
+        #[qproperty(bool, is_preemptive, cxx_name = "isPreemptive", READ = is_preemptive_get, WRITE = is_preemptive_set, NOTIFY = changed)]
+        #[qproperty(bool, is_recording, cxx_name = "isRecording", READ = is_recording_get, NOTIFY = recording_changed)]
+        #[qproperty(bool, record_keyboard, cxx_name = "recordKeyboard", READ = record_keyboard_get, WRITE = record_keyboard_set, NOTIFY = recording_changed)]
+        #[qproperty(bool, record_mouse, cxx_name = "recordMouse", READ = record_mouse_get, WRITE = record_mouse_set, NOTIFY = recording_changed)]
+        #[qproperty(bool, record_joystick_button, cxx_name = "recordJoystickButton", READ = record_joystick_button_get, WRITE = record_joystick_button_set, NOTIFY = recording_changed)]
+        #[qproperty(bool, record_joystick_axis, cxx_name = "recordJoystickAxis", READ = record_joystick_axis_get, WRITE = record_joystick_axis_set, NOTIFY = recording_changed)]
+        #[qproperty(bool, record_joystick_hat, cxx_name = "recordJoystickHat", READ = record_joystick_hat_get, WRITE = record_joystick_hat_set, NOTIFY = recording_changed)]
+        #[qproperty(bool, record_timings, cxx_name = "recordTimings", READ = record_timings_get, WRITE = record_timings_set, NOTIFY = recording_changed)]
+        // BEGIN BASE MacroModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type MacroModel = super::MacroModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut MacroModel>);
+
+        fn input_type_get(self: &MacroModel) -> i32;
+
+        fn name_get(self: &MacroModel) -> QString;
+
+        fn qml_path_get(self: &MacroModel) -> QString;
+
+        fn icon_get(self: &MacroModel) -> QString;
+
+        fn user_feedback_get(self: &MacroModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &MacroModel) -> QString;
+
+        fn is_valid_get(self: &MacroModel) -> bool;
+
+        fn id_get(self: &MacroModel) -> QString;
+
+        fn sequence_index_get(self: &MacroModel) -> i32;
+
+        fn root_action_id_get(self: &MacroModel) -> QString;
+
+        fn last_in_container_get(self: &MacroModel) -> bool;
+
+        fn can_change_activation_get(self: &MacroModel) -> bool;
+
+        fn action_behavior_get(self: &MacroModel) -> QString;
+
+        fn compatible_actions_get(self: &MacroModel) -> QStringList;
+
+        fn action_label_get(self: &MacroModel) -> QString;
+        fn action_label_set(self: Pin<&mut MacroModel>, value: &QString);
+
+        fn activate_on_press_get(self: &MacroModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut MacroModel>, value: bool);
+
+        fn activate_on_release_get(self: &MacroModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut MacroModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &MacroModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(self: Pin<&mut MacroModel>, action_name: &QString, selector: &QString);
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut MacroModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut MacroModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut MacroModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut MacroModel>, handle: u64, address: usize);
+        // END BASE MacroModel
+
+        #[qsignal]
+        #[cxx_name = "changed"]
+        fn changed(self: Pin<&mut MacroModel>);
+
+        #[qsignal]
+        #[cxx_name = "recordingChanged"]
+        fn recording_changed(self: Pin<&mut MacroModel>);
+
+        fn actions_get(self: &MacroModel) -> QVariant;
+
+        fn repeat_count_get(self: &MacroModel) -> i32;
+        fn repeat_count_set(self: Pin<&mut MacroModel>, value: i32);
+
+        fn repeat_delay_get(self: &MacroModel) -> f64;
+        fn repeat_delay_set(self: Pin<&mut MacroModel>, value: f64);
+
+        fn repeat_mode_get(self: &MacroModel) -> QString;
+        fn repeat_mode_set(self: Pin<&mut MacroModel>, value: &QString);
+
+        fn is_exclusive_get(self: &MacroModel) -> bool;
+        fn is_exclusive_set(self: Pin<&mut MacroModel>, value: bool);
+
+        fn is_preemptive_get(self: &MacroModel) -> bool;
+        fn is_preemptive_set(self: Pin<&mut MacroModel>, value: bool);
+
+        fn is_recording_get(self: &MacroModel) -> bool;
+
+        fn record_keyboard_get(self: &MacroModel) -> bool;
+        fn record_keyboard_set(self: Pin<&mut MacroModel>, value: bool);
+
+        fn record_mouse_get(self: &MacroModel) -> bool;
+        fn record_mouse_set(self: Pin<&mut MacroModel>, value: bool);
+
+        fn record_joystick_button_get(self: &MacroModel) -> bool;
+        fn record_joystick_button_set(self: Pin<&mut MacroModel>, value: bool);
+
+        fn record_joystick_axis_get(self: &MacroModel) -> bool;
+        fn record_joystick_axis_set(self: Pin<&mut MacroModel>, value: bool);
+
+        fn record_joystick_hat_get(self: &MacroModel) -> bool;
+        fn record_joystick_hat_set(self: Pin<&mut MacroModel>, value: bool);
+
+        fn record_timings_get(self: &MacroModel) -> bool;
+        fn record_timings_set(self: Pin<&mut MacroModel>, value: bool);
+
+        #[qinvokable]
+        #[cxx_name = "addAction"]
+        fn add_action(self: Pin<&mut MacroModel>, a0: &QString);
+
+        #[qinvokable]
+        #[cxx_name = "removeStep"]
+        fn remove_step(self: Pin<&mut MacroModel>, a0: i32);
+
+        #[qinvokable]
+        #[cxx_name = "dropCallback"]
+        fn drop_callback(self: Pin<&mut MacroModel>, a0: i32, a1: i32, a2: &QString);
+
+        #[qinvokable]
+        #[cxx_name = "startRecording"]
+        fn start_recording(self: Pin<&mut MacroModel>);
+
+        #[qinvokable]
+        #[cxx_name = "stopRecording"]
+        fn stop_recording(self: Pin<&mut MacroModel>);
+        // END EDITOR MacroModel
         // BEGIN EDITOR SmartToggleModel (gen_bridge.py)
         #[qobject]
         #[qml_element]
@@ -2190,6 +3160,488 @@ pub mod qobject {
         #[cxx_name = "removeSequence"]
         fn remove_sequence(self: Pin<&mut ChainModel>, a0: i32);
         // END EDITOR ChainModel
+        // BEGIN EDITOR MapToMouseModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QString, button, cxx_name = "button", READ = button_get, NOTIFY = changed)]
+        #[qproperty(QString, mode, cxx_name = "mode", READ = mode_get, WRITE = mode_set, NOTIFY = changed)]
+        #[qproperty(i32, direction, cxx_name = "direction", READ = direction_get, WRITE = direction_set, NOTIFY = changed)]
+        #[qproperty(i32, min_speed, cxx_name = "minSpeed", READ = min_speed_get, WRITE = min_speed_set, NOTIFY = changed)]
+        #[qproperty(i32, max_speed, cxx_name = "maxSpeed", READ = max_speed_get, WRITE = max_speed_set, NOTIFY = changed)]
+        #[qproperty(f64, time_to_max_speed, cxx_name = "timeToMaxSpeed", READ = time_to_max_speed_get, WRITE = time_to_max_speed_set, NOTIFY = changed)]
+        // BEGIN BASE MapToMouseModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type MapToMouseModel = super::MapToMouseModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut MapToMouseModel>);
+
+        fn input_type_get(self: &MapToMouseModel) -> i32;
+
+        fn name_get(self: &MapToMouseModel) -> QString;
+
+        fn qml_path_get(self: &MapToMouseModel) -> QString;
+
+        fn icon_get(self: &MapToMouseModel) -> QString;
+
+        fn user_feedback_get(self: &MapToMouseModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &MapToMouseModel) -> QString;
+
+        fn is_valid_get(self: &MapToMouseModel) -> bool;
+
+        fn id_get(self: &MapToMouseModel) -> QString;
+
+        fn sequence_index_get(self: &MapToMouseModel) -> i32;
+
+        fn root_action_id_get(self: &MapToMouseModel) -> QString;
+
+        fn last_in_container_get(self: &MapToMouseModel) -> bool;
+
+        fn can_change_activation_get(self: &MapToMouseModel) -> bool;
+
+        fn action_behavior_get(self: &MapToMouseModel) -> QString;
+
+        fn compatible_actions_get(self: &MapToMouseModel) -> QStringList;
+
+        fn action_label_get(self: &MapToMouseModel) -> QString;
+        fn action_label_set(self: Pin<&mut MapToMouseModel>, value: &QString);
+
+        fn activate_on_press_get(self: &MapToMouseModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut MapToMouseModel>, value: bool);
+
+        fn activate_on_release_get(self: &MapToMouseModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut MapToMouseModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &MapToMouseModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut MapToMouseModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut MapToMouseModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut MapToMouseModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut MapToMouseModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut MapToMouseModel>, handle: u64, address: usize);
+        // END BASE MapToMouseModel
+
+        #[qsignal]
+        #[cxx_name = "changed"]
+        fn changed(self: Pin<&mut MapToMouseModel>);
+
+        fn button_get(self: &MapToMouseModel) -> QString;
+
+        fn mode_get(self: &MapToMouseModel) -> QString;
+        fn mode_set(self: Pin<&mut MapToMouseModel>, value: &QString);
+
+        fn direction_get(self: &MapToMouseModel) -> i32;
+        fn direction_set(self: Pin<&mut MapToMouseModel>, value: i32);
+
+        fn min_speed_get(self: &MapToMouseModel) -> i32;
+        fn min_speed_set(self: Pin<&mut MapToMouseModel>, value: i32);
+
+        fn max_speed_get(self: &MapToMouseModel) -> i32;
+        fn max_speed_set(self: Pin<&mut MapToMouseModel>, value: i32);
+
+        fn time_to_max_speed_get(self: &MapToMouseModel) -> f64;
+        fn time_to_max_speed_set(self: Pin<&mut MapToMouseModel>, value: f64);
+
+        #[qinvokable]
+        #[cxx_name = "updateInputs"]
+        fn update_inputs(self: Pin<&mut MapToMouseModel>, a0: &QList_QVariant);
+        // END EDITOR MapToMouseModel
+        // BEGIN EDITOR MapToLogicalDeviceModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QVariant, logical_input_identifier, cxx_name = "logicalInputIdentifier", READ = logical_input_identifier_get, WRITE = logical_input_identifier_set, NOTIFY = logical_input_identifier_changed)]
+        #[qproperty(QString, logical_input_type, cxx_name = "logicalInputType", READ = logical_input_type_get, NOTIFY = logical_input_identifier_changed)]
+        #[qproperty(QString, axis_mode, cxx_name = "axisMode", READ = axis_mode_get, WRITE = axis_mode_set, NOTIFY = axis_mode_changed)]
+        #[qproperty(f64, axis_scaling, cxx_name = "axisScaling", READ = axis_scaling_get, WRITE = axis_scaling_set, NOTIFY = axis_scaling_changed)]
+        #[qproperty(bool, button_inverted, cxx_name = "buttonInverted", READ = button_inverted_get, WRITE = button_inverted_set, NOTIFY = button_inverted_changed)]
+        #[qproperty(QVariant, control_picker, cxx_name = "controlPicker", READ = control_picker_get, CONSTANT)]
+        // BEGIN BASE MapToLogicalDeviceModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type MapToLogicalDeviceModel = super::MapToLogicalDeviceModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut MapToLogicalDeviceModel>);
+
+        fn input_type_get(self: &MapToLogicalDeviceModel) -> i32;
+
+        fn name_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn qml_path_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn icon_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn user_feedback_get(self: &MapToLogicalDeviceModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn is_valid_get(self: &MapToLogicalDeviceModel) -> bool;
+
+        fn id_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn sequence_index_get(self: &MapToLogicalDeviceModel) -> i32;
+
+        fn root_action_id_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn last_in_container_get(self: &MapToLogicalDeviceModel) -> bool;
+
+        fn can_change_activation_get(self: &MapToLogicalDeviceModel) -> bool;
+
+        fn action_behavior_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn compatible_actions_get(self: &MapToLogicalDeviceModel) -> QStringList;
+
+        fn action_label_get(self: &MapToLogicalDeviceModel) -> QString;
+        fn action_label_set(self: Pin<&mut MapToLogicalDeviceModel>, value: &QString);
+
+        fn activate_on_press_get(self: &MapToLogicalDeviceModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut MapToLogicalDeviceModel>, value: bool);
+
+        fn activate_on_release_get(self: &MapToLogicalDeviceModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut MapToLogicalDeviceModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &MapToLogicalDeviceModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut MapToLogicalDeviceModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(
+            self: Pin<&mut MapToLogicalDeviceModel>,
+            source: i32,
+            target: i32,
+            method: &QString,
+        );
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut MapToLogicalDeviceModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut MapToLogicalDeviceModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut MapToLogicalDeviceModel>, handle: u64, address: usize);
+        // END BASE MapToLogicalDeviceModel
+
+        #[qsignal]
+        #[cxx_name = "logicalInputIdentifierChanged"]
+        fn logical_input_identifier_changed(self: Pin<&mut MapToLogicalDeviceModel>);
+
+        #[qsignal]
+        #[cxx_name = "axisModeChanged"]
+        fn axis_mode_changed(self: Pin<&mut MapToLogicalDeviceModel>);
+
+        #[qsignal]
+        #[cxx_name = "axisScalingChanged"]
+        fn axis_scaling_changed(self: Pin<&mut MapToLogicalDeviceModel>);
+
+        #[qsignal]
+        #[cxx_name = "buttonInvertedChanged"]
+        fn button_inverted_changed(self: Pin<&mut MapToLogicalDeviceModel>);
+
+        fn logical_input_identifier_get(self: &MapToLogicalDeviceModel) -> QVariant;
+        fn logical_input_identifier_set(self: Pin<&mut MapToLogicalDeviceModel>, value: &QVariant);
+
+        fn logical_input_type_get(self: &MapToLogicalDeviceModel) -> QString;
+
+        fn axis_mode_get(self: &MapToLogicalDeviceModel) -> QString;
+        fn axis_mode_set(self: Pin<&mut MapToLogicalDeviceModel>, value: &QString);
+
+        fn axis_scaling_get(self: &MapToLogicalDeviceModel) -> f64;
+        fn axis_scaling_set(self: Pin<&mut MapToLogicalDeviceModel>, value: f64);
+
+        fn button_inverted_get(self: &MapToLogicalDeviceModel) -> bool;
+        fn button_inverted_set(self: Pin<&mut MapToLogicalDeviceModel>, value: bool);
+
+        fn control_picker_get(self: &MapToLogicalDeviceModel) -> QVariant;
+        // END EDITOR MapToLogicalDeviceModel
+        // BEGIN EDITOR ReferenceModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QVariant, actions, cxx_name = "actions", READ = actions_get, NOTIFY = model_changed)]
+        // BEGIN BASE ReferenceModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type ReferenceModel = super::ReferenceModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut ReferenceModel>);
+
+        fn input_type_get(self: &ReferenceModel) -> i32;
+
+        fn name_get(self: &ReferenceModel) -> QString;
+
+        fn qml_path_get(self: &ReferenceModel) -> QString;
+
+        fn icon_get(self: &ReferenceModel) -> QString;
+
+        fn user_feedback_get(self: &ReferenceModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &ReferenceModel) -> QString;
+
+        fn is_valid_get(self: &ReferenceModel) -> bool;
+
+        fn id_get(self: &ReferenceModel) -> QString;
+
+        fn sequence_index_get(self: &ReferenceModel) -> i32;
+
+        fn root_action_id_get(self: &ReferenceModel) -> QString;
+
+        fn last_in_container_get(self: &ReferenceModel) -> bool;
+
+        fn can_change_activation_get(self: &ReferenceModel) -> bool;
+
+        fn action_behavior_get(self: &ReferenceModel) -> QString;
+
+        fn compatible_actions_get(self: &ReferenceModel) -> QStringList;
+
+        fn action_label_get(self: &ReferenceModel) -> QString;
+        fn action_label_set(self: Pin<&mut ReferenceModel>, value: &QString);
+
+        fn activate_on_press_get(self: &ReferenceModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut ReferenceModel>, value: bool);
+
+        fn activate_on_release_get(self: &ReferenceModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut ReferenceModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &ReferenceModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(self: Pin<&mut ReferenceModel>, action_name: &QString, selector: &QString);
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut ReferenceModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut ReferenceModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut ReferenceModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut ReferenceModel>, handle: u64, address: usize);
+        // END BASE ReferenceModel
+
+        #[qsignal]
+        #[cxx_name = "modelChanged"]
+        fn model_changed(self: Pin<&mut ReferenceModel>);
+
+        fn actions_get(self: &ReferenceModel) -> QVariant;
+
+        #[qinvokable]
+        #[cxx_name = "referenceAction"]
+        fn reference_action(self: Pin<&mut ReferenceModel>, a0: &QString);
+
+        #[qinvokable]
+        #[cxx_name = "duplicateAction"]
+        fn duplicate_action(self: Pin<&mut ReferenceModel>, a0: &QString);
+        // END EDITOR ReferenceModel
+        // BEGIN EDITOR ConditionModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QList_QVariant, logical_operators, cxx_name = "logicalOperators", READ = logical_operators_get, CONSTANT)]
+        #[qproperty(QList_QVariant, condition_operators, cxx_name = "conditionOperators", READ = condition_operators_get, CONSTANT)]
+        #[qproperty(QList_QVariant, conditions, cxx_name = "conditions", READ = conditions_get, NOTIFY = conditions_changed)]
+        #[qproperty(QString, logical_operator, cxx_name = "logicalOperator", READ = logical_operator_get, WRITE = logical_operator_set, NOTIFY = logical_operator_changed)]
+        // BEGIN BASE ConditionModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type ConditionModel = super::ConditionModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut ConditionModel>);
+
+        fn input_type_get(self: &ConditionModel) -> i32;
+
+        fn name_get(self: &ConditionModel) -> QString;
+
+        fn qml_path_get(self: &ConditionModel) -> QString;
+
+        fn icon_get(self: &ConditionModel) -> QString;
+
+        fn user_feedback_get(self: &ConditionModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &ConditionModel) -> QString;
+
+        fn is_valid_get(self: &ConditionModel) -> bool;
+
+        fn id_get(self: &ConditionModel) -> QString;
+
+        fn sequence_index_get(self: &ConditionModel) -> i32;
+
+        fn root_action_id_get(self: &ConditionModel) -> QString;
+
+        fn last_in_container_get(self: &ConditionModel) -> bool;
+
+        fn can_change_activation_get(self: &ConditionModel) -> bool;
+
+        fn action_behavior_get(self: &ConditionModel) -> QString;
+
+        fn compatible_actions_get(self: &ConditionModel) -> QStringList;
+
+        fn action_label_get(self: &ConditionModel) -> QString;
+        fn action_label_set(self: Pin<&mut ConditionModel>, value: &QString);
+
+        fn activate_on_press_get(self: &ConditionModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut ConditionModel>, value: bool);
+
+        fn activate_on_release_get(self: &ConditionModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut ConditionModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &ConditionModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(self: Pin<&mut ConditionModel>, action_name: &QString, selector: &QString);
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut ConditionModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut ConditionModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut ConditionModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut ConditionModel>, handle: u64, address: usize);
+        // END BASE ConditionModel
+
+        #[qsignal]
+        #[cxx_name = "logicalOperatorChanged"]
+        fn logical_operator_changed(self: Pin<&mut ConditionModel>);
+
+        #[qsignal]
+        #[cxx_name = "conditionsChanged"]
+        fn conditions_changed(self: Pin<&mut ConditionModel>);
+
+        #[qsignal]
+        #[cxx_name = "actionsChanged"]
+        fn actions_changed(self: Pin<&mut ConditionModel>);
+
+        fn logical_operators_get(self: &ConditionModel) -> QList_QVariant;
+
+        fn condition_operators_get(self: &ConditionModel) -> QList_QVariant;
+
+        fn conditions_get(self: &ConditionModel) -> QList_QVariant;
+
+        fn logical_operator_get(self: &ConditionModel) -> QString;
+        fn logical_operator_set(self: Pin<&mut ConditionModel>, value: &QString);
+
+        #[qinvokable]
+        #[cxx_name = "addCondition"]
+        fn add_condition(self: Pin<&mut ConditionModel>, a0: i32);
+
+        #[qinvokable]
+        #[cxx_name = "removeCondition"]
+        fn remove_condition(self: Pin<&mut ConditionModel>, a0: i32);
+        // END EDITOR ConditionModel
         // BEGIN EDITOR MapToXboxModel (gen_bridge.py)
         #[qobject]
         #[qml_element]
@@ -2335,6 +3787,164 @@ pub mod qobject {
         // END EDITOR MapToXboxModel
         // EDITORS END (gen_bridge.py)
     }
+
+    // Macro's step list and step models (hand-written; `action_editor_models/macro_editor.rs`).
+    #[auto_cxx_name]
+    extern "RustQt" {
+        /// A hardware event the recorder queued (`token`: the event kept on the Python side).
+        #[qinvokable]
+        #[cxx_name = "recordEvent"]
+        fn record_event(self: Pin<&mut MacroModel>, token: i64, event: &QVariant);
+        /// An OSC input event the recorder queued (`value`: the axis value, or 1.0 / 0.0).
+        #[qinvokable]
+        #[cxx_name = "recordOsc"]
+        fn record_osc(
+            self: Pin<&mut MacroModel>,
+            token: i64,
+            uid: &QString,
+            kind: &QString,
+            value: f64,
+        );
+
+        #[qobject]
+        #[base = QAbstractListModel]
+        type MacroStepList = super::MacroStepListRust;
+
+        #[cxx_override]
+        fn row_count(self: &MacroStepList, parent: &QModelIndex) -> i32;
+        #[cxx_override]
+        fn data(self: &MacroStepList, index: &QModelIndex, role: i32) -> QVariant;
+        #[cxx_override]
+        fn role_names(self: &MacroStepList) -> QHash_i32_QByteArray;
+
+        #[qsignal]
+        #[cxx_name = "actionAdded"]
+        fn action_added(self: Pin<&mut MacroStepList>);
+
+        /// One change of the step list, made between its begin and end rows calls: `op`
+        /// "insert" (row `a`), "remove" (row `a`) or "move" (row `a` to `b`).
+        #[qinvokable]
+        #[cxx_name = "editRows"]
+        fn edit_rows(self: Pin<&mut MacroStepList>, op: &QString, a: i32, b: i32);
+        /// Its editor and own address; set once by the factory.
+        fn set_list(self: Pin<&mut MacroStepList>, handle: u64, address: usize);
+
+        #[qobject]
+        #[qproperty(QString, action_type, cxx_name = "actionType", READ = action_type_get, CONSTANT)]
+        #[qproperty(QString, input_type, cxx_name = "inputType", READ = input_type_get, WRITE = input_type_set, NOTIFY = changed)]
+        #[qproperty(QString, label, READ = label_get, NOTIFY = changed)]
+        #[qproperty(bool, is_pressed, cxx_name = "isPressed", READ = is_pressed_get, WRITE = is_pressed_set, NOTIFY = changed)]
+        #[qproperty(f64, axis_value, cxx_name = "axisValue", READ = axis_value_get, WRITE = axis_value_set, NOTIFY = changed)]
+        #[qproperty(QString, hat_direction, cxx_name = "hatDirection", READ = hat_direction_get, WRITE = hat_direction_set, NOTIFY = changed)]
+        #[qproperty(QString, key, READ = key_get, NOTIFY = changed)]
+        #[qproperty(QVariant, logical_input_identifier, cxx_name = "logicalInputIdentifier", READ = logical_input_identifier_get, WRITE = logical_input_identifier_set, NOTIFY = changed)]
+        #[qproperty(bool, needs_control, cxx_name = "needsControl", READ = needs_control_get, NOTIFY = changed)]
+        #[qproperty(QString, axis_mode, cxx_name = "axisMode", READ = axis_mode_get, WRITE = axis_mode_set, NOTIFY = changed)]
+        #[qproperty(QList_QVariant, input_choices, cxx_name = "inputChoices", READ = input_choices_get, NOTIFY = changed)]
+        #[qproperty(QString, input_uid, cxx_name = "inputUid", READ = input_uid_get, WRITE = input_uid_set, NOTIFY = changed)]
+        #[qproperty(bool, needs_input, cxx_name = "needsInput", READ = needs_input_get, NOTIFY = changed)]
+        #[qproperty(bool, is_missing, cxx_name = "isMissing", READ = is_missing_get, NOTIFY = changed)]
+        #[qproperty(QString, button, READ = button_get, NOTIFY = changed)]
+        #[qproperty(i32, dx, READ = dx_get, WRITE = dx_set, NOTIFY = changed)]
+        #[qproperty(i32, dy, READ = dy_get, WRITE = dy_set, NOTIFY = changed)]
+        #[qproperty(f64, duration, READ = duration_get, WRITE = duration_set, NOTIFY = changed)]
+        #[qproperty(i32, input_id, cxx_name = "inputId", READ = input_id_get, WRITE = input_id_set, NOTIFY = changed)]
+        #[qproperty(i32, vjoy_id, cxx_name = "vjoyId", READ = vjoy_id_get, WRITE = vjoy_id_set, NOTIFY = changed)]
+        #[qproperty(QString, problem, READ = problem_get, CONSTANT)]
+        type MacroStep = super::MacroStepRust;
+
+        #[qsignal]
+        fn changed(self: Pin<&mut MacroStep>);
+
+        fn action_type_get(self: &MacroStep) -> QString;
+        fn input_type_get(self: &MacroStep) -> QString;
+        fn input_type_set(self: Pin<&mut MacroStep>, value: &QString);
+        fn label_get(self: &MacroStep) -> QString;
+        fn is_pressed_get(self: &MacroStep) -> bool;
+        fn is_pressed_set(self: Pin<&mut MacroStep>, value: bool);
+        fn axis_value_get(self: &MacroStep) -> f64;
+        fn axis_value_set(self: Pin<&mut MacroStep>, value: f64);
+        fn hat_direction_get(self: &MacroStep) -> QString;
+        fn hat_direction_set(self: Pin<&mut MacroStep>, value: &QString);
+        fn key_get(self: &MacroStep) -> QString;
+        fn logical_input_identifier_get(self: &MacroStep) -> QVariant;
+        fn logical_input_identifier_set(self: Pin<&mut MacroStep>, value: &QVariant);
+        fn needs_control_get(self: &MacroStep) -> bool;
+        fn axis_mode_get(self: &MacroStep) -> QString;
+        fn axis_mode_set(self: Pin<&mut MacroStep>, value: &QString);
+        fn input_choices_get(self: &MacroStep) -> QList_QVariant;
+        fn input_uid_get(self: &MacroStep) -> QString;
+        fn input_uid_set(self: Pin<&mut MacroStep>, value: &QString);
+        fn needs_input_get(self: &MacroStep) -> bool;
+        fn is_missing_get(self: &MacroStep) -> bool;
+        fn button_get(self: &MacroStep) -> QString;
+        fn dx_get(self: &MacroStep) -> i32;
+        fn dx_set(self: Pin<&mut MacroStep>, value: i32);
+        fn dy_get(self: &MacroStep) -> i32;
+        fn dy_set(self: Pin<&mut MacroStep>, value: i32);
+        fn duration_get(self: &MacroStep) -> f64;
+        fn duration_set(self: Pin<&mut MacroStep>, value: f64);
+        fn input_id_get(self: &MacroStep) -> i32;
+        fn input_id_set(self: Pin<&mut MacroStep>, value: i32);
+        fn vjoy_id_get(self: &MacroStep) -> i32;
+        fn vjoy_id_set(self: Pin<&mut MacroStep>, value: i32);
+        fn problem_get(self: &MacroStep) -> QString;
+
+        /// The first recorded joystick input (plain events: `deviceGuid`, `eventType`,
+        /// `identifier`).
+        #[qinvokable]
+        #[cxx_name = "updateJoystick"]
+        fn update_joystick(self: Pin<&mut MacroStep>, data: &QList_QVariant);
+        /// The first recorded key.
+        #[qinvokable]
+        #[cxx_name = "updateKey"]
+        fn update_key(self: Pin<&mut MacroStep>, data: &QList_QVariant);
+        /// The first recorded mouse button.
+        #[qinvokable]
+        #[cxx_name = "updateButton"]
+        fn update_button(self: Pin<&mut MacroStep>, data: &QList_QVariant);
+        /// Its editor, its step's key and kind; set once by the factory.
+        fn set_step(
+            self: Pin<&mut MacroStep>,
+            handle: u64,
+            address: usize,
+            key: u64,
+            tag: &QString,
+        );
+    }
+
+    #[auto_cxx_name]
+    unsafe extern "RustQt" {
+        #[inherit]
+        fn begin_insert_rows(
+            self: Pin<&mut MacroStepList>,
+            parent: &QModelIndex,
+            first: i32,
+            last: i32,
+        );
+        #[inherit]
+        fn end_insert_rows(self: Pin<&mut MacroStepList>);
+        #[inherit]
+        fn begin_remove_rows(
+            self: Pin<&mut MacroStepList>,
+            parent: &QModelIndex,
+            first: i32,
+            last: i32,
+        );
+        #[inherit]
+        fn end_remove_rows(self: Pin<&mut MacroStepList>);
+        #[inherit]
+        fn begin_move_rows(
+            self: Pin<&mut MacroStepList>,
+            source_parent: &QModelIndex,
+            source_first: i32,
+            source_last: i32,
+            destination_parent: &QModelIndex,
+            destination_child: i32,
+        ) -> bool;
+        #[inherit]
+        fn end_move_rows(self: Pin<&mut MacroStepList>);
+    }
 }
 
 use std::cell::{Cell, RefCell};
@@ -2370,7 +3980,7 @@ pub fn invoke(address: usize, name: &str, args: &QList<QVariant>) -> Option<QVar
 
 /// The address of the `QObject*` a variant holds (0 for none).
 pub fn variant_address(value: &QVariant) -> usize {
-    qobject::editor_variant_address(value)
+    qobject::editor_variant_object(value)
 }
 
 /// A JSON value as Python's value reached QML (an int fits 32 bits where it can).
@@ -2714,6 +4324,11 @@ fn simple_run<T>(
             fields.push(prop.field);
         }
     }
+    for field in simple::rule_fields(name) {
+        if !fields.contains(field) {
+            fields.push(field);
+        }
+    }
     let state = host::try_call(handle, "simple_state", vec![json!(fields)]);
     let state = match state {
         Ok(state) => state,
@@ -2902,7 +4517,6 @@ fn py_setter(handle: Handle, address: usize, name: &str, value: Value, signal: &
         host::finish(handle, name, outcome, &mut QtSink { address });
     }
 }
-
 /// A value the editor's Python data side gives (`register_tag` function `name`) as QML
 /// reads it (lists and maps included).
 // Used by the generated editors (gen_bridge.py OVERRIDES).
@@ -2941,6 +4555,70 @@ fn py_setter_then(
         result: Ok(()),
     };
     host::finish(handle, name, outcome, &mut QtSink { address });
+}
+
+/// A QObject the editor's Python data side made (`register_tag` function `name`, which gives
+/// its address), as a `QVariant` holding its `QObject*`.
+// Used by the generated editors (gen_bridge.py OVERRIDES).
+#[allow(dead_code)]
+fn py_object(handle: Handle, name: &str, args: Vec<Value>) -> QVariant {
+    let address = host::call(handle, name, name, args)
+        .as_u64()
+        .and_then(|a| usize::try_from(a).ok())
+        .unwrap_or(0);
+    qobject::editor_object_variant(address)
+}
+
+/// Map to Logical Device's `logicalInputIdentifier = identifier`: an identifier on the
+/// Logical Device goes through the table's rule; any other (another device, no type) is
+/// the Python data side's `setIdentifier`, which compares and assigns as the old model did.
+/// Either way the program's notice, the picker, then the property's signal.
+// Used by the generated editors (gen_bridge.py OVERRIDES).
+#[allow(dead_code)]
+fn set_logical_identifier(handle: Handle, address: usize, value: &QVariant) {
+    let object = qobject::editor_variant_object(value);
+    let fields = host::call(
+        handle,
+        "identifierFields",
+        "identifierFields",
+        vec![json!(object)],
+    );
+    let Some([whole, kind, id]) = fields.as_array().map(Vec::as_slice) else {
+        // The read raised (logged by the call): the setter stops, as Python's did.
+        return;
+    };
+    if let (Value::Bool(true), Value::String(kind), Some(id)) = (whole, kind, id.as_i64()) {
+        simple_call(
+            handle,
+            address,
+            "map_to_logical_device",
+            "setLogicalInputIdentifier",
+            &[Val::S(kind.clone()), Val::I(id)],
+        );
+    } else if host::call(
+        handle,
+        "setIdentifier",
+        "setIdentifier",
+        vec![json!(object)],
+    )
+    .as_bool()
+        == Some(true)
+    {
+        let outcome: Outcome = Outcome {
+            effects: vec![
+                Effect::ActionsChanged,
+                Effect::Signal("picker.changed"),
+                Effect::Signal("logicalInputIdentifierChanged"),
+            ],
+            result: Ok(()),
+        };
+        host::finish(
+            handle,
+            "logicalInputIdentifier",
+            outcome,
+            &mut QtSink { address },
+        );
+    }
 }
 
 /// QML's value for a slot argument or a setter, as the table's rules take it.
@@ -3694,6 +5372,17 @@ impl qobject::ControlPoint {
     }
 }
 
+// ---- hand-written editors of group B (action_editor_models/group_b.rs) -------------------
+
+include!("action_editor_models/group_b.rs");
+
+// ---- generated editors (gen_bridge.py) ---------------------------------------------------
+
+// ---- editors in their own files -----------------------------------------------------------
+
+include!("action_editor_models/reference_model.rs");
+include!("action_editor_models/condition_model.rs");
+
 // ---- generated editors (gen_bridge.py) ---------------------------------------------------
 
 // BEGIN IMPL AxisDeltaModel (gen_bridge.py)
@@ -4328,6 +6017,143 @@ impl qobject::ChainModel {
     }
 }
 // END IMPL ChainModel
+// BEGIN IMPL MapToMouseModel (gen_bridge.py)
+/// Rust state behind `MapToMouseModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct MapToMouseModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for MapToMouseModelRust {}
+
+action_base!(MapToMouseModel);
+
+impl qobject::MapToMouseModel {
+    fn button_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "map_to_mouse", "button"))
+    }
+    fn mode_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "map_to_mouse", "mode"))
+    }
+    fn mode_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_mouse", "mode", Val::S(value.to_string()));
+    }
+    fn direction_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "map_to_mouse", "direction"))
+    }
+    fn direction_set(self: Pin<&mut Self>, value: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_mouse", "direction", Val::I(i64::from(value)));
+    }
+    fn min_speed_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "map_to_mouse", "minSpeed"))
+    }
+    fn min_speed_set(self: Pin<&mut Self>, value: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_mouse", "minSpeed", Val::I(i64::from(value)));
+    }
+    fn max_speed_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "map_to_mouse", "maxSpeed"))
+    }
+    fn max_speed_set(self: Pin<&mut Self>, value: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_mouse", "maxSpeed", Val::I(i64::from(value)));
+    }
+    fn time_to_max_speed_get(&self) -> f64 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_f64(simple_get(h, "map_to_mouse", "timeToMaxSpeed"))
+    }
+    fn time_to_max_speed_set(self: Pin<&mut Self>, value: f64) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_mouse", "timeToMaxSpeed", Val::F(value));
+    }
+    fn update_inputs(self: Pin<&mut Self>, a0: &QList<QVariant>) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_call(
+            h,
+            a,
+            "map_to_mouse",
+            "updateInputs",
+            &[py_val(h, "buttonNames", vec![json_of(&QVariant::from(a0))])
+                .unwrap_or(Val::L(Vec::new()))],
+        );
+    }
+}
+// END IMPL MapToMouseModel
+// BEGIN IMPL MapToLogicalDeviceModel (gen_bridge.py)
+/// Rust state behind `MapToLogicalDeviceModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct MapToLogicalDeviceModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for MapToLogicalDeviceModelRust {}
+
+action_base!(MapToLogicalDeviceModel);
+
+impl qobject::MapToLogicalDeviceModel {
+    fn logical_input_identifier_get(&self) -> QVariant {
+        let (h, _a) = (self.handle(), self.rust().address);
+        py_object(h, "logicalInputIdentifier", Vec::new())
+    }
+    fn logical_input_identifier_set(self: Pin<&mut Self>, value: &QVariant) {
+        let (h, a) = (self.handle(), self.rust().address);
+        set_logical_identifier(h, a, value);
+    }
+    fn logical_input_type_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "map_to_logical_device", "logicalInputType"))
+    }
+    fn axis_mode_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "map_to_logical_device", "axisMode"))
+    }
+    fn axis_mode_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(
+            h,
+            a,
+            "map_to_logical_device",
+            "axisMode",
+            Val::S(value.to_string()),
+        );
+    }
+    fn axis_scaling_get(&self) -> f64 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_f64(simple_get(h, "map_to_logical_device", "axisScaling"))
+    }
+    fn axis_scaling_set(self: Pin<&mut Self>, value: f64) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_logical_device", "axisScaling", Val::F(value));
+    }
+    fn button_inverted_get(&self) -> bool {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_bool(simple_get(h, "map_to_logical_device", "buttonInverted"))
+    }
+    fn button_inverted_set(self: Pin<&mut Self>, value: bool) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(
+            h,
+            a,
+            "map_to_logical_device",
+            "buttonInverted",
+            Val::B(value),
+        );
+    }
+    fn control_picker_get(&self) -> QVariant {
+        let (h, _a) = (self.handle(), self.rust().address);
+        py_object(h, "controlPicker", Vec::new())
+    }
+}
+// END IMPL MapToLogicalDeviceModel
 // BEGIN IMPL MapToXboxModel (gen_bridge.py)
 /// Rust state behind `MapToXboxModel` (table-driven: action_editors/simple.rs).
 #[derive(Default)]
@@ -4414,3 +6240,10 @@ impl qobject::MapToXboxModel {
 }
 // END IMPL MapToXboxModel
 // IMPLS END (gen_bridge.py)
+
+// ---- Macro ---------------------------------------------------------------------------------
+
+mod macro_editor;
+pub use macro_editor::{macro_orphan_record, MacroModelRust, MacroStepListRust, MacroStepRust};
+
+action_base!(MacroModel);
