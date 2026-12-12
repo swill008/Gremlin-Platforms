@@ -311,6 +311,8 @@ impl AppProgram {
                 ),
             ));
         }
+        // WIRE-6: Calibration + OSC Server + Feedback (OSC discovery's part joins the runtime)
+        crate::screen_ports::install(runtime, config, notices, self.test_mode());
         let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
             return;
         };
@@ -353,9 +355,6 @@ impl backends::option::LogLevelApplier for LogLevels {
 const NOT_INSTALLED: &[&str] = &[
     "Options window",
     "Scripts",
-    "Calibration",
-    "OSC Server",
-    "OSC Feedback",
     "Search",
     "Health",
     "Xbox Setup",

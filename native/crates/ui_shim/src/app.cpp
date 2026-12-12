@@ -11,6 +11,7 @@
 #include <QtCore/QDir>
 #include <QtCore/QString>
 #include <QtCore/QUrl>
+#include <QtGui/QClipboard>
 #include <QtGui/QFont>
 #include <QtGui/QFontDatabase>
 #include <QtGui/QGuiApplication>
@@ -88,6 +89,14 @@ rust::String app_platform_name()
     if (qobject_cast<QGuiApplication*>(QCoreApplication::instance()) == nullptr)
         return rust::String();
     return rust::String(QGuiApplication::platformName().toStdString());
+}
+
+bool app_clipboard_set_text(rust::Str value)
+{
+    if (qobject_cast<QGuiApplication*>(QCoreApplication::instance()) == nullptr)
+        return false;
+    QGuiApplication::clipboard()->setText(text(value));
+    return true;
 }
 
 rust::String app_setup(rust::Str app_user_model_id, rust::Str icon_path, rust::Str display_name,

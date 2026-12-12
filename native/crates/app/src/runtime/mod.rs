@@ -246,7 +246,8 @@ fn run_step(
 
 /// The running program's engine. Built after the context, before the QML engine loads.
 pub(crate) struct Runtime {
-    parts: Parts,
+    /// Behind a lock: a screen's install adds a part once the runtime stands ([`Runtime::add_part`]).
+    parts: Mutex<Parts>,
     /// The device list (`device_initialization`).
     devices: Option<Arc<DeviceList>>,
     /// `str(e)[1:-1]` of a failed start-up scan, for `MainFailure.qml`'s `errorString`.
@@ -262,6 +263,8 @@ pub(crate) struct Runtime {
     api: Option<Arc<ControlApi>>,
     /// OSC's own file (J1-E `OscFiles`).
     osc_files: Option<Arc<OscFiles>>,
+    /// The module files' owner (the Calibration screen writes through it).
+    module_store: Option<Arc<dyn ModuleStoreOwner>>,
     /// The program's activity log (`logs.txt`'s waiting lines).
     activity: Option<Arc<ActivityLog>>,
     /// Steps run so far, in order (what the order tests read).
@@ -380,6 +383,7 @@ impl Runtime {
         store: Arc<dyn ModuleStoreOwner>,
         options: &Options,
     ) -> Result<Runtime> {
+        let module_store = Arc::clone(&store);
         // OSC's file: its folder follows the connected devices; a change reaches Feedback.
         let osc_files = {
             let (ctx, changed) = (Arc::downgrade(&engine), Arc::downgrade(&engine));
@@ -499,12 +503,13 @@ impl Runtime {
             }),
         );
         Ok(Runtime {
-            parts,
+            parts: Mutex::new(parts),
             devices: Some(devices),
             device_error,
             engine: Some(engine),
             api: Some(api),
             osc_files: Some(osc_files),
+            module_store: Some(module_store),
             activity: None,
             log: Arc::default(),
         })
@@ -514,12 +519,13 @@ impl Runtime {
     #[cfg(test)]
     pub(crate) fn from_parts(parts: Parts) -> Runtime {
         Runtime {
-            parts,
+            parts: Mutex::new(parts),
             devices: None,
             device_error: None,
             engine: None,
             api: None,
             osc_files: None,
+            module_store: None,
             activity: None,
             log: Arc::default(),
         }
@@ -552,6 +558,15 @@ impl Runtime {
     )]
     pub(crate) fn activity(&self) -> Option<&Arc<ActivityLog>> {
         self.activity.as_ref()
+    }
+
+    /// The module files' owner (the Calibration screen writes through it).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the screens (feature qt)")
+    )]
+    pub(crate) fn module_store(&self) -> Option<&Arc<dyn ModuleStoreOwner>> {
+        self.module_store.as_ref()
     }
 
     /// OSC's own file.
@@ -589,12 +604,22 @@ impl Runtime {
     pub(crate) fn after_window(&self) {
         self.announce_vjoy();
         for step in Step::AFTER_WINDOW {
-            let Some(part) = self.parts.get(step) else {
+            let Some(part) = lock(&self.parts).get(step) else {
                 continue;
             };
             lock(&self.log).push(format!("start {step:?}"));
             run_step(&self.log, step.start_failure(), || part.start());
         }
+    }
+
+    /// Adds the part of a step whose owner is built after the runtime (OSC discovery: its
+    /// screen's install makes it); a part already there is replaced.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Qt shell's installs call it")
+    )]
+    pub(crate) fn add_part(&self, step: Step, part: Arc<dyn Part>) {
+        lock(&self.parts).insert(step, part);
     }
 
     /// The vJoy notice (step 77).
@@ -611,7 +636,7 @@ impl Runtime {
         allow(dead_code, reason = "the Qt shell starts them")
     )]
     pub(crate) fn start_step(&self, step: Step) -> std::result::Result<(), String> {
-        let Some(part) = self.parts.get(step) else {
+        let Some(part) = lock(&self.parts).get(step) else {
             return Ok(());
         };
         lock(&self.log).push(format!("start {step:?}"));
@@ -629,7 +654,7 @@ impl Runtime {
     /// engine's own threads end (bounded).
     pub(crate) fn shutdown(self, limit: Duration) {
         for step in Step::SHUTDOWN {
-            let Some(part) = self.parts.get(step) else {
+            let Some(part) = lock(&self.parts).get(step) else {
                 continue;
             };
             lock(&self.log).push(format!("stop {step:?}"));

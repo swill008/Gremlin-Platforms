@@ -17,6 +17,10 @@ std::size_t app_create(const rust::Vec<rust::String>& args, bool windows_scaling
                        rust::Str platform);
 // `QGuiApplication::platformName()`; "" without an application.
 rust::String app_platform_name();
+// `QGuiApplication.clipboard().setText(text)` (OSC Server's Copy buttons); false without a
+// GUI application. It sets this PC's real clipboard on any platform but off-screen, so a test
+// asserts `app_platform_name() == "offscreen"` before calling it.
+bool app_clipboard_set_text(rust::Str value);
 // Python `initialize_qt`'s Qt part: logging rules, native text, AppUserModelID, window icon,
 // names, font, and the icon font file ("" skips it). "" when all took, else the text of what
 // failed ("Failed to load BootstrapIcons").

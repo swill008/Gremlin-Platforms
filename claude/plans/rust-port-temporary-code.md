@@ -117,12 +117,13 @@ generators working).
 | TMP-82 | Normal mode's runtime is not all real yet: the drivers, keys, mouse, keyboard hook, sound, speech, commands, OSC's port and OSC output are (`runtime/drivers.rs` `Live`, `runtime/hosts.rs` `LiveOsc`), but Screen Saver Mode is the test one (RUST-SSM-REST); a loud TODO line at normal start says so | `native/crates/app/src/shell/program.rs`, `native/crates/app/src/runtime/drivers.rs` | J3 (each of those over its real owner) | open | J3-ASM. Never started against real drivers, hooks or output in tests (`the_fakes_never_go_live`). |
 | TMP-62 | The `#![cfg_attr(not(test), allow(dead_code))]` at the top of `pack_owners.rs`: `AppPackOwners` (Export / Import Device's owners over the store, the profile owner and the disk) is built and tested but nothing builds it until `AppContext` exists | `native/crates/app/src/pack_owners.rs` | J3 (the switch) | open | J2-W8. Only the attribute goes; the code stays. |
 | TMP-63 | The `#[cfg_attr(not(test), allow(dead_code))]` on `mod layout_world` in `main.rs`: the layout pages' world (`AppLayoutWorld`, `LayoutWorld` over `ProfileHost`) is built and tested but nothing builds it until `AppContext` exists | `native/crates/app/src/main.rs` | J3 (the switch) | open | PG-P (fu21-pgP). Only the attribute goes; the code stays. Number to be renumbered by the lead at merge. |
+| TMP-140 | `Engine::logical_controls`: the Logical Device's controls for OSC Feedback's picker are read from the module file (`LogicalRows::load_dict` over the file's layout), not from the controls in memory (unsaved ones included, D-01-OWNER-NOTICES 5a); no Logical Device rows owner (`LogicalDeviceRows`) is built in the program yet | `native/crates/app/src/test_mode/screens.rs` | J3 (the switch: when `LogicalDeviceRows` is built, `EngineFeedbackPorts::controls` calls its `controls()` and this file read is deleted) | open | WIRE-6. Same text as the file until the Logical Device page can change it. |
 ## Summary
 
 | Removed at | Open | Removed | Kept |
 |---|---|---|---|
 | J2 screen backends (TMP-25, 26, 39) | 3 | 0 | 0 |
-| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 63) | 58 | 0 | 0 |
+| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 63, 140) | 59 | 0 | 0 |
 | stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
 
 Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final

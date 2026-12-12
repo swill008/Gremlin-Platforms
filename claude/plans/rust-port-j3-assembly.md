@@ -139,7 +139,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 | 3 | Xbox page, Xbox Setup, Auto Mapping | Sonnet agent (slot pending) | open |
 | 4 | Reset Devices, Drivers, HidHide, Update | Sonnet agent (slot pending) | open |
 | 5 | Options window, Scripts | Sonnet agent (slot pending) | open |
-| 6 | Calibration, OSC Server, OSC Feedback | Sonnet agent (slot pending) | open |
+| 6 | Calibration, OSC Server, OSC Feedback | WIRE-6 (fu21-wire6) | built and installed (`app/src/screen_ports.rs`); merge pending (J3-ASM reconciles the `WIRE-6` block in `shell/program.rs`) |
 | - | Device Map pairing, map store, photo maker | waits for MAIN-HOSTS' model hosts (their installs are still `pyext`) | blocked |
 | - | edit lock | needs one program-wide Run scope and the main window's `Backend` address (MAIN-HOSTS) | blocked |
 | - | Screen Saver Mode (real) | its own agent (next free slot) | open |
