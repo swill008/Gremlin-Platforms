@@ -90,6 +90,8 @@ pub mod history_model;
 #[cfg(feature = "qt")]
 pub mod device_map_options_model;
 #[cfg(feature = "qt")]
+pub mod device_photo_model;
+#[cfg(feature = "qt")]
 pub mod hardware_profile_model;
 #[cfg(feature = "qt")]
 pub mod hardware_store;

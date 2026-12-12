@@ -1706,6 +1706,161 @@ fn new_hardware_profile() -> usize {
     crate::hardware_profile_model::new_address()
 }
 
+/// Installs the Python side of the Rust DevicePhotoMaker (`_PhotoBackend` in
+/// `gremlin/ui/rust_install.py`).
+#[pyfunction]
+fn set_photo_backend(backend: Py<PyAny>) {
+    crate::device_photo_model::set_host(std::sync::Arc::new(PyPhotoHost { backend }));
+}
+
+/// A new Rust DevicePhotoMaker as an address for `shiboken6.wrapInstance`; the caller owns
+/// it.
+#[pyfunction]
+fn new_device_photo_maker() -> usize {
+    crate::device_photo_model::new_address()
+}
+
+/// `device_photo.want(name, guid)`: the running Rust maker's `request`; false without one.
+#[pyfunction]
+fn device_photo_want(name: String, guid: String) -> bool {
+    crate::device_photo_model::want(&name, &guid)
+}
+
+/// [`PhotoHost`](crate::device_photo_model::PhotoHost) over one Python object.
+struct PyPhotoHost {
+    backend: Py<PyAny>,
+}
+
+impl PyPhotoHost {
+    fn call<T>(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+        default: T,
+        extract: impl for<'py> FnOnce(Bound<'py, PyAny>) -> PyResult<T>,
+    ) -> T {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(name, args)
+                .and_then(extract)
+                .unwrap_or_else(|e| {
+                    log::warn!("Device photo: {name} failed: {e}");
+                    default
+                })
+        })
+    }
+
+    fn text(&self, name: &str, args: impl for<'py> pyo3::call::PyCallArgs<'py>) -> String {
+        self.call(name, args, String::new(), |v| v.extract())
+    }
+
+    fn status(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+    ) -> Result<(), String> {
+        let error = self.call(name, args, "failed".to_owned(), |v| v.extract::<String>());
+        if error.is_empty() {
+            Ok(())
+        } else {
+            Err(error)
+        }
+    }
+}
+
+fn path_text(path: &std::path::Path) -> String {
+    path.display().to_string()
+}
+
+impl crate::device_map::photo::PhotoStore for PyPhotoHost {
+    fn device_dir(&self, name: &str, guid: &str) -> Result<std::path::PathBuf, String> {
+        let (ok, text): (bool, String) =
+            self.call("device_dir", (name, guid), (false, String::new()), |v| {
+                v.extract()
+            });
+        if ok {
+            Ok(text.into())
+        } else {
+            Err(text)
+        }
+    }
+    fn device_dirs(&self) -> Vec<std::path::PathBuf> {
+        let dirs: Vec<String> = self.call("device_dirs", (), Vec::new(), |v| v.extract());
+        dirs.into_iter().map(Into::into).collect()
+    }
+    fn read_doc(&self, folder: &std::path::Path) -> serde_json::Value {
+        gremlin_core::pyjson::parse(&self.text("read_doc", (path_text(folder),)))
+            .unwrap_or_else(|_| serde_json::json!({}))
+    }
+    fn background_key(&self, doc: &serde_json::Value, folder: &std::path::Path) -> String {
+        let doc = gremlin_core::pyjson::dumps(doc, &gremlin_core::pyjson::Style::DEFAULT);
+        self.text("background_key", (doc, path_text(folder)))
+    }
+    fn device_photo_key(&self, folder: &std::path::Path) -> String {
+        self.text("device_photo_key", (path_text(folder),))
+    }
+    fn device_photo_exists(&self, folder: &std::path::Path) -> bool {
+        self.call("device_photo_exists", (path_text(folder),), false, |v| {
+            v.extract()
+        })
+    }
+    fn remove_device_photo(&self, folder: &std::path::Path) -> Result<(), String> {
+        self.status("remove_device_photo", (path_text(folder),))
+    }
+    fn notify_module_files(&self) {
+        self.call("notify_module_files", (), (), |_| Ok(()));
+    }
+    fn temp_dir(&self) -> std::path::PathBuf {
+        self.text("temp_dir", ()).into()
+    }
+    fn write_device_photo(&self, folder: &std::path::Path, png: &[u8]) -> Result<(), String> {
+        let error = with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(
+                    "write_device_photo",
+                    (path_text(folder), pyo3::types::PyBytes::new(py, png)),
+                )
+                .and_then(|v| v.extract::<String>())
+                .unwrap_or_else(|e| e.to_string())
+        });
+        if error.is_empty() {
+            Ok(())
+        } else {
+            Err(error)
+        }
+    }
+    fn new_token(&self) -> String {
+        self.text("new_token", ())
+    }
+    fn local_file_url(&self, path: &std::path::Path) -> String {
+        self.text("local_file_url", (path_text(path),))
+    }
+    fn log_exception(&self, text: &str) {
+        self.call("log_exception", (text,), (), |_| Ok(()));
+    }
+    fn warn(&self, text: &str) {
+        self.call("warn", (text,), (), |_| Ok(()));
+    }
+}
+
+impl crate::device_photo_model::PhotoHost for PyPhotoHost {
+    fn with_key(
+        &self,
+        on_black: &std::path::Path,
+        on_white: &std::path::Path,
+        key: &str,
+    ) -> Option<Vec<u8>> {
+        self.call(
+            "with_key",
+            (path_text(on_black), path_text(on_white), key),
+            None,
+            |v| v.extract::<Option<Vec<u8>>>(),
+        )
+    }
+}
+
 /// The clipboard changed: every HardwareProfile counts it and sends clipboardChanged.
 #[pyfunction]
 fn hardware_clipboard_changed() {
@@ -2398,5 +2553,8 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(new_hardware_profile, m)?)?;
     m.add_function(wrap_pyfunction!(hardware_bindings_changed, m)?)?;
     m.add_function(wrap_pyfunction!(hardware_clipboard_changed, m)?)?;
+    m.add_function(wrap_pyfunction!(set_photo_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(new_device_photo_maker, m)?)?;
+    m.add_function(wrap_pyfunction!(device_photo_want, m)?)?;
     Ok(())
 }

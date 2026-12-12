@@ -67,3 +67,16 @@ bool gremlin_ui_hp_emit_bool_text(uint64_t id, const QString& name, bool flag,
 // A JavaScript value QML handed a QVariant slot (an array, an object) as the plain QVariant
 // PySide6 made of it (QJSValue::toVariant); any other value as it is.
 QVariant gremlin_ui_plain_variant(const QVariant& value);
+
+class DevicePhotoMaker;
+
+// The device photo makers (src/device_photo_model.rs): a new one for Python; the list the
+// last of which is the running one (device_photo.want); its signals sent now; `request` on
+// the running maker (false when none).
+DevicePhotoMaker* gremlin_ui_new_device_photo_maker();
+void gremlin_ui_photo_register(const DevicePhotoMaker& model, uint64_t id);
+void gremlin_ui_photo_unregister(uint64_t id);
+bool gremlin_ui_photo_render_wanted(uint64_t id, const QString& token, const QString& nodes,
+                                    const QString& pictures, int32_t side, const QString& out);
+bool gremlin_ui_photo_host_ready_changed(uint64_t id);
+bool gremlin_ui_photo_want(const QString& name, const QString& guid);

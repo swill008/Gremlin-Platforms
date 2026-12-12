@@ -2314,3 +2314,165 @@ class _HardwareBackend:
         from gremlin.ui import hardware_profile
 
         return hardware_profile.adjusted_photo_url(url, json.loads(look))
+
+
+class _PhotoBackend:
+    """The module store calls and the picture work of the Rust DevicePhotoMaker
+    (PhotoStore in native/crates/ui/src/device_map/photo.rs), one Python call
+    each. A failing call keeps its exception, so log_exception writes the
+    line syslog.exception wrote inside the Python maker's except."""
+
+    def __init__(self) -> None:
+        self._last: BaseException | None = None
+
+    def device_dir(self, name: str, guid: str) -> tuple[bool, str]:
+        from gremlin.modules import store
+
+        try:
+            return True, str(store.device_dir(name, guid))
+        except Exception as exc:  # noqa: BLE001 - a lookup never stops a page
+            self._last = exc
+            return False, str(exc)
+
+    @staticmethod
+    def device_dirs() -> list[str]:
+        from gremlin.modules import store
+
+        return [str(p) for p in store.device_dirs().values()]
+
+    @staticmethod
+    def read_doc(folder: str) -> str:
+        import json
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return json.dumps(store.read_path(store.module_file_in(Path(folder))))
+
+    @staticmethod
+    def background_key(doc: str, folder: str) -> str:
+        import json
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return str(store.background_key(json.loads(doc), Path(folder)))
+
+    @staticmethod
+    def device_photo_key(folder: str) -> str:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return str(store.device_photo_key(Path(folder)))
+
+    @staticmethod
+    def device_photo_exists(folder: str) -> bool:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return store.device_photo_path(Path(folder)).exists()
+
+    def remove_device_photo(self, folder: str) -> str:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        try:
+            store.remove_device_photo(Path(folder))
+        except OSError as exc:
+            self._last = exc
+            return str(exc) or "error"
+        return ""
+
+    @staticmethod
+    def notify_module_files() -> None:
+        from gremlin.modules import store
+
+        store.notify_module_files()
+
+    @staticmethod
+    def temp_dir() -> str:
+        from gremlin.ui import device_photo
+
+        return str(device_photo._temp_dir())
+
+    def write_device_photo(self, folder: str, png: bytes) -> str:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        try:
+            store.write_device_photo(Path(folder), bytes(png))
+        except OSError as exc:
+            self._last = exc
+            return str(exc) or "error"
+        return ""
+
+    @staticmethod
+    def new_token() -> str:
+        import uuid
+
+        return uuid.uuid4().hex
+
+    @staticmethod
+    def local_file_url(path: str) -> str:
+        return QtCore.QUrl.fromLocalFile(path).toString()
+
+    def log_exception(self, text: str) -> None:
+        import logging
+
+        exc, self._last = self._last, None
+        if exc is None:
+            logging.getLogger("system").exception(text)
+        else:
+            logging.getLogger("system").error(
+                text, exc_info=(type(exc), exc, exc.__traceback__)
+            )
+
+    @staticmethod
+    def warn(text: str) -> None:
+        import logging
+
+        logging.getLogger("system").warning(text)
+
+    @staticmethod
+    def with_key(on_black: str, on_white: str, key: str) -> bytes | None:
+        from pathlib import Path
+
+        from gremlin.ui import device_photo
+
+        return device_photo._with_key(Path(on_black), Path(on_white), key)
+
+
+def new_device_photo_maker(parent: QtCore.QObject | None = None) -> QtCore.QObject:
+    """The Rust DevicePhotoMaker (07 S157), following signal.moduleFilesChanged
+    (a Qt connection: it ends with the maker). The program's context property
+    devicePhotoMaker; tests make their own."""
+    import shiboken6
+
+    from gremlin.signal import signal
+
+    module = rust_ui.load()
+    module.set_photo_backend(_PhotoBackend())
+    maker = typing.cast(
+        QtCore.QObject,
+        shiboken6.wrapInstance(module.new_device_photo_maker(), QtCore.QObject),
+    )
+    if parent is not None:
+        maker.setParent(parent)
+    QtCore.QObject.connect(
+        signal, QtCore.SIGNAL("moduleFilesChanged()"), maker, QtCore.SLOT("check_all()")
+    )
+    return maker
+
+
+def close_device_photo_maker(maker: QtCore.QObject) -> None:
+    """DevicePhotoMaker.close(): stops following module files, drops any job."""
+    from gremlin.signal import signal
+
+    QtCore.QObject.disconnect(
+        signal, QtCore.SIGNAL("moduleFilesChanged()"), maker, QtCore.SLOT("check_all()")
+    )
+    QtCore.QMetaObject.invokeMethod(maker, "close")

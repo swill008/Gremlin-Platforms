@@ -402,3 +402,18 @@ def new_hardware_profile() -> int:
 
 def hardware_bindings_changed() -> None:
     """signal.bindingsChanged: every HardwareProfile restarts its labels timer."""
+
+def hardware_clipboard_changed() -> None:
+    """The clipboard changed: every HardwareProfile counts it (clipboardSerial)
+    and sends clipboardChanged, at once, in the order they were made."""
+
+def set_photo_backend(backend: object) -> None:
+    """Installs the Python side of the Rust DevicePhotoMaker
+    (gremlin.ui.rust_install._PhotoBackend)."""
+
+def new_device_photo_maker() -> int:
+    """A new Rust DevicePhotoMaker as an address for shiboken6.wrapInstance;
+    the caller owns it."""
+
+def device_photo_want(name: str, guid: str) -> bool:
+    """device_photo.want: the running Rust maker's request; False without one."""

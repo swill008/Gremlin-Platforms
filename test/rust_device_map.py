@@ -151,7 +151,7 @@ def _proxy(model: QtCore.QObject, names: frozenset[str]) -> QtCore.QObject:
         for name, sig in signatures.items():
             inner = sig[sig.index("(") + 1 : -1]
             types = [
-                {"QString": str, "bool": bool, "int": int}[t]
+                {"QString": str, "bool": bool, "int": int, "::std::int32_t": int}[t]
                 for t in inner.split(",")
                 if t
             ]
@@ -289,3 +289,96 @@ class HardwareProfile:
 
     def deleteLater(self) -> None:  # noqa: N802 - the Qt name the tests call
         self.m.deleteLater()
+
+
+# ---- DevicePhotoMaker (H23 slice b: made by Python until the switch) ---------------
+
+
+class _PhotoSignals(QtCore.QObject):
+    renderWanted = QtCore.Signal(str, str, str, int, str)  # noqa: N815
+    hostReadyChanged = QtCore.Signal()  # noqa: N815
+
+    @QtCore.Slot(str, str, str, int, str)
+    def forward(
+        self, token: str, nodes: str, pictures: str, side: int, out: str
+    ) -> None:
+        self.renderWanted.emit(token, nodes, pictures, side, out)
+
+    @QtCore.Slot()
+    def ready(self) -> None:
+        self.hostReadyChanged.emit()
+
+
+class _PhotoRelay(_PhotoSignals):
+    """The maker's signals as Python signals, through QML as DevicePhotoHost.qml
+    hears them (PySide6 can't read a ::std::int32_t argument itself)."""
+
+    def __init__(self, maker: QtCore.QObject) -> None:
+        global _engine
+        super().__init__()
+        if _engine is None:
+            _engine = QtQml.QQmlEngine()
+        self._context = QtQml.QQmlContext(_engine.rootContext())
+        self._context.setContextProperty("maker", maker)
+        self._context.setContextProperty("relay", self)
+        self._component = QtQml.QQmlComponent(_engine)
+        self._component.setData(
+            b"import QtQml\n"
+            b"QtObject { property var c: Connections {"
+            b" target: maker;"
+            b" function onRenderWanted(t, n, p, s, o) { relay.forward(t, n, p, s, o) }"
+            b" function onHostReadyChanged() { relay.ready() } } }",
+            QtCore.QUrl(),
+        )
+        self._root = self._component.create(self._context)
+        assert self._root is not None, [e.toString() for e in self._component.errors()]
+
+
+class PhotoMaker:
+    """A Rust DevicePhotoMaker made as the program makes it
+    (rust_install.new_device_photo_maker), read like the Python one:
+    renderWanted / hostReadyChanged connect like Python signals, rendered,
+    request, check_all, _timed_out and close are methods, hostReady a
+    property set with setProperty."""
+
+    def __init__(self) -> None:
+        from gremlin.ui import rust_install
+
+        rust_models.app()
+        self.m = rust_install.new_device_photo_maker()
+        self._signals = _PhotoRelay(self.m)
+
+    @property
+    def renderWanted(self) -> Any:  # noqa: ANN401, N802
+        return self._signals.renderWanted
+
+    @property
+    def hostReadyChanged(self) -> Any:  # noqa: ANN401, N802
+        return self._signals.hostReadyChanged
+
+    def setProperty(self, name: str, value: object) -> None:  # noqa: N802
+        self.m.setProperty(name, value)
+
+    def property(self, name: str) -> object:
+        return self.m.property(name)
+
+    def rendered(self, token: str, ok: bool) -> None:
+        QtCore.QMetaObject.invokeMethod(
+            self.m, "rendered", QtCore.Q_ARG(str, token), QtCore.Q_ARG(bool, ok)
+        )
+
+    def request(self, name: str, guid: str) -> None:
+        QtCore.QMetaObject.invokeMethod(
+            self.m, "request", QtCore.Q_ARG(str, name), QtCore.Q_ARG(str, guid)
+        )
+
+    def check_all(self) -> None:
+        QtCore.QMetaObject.invokeMethod(self.m, "check_all")
+
+    def _timed_out(self) -> None:
+        QtCore.QMetaObject.invokeMethod(self.m, "_timed_out")
+
+    def close(self) -> None:
+        from gremlin.ui import rust_install
+
+        rust_install.close_device_photo_maker(self.m)

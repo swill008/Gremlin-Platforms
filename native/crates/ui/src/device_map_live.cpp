@@ -2,6 +2,7 @@
 // Direct delivery to the mapped-control models (src/mapped_model.rs).
 #include "gremlin_ui_device_map.h"
 #include "gremlin_ui/src/device_map_options_model.cxxqt.h"
+#include "gremlin_ui/src/device_photo_model.cxxqt.h"
 #include "gremlin_ui/src/hardware_profile_model.cxxqt.h"
 #include "gremlin_ui/src/mapped_model.cxxqt.h"
 
@@ -32,6 +33,12 @@ std::vector<Entry>& live()
 }
 
 std::vector<Entry>& hp_live()
+{
+    static std::vector<Entry> list;
+    return list;
+}
+
+std::vector<Entry>& photo_live()
 {
     static std::vector<Entry> list;
     return list;
@@ -251,4 +258,79 @@ bool gremlin_ui_hp_emit_bool_text(uint64_t id, const QString& name, bool flag,
     }
     return QMetaObject::invokeMethod(object, name.toUtf8().constData(), Qt::DirectConnection,
                                      Q_ARG(bool, flag), Q_ARG(QString, text));
+}
+
+DevicePhotoMaker* gremlin_ui_new_device_photo_maker()
+{
+    return new DevicePhotoMaker();
+}
+
+void gremlin_ui_photo_register(const DevicePhotoMaker& model, uint64_t id)
+{
+    std::lock_guard<std::mutex> hold(g_lock);
+    photo_live().push_back({QPointer<QObject>(const_cast<DevicePhotoMaker*>(&model)), id});
+}
+
+void gremlin_ui_photo_unregister(uint64_t id)
+{
+    std::lock_guard<std::mutex> hold(g_lock);
+    auto& list = photo_live();
+    list.erase(std::remove_if(list.begin(), list.end(),
+                              [id](const Entry& e) { return e.id == id; }),
+               list.end());
+}
+
+namespace {
+QObject* photo_object(uint64_t id)
+{
+    if (!on_qt_thread()) {
+        return nullptr;
+    }
+    for (const auto& entry : snapshot(photo_live())) {
+        if (entry.id == id) {
+            return entry.object.data();
+        }
+    }
+    return nullptr;
+}
+} // namespace
+
+bool gremlin_ui_photo_render_wanted(uint64_t id, const QString& token, const QString& nodes,
+                                    const QString& pictures, int32_t side, const QString& out)
+{
+    QObject* object = photo_object(id);
+    if (object == nullptr) {
+        return false;
+    }
+    return QMetaObject::invokeMethod(object, "renderWanted", Qt::DirectConnection,
+                                     Q_ARG(QString, token), Q_ARG(QString, nodes),
+                                     Q_ARG(QString, pictures), Q_ARG(int, side),
+                                     Q_ARG(QString, out));
+}
+
+bool gremlin_ui_photo_host_ready_changed(uint64_t id)
+{
+    QObject* object = photo_object(id);
+    if (object == nullptr) {
+        return false;
+    }
+    return QMetaObject::invokeMethod(object, "hostReadyChanged", Qt::DirectConnection);
+}
+
+bool gremlin_ui_photo_want(const QString& name, const QString& guid)
+{
+    if (!on_qt_thread()) {
+        return false;
+    }
+    auto list = snapshot(photo_live());
+    if (list.empty()) {
+        return false;
+    }
+    // The running maker: the last one made that is not closed.
+    QObject* object = list.back().object.data();
+    if (object == nullptr) {
+        return false;
+    }
+    return QMetaObject::invokeMethod(object, "request", Qt::DirectConnection,
+                                     Q_ARG(QString, name), Q_ARG(QString, guid));
 }
