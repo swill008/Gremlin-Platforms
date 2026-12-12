@@ -53,6 +53,9 @@ CASES = sorted(
 )
 SHOTS = DEFAULT_RESULTS.parent / "shots"
 TARGET = "Matrix"
+# A Rust editor model repeats the base ActionModel's writable properties
+# (batch 5k); the Python models' fields() started after them.
+_BASE_WRITABLE = {"actionLabel", "activateOnPress", "activateOnRelease"}
 
 
 def _module(tag: str) -> Any:  # noqa: ANN401
@@ -234,7 +237,7 @@ def _case(
         case.profile.modes.add_mode(TARGET)
 
     edits, second = _edits(tag, tmp)
-    names = {f["name"] for f in case.fields()}
+    names = {f["name"] for f in case.fields()} - _BASE_WRITABLE
     rec("fields", names == {n for n, _ in edits}, sorted(names))
     assert names == {n for n, _ in edits}, f"fields not covered: {names}"
 

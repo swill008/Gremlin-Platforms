@@ -239,15 +239,15 @@ out["delay"] = [
     str(it.property("text")) for it in walk(row)
     if it.isVisible() and it.property("text") not in (None, "")
     and it is not delay]
-from gremlin.ui import control_windows
-rows = control_windows.call_read({"window": "Options"})["items"]
+from gremlin.ui import rust_install
+rows = rust_install.window_call_read({"window": "Options"})["items"]
 out["delay_field"] = next(
     (r["text"] for r in rows if r.get("name") == "macroDefaultDelayBox"), None)
 
 # S97, S98: one card per vJoy, values with two decimals.
 ev(named(pw.contentItem(), "optionsSection:vjoy"), "clicked()")
 page_ready("vjoyInitialValue:1:X Axis")
-rows = control_windows.call_read({"window": "Options"})["items"]
+rows = rust_install.window_call_read({"window": "Options"})["items"]
 out["boxes"] = {r["name"]: r["text"] for r in rows
                 if r["kind"] == "field"
                 and r["name"].startswith("vjoyInitialValue:")}
