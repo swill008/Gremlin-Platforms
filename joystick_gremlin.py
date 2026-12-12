@@ -427,6 +427,12 @@ def shutdown_cleanup() -> None:
         output.reset_drivers()
     except Exception:
         log.exception("Shutdown: vJoy / Xbox")
+    try:
+        # The Rust notice hub sends nothing more; notices still queued go,
+        # as Qt's posted calls go with the application (J1-B).
+        gremlin.signal.close_hub()
+    except Exception:
+        log.exception("Shutdown: notice hub")
 
 
 # Longest quitting waits for the Run's Stop on the input thread (01 S95).
@@ -1248,6 +1254,9 @@ class JoystickGremlinApp(QtWidgets.QApplication):
             raise StartupError(
                 "The program's Rust UI module could not be loaded.", str(e)
             ) from e
+        # The Rust notice hub joins `signal` (J1-B, D-RUST-J-HANDOVER):
+        # each notice is forwarded once between Python and Rust.
+        gremlin.signal.attach_hub()
 
         self.engine = QtQml.QQmlApplicationEngine(parent=self)
         self.engine.addImportPath(gremlin.util.resource_path("theme"))

@@ -39,6 +39,19 @@ def attach_hub() -> None:
     _hub_send = module.notice_send
 
 
+def close_hub() -> None:
+    """Program end: the Rust hub sends nothing more and its queued notices
+    are dropped, as Qt's posted calls went with the application. Python's
+    signals still work. Nothing to do when the hub was never joined."""
+    global _hub_send
+    if _hub_send is None:
+        return
+    from gremlin import rust_ui
+
+    rust_ui.load().notice_close()
+    _hub_send = None
+
+
 def display_error(message: str, details: str = "") -> None:
     """Display an error message in the UI.
 
