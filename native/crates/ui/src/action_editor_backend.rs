@@ -45,6 +45,7 @@ use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::{with_open, ProfilePort};
 
 pub mod fields;
+pub mod macro_tag;
 
 #[cfg(test)]
 mod tests;
@@ -136,6 +137,18 @@ impl CallCx<'_> {
 /// for a name it doesn't have (the shared call then runs).
 pub trait TagCalls: Send + Sync {
     fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>>;
+
+    /// An editor of this action type was opened (what Python's `model.__call__` did after
+    /// the record was made: Macro keeps its record settings and recorder). No backend lock
+    /// is held.
+    fn opened(&self, _cx: &CallCx<'_>) {}
+
+    /// The editor was closed (Python `_released`). True keeps its record, as Macro's
+    /// `_keep_orphan` did for an editor deleted while recording (its listeners still reach
+    /// the record).
+    fn closed(&self, _record: &Record) -> bool {
+        false
+    }
 }
 
 /// The editors' backend over the open profile.
@@ -379,26 +392,38 @@ impl RustEditorBackend {
         .flatten()
         .unwrap_or_default();
         let handle = self.next.fetch_add(1, Ordering::Relaxed);
-        lock(&self.records).insert(
+        let record = Record {
             handle,
-            Record {
-                handle,
-                tag,
-                at: at.clone(),
-                node,
-                parent: n.parent,
-                action: n.action,
-                enumeration_index,
-                pending: None,
-                released: Vec::new(),
-            },
-        );
+            tag,
+            at: at.clone(),
+            node,
+            parent: n.parent,
+            action: n.action,
+            enumeration_index,
+            pending: None,
+            released: Vec::new(),
+        };
+        lock(&self.records).insert(handle, record.clone());
+        if let Some(calls) = self.tag_calls(&record.tag) {
+            calls.opened(&CallCx {
+                backend: self,
+                record,
+            });
+        }
         Some(handle)
     }
 
-    /// The editor is gone (Python `_released`).
+    /// The editor is gone (Python `_released`), unless its action type keeps the record.
     pub fn close_editor(&self, handle: Handle) {
-        lock(&self.records).remove(&handle);
+        let Some(record) = self.record(handle) else {
+            return;
+        };
+        let keep = self
+            .tag_calls(&record.tag)
+            .is_some_and(|calls| calls.closed(&record));
+        if !keep {
+            lock(&self.records).remove(&handle);
+        }
     }
 
     pub fn record(&self, handle: Handle) -> Option<Record> {
