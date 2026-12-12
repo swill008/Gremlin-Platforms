@@ -18,13 +18,13 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import device_library as library
 from gremlin import history, history_restore, library_copy, logical_device_file
 from gremlin.logical_device import LogicalDevice
 from gremlin.modules import ids, module_file, store
-from gremlin.ui import module_model
 from test.unit.test_stage1_modules import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     folder,
     settle_history,
@@ -152,8 +152,8 @@ def _save() -> dict:
     return setups[0]
 
 
-def _card_photo(model: module_model.ModuleListModel | None = None) -> str:
-    return str((model or module_model.ModuleListModel()).cardMap("logical")["photo"])
+def _card_photo(model: rust_modules.ModuleListModel | None = None) -> str:
+    return str((model or rust_modules.ModuleListModel()).cardMap("logical")["photo"])
 
 
 # --- the photo as the card shows it -----------------------------------------
@@ -246,7 +246,7 @@ def _ld_entries() -> list[dict]:
 def test_history_restore_brings_the_picture_back_on_the_card(
     ld: LogicalDevice,
 ) -> None:
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     _set_photo()
     model._set_card_photo("logical")  # what Add Image does after its write
     assert _card_photo(model)

@@ -32,7 +32,7 @@ use gremlin_helper::drivers::VJoyDevice; // H8
 /// calling Python then crashed (access violation, `test/unit/test_rust_backend_gil.py`).
 /// There the GIL is taken back through CPython's own state API for the call.
 #[allow(unsafe_code)] // three CPython GIL state calls, see SAFETY comments
-fn with_gil<T>(f: impl for<'py> FnOnce(Python<'py>) -> T) -> T {
+pub(crate) fn with_gil<T>(f: impl for<'py> FnOnce(Python<'py>) -> T) -> T {
     Python::attach(|py| {
         // SAFETY: a read-only query of this thread's GIL state; the interpreter is running
         // (attach returned a token).
@@ -1719,5 +1719,7 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H12 (History window)
     m.add_function(wrap_pyfunction!(set_history_backend, m)?)?;
     m.add_function(wrap_pyfunction!(history_written, m)?)?;
+    // H22 (Home status cards, Configure Module's list)
+    crate::module_python::register(m)?;
     Ok(())
 }

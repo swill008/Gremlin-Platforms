@@ -1305,6 +1305,8 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         rust_install.install_hidhide()
         # Tools > History (08): the Rust HistoryModel works through Python's History.
         rust_install.install_history()
+        # Home cards and Configure Module (03): the Rust module models, through Python.
+        rust_install.install_modules()
         # The Update window (01 S115-S118): the Rust UpdateModel, `updater` in QML.
         self.updater = rust_install.new_update_model(self)
         self.engine.rootContext().setContextProperty("updater", self.updater)

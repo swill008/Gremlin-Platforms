@@ -84,16 +84,16 @@ def _child() -> None:
 
     gremlin.util.userprofile_path = unittest.mock.Mock(return_value=str(profile))
 
+    import inert_drivers  # pyright: ignore[reportMissingImports]  (test/)
+    import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
     import shiboken6
     from PySide6 import QtCore, QtGui, QtQml, QtQuick, QtTest
-    import inert_drivers  # pyright: ignore[reportMissingImports]  (test/)
     from qt_wait import wait_until  # pyright: ignore[reportMissingImports]
 
     import gremlin.ui.device  # noqa: F401  (Gremlin.Device)
     import gremlin.ui.folder_memory  # noqa: F401  (FilePicker)
     import gremlin.ui.osc_card_status  # noqa: F401  (OscCardStatus)
     from gremlin import logical_device_file as ldf
-    from gremlin.ui import module_model
 
     def result(name: str, value: object) -> None:
         print(f"RESULT {name} {json.dumps(value)}", flush=True)
@@ -123,13 +123,13 @@ def _child() -> None:
     pick.parent.mkdir(exist_ok=True)
     pick.write_bytes(_PNG)
 
-    cards = module_model.ModuleListModel()
+    cards = rust_modules.ModuleListModel()
     cards.reload()
     engine = QtQml.QQmlApplicationEngine()
     engine.addImportPath(str(_ROOT / "theme"))
     backend = FakeBackend()
     engine.rootContext().setContextProperty("backend", backend)
-    engine.rootContext().setContextProperty("cards", cards)
+    engine.rootContext().setContextProperty("cards", cards.m)
     warnings: list[str] = []
     engine.warnings.connect(lambda ws: warnings.extend(w.toString() for w in ws))
     wrapper = out / "LdImageHarness.qml"

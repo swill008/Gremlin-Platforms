@@ -26,6 +26,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import (
@@ -37,7 +38,6 @@ from gremlin import (
 from gremlin import device_library as library
 from gremlin.logical_device import LogicalDevice
 from gremlin.modules import ids, module_file, store
-from gremlin.ui import module_model
 from test.unit.test_stage1_modules import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     folder,
 )
@@ -333,7 +333,7 @@ def test_add_image_on_the_logical_device_card_sets_the_bottom_background_picture
 ) -> None:
     source = tmp_path / "card.png"
     source.write_bytes(PNG)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     assert model.setCardImage("logical", source.as_uri())
     doc = json.loads(logical_device_file.path().read_text(encoding="utf-8-sig"))
     assert "image" not in doc

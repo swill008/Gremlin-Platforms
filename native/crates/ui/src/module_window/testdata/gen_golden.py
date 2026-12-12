@@ -1,6 +1,7 @@
 # A one-off test-data generator (fakes, literal tables): no annotations, no line limit.
 # ruff: noqa: ANN001, ANN201, ANN202, ANN204, ANN205, E501, E731, F841
-"""Writes golden.json: what the real gremlin/ui/module_model.py answers.
+"""Writes golden.json: what Python's module_model.py answers (module_model_frozen.py here:
+the Python model as it was when it moved to Rust, kept as a test-only copy).
 
 Run from the repo root with the Poetry interpreter and a temporary USERPROFILE:
     python native/crates/ui/src/module_window/testdata/gen_golden.py
@@ -19,7 +20,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[6]
 sys.path.insert(0, str(ROOT))
 
-from gremlin.ui import module_model as mm  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import module_model_frozen as mm  # noqa: E402
+
 from gremlin.ui import window_placement  # noqa: E402
 
 OUT = Path(__file__).with_name("golden.json")
@@ -364,8 +367,7 @@ def pure_cases():
     out["py_int"] = []
     for text in ints:
         try:
-            value = int(text)
-            value = value if abs(value) < 2**63 else None
+            value = str(int(text))  # any size, as Python reads it
         except ValueError:
             value = None
         out["py_int"].append([text, value])
@@ -382,10 +384,11 @@ def pure_cases():
         "e=-1x5",
         "f=1x2x3",
         "a=Ax2",
+        "g=99999999999999999999x5,h=2x-99999999999999999999",
     ]:
         world = World({"card-sizes": raw})
         parsed = mm._sizes()
-        out["sizes"].append([raw, [[k, list(v)] for k, v in parsed.items()]])
+        out["sizes"].append([raw, [[k, [str(n) for n in v]] for k, v in parsed.items()]])
     out["packed"] = [[[["a", [1, 2]], ["b", [3, 4]]], "a=1x2,b=3x4"]]
 
     out["merged_order"] = []
@@ -847,9 +850,18 @@ def make_in(rec, doc, info, connected, osc_items=None):
     return m
 
 
+def shown_friendly(value):
+    """A friendly name as the list shows it: None as "", anything else as str()."""
+    if value is None:
+        return ""
+    return value if isinstance(value, str) else str(value)
+
+
 def jstate(m):
     return {
-        "rows": jsonable(m._rows),
+        "rows": jsonable(
+            [{**r, "friendly": shown_friendly(r.get("friendly"))} for r in m._rows]
+        ),
         "undo": len(m._undo),
         "redo": len(m._redo),
         "canUndo": m.canUndo,
@@ -1198,6 +1210,39 @@ def input_cases():
                 ["redo"],
             ],
             "saves": [{"doc": {}, "args": ["Keyboard", "source"], "connected": True}],
+        },
+        {
+            "name": "friendly not text",
+            "guid": STICK,
+            "dev": "Stick",
+            "doc": {
+                "claim": {
+                    "buttons": [1, 2],
+                    "friendly": {
+                        "button:1": 5,
+                        "button:2": True,
+                        "axis:1": None,
+                        "hat:1": 1.5,
+                        "button:3": [1, "a"],
+                    },
+                }
+            },
+            "info": {"axes": [1], "buttons": 3, "hats": 1},
+            "ops": [["setClaimed", 2, True], ["undo"]],
+            "saves": [],
+        },
+        {
+            "name": "osc friendly not text",
+            "guid": OSC,
+            "dev": "OSC",
+            "doc": {"claim": {"buttons": [1], "friendly": {"osc:u1": 7, "osc:u2": 0}}},
+            "info": None,
+            "osc": [
+                {"axis": False, "id": 1, "uid": "u1", "label": "/one"},
+                {"axis": False, "id": 2, "uid": "u2", "label": "/two"},
+            ],
+            "ops": [],
+            "saves": [],
         },
         {
             "name": "keyboard none chosen",

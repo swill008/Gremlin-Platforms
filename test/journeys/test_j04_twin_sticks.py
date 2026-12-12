@@ -48,9 +48,10 @@ def _rows(model: Any) -> list[dict]:  # noqa: ANN401
 def story(j: Journey) -> None:
     import json
 
+    import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin import device_initialization
     from gremlin.modules import calibration, store
-    from gremlin.ui.module_model import DriverInputModel
 
     out = j.out
     first = j.stick("pJoy Pro")
@@ -68,7 +69,8 @@ def story(j: Journey) -> None:
     j.ev('openConfigureModule("source", _moduleModel.cardMap("pjoy_pro_2"))')
     setup = j.window("Input Module Setup")
     driver = j.wait_until(
-        lambda: setup.findChild(DriverInputModel), "the Module Setup controls"
+        lambda: rust_modules.find(setup, "DriverInputModel"),
+        "the Module Setup controls",
     )
     j.wait_until(lambda: driver.rowCount() > 0, "the controls of pJoy Pro (2)")
     out["setup-device"] = j.ev("deviceName", setup)

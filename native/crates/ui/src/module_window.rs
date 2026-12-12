@@ -22,6 +22,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use gremlin_core::action_write::PyInt;
 use gremlin_core::modules;
 use gremlin_core::pyjson::{self, Style};
 use gremlin_core::pytext;
@@ -175,35 +176,25 @@ fn squeeze(text: &str) -> String {
     py_split(text).join(" ")
 }
 
-/// Python `int(text)` for a str: white space around, a sign, digits of any script with single
-/// underscores between them. `None` where Python raises `ValueError` (and where the value
-/// does not fit 64 bits, which a card size never does).
-pub fn py_int(text: &str) -> Option<i64> {
-    let text = pytext::strip(text);
-    let (negative, body) = match text.strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, text.strip_prefix('+').unwrap_or(text)),
-    };
-    let mut value: i64 = 0;
-    let mut digits = 0usize;
-    let mut last_underscore = true;
-    for c in body.chars() {
-        if c == '_' {
-            if last_underscore {
-                return None;
-            }
-            last_underscore = true;
-            continue;
-        }
-        let d = pytext::decimal_digit(c)?;
-        value = value.checked_mul(10)?.checked_add(i64::from(d))?;
-        digits += 1;
-        last_underscore = false;
-    }
-    if digits == 0 || last_underscore {
-        return None;
-    }
-    Some(if negative { -value } else { value })
+/// Python `int(text)` for a str, of any size (the core reader): white space around, a sign,
+/// digits of any script with single underscores between them. `None` where Python raises
+/// `ValueError`.
+pub fn py_int(text: &str) -> Option<PyInt> {
+    PyInt::parse(text)
+}
+
+/// `n > 0` for a Python int of any size.
+fn positive(n: &PyInt) -> bool {
+    let text = n.text();
+    !text.starts_with('-') && text != "0"
+}
+
+/// A card's size as saved: width and height, Python ints of any size.
+pub type Dim = (PyInt, PyInt);
+
+/// A size from two small ints (a clamped size, the tests).
+pub fn dim(w: i64, h: i64) -> Dim {
+    (PyInt::from_i64(w), PyInt::from_i64(h))
 }
 
 // ---- The saved option strings -------------------------------------------------------------
@@ -282,14 +273,17 @@ pub fn renamed_into_order(order: &[String], renamed: &[(String, String)]) -> Vec
 
 /// The card sizes, in the order they are saved (a Python dict's insertion order).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Sizes(pub Vec<(String, (i64, i64))>);
+pub struct Sizes(pub Vec<(String, Dim)>);
 
 impl Sizes {
-    pub fn get(&self, slug: &str) -> Option<(i64, i64)> {
-        self.0.iter().find(|(s, _)| s == slug).map(|(_, d)| *d)
+    pub fn get(&self, slug: &str) -> Option<Dim> {
+        self.0
+            .iter()
+            .find(|(s, _)| s == slug)
+            .map(|(_, d)| d.clone())
     }
     /// `sizes[slug] = dim`: an existing key keeps its place.
-    pub fn set(&mut self, slug: &str, dim: (i64, i64)) {
+    pub fn set(&mut self, slug: &str, dim: Dim) {
         match self.0.iter_mut().find(|(s, _)| s == slug) {
             Some(entry) => entry.1 = dim,
             None => self.0.push((slug.to_string(), dim)),
@@ -300,7 +294,8 @@ impl Sizes {
     }
     /// Dict equality: the same pairs in any order.
     pub fn same_as(&self, other: &Sizes) -> bool {
-        self.0.len() == other.0.len() && self.0.iter().all(|(s, d)| other.get(s) == Some(*d))
+        self.0.len() == other.0.len()
+            && self.0.iter().all(|(s, d)| other.get(s).as_ref() == Some(d))
     }
 }
 
@@ -323,7 +318,7 @@ pub fn parse_sizes(raw: &str) -> Sizes {
             continue;
         };
         let slug = pytext::strip(slug);
-        if !slug.is_empty() && w > 0 && h > 0 {
+        if !slug.is_empty() && positive(&w) && positive(&h) {
             out.set(slug, (w, h));
         }
     }
@@ -335,7 +330,7 @@ pub fn pack_sizes(sizes: &Sizes) -> String {
     sizes
         .0
         .iter()
-        .map(|(slug, (w, h))| format!("{slug}={w}x{h}"))
+        .map(|(slug, (w, h))| format!("{slug}={}x{}", w.text(), h.text()))
         .collect::<Vec<_>>()
         .join(",")
 }
@@ -436,7 +431,7 @@ pub fn carry_renamed_layout(
     let sizes = parse_sizes(sizes_raw);
     let mut moved = Sizes::default();
     for (slug, dim) in &sizes.0 {
-        moved.set(&rename(slug), *dim);
+        moved.set(&rename(slug), dim.clone());
     }
     for (old, new) in renamed {
         if let (Some(_), Some(kept)) = (sizes.get(old), sizes.get(new)) {
@@ -794,6 +789,16 @@ pub trait Status {
     fn put_logical_picture(&self, saved: &Value) -> Result<(), String>;
     /// `_put_image_state(saved)`; `Err(repr(exc))` for an `OSError`.
     fn put_image_state(&self, saved: &Value) -> Result<(), String>;
+}
+
+/// A `_home_step` block open in the model ([`Home::open_step`]); an inner block has no
+/// `before` and records nothing.
+#[derive(Debug, Default)]
+pub struct OpenStep {
+    label: String,
+    picture: bool,
+    image: Option<(String, String, String)>,
+    before: Option<Map<String, Value>>,
 }
 
 /// One Undo step: its label, what Undo puts back and what Redo does.
@@ -1170,7 +1175,7 @@ impl Home {
         }
         if let Some(dim) = shared {
             for member in &merged {
-                all.set(member, dim);
+                all.set(member, dim.clone());
             }
             set_sizes(st, &all);
         }
@@ -1249,12 +1254,13 @@ impl Home {
 
     /// `cardWidth`.
     pub fn card_width(&self, st: &dyn Status, slug: &str) -> i64 {
-        sizes(st).get(slug).map_or(0, |d| d.0)
+        // Beyond 64 bits (a hand-edited option) reads as 0 here; Python's slot raised.
+        sizes(st).get(slug).map_or(0, |d| d.0.as_i64().unwrap_or(0))
     }
 
     /// `cardHeight`.
     pub fn card_height(&self, st: &dyn Status, slug: &str) -> i64 {
-        sizes(st).get(slug).map_or(0, |d| d.1)
+        sizes(st).get(slug).map_or(0, |d| d.1.as_i64().unwrap_or(0))
     }
 
     /// `setPileSize`: a card's size, once its corner is let go (one step).
@@ -1263,7 +1269,7 @@ impl Home {
         self.step(st, "Resize Card", false, None, |home| {
             let mut all = sizes(st);
             for member in home.pile_members(st, slug) {
-                all.set(&member, (w, h));
+                all.set(&member, dim(w, h));
             }
             set_sizes(st, &all);
         });
@@ -1484,6 +1490,42 @@ impl Home {
         out
     }
 
+    /// The start of a `_home_step` block the model runs itself, when its slot must run
+    /// effects inside the block (`dropSlugBefore` reloads between the unstack and the move).
+    pub fn open_step(
+        &mut self,
+        st: &dyn Status,
+        label: &str,
+        picture: bool,
+        image: Option<(&str, &str, &str)>,
+    ) -> OpenStep {
+        if self.step_depth > 0 {
+            return OpenStep::default();
+        }
+        let before = self.home_state(st, picture, image);
+        self.step_depth += 1;
+        OpenStep {
+            label: label.to_string(),
+            picture,
+            image: image.map(|(a, b, c)| (a.to_string(), b.to_string(), c.to_string())),
+            before: Some(before),
+        }
+    }
+
+    /// The end of the block [`Home::open_step`] began: one step of what changed.
+    pub fn close_step(&mut self, st: &dyn Status, step: OpenStep) {
+        let Some(before) = step.before else {
+            return;
+        };
+        self.step_depth -= 1;
+        let image = step
+            .image
+            .as_ref()
+            .map(|(a, b, c)| (a.as_str(), b.as_str(), c.as_str()));
+        let after = self.home_state(st, step.picture, image);
+        self.push_step(&step.label, &before, &after);
+    }
+
     fn push_step(&mut self, label: &str, before: &Map<String, Value>, after: &Map<String, Value>) {
         let changed: Vec<&String> = after
             .iter()
@@ -1624,6 +1666,7 @@ impl Home {
 
 mod cards;
 pub use cards::*;
+pub mod live;
 
 #[cfg(test)]
 mod tests;

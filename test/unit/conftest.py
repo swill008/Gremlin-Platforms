@@ -263,61 +263,18 @@ def _trace_off_after() -> Iterator[None]:
 
 @pytest.fixture(autouse=True)
 def _home_models_quiet() -> Iterator[None]:
-    """A Home card list a test makes stays connected to the program-wide
-    signals (its lambda on inputItemChanged keeps it alive), so a later
-    profileChanged ran its 200 ms reload inside whichever test came next:
-    one that stands in for the device list failed on a stand-in without a
-    vendor id (seed 179731, unit-2). Models made by a module-scoped fixture
-    are set up before this and kept."""
-    import warnings
+    """A Home card list a test makes stays alive after it, connected to the
+    program-wide notices, so a later profileChanged ran its 200 ms reload
+    inside whichever test came next: one that stands in for the device list
+    failed on a stand-in without a vendor id (seed 179731, unit-2). The Rust
+    module models (native/crates/ui module_model.rs) a test made get no more
+    notices and their timers stop when it ends."""
+    yield
+    import sys
 
-    from PySide6 import QtCore
-
-    from gremlin import event_handler, signal
-    from gremlin.modules.runtime import InputModuleRuntime
-    from gremlin.ui import module_model
-
-    cls = module_model.ModuleListModel
-    made: list[module_model.ModuleListModel] = []
-    real_init = cls.__init__
-
-    def init(
-        self: module_model.ModuleListModel, *args: object, **kwargs: object
-    ) -> None:
-        real_init(self, *args, **kwargs)
-        made.append(self)
-
-    cls.__init__ = init  # type: ignore[method-assign]
-    try:
-        yield
-    finally:
-        cls.__init__ = real_init  # type: ignore[method-assign]
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", RuntimeWarning)  # already disconnected
-            for model in made:
-                try:
-                    for timer in model.findChildren(QtCore.QTimer):
-                        timer.stop()
-                        timer.timeout.disconnect()
-                    listener = event_handler.EventListener()
-                    for sig, slot in (
-                        (listener.device_change_event, model._schedule_reload),
-                        (InputModuleRuntime().event, model._on_joy),
-                        (signal.signal.profileChanged, model._schedule_reload),
-                        (signal.signal.configChanged, model._schedule_refresh),
-                        (signal.signal.configChanged, model._follow_card_sizes),
-                        (signal.signal.logicalDeviceReloaded, model._logical_reloaded),
-                        (signal.signal.cantSendChanged, model._follow_cant_send),
-                        (signal.signal.bindingsChanged, model._follow_bindings),
-                        (signal.signal.deviceNamesChanged, model._follow_names),
-                        (signal.signal.moduleFilesChanged, model._follow_module_files),
-                    ):
-                        try:
-                            sig.disconnect(slot)
-                        except (RuntimeError, TypeError):
-                            pass
-                except RuntimeError:  # deleted by the test
-                    pass
+    module = sys.modules.get("gremlin.gremlin_ui")
+    if module is not None and hasattr(module, "modules_quiet"):
+        module.modules_quiet()
 
 
 @pytest.fixture(autouse=True)

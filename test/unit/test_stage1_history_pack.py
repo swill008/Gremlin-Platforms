@@ -34,6 +34,7 @@ from pathlib import Path
 
 import pytest
 import rust_history as history_model  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import (
@@ -50,7 +51,7 @@ from gremlin.auto_mapping_tool import AutoMappingTool, AutoMappingToolOptions
 from gremlin.modules import module_file, store
 from gremlin.profile import DeviceInfo, Profile
 from gremlin.types import InputType, PropertyType
-from gremlin.ui import hardware_profile, module_model
+from gremlin.ui import hardware_profile
 from test.unit import test_stage1_modules, test_twin_devices
 from test.unit._device_folders import (
     ensure_dir,
@@ -744,7 +745,7 @@ def test_delete_device_keeps_an_autosave_that_can_be_imported_back(
     folder: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     profile = _stick_to_delete(folder, monkeypatch, tmp_path / "open.xml")
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     result = json.loads(model.deleteDevice("pJoy Pro", stick_guid()))
     assert result["ok"], result
     assert result["autosaved"] is True

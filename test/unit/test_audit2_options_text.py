@@ -27,6 +27,7 @@ from xml.dom import minidom
 from xml.etree import ElementTree
 
 import pytest
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import config, history, history_restore, settings_layout
 from gremlin.common import SingletonMetaclass
@@ -182,13 +183,12 @@ def test_home_cards_keep_an_unplugged_stick_in_its_place(
     monkeypatch.setattr(device_initialization, "vjoy_devices", lambda: [])
     monkeypatch.setattr(module_model, "module_exists", lambda _name, _guid="": False)
     monkeypatch.setattr(module_model, "_show_stubs", lambda: True)
-    monkeypatch.setattr(module_model, "apply_bound_targets", lambda _rows: None)
-    monkeypatch.setattr(module_model.ModuleListModel, "_stacks", lambda _self: [])
+    monkeypatch.setattr(module_model, "_profile_wire_maps", lambda: [])
     # The Logical Device card always shows (03 S71, D-04-LD-FILE).
     tail = ["keyboard", "osc", "xbox", "logical"]
     module_model._set_order(["throttle", "stick", "pedals", *tail])
 
-    model = module_model.ModuleListModel()  # reloads
+    model = rust_modules.ModuleListModel()  # reloads
     model._reload()
     assert [r.slug for r in model._rows] == ["throttle", "pedals", *tail]
     assert module_model._order_slugs() == ["throttle", "stick", "pedals", *tail]

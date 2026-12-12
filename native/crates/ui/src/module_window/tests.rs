@@ -70,22 +70,31 @@ fn small_texts_match_python() {
 fn int_sizes_and_clamps_match_python() {
     let g = golden();
     for case in g["pure"]["py_int"].as_array().unwrap() {
-        assert_eq!(py_int(s(&case[0])), case[1].as_i64(), "{case}");
+        assert_eq!(
+            py_int(s(&case[0])).map(|v| v.text()).as_deref(),
+            case[1].as_str(),
+            "{case}"
+        );
     }
     for case in g["pure"]["sizes"].as_array().unwrap() {
         let got = parse_sizes(s(&case[0]));
-        let want: Vec<(String, (i64, i64))> = case[1]
+        let want: Vec<(String, (String, String))> = case[1]
             .as_array()
             .unwrap()
             .iter()
             .map(|p| {
                 (
                     s(&p[0]).to_string(),
-                    (p[1][0].as_i64().unwrap(), p[1][1].as_i64().unwrap()),
+                    (s(&p[1][0]).to_string(), s(&p[1][1]).to_string()),
                 )
             })
             .collect();
-        assert_eq!(got.0, want, "{case}");
+        let got: Vec<(String, (String, String))> = got
+            .0
+            .into_iter()
+            .map(|(k, (w, h))| (k, (w.text(), h.text())))
+            .collect();
+        assert_eq!(got, want, "{case}");
     }
     let packed = &g["pure"]["packed"][0];
     let sizes = Sizes(
@@ -96,7 +105,7 @@ fn int_sizes_and_clamps_match_python() {
             .map(|p| {
                 (
                     s(&p[0]).to_string(),
-                    (p[1][0].as_i64().unwrap(), p[1][1].as_i64().unwrap()),
+                    dim(p[1][0].as_i64().unwrap(), p[1][1].as_i64().unwrap()),
                 )
             })
             .collect(),

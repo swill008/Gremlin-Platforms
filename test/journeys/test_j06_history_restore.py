@@ -47,12 +47,12 @@ def _rows(model: Any) -> list[dict]:  # noqa: ANN401
 def story(j: Journey) -> None:
     import json
 
+    import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
     from PySide6 import QtCore
 
     from gremlin import deferred_write, history
     from gremlin.config import Configuration
     from gremlin.types import InputType
-    from gremlin.ui.module_model import DriverInputModel
 
     out = j.out
     stick = j.stick()
@@ -90,7 +90,9 @@ def story(j: Journey) -> None:
     # 2. The module file, through Module Setup.
     j.ev('openConfigureModule("source", _moduleModel.cardMap("pjoy_pro"))')
     setup = j.window("Input Module Setup")
-    driver = j.wait_until(lambda: setup.findChild(DriverInputModel), "Module Setup")
+    driver = j.wait_until(
+        lambda: rust_modules.find(setup, "DriverInputModel"), "Module Setup"
+    )
     j.wait_until(lambda: driver.rowCount() > 0, "the pJoy's controls")
     for index, row in enumerate(_rows(driver)):
         if (row["kind"], int(row["hwId"])) == ("button", 2):

@@ -88,6 +88,12 @@ pub mod hidhide_model;
 #[cfg(feature = "qt")]
 pub mod history_model;
 
+// H22 (Home status cards, Configure Module's list)
+#[cfg(feature = "qt")]
+pub mod module_model;
+#[cfg(feature = "qt")]
+mod module_python;
+
 #[cfg(feature = "qt")]
 mod python;
 

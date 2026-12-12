@@ -95,13 +95,21 @@ pub struct DeviceInfo {
     pub hat_count: i64,
 }
 
+/// A friendly name as the list shows it: the module file's value as Python's `str()` (a
+/// number or a list a hand-edited file holds shows as Python wrote it), "" for none.
 fn friendly_of(claim: &Claim, key: &str) -> String {
-    claim
-        .friendly
-        .get(key)
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_string()
+    match claim.friendly.get(key) {
+        None | Some(Value::Null) => String::new(),
+        Some(value) => gremlin_core::py_repr::value_str(value),
+    }
+}
+
+/// OSC's names: `str(friendly.get(key) or "")`.
+fn osc_friendly_of(claim: &Claim, key: &str) -> String {
+    match claim.friendly.get(key) {
+        Some(value) if truthy(value) => gremlin_core::py_repr::value_str(value),
+        _ => String::new(),
+    }
 }
 
 /// The rows of a plugged-in stick (`loadDevice`): its axes, then buttons 1..n, then hats 1..n.
@@ -163,7 +171,7 @@ pub fn osc_rows(items: &[OscItem], claim: &Claim) -> Vec<InputRow> {
                 item.input_id,
                 item.label.clone(),
                 if nothing { true } else { claimed },
-                friendly_of(claim, &osc_friendly_key(&item.uid)),
+                osc_friendly_of(claim, &osc_friendly_key(&item.uid)),
             );
             row.uid = Some(item.uid.clone());
             row

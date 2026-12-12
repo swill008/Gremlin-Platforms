@@ -68,7 +68,10 @@ def until(pred, ms=10000):
         QtTest.QTest.qWait(20)
         waited += 20
 
-model = ev('_moduleModel')
+import sys as _sys, pathlib as _pl, gremlin as _g
+_sys.path.insert(0, str(_pl.Path(_g.__file__).resolve().parents[1] / 'test'))
+import rust_modules
+model = rust_modules.wrap(ev('_moduleModel'))
 role = QtCore.Qt.ItemDataRole.UserRole + 15
 
 def card(name):

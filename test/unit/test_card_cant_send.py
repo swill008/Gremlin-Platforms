@@ -20,6 +20,7 @@ from types import SimpleNamespace
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
@@ -76,29 +77,28 @@ def model(monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path):  # noqa: ANN
     monkeypatch.setattr(device_initialization, "vjoy_devices", lambda: [])
     monkeypatch.setattr(module_model, "module_exists", lambda _name, _guid="": False)
     monkeypatch.setattr(module_model, "_show_stubs", lambda: True)
-    monkeypatch.setattr(module_model, "apply_bound_targets", lambda _rows: None)
-    monkeypatch.setattr(module_model.ModuleListModel, "_stacks", lambda _self: [])
+    monkeypatch.setattr(module_model, "_profile_wire_maps", lambda: [])
     found: list[dict] = []
     monkeypatch.setattr(
         output, "cant_send_bindings", lambda profile=None: list(found), raising=False
     )
-    made = module_model.ModuleListModel()
+    made = rust_modules.ModuleListModel()
     made.found = found
     return made
 
 
-def _card(model: module_model.ModuleListModel, slug: str) -> dict:
+def _card(model: rust_modules.ModuleListModel, slug: str) -> dict:
     return model.cardMap(slug)
 
 
-def _role(model: module_model.ModuleListModel, slug: str, name: str) -> object:
+def _role(model: rust_modules.ModuleListModel, slug: str, name: str) -> object:
     roles = {bytes(v).decode(): k for k, v in model.roleNames().items()}
     row = next(i for i, r in enumerate(model._rows) if r.slug == slug)
     return model.data(model.index(row, 0), roles[name])
 
 
 def test_two_unsendable_bindings_show_on_the_source_card(
-    model: module_model.ModuleListModel,
+    model: rust_modules.ModuleListModel,
 ) -> None:
     model.found[:] = [_binding(3), _binding(1)]
     model._reload()
@@ -119,7 +119,7 @@ def test_two_unsendable_bindings_show_on_the_source_card(
 
 
 def test_more_than_ten_lists_ten_then_and_n_more(
-    model: module_model.ModuleListModel,
+    model: rust_modules.ModuleListModel,
 ) -> None:
     model.found[:] = [_binding(n) for n in range(1, 14)]
     model._reload()
@@ -132,7 +132,7 @@ def test_more_than_ten_lists_ten_then_and_n_more(
     assert lines[10] == "… and 3 more"
 
 
-def test_the_card_follows_an_action_edit(model: module_model.ModuleListModel) -> None:
+def test_the_card_follows_an_action_edit(model: rust_modules.ModuleListModel) -> None:
     model._reload()
     assert _card(model, "throttle")["cantSendCount"] == 0
     changed: list[int] = []
@@ -154,7 +154,7 @@ def test_the_card_follows_an_action_edit(model: module_model.ModuleListModel) ->
 
 
 def test_the_card_reads_the_real_list_from_the_current_profile(
-    model: module_model.ModuleListModel, monkeypatch: pytest.MonkeyPatch
+    model: rust_modules.ModuleListModel, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Through output.cant_send_bindings itself: the profile's binding on the
     Throttle, a stand-in for the vJoy driver's answer only."""
