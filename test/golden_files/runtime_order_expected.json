@@ -1,0 +1,70 @@
+{
+ "normal": {
+  "steps": [
+   "no hooks off-screen",
+   "qt.log",
+   "OSC discovery start",
+   "OSC always-listen open",
+   "Screen Saver Mode start",
+   "control API attach",
+   "control API start",
+   "event loop",
+   "event listener terminate",
+   "Run stop (5 s)",
+   "process monitor stop",
+   "OSC always-listen close",
+   "OSC discovery",
+   "text to speech close",
+   "Screen Saver Mode",
+   "control API stop",
+   "device helper stop",
+   "vJoy and Xbox released",
+   "notice hub close",
+   "threads shutdown",
+   "deferred writes flush",
+   "history close",
+   "deferred writes flush",
+   "Qt released",
+   "exit"
+  ],
+  "log": [
+   "INFO: Terminating Gremlin"
+  ]
+ },
+ "failing": {
+  "steps": [
+   "no hooks off-screen",
+   "qt.log",
+   "OSC discovery start",
+   "OSC always-listen open",
+   "Screen Saver Mode start",
+   "control API attach",
+   "control API start",
+   "event loop",
+   "event listener terminate",
+   "Run stop (5 s)",
+   "process monitor stop",
+   "OSC always-listen close",
+   "OSC discovery",
+   "text to speech close",
+   "Screen Saver Mode",
+   "control API stop",
+   "device helper stop",
+   "vJoy and Xbox released",
+   "notice hub close",
+   "threads shutdown",
+   "deferred writes flush",
+   "history close",
+   "deferred writes flush",
+   "Qt released",
+   "exit"
+  ],
+  "log": [
+   "INFO: Terminating Gremlin",
+   "ERROR: Shutdown: event listener",
+   "ERROR: Shutdown: OSC discovery",
+   "ERROR: Shutdown: Screen Saver Mode",
+   "ERROR: Shutdown: vJoy / Xbox"
+  ]
+ }
+}

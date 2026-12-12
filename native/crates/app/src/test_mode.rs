@@ -20,7 +20,8 @@ use gremlin_core::event::{Event, InputId, InputType, InputValue, UUID_KEYBOARD};
 use gremlin_core::health::{self, Facts};
 use gremlin_core::input_thread::InputThread;
 use gremlin_core::modules::{guid_key, Claim, InputModules, Kind, OutputModule, UUID_OSC};
-use gremlin_core::output::Outputs;
+use gremlin_core::notices::MainThread;
+use gremlin_core::output::{HostRecorder, Outputs};
 use gremlin_core::profile_model::settings::Settings;
 use gremlin_core::profile_xml::{self, Profile};
 use gremlin_core::stores::ModuleFile;
@@ -42,11 +43,14 @@ use gremlin_os_win::osc_manager::OscManager;
 use gremlin_os_win::sendinput::{WinKeySender, SENDER_FLUSH};
 
 use crate::axis_refresh;
-use crate::host::{Host, MainThread};
+use crate::host::Host;
 use crate::module_sources::{ModuleSources, Told};
 use crate::osc_feedback::{AppFeedbackSources, OscFeedback};
 use crate::osc_host::{self, AppOscHost};
 use crate::outputs::{core_hat, fake_key_send, AppInputs, Sent, SharedKeys, VJoyOut, XboxOut};
+use crate::runtime::devices::{DeviceDriver, DeviceInfo, HotPlug, HotPlugSink, VJoySetup};
+use crate::runtime::hosts::Hosts;
+use crate::runtime::main_jobs::MainJobs;
 use crate::scripts;
 
 /// The switch: the command line flag or the environment variable set to 1.
@@ -216,6 +220,107 @@ impl gremlin_core::output::VJoyReader for ModuleReader {
     }
 }
 
+/// A driver's device summary as the device list holds it (`dill.DeviceSummary`).
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "the runtime builds test mode once main calls it")
+)]
+pub(crate) fn device_info(summary: &DeviceSummary) -> DeviceInfo {
+    let axes = summary
+        .axis_map
+        .iter()
+        .take(usize::try_from(summary.axis_count).unwrap_or(0))
+        .map(|m| m.axis_index)
+        .collect();
+    DeviceInfo {
+        guid: guid_text(&summary.device_guid).to_uppercase(),
+        name: device_name(summary),
+        vendor_id: summary.vendor_id,
+        product_id: summary.product_id,
+        axes,
+        button_count: summary.button_count,
+        hat_count: summary.hat_count,
+        vjoy_id: -1,
+    }
+}
+
+/// The fake joystick driver's list.
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "the runtime builds test mode once main calls it")
+)]
+struct EngineDevices(Weak<Engine>);
+
+impl DeviceDriver for EngineDevices {
+    fn devices(&self) -> Vec<DeviceInfo> {
+        self.0
+            .upgrade()
+            .map(|engine| engine.source.devices().iter().map(device_info).collect())
+            .unwrap_or_default()
+    }
+}
+
+/// The fake vJoy driver's set-up: each device's counts as the fake driver lists it, hats
+/// continuous; the reset goes through the output module.
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "the runtime builds test mode once main calls it")
+)]
+struct EngineVJoy(Weak<Engine>);
+
+impl VJoySetup for EngineVJoy {
+    fn ids(&self) -> Vec<u32> {
+        self.0.upgrade().map(|e| e.vjoy.ids()).unwrap_or_default()
+    }
+
+    fn layout(&self, vjoy_id: u32) -> (u32, u32, u32) {
+        let wanted = guid_text(&gremlin_drivers::fakes::vjoy_guid(vjoy_id));
+        self.0
+            .upgrade()
+            .and_then(|engine| {
+                engine
+                    .source
+                    .devices()
+                    .iter()
+                    .find(|d| guid_text(&d.device_guid) == wanted)
+                    .map(|d| (d.axis_count, d.button_count, d.hat_count))
+            })
+            .unwrap_or_default()
+    }
+
+    fn hats_continuous(&self, _vjoy_id: u32) -> bool {
+        true
+    }
+
+    fn reset_vjoy(&self) {
+        if let Some(engine) = self.0.upgrade() {
+            engine.output.reset_vjoy();
+        }
+    }
+}
+
+/// What the hot-plug tells the engine: an unplugged stick is let go. The input modules
+/// and the can't-send notice already follow each driver event (`device_changed`).
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "the runtime builds test mode once main calls it")
+)]
+struct EngineHotPlug(Weak<Engine>);
+
+impl HotPlugSink for EngineHotPlug {
+    fn let_go(&self, guid: &str) {
+        if let Some(engine) = self.0.upgrade() {
+            engine.let_go(guid);
+        }
+    }
+
+    fn reconnected(&self, _guid: &str) {}
+
+    fn devices_read(&self) {}
+
+    fn device_change(&self) {}
+}
+
 /// The program in test mode: devices, the input thread, the open profile and its Run.
 pub struct Engine {
     pub clock: VirtualClock,
@@ -248,7 +353,14 @@ pub struct Engine {
     hook_rx: Mutex<Receiver<KeyEvent>>,
     /// Sound, speech, OSC and commands, recorded (`host`), and the main thread's jobs.
     host: Host,
-    main: Arc<MainThread>,
+    #[cfg_attr(not(test), allow(dead_code, reason = "read by the tests"))]
+    recorder: HostRecorder,
+    /// The threads test mode's speech was spoken on.
+    #[cfg_attr(not(test), allow(dead_code, reason = "read by the tests"))]
+    spoken_on: crate::runtime::hosts::SpokenOn,
+    main: Arc<MainJobs>,
+    /// The event listener's hot-plug (`runtime::devices`), once the runtime made it.
+    hot_plug: Mutex<Option<Arc<HotPlug>>>,
     /// OSC's inputs and what they do (`OscRuntime._apply`); no port opens in test mode.
     osc: Arc<AppOscHost>,
     osc_manager: OscManager,
@@ -344,8 +456,11 @@ impl Engine {
             sent.clone(),
             heard,
         ))));
-        let main = Arc::new(MainThread::default());
-        let host = Host::new(Arc::clone(&main));
+        let main = Arc::new(MainJobs::default());
+        let recorder = HostRecorder::new();
+        let (hosts, spoken_on) =
+            Hosts::recording(&recorder, Arc::clone(&main) as Arc<dyn MainThread>);
+        let host = Host::new(hosts);
         // OSC's inputs: read from the module file, applied on the input thread's timers.
         let osc_modules = modules_folder.clone();
         let osc_mode = Arc::clone(&me_cell);
@@ -403,7 +518,10 @@ impl Engine {
             hook_queue,
             hook_rx: Mutex::new(hook_rx),
             host,
+            recorder,
+            spoken_on,
             main,
+            hot_plug: Mutex::new(None),
             feedback,
             osc,
             osc_manager,
@@ -490,7 +608,7 @@ impl Engine {
     }
 
     /// What other threads hand to the main thread (speech); the loop in `main` runs it.
-    pub fn main_thread(&self) -> Arc<MainThread> {
+    pub fn main_thread(&self) -> Arc<MainJobs> {
         Arc::clone(&self.main)
     }
 
@@ -949,9 +1067,16 @@ impl Engine {
     /// `EventListener().device_change_event`: the device list follows the driver's event,
     /// the input modules read again and what can't be sent may have changed.
     fn device_changed(&self, device: DeviceSummary, action: u8) {
+        let info = device_info(&device);
         self.sources.device_changed(device, action);
         self.modules.on_device_change();
         self.output.notify_cant_send();
+        // The device list (`device_initialization`) follows through the event listener's
+        // hot-plug timer, as Python's does.
+        let hot_plug = lock(&self.hot_plug).clone();
+        if let Some(hot_plug) = hot_plug {
+            hot_plug.device_event(&info, action == gremlin_drivers::events::DEVICE_CONNECTED);
+        }
     }
 
     /// `signal.configChanged`: a setting changed (nothing in test mode changes one; the
@@ -1124,6 +1249,138 @@ impl Engine {
         self.vjoy_out.clear();
         self.xbox.reset();
         json!({"reset": true})
+    }
+}
+
+/// The runtime's parts (`runtime::Runtime`).
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        reason = "main builds test mode through the runtime once the context's owners exist"
+    )
+)]
+impl Engine {
+    /// The joystick driver's list, for the device list.
+    pub(crate) fn device_driver(self: &Arc<Self>) -> Arc<dyn DeviceDriver> {
+        Arc::new(EngineDevices(Arc::downgrade(self)))
+    }
+
+    /// The fake vJoy driver's set-up, for the vJoy checks.
+    pub(crate) fn vjoy_setup(self: &Arc<Self>) -> Arc<dyn VJoySetup> {
+        Arc::new(EngineVJoy(Arc::downgrade(self)))
+    }
+
+    /// What a device list update tells the engine.
+    pub(crate) fn hot_plug_sink(self: &Arc<Self>) -> Arc<dyn HotPlugSink> {
+        Arc::new(EngineHotPlug(Arc::downgrade(self)))
+    }
+
+    /// The event listener's hot-plug: the driver's device events reach it.
+    pub(crate) fn set_hot_plug(&self, hot_plug: Arc<HotPlug>) {
+        *lock(&self.hot_plug) = Some(hot_plug);
+    }
+
+    /// S3 (`EventListener.terminate`): the hooks stop and the driver calls nothing more.
+    pub(crate) fn close_listener(&self) {
+        self.hook_queue.close();
+        self.source.stop();
+    }
+
+    /// S4 (`_stop_run_for_quit`): the Run stops on the input thread within `limit`; a Stop
+    /// that takes longer is logged and quitting goes on; with the input thread gone it stops
+    /// here.
+    pub(crate) fn stop_for_quit(&self, limit: Duration) -> Result<(), String> {
+        let weak = self.me.clone();
+        match self.input.call_wait(
+            move || {
+                if let Some(engine) = weak.upgrade() {
+                    engine.stop_here();
+                }
+            },
+            limit,
+        ) {
+            Ok(()) => {}
+            Err(gremlin_core::error::GremlinError::Timeout(_)) => {
+                log::warn!(
+                    target: "system",
+                    "Quit: Stop on the {} took over {:.0} s; quitting anyway",
+                    gremlin_core::input_thread::NAME,
+                    limit.as_secs_f64()
+                );
+            }
+            Err(_) => self.stop_here(),
+        }
+        Ok(())
+    }
+
+    /// S8: the speech engine is released.
+    pub(crate) fn close_speech(&self) {
+        self.host.close_speech();
+    }
+
+    /// S9: Screen Saver Mode ends.
+    pub(crate) fn screen_saver_shutdown(&self) {
+        self.screen_saver.shutdown();
+    }
+
+    /// S12 (`output.reset_drivers`): every vJoy released, every pad unplugged.
+    pub(crate) fn release_drivers(&self) {
+        self.output.run_stopped();
+    }
+
+    /// `EventListener._let_go`: an unplugged stick's pressed buttons are let go and its hats
+    /// centred, as its own input would (axes stay where they were).
+    fn let_go(&self, guid: &str) {
+        let wanted = norm(guid);
+        let mut buttons: Vec<u8> = Vec::new();
+        let mut hats: Vec<u8> = Vec::new();
+        {
+            let mut moved = lock(&self.moved);
+            moved.retain(|(input_type, index, device), _| {
+                if norm(device) != wanted {
+                    return true;
+                }
+                match *input_type {
+                    INPUT_BUTTON => buttons.push(*index),
+                    INPUT_HAT => hats.push(*index),
+                    _ => return true,
+                }
+                false
+            });
+        }
+        buttons.sort_unstable();
+        hats.sort_unstable();
+        let device = guid.to_lowercase();
+        for &index in &buttons {
+            let event = Event::new(
+                InputType::JoystickButton,
+                InputId::Index(u32::from(index)),
+                &device,
+                InputValue::Button(false),
+            );
+            self.table.set(&event);
+            let _ = self.input.deliver(event);
+        }
+        for &index in &hats {
+            let event = Event::new(
+                InputType::JoystickHat,
+                InputId::Index(u32::from(index)),
+                &device,
+                InputValue::Hat(gremlin_core::event::HatDirection::Center),
+            );
+            self.table.set(&event);
+            let _ = self.input.deliver(event);
+        }
+        if !buttons.is_empty() || !hats.is_empty() {
+            let list = |ids: &[u8]| ids.iter().map(u8::to_string).collect::<Vec<_>>().join(", ");
+            log::info!(
+                target: "system",
+                "Unplugged {device}: let go of buttons [{}], hats [{}]",
+                list(&buttons),
+                list(&hats)
+            );
+        }
     }
 }
 
@@ -1917,7 +2174,7 @@ mod tests {
                 SpeechQueueMode::QueueBack,
             )
         };
-        let before_main = engine.host.recorder().calls();
+        let before_main = engine.recorder.calls();
         assert_eq!(
             before_main,
             vec![
@@ -1933,9 +2190,9 @@ mod tests {
             "speech waits for the main thread"
         );
         assert_eq!(engine.main_thread().run_pending(), 1);
-        assert_eq!(engine.host.recorder().calls()[2], speech("hello"));
+        assert_eq!(engine.recorder.calls()[2], speech("hello"));
         assert_eq!(
-            engine.host.speech_threads(),
+            lock(&engine.spoken_on).clone(),
             vec![std::thread::current().id()]
         );
         // Stopped: sound and speech are dropped; a command is still started.
@@ -1960,7 +2217,7 @@ mod tests {
             SpeechQueueMode::QueueBack,
         );
         assert_eq!(engine.main_thread().run_pending(), 0);
-        assert_eq!(engine.host.recorder().calls().len(), 3);
+        assert_eq!(engine.recorder.calls().len(), 3);
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }
@@ -2692,8 +2949,7 @@ mod tests {
         .unwrap();
         let sent = |engine: &Engine| -> Vec<(String, String)> {
             engine
-                .host
-                .recorder()
+                .recorder
                 .take()
                 .into_iter()
                 .filter_map(|call| match call {
@@ -2763,8 +3019,7 @@ mod tests {
             .unwrap();
         let addresses = |engine: &Engine| -> Vec<String> {
             engine
-                .host
-                .recorder()
+                .recorder
                 .take()
                 .into_iter()
                 .filter_map(|call| match call {
