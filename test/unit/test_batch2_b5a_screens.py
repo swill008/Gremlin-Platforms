@@ -98,7 +98,7 @@ def _run(out: pathlib.Path) -> None:
     ui_state.setCurrentDevice(str(dill.UUID_Keyboard))
     ui_state.setCurrentTab("keyboard")
     engine.rootContext().setContextProperty("backend", backend)
-    engine.rootContext().setContextProperty("uiState", ui_state)
+    engine.rootContext().setContextProperty("uiState", ui_state.object)
     engine.rootContext().setContextProperty("signal", signal)
     engine.loadData(
         b"""

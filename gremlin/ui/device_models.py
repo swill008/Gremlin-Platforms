@@ -14,15 +14,16 @@ device change event, a profile change, a device names change) through
 from __future__ import annotations
 
 import uuid
-from typing import Any, cast
+from typing import Any
 
-import shiboken6
 from PySide6 import QtCore
 
 from gremlin import device_initialization, event_handler, rust_ui
 from gremlin.signal import signal
+from gremlin.ui import rust_objects
 
 _device_lists_hooked = False
+
 
 def _row(device: Any) -> tuple[str, int, int, int, int, int, int, int]:  # noqa: ANN401
     return (
@@ -81,13 +82,6 @@ def new_list_model(parent: QtCore.QObject | None = None) -> QtCore.QAbstractList
     code and tests; without a parent the Python reference owns it."""
     install()
     module = rust_ui.load()
-    holder = QtCore.QObject() if parent is None else None
-    owner = cast(QtCore.QObject, parent if parent is not None else holder)
-    address = module.new_device_list_model(int(shiboken6.getCppPointer(owner)[0]))
-    model = cast(
-        QtCore.QAbstractListModel,
-        shiboken6.wrapInstance(address, QtCore.QAbstractListModel),
+    return rust_objects.wrap(
+        module.new_device_list_model, parent, QtCore.QAbstractListModel
     )
-    if holder is not None:
-        model._holder = holder  # type: ignore[attr-defined]
-    return model

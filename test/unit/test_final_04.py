@@ -378,11 +378,13 @@ def test_s32_another_profile_clears_the_selected_key(
     _KEEP.extend([key, stick])
     state.setCurrentInput(key, 0)
     state.setCurrentInput(stick, 0)
-    assert dill.UUID_Keyboard in state._current_input
+    state.setCurrentDevice(str(dill.UUID_Keyboard))
+    assert state.currentInputGuid == dill.UUID_Keyboard
 
     real_backend.loadProfile(str(_profile_file(tmp_path / "other.xml")))
-    assert dill.UUID_Keyboard not in state._current_input
-    assert _STICK in state._current_input
+    assert state.currentInputGuid is None
+    state.setCurrentDevice(str(_STICK))
+    assert state.currentInputGuid == _STICK
 
 
 # --- Modes: the tree ------------------------------------------------------------

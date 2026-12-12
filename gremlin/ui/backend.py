@@ -17,7 +17,6 @@ from PySide6 import (
     QtQml,
 )
 
-import dill
 import gremlin.ui.hardware_profile  # noqa: F401
 import gremlin.ui.type_aliases as ta
 from gremlin import (
@@ -27,7 +26,6 @@ from gremlin import (
     config,
     device_disable,
     device_helpers,
-    device_initialization,
     event_handler,
     input_thread,
     mode_manager,
@@ -50,6 +48,7 @@ from gremlin.types import Event
 from gremlin.ui import input_identifier as ident
 from gremlin.ui import rust_install, ui_scale_option
 from gremlin.ui.hardware_profile import persist_log
+from gremlin.ui.ui_state import UIState
 from gremlin.ui.util import (
     to_local_path,
     updated_recent_profiles,
@@ -59,143 +58,6 @@ QML_IMPORT_NAME = "Gremlin.UI"
 QML_IMPORT_MAJOR_VERSION = 1
 
 _max_recent_profiles = 5
-
-
-@ta.QmlElement
-class UIState(QtCore.QObject):
-    deviceChanged = QtCore.Signal()
-    inputChanged = QtCore.Signal()
-    modeChanged = QtCore.Signal()
-    tabChanged = QtCore.Signal()
-    roomChanged = QtCore.Signal()
-
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(parent)
-        self._current_device = dill.UUID_Invalid
-        self._current_input = {}
-        self._current_mode = "Default"
-        self._current_tab = "physical"
-        self._current_room = "status"
-        event_handler.EventListener().device_change_event.connect(self._device_change)
-        signal.profileChanged.connect(self._device_change)
-        # Keys are the profile's own: the old profile's key, kept as the
-        # current input, was re-created in the new one by the editor.
-        signal.profileChanged.connect(self.clearKeyboardInput)
-
-    def _device_change(self) -> None:
-        if self._current_room == "status":
-            return
-        if self._current_tab != "physical":
-            return
-        devices = device_initialization.physical_devices()
-        selection_valid = False
-        for dev in devices:
-            if dev.device_guid.uuid == self._current_device:
-                selection_valid = True
-                break
-        if not selection_valid:
-            if len(devices) > 0:
-                self.setCurrentDevice(str(devices[0].device_guid))
-            else:
-                self.setCurrentDevice(str(dill.UUID_Invalid))
-                self.setCurrentTab("logical")
-
-    @QtCore.Property(str, constant=True)
-    def logicalDeviceGuid(self) -> str:
-        """The Logical Device's id, for QML (it was typed out in two files)."""
-        return str(LogicalDevice.device_guid)
-
-    @QtCore.Property(str, constant=True)
-    def oscDeviceGuid(self) -> str:
-        """OSC's device id, for QML (its Module Setup opens from Options)."""
-        return str(OSC_DEVICE_UUID)
-
-    @QtCore.Slot(str)
-    def setCurrentDevice(self, device_name: str) -> None:
-        raw = str(device_name or "").replace("{", "").replace("}", "").strip()
-        if not raw:
-            return
-        try:
-            device_uuid = uuid.UUID(raw)
-        except ValueError:
-            return
-        if device_uuid != self._current_device:
-            self._current_device = device_uuid
-            self.deviceChanged.emit()
-            self.inputChanged.emit()
-
-    @QtCore.Slot(QtCore.QObject, int)
-    def setCurrentInput(self, input: QtCore.QObject, index: int) -> None:
-        if input is None:
-            return
-        key = ident.device_guid(input)
-        existing = self._current_input.get(key, None)
-        # The identifier compares by its three parts, then the index.
-        if (
-            existing is None
-            or not ident.same(existing[0], input)
-            or existing[1] != index
-        ):
-            self._current_input[key] = (input, index)
-            self.inputChanged.emit()
-
-    @QtCore.Slot()
-    def clearKeyboardInput(self) -> None:
-        """No key is selected (the last one was deleted, or another profile
-        loaded): the editor kept the old key, and editing it re-created it."""
-        if self._current_input.pop(dill.UUID_Keyboard, None) is not None:
-            self.inputChanged.emit()
-
-    @QtCore.Slot(str)
-    def setCurrentMode(self, mode_name: str) -> None:
-        if mode_name != self._current_mode:
-            self._current_mode = mode_name
-            self.modeChanged.emit()
-            self.inputChanged.emit()
-
-    @QtCore.Slot(str)
-    def setCurrentTab(self, tab: str) -> None:
-        if tab != self._current_tab:
-            self._current_tab = tab
-            self.tabChanged.emit()
-
-    @QtCore.Slot(str)
-    def setCurrentRoom(self, room: str) -> None:
-        name = room or "status"
-        if name != self._current_room:
-            self._current_room = name
-            self.roomChanged.emit()
-
-    @QtCore.Property(str, notify=deviceChanged)
-    def currentDevice(self) -> str:
-        return str(self._current_device).upper()
-
-    @QtCore.Property(QtCore.QObject, notify=inputChanged)
-    def currentInput(self) -> QtCore.QObject:
-        found = self._current_input.get(self._current_device)
-        return found[0] if found is not None else ident.make()
-
-    @QtCore.Property(int, notify=inputChanged)
-    def currentInputIndex(self) -> int:
-        found = self._current_input.get(self._current_device)
-        return found[1] if found is not None else 0
-
-    @QtCore.Property(str, notify=modeChanged)
-    def currentMode(self) -> str:
-        return self._current_mode
-
-    @QtCore.Property(str, notify=tabChanged)
-    def currentTab(self) -> str:
-        return self._current_tab
-
-    @QtCore.Property(str, notify=roomChanged)
-    def currentRoom(self) -> str:
-        return self._current_room
-
-    def __str__(self) -> str:
-        found = self._current_input.get(self._current_device)
-        input_id, index = (ident.input_id(found[0]), found[1]) if found else (None, 0)
-        return f"{self._current_device} {input_id} {index}  {self._current_tab}"
 
 
 def _open_folder(folder: str) -> None:
@@ -507,11 +369,8 @@ class Backend(QtCore.QObject):
         if self.ui_state.currentRoom == "status":
             return
         # Highlighting stays on the device page that is open.
-        current_input = self.ui_state.currentInput
-        same_device = (
-            current_input is not None
-            and ident.device_guid(current_input) == event.device_guid
-        )
+        current_guid = self.ui_state.currentInputGuid
+        same_device = current_guid is not None and current_guid == event.device_guid
         if self.ui_state.currentTab != "physical" or not same_device:
             return
         try:
@@ -670,9 +529,9 @@ class Backend(QtCore.QObject):
     def gremlinVersion(self) -> str:
         return util.get_code_version()
 
-    @QtCore.Property(UIState, notify=uiChanged)
-    def uiState(self) -> UIState:
-        return self.ui_state
+    @QtCore.Property(QtCore.QObject, notify=uiChanged)
+    def uiState(self) -> QtCore.QObject:
+        return self.ui_state.object
 
     @QtCore.Property(bool, notify=activityChanged)
     def gremlinPaused(self) -> bool:

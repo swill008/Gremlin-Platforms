@@ -181,7 +181,7 @@ def _open_osc_page(j: Journey) -> Any:  # noqa: ANN401
     the page's own OscLayoutModel."""
     from gremlin.ui.osc_layout import OscLayoutModel
 
-    state = j.backend.uiState
+    state = j.backend.ui_state
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
     j.wait_until(lambda: state.currentTab == "osc", "the OSC page")
     return j.wait_until(
@@ -361,7 +361,7 @@ def _part_monitor(j: Journey) -> None:
     # Leaving the page lets the port go (OP8).
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("keyboard"))')
     j.wait_until(
-        lambda: j.backend.uiState.currentTab == "keyboard", "the Keyboard page"
+        lambda: j.backend.ui_state.currentTab == "keyboard", "the Keyboard page"
     )
     j.settle()
     out["4:left-page"] = [runtime.is_open(), len(runtime._holders)]

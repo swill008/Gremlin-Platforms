@@ -75,7 +75,7 @@ def story(j: Journey) -> None:
     out = j.out
     runtime = osc.OscRuntime()
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
-    j.wait_until(lambda: j.backend.uiState.currentTab == "osc", "the OSC page")
+    j.wait_until(lambda: j.backend.ui_state.currentTab == "osc", "the OSC page")
     page = j.wait_until(lambda: j.win.findChild(OscLayoutModel), "the OSC model")
     add = j.win.findChild(OscDeviceManagementModel) or OscDeviceManagementModel()
     assert add.createConfiguredInput({"address": FADER, "mode": "axis"})

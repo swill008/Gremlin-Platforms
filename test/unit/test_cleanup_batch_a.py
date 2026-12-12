@@ -181,7 +181,7 @@ def test_one_user_colour_one_logical_id_one_window_memory() -> None:
     assert not guid.search(_text("qml/Main.qml"))
     from gremlin.ui.backend import UIState
 
-    assert guid.fullmatch(UIState.logicalDeviceGuid.fget(None))
+    assert guid.fullmatch(UIState().logicalDeviceGuid)
     windows = ("DialogAutoMappingTool", "DialogConfigureModule",
                "DialogDeviceInformation", "DialogDevicePack", "DialogHardwareHide",
                "DialogManageModes")

@@ -76,3 +76,10 @@ void gremlin_ui_identifier_raise(const InputIdentifier& identifier, const QStrin
         engine->throwError(message);
     }
 }
+
+void gremlin_ui_delete_later(std::size_t address)
+{
+    if (auto* object = reinterpret_cast<QObject*>(address)) {
+        object->deleteLater();
+    }
+}

@@ -695,7 +695,7 @@ def _keyboard(out: pathlib.Path) -> None:
     ui_state = UIState()
     ui_state.setCurrentDevice(str(dill.UUID_Keyboard))
     engine.rootContext().setContextProperty("backend", backend)
-    engine.rootContext().setContextProperty("uiState", ui_state)
+    engine.rootContext().setContextProperty("uiState", ui_state.object)
     from gremlin.signal import signal
 
     engine.rootContext().setContextProperty("signal", signal)

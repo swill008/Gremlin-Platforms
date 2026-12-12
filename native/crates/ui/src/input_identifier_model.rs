@@ -38,6 +38,9 @@ pub mod qobject {
         /// binding that is reading it and warns as PySide did (`input_identifier.cpp`).
         #[cxx_name = "gremlin_ui_identifier_raise"]
         fn identifier_raise(identifier: &InputIdentifier, property: &QString, message: &QString);
+        /// `deleteLater` on the QObject at `address` (`input_identifier.cpp`).
+        #[cxx_name = "gremlin_ui_delete_later"]
+        fn delete_later(address: usize);
         /// Sends `changed` to every listed identifier now.
         #[cxx_name = "gremlin_ui_identifiers_names_changed"]
         fn identifiers_names_changed();
@@ -111,7 +114,8 @@ fn encode(rules: &Rules) -> Vec<String> {
     ]
 }
 
-fn decode(parts: &[String]) -> Option<Rules> {
+/// The three parts of an identifier from its `fields` texts.
+pub fn decode_fields(parts: &[String]) -> Option<Rules> {
     let [guid, kind, id_kind, number, ext] = parts else {
         return None;
     };
@@ -182,7 +186,7 @@ impl qobject::InputIdentifier {
 
     fn set_fields(mut self: Pin<&mut Self>, value: &QStringList) {
         let parts: Vec<String> = value.iter().map(|s| s.to_string()).collect();
-        let Some(rules) = decode(&parts) else {
+        let Some(rules) = decode_fields(&parts) else {
             log::error!("InputIdentifier.fields: not understood: {parts:?}");
             return;
         };
@@ -199,4 +203,9 @@ pub fn new_address(parent: usize) -> usize {
 /// `signal.deviceNamesChanged`: every identifier's label may read differently now.
 pub fn names_changed() {
     qobject::identifiers_names_changed();
+}
+
+/// `deleteLater` on the QObject at `address` (the object must still exist).
+pub fn delete_object_later(address: usize) {
+    qobject::delete_later(address);
 }

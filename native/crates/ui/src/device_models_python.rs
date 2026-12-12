@@ -100,3 +100,23 @@ pub fn new_device_list_model(parent: usize) -> usize {
 pub fn device_list_deliver(kind: i32) {
     crate::device_list_model::deliver(kind);
 }
+
+/// A new `UIState` as a `QObject*` address, owned by the QObject at `parent`.
+#[pyfunction]
+pub fn new_ui_state(parent: usize) -> usize {
+    with_gil(|_| crate::ui_state_model::new_address(parent))
+}
+
+/// Python's signal `kind` (0 device change event, 1 profile changed) for every `UIState`.
+#[pyfunction]
+pub fn ui_state_deliver(kind: i32) {
+    crate::ui_state_model::deliver(kind);
+}
+
+/// Calls a `UIState` slot now: `slot` 0 setCurrentDevice, 1 setCurrentInput, 2
+/// clearKeyboardInput, 3 setCurrentMode, 4 setCurrentTab, 5 setCurrentRoom; `text`, `index` and
+/// the identifier's address (0 for none) are the arguments the slot takes.
+#[pyfunction]
+pub fn ui_state_call(address: usize, slot: i32, text: &str, index: i32, object: usize) {
+    crate::ui_state_model::call(address, slot, text, index, object);
+}

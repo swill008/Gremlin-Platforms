@@ -18,15 +18,15 @@ facts they read (names, labels, hardware counts) the first time it is used.
 from __future__ import annotations
 
 import uuid
-from typing import Any, cast
+from typing import Any
 
-import shiboken6
 from PySide6 import QtCore
 
 from gremlin import rust_ui
 from gremlin.error import GremlinError
 from gremlin.signal import signal
 from gremlin.types import InputType
+from gremlin.ui import rust_objects
 
 Fields = tuple[uuid.UUID | None, Any, Any]
 
@@ -108,17 +108,7 @@ def make(
     """A new InputIdentifier. With a parent the parent owns it; without one,
     the Python reference does (it is freed with it)."""
     module = _module()
-    # Without a parent, a holder QObject (owned by Python, kept by the wrapper)
-    # is the parent: both go when the last Python reference does.
-    holder = QtCore.QObject() if parent is None else None
-    owner = cast(QtCore.QObject, parent if parent is not None else holder)
-    parent_address = int(shiboken6.getCppPointer(owner)[0])
-    obj = cast(
-        QtCore.QObject,
-        shiboken6.wrapInstance(module.new_identifier(parent_address), QtCore.QObject),
-    )
-    if holder is not None:
-        obj._holder = holder  # type: ignore[attr-defined]
+    obj = rust_objects.wrap(module.new_identifier, parent)
     if device_guid is not None or input_type is not None or input_id is not None:
         obj.setProperty("fields", _encode(device_guid, input_type, input_id))
     return obj

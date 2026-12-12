@@ -76,7 +76,7 @@ def test_opening_the_pane_n_times_keeps_the_count(profile: None) -> None:
     hands it to uiState, as DeviceBindingsPage does on every pane open."""
     engine = QtQml.QQmlEngine()
     ui_state = UIState()
-    engine.rootContext().setContextProperty("uiState", ui_state)
+    engine.rootContext().setContextProperty("uiState", ui_state.object)
     component = QtQml.QQmlComponent(engine)
     component.setData(_PAGE_QML, QtCore.QUrl())
     page = component.create()
@@ -94,7 +94,8 @@ def test_opening_the_pane_n_times_keeps_the_count(profile: None) -> None:
                 page.noteCurrentInput(index)
         assert len(_identifiers(device)) == count
 
-        held, index = ui_state._current_input[device._device.device_guid.uuid]
+        ui_state.setCurrentDevice(str(device._device.device_guid.uuid))
+        held, index = ui_state.currentInput, ui_state.currentInputIndex
         assert index == 2
         assert Shiboken.isValid(held)
         assert input_identifier.is_valid(held)

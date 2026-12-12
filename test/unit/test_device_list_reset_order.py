@@ -49,9 +49,7 @@ def test_rows_read_in_the_reset_signals(
     monkeypatch.setattr(
         device_initialization, "physical_devices", lambda: lists["physical"]
     )
-    monkeypatch.setattr(
-        device_initialization, "vjoy_devices", lambda: lists["virtual"]
-    )
+    monkeypatch.setattr(device_initialization, "vjoy_devices", lambda: lists["virtual"])
     model = device_models.new_list_model()
     try:
         model.setProperty("deviceType", "physical")
@@ -70,6 +68,24 @@ def test_rows_read_in_the_reset_signals(
         model.setProperty("deviceType", "virtual")
         assert seen == []
     finally:
-        model.modelAboutToBeReset.disconnect()
-        model.modelReset.disconnect()
-        model.deleteLater()
+        model.deleteLater()  # the listeners stay connected
+
+
+def test_a_deleted_model_is_not_used_again(
+    monkeypatch: pytest.MonkeyPatch, qapp: QtCore.QCoreApplication
+) -> None:
+    """The model goes while a listener of its reset signals is still connected
+    (and holds the model): Qt deletes it, the wrapper is invalidated, and a later
+    call through the wrapper raises as a PySide object's does."""
+    import shiboken6
+
+    monkeypatch.setattr(device_initialization, "physical_devices", lambda: _devices(2))
+    model = device_models.new_list_model()
+    seen = _watch(model)
+    model.setProperty("deviceType", "physical")
+    assert seen == [("about", 0), ("reset", 2)] or seen[-1] == ("reset", 2)
+    model.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    assert not shiboken6.isValid(model)
+    with pytest.raises(RuntimeError):
+        model.rowCount()

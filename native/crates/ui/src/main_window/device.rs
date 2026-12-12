@@ -354,7 +354,7 @@ impl DeviceListRules {
             "hats" => Ok(Cell::Int(device.hat_count)),
             "pid" => Ok(Cell::Text(hex4(device.product_id))),
             "vid" => Ok(Cell::Text(hex4(device.vendor_id))),
-            "guid" => Ok(Cell::Text(uuid_text(&device.guid))),
+            "guid" => Ok(Cell::Text(device.guid.clone())),
             "joy_id" => Ok(Cell::Int(device.joystick_id)),
             "vjoy_id" => Ok(Cell::Int(device.vjoy_id)),
             _ => Ok(Cell::Text("Unknown".to_owned())),

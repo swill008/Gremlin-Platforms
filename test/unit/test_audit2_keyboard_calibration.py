@@ -59,7 +59,7 @@ def ui_state() -> Iterator[UIState]:
     state = UIState()
     state.setCurrentDevice(str(dill.UUID_Keyboard))
     yield state
-    shiboken6.delete(state)
+    shiboken6.delete(state.object)
 
 
 _A = (30, False)

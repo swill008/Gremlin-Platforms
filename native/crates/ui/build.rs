@@ -39,6 +39,7 @@ fn main() {
             // H25 (main window)
             "src/input_identifier_model.rs",
             "src/device_list_model.rs",
+            "src/ui_state_model.rs",
         ])
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
@@ -53,6 +54,7 @@ fn main() {
         // H25
         .cpp_file("src/input_identifier.cpp")
         .cpp_file("src/device_models.cpp")
+        .cpp_file("src/ui_state.cpp")
         .include_dir("include")
         .build();
 }

@@ -149,7 +149,7 @@ def _keyboard_copy(j: Journey) -> None:
     """Step 11: the Keyboard page, its Appearance panel shown."""
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("keyboard"))')
     j.wait_until(
-        lambda: j.backend.uiState.currentTab == "keyboard", "the Keyboard page"
+        lambda: j.backend.ui_state.currentTab == "keyboard", "the Keyboard page"
     )
     j.settle()
     page = j.ev("keyboardPane()")

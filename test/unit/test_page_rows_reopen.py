@@ -80,7 +80,7 @@ def _device_switch(j: Journey) -> None:
         "guid": str(now.property("guid")),
         "deviceName": str(now.property("deviceName")),
         "parents": int(now.property("parentCount")),
-        "shown": str(j.backend.uiState.currentDevice),
+        "shown": str(j.backend.ui_state.currentDevice),
     }
     j.settle()
     later = {

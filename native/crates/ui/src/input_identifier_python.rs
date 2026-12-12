@@ -184,3 +184,10 @@ pub fn new_identifier(parent: usize) -> usize {
 pub fn identifiers_names_changed() {
     crate::input_identifier_model::names_changed();
 }
+
+/// The Python reference to an object Python owns went away: Qt deletes it later. The object
+/// must still exist (the wrapper's `destroyed` hook says when it does not).
+#[pyfunction]
+pub fn delete_later(address: usize) {
+    crate::input_identifier_model::delete_object_later(address);
+}

@@ -2470,12 +2470,46 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(qml_uri, m)?)?;
     m.add_function(wrap_pyfunction!(new_whats_new_model, m)?)?;
     // H25 (main window): InputIdentifier
-    m.add_function(wrap_pyfunction!(crate::input_identifier_python::set_identifier_backend, m)?)?;
-    m.add_function(wrap_pyfunction!(crate::input_identifier_python::new_identifier, m)?)?;
-    m.add_function(wrap_pyfunction!(crate::input_identifier_python::identifiers_names_changed, m)?)?;
-    m.add_function(wrap_pyfunction!(crate::device_models_python::set_device_list_backend, m)?)?;
-    m.add_function(wrap_pyfunction!(crate::device_models_python::new_device_list_model, m)?)?;
-    m.add_function(wrap_pyfunction!(crate::device_models_python::device_list_deliver, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::input_identifier_python::set_identifier_backend,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::input_identifier_python::new_identifier,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::input_identifier_python::identifiers_names_changed,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::input_identifier_python::delete_later,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::set_device_list_backend,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::new_device_list_model,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::device_list_deliver,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::new_ui_state,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::ui_state_deliver,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::ui_state_call,
+        m
+    )?)?;
     m.add_function(wrap_pyfunction!(set_xbox_backend, m)?)?;
     m.add_function(wrap_pyfunction!(xbox_pads_changed, m)?)?;
     m.add_function(wrap_pyfunction!(set_option_backend, m)?)?;

@@ -230,7 +230,7 @@ def _part_osc_undo(j: Journey) -> None:
     from gremlin.ui.osc_layout import OscLayoutModel
 
     out = j.out
-    state = j.backend.uiState
+    state = j.backend.ui_state
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
     j.wait_until(lambda: state.currentTab == "osc", "the OSC page")
     page = j.wait_until(lambda: j.win.findChild(OscLayoutModel), "the OSC page model")

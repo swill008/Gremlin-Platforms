@@ -73,7 +73,7 @@ def story(j: Journey) -> None:
     )
     # Both axes recorded as the Rec buttons do (the selected input).
     merge = j.pane_actions(catalog)[1]
-    current = j.backend.uiState.currentInput
+    current = j.backend.ui_state.currentInput
     merge.firstAxis = current
     merge.secondAxis = current
     j.QTest.qWait(400)

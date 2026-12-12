@@ -120,7 +120,7 @@ def story(j: Journey) -> None:  # noqa: PLR0915 (one story, several parts)
     _loopback_listener()
     out = j.out
     runtime = osc.OscRuntime()
-    state = j.backend.uiState
+    state = j.backend.ui_state
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
     j.wait_until(lambda: state.currentTab == "osc", "the OSC page")
     page = j.wait_until(lambda: j.win.findChild(OscLayoutModel), "the OSC model")

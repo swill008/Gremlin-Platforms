@@ -74,7 +74,7 @@ def _keys(j: Journey, model: object, out: dict, after_key: object = None) -> Non
 def _logical(j: Journey) -> None:
     from gremlin.ui.logical_layout import LogicalLayoutModel
 
-    state = j.backend.uiState
+    state = j.backend.ui_state
     state.setCurrentRoom("configuration")
     state.setCurrentTab("logical")
     model = j.wait_until(

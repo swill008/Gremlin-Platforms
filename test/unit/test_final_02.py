@@ -433,7 +433,7 @@ def test_s33_the_page_moves_off_a_device_that_disappeared() -> None:
             state._device_change()
         assert state.property("currentTab") == "logical"
     finally:
-        shiboken6.delete(state)
+        shiboken6.delete(state.object)
 
 
 # --- E. Stick events, calibration, cached state ------------------------------

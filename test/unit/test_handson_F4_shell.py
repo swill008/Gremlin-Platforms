@@ -102,7 +102,7 @@ def _keyboard_pane(j: Journey) -> object:
     from gremlin.ui.keyboard_layout import KeyboardLayoutModel
     from gremlin.ui.util import InputListenerModel
 
-    state = j.backend.uiState
+    state = j.backend.ui_state
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("keyboard"))')
     j.wait_until(lambda: state.currentTab == "keyboard", "the Keyboard page")
     page = j.wait_until(lambda: j.ev("keyboardPane()"), "the Keyboard page item")

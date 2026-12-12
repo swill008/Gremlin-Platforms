@@ -22,3 +22,7 @@ void gremlin_ui_identifiers_names_changed();
 // that is reading `property` of `identifier`.
 void gremlin_ui_identifier_raise(const InputIdentifier& identifier, const QString& property,
                                  const QString& message);
+
+// Deletes the QObject at `address` later (`deleteLater`): the Python reference to an object Python
+// owns went away. The caller knows the object is still there.
+void gremlin_ui_delete_later(std::size_t address);

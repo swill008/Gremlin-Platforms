@@ -1278,7 +1278,9 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         )
         self.backend.newProfile()
         self.engine.rootContext().setContextProperty("backend", self.backend)
-        self.engine.rootContext().setContextProperty("uiState", self.backend.ui_state)
+        self.engine.rootContext().setContextProperty(
+            "uiState", self.backend.ui_state.object
+        )
         self.engine.rootContext().setContextProperty("signal", gremlin.signal.signal)
         # Window tracing (01 S176, S178): windowTrace before Main.qml loads.
         from gremlin.ui import window_trace

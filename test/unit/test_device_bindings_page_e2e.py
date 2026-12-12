@@ -443,7 +443,7 @@ def _part_keyboard(j: Journey) -> None:
     out = j.out
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("keyboard"))')
     j.wait_until(
-        lambda: j.backend.uiState.currentTab == "keyboard", "the Keyboard page"
+        lambda: j.backend.ui_state.currentTab == "keyboard", "the Keyboard page"
     )
     page = j.wait_until(
         lambda: j.win.findChild(KeyboardLayoutModel), "the Keyboard page's model"

@@ -37,8 +37,7 @@ def story(j: Journey) -> None:
     from gremlin.ui.util import InputListenerModel
 
     out = j.out
-    state = j.backend.uiState
-
+    state = j.backend.ui_state
     # The Keyboard card's Device Bindings page.
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("keyboard"))')
     j.wait_until(lambda: state.currentTab == "keyboard", "the Keyboard page")

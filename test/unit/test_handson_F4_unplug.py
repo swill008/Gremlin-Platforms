@@ -45,7 +45,7 @@ def _page(j: Journey) -> list:
 
 def story(j: Journey) -> None:
     out = j.out
-    state = j.backend.uiState
+    state = j.backend.ui_state
     j.open_device_bindings("pjoy_pro")
     out["before"] = _page(j)
     throttle = j.stick("Throttle").device_guid

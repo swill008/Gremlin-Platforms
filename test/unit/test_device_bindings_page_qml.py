@@ -179,14 +179,14 @@ def story(j: Journey) -> None:
         # Main shows the page for the stick's card (the real path).
         j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("pjoy_pro"))')
         j.wait_until(
-            lambda: j.backend.uiState.currentTab == "physical", "the stick's page"
+            lambda: j.backend.ui_state.currentTab == "physical", "the stick's page"
         )
         page = j.wait_until(lambda: _find_page(j), "Main's DeviceBindingsPage")
         j.out["host"] = "main"
     else:
         # Main doesn't host it yet: the stick is the current device on a
         # page that isn't Home (the pressed-input highlight needs both).
-        ui = j.backend.uiState
+        ui = j.backend.ui_state
         ui.setCurrentDevice(str(uid))
         ui.setCurrentTab("physical")
         ui.setCurrentRoom("settings")
