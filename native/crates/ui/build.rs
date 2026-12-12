@@ -46,6 +46,14 @@ const QT_FILES: &[&str] = &[
     "src/window_placement_model.rs",
     "src/module_model.rs",
     "src/tools_model.rs",
+    "src/input_viewer_model.rs",
+    "src/xbox_device_model.rs",
+    "src/device_library_model.rs",
+    "src/mapped_model.rs",
+    "src/device_map_options_model.rs",
+    "src/hardware_profile_model.rs",
+    "src/device_photo_model.rs",
+    "src/space_key_model.rs",
     "src/folder_memory_model.rs",
     "src/input_tester_link_model.rs",
     "src/osc_setup_link_model.rs",
@@ -95,6 +103,11 @@ const QT_CPP: &[&str] = &[
     "src/edit_lock.cpp",
     "src/placement.cpp",
     "src/module_model_live.cpp",
+    "src/input_viewer.cpp",
+    "src/xbox_live.cpp",
+    "src/device_library_model.cpp",
+    "src/device_map_live.cpp",
+    "src/space_key.cpp",
     "include/gremlin_ui_model_factory.h",
     // J2-W4A (Update, What's New)
     "src/update_model.cpp",
@@ -111,11 +124,6 @@ const QT_CPP: &[&str] = &[
 // TEMP (TMP-27): removed at J3 (the switch); the pyext file lists
 const PYEXT_FILES: &[&str] = &[
     // H23 (Device Mapping Editor)
-    "src/mapped_model.rs",
-    "src/device_map_options_model.rs",
-    "src/hardware_profile_model.rs",
-    "src/device_photo_model.rs",
-    "src/space_key_model.rs",
     // H22 (Home status cards, Configure Module's list)
     // H24 (binding pages)
     "src/control_layout_model.rs",
@@ -124,14 +132,11 @@ const PYEXT_FILES: &[&str] = &[
     "src/keyboard_layout_model.rs",
     "src/logical_layout_model.rs",
     // H14 (Device Library window)
-    "src/device_library_model.rs",
     // H19 (Xbox page)
-    "src/xbox_device_model.rs",
     // H23B (Export / Import Device)
     "src/device_pack_model.rs",
     // H15 (OSC Monitor, card line, Add window text)
     // H17 (vJoy Viewer)
-    "src/input_viewer_model.rs",
     // H24 part b (action editor models)
     "src/action_editor_models.rs",
     // H21 part b (Sensitivity window)
@@ -149,19 +154,14 @@ const PYEXT_FILES: &[&str] = &[
 #[cfg(feature = "pyext")]
 const PYEXT_CPP: &[&str] = &[
     // H23
-    "src/device_map_live.cpp",
-    "src/space_key.cpp",
     // H22
     // H24
     "src/binding_pages.cpp",
     "src/keyboard_layout_model.cpp",
     "src/logical_layout_model.cpp",
     // H14
-    "src/device_library_model.cpp",
     // H19
-    "src/xbox_live.cpp",
     // H17
-    "src/input_viewer.cpp",
     // H24 part b
     "src/action_editors.cpp",
     // H21 part b

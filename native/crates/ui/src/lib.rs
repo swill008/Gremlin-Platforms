@@ -159,25 +159,32 @@ pub mod history_model;
 #[cfg(feature = "pyext")]
 pub mod input_listener_model;
 // H23 (Device Mapping Editor)
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod device_map_options_model;
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod device_photo_model;
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod hardware_profile_model;
 #[cfg(feature = "pyext")]
 pub mod hardware_store;
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod mapped_model;
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod qjson;
 #[cfg(feature = "qt_base")]
 pub mod screen_saver_model; // H13; J2-W5: no Python adapter inside
-#[cfg(feature = "pyext")]
+                            // MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod space_key_model; // H23 (Space key filter)
 
 // H14 (Device Library window)
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod device_library_model;
 // H18 (Auto Mapping Tool lists)
 #[cfg(feature = "qt_base")]
@@ -201,7 +208,8 @@ pub mod live_debug_model;
 pub mod trace_model;
 
 // H19 (Xbox page)
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod xbox_device_model;
 
 #[cfg(feature = "pyext")]
@@ -224,7 +232,8 @@ pub mod osc_monitor_model; // J2-W2A
 pub mod osc_server_model; // J2-W3A: no Python adapter inside
 
 // H17 (vJoy Viewer)
-#[cfg(feature = "pyext")]
+// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+#[cfg(feature = "qt_base")]
 pub mod input_viewer_model;
 
 // H22 (Home status cards, Configure Module's list)
