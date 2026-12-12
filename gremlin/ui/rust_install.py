@@ -5760,7 +5760,11 @@ def install_viewer(backend: object | None = None) -> None:
     event_handler.EventListener().device_change_event.connect(
         lambda *a: module.viewer_notice(3)
     )
-    signal.logicalDeviceModified.connect(lambda *a: module.viewer_notice(4))
+    # The Logical Device's input names reach the paired-input models through the
+    # bindings notice, which follows logicalDeviceModified (pairing's burst). A
+    # second, direct connection read twice: the models' read for the direct
+    # notice ran before the burst's own zero-length timer, whenever this install
+    # came first (import time), so the burst's notice read again.
     # The Device Bindings left list follows the profile and the items' changes.
     signal.profileChanged.connect(lambda *a: module.viewer_notice(5))
     signal.inputItemChanged.connect(lambda *a: module.viewer_notice(6))
