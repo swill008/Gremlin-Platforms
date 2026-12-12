@@ -23,9 +23,9 @@
 
 use std::collections::HashSet;
 
-use gremlin_core::pytext;
+use gremlin_core::{pyfloat, pytext};
 
-use super::condition::{py_int_base, It};
+use super::condition::It;
 use super::{Effect, Outcome, SlotError};
 
 /// The library's `pick_list`: the actions it offers for a selector.
@@ -85,8 +85,16 @@ fn py_uuid(text: &str) -> Result<String, SlotError> {
             "badly formed hexadecimal UUID string",
         ));
     }
-    let n = py_int_base(&hex, 16).map_err(|e| SlotError::new("ValueError", e))?;
-    if n < 0 {
+    let (negative, n) = pyfloat::python_int_magnitude(&hex, 16).ok_or_else(|| {
+        SlotError::new(
+            "ValueError",
+            format!(
+                "invalid literal for int() with base 16: {}",
+                super::py_repr_str(&hex)
+            ),
+        )
+    })?;
+    if negative && n != 0 {
         return Err(SlotError::new(
             "ValueError",
             "int is out of range (need a 128-bit value)",

@@ -920,6 +920,12 @@ impl ConditionEditor {
         })
     }
 
+    /// The condition told its editor about a change (`_on_changed(what)`: "states",
+    /// "comparator" or "logical-input").
+    pub fn notify(&mut self, i: usize, what: &str, env: &dyn Env) -> Outcome {
+        self.run(|s| s.changed(i, what, env))
+    }
+
     /// `deviceNamesChanged` reaching a Joystick condition's editor.
     pub fn follow_names(&mut self, i: usize, env: &dyn Env) -> Outcome {
         self.run(|s| {

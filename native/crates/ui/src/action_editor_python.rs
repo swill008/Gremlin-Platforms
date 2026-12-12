@@ -75,6 +75,20 @@ fn new_action_editor(tag: &str, handle: u64, parent: usize) -> usize {
     crate::action_editor_models::new_editor(tag, handle, parent)
 }
 
+/// A new Rust editor of one condition that is in no Condition action (`key`: its number in
+/// the record `handle`, `kind`: its type name), a child of the `QObject` at `parent`.
+#[pyfunction]
+fn new_condition_editor(handle: u64, key: i64, kind: &str, parent: usize) -> usize {
+    crate::action_editor_models::new_solo_condition_editor(handle, key, kind, parent)
+}
+
+/// A new Rust editor of one comparator that is in no condition (`kind`: "range", "pressed"
+/// or "direction"), a child of the `QObject` at `parent`.
+#[pyfunction]
+fn new_comparator_editor(handle: u64, key: i64, kind: &str, parent: usize) -> usize {
+    crate::action_editor_models::new_solo_comparator_editor(handle, key, kind, parent)
+}
+
 /// Calls the slot `name` of the editor object at `address` with `args` (lists, dicts and
 /// numbers as JSON-like values); its value. Raises AttributeError for no such method.
 #[pyfunction]
@@ -145,7 +159,8 @@ fn py_of_variant(py: Python<'_>, v: &QVariant) -> PyResult<Py<PyAny>> {
             .map(|t| t.to_string())
             .unwrap_or_default()
             .into_py_any(py)?,
-        "QVariantList" => {
+        // A list: its items as these rules (a QObject item as ("__qobject__", address)).
+        "QVariantList" | "QList<QVariant>" => {
             let items = v
                 .value::<QList<QVariant>>()
                 .unwrap_or_default()
@@ -219,6 +234,8 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_action_editor_backend, m)?)?;
     m.add_function(wrap_pyfunction!(new_action_editor, m)?)?;
     m.add_function(wrap_pyfunction!(editor_invoke, m)?)?;
+    m.add_function(wrap_pyfunction!(new_condition_editor, m)?)?;
+    m.add_function(wrap_pyfunction!(new_comparator_editor, m)?)?;
     m.add_function(wrap_pyfunction!(rc_live_event, m)?)?;
     m.add_function(wrap_pyfunction!(rc_widget_size, m)?)?;
     m.add_function(wrap_pyfunction!(rc_kept_curves, m)?)?;

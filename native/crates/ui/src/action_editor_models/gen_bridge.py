@@ -149,6 +149,8 @@ EDITORS: list[tuple[str, str, str]] = [
     ("DualAxisDeadzoneModel", "dual_axis_deadzone", "custom"),
     ("MacroModel", "macro", "custom"),
     ("MapToLogicalDeviceModel", "map_to_logical_device", "simple"),
+    ("ReferenceModel", "reference", "custom"),
+    ("ConditionModel", "condition", "custom"),
 ]
 
 # Slots of a frozen model that are not QML-facing (their name starts with an underscore)
@@ -204,6 +206,7 @@ QT_TYPES = {
     "LabelValueSelectionModel*": ("QVariant", True),
     # A QObject property (Macro's step list): the object in a QVariant, as QML reads it.
     "QObject*": ("QVariant", True),
+    "AbstractConditionModel*": ("QVariant", True),
 }
 
 # Rust type -> (getter conversion of `simple_get`, setter Val from `value`).

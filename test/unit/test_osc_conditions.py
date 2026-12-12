@@ -108,9 +108,9 @@ def test_renumbered_osc_input_keeps_its_condition(rows: object) -> None:
 def test_picker_lists_osc_inputs_by_address(rows: object) -> None:
     rows.create(BUTTON, "/b/press")
     rows.create(AXIS, "/a/fader")
-    from action_plugins.condition.model import JoystickConditionModel
+    from action_plugins.condition.model import condition_model
 
-    listed = JoystickConditionModel(cond_mod.JoystickCondition()).oscInputs
+    listed = condition_model(cond_mod.JoystickCondition()).oscInputs
     assert [item["text"] for item in listed] == [
         "/a/fader (Axis)",
         "/b/press (Button)",
