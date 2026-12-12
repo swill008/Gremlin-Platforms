@@ -184,6 +184,22 @@ two with "Windows fatal exception: access violation" (main thread inside Qt); cl
 waiting until each window is gone made it stable (3 runs in a row). It is likely a race when a tool window is closed
 while its Help window is still opening. The tests close in order and say so.
 
+## 5c. Family D, Export / Import Device (FAM-3, 2026-12-12; `test/parity_ui/test_device_pack_window.py` 17, helpers `pack_helpers.py`)
+
+Done with the Test Stick as the device, a profile and module files written into the test program's own folder, `window.click` on the combo box and its list, Home card right-click menus, `test.answer_dialog` for the file dialogs, and `profile.save` to read the wires back. Old files: 10 listed, 37 tests; 23 moved (17 new tests; some old cases merged), 14 stay under TMP-61 (their smoke scripts too).
+
+| Old file | Status |
+|---|---|
+| `test_b2_e2e.py` (11) | 8 moved; stays: filters and default name of the choosers (needs `test.read_dialog`: filters, default name, start folder), and two source scans (old window gone, no zip writer: not window tests) |
+| `test_b2_win.py` (7) | 6 moved; stays: only .gmap in both choosers (needs `test.read_dialog`) |
+| `test_device_pack_window.py` (11) | 4 moved (modes and notes, who made it, list area, warning words); stays: logical inputs created (needs a read of the Logical Device page, family M), a failed import keeps Restore Import and the failure message colour (needs fault injection: a module write that fails at once; a read-only file hangs the program for over 10 s), missing driver warning (`test.set_driver vjoy` does not reach `output.vjoy_driver_found`: a program change), last folder of the choosers (`test.read_dialog`), two identical sticks (2 tests: doable with `test.plug` twice, not done in the time) |
+| `test_handson_G3_pack_window.py` (5) | 2 moved; stays: photo decoded at preview size (needs a read of an Image's loaded size), export in the background with Exporting... held (needs a hold on the export worker), failure naming file, folder and reason with a folder named like the file (the dialog refuses a folder as the answer; a path under a plain file is covered instead in the new file) |
+| `test_device_pack_restore_import_words.py` (3) | 2 moved; the QML source scan stays (not a window test) |
+| `test_usability_fixes.py::test_device_pack_has_no_layout_loop` | moved (a long device name, resized three times, no "recursive rearrange" on the program's output) |
+| `usability_smoke.py` (script) | the Device Pack block removed; the script stays for the other families |
+
+Findings: (1) intermittent program crash, about 1 run in 3 of this file, right after Export... is pressed: "Fatal Python error: PyThreadState_Get: the function must be called with the GIL held" on the main thread inside `gremlin/ui/rust_install.py` `_PythonHardwareProfile.profilePhotoUrl` (`QMetaObject.invokeMethod` with `Q_RETURN_ARG`) called from `photo()` while Rust runs inside `app.exec()` (reported to the lead for the Python bug log). (2) A combo box without an objectName is reached only by clicking it and then clicking a row of its popup (`popup` rows of `window.read` details); `window.set` by shown text finds the text row, not the combo.
+
 ## 6. Order for the rest (T, J2 and J3)
 
 Family size, tool cost and what the screen owners need first: E (rest, after W1-W3), H and L (text pages; need W1

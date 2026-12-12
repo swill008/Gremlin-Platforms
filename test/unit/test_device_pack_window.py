@@ -15,6 +15,10 @@ sends its id and changes only that stick's module file (08 S106a).
 
 from __future__ import annotations
 
+# TEMP (TMP-58): removed at J3 (the switch). Kept: the Export / Import Device
+# cases the window tools cannot reach yet (family D notes in
+# claude/plans/rust-port-window-tests.md). The cases that moved are in
+# test/parity_ui/test_device_pack_window.py.
 import json
 import os
 import pathlib
@@ -63,49 +67,6 @@ def twins(tmp_path_factory: pytest.TempPathFactory) -> dict:
 
 def _key(guid: object) -> str:
     return str(guid or "").strip("{}").lower()
-
-
-def test_export_lists_the_modes_and_takes_notes(run: dict) -> None:
-    assert run["export-modes"] == [
-        {"name": "Combat", "count": 1},
-        {"name": "Default", "count": 2},
-    ]
-    options = dict(run["export-options"])
-    # The chosen row's id goes with it (08 S106a).
-    assert options.pop("guid")
-    assert options == {
-        "modes": ["Default"],
-        "author": "Sam",
-        "note": "My setup",
-    }
-    assert run["show-folder-hidden"] is True
-
-
-def test_import_shows_who_made_it(run: dict) -> None:
-    assert run["notes"].startswith("By Sam")
-    assert run["notes"].endswith("My setup")
-    assert run["sections"][:3] == ["Input module", "Map settings", "Wires"]
-
-
-def test_the_list_stays_in_its_own_area(run: dict) -> None:
-    assert run["list-below-buttons"] is True
-    assert run["import-below-list"] is True
-
-
-def test_the_warning_says_what_is_replaced(run: dict) -> None:
-    warning = run["warning"]
-    assert "Import replaces these on pJoy Pro:" in warning
-    assert (
-        "The wires and actions of pJoy Pro in Default: 3 here, 2 from the file."
-        in warning
-    )
-    assert "Logical Device inputs that don't exist here: Button 9" in warning
-    assert (
-        "The previous module file is kept in the imported folder inside "
-        "the device's folder." in warning
-    )
-    assert "The profile changes on disk only when you save it." in warning
-    assert run["create-logical-shown"] is True
 
 
 def test_replace_then_undo(run: dict) -> None:

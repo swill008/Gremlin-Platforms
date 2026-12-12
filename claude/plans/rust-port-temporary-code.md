@@ -108,12 +108,13 @@ generators working).
 | TMP-55 | Journey j11's Python walk, kept for what the Rust walks cannot reach: Save and reopen, Discard and reopen, the title's "*", Qt / QML warnings, through the real window | `test/journeys/test_j11_random_list_pages.py` | window-level tests (the control API's window tools, D-RUST-J-WINDOW-TESTS) cover Save/reopen, Discard/reopen and the title star | open | J11 (2026-12-12). The page models' own random steps moved to Rust (`binding_pages/random_walk.rs`, permanent). |
 | TMP-56 | The `allow(dead_code)` on `StoreWorld` and on the Library host's `build`, copy, restore and swap entry points: their module-store ports are built and tested but no implementation of them exists until the store's folder rules are wired (RUST-LIBRARY-PROFILE-OPS) | `native/crates/app/src/library_host.rs` | J3 (the switch) | open | J1-D2. Only the attributes go; the code stays. |
 | TMP-57 | Old PySide6 window tests kept for two cases the control API's window tools can't make yet: the shortcut hints beside the Help menu items and a link click in a topic's rich text, the Save dialog's start folder and the guide and glossary text | `test/unit/test_one_help_window.py`, `test/unit/one_help_window_smoke.py`, `test/unit/test_diagnostics_ui.py`, `test/unit/handson_D11_diagnostics_smoke.py` | J3 (the switch) | open | FAM-2, family L. Each file shrinks to those cases; goes when the tools exist or the cases are dropped with the Python UI. |
+| TMP-58 | Python tests of Export / Import Device cases the window tools cannot reach yet (file dialog filters, default name and last folder; a failed module write; the missing-driver message; Logical Device inputs created; the write-failure message colour; the hold of the background export and the photo's decoded size; two identical sticks) | `test/unit/test_b2_e2e.py`, `test/unit/b2_e2e_smoke.py`, `test/unit/test_b2_win.py`, `test/unit/b2_win_smoke.py`, `test/unit/test_device_pack_window.py`, `test/unit/device_pack_window_smoke.py`, `test/unit/test_handson_G3_pack_window.py`, `test/unit/handson_G3_pack_smoke.py` | J3 (the switch) | open | Family D (FAM-3). Number to be renumbered by the lead at merge. Goes when the tools named in the window-tests doc, family D, exist. The moved cases are in `test/parity_ui/test_device_pack_window.py`. |
 ## Summary
 
 | Removed at | Open | Removed | Kept |
 |---|---|---|---|
 | J2 screen backends (TMP-25, 26, 39) | 3 | 0 | 0 |
-| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 57) | 52 | 0 | 0 |
+| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 58) | 53 | 0 | 0 |
 | stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
 
 Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final

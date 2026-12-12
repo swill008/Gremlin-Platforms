@@ -7,6 +7,10 @@
 
 from __future__ import annotations
 
+# TEMP (TMP-58): removed at J3 (the switch). Kept: the Export / Import Device
+# cases the window tools cannot reach yet (family D notes in
+# claude/plans/rust-port-window-tests.md). The cases that moved are in
+# test/parity_ui/test_device_pack_window.py.
 import json
 import os
 import pathlib
@@ -39,29 +43,6 @@ def run(tmp_path_factory: pytest.TempPathFactory) -> dict:
     lines = [ln for ln in result.stdout.splitlines() if ln.startswith("RESULT ")]
     assert lines, smoke_report.explain(result)
     return json.loads(lines[0][len("RESULT ") :])
-
-
-def test_s106_opens_on_the_first_device_that_can_be_exported(run: dict) -> None:
-    # The first row whose file can be read. OSC's module file exists from
-    # the first start (D-09-OSC-FILE) and can be exported, so it may come
-    # before pJoy Pro.
-    first = next(lb for lb in run["labels"] if not lb.endswith("(file damaged)"))
-    assert run["open-on"] == first
-    assert run["open-shown"] == first
-    assert run["open-status"] == ""
-    assert run["labels"][0] == "Alpha Stick (file damaged)"
-    assert "pJoy Pro" in run["labels"]
-
-
-def test_s106_a_damaged_device_stays_listed_and_says_why(run: dict) -> None:
-    assert run["alpha-index"] == 0
-    # The choice set from code is read at once (it used to show the device
-    # chosen before).
-    assert run["picked-name"] == "Alpha Stick"
-    assert "is damaged" in run["picked-status"]
-    assert "Start Fresh" in run["picked-status"]
-    assert run["picked-export-enabled"] is False
-    assert run["back-name"] == "pJoy Pro"
 
 
 def test_s107_the_photo_loads_in_the_background_at_preview_size(run: dict) -> None:
