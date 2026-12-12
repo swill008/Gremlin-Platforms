@@ -24,6 +24,8 @@ fn main() {
             "src/hidhide_model.rs",
             // H12 (History window)
             "src/history_model.rs",
+            // H22 (Home status cards, Configure Module's list)
+            "src/module_model.rs",
             // H14 (Device Library window)
             "src/device_library_model.rs",
             // H13 (Screen Saver Mode window)
@@ -61,6 +63,8 @@ fn main() {
         .cpp_file("src/whats_new_model.cpp")
         // H7
         .cpp_file("src/options_window.cpp")
+        // H22
+        .cpp_file("src/module_model_live.cpp")
         // H14
         .cpp_file("src/device_library_model.cpp")
         // H13 (direct delivery of the program's events to the Screen Saver Mode models)

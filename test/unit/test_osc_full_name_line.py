@@ -57,7 +57,10 @@ def until(pred, ms=10000):
         waited += 20
 
 line = win.findChild(QtCore.QObject, 'oscFullName')
-model = ev('_moduleModel')
+import sys as _sys, pathlib as _pl, gremlin as _g
+_sys.path.insert(0, str(_pl.Path(_g.__file__).resolve().parents[1] / 'test'))
+import rust_modules
+model = rust_modules.wrap(ev('_moduleModel'))
 until(lambda: any(r.slug == 'osc' for r in model._rows)
       and any(r.direction == 'source' and r.tab == 'physical' for r in model._rows))
 stick = next(r for r in model._rows if r.direction == 'source' and r.tab == 'physical')

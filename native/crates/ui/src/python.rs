@@ -4429,6 +4429,8 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H12 (History window)
     m.add_function(wrap_pyfunction!(set_history_backend, m)?)?;
     m.add_function(wrap_pyfunction!(history_written, m)?)?;
+    // H22 (Home status cards, Configure Module's list)
+    crate::module_python::register(m)?;
     // H14 (Device Library window)
     m.add_function(wrap_pyfunction!(new_device_library_model, m)?)?;
     m.add_function(wrap_pyfunction!(device_library_history_cleared, m)?)?;

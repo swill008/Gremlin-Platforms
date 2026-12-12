@@ -86,9 +86,10 @@ def _child() -> None:
         0,
         "Style",
     )
+    import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
+
     import gremlin.ui.window_placement  # noqa: F401  (Gremlin.UI WindowPlacement)
     import joystick_gremlin
-    from gremlin.ui import module_model
     from gremlin.ui.rust_install import (
         new_device_library_model as DeviceLibraryModel,
     )
@@ -165,7 +166,7 @@ def _child() -> None:
     def card_photo() -> str:
         # The picture the Home card shows (the Home page's model, read
         # afresh): "saved", "other" or "" for none.
-        url = str(module_model.ModuleListModel().cardMap("logical").get("photo") or "")
+        url = str(rust_modules.ModuleListModel().cardMap("logical").get("photo") or "")
         if not url:
             return ""
         shown = Path(QtCore.QUrl(url).toLocalFile())
