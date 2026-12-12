@@ -16,11 +16,13 @@
 // J2-W1A: Search, Health, Xbox Setup, Auto Mapping Tool lists.
 pub mod auto_mapping;
 pub mod binding_edits; // the edits Search and Health share
+pub mod device_library; // LIB-VIEW
 pub mod device_pack; // J2-W8
 pub mod health;
 pub mod history; // J2-W8
 pub mod rows; // the rows Search and Health share
 pub mod search;
+pub mod viewer; // LIB-VIEW
 pub mod xbox_setup;
 
 // J2-W1B: Options rows, Options window, Scripts.

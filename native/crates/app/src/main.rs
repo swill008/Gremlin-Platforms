@@ -25,6 +25,7 @@ mod library_host; // J1-D2: the Device Library's owner
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
+mod library_owners; // LIB-VIEW: the Device Library window's owners
 mod library_store; // J1-D2 follow-up: the Library's module-store ports
 mod module_sources;
 mod osc_feedback;

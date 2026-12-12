@@ -103,6 +103,8 @@ impl WireEnv for FakeEnvWires {
 struct FakeOutside {
     wires: FakeEnvWires,
     world: device_pack::NoWorld,
+    /// The Home cards' names (`device_aliases`), by lower-case device id.
+    aliases: Mutex<std::collections::HashMap<String, String>>,
 }
 
 impl Outside for FakeOutside {
@@ -135,14 +137,27 @@ impl Outside for FakeOutside {
     fn profile_devices(&self) -> Vec<(String, String)> {
         Vec::new()
     }
-    fn alias(&self, _guid: &str, default: &str) -> String {
-        default.to_owned()
+    fn alias(&self, guid: &str, default: &str) -> String {
+        self.aliases
+            .lock()
+            .unwrap()
+            .get(&guid.to_lowercase())
+            .cloned()
+            .unwrap_or_else(|| default.to_owned())
     }
-    fn set_alias(&self, _guid: &str, _name: &str) -> String {
+    fn set_alias(&self, guid: &str, name: &str) -> String {
+        let mut aliases = self.aliases.lock().unwrap();
+        if name.is_empty() {
+            aliases.remove(&guid.to_lowercase());
+        } else {
+            aliases.insert(guid.to_lowercase(), name.to_owned());
+        }
         String::new()
     }
-    fn vjoy_allows(&self, _vjoy: i64, _kind: &str, _number: i64) -> bool {
-        true
+    /// Python's run has an output module for vJoy 1 only (`output.vjoy_allows`: another
+    /// vJoy has no claim, so nothing it is given is allowed).
+    fn vjoy_allows(&self, vjoy: i64, _kind: &str, _number: i64) -> bool {
+        vjoy == 1
     }
     fn world(&self) -> &dyn PackWorld {
         &self.world
@@ -188,6 +203,7 @@ pub(crate) fn shared_store(modules: PathBuf) -> Arc<LibraryStore> {
     let outside = Arc::new(FakeOutside {
         wires: FakeEnvWires,
         world: device_pack::NoWorld,
+        aliases: Mutex::default(),
     });
     let env = Arc::new(FakeStoreEnv {
         outside: Arc::clone(&outside),
@@ -237,6 +253,7 @@ impl Rig {
         let outside = Arc::new(FakeOutside {
             wires: FakeEnvWires,
             world: device_pack::NoWorld,
+            aliases: Mutex::default(),
         });
         let env = Arc::new(FakeStoreEnv {
             outside: Arc::clone(&outside),
@@ -658,7 +675,7 @@ const ALL: [&str; 5] = [
 ];
 
 /// `LibraryEnv` for the Library's folder, over the shared store.
-struct EnvOf(Arc<LibraryStore>);
+pub(crate) struct EnvOf(pub(crate) Arc<LibraryStore>);
 
 impl LibraryEnv for EnvOf {
     fn connected(&self) -> Vec<(String, String)> {
@@ -687,7 +704,7 @@ impl LibraryEnv for EnvOf {
     }
 }
 
-struct NoHistoryHost;
+pub(crate) struct NoHistoryHost;
 
 impl HistoryHost for NoHistoryHost {
     fn local_offset(&self, _at: f64) -> i64 {

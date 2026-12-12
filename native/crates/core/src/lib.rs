@@ -35,6 +35,7 @@ pub mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
 pub mod library;
 pub mod library_build;
 pub mod library_copy;
+pub mod library_json; // LIB-VIEW: the Library's answers as the window backend's JSON
 pub mod library_profiles;
 pub mod library_swap;
 pub mod log;
@@ -45,6 +46,7 @@ pub mod logical_rows; // J2-W7: the Logical Device rows' rules (LogicalRows)
 pub mod logical_store; // J1-E: Logical Device file owner
 pub mod module_file_io;
 pub mod module_folders;
+pub mod module_pairing; // LIB-VIEW: the vJoy Viewer's and the Device Mapping Editor's lists
 pub mod module_pictures; // J1-E: the pictures and staged edits of the module store
 pub mod module_store;
 pub mod modules;
