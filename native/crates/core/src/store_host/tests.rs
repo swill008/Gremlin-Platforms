@@ -284,7 +284,8 @@ fn two_saves_at_once_both_land_and_leave_a_whole_file() {
     });
     let doc = host.read_path(&path);
     assert!(!doc.is_empty(), "never a torn file");
-    assert!(doc.len() <= 40);
+    // J2-W9A: every save landed (two writers that both read the old file lost one change).
+    assert_eq!(doc.len(), 40, "every save landed: {}", doc.len());
 }
 
 #[test]

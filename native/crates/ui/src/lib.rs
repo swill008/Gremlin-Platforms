@@ -64,6 +64,7 @@ pub mod live_log_window; // H16: Live Log Reader rules (Config, Debug, Input Mon
 pub mod main_thread_qt; // J1-B: the notice hub's way to the Qt main thread
 pub mod main_window; // H25: the main window's Python models (device.py, backend.py): rules
 pub mod module_window; // H22: Home status cards (ModuleListModel) rules
+pub mod modules_backend; // J2-W9A: the module models' backend trait (Qt-free)
 pub mod notes;
 pub mod option_models;
 pub mod options_window; // H7: Options window list-model rules

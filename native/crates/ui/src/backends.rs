@@ -70,6 +70,9 @@ pub mod map_store; // J2-W9B
 
 pub mod logical_layout; // J2-W7: the Logical Device page
 
+// J2-W9A (the Modules page: Home's cards, Configure Module's list, the module file watch).
+pub mod modules; // J2-W9A
+
 /// The clipboard (`search_model._set_clipboard`): text goes on it, on the GUI thread only.
 /// The app implements it over Qt's clipboard; Search and Health take it as a port.
 pub trait Clipboard: Send + Sync {
